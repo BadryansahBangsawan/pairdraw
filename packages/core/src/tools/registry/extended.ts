@@ -31,6 +31,7 @@ import {
   createSlot,
   fetchIconsTool,
   getBehaviour,
+  importCode,
   importHTML,
   importMermaid,
   importSVG,
@@ -193,6 +194,7 @@ export const EXTENDED_TOOLS: ToolDef[] = [
   createConnectorTool,
   importSVG,
   importMermaid,
+  importCode,
   importHTML,
   // Image AI, run on the services the user set up in the app
   generateImage,

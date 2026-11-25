@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { figThumbnailSize } from '#cli-tests/helpers/fig'
+import { FIXTURES } from '#cli-tests/helpers/paths'
 import { CLI_ENTRY } from '#cli-tests/helpers/paths'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '@pairdraw/core/io'
@@ -45,6 +46,25 @@ describe('import CLI', () => {
     const [first, second] = (column?.childIds ?? []).map((id) => graph.getNode(id))
     expect(first).toMatchObject({ x: 24, y: 24, width: 100, height: 40 })
     expect(second).toMatchObject({ x: 24, y: 80, width: 200, height: 60 })
+  })
+
+  test('imports a React component with Tailwind classes as layers', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'pairdraw-import-'))
+    const figPath = join(dir, 'hero.fig')
+    const codePath = join(FIXTURES, 'paste-code', 'paper-tailwind.tsx')
+
+    expect((await cli(['import', codePath, '-o', figPath])).exitCode).toBe(0)
+
+    const { graph } = await io.readDocument({
+      name: figPath,
+      data: new Uint8Array(await readFile(figPath))
+    })
+    const page = graph.getPages()[0]
+    const hero = page ? graph.getNode(page.childIds[0]) : undefined
+    expect(hero).toMatchObject({ type: 'FRAME', width: 1024, height: 640 })
+    expect([...graph.getAllNodes()].some((node) => node.text === 'Design that ships as code')).toBe(
+      true
+    )
   })
 
   test('saves a thumbnail of the imported layers', async () => {

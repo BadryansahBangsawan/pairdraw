@@ -3,7 +3,9 @@ import { basename, dirname, extname, resolve } from 'node:path'
 
 import { defineCommand } from 'citty'
 
+import { readCodeDocument } from '@pairdraw/core/io/formats/code'
 import { readHTMLDocument, type ReadHTMLResult } from '@pairdraw/core/io/formats/html/import'
+import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { requireFile } from '#cli/app/client'
 import { fmtList, ok, printError, printJSON } from '#cli/format'
@@ -49,26 +51,51 @@ async function tailwindCandidatesForArgs(args: ImportArgs): Promise<string[] | u
   return classes.length > 0 ? classes : undefined
 }
 
-async function importHTML(args: ImportArgs): Promise<ReadHTMLResult> {
-  return readHTMLDocument(await readTextFile(requireFile(args.file)), {
-    cssText: await cssTextForArgs(args),
-    tailwind: await tailwindCandidatesForArgs(args),
-    pageName: args.pageName
-  })
+/** Code sources are read by the code reader; markup by the HTML reader. */
+const CODE_EXTENSIONS = new Set(['.jsx', '.tsx'])
+
+function isCodeFile(path: string): boolean {
+  return CODE_EXTENSIONS.has(extname(path).toLowerCase())
 }
 
-async function writeOutput(args: ImportArgs, { styled, graph }: ReadHTMLResult) {
+interface Imported {
+  graph: SceneGraph
+  styled?: ReadHTMLResult['styled']
+  /** What a code paste could not keep, when the input was code. */
+  report?: Awaited<ReturnType<typeof readCodeDocument>>['report']
+}
+
+async function importInput(args: ImportArgs): Promise<Imported> {
+  const path = requireFile(args.file)
+  const text = await readTextFile(path)
+  if (!isCodeFile(path)) {
+    const styled: ReadHTMLResult = await readHTMLDocument(text, {
+      cssText: await cssTextForArgs(args),
+      tailwind: await tailwindCandidatesForArgs(args),
+      pageName: args.pageName
+    })
+    return { graph: styled.graph, styled: styled.styled }
+  }
+  const read = await readCodeDocument(text, {
+    css: await cssTextForArgs(args),
+    pageName: args.pageName
+  })
+  return { graph: read.graph, report: read.report }
+}
+
+async function writeOutput(args: ImportArgs, imported: Imported) {
   const format = args.format.toLowerCase()
   const output = args.output ? resolve(args.output) : defaultOutput(requireFile(args.file), format)
 
   await mkdir(dirname(output), { recursive: true })
 
   if (format === 'json') {
-    await writeFile(output, `${JSON.stringify(styled, null, 2)}\n`)
+    const payload = imported.styled ?? imported.report
+    await writeFile(output, `${JSON.stringify(payload, null, 2)}\n`)
     return output
   }
 
-  await writeDocumentFile(graph, output)
+  await writeDocumentFile(imported.graph, output)
   return output
 }
 
@@ -77,7 +104,7 @@ export default defineCommand({
   args: {
     file: {
       type: 'positional',
-      description: 'Input HTML file path',
+      description: 'Input file path: HTML, or JSX/TSX code',
       required: true
     },
     output: {
@@ -129,7 +156,7 @@ export default defineCommand({
       process.exit(1)
     }
 
-    const imported = await importHTML(args)
+    const imported = await importInput(args)
     const output = await writeOutput(args, imported)
     const pages = imported.graph.getPages()
     const summary = {
@@ -137,7 +164,9 @@ export default defineCommand({
       output,
       format,
       pages: pages.length,
-      rootElements: imported.styled.children.length
+      rootElements:
+        imported.styled?.children.length ?? pages.flatMap((page) => page.childIds).length,
+      ...(imported.report ? { report: imported.report } : {})
     }
 
     if (args.json) {

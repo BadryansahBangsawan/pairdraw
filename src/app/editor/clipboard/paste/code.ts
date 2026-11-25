@@ -32,7 +32,7 @@ export async function pasteCodeText(
     // Unreadable source is ordinary text; it must never make a paste do nothing.
     return false
   }
-  const page = layers.graph.getPages()[0]
+  const page = layers.graph.getPages().at(0)
   if (!page || page.childIds.length === 0) return false
   const { ids, report } = await editor.pasteCode(
     layers.graph,

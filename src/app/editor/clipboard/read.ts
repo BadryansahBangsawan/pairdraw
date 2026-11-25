@@ -7,9 +7,10 @@ import { isTauri } from '@/app/tauri/env'
 function browserClipboard(): Pick<Clipboard, 'read' | 'readText'> | undefined {
   if (typeof navigator === 'undefined') return undefined
   const { clipboard } = navigator as Partial<Navigator>
-  return typeof clipboard?.read === 'function' || typeof clipboard?.readText === 'function'
-    ? (clipboard as Pick<Clipboard, 'read' | 'readText'>)
-    : undefined
+  if (typeof clipboard?.read === 'function' || typeof clipboard?.readText === 'function') {
+    return clipboard
+  }
+  return undefined
 }
 
 /** The design layers on the system clipboard, or the last copy made here when it cannot be read. */

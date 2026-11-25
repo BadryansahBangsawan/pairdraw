@@ -42,8 +42,7 @@ describe('reading pasted code into layers', () => {
       (node) => node.type === 'TEXT' && node.text === 'Design that ships as code'
     )
     expect(heading?.type).toBe('TEXT')
-    expect(heading.text).toBe('Design that ships as code')
-    expect(heading?.fontSize).toBe(56)
+    expect(heading).toMatchObject({ text: 'Design that ships as code', fontSize: 56 })
     expect(heading?.lineHeight).toMatchObject({ value: 64 })
   })
 

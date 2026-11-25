@@ -774,17 +774,18 @@ function mergeOverride(
 /**
  * The overrides an instance writes, and whether one of them is a swap the file cannot name.
  *
- * Three cases, as the spec's decision states them:
- * (i) a direct override, and a plain layer deeper than one level, is written at the authored layer
- *     id from the component definition (a copy only holds the component it draws, so the definition
- *     is paired with the copy list at every plain level);
- * (ii) an override recorded on a layer of a nested instance is left out and counted in
- *     `drops.overrides`, and the instance keeps its `ref`;
- * (iii) a component swap the file cannot name as a glyph flattens the instance to the layers it
- *     shows and is counted in `drops.swaps`.
- * `copyPaths` skips nested `INSTANCE` copies on purpose: their materialized component's children
- * carry generated ids the file does not hold, so no path under one can be named today (follow-ups
- * b1/b2 in the spec).
+ * Three cases:
+ * (i) a direct override, and a plain layer deeper than one level, is written at the authored layer id
+ *     from the component definition (a copy only holds the component it draws, so the definition is
+ *     paired with the copy list at every plain level);
+ * (ii) a same-file nested instance (b1) resolves through its materialized `INSTANCE` chain to the
+ *     authored component, and its own overrides merge as flat `parent/child` paths;
+ * (iii) an imported nested component resolves outside the file (b2 stores an authored-id map when
+ *     that changes), so its override is left out and counted in `drops.overrides` while the instance
+ *     keeps its `ref`; a swap the file cannot name as a glyph flattens the instance and is counted in
+ *     `drops.swaps`.
+ * `copyPaths` pairs definitions with copies positionally; it skips nested `INSTANCE` copies because
+ * their paths are collected by the recursion below, not because they are unnameable.
  */
 function instanceDescendants(
   state: PenWriteState,
@@ -819,6 +820,9 @@ function instanceDescendants(
    * same-file nested layer nameable; an imported component's chain ends outside the file.
    */
   const authoredComponentId = (componentId: string): string | undefined => {
+    // An imported clone is itself a COMPONENT, so this returning a node is not proof of authorship:
+    // `writtenIds` excludes internal-only clones and the caller checks that. The depth cap keeps a
+    // malicious or cyclic chain bounded; a deeper chain is simply counted as left out.
     let node: SceneNode | undefined = state.graph.getNode(componentId)
     for (let depth = 0; node && depth < 8; depth++) {
       if (node.type === 'COMPONENT') return node.id

@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
 import { importedDocument, parsePenDocument, parsePenFile, writePenDocument } from '@pairdraw/pen'
+import { swapInstanceComponent } from '@pairdraw/scene-graph/instances'
 import type { PenNode } from '@pairdraw/pen'
 import { SceneGraph } from '@pairdraw/scene-graph'
-import { swapInstanceComponent } from '@pairdraw/scene-graph/instances'
+
 import type { NodeType, SceneNode } from '@pairdraw/scene-graph'
 
 import { expectDefined, getNodeOrThrow } from './helpers/assert'
@@ -474,4 +475,58 @@ describe('byte identity', () => {
     const after = writePenDocument(graph)
     expect(after.replace(/\n\s*"clip": true,/, '')).toBe(before)
   })
+})
+
+describe('nested overrides the decision singled out', () => {
+  test('two instances of one component keep their own nested overrides apart', () => {
+    const graph = parseDocument([
+      {
+        id: 'labelComp',
+        type: 'frame',
+        reusable: true,
+        width: 40,
+        height: 20,
+        children: [{ id: 'label', type: 'text', content: 'Pay' }]
+      },
+      {
+        id: 'button',
+        type: 'frame',
+        reusable: true,
+        width: 120,
+        height: 40,
+        children: [{ id: 'inner', type: 'ref', ref: 'labelComp' }]
+      },
+      {
+        id: 'ctaA',
+        type: 'ref',
+        ref: 'button',
+        descendants: { 'inner/label': { content: 'Buy' } }
+      },
+      {
+        id: 'ctaB',
+        type: 'ref',
+        ref: 'button',
+        descendants: { 'inner/label': { content: 'Sell' } }
+      }
+    ])
+    const document = parsePenDocument(writePenDocument(graph))
+    const a = document.children.find((node) => node.id === 'ctaA')?.descendants?.['inner/label']
+    const b = document.children.find((node) => node.id === 'ctaB')?.descendants?.['inner/label']
+    expect(a).toEqual({ content: 'Buy' })
+    expect(b).toEqual({ content: 'Sell' })
+
+    const reopened = parsePenFile(writePenDocument(graph))
+    const textOf = (refId: string) => {
+      const cta = getNodeOrThrow(reopened, refId)
+      const inner = expectDefined(
+        reopened.getChildren(cta.id).find((node) => node.type === 'INSTANCE'),
+        `nested instance of ${refId}`
+      )
+      return reopened.getChildren(inner.id).find((node) => node.type === 'TEXT')?.text
+    }
+    expect(textOf('ctaA')).toBe('Buy')
+    expect(textOf('ctaB')).toBe('Sell')
+  })
+
+
 })

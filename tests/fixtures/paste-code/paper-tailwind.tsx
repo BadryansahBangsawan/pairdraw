@@ -3,9 +3,7 @@ export default function HeroFrame() {
     <div className="relative flex h-[640px] w-[1024px] flex-col items-start justify-start gap-8 overflow-hidden bg-[#FFFFFF] px-16 py-24">
       <div className="flex flex-row items-center justify-start gap-3 rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-2">
         <div className="h-2 w-2 rounded-full bg-[#22C55E]" />
-        <span className="text-[13px] font-medium leading-[16px] text-[#404040]">
-          v0.20 is out
-        </span>
+        <span className="text-[13px] font-medium leading-[16px] text-[#404040]">v0.20 is out</span>
       </div>
       <h1 className="w-[720px] text-[56px] font-semibold leading-[64px] tracking-[-1.5px] text-[#0A0A0A]">
         Design that ships as code

@@ -1,7 +1,8 @@
-import { Check } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Check } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 
 type Plan = {
   name: string
@@ -13,21 +14,21 @@ type Plan = {
 
 const plans: Plan[] = [
   {
-    name: "Starter",
+    name: 'Starter',
     price: 0,
-    description: "For side projects",
-    features: ["3 projects", "Community support"],
+    description: 'For side projects',
+    features: ['3 projects', 'Community support']
   },
   {
-    name: "Pro",
+    name: 'Pro',
     price: 20,
-    description: "For working designers",
-    features: ["Unlimited projects", "Agent runs", "Priority support"],
-    highlighted: true,
-  },
+    description: 'For working designers',
+    features: ['Unlimited projects', 'Agent runs', 'Priority support'],
+    highlighted: true
+  }
 ]
 
-const formatPrice = (price: number) => (price === 0 ? "Free" : `$${price}/mo`)
+const formatPrice = (price: number) => (price === 0 ? 'Free' : `$${price}/mo`)
 
 export function PricingCards({ plans }: { plans: Plan[] }) {
   return (
@@ -36,8 +37,8 @@ export function PricingCards({ plans }: { plans: Plan[] }) {
         <Card
           key={plan.name}
           className={cn(
-            "relative flex flex-col justify-between rounded-xl border bg-card p-6 shadow-sm",
-            plan.highlighted && "ring-2 ring-primary"
+            'relative flex flex-col justify-between rounded-xl border bg-card p-6 shadow-sm',
+            plan.highlighted && 'ring-2 ring-primary'
           )}
         >
           <CardHeader className="p-0">
@@ -54,8 +55,8 @@ export function PricingCards({ plans }: { plans: Plan[] }) {
                 </li>
               ))}
             </ul>
-            <Button className="mt-2 w-full" variant={plan.highlighted ? "default" : "outline"}>
-              {plan.price === 0 ? "Start free" : "Upgrade"}
+            <Button className="mt-2 w-full" variant={plan.highlighted ? 'default' : 'outline'}>
+              {plan.price === 0 ? 'Start free' : 'Upgrade'}
             </Button>
           </CardContent>
         </Card>

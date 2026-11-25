@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button"
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardAction,
@@ -6,8 +6,8 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+  CardTitle
+} from '@/components/ui/card'
 
 export default function CardDemo() {
   return (
@@ -16,7 +16,9 @@ export default function CardDemo() {
         <CardTitle>Card Title</CardTitle>
         <CardDescription>Card Description</CardDescription>
         <CardAction>
-          <Button variant="outline" size="sm">Action</Button>
+          <Button variant="outline" size="sm">
+            Action
+          </Button>
         </CardAction>
       </CardHeader>
       <CardContent>

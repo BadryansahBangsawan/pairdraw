@@ -27,7 +27,9 @@ export default function HeroFrame() {
           padding: '8px 16px'
         }}
       >
-        <div style={{ width: '8px', height: '8px', borderRadius: '9999px', background: '#22C55E' }} />
+        <div
+          style={{ width: '8px', height: '8px', borderRadius: '9999px', background: '#22C55E' }}
+        />
         <span
           style={{
             fontFamily: 'Inter',

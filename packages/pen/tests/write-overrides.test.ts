@@ -284,16 +284,65 @@ function nestedDocument(descendants?: Record<string, Record<string, unknown>>) {
 }
 
 describe('nested instance overrides', () => {
-  test('drops an override recorded inside a nested instance, with one warning', () => {
+  test('writes a same-file nested override as a flat path and reopens it', () => {
     const graph = nestedDocument({ 'inner/label': { content: 'Buy' } })
     const warnings: string[] = []
     const text = writePenDocument(graph, { warnings })
-    // The nested component is materialized under generated ids, so the file cannot name the
-    // layer the override sets: the instance keeps its link, that one override is dropped.
+    const descendants = writtenDescendants(text) ?? {}
+    expect(descendants['inner/label']).toEqual({ content: 'Buy' })
+    const reopened = parsePenFile(text)
+    const cta = getNodeOrThrow(reopened, 'cta')
+    expect(cta.type).toBe('INSTANCE')
+    const inner = expectDefined(
+      reopened.getChildren(cta.id).find((node) => node.type === 'INSTANCE'),
+      'nested instance'
+    )
+    expect(reopened.getChildren(inner.id).find((node) => node.type === 'TEXT')?.text).toBe('Buy')
+    expect(warnings.filter((warning) => warning.includes('left out')).length).toBe(0)
+  })
+
+  test('leaves an imported nested override out, because its ids are not in the file', () => {
+    const library = {
+      version: '2.21',
+      children: [
+        {
+          id: 'labelComp',
+          type: 'frame',
+          reusable: true,
+          width: 40,
+          height: 20,
+          children: [{ id: 'label', type: 'text', content: 'Pay' }]
+        },
+        {
+          id: 'button',
+          type: 'frame',
+          reusable: true,
+          width: 120,
+          height: 40,
+          children: [{ id: 'inner', type: 'ref', ref: 'labelComp' }]
+        }
+      ]
+    }
+    const imports = new Map([
+      ['ui', importedDocument('ui', '../library/ui.lib.pen', library, new Map())]
+    ])
+    const graph = parseDocument(
+      [
+        {
+          id: 'cta',
+          type: 'ref',
+          ref: 'ui:button',
+          descendants: { 'ui:inner/ui:label': { content: 'Buy' } }
+        }
+      ],
+      { imports: { ui: '../library/ui.lib.pen' } },
+      { imports }
+    )
+    const warnings: string[] = []
+    const text = writePenDocument(graph, { warnings })
     const document = parsePenDocument(text)
     expect(document.children.find((node) => node.id === 'cta')?.type).toBe('ref')
     expect(warnings.filter((warning) => warning.includes('left out')).length).toBe(1)
-    expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(0)
   })
 
   test('flattens a nested component swap the file cannot name, with one warning', () => {

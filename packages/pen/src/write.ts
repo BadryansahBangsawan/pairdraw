@@ -813,11 +813,28 @@ function instanceDescendants(
     return paths
   }
 
+  /**
+   * The authored COMPONENT behind a copy's component id. A nested ref is materialized as an
+   * INSTANCE that points at the authored component, so following that chain is what makes a
+   * same-file nested layer nameable; an imported component's chain ends outside the file.
+   */
+  const authoredComponentId = (componentId: string): string | undefined => {
+    let node: SceneNode | undefined = state.graph.getNode(componentId)
+    for (let depth = 0; node && depth < 8; depth++) {
+      if (node.type === 'COMPONENT') return node.id
+      if (node.type !== 'INSTANCE' || !node.componentId) return undefined
+      node = state.graph.getNode(node.componentId)
+    }
+    return undefined
+  }
+
   const collect = (
     instance: SceneNode,
     componentId: string
   ): { entries?: Record<string, PenOverride>; unrepresentable: boolean } => {
-    const paths = copyPaths(componentId, instance.id, '')
+    const authored = authoredComponentId(componentId)
+    if (!authored) return { unrepresentable: true }
+    const paths = copyPaths(authored, instance.id, '')
     if (!paths) return { unrepresentable: true }
     const entries: Record<string, PenOverride> = {}
     const swapped = new Set<string>()
@@ -852,10 +869,25 @@ function instanceDescendants(
     // An override recorded inside a nested instance names a layer of a materialized clone whose
     // ids are generated, not the authored ones the file holds, so it has no writable path: the
     // instance falls back to the layers it shows instead of writing a path that names nothing.
-    for (const [copyId] of paths) {
+    // b1: a same-file nested instance resolves to an authored component whose children pair with
+    // the nested copy's positionally, so its own overrides merge as flat `parent/child` paths.
+    for (const [copyId, path] of paths) {
       if (swapped.has(copyId)) continue
       const copy = state.graph.getNode(copyId)
-      if (copy?.type === 'INSTANCE') state.drops.overrides += copy.instanceOverrides.descendants.size
+      if (copy?.type !== 'INSTANCE' || !copy.componentId) continue
+      const nestedAuthored = authoredComponentId(copy.componentId)
+      if (!nestedAuthored || !state.writtenIds.has(nestedAuthored)) {
+        state.drops.overrides += copy.instanceOverrides.descendants.size
+        continue
+      }
+      const deeper = collect(copy, copy.componentId)
+      if (deeper.unrepresentable) {
+        unrepresentable = true
+        continue
+      }
+      for (const [sub, value] of Object.entries(deeper.entries ?? {})) {
+        mergeOverride(entries, `${path}/${sub}`, value)
+      }
     }
     return unrepresentable ? { unrepresentable } : { entries, unrepresentable }
   }

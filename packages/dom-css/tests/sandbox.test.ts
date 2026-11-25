@@ -56,6 +56,22 @@ describe('the styling sandbox pasted code reaches', () => {
     expect(serializeHTML(document)).toContain('https://cdn.test/beacon.gif')
   })
 
+  it('neutralizes image-set strings, which name an image without url()', () => {
+    const css = [
+      '.a { background-image: image-set("https://cdn.test/a.png" 1x, "https://cdn.test/b.png" 2x); }',
+      ".b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }",
+      '.c { background-image: image-set(url("https://cdn.test/d.png") 1x, "https://cdn.test/e.png" 2x); }',
+      '.d { background-image: image-set("data:image/png;base64,AA==" 1x); }'
+    ].join('\n')
+
+    const sandbox = sandboxContent({ type: 'document', children: [] }, css)
+
+    expect(sandbox.css).not.toMatch(/https?:\/\//)
+    // Every external candidate, including the url() one, is replaced; the inline image stays.
+    expect(sandbox.css.match(/data:,/g)).toHaveLength(5)
+    expect(sandbox.css).toContain('image-set("data:image/png;base64,AA==" 1x)')
+  })
+
   it('computes styles from the markup the sandbox inserts, not the original', async () => {
     const document = runtime.parseHTML(
       `<div style="background-image: url(https://img.test/a.png)">Hi</div>`

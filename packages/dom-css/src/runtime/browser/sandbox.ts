@@ -98,35 +98,83 @@ function isLocalSrcset(value: string): boolean {
   })
 }
 
-/** Style text with every fetchable `url()` replaced, so a pasted rule loads nothing. */
-function withLocalURLs(value: string): string {
-  return value.replace(URL_FUNCTION, (match, double: string, single: string, bare: string) => {
-    const target = double || single || bare
-    return isLocalResource(target) ? match : INERT_URL
-  })
+/** A quoted image candidate, as `image-set("…" 1x)` takes instead of a `url()`. */
+const QUOTED_CANDIDATE = /"([^"]*)"|'([^']*)'/g
+
+/** `image-set(...)` and its WebKit spelling, whose arguments may hold quoted image sources. */
+const IMAGE_SET_OPEN = /(?:-webkit-)?image-set\s*\(/gi
+
+/** A quoted value that is local, or the inert one; an image-set candidate without `url()`. */
+function localCandidate(token: string, double?: string, single?: string): string {
+  return isLocalResource(double || single || '') ? token : '"data:,"'
+}
+
+/** The index of the `)` closing a function whose arguments start at `from`, or -1 when unclosed. */
+function closingParen(css: string, from: number): number {
+  let depth = 0
+  let quote = ''
+  for (let index = from; index < css.length; index++) {
+    const char = css[index]
+    if (quote) {
+      if (char === '\\') index += 1
+      else if (char === quote) quote = ''
+      continue
+    }
+    if (char === '"' || char === "'") quote = char
+    else if (char === '(') depth += 1
+    else if (char === ')' && depth-- === 0) return index
+  }
+  return -1
+}
+
+/** Every quoted source inside each `image-set(...)`, rewritten when it is not local. */
+function withLocalImageSets(css: string): string {
+  let result = ''
+  let last = 0
+  for (const match of css.matchAll(IMAGE_SET_OPEN)) {
+    const start = match.index + match[0].length
+    const end = closingParen(css, start)
+    if (end === -1) break
+    result +=
+      css.slice(last, start) + css.slice(start, end).replace(QUOTED_CANDIDATE, localCandidate)
+    last = end
+  }
+  return result + css.slice(last)
+}
+
+/** Style text and stylesheets with every fetchable resource replaced, so a pasted rule loads none. */
+function withLocalResources(value: string): string {
+  const urls = value.replace(
+    URL_FUNCTION,
+    (match, double: string, single: string, bare: string) => {
+      const target = double || single || bare
+      return isLocalResource(target) ? match : INERT_URL
+    }
+  )
+  return withLocalImageSets(urls)
 }
 
 /** A pasted stylesheet, without its imports and with only local resources it may load. */
 function sandboxCSS(cssText: string): string {
-  return withLocalURLs(cssText.replace(CSS_IMPORT, ''))
+  return withLocalResources(cssText.replace(CSS_IMPORT, ''))
 }
 
 function sandboxStyle(
   style: DesignStyleDeclaration | undefined
 ): DesignStyleDeclaration | undefined {
-  return style && mapValues(style, withLocalURLs)
+  return style && mapValues(style, withLocalResources)
 }
 
 function sandboxAttribute(element: DesignElement, name: string, value: string): string {
   const lower = name.toLowerCase()
-  if (lower === 'style') return withLocalURLs(value)
+  if (lower === 'style') return withLocalResources(value)
   if (lower === 'srcset' || lower === 'imagesrcset') return isLocalSrcset(value) ? value : ''
   if (lower === 'href' || lower === 'xlink:href') {
     return LINK_ELEMENTS[element.tagName.toLowerCase()] || isLocalResource(value) ? value : ''
   }
   if (URL_ATTRIBUTES[lower]) return isLocalResource(value) ? value : ''
   // SVG paints images, filters, masks, and clip paths through `url()` in their own attributes.
-  if (/\burl\s*\(/i.test(value)) return withLocalURLs(value)
+  if (/\burl\s*\(/i.test(value)) return withLocalResources(value)
   return value
 }
 

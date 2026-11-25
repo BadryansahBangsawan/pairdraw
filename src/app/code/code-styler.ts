@@ -1,12 +1,21 @@
 import {
   codeLayerCount,
   codeStylesheet,
-  detectCodeText,
   type PasteCodeKind,
   type ReadCodeReport
 } from '@pairdraw/core/io/formats/code'
-import { htmlClassNames, sceneGraphFromStyledHTML } from '@pairdraw/core/io/formats/html/layers'
-import { jsxSourceToTree, tailwindCandidates, tailwindUtilities } from '@pairdraw/dom-css'
+import {
+  htmlClassNames,
+  htmlElementCount,
+  sceneGraphFromStyledHTML
+} from '@pairdraw/core/io/formats/html/layers'
+import {
+  CodeTooLargeError,
+  MAX_CODE_ELEMENTS,
+  jsxSourceToTree,
+  tailwindCandidates,
+  tailwindUtilities
+} from '@pairdraw/dom-css'
 import type { DesignDocument } from '@pairdraw/dom-css'
 import {
   browserTailwindHTMLToDesignDocument,
@@ -15,6 +24,23 @@ import {
 } from '@pairdraw/dom-css/browser'
 import { tokenStylesheet } from '@pairdraw/dom-css/export'
 import type { SceneGraph } from '@pairdraw/scene-graph'
+import { sanitizeWebHTML } from '@pairdraw/web-capture'
+
+/**
+ * Pasted markup as the browser styling runtime may see it: the sanitizer web paste uses, so no
+ * scripts, event handlers, frames, script URLs, or stylesheets loaded from elsewhere reach the
+ * styling document, and a paste past the element ceiling refused before Tailwind or the browser
+ * reads it.
+ */
+export function safeMarkupForStyling(html: string): string {
+  const sanitized = sanitizeWebHTML(html)
+  if (htmlElementCount(sanitized) > MAX_CODE_ELEMENTS) {
+    throw new CodeTooLargeError(
+      `The paste draws more than ${MAX_CODE_ELEMENTS} layers; paste a smaller part of it.`
+    )
+  }
+  return sanitized
+}
 
 /** Tailwind's own stylesheet, loaded with the first Tailwind styling rather than with the app. */
 async function loadTailwindStylesheet(): Promise<string> {
@@ -30,11 +56,14 @@ export interface CodeLayers {
 
 /**
  * The layers a pasted JSX or HTML source draws, styled by the browser and Tailwind, with the
- * document's tokens as the theme so `bg-primary` resolves to the document's own colour.
+ * document's tokens as the theme so `bg-primary` resolves to the document's own colour. Pasted
+ * markup is sanitized before the browser styles it.
  */
-export async function buildCodeLayers(code: string, tokensSource: SceneGraph): Promise<CodeLayers> {
-  const kind = detectCodeText(code)
-  if (!kind) throw new Error('Not code')
+export async function buildCodeLayers(
+  code: string,
+  tokensSource: SceneGraph,
+  kind: PasteCodeKind
+): Promise<CodeLayers> {
   const tokens = await tokenStylesheet(tokensSource, { format: 'tailwind' })
   const stylesheet = codeStylesheet([tokens.css])
   const options: BrowserTailwindToDesignDocumentOptions = {
@@ -69,8 +98,9 @@ async function htmlDocument(
   code: string,
   options: BrowserTailwindToDesignDocumentOptions
 ): Promise<StyledCode> {
-  const { candidates, variantsStripped } = tailwindUtilities(htmlClassNames(code))
-  const document = await browserTailwindHTMLToDesignDocument(code, candidates, options)
+  const html = safeMarkupForStyling(code)
+  const { candidates, variantsStripped } = tailwindUtilities(htmlClassNames(html))
+  const document = await browserTailwindHTMLToDesignDocument(html, candidates, options)
   return {
     document,
     report: withCounts(

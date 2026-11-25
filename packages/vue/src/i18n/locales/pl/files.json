@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "Nie udało się pobrać {count} obrazów z Figmy. Sprawdź, czy plik źródłowy jest dostępny, i spróbuj ponownie.",
   "mermaidPasteFailed": "Nie udało się odczytać diagramu Mermaid. {error}",
   "codePasteUnreadable": "Ten tekst nie jest kodem, który Pairdraw potrafi odczytać jako warstwy.",
+  "codePasteTooLarge": "Ta wklejka jest zbyt duża, aby odczytać ją jako warstwy. Wklej mniejszy fragment.",
   "codePasteLayers": "Wklejono {count} warstw",
   "codePasteComponents": "{count} komponentów jako ramki",
   "codePastePlaceholders": "{count} symboli zastępczych",

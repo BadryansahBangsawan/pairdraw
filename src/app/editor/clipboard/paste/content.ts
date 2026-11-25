@@ -8,7 +8,7 @@ import { toast } from '@/app/shell/ui'
 
 import { isLayerClipboardHTML } from '../html'
 import { matchingClipboardSnapshot } from '../memory'
-import { isCodeText, pasteCodeText } from './code'
+import { isCodePasteText, pasteCodeText, type PasteCodeOptions } from './code'
 import { chooseClipboardImport } from './import-prompt'
 import { pastePoint } from './point'
 import { pasteWebClipboardHTML } from './web'
@@ -54,7 +54,7 @@ async function pasteSVGText(editor: Editor, text: string, cursorPos?: Vector): P
  * JSX or HTML source do.
  */
 export function isLayerText(text: string): boolean {
-  return isSVGMarkup(text) || detectMermaidDiagram(text) !== null || isCodeText(text)
+  return isSVGMarkup(text) || detectMermaidDiagram(text) !== null || isCodePasteText(text)
 }
 
 /**
@@ -81,24 +81,27 @@ async function pasteMermaidText(
 export async function pasteLayerText(
   editor: Editor,
   text: string,
-  cursorPos?: Vector
+  cursorPos?: Vector,
+  options: PasteCodeOptions = {}
 ): Promise<boolean> {
   return (
     (await pasteSVGText(editor, text, cursorPos)) ||
     (await pasteMermaidText(editor, text, cursorPos)) ||
-    (await pasteCodeText(editor, text, cursorPos))
+    (await pasteCodeText(editor, text, cursorPos, options))
   )
 }
 
 /**
  * Paste copied text: markup that draws layers of its own, or any other text as a text layer
- * holding it, as Figma does; false when the text is blank.
+ * holding it, as Figma does; false when the text is blank. A refused paste that draws nothing
+ * lands as text, so detecting code can never make a paste do nothing.
  */
-export async function pasteClipboardText(
+export async function pasteTextOrLayer(
   editor: Editor,
   text: string,
-  cursorPos?: Vector
+  cursorPos?: Vector,
+  options: PasteCodeOptions = {}
 ): Promise<boolean> {
-  if (await pasteLayerText(editor, text, cursorPos)) return true
+  if (await pasteLayerText(editor, text, cursorPos, options)) return true
   return editor.pastePlainText(text, cursorPos?.x, cursorPos?.y)
 }

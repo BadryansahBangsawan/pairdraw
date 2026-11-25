@@ -22,6 +22,7 @@ export const filesMessageDefaults = {
   ),
   mermaidPasteFailed: params('Could not read the Mermaid diagram. {error}'),
   codePasteUnreadable: 'This text is not code Pairdraw can read as layers.',
+  codePasteTooLarge: 'This paste is too large to read as layers. Paste a smaller part of it.',
   codePasteLayers: params('Pasted {count} layers'),
   codePasteComponents: params('{count} components as frames'),
   codePastePlaceholders: params('{count} placeholders'),

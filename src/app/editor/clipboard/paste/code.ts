@@ -1,34 +1,70 @@
 import type { Editor } from '@pairdraw/core'
-import { detectCodeText } from '@pairdraw/core/io/formats/code'
+import { CODE_TOO_LARGE, detectCode, type PasteCodeKind } from '@pairdraw/core/io/formats/code'
+import { CodeTooLargeError } from '@pairdraw/dom-css'
+import type { SceneGraph } from '@pairdraw/scene-graph'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 import { filesMessages } from '@pairdraw/vue/i18n'
 
-import { buildCodeLayers } from '@/app/code/code-styler'
+import { buildCodeLayers, type CodeLayers } from '@/app/code/code-styler'
 import { toast } from '@/app/shell/ui'
 
 import { pastePoint } from './point'
 
 type CodePasteReport = Awaited<ReturnType<Editor['pasteCode']>>['report']
 
+/** How a host builds the layers a paste draws, from the code and the document's tokens. */
+export type CodeBuilder = (
+  code: string,
+  tokensSource: SceneGraph,
+  kind: PasteCodeKind
+) => Promise<Pick<CodeLayers, 'graph' | 'report'>>
+
+export interface PasteCodeOptions {
+  /** Read the text as markup even when detection would keep it a text layer. */
+  force?: boolean
+  /** The builder the host supplies; the app's browser styler by default. */
+  build?: CodeBuilder
+}
+
 /** Whether pasted text is JSX or HTML markup this app reads as layers. */
 export function isCodeText(text: string): boolean {
-  return detectCodeText(text) !== null
+  const detection = detectCode(text)
+  return detection === 'jsx' || detection === 'html'
+}
+
+/** Whether a paste would route to the code path, including source it only refuses by size. */
+export function isCodePasteText(text: string): boolean {
+  return detectCode(text) !== null
 }
 
 /**
  * Paste JSX, TSX, or HTML source as editable layers. False when the text is not code or draws
- * nothing, so the paste falls back to a text layer as any other text does.
+ * nothing, so the paste falls back to a text layer as any other text does; a paste past the size
+ * this reads is refused with a toast instead. `force` reads any text as markup, the way the menu's
+ * Paste as code does.
  */
 export async function pasteCodeText(
   editor: Editor,
   text: string,
-  cursorPos?: Vector
+  cursorPos?: Vector,
+  options: PasteCodeOptions = {}
 ): Promise<boolean> {
-  if (!isCodeText(text)) return false
-  let layers: Awaited<ReturnType<typeof buildCodeLayers>>
+  const detection = detectCode(text)
+  if (detection === CODE_TOO_LARGE) {
+    toast.error(filesMessages.get().codePasteTooLarge)
+    return true
+  }
+  const kind = detection ?? (options.force ? 'html' : null)
+  if (!kind) return false
+  const build = options.build ?? buildCodeLayers
+  let layers: Awaited<ReturnType<CodeBuilder>>
   try {
-    layers = await buildCodeLayers(text, editor.graph)
-  } catch {
+    layers = await build(text, editor.graph, kind)
+  } catch (error) {
+    if (error instanceof CodeTooLargeError) {
+      toast.error(filesMessages.get().codePasteTooLarge)
+      return true
+    }
     // Unreadable source is ordinary text; it must never make a paste do nothing.
     return false
   }

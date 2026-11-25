@@ -12,8 +12,8 @@ import {
 } from '@/app/editor/clipboard/memory'
 import {
   pasteClipboardHTML,
-  pasteClipboardText,
-  pasteLayerText
+  pasteLayerText,
+  pasteTextOrLayer
 } from '@/app/editor/clipboard/paste/content'
 import { pasteWebClipboardHTML } from '@/app/editor/clipboard/paste/web'
 import type {
@@ -119,7 +119,7 @@ async function pasteSelection(
     if (result.html !== null && (await pasteWebClipboardHTML(store, result.html, cursorPos))) {
       return true
     }
-    return result.text !== null && (await pasteClipboardText(store, result.text, cursorPos))
+    return result.text !== null && (await pasteTextOrLayer(store, result.text, cursorPos))
   }
 
   const memoryHTML = getInMemoryClipboardHTML()

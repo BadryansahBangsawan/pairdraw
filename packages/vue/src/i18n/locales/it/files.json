@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "Impossibile recuperare {count} immagini da Figma. Controlla che il file sorgente sia accessibile e riprova.",
   "mermaidPasteFailed": "Impossibile leggere il diagramma Mermaid. {error}",
   "codePasteUnreadable": "Questo testo non è codice che Pairdraw può leggere come livelli.",
+  "codePasteTooLarge": "Questo incolla è troppo grande per essere letto come livelli. Incolla una parte più piccola.",
   "codePasteLayers": "Incollati {count} livelli",
   "codePasteComponents": "{count} componenti come frame",
   "codePastePlaceholders": "{count} segnaposto",

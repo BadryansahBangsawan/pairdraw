@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "No se han podido obtener {count} imágenes de Figma. Comprueba que el archivo de origen sea accesible e inténtalo de nuevo.",
   "mermaidPasteFailed": "No se ha podido leer el diagrama de Mermaid. {error}",
   "codePasteUnreadable": "Este texto no es código que Pairdraw pueda leer como capas.",
+  "codePasteTooLarge": "Este pegado es demasiado grande para leerlo como capas. Pega una parte más pequeña.",
   "codePasteLayers": "Se pegaron {count} capas",
   "codePasteComponents": "{count} componentes como marcos",
   "codePastePlaceholders": "{count} marcadores de posición",

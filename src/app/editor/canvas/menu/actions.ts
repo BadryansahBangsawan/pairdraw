@@ -57,7 +57,7 @@ export function createCanvasMenuActions(store: EditorStore, selectedIds: Ref<Set
       toast.error(notificationMessages.get().clipboardMissingDesignData)
       return
     }
-    if (await pasteCodeText(store, text, cursorPosition())) return
+    if (await pasteCodeText(store, text, cursorPosition(), { force: true })) return
     toast.error(filesMessages.get().codePasteUnreadable)
   }
 

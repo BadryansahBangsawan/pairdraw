@@ -1,12 +1,44 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, mock, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 
-import { isCodeText } from '@/app/editor/clipboard/paste/code'
-import { isLayerText } from '@/app/editor/clipboard/paste/content'
+import { Window } from 'happy-dom'
+
+import { readCodeDocument, type PasteCodeKind } from '@pairdraw/core/io/formats/code'
+import { CodeTooLargeError } from '@pairdraw/dom-css'
+import { filesMessages } from '@pairdraw/vue/i18n'
+
+import { safeMarkupForStyling } from '@/app/code/code-styler'
+import { isCodeText, pasteCodeText, type CodeBuilder } from '@/app/editor/clipboard/paste/code'
+import { isLayerText, pasteTextOrLayer } from '@/app/editor/clipboard/paste/content'
+import { createEditorStore } from '@/app/editor/session/create'
+import { toast } from '@/app/shell/ui'
+
 import { testPath } from '#tests/helpers/paths'
 
 function fixture(name: string): string {
   return readFileSync(testPath('fixtures', 'paste-code', name), 'utf8')
+}
+
+function topLevelLayers(store: ReturnType<typeof createEditorStore>) {
+  return store.graph.getChildren(store.state.currentPageId)
+}
+
+/** A builder that cannot draw the paste, as a syntax error or a refused source would be. */
+function failingBuilder(): CodeBuilder {
+  return async () => {
+    throw new Error('the reader cannot draw this')
+  }
+}
+
+function withErrorToast(run: () => Promise<void>) {
+  const error = mock((_message: string) => 0)
+  const original = toast.error
+  toast.error = error
+  return run()
+    .finally(() => {
+      toast.error = original
+    })
+    .then(() => error)
 }
 
 describe('routing a pasted text', () => {
@@ -22,6 +54,124 @@ describe('routing a pasted text', () => {
       const text = fixture(name)
       expect(isCodeText(text)).toBe(false)
       expect(isLayerText(text)).toBe(false)
+    }
+  })
+})
+
+describe('a code paste that cannot draw its layers', () => {
+  test('lands as one text layer instead of nothing', async () => {
+    const store = createEditorStore()
+    const text = '<div className="p-4">Hello</div>'
+
+    const pasted = await pasteTextOrLayer(store, text, undefined, { build: failingBuilder() })
+
+    expect(pasted).toBe(true)
+    const layers = topLevelLayers(store)
+    expect(layers).toHaveLength(1)
+    expect(layers[0]?.type).toBe('TEXT')
+    expect(layers[0]?.text).toBe(text)
+  })
+
+  test('refuses a paste above the size it reads, with a toast, and pastes no text', async () => {
+    const store = createEditorStore()
+    const huge = '<div>hello</div>'.repeat(20_000)
+    const build = mock(failingBuilder())
+
+    const error = await withErrorToast(async () => {
+      expect(await pasteTextOrLayer(store, huge, undefined, { build })).toBe(true)
+    })
+
+    expect(error).toHaveBeenCalledWith(filesMessages.get().codePasteTooLarge)
+    expect(build).not.toHaveBeenCalled()
+    expect(topLevelLayers(store)).toEqual([])
+  })
+
+  test('refuses a paste that draws too many layers, with the same toast', async () => {
+    const store = createEditorStore()
+    const build: CodeBuilder = async () => {
+      throw new CodeTooLargeError('too many layers')
+    }
+
+    const error = await withErrorToast(async () => {
+      expect(await pasteTextOrLayer(store, '<div/>', undefined, { build })).toBe(true)
+    })
+
+    expect(error).toHaveBeenCalledWith(filesMessages.get().codePasteTooLarge)
+    expect(topLevelLayers(store)).toEqual([])
+  })
+})
+
+describe('Paste as code', () => {
+  test('forces the code pipeline when detection would keep the text as text', async () => {
+    const store = createEditorStore()
+    const layers = await readCodeDocument('<div class="p-4">Forced</div>')
+    const build = mock(async (_code: string, _tokens: unknown, _kind: PasteCodeKind) => ({
+      graph: layers.graph,
+      report: layers.report
+    }))
+
+    const text = '.card { color: red; }'
+    expect(isCodeText(text)).toBe(false)
+    expect(await pasteCodeText(store, text, undefined, { force: true, build })).toBe(true)
+
+    expect(build).toHaveBeenCalledTimes(1)
+    expect(build.mock.calls[0]?.[2]).toBe('html')
+    expect(topLevelLayers(store)).toHaveLength(1)
+  })
+
+  test('leaves text alone when it is not forced', async () => {
+    const store = createEditorStore()
+    const build = mock(failingBuilder())
+
+    expect(await pasteCodeText(store, '.card { color: red; }', undefined, { build })).toBe(false)
+    expect(build).not.toHaveBeenCalled()
+  })
+})
+
+describe('plain HTML pasted as code', () => {
+  const window = new Window({ url: 'https://pairdraw.test/' })
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'DOMParser')
+
+  function installDOM() {
+    Object.defineProperty(globalThis, 'DOMParser', {
+      value: window.DOMParser,
+      configurable: true,
+      writable: true
+    })
+  }
+
+  function restoreDOM() {
+    if (descriptor) Object.defineProperty(globalThis, 'DOMParser', descriptor)
+    else Reflect.deleteProperty(globalThis, 'DOMParser')
+  }
+
+  test('drops scripts, handlers, script URLs, frames, and imports before styling', () => {
+    installDOM()
+    try {
+      const scheme = ['java', 'script', ':'].join('')
+      const html = [
+        '<script>alert("script")</script>',
+        '<div onclick="alert(\'handler\')">',
+        `<a href="${scheme}alert('link')">link</a>`,
+        `<img src="${scheme}alert('image')" onerror="alert('error')">`,
+        '<iframe src="https://evil.test/frame"></iframe>',
+        '<style>@import url("https://evil.test/theme.css"); .card { color: red; }</style>',
+        '<p class="card">Kept</p>',
+        '</div>'
+      ].join('')
+
+      const sanitized = safeMarkupForStyling(html)
+
+      expect(sanitized).not.toContain('<script')
+      expect(sanitized).not.toContain('onclick')
+      expect(sanitized).not.toContain('onerror')
+      expect(sanitized).not.toContain(scheme)
+      expect(sanitized).not.toContain('<iframe')
+      expect(sanitized).not.toContain('@import')
+      expect(sanitized).toContain('class="card"')
+      expect(sanitized).toContain('Kept')
+    } finally {
+      restoreDOM()
     }
   })
 })

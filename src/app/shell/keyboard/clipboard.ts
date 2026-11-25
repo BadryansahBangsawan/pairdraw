@@ -9,9 +9,8 @@ import { getInMemoryClipboardHTML } from '@/app/editor/clipboard/memory'
 import {
   isLayerText,
   pasteClipboardHTML,
-  pasteClipboardText,
-  pasteLayerText,
-  pastePoint
+  pastePoint,
+  pasteTextOrLayer
 } from '@/app/editor/clipboard/paste/content'
 import { browserSystemClipboard } from '@/app/editor/clipboard/system/browser'
 import { tauriSystemClipboard } from '@/app/editor/clipboard/system/tauri'
@@ -98,7 +97,7 @@ export function bindEditorClipboard(store: EditorStore) {
 
     const text = e.clipboardData?.getData('text/plain') ?? ''
     if (isLayerText(text)) {
-      void pasteLayerText(store, text, cursorPos)
+      void pasteTextOrLayer(store, text, cursorPos)
       return
     }
 
@@ -110,7 +109,7 @@ export function bindEditorClipboard(store: EditorStore) {
     // Copying text in another app replaces what a copy in this one put on the clipboard, so a
     // paste of text becomes a text layer rather than the last copy made in the app.
     if (text.trim()) {
-      void pasteClipboardText(store, text, cursorPos)
+      void pasteTextOrLayer(store, text, cursorPos)
       return
     }
 

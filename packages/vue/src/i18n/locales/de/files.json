@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "{count} Bilder konnten nicht aus Figma abgerufen werden. Prüfe, ob die Quelldatei zugänglich ist, und versuche es erneut.",
   "mermaidPasteFailed": "Das Mermaid-Diagramm konnte nicht gelesen werden. {error}",
   "codePasteUnreadable": "Dieser Text ist kein Code, den Pairdraw als Ebenen lesen kann.",
+  "codePasteTooLarge": "Diese Einfügung ist zu groß, um sie als Ebenen zu lesen. Füge einen kleineren Teil ein.",
   "codePasteLayers": "{count} Ebenen eingefügt",
   "codePasteComponents": "{count} Komponenten als Frames",
   "codePastePlaceholders": "{count} Platzhalter",

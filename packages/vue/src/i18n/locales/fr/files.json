@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "Impossible de récupérer {count} images depuis Figma. Vérifiez que le fichier source est accessible, puis réessayez.",
   "mermaidPasteFailed": "Impossible de lire le diagramme Mermaid. {error}",
   "codePasteUnreadable": "Ce texte n’est pas du code que Pairdraw peut lire en calques.",
+  "codePasteTooLarge": "Ce collage est trop volumineux pour être lu en calques. Collez une partie plus petite.",
   "codePasteLayers": "{count} calques collés",
   "codePasteComponents": "{count} composants en cadres",
   "codePastePlaceholders": "{count} textes de remplacement",

@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "Gagal mengambil {count} gambar dari Figma. Pastikan berkas sumber dapat diakses lalu coba lagi.",
   "mermaidPasteFailed": "Tidak dapat membaca diagram Mermaid. {error}",
   "codePasteUnreadable": "Teks ini bukan kode yang bisa dibaca Pairdraw sebagai layer.",
+  "codePasteTooLarge": "Tempelan ini terlalu besar untuk dibaca sebagai layer. Tempel sebagian yang lebih kecil.",
   "codePasteLayers": "Menempel {count} layer",
   "codePasteComponents": "{count} komponen sebagai frame",
   "codePastePlaceholders": "{count} placeholder",

@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "Figmaから画像{count}件を取得できませんでした。元のファイルにアクセスできることを確認して、もう一度お試しください。",
   "mermaidPasteFailed": "Mermaid の図を読み込めませんでした。{error}",
   "codePasteUnreadable": "このテキストはレイヤーとして読めるコードではありません。",
+  "codePasteTooLarge": "この貼り付けはレイヤーとして読み込むには大きすぎます。小さい範囲を貼り付けてください。",
   "codePasteLayers": "{count} 個のレイヤーを貼り付けました",
   "codePasteComponents": "{count} 個のコンポーネントをフレームに",
   "codePastePlaceholders": "{count} 個のプレースホルダー",

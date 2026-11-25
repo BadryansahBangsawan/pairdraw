@@ -12,6 +12,7 @@
   "clipboardImagesFetchFailed": "无法从 Figma 获取 {count} 张图片。请检查源文件是否可访问，然后重试。",
   "mermaidPasteFailed": "无法读取 Mermaid 图表。{error}",
   "codePasteUnreadable": "这段文本不是可读取为图层的代码。",
+  "codePasteTooLarge": "粘贴的内容太大，无法作为图层读取。请粘贴更小的一部分。",
   "codePasteLayers": "已粘贴 {count} 个图层",
   "codePasteComponents": "{count} 个组件转为框架",
   "codePastePlaceholders": "{count} 个占位符",

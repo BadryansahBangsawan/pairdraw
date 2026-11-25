@@ -211,6 +211,11 @@
       "types": "./dist/node/design-system.d.ts",
       "import": "./dist/node/design-system.js",
       "default": "./dist/node/design-system.js"
+    },
+    "./io/formats/code": {
+      "types": "./dist/io/formats/code/index.d.ts",
+      "import": "./dist/io/formats/code/index.js",
+      "default": "./dist/io/formats/code/index.js"
     }
   },
   "publishConfig": {

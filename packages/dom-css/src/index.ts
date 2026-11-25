@@ -11,6 +11,13 @@ export {
 } from './import/html'
 export { compileTailwindCSS } from './import/tailwind'
 export {
+  CodeSourceError,
+  jsxSourceToTree,
+  tailwindCandidates,
+  tailwindUtilities
+} from './import/jsx/source'
+export type { CodeReport, CodeTree } from './import/jsx/source'
+export {
   jsxToDesignDocument,
   jsxToSceneGraph,
   tailwindJSXToDesignDocument,

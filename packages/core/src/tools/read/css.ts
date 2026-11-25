@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 
 import type { ColorProfile, SceneGraph, SceneNode, ShadowEffect } from '@pairdraw/scene-graph'
+import { gradientFillToCSS } from '@pairdraw/dom-css/export'
 import { colorToDocumentCSS } from '@pairdraw/scene-graph/color'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
@@ -80,11 +81,25 @@ function boundName(graph: SceneGraph, node: SceneNode, field: string): string | 
 
 /**
  * A stored colour as the shorthand writes it: `#RRGGBB` in an sRGB document, `color(display-p3 …)`
- * in a Display P3 one, where hex would name a different colour. The shorthand carries no alpha, as
- * it never has, so the paint's opacity is left to `opacity`.
+ * in a Display P3 one, where hex would name a different colour, and `rgba()` or `color(… / a)` when
+ * the paint is translucent. What paints is the colour's alpha times the paint's `opacity`, so both
+ * are folded into the shorthand; the setters store that product the same way.
  */
-function cssColor(color: Color, profile: ColorProfile): string {
-  return colorToDocumentCSS({ ...color, a: 1 }, profile)
+function cssColor(color: Color, opacity: number, profile: ColorProfile): string {
+  return colorToDocumentCSS({ ...color, a: color.a * opacity }, profile)
+}
+
+/** A solid paint's colour and opacity, which the shorthand folds into one colour. */
+interface SolidFill {
+  color: Color
+  opacity: number
+}
+
+/** The first visible solid fill and its index, which a text colour or a background can name. */
+function solidFill(node: SceneNode): { index: number; fill: SolidFill } | null {
+  const index = node.fills.findIndex((candidate) => candidate.type === 'SOLID' && candidate.visible)
+  const fill = index === -1 ? undefined : node.fills[index]
+  return fill && fill.type === 'SOLID' ? { index, fill } : null
 }
 
 /** A colour in the document's profile, or `var(--token, …)` when a variable paints it. */
@@ -94,23 +109,36 @@ function paintOf(node: SceneNode, graph: SceneGraph, field: string, paint: strin
 }
 
 function background(node: SceneNode, graph: SceneGraph): string | null {
-  const index = node.fills.findIndex((candidate) => candidate.type === 'SOLID' && candidate.visible)
-  const solid = index === -1 ? undefined : node.fills[index]
+  const solid = solidFill(node)
   if (solid) {
-    const paint = cssColor(solid.color, graph.documentColorSpace)
-    return paintOf(node, graph, `fills/${index}/color`, paint)
+    const paint = cssColor(solid.fill.color, solid.fill.opacity, graph.documentColorSpace)
+    return paintOf(node, graph, `fills/${solid.index}/color`, paint)
   }
   const otherIndex = node.fills.findIndex((candidate) => candidate.visible)
   const other = otherIndex === -1 ? undefined : node.fills[otherIndex]
   if (!other) return null
-  return other.type.startsWith('GRADIENT') ? 'gradient' : 'image'
+  switch (other.type) {
+    case 'GRADIENT_LINEAR':
+    case 'GRADIENT_RADIAL':
+    case 'GRADIENT_ANGULAR':
+    case 'GRADIENT_DIAMOND':
+      // One emitter writes every gradient the shorthand can hold; a shape it cannot (a diamond)
+      // keeps the word, which is honest and never a CSS string a setter would misread.
+      return (
+        gradientFillToCSS(other, node.width, node.height, graph.documentColorSpace) ?? 'gradient'
+      )
+    case 'IMAGE':
+      return `image(${other.imageScaleMode})`
+    default:
+      return 'gradient'
+  }
 }
 
 function border(node: SceneNode, graph: SceneGraph): string | null {
   const index = node.strokes.findIndex((candidate) => candidate.visible)
   const stroke = index === -1 ? undefined : node.strokes[index]
   if (!stroke) return null
-  const paint = cssColor(stroke.color, graph.documentColorSpace)
+  const paint = cssColor(stroke.color, stroke.opacity, graph.documentColorSpace)
   return `${px(stroke.weight)} ${paintOf(node, graph, `strokes/${index}/color`, paint)}`
 }
 
@@ -127,7 +155,8 @@ function padding(node: SceneNode): string | null {
 }
 
 function shadowOf(prefix: string, effect: ShadowEffect, profile: ColorProfile): string {
-  return `${prefix}:${px(effect.offset.x)} ${px(effect.offset.y)} ${px(effect.radius)} ${cssColor(effect.color, profile)}`
+  // A shadow's colour carries its whole alpha; the effect has no separate opacity.
+  return `${prefix}:${px(effect.offset.x)} ${px(effect.offset.y)} ${px(effect.radius)} ${cssColor(effect.color, 1, profile)}`
 }
 
 function effects(node: SceneNode, profile: ColorProfile): string[] {
@@ -197,8 +226,10 @@ function textDecls(node: SceneNode, graph: SceneGraph): string[] {
   const out = [
     `font:${node.fontWeight} ${px(node.fontSize)}/${lineHeightOf(node)} ${node.fontFamily}`
   ]
+  // `color:` takes a colour; a gradient or an image fill is not one, and no setter writes a text
+  // paint, so text with such a fill prints no colour line at all.
   const bg = background(node, graph)
-  if (bg) out.push(`color:${bg}`)
+  if (bg && solidFill(node)) out.push(`color:${bg}`)
   if (node.textAlignHorizontal !== 'LEFT') {
     out.push(`text-align:${node.textAlignHorizontal.toLowerCase()}`)
   }

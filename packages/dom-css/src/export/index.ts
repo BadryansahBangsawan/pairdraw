@@ -1,3 +1,4 @@
+export { gradientFillToCSS } from './css'
 // SceneGraph → HTML and JSX without the CSS runtimes, so browsers can bundle it.
 export {
   designNodeDraws,

@@ -354,3 +354,164 @@ describe('get_css in a Display P3 document', () => {
     )
   })
 })
+
+describe('get_css paint alpha', () => {
+  test('multiplies a fill colour alpha by its paint opacity', () => {
+    const { figma, graph, frame } = card()
+    // Assigned on the scene node so both fields survive as stored: the API folds `color.a`
+    // into `opacity`, which the next rows cover.
+    expectDefined(graph.getNode(frame.id), 'frame').fills = [
+      { type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 0.5 }, opacity: 0.5, visible: true }
+    ]
+
+    expect(output(getCSS.execute(figma, { id: frame.id, depth: 0 }))).toContain(
+      'bg:rgba(255, 0, 0, 0.25)'
+    )
+  })
+
+  test('reads a stroke and a shadow with the alpha their paint carries', () => {
+    const { figma, box } = card()
+    box.strokeWeight = 1
+    box.strokes = [
+      { type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5, a: 0.5 }, opacity: 0.5, visible: true }
+    ]
+    box.effects = [
+      {
+        type: 'DROP_SHADOW',
+        color: { r: 0, g: 0, b: 0, a: 0.5 },
+        offset: { x: 2, y: 2 },
+        radius: 4,
+        spread: 0,
+        visible: true,
+        blendMode: 'NORMAL'
+      }
+    ]
+
+    const css = output(getCSS.execute(figma, { id: box.id, depth: 0 }))
+    expect(css).toContain('border:1px rgba(128, 128, 128, 0.5)')
+    expect(css).toContain('shadow:2px 2px 4px rgba(0, 0, 0, 0.5)')
+  })
+
+  test('a text layer prints its solid colour alpha and never a paint it cannot take', async () => {
+    const figma = new FigmaAPI(new SceneGraph())
+    await figma.loadFontAsync({ family: 'Inter', style: 'SemiBold' })
+    const text = figma.createText()
+    text.characters = 'Start free'
+    text.fontSize = 14
+    text.fills = [
+      { type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 0.5 }, opacity: 0.5, visible: true }
+    ]
+    expect(output(getCSS.execute(figma, { id: text.id, depth: 0 }))).toContain(
+      'color:rgba(255, 0, 0, 0.5)'
+    )
+
+    text.fills = [
+      {
+        type: 'GRADIENT_LINEAR',
+        gradientTransform: [
+          [1, 0, 0],
+          [0, 1, 0]
+        ],
+        gradientStops: [
+          { position: 0, color: { r: 1, g: 0, b: 0, a: 1 } },
+          { position: 1, color: { r: 0, g: 0, b: 1, a: 1 } }
+        ],
+        opacity: 1,
+        visible: true
+      }
+    ]
+    const css = output(getCSS.execute(figma, { id: text.id, depth: 0 }))
+    expect(css).not.toContain('color:')
+    expect(css).toContain('font:400 14px/auto Inter')
+  })
+})
+
+describe('get_css paints as CSS gradients', () => {
+  const identity = [
+    [1, 0, 0],
+    [0, 1, 0]
+  ] as const
+  const stops = [
+    { position: 0, color: { r: 1, g: 0, b: 0, a: 1 } },
+    { position: 1, color: { r: 0, g: 0, b: 1, a: 1 } }
+  ]
+
+  test('a linear gradient reads as linear-gradient with its angle and stops', () => {
+    const { figma, box } = card()
+    box.fills = [
+      {
+        type: 'GRADIENT_LINEAR',
+        gradientTransform: identity,
+        gradientStops: stops,
+        opacity: 1,
+        visible: true
+      }
+    ]
+
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain(
+      'bg:linear-gradient(90deg, #FF0000 0%, #0000FF 100%)'
+    )
+  })
+
+  test('a radial gradient reads with the shape its box gives it', () => {
+    const { figma, box } = card()
+    box.resize(100, 100)
+    box.fills = [
+      {
+        type: 'GRADIENT_RADIAL',
+        gradientTransform: identity,
+        gradientStops: stops,
+        opacity: 1,
+        visible: true
+      }
+    ]
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain(
+      'bg:radial-gradient(circle 50px at 50% 50%, #FF0000 0%, #0000FF 100%)'
+    )
+  })
+
+  test('a gradient carries its paint opacity into the stops', () => {
+    const { figma, box } = card()
+    box.fills = [
+      {
+        type: 'GRADIENT_LINEAR',
+        gradientTransform: identity,
+        gradientStops: stops,
+        opacity: 0.5,
+        visible: true
+      }
+    ]
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain(
+      'bg:linear-gradient(90deg, rgba(255, 0, 0, 0.5) 0%, rgba(0, 0, 255, 0.5) 100%)'
+    )
+  })
+
+  test('a gradient the shorthand cannot write keeps the word, and an image names its scale', () => {
+    const { figma, box } = card()
+    box.fills = [
+      {
+        type: 'GRADIENT_DIAMOND',
+        gradientTransform: identity,
+        gradientStops: stops,
+        opacity: 1,
+        visible: true
+      }
+    ]
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:gradient')
+
+    box.fills = [
+      {
+        type: 'IMAGE',
+        imageHash: null,
+        imageTransform: [
+          [1, 0, 0],
+          [0, 1, 0]
+        ],
+        scaleMode: 'CROP',
+        opacity: 1,
+        visible: true
+      }
+    ]
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image(CROP)')
+  })
+})

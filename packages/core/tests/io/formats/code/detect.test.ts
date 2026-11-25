@@ -14,9 +14,9 @@ describe('detecting code a paste should turn into layers', () => {
   it('reads a React or JSX component as JSX source', () => {
     expect(detectCodeText(fixture('paper-tailwind.tsx'))).toBe('jsx')
     expect(detectCodeText(fixture('paper-react-css.tsx'))).toBe('jsx')
-    expect(detectCodeText(fixture('shadcn-card-usage.tsx'))).toBe('jsx')
-    expect(detectCodeText(fixture('shadcn-card-source.tsx'))).toBe('jsx')
-    expect(detectCodeText(fixture('shadcn-login-page.tsx'))).toBe('jsx')
+    expect(detectCodeText(fixture('card-usage.tsx'))).toBe('jsx')
+    expect(detectCodeText(fixture('card-source.tsx'))).toBe('jsx')
+    expect(detectCodeText(fixture('login-page.tsx'))).toBe('jsx')
     expect(detectCodeText(fixture('v0-pricing-cards.tsx'))).toBe('jsx')
   })
 

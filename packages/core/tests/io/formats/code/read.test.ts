@@ -62,7 +62,7 @@ describe('reading pasted code into layers', () => {
     const { graph } = await readCodeDocument(html)
     expect(byName(graph, 'wrap').layoutMode).toBe('VERTICAL')
 
-    const login = fixture('shadcn-login-page.tsx')
+    const login = fixture('login-page.tsx')
     const bare = await readCodeDocument(login)
     expect(byName(bare.graph, 'Div').fills).toHaveLength(0)
 
@@ -111,7 +111,7 @@ describe('reading pasted code into layers', () => {
   })
 
   it('keeps a paste readable when its own stylesheet imports files it does not carry', async () => {
-    const { graph } = await readCodeDocument(fixture('shadcn-card-usage.tsx'), {
+    const { graph } = await readCodeDocument(fixture('card-usage.tsx'), {
       css: '@import "some-project/theme.css";\n.card { color: #111111; }'
     })
     expect(roots(graph).length).toBeGreaterThan(0)

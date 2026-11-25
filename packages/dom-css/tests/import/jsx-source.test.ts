@@ -29,7 +29,7 @@ function names(nodes: readonly DesignNode[]): string[] {
 
 describe('reading pasted JSX source without running it', () => {
   it('reads a component library file into one layer per component', () => {
-    const { children, report } = jsxSourceToTree(fixture('shadcn-card-source.tsx'))
+    const { children, report } = jsxSourceToTree(fixture('card-source.tsx'))
 
     expect(children).toHaveLength(7)
     expect(names(children)).toEqual([

@@ -288,7 +288,7 @@ describe('set_fill paints', () => {
     expect(read(figma, box.id)).toContain('bg:linear-gradient(45deg, #FF0000 0%, #0000FF 100%)')
   })
 
-  test('a diamond gradient string writes a diamond fill', () => {
+  test('a diamond gradient string writes a diamond fill and reads back the same string', () => {
     const { graph, figma, box } = doc()
     setFill.execute(
       figma,
@@ -296,6 +296,20 @@ describe('set_fill paints', () => {
     )
     const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
     expect(fill.type).toBe('GRADIENT_DIAMOND')
+    expect(read(figma, box.id)).toContain(
+      'bg:diamond-gradient(#FF0000 0%, #0000FF 100%)'
+    )
+  })
+
+  test('a gradient on a zero-sized layer is refused instead of writing a NaN transform', () => {
+    const { graph, figma, box } = doc()
+    // The Figma API clamps a resize to a hairline; a scene node can hold a true zero.
+    expectDefined(graph.getNode(box.id), 'box').width = 0
+    const result = setFill.execute(
+      figma,
+      v.parse(setFill.input, { id: box.id, gradient: 'linear-gradient(180deg, #FF0000, #0000FF)' })
+    )
+    expect(result).toMatchObject({ error: expect.stringContaining('width') })
   })
 
   test('a token inside a gradient string is refused', () => {

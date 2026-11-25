@@ -42,6 +42,17 @@ function positionToCSS(point: Vector): string {
 }
 
 /**
+ * A diamond gradient as the Pairdraw spelling `get_css` reads and `set_fill` parses: CSS has no
+ * diamond form, and the stops are the same colours and positions every other gradient emits.
+ */
+export function diamondFillToCSS(fill: Fill, profile: ColorProfile = 'srgb'): string | undefined {
+  if (fill.type !== 'GRADIENT_DIAMOND' || !fill.visible) return undefined
+  const stops = fill.gradientStops
+  if (!stops || stops.length === 0) return undefined
+  return `diamond-gradient(${stops.map((stop) => stopToCSS(stop, fill.opacity, profile)).join(', ')})`
+}
+
+/**
  * A gradient paint as the CSS gradient that draws it in a `width` × `height` box. The transform
  * maps the box's unit square onto gradient space; its inverse gives the line's ends, the
  * ellipse's centre and radii, or the sweep's start ray. Diamond gradients have no CSS spelling.

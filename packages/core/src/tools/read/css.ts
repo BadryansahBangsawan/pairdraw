@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 import type { ColorProfile, SceneGraph, SceneNode, ShadowEffect } from '@pairdraw/scene-graph'
-import { gradientFillToCSS } from '@pairdraw/dom-css/export'
+import { diamondFillToCSS, gradientFillToCSS } from '@pairdraw/dom-css/export'
 import { colorToDocumentCSS } from '@pairdraw/scene-graph/color'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
@@ -118,19 +118,22 @@ function background(node: SceneNode, graph: SceneGraph): string | null {
   const other = otherIndex === -1 ? undefined : node.fills[otherIndex]
   if (!other) return null
   switch (other.type) {
+    case 'GRADIENT_DIAMOND':
+      // CSS has no diamond; the Pairdraw spelling carries the same stops so set_fill can close the
+      // round trip instead of losing them behind a word.
+      return diamondFillToCSS(other, graph.documentColorSpace) ?? 'gradient'
     case 'GRADIENT_LINEAR':
     case 'GRADIENT_RADIAL':
     case 'GRADIENT_ANGULAR':
-    case 'GRADIENT_DIAMOND':
-      // One emitter writes every gradient the shorthand can hold; a shape it cannot (a diamond)
-      // keeps the word, which is honest and never a CSS string a setter would misread.
       return (
         gradientFillToCSS(other, node.width, node.height, graph.documentColorSpace) ?? 'gradient'
       )
     case 'IMAGE':
-      return `image(${other.imageScaleMode})`
+      return `image(${other.imageScaleMode ?? 'FILL'})`
     default:
-      return 'gradient'
+      // A paint CSS has neither a gradient nor an image for keeps the image word, as §3.3's table
+      // says, rather than claiming a gradient it would not draw.
+      return 'image'
   }
 }
 

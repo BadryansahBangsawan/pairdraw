@@ -1,0 +1,1 @@
+- `get_css` reads a paint's alpha and writes a gradient in its document profile, so a translucent fill, stroke, shadow, or a diamond gradient can be written back with `set_fill` and `set_stroke` without losing the colour that paints.

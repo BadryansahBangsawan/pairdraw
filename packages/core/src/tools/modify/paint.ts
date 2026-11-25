@@ -98,6 +98,9 @@ export const setFill = defineTool({
     if (!node) return { error: `Node "${id}" not found` }
     const DIRECTIONS = new Set(['top-bottom', 'bottom-top', 'left-right', 'right-left'])
     if (typeof gradient === 'string' && !DIRECTIONS.has(gradient)) {
+      if (!(node.width > 0) || !(node.height > 0)) {
+        return { error: 'A gradient needs a layer with a width and a height.' }
+      }
       if (color !== undefined || color_end !== undefined) {
         return {
           error: 'A CSS gradient string carries its own colours; omit color and color_end. Use a direction word with color for a two-stop gradient.'

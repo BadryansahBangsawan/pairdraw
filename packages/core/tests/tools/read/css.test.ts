@@ -9,6 +9,7 @@ import { PairdrawAPI } from '@pairdraw/core/pairdraw-api'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
 import { setRadius } from '#core/tools/modify/geometry'
+import { setFill } from '#core/tools/modify/paint'
 import { getCSS } from '#core/tools/read/css'
 
 beforeAll(async () => {
@@ -486,7 +487,7 @@ describe('get_css paints as CSS gradients', () => {
     )
   })
 
-  test('a gradient the shorthand cannot write keeps the word, and an image names its scale', () => {
+  test('a diamond gradient reads in the Pairdraw spelling with its stops', () => {
     const { figma, box } = card()
     box.fills = [
       {
@@ -497,7 +498,17 @@ describe('get_css paints as CSS gradients', () => {
         visible: true
       }
     ]
-    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:gradient')
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain(
+      'bg:diamond-gradient(#FF0000 0%, #0000FF 100%)'
+    )
+    expect(setFill.execute(figma, v.parse(setFill.input, {
+      id: box.id,
+      gradient: output(getCSS.execute(figma, { id: box.id, depth: 0 })).match(/bg:([^;}\n]+)/)?.[1] ?? ''
+    }))).toMatchObject({ id: box.id })
+  })
+
+  test('an image names its scale, defaulting to FILL when the paint carries none', () => {
+    const { graph, figma, box } = card()
 
     box.fills = [
       {
@@ -513,5 +524,17 @@ describe('get_css paints as CSS gradients', () => {
       }
     ]
     expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image(CROP)')
+    expectDefined(graph.getNode(box.id), 'box').fills = [
+      { type: 'IMAGE', imageHash: null, opacity: 1, visible: true }
+    ]
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image(FILL)')
+  })
+
+  test('a paint that is neither a gradient nor an image keeps the image word', () => {
+    const { graph, figma, box } = card()
+    expectDefined(graph.getNode(box.id), 'box').fills = [
+      { type: 'NOISE', opacity: 1, visible: true }
+    ]
+    expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image')
   })
 })

@@ -6,7 +6,7 @@ import { variableValueInMode } from '@pairdraw/scene-graph/variables'
 type TokenNamespace = 'color' | 'radius' | 'spacing' | 'text' | 'leading' | 'tracking'
 
 /** The namespaces a layer property can take, in the vocabulary its tokens are named in. */
-const PROPERTY_NAMESPACES: Record<string, TokenNamespace> = {
+const PROPERTY_NAMESPACES: Partial<Record<string, TokenNamespace>> = {
   cornerRadius: 'radius',
   topLeftRadius: 'radius',
   topRightRadius: 'radius',
@@ -95,7 +95,7 @@ function isColor(value: unknown): value is Color {
 }
 
 function colorKey(color: Color): string {
-  return [color.r, color.g, color.b, color.a ?? 1].map((channel) => channel.toFixed(4)).join(',')
+  return [color.r, color.g, color.b, color.a].map((channel) => channel.toFixed(4)).join(',')
 }
 
 function bindNode(node: SceneNode, index: ValueIndex, report: TokenBindingReport): void {
@@ -118,7 +118,7 @@ function bindPaints(
 ): void {
   const paints = node[list]
   paints.forEach((paint, paintIndex) => {
-    if (paint.type !== 'SOLID' || !paint.color) return
+    if (paint.type !== 'SOLID') return
     const { r, g, b, a } = paint.color
     bindField(node, `${list}/${paintIndex}/color`, indexKey('color', { r, g, b, a }), index, report)
   })
@@ -138,7 +138,7 @@ function bindField(
     report.tokensAmbiguous += 1
     return
   }
-  const [variable] = candidates
+  const variable = candidates.at(0)
   if (!variable) return
   node.boundVariables = { ...node.boundVariables, [field]: variable.id }
   report.tokensBound += 1

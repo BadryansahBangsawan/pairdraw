@@ -113,9 +113,9 @@ function gridTrack(token: string): GridTrack | null {
   }
   if (value.startsWith('fit-content(')) return { sizing: 'AUTO', value: 0 }
   if (value.startsWith('minmax(')) {
-    const [minimum, maximum] = value.slice('minmax('.length, -1).split(',')
+    const bounds = value.slice('minmax('.length, -1).split(',')
     // A minimum the track cannot exceed keeps the track's smallest size; the maximum sizes it.
-    return gridTrack(maximum ?? minimum ?? '')
+    return gridTrack(bounds.at(1) ?? bounds.at(0) ?? '')
   }
   const fraction = /^([\d.]+)fr$/.exec(value)
   if (fraction) return { sizing: 'FR', value: Number(fraction[1]) }
@@ -220,11 +220,13 @@ function gridAreaLines(style: DesignStyleDeclaration) {
     ?.trim()
     .split(/\s*\/\s*/)
   if (!parts || parts.length < 2) return null
+  const startRow = parts.at(0) ?? ''
+  const startColumn = parts.at(1) ?? ''
   return {
-    startRow: parts[0] ?? '',
-    startColumn: parts[1] ?? '',
-    endRow: parts[2] ?? parts[0] ?? '',
-    endColumn: parts[3] ?? parts[1] ?? ''
+    startRow,
+    startColumn,
+    endRow: parts.at(2) ?? startRow,
+    endColumn: parts.at(3) ?? startColumn
   }
 }
 

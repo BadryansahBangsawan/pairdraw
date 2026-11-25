@@ -213,10 +213,10 @@ const PROPERTY_FIELDS = {
   rotation: PLACEMENT_FIELDS,
   fill: ['fills'],
   stroke: STROKE_WRITES,
-  strokeWidth: STROKE_WRITES,
+  strokeWidth: [...STROKE_WRITES, 'strokeWeight'],
   strokeLinecap: ['strokes', 'strokeCap'],
   strokeLinejoin: ['strokes', 'strokeJoin'],
-  strokeAlignment: ['strokes'],
+  strokeAlignment: ['strokes', 'strokeAlign'],
   effect: ['effects'],
   cornerRadius: CORNER_FIELDS,
   layout: ['layoutMode'],
@@ -264,6 +264,9 @@ const PROPERTY_FIELDS = {
   scrollX: ['pluginData'],
   scrollY: ['pluginData']
 } satisfies Record<keyof NodeFields, readonly (keyof SceneNode)[]>
+
+/** Every pen field an override can name, and the scene fields it writes (see PROPERTY_FIELDS). */
+export const PEN_PROPERTY_FIELDS = Object.keys(PROPERTY_FIELDS) as (keyof typeof PROPERTY_FIELDS)[]
 
 const isProperty = (key: string): key is keyof typeof PROPERTY_FIELDS => key in PROPERTY_FIELDS
 

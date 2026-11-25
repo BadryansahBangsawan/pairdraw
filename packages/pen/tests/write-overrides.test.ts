@@ -1,0 +1,257 @@
+import { describe, expect, test } from 'bun:test'
+
+import { parsePenDocument, parsePenFile, writePenDocument } from '@pairdraw/pen'
+import type { PenNode } from '@pairdraw/pen'
+import { SceneGraph } from '@pairdraw/scene-graph'
+import type { NodeType, SceneNode } from '@pairdraw/scene-graph'
+
+import { expectDefined } from './helpers/assert'
+import { parseDocument } from './helpers/document'
+
+/** A graph with one page and one child built by `seed`, and the child's id. */
+function graphWith(
+  type: NodeType,
+  fields: Partial<SceneNode>
+): { graph: SceneGraph; id: string } {
+  const graph = new SceneGraph()
+  const page = expectDefined(graph.getPages()[0], 'page')
+  const node = graph.createNode(type, page.id, fields)
+  return { graph, id: node.id }
+}
+
+/** The written node with this id, from the serialized document. */
+function writtenNode(text: string, id: string) {
+  const document = parsePenDocument(text)
+  const walk = (nodes: readonly PenNode[] | undefined): PenNode | undefined => {
+    for (const node of nodes ?? []) {
+      if (node.id === id) return node
+      const found = walk(node.children)
+      if (found) return found
+    }
+    return undefined
+  }
+  return expectDefined(walk(document.children), `node ${id}`)
+}
+
+function reopenedNode(text: string, id: string): SceneNode {
+  const graph = parsePenFile(text)
+  return expectDefined([...graph.getAllNodes()].find((node) => node.id === id), `node ${id}`)
+}
+
+describe('whole-node pen fields', () => {
+  test('writes clip on a frame without auto layout', () => {
+    const { graph, id } = graphWith('FRAME', { name: 'Card', clipsContent: true })
+    const text = writePenDocument(graph)
+    expect(writtenNode(text, id).clip).toBe(true)
+    expect(reopenedNode(text, id).clipsContent).toBe(true)
+  })
+
+  test('keeps clip on a layout frame as before', () => {
+    const { graph, id } = graphWith('FRAME', {
+      clipsContent: true,
+      layoutMode: 'VERTICAL',
+      itemSpacing: 8
+    })
+    const text = writePenDocument(graph)
+    expect(writtenNode(text, id).clip).toBe(true)
+    expect(reopenedNode(text, id).clipsContent).toBe(true)
+  })
+
+  test('a frame without clip writes no clip field', () => {
+    const { graph, id } = graphWith('FRAME', { name: 'Card' })
+    expect(writtenNode(writePenDocument(graph), id).clip).toBeUndefined()
+  })
+
+  test('writes the arc fields of an ellipse, and reads them back', () => {
+    const arcData = {
+      startingAngle: (-90 * Math.PI) / 180,
+      endingAngle: (90 * Math.PI) / 180,
+      innerRadius: 0.5
+    }
+    const { graph, id } = graphWith('ELLIPSE', { name: 'Ring', width: 400, height: 400 })
+    graph.updateNode(id, { arcData })
+    const text = writePenDocument(graph)
+    const written = writtenNode(text, id)
+    expect(written.innerRadius).toBe(0.5)
+    expect(written.startAngle).toBe(90)
+    expect(written.sweepAngle).toBe(-180)
+    const reopened = reopenedNode(text, id).arcData
+    expect(reopened).not.toBeNull()
+    expect(reopened?.innerRadius).toBeCloseTo(0.5, 6)
+    expect(reopened?.startingAngle).toBeCloseTo(arcData.startingAngle, 6)
+    expect(reopened?.endingAngle).toBeCloseTo(arcData.endingAngle, 6)
+  })
+
+  test('a hand-written arc reopens unchanged', () => {
+    const text = JSON.stringify({
+      version: '2.21',
+      children: [
+        {
+          id: 'ring',
+          type: 'ellipse',
+          width: 400,
+          height: 400,
+          innerRadius: 0.18,
+          startAngle: 90,
+          sweepAngle: -180
+        }
+      ]
+    })
+    const graph = parsePenFile(text)
+    const node = expectDefined([...graph.getAllNodes()].find((candidate) => candidate.id === 'ring'))
+    expect(node.arcData?.innerRadius).toBeCloseTo(0.18, 6)
+    expect(node.arcData?.startingAngle).toBeCloseTo((-90 * Math.PI) / 180, 6)
+    expect(node.arcData?.endingAngle).toBeCloseTo((90 * Math.PI) / 180, 6)
+    // Writing it back reproduces the same three pen fields.
+    const written = writtenNode(writePenDocument(graph), 'ring')
+    expect(written.innerRadius).toBe(0.18)
+    expect(written.startAngle).toBe(90)
+    expect(written.sweepAngle).toBe(-180)
+  })
+
+  test('a full ellipse writes no arc fields', () => {
+    const { graph, id } = graphWith('ELLIPSE', { name: 'Dot', width: 40, height: 40 })
+    const text = writePenDocument(graph)
+    const written = writtenNode(text, id)
+    expect(written.innerRadius).toBeUndefined()
+    expect(written.startAngle).toBeUndefined()
+    expect(written.sweepAngle).toBeUndefined()
+    expect(reopenedNode(text, id).arcData).toBeNull()
+  })
+
+  test('writes a polygon point count the reader would otherwise default', () => {
+    const { graph, id } = graphWith('POLYGON', { name: 'Star', pointCount: 7 })
+    const text = writePenDocument(graph)
+    expect(writtenNode(text, id).polygonCount).toBe(7)
+    expect(reopenedNode(text, id).pointCount).toBe(7)
+  })
+
+  test('a three-point polygon keeps the reader default and no field', () => {
+    const { graph, id } = graphWith('POLYGON', { name: 'Triangle', pointCount: 3 })
+    const text = writePenDocument(graph)
+    expect(writtenNode(text, id).polygonCount).toBeUndefined()
+    expect(reopenedNode(text, id).pointCount).toBe(3)
+  })
+})
+
+/** A reusable component, plus a consumer ref of it, in one file. */
+function consumerDocument(descendants?: Record<string, Record<string, unknown>>) {
+  const children: PenNode[] = [
+    {
+      id: 'button',
+      type: 'frame',
+      reusable: true,
+      width: 120,
+      height: 40,
+      children: [
+        {
+          id: 'panel',
+          type: 'frame',
+          width: 10,
+          height: 10,
+          clip: false,
+          children: [{ id: 'label', type: 'text', content: 'Pay' }]
+        }
+      ]
+    }
+  ]
+  const ref: PenNode = { id: 'cta', type: 'ref', ref: 'button' }
+  if (descendants) ref.descendants = descendants as never
+  children.push(ref)
+  return parseDocument(children)
+}
+
+/** The `descendants` the writer gives the ref in this file. */
+function writtenDescendants(text: string) {
+  const document = parsePenDocument(text)
+  return document.children.find((node) => node.id === 'cta')?.descendants
+}
+
+/** The first copy of the given kind under the ref, in the reopened graph. */
+function reopenedCopy(text: string, kind: SceneNode['type']): SceneNode {
+  const graph = parsePenFile(text)
+  const cta = expectDefined([...graph.getAllNodes()].find((node) => node.id === 'cta'), 'cta')
+  const walk = (nodes: readonly SceneNode[]): SceneNode | undefined => {
+    for (const node of nodes) {
+      if (node.type === kind) return node
+      const found = walk(graph.getChildren(node.id))
+      if (found) return found
+    }
+    return undefined
+  }
+  return expectDefined(walk(graph.getChildren(cta.id)), `a ${kind} copy`)
+}
+
+describe('instance override fields', () => {
+  test('writes a name an instance override sets', () => {
+    const graph = consumerDocument({ label: { name: 'Caption' } })
+    const text = writePenDocument(graph)
+    expect(writtenDescendants(text)).toEqual({ 'panel/label': { name: 'Caption' } })
+    expect(reopenedCopy(text, 'TEXT').name).toBe('Caption')
+  })
+
+  test('writes a clip override', () => {
+    const graph = consumerDocument({ panel: { clip: true } })
+    const text = writePenDocument(graph)
+    expect(writtenDescendants(text)).toEqual({ panel: { clip: true } })
+    expect(reopenedCopy(text, 'FRAME').clipsContent).toBe(true)
+  })
+
+  test('writes the text growth an override sets', () => {
+    const graph = consumerDocument({ label: { textGrowth: 'fixed-width' } })
+    const text = writePenDocument(graph)
+    expect(writtenDescendants(text)).toEqual({ 'panel/label': { textGrowth: 'fixed-width' } })
+    expect(reopenedCopy(text, 'TEXT').textAutoResize).toBe('HEIGHT')
+  })
+
+  test('writes an override set to the value its component already has', () => {
+    const graph = consumerDocument({ label: { content: 'Pay' } })
+    expect(writtenDescendants(writePenDocument(graph))).toEqual({ 'panel/label': { content: 'Pay' } })
+  })
+
+  test('writes a width an override sets on a layer the layout does not size', () => {
+    const graph = consumerDocument({ panel: { width: 50 } })
+    const text = writePenDocument(graph)
+    expect(writtenDescendants(text)).toEqual({ panel: { width: 50 } })
+    expect(reopenedCopy(text, 'FRAME').width).toBe(50)
+  })
+
+  test('writes no placement, layout, or derived fields into descendants', () => {
+    const graph = consumerDocument({ label: { name: 'Caption', content: 'Total' } })
+    const descendants = writtenDescendants(writePenDocument(graph)) ?? {}
+    const denied = [
+      'x',
+      'y',
+      'rotation',
+      'flipX',
+      'flipY',
+      'layoutPosition',
+      'layout',
+      'gap',
+      'padding',
+      'justifyContent',
+      'alignItems',
+      'layoutIncludeStroke',
+      'viewBox',
+      'geometry',
+      'fillRule',
+      'reusable',
+      'slot',
+      'placeholder',
+      'ref'
+    ]
+    for (const value of Object.values(descendants)) {
+      for (const key of denied) expect(value).not.toHaveProperty(key)
+    }
+    const label = expectDefined(descendants['panel/label'], 'label override')
+    expect(label.name).toBe('Caption')
+    expect(label.content).toBe('Total')
+  })
+
+  test('an instance without overrides writes no descendants and is unchanged by a rewrite', () => {
+    const graph = consumerDocument()
+    const first = writePenDocument(graph)
+    expect(writtenDescendants(first)).toBeUndefined()
+    expect(writePenDocument(parsePenFile(first))).toBe(first)
+  })
+})

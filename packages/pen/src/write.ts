@@ -1,4 +1,3 @@
-import { isEqual } from 'es-toolkit'
 import { fromUint8Array } from 'js-base64'
 
 import type {
@@ -33,6 +32,7 @@ import { networkToSVGPath } from './geometry'
 import { penCropTransform } from './images'
 import { importedComponentIds } from './library'
 import { PEN_PLUGIN_DATA_NAMESPACE, readIconOrigin } from './plugin-data'
+import { PEN_PROPERTY_FIELDS, fieldsSetBy } from './nodes'
 import type {
   PenDocument,
   PenEffect,
@@ -413,7 +413,6 @@ function layoutFields(state: PenWriteState, node: SceneNode): Partial<PenNode> {
     variableOr(state, node, 'paddingLeft', node.paddingLeft)
   ]
   if (padding.some((value) => value !== 0)) fields.padding = padding
-  if (node.clipsContent) fields.clip = true
   if (node.strokesIncludedInLayout) fields.layoutIncludeStroke = true
   return fields
 }
@@ -629,13 +628,37 @@ function basicNodeFields(state: PenWriteState, node: SceneNode, result: PenNode)
   if (theme) result.theme = theme
   const fill = paintsOf(state, node, 'fills', node.fills)
   if (fill !== undefined) result.fill = fill
+  // Clip is a fact about the node, not about auto layout: a frame that does not lay out its
+  // children still clips them, and writes it outside layoutFields.
+  if (node.clipsContent) result.clip = true
   Object.assign(
     result,
     strokesOf(state, node),
     layoutFields(state, node),
     cornerFields(state, node),
-    textFields(state, node)
+    textFields(state, node),
+    shapeFields(node)
   )
+}
+
+/**
+ * The shape fields pen stores outside the paint and layout groups: an ellipse's arc, which the
+ * reader rebuilds on reopen, and a polygon's point count, whose pen default (3) the reader uses
+ * when the field is absent.
+ */
+function shapeFields(node: SceneNode): Partial<PenNode> {
+  if (node.type === 'ELLIPSE' && node.arcData) {
+    const { startingAngle, endingAngle, innerRadius } = node.arcData
+    return {
+      innerRadius: rounded(innerRadius),
+      startAngle: rounded((-startingAngle * 180) / Math.PI),
+      sweepAngle: rounded(-((endingAngle - startingAngle) * 180) / Math.PI)
+    }
+  }
+  if ((node.type === 'POLYGON' || node.type === 'STAR') && node.pointCount !== 3) {
+    return { polygonCount: node.pointCount }
+  }
+  return {}
 }
 /**
  * A layer's variable mode assignments, by the names pen writes: the collection's name and the
@@ -652,28 +675,41 @@ function themeFields(state: PenWriteState, node: SceneNode): Record<string, stri
 }
 
 /**
- * The pen fields an instance override writes: what it changes on a layer, not the placement and
- * layout a reopen recalculates from the component and the boxes around it.
+ * Pen override fields the writer must never store, because a reopen recalculates them from the
+ * component and the boxes around it (X), or they are shape facts of a component, not a layer (Y).
+ * Every other field PEN_PROPERTY_FIELDS names is writable, so the allow list follows the property
+ * map instead of drifting beside it; a field missing here fails a test rather than disappearing.
  */
-const OVERRIDABLE_FIELDS: ReadonlySet<string> = new Set([
-  'content',
-  'fill',
-  'stroke',
-  'strokeWidth',
-  'cornerRadius',
-  'effect',
-  'opacity',
-  'enabled',
-  'fontFamily',
-  'fontSize',
-  'fontWeight',
-  'fontStyle',
-  'textAlign',
-  'textAlignVertical',
-  'lineHeight',
-  'letterSpacing',
-  'href'
+const DENIED_OVERRIDE_FIELDS: ReadonlySet<string> = new Set([
+  'x',
+  'y',
+  'rotation',
+  'flipX',
+  'flipY',
+  'layoutPosition',
+  'layout',
+  'gap',
+  'padding',
+  'justifyContent',
+  'alignItems',
+  'layoutIncludeStroke',
+  'viewBox',
+  'geometry',
+  'fillRule',
+  'reusable',
+  'slot',
+  'placeholder',
+  'ref',
+  'innerRadius',
+  'startAngle',
+  'sweepAngle',
+  'polygonCount'
 ])
+
+/** The pen fields an instance override writes: everything the property map names but the denylist. */
+const OVERRIDABLE_FIELDS: readonly string[] = PEN_PROPERTY_FIELDS.filter(
+  (field) => !DENIED_OVERRIDE_FIELDS.has(field)
+)
 
 /**
  * The path a copy sits at in its component, from the instance down: the ids of the layers it
@@ -729,7 +765,8 @@ function instanceDescendants(
   let unrepresentable = false
   for (const copyId of overridden) {
     const overrides = node.instanceOverrides.descendants.get(copyId)
-    const swapped = overrides?.has('componentId') === true
+    if (!overrides) continue
+    const swapped = overrides.has('componentId')
     const swapOf = swapped ? overrides.get('sourceComponentId') : undefined
     const path = overridePath(
       state.graph,
@@ -751,16 +788,22 @@ function instanceDescendants(
       descendants[path] = icon
       continue
     }
-    const master = copy.componentId ? state.graph.getNode(copy.componentId) : undefined
-    if (!master) {
-      unrepresentable = true
-      continue
-    }
-    const own = writeNode(probe, copy)
-    const base = writeNode(probe, master)
+    const own = writeNode(probe, copy) as PenNode & Record<string, unknown>
     const override: PenOverride = {}
+    // The recorded override, not a comparison with the component, decides what is written: a value
+    // set back to the component's own belongs to the instance and survives the file.
+    const recorded = (sceneField: keyof SceneNode): boolean => overrides.has(sceneField)
     for (const field of OVERRIDABLE_FIELDS) {
-      if (!isEqual(own[field], base[field])) override[field] = own[field]
+      if (!(field in own)) continue
+      const value = own[field]
+      // A width the layout fills or hugs is recalculated on reopen; only a fixed one is a fact.
+      if (field === 'width' || field === 'height') {
+        const axis = field === 'width' ? 'HORIZONTAL' : 'VERTICAL'
+        if (layoutSizing(state.graph, copy, axis) !== 'FIXED') continue
+      }
+      const names = fieldsSetBy({ [field]: value } as PenOverride)
+      if (!names.some((sceneField) => recorded(sceneField))) continue
+      override[field] = value
     }
     if (Object.keys(override).length > 0) descendants[path] = override
   }

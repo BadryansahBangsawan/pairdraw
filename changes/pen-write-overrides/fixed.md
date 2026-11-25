@@ -1,0 +1,1 @@
+- A saved `.pen` file keeps the fields an instance overrides on a component layer, including a name, clip, text growth, and a value set back to the component's own, writes an ellipse's inner radius and angles and a polygon's point count, and clips a frame that does not lay out its children.

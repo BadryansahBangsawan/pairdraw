@@ -10,7 +10,7 @@ import {
 import { resolvePasteTarget } from '#core/editor/clipboard/paste/target'
 import { prepareSlotEdits } from '#core/editor/components/slots'
 import type { EditorContext } from '#core/editor/types'
-import { bindCodeTokens } from '#core/io/formats/code'
+import { bindCodeTokens, codeLayerNodes } from '#core/io/formats/code'
 import { computeAllLayouts, layoutAuthoredNodes } from '#core/layout'
 
 import type { PasteHistoryOperation } from './paste/replace'
@@ -61,8 +61,6 @@ export function createCodePasteActions(ctx: EditorContext, deps: CodePasteDepend
     const rootIds = page?.childIds ?? []
     if (rootIds.length === 0) return { ids: [], report }
 
-    bindCodeTokens(source, ctx.graph, report)
-
     const created = ctx.undo.runBatch('Paste code', () => {
       const previousSelection = new Set(ctx.state.selectedIds)
       const parentId = resolvePasteTarget(ctx)
@@ -84,6 +82,8 @@ export function createCodePasteActions(ctx: EditorContext, deps: CodePasteDepend
       }
       applyGraphTransfer(ctx.graph, plan)
       const ids = plan.rootIds
+      // Bound after the transfer: the layers now hold the document's own variable IDs.
+      bindCodeTokens(codeLayerNodes(ctx.graph, ids), ctx.graph, report)
       layoutAuthoredNodes(ctx.graph, ids)
       deps.placeForeignPaste(ids, parentId, cursorPos)
       computeAllLayouts(ctx.graph, ctx.state.currentPageId)

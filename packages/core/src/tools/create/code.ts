@@ -1,15 +1,35 @@
 import * as v from 'valibot'
 
+import { tokenStylesheet } from '@pairdraw/dom-css/export'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import { getAxisAlignedBoundsInParent } from '@pairdraw/scene-graph/coordinate'
 import { applyGraphTransfer, prepareGraphTransfer } from '@pairdraw/scene-graph/transfer'
 
 import { prepareSlotInsertion } from '#core/figma-api/slots'
-import { readCodeDocument } from '#core/io/formats/code'
+import { bindCodeTokens, codeLayerNodes, readCodeDocument } from '#core/io/formats/code'
 import { findPageId } from '#core/io/subgraph'
 import { layoutAuthoredNodes } from '#core/layout'
 import { spaceBesideContent } from '#core/tools/read/space'
 import { defineTool, toolFailure, toolNumber } from '#core/tools/schema'
+
+interface ImportCodeArgs {
+  code: string
+  css?: string
+  language?: 'auto' | 'jsx' | 'html'
+  tailwind?: boolean
+}
+
+/** The layers a call's code draws, with the document's own tokens as its theme. */
+async function readImportCode(graph: SceneGraph, args: ImportCodeArgs) {
+  const tailwind = args.tailwind !== false
+  const tokens = tailwind ? await tokenStylesheet(graph, { format: 'tailwind' }) : undefined
+  return readCodeDocument(args.code, {
+    css: args.css,
+    tokensCSS: tokens?.css,
+    kind: args.language === 'auto' ? undefined : args.language,
+    tailwind
+  })
+}
 
 export const importCode = defineTool({
   name: 'import_code',
@@ -26,6 +46,18 @@ export const importCode = defineTool({
     css: v.optional(
       v.pipe(v.string(), v.description('Extra CSS applied after the code’s own styles'))
     ),
+    language: v.optional(
+      v.pipe(
+        v.picklist(['auto', 'jsx', 'html']),
+        v.description('How to read the code; auto detects it (default)')
+      )
+    ),
+    tailwind: v.optional(
+      v.pipe(
+        v.boolean(),
+        v.description('Compile Tailwind classes; true unless the paste carries no Tailwind')
+      )
+    ),
     parent_id: v.optional(v.pipe(v.string(), v.description('Parent node ID (default: the page)'))),
     x: v.optional(toolNumber(v.pipe(v.number(), v.description('X of the imported content')))),
     y: v.optional(toolNumber(v.pipe(v.number(), v.description('Y of the imported content'))))
@@ -39,9 +71,9 @@ export const importCode = defineTool({
       return { error: `Parent "${parentId}" not found` }
     }
     let source: SceneGraph
-    let report: Awaited<ReturnType<typeof readCodeDocument>>['report']
+    let report: Awaited<ReturnType<typeof readImportCode>>['report']
     try {
-      const read = await readCodeDocument(args.code, { css: args.css })
+      const read = await readImportCode(graph, args)
       source = read.graph
       report = read.report
     } catch (error) {
@@ -70,6 +102,8 @@ export const importCode = defineTool({
       node.props.y = (node.props.y ?? 0) - bounds.y + topLeft.y
     }
     applyGraphTransfer(graph, plan)
+    // Bound after the transfer: the layers now hold the document's own variable IDs.
+    bindCodeTokens(codeLayerNodes(graph, plan.rootIds), graph, report)
     layoutAuthoredNodes(graph, plan.rootIds)
     const layers = plan.rootIds.flatMap((id) => {
       const node = graph.getNode(id)

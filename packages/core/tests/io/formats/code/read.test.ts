@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { FIXTURES } from '#core-tests/helpers/paths'
 
+import { CodeTooLargeError } from '@pairdraw/dom-css'
 import { SceneGraph } from '@pairdraw/scene-graph'
 import type { SceneNode } from '@pairdraw/scene-graph'
 
@@ -86,7 +87,7 @@ describe('reading pasted code into layers', () => {
       }
     )
 
-    bindCodeTokens(graph, target, report)
+    bindCodeTokens(graph.getAllNodes(), target, report)
 
     const box = roots(graph)[0]
     expect(box?.boundVariables['fills/0/color']).toBe(primary.id)
@@ -102,7 +103,7 @@ describe('reading pasted code into layers', () => {
       target.createVariable(name, 'COLOR', collectionId, value)
     }
 
-    bindCodeTokens(graph, target, report)
+    bindCodeTokens(graph.getAllNodes(), target, report)
 
     const box = roots(graph)[0]
     expect(box?.boundVariables['fills/0/color']).toBeUndefined()
@@ -131,5 +132,18 @@ describe('reading pasted code into layers', () => {
   it('refuses text that is not code', async () => {
     await expect(readCodeDocument(fixture('negative-prose.txt'))).rejects.toThrow()
     await expect(readCodeDocument(fixture('negative-css-only.css'))).rejects.toThrow()
+  })
+
+  it('refuses a paste longer than it reads, before reading it', async () => {
+    const huge = '<div>hello</div>'.repeat(20_000)
+    expect(huge.length).toBeGreaterThan(200_000)
+    await expect(readCodeDocument(huge)).rejects.toThrow(/too large|longer than/i)
+  })
+
+  it('refuses markup with more elements than a document should take', async () => {
+    const elements = '<span>hi</span>'.repeat(2_001)
+    await expect(readCodeDocument(`<div>${elements}</div>`)).rejects.toBeInstanceOf(
+      CodeTooLargeError
+    )
   })
 })

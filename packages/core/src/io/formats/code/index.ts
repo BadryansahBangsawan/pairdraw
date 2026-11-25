@@ -1,4 +1,11 @@
-export { detectCodeText, MAX_CODE_LENGTH, type PasteCodeKind } from './detect'
+export {
+  CODE_TOO_LARGE,
+  detectCode,
+  detectCodeText,
+  MAX_CODE_LENGTH,
+  type CodeDetection,
+  type PasteCodeKind
+} from './detect'
 export { codeStylesheet, type CodeStylesheet } from './stylesheet'
 export {
   codeLayerCount,
@@ -7,4 +14,4 @@ export {
   type ReadCodeReport,
   type ReadCodeResult
 } from './read'
-export { bindCodeTokens, type TokenBindingReport } from './tokens'
+export { bindCodeTokens, codeLayerNodes, type TokenBindingReport } from './tokens'

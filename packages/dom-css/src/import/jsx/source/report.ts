@@ -8,6 +8,17 @@ export class CodeSourceError extends Error {
   }
 }
 
+/** The most layers one paste may draw, so a pathological source cannot stall a document. */
+export const MAX_CODE_ELEMENTS = 2_000
+
+/** Pasted source that draws more than a document should take, which a paste refuses by size. */
+export class CodeTooLargeError extends CodeSourceError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CodeTooLargeError'
+  }
+}
+
 /** What a paste could not keep, so the caller can tell the user in one toast. */
 export interface CodeReport {
   /** Expressions rendered as their own source text. */

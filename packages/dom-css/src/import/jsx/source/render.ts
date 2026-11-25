@@ -34,7 +34,7 @@ import {
   type LiteralValue
 } from './ast'
 import { CLASS_HELPERS, bindParams, evaluate, mergeClasses, truthy } from './evaluate'
-import { CodeSourceError, type CodeReport } from './report'
+import { CodeTooLargeError, MAX_CODE_ELEMENTS, type CodeReport } from './report'
 
 /** Attributes a layer has a place for; the rest of an element's props are counted as dropped. */
 const KEPT_ATTRIBUTES = new Set([
@@ -62,15 +62,13 @@ interface IdHolder extends Node {
 
 const MAX_EXPANDED_ITEMS = 100
 const MAX_COMPONENT_DEPTH = 16
-/** The most layers one paste may draw, so a pathological source cannot stall a document. */
-const MAX_ELEMENTS = 2_000
 
 export interface RenderState {
   report: CodeReport
   /** Top-level functions of the pasted module, by name. */
   components: Map<string, LiteralFunction>
   depth: number
-  /** Elements drawn so far, bounded by `MAX_ELEMENTS`. */
+  /** Elements drawn so far, bounded by `MAX_CODE_ELEMENTS`. */
   elements: number
 }
 
@@ -313,9 +311,9 @@ function renderMapped(node: CallExpression, env: Env, state: RenderState): Desig
 /** One `__h(tag, props, …children)` call as a layer. */
 function renderElement(call: CallExpression, env: Env, state: RenderState): DesignNode[] {
   state.elements += 1
-  if (state.elements > MAX_ELEMENTS) {
-    throw new CodeSourceError(
-      `The paste draws more than ${MAX_ELEMENTS} layers; paste a smaller part of it.`
+  if (state.elements > MAX_CODE_ELEMENTS) {
+    throw new CodeTooLargeError(
+      `The paste draws more than ${MAX_CODE_ELEMENTS} layers; paste a smaller part of it.`
     )
   }
   const tag = call.arguments.at(0)

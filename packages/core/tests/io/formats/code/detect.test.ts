@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { FIXTURES } from '#core-tests/helpers/paths'
 
-import { detectCodeText } from '#core/io/formats/code/detect'
+import { CODE_TOO_LARGE, detectCode, detectCodeText } from '#core/io/formats/code/detect'
 
 function fixture(name: string): string {
   return readFileSync(join(FIXTURES, 'paste-code', name), 'utf8')
@@ -40,5 +40,12 @@ describe('detecting code a paste should turn into layers', () => {
     const huge = element.repeat(Math.ceil(200_001 / element.length))
     expect(huge.length).toBeGreaterThan(200_000)
     expect(detectCodeText(huge)).toBeNull()
+  })
+
+  it('marks code above the size it reads, and leaves large prose as text', () => {
+    const element = '<div>hello</div>'
+    const huge = element.repeat(Math.ceil(200_001 / element.length))
+    expect(detectCode(huge)).toBe(CODE_TOO_LARGE)
+    expect(detectCode('word '.repeat(50_000))).toBeNull()
   })
 })

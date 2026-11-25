@@ -5,7 +5,7 @@ import { parseSource } from './ast'
 import { collectBindings, collectComponents, renderRoots, type RenderState } from './render'
 import { emptyReport, CodeSourceError, type CodeTree } from './report'
 
-export { CodeSourceError } from './report'
+export { CodeSourceError, CodeTooLargeError, MAX_CODE_ELEMENTS } from './report'
 export type { CodeReport, CodeTree } from './report'
 export { tailwindCandidates, tailwindUtilities } from './candidates'
 

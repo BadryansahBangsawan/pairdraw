@@ -43,6 +43,13 @@ export function htmlClassNames(html: string): string[] {
   return [...names]
 }
 
+const OPENING_ELEMENT = /<[A-Za-z][\w.:-]*/g
+
+/** Every opening tag in markup, for the element ceiling a paste refuses before styling it. */
+export function htmlElementCount(html: string): number {
+  return html.match(OPENING_ELEMENT)?.length ?? 0
+}
+
 /**
  * The layers a styled DOM describes, with the sizes and positions its layout implies. Styling
  * belongs to whoever has a CSS runtime, such as a browser or the headless runtime; building and

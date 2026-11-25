@@ -34,18 +34,32 @@ export interface TokenBindingReport {
 }
 
 /**
- * Binds a pasted layer's colours and numbers to the target document's variables, one property at a
- * time, only when exactly one variable of the matching namespace holds that exact value. A value
- * two variables share binds nothing: guessing would change the design.
+ * Binds a pasted layer's colours and numbers to the target document's variables, one property at
+ * a time, only when exactly one variable of the matching namespace holds that exact value. A value
+ * two variables share binds nothing: guessing would change the design. The layers are the inserted
+ * ones, so a binding names a variable the document already has.
  */
 export function bindCodeTokens(
-  source: SceneGraph,
+  nodes: Iterable<SceneNode>,
   target: SceneGraph,
   report: TokenBindingReport
 ): void {
   const index = variableIndex(target)
   if (index.size === 0) return
-  for (const node of source.getAllNodes()) bindNode(node, index, report)
+  for (const node of nodes) bindNode(node, index, report)
+}
+
+/** Every layer a paste created, from its roots down, as a transfer inserted them. */
+export function codeLayerNodes(graph: SceneGraph, rootIds: readonly string[]): SceneNode[] {
+  const nodes: SceneNode[] = []
+  const visit = (id: string): void => {
+    const node = graph.getNode(id)
+    if (!node) return
+    nodes.push(node)
+    for (const child of node.childIds) visit(child)
+  }
+  for (const id of rootIds) visit(id)
+  return nodes
 }
 
 type ValueIndex = Map<string, Variable[]>

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { CodeSourceError, jsxSourceToTree, tailwindCandidates } from '#dom-css/index'
+import {
+  CodeSourceError,
+  CodeTooLargeError,
+  jsxSourceToTree,
+  tailwindCandidates
+} from '#dom-css/index'
 import type { DesignElement, DesignNode } from '#dom-css/types'
 
 import { FIXTURES } from '../helpers'
@@ -163,7 +168,7 @@ describe('reading pasted JSX source without running it', () => {
     const spans = '<span />'.repeat(2_001)
     expect(() =>
       jsxSourceToTree(`export default function Huge() { return <div>${spans}</div> }`)
-    ).toThrow(CodeSourceError)
+    ).toThrow(CodeTooLargeError)
   })
 
   it('refuses text that is not JSX or HTML', () => {

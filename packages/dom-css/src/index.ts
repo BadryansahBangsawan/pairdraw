@@ -12,6 +12,8 @@ export {
 export { compileTailwindCSS } from './import/tailwind'
 export {
   CodeSourceError,
+  CodeTooLargeError,
+  MAX_CODE_ELEMENTS,
   jsxSourceToTree,
   tailwindCandidates,
   tailwindUtilities

@@ -50,6 +50,7 @@ const ARGS: Partial<Record<string, ArgsFor>> = {
     parent_id: parent
   }),
   import_html: (parent) => ({ html: '<div>Hello</div>', parent_id: parent }),
+  import_code: (parent) => ({ code: '<div>Hello</div>', parent_id: parent }),
   generate_image: (parent) => ({ prompt: 'A red square', parent_id: parent }),
   generate_svg: (parent) => ({ prompt: 'A red square', parent_id: parent })
 }
@@ -58,6 +59,7 @@ const ARGS: Partial<Record<string, ArgsFor>> = {
 const NEEDS_SERVICES: Record<string, true> = {
   insert_library_component: true,
   import_html: true,
+  import_code: true,
   generate_image: true,
   generate_svg: true
 }

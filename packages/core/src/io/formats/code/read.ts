@@ -1,4 +1,6 @@
 import {
+  CodeTooLargeError,
+  MAX_CODE_ELEMENTS,
   createHeadlessCSSRuntime,
   jsxSourceToTree,
   tailwindCandidates,
@@ -10,9 +12,9 @@ import {
 } from '@pairdraw/dom-css'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
-import { htmlClassNames } from '#core/io/formats/html/layers'
+import { htmlClassNames, htmlElementCount } from '#core/io/formats/html/layers'
 
-import { detectCodeText, type PasteCodeKind } from './detect'
+import { CODE_TOO_LARGE, MAX_CODE_LENGTH, detectCode, type PasteCodeKind } from './detect'
 import { codeStylesheet } from './stylesheet'
 
 /** What a paste could not keep, counted for the toast, plus what only the paste knows. */
@@ -35,6 +37,10 @@ export interface ReadCodeOptions {
   /** The CSS runtime a host supplies; the headless one by default. */
   runtime?: CSSRuntime
   pageName?: string
+  /** The language the caller names, instead of what detection reads. */
+  kind?: PasteCodeKind
+  /** Whether Tailwind utilities compile; false reads only inline styles and the paste's CSS. */
+  tailwind?: boolean
 }
 
 export interface ReadCodeResult {
@@ -46,18 +52,35 @@ export interface ReadCodeResult {
 /**
  * The layers a pasted JSX, TSX, or HTML source draws, styled as a browser would style it with its
  * own CSS and the Tailwind classes it names. Nothing in the source runs. Token binding needs the
- * target document and happens in `bindCodeTokens`.
+ * target document and happens in `bindCodeTokens`. Source past the size a paste reads is refused
+ * before it is parsed.
  */
 export async function readCodeDocument(
   code: string,
   options: ReadCodeOptions = {}
 ): Promise<ReadCodeResult> {
-  const kind = detectCodeText(code)
+  const detection = detectCode(code)
+  if (detection === CODE_TOO_LARGE) {
+    throw new CodeTooLargeError(
+      `The paste is longer than ${MAX_CODE_LENGTH} characters; paste a smaller part of it.`
+    )
+  }
+  const kind = options.kind ?? detection
   if (!kind) throw new Error('This text does not draw a layout: paste JSX, TSX, or HTML markup.')
+  if (kind === 'html' && htmlElementCount(code) > MAX_CODE_ELEMENTS) {
+    throw new CodeTooLargeError(
+      `The paste draws more than ${MAX_CODE_ELEMENTS} layers; paste a smaller part of it.`
+    )
+  }
   const stylesheet = codeStylesheet([options.tokensCSS, options.css])
   const runtime = options.runtime ?? createHeadlessCSSRuntime()
   const build = kind === 'jsx' ? jsxLayers : htmlLayers
-  const { graph, report } = await build(code, { ...options, runtime, css: stylesheet.css })
+  const { graph, report } = await build(code, {
+    ...options,
+    runtime,
+    css: stylesheet.css,
+    tailwind: options.tailwind !== false
+  })
   report.layers = codeLayerCount(graph)
   report.approximations += stylesheet.importsDropped
   return { graph, report, kind }
@@ -67,6 +90,7 @@ interface StyleSource {
   runtime: CSSRuntime
   css: string
   pageName?: string
+  tailwind: boolean
 }
 
 async function jsxLayers(
@@ -74,7 +98,9 @@ async function jsxLayers(
   source: StyleSource
 ): Promise<{ graph: SceneGraph; report: ReadCodeReport }> {
   const { children, report } = jsxSourceToTree(code)
-  const { candidates, variantsStripped } = tailwindCandidates(children)
+  const { candidates, variantsStripped } = source.tailwind
+    ? tailwindCandidates(children)
+    : { candidates: [], variantsStripped: 0 }
   const graph = await tailwindJSXToSceneGraph(children, candidates, {
     runtime: source.runtime,
     css: source.css,
@@ -87,7 +113,9 @@ async function htmlLayers(
   code: string,
   source: StyleSource
 ): Promise<{ graph: SceneGraph; report: ReadCodeReport }> {
-  const { candidates, variantsStripped } = tailwindUtilities(htmlClassNames(code))
+  const { candidates, variantsStripped } = source.tailwind
+    ? tailwindUtilities(htmlClassNames(code))
+    : { candidates: [], variantsStripped: 0 }
   const graph = await tailwindHTMLToSceneGraph(code, candidates, {
     runtime: source.runtime,
     css: source.css,

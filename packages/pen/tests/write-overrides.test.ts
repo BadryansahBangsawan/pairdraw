@@ -528,5 +528,67 @@ describe('nested overrides the decision singled out', () => {
     expect(textOf('ctaB')).toBe('Sell')
   })
 
+  test('a nameable glyph swap plus a deeper override keeps the ref and counts the override', () => {
+    const graph = parseDocument([
+      {
+        id: 'labelComp',
+        type: 'frame',
+        reusable: true,
+        width: 40,
+        height: 20,
+        children: [{ id: 'label', type: 'text', content: 'Pay' }]
+      },
+      {
+        id: 'button',
+        type: 'frame',
+        reusable: true,
+        width: 120,
+        height: 40,
+        children: [{ id: 'inner', type: 'ref', ref: 'labelComp' }]
+      },
+      {
+        // An icon layer inside a component makes the reader generate an icon component with a
+        // pen/iconOrigin entry; that generated component is the only nameable glyph swap target.
+        id: 'glyphHolder',
+        type: 'frame',
+        reusable: true,
+        width: 16,
+        height: 16,
+        children: [{ id: 'glyph', type: 'icon', library: 'lucide', icon: 'star', width: 16, height: 16 }]
+      },
+      { id: 'cta', type: 'ref', ref: 'button' }
+    ])
+    const cta = getNodeOrThrow(graph, 'cta')
+    const inner = expectDefined(
+      graph.getChildren(cta.id).find((node) => node.type === 'INSTANCE'),
+      'nested instance'
+    )
+    const oldLabelId = expectDefined(graph.getChildren(inner.id)[0], 'nested label copy').id
+    const holder = expectDefined(graph.getNode('glyphHolder'), 'glyph holder')
+    const iconComponentId = expectDefined(
+      graph.getChildren(holder.id).find((node) => node.type === 'INSTANCE')?.componentId,
+      'generated icon component'
+    )
 
+    swapInstanceComponent(graph, inner.id, iconComponentId)
+    // The override the swap cannot name: recorded under the copy the glyph no longer has. The
+    // scene-graph instance helpers are not public exports, so the map goes in through updateNode.
+    const overrides = inner.instanceOverrides
+    graph.updateNode(inner.id, {
+      instanceOverrides: {
+        ...overrides,
+        descendants: new Map([...overrides.descendants, [oldLabelId, new Map([['content', true]])]])
+      }
+    })
+
+    const warnings: string[] = []
+    const text = writePenDocument(graph, { warnings })
+    expect(writtenDescendants(text)['inner']).toEqual({ icon: 'star', library: 'lucide' })
+    expect(parsePenDocument(text).children.find((node) => node.id === 'cta')?.type).toBe('ref')
+    expect(getNodeOrThrow(parsePenFile(text), 'cta')?.type).toBe('INSTANCE')
+    expect(warnings.filter((warning) => warning.includes('left out'))).toEqual([
+      'Instance overrides a Pencil.dev file cannot name were left out (1); the instance still links to its component.'
+    ])
+    expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(0)
+  })
 })

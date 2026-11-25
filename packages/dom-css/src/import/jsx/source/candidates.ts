@@ -48,6 +48,11 @@ export function baseUtility(token: string): { name: string; variant: boolean } |
   return { name: utility, variant: true }
 }
 
+/** The classes an element names; an element with no classes names none. */
+function classText(attrs: Record<string, string | undefined>): string {
+  return attrs.class ?? ''
+}
+
 /**
  * The Tailwind utilities pasted markup names, with the base utility kept from every variant
  * (`md:flex-row` asks for `flex-row` here), so a paste styles the same at any canvas width.
@@ -59,7 +64,7 @@ export function tailwindCandidates(nodes: readonly DesignNode[]): {
   const classes: string[] = []
   const visit = (node: DesignNode): void => {
     if (node.type !== 'element') return
-    classes.push(...(node.attrs.class ?? '').split(/\s+/))
+    classes.push(...classText(node.attrs).split(/\s+/))
     for (const child of node.children) visit(child)
   }
   for (const node of nodes) visit(node)

@@ -3,24 +3,18 @@ import type {
   ArrayExpression,
   CallExpression,
   ConditionalExpression,
-  ExportDefaultDeclaration,
   ExportNamedDeclaration,
   ExpressionStatement,
   FunctionDeclaration,
   IfStatement,
   Identifier,
   LogicalExpression,
-  MemberExpression,
   ModuleDeclaration,
   Node,
   ObjectExpression,
   Program,
-  Property,
-  ReturnStatement,
-  SpreadElement,
   Statement,
-  VariableDeclaration,
-  VariableDeclarator
+  VariableDeclaration
 } from 'acorn'
 
 import {
@@ -61,6 +55,11 @@ const KEPT_ATTRIBUTES = new Set([
   'cols'
 ])
 
+/** A declaration's name. Acorn types it as required; a pasted `export default function () {}` has none. */
+interface IdHolder extends Node {
+  id?: Identifier | null
+}
+
 const MAX_EXPANDED_ITEMS = 100
 const MAX_COMPONENT_DEPTH = 16
 /** The most layers one paste may draw, so a pathological source cannot stall a document. */
@@ -80,14 +79,9 @@ export function renderRoots(program: Program, env: Env, state: RenderState): Des
   const defaultExport = program.body.find(
     (statement) => statement.type === 'ExportDefaultDeclaration'
   )
-  if (defaultExport) {
-    const declaration = (defaultExport as ExportDefaultDeclaration).declaration
-    return declaration ? renderExported(declaration, env, state) : []
-  }
+  if (defaultExport) return renderExported(defaultExport.declaration, env, state)
   const exported = program.body.filter(
-    (statement) =>
-      statement.type === 'ExportNamedDeclaration' &&
-      (statement as ExportNamedDeclaration).declaration !== null
+    (statement) => statement.type === 'ExportNamedDeclaration' && statement.declaration !== null
   )
   const lastExport = exported.at(-1)
   if (lastExport) {
@@ -98,9 +92,7 @@ export function renderRoots(program: Program, env: Env, state: RenderState): Des
     }
   }
   const expressions = program.body.filter(
-    (statement) =>
-      statement.type === 'ExpressionStatement' &&
-      isElementCall((statement as ExpressionStatement).expression)
+    (statement) => statement.type === 'ExpressionStatement' && isElementCall(statement.expression)
   )
   const lastExpression = expressions.at(-1)
   if (lastExpression) {
@@ -125,13 +117,13 @@ export function collectComponents(program: Program, env: Env): Map<string, Liter
       continue
     }
     if (target?.type !== 'VariableDeclaration') continue
-    for (const declarator of (target as VariableDeclaration).declarations as VariableDeclarator[]) {
+    for (const declarator of (target as VariableDeclaration).declarations) {
       if (declarator.id.type !== 'Identifier') continue
       const init = declarator.init
       if (!init) continue
       const fn = functionNode(init)
       if (!fn) continue
-      addNamedFunction(components, (declarator.id as Identifier).name, fn, env)
+      addNamedFunction(components, declarator.id.name, fn, env)
     }
   }
   return components
@@ -142,8 +134,8 @@ function addFunction(
   node: FunctionDeclaration,
   env: Env
 ): void {
-  const name = node.id?.name
-  if (name) addNamedFunction(components, name, node, env)
+  const id = (node as IdHolder).id
+  if (id) addNamedFunction(components, id.name, node, env)
 }
 
 function addNamedFunction(
@@ -159,12 +151,11 @@ function addNamedFunction(
 /** Module-scope `const` values, read as literals; anything else stays unknown. */
 export function collectBindings(statement: Statement | ModuleDeclaration, env: Env): void {
   if (statement.type !== 'VariableDeclaration') return
-  for (const declarator of (statement as VariableDeclaration)
-    .declarations as VariableDeclarator[]) {
+  for (const declarator of statement.declarations) {
     if (declarator.id.type !== 'Identifier') continue
     const init = declarator.init
     if (!init) continue
-    const name = (declarator.id as Identifier).name
+    const name = declarator.id.name
     const callable = functionNode(init)
     if (callable) {
       env.set(name, { kind: 'function', node: callable, env, name })
@@ -179,8 +170,8 @@ function renderExported(declaration: Node, env: Env, state: RenderState): Design
   if (!drawsElements(declaration)) return []
   const component = functionNode(declaration)
   if (component) {
-    const name =
-      component.type === 'FunctionDeclaration' ? (component as FunctionDeclaration).id?.name : ''
+    const id = component.type === 'FunctionDeclaration' ? (component as IdHolder).id : null
+    const name = id?.name ?? ''
     const known = name ? state.components.get(name) : undefined
     return renderFunction(known ?? { kind: 'function', node: component, env, name }, [], state)
   }
@@ -212,7 +203,7 @@ export function renderFunction(
 
 function renderBody(node: LiteralFunction['node'], env: Env, state: RenderState): DesignNode[] {
   if (node.body.type !== 'BlockStatement') return renderExpression(node.body, env, state)
-  return runStatements(node.body.body as Statement[], env, state) ?? []
+  return runStatements(node.body.body, env, state) ?? []
 }
 
 /** The tree a block's statements end with, reading only what JavaScript would collect. */
@@ -223,11 +214,11 @@ function runStatements(statements: Statement[], env: Env, state: RenderState): D
       continue
     }
     if (statement.type === 'ReturnStatement') {
-      const argument = (statement as ReturnStatement).argument
+      const argument = statement.argument
       return argument ? renderExpression(argument, env, state) : []
     }
     if (statement.type !== 'IfStatement') continue
-    const nested = renderBranch(statement as IfStatement, env, state)
+    const nested = renderBranch(statement, env, state)
     if (nested) return nested
   }
   return null
@@ -242,8 +233,8 @@ function renderBranch(statement: IfStatement, env: Env, state: RenderState): Des
   const branch = truthy(test) ? statement.consequent : statement.alternate
   if (!branch) return null
   return branch.type === 'BlockStatement'
-    ? runStatements(branch.body as Statement[], env, state)
-    : runStatements([branch as Statement], env, state)
+    ? runStatements(branch.body, env, state)
+    : runStatements([branch], env, state)
 }
 
 /** The nodes an expression draws: elements, an array of them, or text. */
@@ -293,15 +284,13 @@ function renderLogical(node: LogicalExpression, env: Env, state: RenderState): D
 /** `items.map((item) => <li>{item.label}</li>)` over a literal array, one element per item. */
 function renderMapped(node: CallExpression, env: Env, state: RenderState): DesignNode[] | null {
   if (node.callee.type !== 'MemberExpression') return null
-  const member = node.callee as MemberExpression
+  const member = node.callee
   const isMap =
-    !member.computed &&
-    member.property.type === 'Identifier' &&
-    (member.property as Identifier).name === 'map'
+    !member.computed && member.property.type === 'Identifier' && member.property.name === 'map'
   if (!isMap) return null
   const items = evaluate(member.object, env)
   if (!Array.isArray(items)) return null
-  const callback = node.arguments[0]
+  const callback = node.arguments.at(0)
   if (!callback) return null
   const fn = functionNode(callback)
   if (!fn) return null
@@ -310,11 +299,11 @@ function renderMapped(node: CallExpression, env: Env, state: RenderState): Desig
   const rendered: DesignNode[] = []
   for (const item of items.slice(0, MAX_EXPANDED_ITEMS)) {
     const callbackEnv: Env = new Map(env)
-    const first = fn.params[0]
-    if (first?.type === 'Identifier') callbackEnv.set((first as Identifier).name, item)
+    const first = fn.params.at(0)
+    if (first?.type === 'Identifier') callbackEnv.set(first.name, item)
     const nodes =
       fn.body.type === 'BlockStatement'
-        ? (runStatements(fn.body.body as Statement[], callbackEnv, state) ?? [])
+        ? (runStatements(fn.body.body, callbackEnv, state) ?? [])
         : renderExpression(fn.body, callbackEnv, state)
     rendered.push(...nodes)
   }
@@ -329,8 +318,8 @@ function renderElement(call: CallExpression, env: Env, state: RenderState): Desi
       `The paste draws more than ${MAX_ELEMENTS} layers; paste a smaller part of it.`
     )
   }
-  const tag = call.arguments[0]
-  const propsNode = call.arguments[1] ?? null
+  const tag = call.arguments.at(0)
+  const propsNode = call.arguments.at(1) ?? null
   const props = propsNode ? readProps(propsNode, env, state) : { attrs: {} }
   const children = call.arguments
     .slice(2)
@@ -338,7 +327,7 @@ function renderElement(call: CallExpression, env: Env, state: RenderState): Desi
   if (!tag || tag.type === 'SpreadElement') return children
 
   if (tag.type === 'Identifier') {
-    const name = (tag as Identifier).name
+    const name = tag.name
     if (name === '__fragment') return children
     const component = state.components.get(name) ?? env.get(name)
     if (isLiteralFunction(component)) {
@@ -349,7 +338,7 @@ function renderElement(call: CallExpression, env: Env, state: RenderState): Desi
     }
     return [componentFrame(name, componentProps(props, state), children, state)]
   }
-  const name = tag.type === 'MemberExpression' ? memberName(tag as MemberExpression) : undefined
+  const name = tag.type === 'MemberExpression' ? memberName(tag) : undefined
   const value = name ? undefined : evaluate(tag, env)
   if (typeof value !== 'string') {
     const frameName = name ?? expressionText(tag)
@@ -374,7 +363,7 @@ function readProps(node: Node, env: Env, state: RenderState): ReadProps {
     return { attrs: {} }
   }
   const props: ReadProps = { attrs: {} }
-  for (const property of (node as ObjectExpression).properties as Array<Property | SpreadElement>) {
+  for (const property of (node as ObjectExpression).properties) {
     if (property.type === 'SpreadElement') {
       // `{...props}` names whatever a caller passes, which a paste does not have.
       state.report.droppedProps += 1
@@ -536,8 +525,9 @@ function componentProps(props: ReadProps, state: RenderState): ReadProps {
 /** A component's rendered roots take its name, so the layer tree says which component drew them. */
 function nameAfterComponent(name: string | undefined, nodes: DesignNode[]): DesignNode[] {
   if (!name) return nodes
-  const [first, ...rest] = nodes
+  const first = nodes.at(0)
   if (first?.type !== 'element') return nodes
+  const rest = nodes.slice(1)
   return [{ ...first, attrs: { ...first.attrs, 'data-name': name } }, ...rest]
 }
 

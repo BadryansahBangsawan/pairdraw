@@ -2,7 +2,6 @@ import type {
   ArrayExpression,
   AssignmentPattern,
   BinaryExpression,
-  BlockStatement,
   CallExpression,
   ConditionalExpression,
   Identifier,
@@ -11,10 +10,6 @@ import type {
   Node,
   ObjectExpression,
   ObjectPattern,
-  Property,
-  ReturnStatement,
-  SpreadElement,
-  Statement,
   TemplateLiteral,
   UnaryExpression
 } from 'acorn'
@@ -95,7 +90,8 @@ function evaluateTemplate(node: TemplateLiteral, env: Env): LiteralValue | null 
   let text = ''
   node.quasis.forEach((quasi, index) => {
     text += quasi.value.cooked ?? ''
-    if (index < values.length) text += String(values[index])
+    const value = index < values.length ? values[index] : null
+    if (value !== null && typeof value !== 'object') text += String(value)
   })
   return text
 }
@@ -105,7 +101,7 @@ function evaluateArray(node: ArrayExpression, env: Env): LiteralValue | null {
   for (const element of node.elements) {
     if (!element) continue
     if (element.type === 'SpreadElement') {
-      const spread = evaluate((element as SpreadElement).argument, env)
+      const spread = evaluate(element.argument, env)
       if (!Array.isArray(spread)) return null
       values.push(...spread)
       continue
@@ -119,9 +115,9 @@ function evaluateArray(node: ArrayExpression, env: Env): LiteralValue | null {
 
 function evaluateObject(node: ObjectExpression, env: Env): LiteralValue | null {
   const result: LiteralObject = {}
-  for (const property of node.properties as Array<Property | SpreadElement>) {
+  for (const property of node.properties) {
     if (property.type === 'SpreadElement') {
-      const spread = evaluate((property as SpreadElement).argument, env)
+      const spread = evaluate(property.argument, env)
       if (
         spread === null ||
         typeof spread !== 'object' ||
@@ -174,16 +170,22 @@ function evaluateMember(node: MemberExpression, env: Env): LiteralValue | null {
   return object[property] ?? null
 }
 
+/** A value as the key a computed property names; objects and functions name nothing. */
+function primitiveText(value: LiteralValue | null): string {
+  if (value === null || typeof value === 'object') return ''
+  return String(value)
+}
+
 function memberKey(node: MemberExpression, env: Env): string | null {
-  if (node.computed) return String(evaluate(node.property, env))
+  if (node.computed) return primitiveText(evaluate(node.property, env))
   if (node.property.type !== 'Identifier') return null
-  return (node.property as Identifier).name
+  return node.property.name
 }
 
 function evaluateCall(node: CallExpression, env: Env): LiteralValue | null {
   if (CLASS_HELPERS.has(calleeName(node) ?? '')) return mergeClasses(node, env)
   if (node.callee.type !== 'Identifier') return null
-  const target = env.get((node.callee as Identifier).name)
+  const target = env.get(node.callee.name)
   if (!isLiteralFunction(target)) return null
   const args = node.arguments.map((argument) =>
     argument.type === 'SpreadElement' ? null : evaluate(argument, env)
@@ -212,9 +214,9 @@ function callFunction(
   if (component.node.body.type !== 'BlockStatement') {
     return evaluate(component.node.body, env)
   }
-  for (const statement of (component.node.body as BlockStatement).body as Statement[]) {
+  for (const statement of component.node.body.body) {
     if (statement.type !== 'ReturnStatement') continue
-    const argument = (statement as ReturnStatement).argument
+    const argument = statement.argument
     return argument ? evaluate(argument, env) : null
   }
   return null
@@ -229,20 +231,20 @@ export function bindParams(
   node.params.forEach((param, index) => {
     const argument = args[index] ?? null
     if (param.type === 'Identifier') {
-      env.set((param as Identifier).name, argument ?? UNKNOWN)
+      env.set(param.name, argument ?? UNKNOWN)
       return
     }
     if (param.type === 'AssignmentPattern') {
-      bindDefault(param as AssignmentPattern, argument, env)
+      bindDefault(param, argument, env)
       return
     }
-    if (param.type === 'ObjectPattern') bindPattern(param as ObjectPattern, argument, env)
+    if (param.type === 'ObjectPattern') bindPattern(param, argument, env)
   })
 }
 
 function bindDefault(pattern: AssignmentPattern, argument: LiteralValue | null, env: Env): void {
   if (pattern.left.type !== 'Identifier') return
-  env.set((pattern.left as Identifier).name, argument ?? evaluate(pattern.right, env) ?? UNKNOWN)
+  env.set(pattern.left.name, argument ?? evaluate(pattern.right, env) ?? UNKNOWN)
 }
 
 function bindPattern(pattern: ObjectPattern, argument: LiteralValue | null, env: Env): void {
@@ -251,7 +253,7 @@ function bindPattern(pattern: ObjectPattern, argument: LiteralValue | null, env:
     if (property.type !== 'Property') continue
     const key = propertyKey(property)
     if (!key || property.value.type !== 'Identifier') continue
-    env.set((property.value as Identifier).name, source?.[key] ?? UNKNOWN)
+    env.set(property.value.name, source?.[key] ?? UNKNOWN)
   }
 }
 

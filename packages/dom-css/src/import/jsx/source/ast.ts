@@ -92,7 +92,7 @@ export function parseSource(source: string): Program {
       ecmaVersion: 'latest',
       sourceType: 'module',
       allowReturnOutsideFunction: true
-    }) as Program
+    })
   } catch (error) {
     throw new CodeSourceError(`Not readable as JSX or HTML: ${errorMessage(error)}`)
   }
@@ -108,21 +108,21 @@ export function isElementCall(node: Node | null | undefined): boolean {
 }
 
 export function calleeName(node: CallExpression): string | undefined {
-  return node.callee.type === 'Identifier' ? (node.callee as Identifier).name : undefined
+  return node.callee.type === 'Identifier' ? node.callee.name : undefined
 }
 
 export function memberName(node: MemberExpression): string | undefined {
   if (node.object.type !== 'Identifier') return undefined
-  const object = (node.object as Identifier).name
+  const object = node.object.name
   if (!node.computed && node.property.type === 'Identifier') {
-    return `${object}.${(node.property as Identifier).name}`
+    return `${object}.${node.property.name}`
   }
   return object
 }
 
 export function propertyKey(property: Property | AssignmentProperty): string | null {
   if (property.computed) return null
-  if (property.key.type === 'Identifier') return (property.key as Identifier).name
+  if (property.key.type === 'Identifier') return property.key.name
   return typeof (property.key as { value?: unknown }).value === 'string'
     ? String((property.key as { value?: unknown }).value)
     : null
@@ -143,7 +143,7 @@ export function functionNode(
 
 export function declarationOf(node: Statement | ModuleDeclaration): Node | null {
   if (node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration') {
-    return (node as ExportNamedDeclaration | ExportDefaultDeclaration).declaration ?? null
+    return node.declaration ?? null
   }
   return node
 }
@@ -162,9 +162,9 @@ export function drawsElements(node: Node): boolean {
 }
 
 /** Children of each node kind, read through the fields acorn's own interfaces declare. */
-const CHILD_READERS: Record<string, (node: Node) => Node[]> = {
-  Program: (node) => (node as Program).body as Node[],
-  BlockStatement: (node) => (node as BlockStatement).body as Node[],
+const CHILD_READERS: Partial<Record<string, (node: Node) => Node[]>> = {
+  Program: (node) => (node as Program).body,
+  BlockStatement: (node) => (node as BlockStatement).body,
   ExportNamedDeclaration: (node) => nodesIn((node as ExportNamedDeclaration).declaration),
   ExportDefaultDeclaration: (node) => nodesIn((node as ExportDefaultDeclaration).declaration),
   ExpressionStatement: (node) => [(node as ExpressionStatement).expression],
@@ -173,7 +173,7 @@ const CHILD_READERS: Record<string, (node: Node) => Node[]> = {
     const statement = node as IfStatement
     return [statement.test, statement.consequent, ...nodesIn(statement.alternate)]
   },
-  VariableDeclaration: (node) => (node as VariableDeclaration).declarations as Node[],
+  VariableDeclaration: (node) => (node as VariableDeclaration).declarations,
   VariableDeclarator: (node) => nodesIn((node as VariableDeclarator).init),
   FunctionDeclaration: (node) => functionChildren(node as FunctionDeclaration),
   FunctionExpression: (node) => functionChildren(node as FunctionExpression),
@@ -186,14 +186,14 @@ const CHILD_READERS: Record<string, (node: Node) => Node[]> = {
     const member = node as MemberExpression
     return [member.object, member.property]
   },
-  ObjectExpression: (node) => (node as ObjectExpression).properties as Node[],
+  ObjectExpression: (node) => (node as ObjectExpression).properties,
   Property: (node) => {
     const property = node as Property
     return [property.key, property.value]
   },
   ArrayExpression: (node) => nodesIn((node as ArrayExpression).elements),
   SpreadElement: (node) => nodesIn((node as SpreadElement).argument),
-  TemplateLiteral: (node) => (node as TemplateLiteral).expressions as Node[],
+  TemplateLiteral: (node) => (node as TemplateLiteral).expressions,
   UnaryExpression: (node) => [(node as UnaryExpression).argument],
   BinaryExpression: (node) => {
     const operation = node as BinaryExpression
@@ -211,7 +211,7 @@ const CHILD_READERS: Record<string, (node: Node) => Node[]> = {
     const pattern = node as AssignmentPattern
     return [pattern.left, pattern.right]
   },
-  ObjectPattern: (node) => (node as ObjectPattern).properties as Node[],
+  ObjectPattern: (node) => (node as ObjectPattern).properties,
   RestElement: (node) => nodesIn((node as RestElement).argument)
 }
 
@@ -223,8 +223,7 @@ function functionChildren(
 
 /** The nodes a node holds, so a walk reads children rather than every property of a node. */
 export function childNodes(node: Node): Node[] {
-  const read = CHILD_READERS[node.type]
-  return read ? read(node) : []
+  return CHILD_READERS[node.type]?.(node) ?? []
 }
 
 function nodesIn(value: unknown): Node[] {
@@ -249,7 +248,7 @@ export function expressionText(node: Node): string {
       const member = node as MemberExpression
       const object = expressionText(member.object)
       if (!member.computed && member.property.type === 'Identifier') {
-        return `${object}.${(member.property as Identifier).name}`
+        return `${object}.${member.property.name}`
       }
       return `${object}[${expressionText(member.property)}]`
     }

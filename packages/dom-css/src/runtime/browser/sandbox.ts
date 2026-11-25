@@ -1,17 +1,13 @@
-import type { DesignDocument, DesignElement, DesignNode } from '#dom-css/types'
+import { serializeHTML } from '#dom-css/export/html'
+import type {
+  DesignDocument,
+  DesignElement,
+  DesignNode,
+  DesignStyleDeclaration
+} from '#dom-css/types'
+import { mapValues } from 'es-toolkit'
 
-/**
- * What a styling sandbox inserts, with nothing the browser would execute: imported markup reaches
- * the frame as a design document, and an attribute such as `onerror` on an image runs there just as
- * it would on a page. A sandboxed iframe has no `allow-scripts`, so a script that got in is blocked
- * and reported; the shadow root is the app's own document, where it would really run.
- *
- * This is the executable-markup half of the sandbox copy. The network half, which rewrites fetchable
- * addresses so a sandbox never loads a remote resource, walks the same tree: when both are present
- * they are one pass over the nodes, and no pass may keep a `srcdoc`, which this one always drops.
- */
-
-/** Elements that hold a document or code of their own, which the sandbox shows as a plain box. */
+/** Elements that hold a document or code of their own; a script is emptied, a style is cleaned. */
 const CODE_TAGS: ReadonlySet<string> = new Set(['script', 'style'])
 
 /** Elements that load another document; their fallback content stays, the element does not. */
@@ -44,27 +40,139 @@ function executableAttribute(name: string, value: string): boolean {
   return EXECUTABLE_URL.test(withoutSchemeNoise(value))
 }
 
-function sandboxedNode(node: DesignNode): DesignNode {
+/**
+ * The styling sandbox inserts pasted code into a live document, where every external address it
+ * names is fetched: image sources, frames, stylesheets, inline `url()`s, and a pasted stylesheet's
+ * rules. This module builds the markup and CSS the sandbox may see, and only that: the design
+ * document keeps the original addresses, so the importer still records an image's source as its
+ * asset reference.
+ */
+export interface SandboxContent {
+  html: string
+  css: string
+}
+
+/** A resource that loads nothing over the network: an inline value, or a same-document fragment. */
+const LOCAL_RESOURCE = /^(?:data:|#|about:blank$)/i
+
+/** `url(...)` in a style attribute, an inline style value, or a stylesheet rule. */
+const URL_FUNCTION = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi
+
+/** A stylesheet loaded from elsewhere; the sanitizer drops it too, but not from JSX or CSS text. */
+const CSS_IMPORT = /@import[^;]*;?/gi
+
+/** Attributes naming a resource the sandbox would load as soon as the element is live. */
+const URL_ATTRIBUTES: Record<string, boolean> = {
+  src: true,
+  srcset: true,
+  imagesrcset: true,
+  poster: true,
+  background: true,
+  srcdoc: true,
+  data: true,
+  action: true,
+  formaction: true,
+  cite: true,
+  ping: true,
+  manifest: true,
+  longdesc: true,
+  profile: true,
+  usemap: true
+}
+
+/** Elements whose `href` addresses another document; everywhere else `href` may stay a link. */
+const LINK_ELEMENTS: Record<string, boolean> = { a: true, area: true }
+
+/** The replacement for an address the sandbox must not fetch: a valid, local, empty resource. */
+const INERT_URL = 'url("data:,")'
+
+function isLocalResource(value: string): boolean {
+  return LOCAL_RESOURCE.test(value.trim())
+}
+
+/** Every candidate address in a comma-separated `srcset` is local, so none of them is fetched. */
+function isLocalSrcset(value: string): boolean {
+  return value.split(',').every((candidate) => {
+    const address = candidate.trim().split(/\s+/)[0]
+    return !address || isLocalResource(address)
+  })
+}
+
+/** Style text with every fetchable `url()` replaced, so a pasted rule loads nothing. */
+function withLocalURLs(value: string): string {
+  return value.replace(URL_FUNCTION, (match, double: string, single: string, bare: string) => {
+    const target = double || single || bare
+    return isLocalResource(target) ? match : INERT_URL
+  })
+}
+
+/** A pasted stylesheet, without its imports and with only local resources it may load. */
+function sandboxCSS(cssText: string): string {
+  return withLocalURLs(cssText.replace(CSS_IMPORT, ''))
+}
+
+function sandboxStyle(
+  style: DesignStyleDeclaration | undefined
+): DesignStyleDeclaration | undefined {
+  return style && mapValues(style, withLocalURLs)
+}
+
+function sandboxAttribute(element: DesignElement, name: string, value: string): string {
+  const lower = name.toLowerCase()
+  if (lower === 'style') return withLocalURLs(value)
+  if (lower === 'srcset' || lower === 'imagesrcset') return isLocalSrcset(value) ? value : ''
+  if (lower === 'href' || lower === 'xlink:href') {
+    return LINK_ELEMENTS[element.tagName.toLowerCase()] || isLocalResource(value) ? value : ''
+  }
+  if (URL_ATTRIBUTES[lower]) return isLocalResource(value) ? value : ''
+  // SVG paints images, filters, masks, and clip paths through `url()` in their own attributes.
+  if (/\burl\s*\(/i.test(value)) return withLocalURLs(value)
+  return value
+}
+
+function sandboxChildren(element: DesignElement): DesignNode[] {
+  const tagName = element.tagName.toLowerCase()
+  // A `<style>` element is applied when inserted; HTML parsing drops it and reads its text as CSS,
+  // but a JSX paste can bring one, so its text gets the same rule.
+  if (tagName === 'style') {
+    return element.children.map((child) =>
+      child.type === 'text' ? { ...child, text: sandboxCSS(child.text) } : child
+    )
+  }
+  if (CODE_TAGS.has(tagName)) return []
+  return element.children.map(sandboxNode)
+}
+
+function sandboxNode(node: DesignNode): DesignNode {
   if (node.type === 'text') return node
   const tagName = node.tagName.toLowerCase()
   const attrs = Object.fromEntries(
-    Object.entries(node.attrs).filter(([name, value]) => !executableAttribute(name, value))
+    Object.entries(node.attrs)
+      .filter(([name, value]) => !executableAttribute(name, value))
+      .map(([name, value]) => [name, sandboxAttribute(node, name, value)])
   )
-  const element: DesignElement = {
+  return {
     ...node,
-    tagName: CODE_TAGS.has(tagName) || EMBEDDED_TAGS.has(tagName) ? 'div' : node.tagName,
+    // A script or an embedded document becomes a plain box; the element's own styles still apply.
+    tagName:
+      (CODE_TAGS.has(tagName) && tagName !== 'style') || EMBEDDED_TAGS.has(tagName)
+        ? 'div'
+        : node.tagName,
     attrs,
-    children: CODE_TAGS.has(tagName) ? [] : node.children.map(sandboxedNode)
+    inlineStyle: sandboxStyle(node.inlineStyle),
+    children: sandboxChildren(node),
+    ...(node.shader?.frame && !isLocalResource(node.shader.frame)
+      ? { shader: { ...node.shader, frame: undefined } }
+      : {})
   }
-  return element
 }
 
-/**
- * `document` as the styling sandbox inserts it: the same layers, with every executable attribute,
- * embedded document, and code element replaced by something inert. A replaced element keeps the
- * attributes that decide its box where the browser draws one; a layer's own styles still come from
- * the captured stylesheet, so reading computed styles answers the same question.
- */
-export function sandboxedDesignDocument(document: DesignDocument): DesignDocument {
-  return { ...document, children: document.children.map(sandboxedNode) }
+/** The design document as the styling sandbox may see it: same tree, no fetchable address. */
+function sandboxDocument(document: DesignDocument): DesignDocument {
+  return { ...document, children: document.children.map(sandboxNode) }
+}
+
+/** Exactly what a styling sandbox inserts: the markup it assigns, and the CSS it applies. */
+export function sandboxContent(document: DesignDocument, cssText: string): SandboxContent {
+  return { html: serializeHTML(sandboxDocument(document)), css: sandboxCSS(cssText) }
 }

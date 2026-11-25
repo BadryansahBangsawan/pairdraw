@@ -18,10 +18,20 @@ const FRAGMENT = /<>[\s\S]*<\/>/
 const JSX_SOURCE =
   /\b(?:className\s*=|export\s+(?:default|function|const)\b|=>|function\s+[A-Z_a-z]\w*\s*\()/
 
+/** The end of a paste too long to read whole, where its closing markup still is. */
+const STRUCTURE_TAIL = 4096
+
 /** The kind of code a trimmed text draws, or null when it draws no element. */
-function looksLikeCode(trimmed: string): PasteCodeKind | null {
+function looksLikeCode(trimmed: string, tail: string): PasteCodeKind | null {
   if (!ELEMENT.test(trimmed)) return null
-  if (!CLOSING.test(trimmed) && !SELF_CLOSING.test(trimmed) && !FRAGMENT.test(trimmed)) return null
+  if (
+    !CLOSING.test(trimmed) &&
+    !SELF_CLOSING.test(trimmed) &&
+    !FRAGMENT.test(trimmed) &&
+    !CLOSING.test(tail)
+  ) {
+    return null
+  }
   if (!trimmed.startsWith('<')) {
     // Markup with code around it is a component; anything else without a return is markup.
     if (!/\breturn\b|\bimport\b|\bexport\b/.test(trimmed)) return null
@@ -36,12 +46,15 @@ function looksLikeCode(trimmed: string): PasteCodeKind | null {
  * draws no element, so ordinary text keeps pasting as text.
  */
 export function detectCode(text: string): CodeDetection | null {
-  // A paste past the size a paste reads is only scanned up to that size, so its length bounds work.
-  const limited = text.length > MAX_CODE_LENGTH ? text.slice(0, MAX_CODE_LENGTH) : text
+  // A paste past the size a paste reads is only scanned up to that size, so its length bounds work;
+  // the tail still decides whether markup is closed, since the cut can land inside an element.
+  const tooLarge = text.length > MAX_CODE_LENGTH
+  const limited = tooLarge ? text.slice(0, MAX_CODE_LENGTH) : text
   const trimmed = limited.trim()
-  const kind = trimmed.length > 0 ? looksLikeCode(trimmed) : null
+  const tail = tooLarge ? text.slice(-STRUCTURE_TAIL) : ''
+  const kind = trimmed.length > 0 ? looksLikeCode(trimmed, tail) : null
   if (!kind) return null
-  return text.length > MAX_CODE_LENGTH ? CODE_TOO_LARGE : kind
+  return tooLarge ? CODE_TOO_LARGE : kind
 }
 
 /**

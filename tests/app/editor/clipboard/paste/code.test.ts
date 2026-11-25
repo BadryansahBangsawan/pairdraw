@@ -49,6 +49,11 @@ describe('routing a pasted text', () => {
     expect(isLayerText(fixture('plain-changelog.html'))).toBe(true)
   })
 
+  it('routes markup past the size ceiling to the refusal, not to a text layer', () => {
+    const huge = `<div class="p-4">${'x'.repeat(210_000)}</div>`
+    expect(isLayerText(huge)).toBe(true)
+  })
+
   it('leaves prose, plain code, and stylesheets as text', () => {
     for (const name of ['negative-prose.txt', 'negative-typescript.txt', 'negative-css-only.css']) {
       const text = fixture(name)

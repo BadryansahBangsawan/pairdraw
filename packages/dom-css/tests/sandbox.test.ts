@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'bun:test'
+
+import { serializeHTML } from '#dom-css/export/html'
+import { jsx } from '#dom-css/import/jsx/core'
+import { jsxToDesignDocument } from '#dom-css/import/jsx/runtime'
+import { createBrowserCSSRuntime } from '#dom-css/runtime/browser/runtime'
+import { sandboxContent } from '#dom-css/runtime/browser/sandbox'
+import { Window } from 'happy-dom'
+
+/** Markup a code paste can carry: every URL here would be fetched once it is live. */
+const PASTED_HTML = [
+  '<div style="background-image: url(https://cdn.test/inline.png)">',
+  '<img src="https://cdn.test/beacon.gif" alt="beacon">',
+  '<img srcset="https://cdn.test/a.png 1x, data:image/png;base64,AA== 2x" src="data:image/png;base64,AA==">',
+  '<picture><source srcset="https://cdn.test/c.png 1x"><img src="data:image/png;base64,AA=="></picture>',
+  '<iframe src="https://evil.test/frame"></iframe>',
+  '<a href="https://example.test/page">link</a>',
+  '</div>'
+].join('')
+
+/** CSS from a paste's `<style>` block, applied to the styling sandbox beside the markup. */
+const PASTED_CSS = [
+  '@import url("https://evil.test/theme.css");',
+  '@font-face { font-family: Pasted; src: url("https://cdn.test/f.woff2") format("woff2"); }',
+  '.card { background-image: url(https://img.test/a.png); filter: url(#blur); }',
+  '.ok { background-image: url(data:image/png;base64,AA==); }'
+].join('\n')
+
+/** happy-dom's documents implement the DOM the runtime reads, without lib.dom's declarations. */
+function isDocument(value: unknown): value is Document {
+  return typeof value === 'object' && value !== null && 'documentElement' in value
+}
+
+describe('the styling sandbox pasted code reaches', () => {
+  const browser = new Window({ url: 'https://pairdraw.test/' })
+  const document: unknown = browser.document
+  if (!isDocument(document)) throw new Error('happy-dom has no document')
+  const runtime = createBrowserCSSRuntime({ document, sandbox: 'iframe' })
+
+  it('holds no fetchable URL, while the design document keeps the asset reference', () => {
+    const document = runtime.parseHTML(PASTED_HTML)
+
+    const sandbox = sandboxContent(document, PASTED_CSS)
+
+    // A link address is only read when a person clicks it; everything else would load on insert.
+    expect(sandbox.html.replaceAll(/href="[^"]*"/g, '')).not.toMatch(/https?:\/\//)
+    expect(sandbox.css).not.toMatch(/https?:\/\//)
+    expect(sandbox.css).not.toContain('@import')
+    // Structure survives so computed styles pair with the design tree; only sources are gone.
+    expect(sandbox.html).toContain('<img')
+    expect(sandbox.html).toContain('<iframe')
+    // Same-document fragments and inline images are not fetches, so they stay.
+    expect(sandbox.css).toContain('url(#blur)')
+    expect(sandbox.css).toContain('url(data:image/png;base64,AA==)')
+    // The importer writes the asset reference from the design element, which is untouched.
+    expect(serializeHTML(document)).toContain('https://cdn.test/beacon.gif')
+  })
+
+  it('computes styles from the markup the sandbox inserts, not the original', async () => {
+    const document = runtime.parseHTML(
+      `<div style="background-image: url(https://img.test/a.png)">Hi</div>`
+    )
+
+    const styled = await runtime.computeStyles(document, 'div { width: 120px; }')
+
+    expect(styled.children).toHaveLength(1)
+    expect(styled.children[0]).toMatchObject({ computedStyle: { width: '120px' } })
+    // The sandbox's own style of that element is what computed styles read.
+    expect(styled.children[0]).toMatchObject({
+      computedStyle: { 'background-image': 'url("data:,")' }
+    })
+  })
+
+  it('neutralizes the elements only a JSX paste can bring, since it is not sanitized', async () => {
+    const document = await jsxToDesignDocument(
+      jsx('div', {
+        children: [
+          jsx('iframe', { src: 'https://evil.test/frame' }),
+          jsx('img', { src: 'https://cdn.test/jsx.png', srcSet: 'https://cdn.test/a.png 1x' }),
+          jsx('link', { rel: 'stylesheet', href: 'https://cdn.test/app.css' }),
+          jsx('a', { href: 'https://example.test/page', children: 'link' })
+        ]
+      })
+    )
+
+    const sandbox = sandboxContent(document, '')
+
+    expect(sandbox.html.replaceAll(/href="[^"]*"/g, '')).not.toMatch(/https?:\/\//)
+    expect(sandbox.html).toContain('<iframe></iframe>')
+    expect(sandbox.html).toContain('<link rel="stylesheet"')
+    expect(sandbox.html).toContain('href="https://example.test/page"')
+  })
+})

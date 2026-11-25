@@ -7,7 +7,7 @@ import type {
   DesignNode
 } from '#dom-css/types'
 
-import { sandboxedDesignDocument } from './sandbox'
+import { sandboxContent } from './sandbox'
 
 export interface BrowserCSSRuntimeOptions {
   document?: Document
@@ -216,13 +216,15 @@ async function computeStylesInShadowRoot(
   const host = browserDocument.createElement('div')
   applySandboxHostStyle(host)
 
+  // The sandbox is a live document: only addresses that load nothing may reach it.
+  const sandbox = sandboxContent(designDocument, cssText)
   const shadow = host.attachShadow({ mode: 'open' })
   const style = browserDocument.createElement('style')
-  style.textContent = cssText
+  style.textContent = sandbox.css
   shadow.append(style)
 
   const content = browserDocument.createElement('div')
-  content.innerHTML = serializeHTML(sandboxedDesignDocument(designDocument))
+  content.innerHTML = sandbox.html
   shadow.append(content)
   browserDocument.body.append(host)
 
@@ -253,12 +255,14 @@ async function computeStylesInIframe(
     iframeDocument.write(`<!doctype html><html><head></head><body></body></html>`)
     iframeDocument.close()
 
+    // The iframe is a live document: only addresses that load nothing may reach it.
+    const sandbox = sandboxContent(designDocument, cssText)
     const style = iframeDocument.createElement('style')
-    style.textContent = cssText
+    style.textContent = sandbox.css
     iframeDocument.head.append(style)
 
     const content = iframeDocument.createElement('div')
-    content.innerHTML = serializeHTML(sandboxedDesignDocument(designDocument))
+    content.innerHTML = sandbox.html
     iframeDocument.body.append(content)
 
     // The sandbox sits offscreen, where WebKit never runs an animation frame of its own; the

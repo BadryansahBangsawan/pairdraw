@@ -187,6 +187,55 @@ describe('HTML flow as auto layout', () => {
     expect(textIn(graph, byName('send')).textAlignHorizontal).toBe('CENTER')
   })
 
+  it('maps CSS grid onto grid layout with its tracks and gaps', async () => {
+    const { byName } = await importHTML(
+      `<div id="gallery" style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:24px;width:600px">
+         <div id="first" style="padding:8px">A</div><div id="second" style="padding:8px">B</div>
+       </div>`
+    )
+    const gallery = byName('gallery')
+    expect(gallery.layoutMode).toBe('GRID')
+    expect(gallery.gridTemplateColumns).toEqual([
+      { sizing: 'FR', value: 1 },
+      { sizing: 'FR', value: 1 }
+    ])
+    expect([gallery.gridColumnGap, gallery.gridRowGap]).toEqual([24, 24])
+  })
+
+  it('keeps fixed tracks apart from fractional ones and separate row and column gaps', async () => {
+    const { byName } = await importHTML(
+      `<div id="split" style="display:grid;grid-template-columns:240px 1fr;column-gap:12px;row-gap:8px;width:800px">
+         <div id="side">A</div><div id="main">B</div>
+       </div>`
+    )
+    const split = byName('split')
+    expect(split.gridTemplateColumns).toEqual([
+      { sizing: 'FIXED', value: 240 },
+      { sizing: 'FR', value: 1 }
+    ])
+    expect([split.gridColumnGap, split.gridRowGap]).toEqual([12, 8])
+  })
+
+  it('spans a grid child across the columns it asks for', async () => {
+    const { byName } = await importHTML(
+      `<div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:16px;width:600px">
+         <div id="wide" style="grid-column:span 2">A</div><div id="small">B</div>
+       </div>`
+    )
+    expect(byName('wide').gridPosition).toMatchObject({ columnSpan: 2 })
+  })
+
+  it('keeps grid items at their own size and leaves tracks it cannot express stacked', async () => {
+    const { byName, sizing } = await importHTML(
+      `<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));width:600px"><div id="item" style="padding:12px">A</div></div>
+       <div id="fluid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr))"><div>C</div></div>`
+    )
+    // A grid item is placed in its cell rather than stretched like a block or a flex item.
+    expect(sizing(byName('item'))).toEqual(['HUG', 'HUG'])
+    // `auto-fit` needs a container width the document does not have at import time.
+    expect(byName('fluid').layoutMode).toBe('VERTICAL')
+  })
+
   it('fills a 100% width and leaves out display: none', async () => {
     const { graph, byName, sizing } = await importHTML(
       `<div style="display:flex"><div id="wide" style="width:100%">A</div><div id="hidden" style="display:none">B</div></div>`

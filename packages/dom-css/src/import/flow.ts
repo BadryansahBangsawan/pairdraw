@@ -1,6 +1,6 @@
 import { pick } from 'es-toolkit'
 
-import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import type { GridTrack, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import {
   parseCSSAlignItems,
   parseCSSFlexDirection,
@@ -22,7 +22,7 @@ import { pickStyle } from './css-values'
  * children vertically and stretches block-level ones across, a flex container is a stack in its
  * direction that stretches items across by default, and inline-level content hugs.
  */
-export type FlowKind = 'block' | 'flex' | 'inline'
+export type FlowKind = 'block' | 'flex' | 'grid' | 'inline'
 
 /** The layout a child is placed in: its parent's flow, or none at the top of the page. */
 export type ParentFlow = FlowKind | 'none'
@@ -98,12 +98,134 @@ export function elementDisplay(element: DesignElement, style: DesignStyleDeclara
  */
 export function flowOf(display: string): FlowKind {
   if (display === 'flex' || display === 'inline-flex') return 'flex'
+  if (display === 'grid' || display === 'inline-grid') return 'grid'
   return display === 'inline' ? 'inline' : 'block'
+}
+
+/** The most tracks a `repeat()` may expand to, so one value cannot grow a document. */
+const MAX_GRID_TRACKS = 24
+
+/** One column or row track of a grid, as CSS sizes it. */
+function gridTrack(token: string): GridTrack | null {
+  const value = token.trim().toLowerCase()
+  if (value === 'auto' || value === 'min-content' || value === 'max-content') {
+    return { sizing: 'AUTO', value: 0 }
+  }
+  if (value.startsWith('fit-content(')) return { sizing: 'AUTO', value: 0 }
+  if (value.startsWith('minmax(')) {
+    const [minimum, maximum] = value.slice('minmax('.length, -1).split(',')
+    // A minimum the track cannot exceed keeps the track's smallest size; the maximum sizes it.
+    return gridTrack(maximum ?? minimum ?? '')
+  }
+  const fraction = /^([\d.]+)fr$/.exec(value)
+  if (fraction) return { sizing: 'FR', value: Number(fraction[1]) }
+  const length = /^(-?[\d.]+)(px|rem|em)$/.exec(value)
+  if (length) return { sizing: 'FIXED', value: Number(length[1]) }
+  if (/^-?[\d.]+$/.test(value)) return { sizing: 'FIXED', value: Number(value) }
+  return null
+}
+
+/** Splits a track list at its top-level spaces, keeping `repeat()` and `minmax()` whole. */
+function splitTracks(value: string): string[] {
+  const tokens: string[] = []
+  let depth = 0
+  let start = 0
+  for (let index = 0; index < value.length; index++) {
+    const character = value[index]
+    if (character === '(') depth++
+    else if (character === ')') depth = Math.max(0, depth - 1)
+    else if (/\s/.test(character) && depth === 0) {
+      if (index > start) tokens.push(value.slice(start, index))
+      start = index + 1
+    }
+  }
+  if (value.length > start) tokens.push(value.slice(start))
+  return tokens
+}
+
+/**
+ * The tracks a `grid-template-columns` or `grid-template-rows` value names. `undefined` when the
+ * value has a track this document cannot place, as `auto-fit` needs a width known at layout time
+ * and a percentage track a container size; the caller then keeps the content in block flow.
+ */
+export function gridTracks(value: string | undefined): GridTrack[] | undefined {
+  const trimmed = value?.trim()
+  if (!trimmed || trimmed === 'none' || trimmed === 'subgrid') return undefined
+  const tracks: GridTrack[] = []
+  for (const token of splitTracks(trimmed)) {
+    const repeat = /^repeat\(\s*([^,]+),\s*(.+)\)$/i.exec(token)
+    if (repeat) {
+      const count = Number(repeat[1])
+      if (!Number.isInteger(count) || count < 1 || count > MAX_GRID_TRACKS) return undefined
+      const inner = gridTracks(repeat[2])
+      if (!inner || inner.length === 0) return undefined
+      for (let index = 0; index < count; index++) tracks.push(...inner)
+      continue
+    }
+    const track = gridTrack(token)
+    if (!track) return undefined
+    tracks.push(track)
+  }
+  return tracks.length > 0 && tracks.length <= MAX_GRID_TRACKS ? tracks : undefined
+}
+
+/** The lines `grid-column` or `grid-row` names: a start line and a span, or a bare span. */
+export function gridLines(value: string | undefined): { start: number; span: number } | null {
+  const trimmed = value?.trim().toLowerCase()
+  if (!trimmed) return null
+  const span = /^span\s+(\d+)$/.exec(trimmed)
+  if (span) return { start: 0, span: Number(span[1]) }
+  const lines = /^(\d+)\s*\/\s*(?:span\s+)?(\d+)$/.exec(trimmed)
+  if (lines) {
+    const start = Number(lines[1])
+    const end = Number(lines[2])
+    return { start, span: Math.max(1, end - start) }
+  }
+  return null
 }
 
 /** Whether the element sits in a line rather than on its own row, so it hugs its content. */
 function isInlineLevel(display: string): boolean {
   return display.startsWith('inline')
+}
+
+/** Where a grid places a child, from `grid-column` and `grid-row`. */
+export function applyGridPlacement(node: SceneNode, style: DesignStyleDeclaration): void {
+  const column = gridLines(pickStyle(style, 'grid-column') ?? gridColumnShorthand(style))
+  const row = gridLines(pickStyle(style, 'grid-row') ?? gridRowShorthand(style))
+  if (!column && !row) return
+  node.gridPosition = {
+    column: column?.start ?? 0,
+    row: row?.start ?? 0,
+    columnSpan: Math.max(1, column?.span ?? 1),
+    rowSpan: Math.max(1, row?.span ?? 1)
+  }
+}
+
+/** `grid-area: 2 / 1 / 4 / 3`, as a start line and a span on each axis. */
+function gridColumnShorthand(style: DesignStyleDeclaration): string | undefined {
+  const heading = gridAreaLines(style)
+  if (!heading) return undefined
+  return `${heading.startColumn} / ${heading.endColumn}`
+}
+
+function gridRowShorthand(style: DesignStyleDeclaration): string | undefined {
+  const heading = gridAreaLines(style)
+  if (!heading) return undefined
+  return `${heading.startRow} / ${heading.endRow}`
+}
+
+function gridAreaLines(style: DesignStyleDeclaration) {
+  const parts = pickStyle(style, 'grid-area')
+    ?.trim()
+    .split(/\s*\/\s*/)
+  if (!parts || parts.length < 2) return null
+  return {
+    startRow: parts[0] ?? '',
+    startColumn: parts[1] ?? '',
+    endRow: parts[2] ?? parts[0] ?? '',
+    endColumn: parts[3] ?? parts[1] ?? ''
+  }
 }
 
 function textAlignAxis(element: DesignElement, style: DesignStyleDeclaration) {
@@ -129,7 +251,18 @@ export function applyContainerLayout(
     node.layoutWrap = pickStyle(style, 'flex-wrap') === 'wrap' ? 'WRAP' : 'NO_WRAP'
     return
   }
-  if (flow === 'block') {
+  if (flow === 'grid') {
+    const columns = gridTracks(pickStyle(style, 'grid-template-columns'))
+    // Tracks the document cannot place, such as `auto-fit`, keep the content in block flow.
+    if (columns) {
+      node.layoutMode = 'GRID'
+      node.gridTemplateColumns = columns
+      const rows = gridTracks(pickStyle(style, 'grid-template-rows'))
+      if (rows) node.gridTemplateRows = rows
+      return
+    }
+  }
+  if (flow === 'grid' || flow === 'block') {
     node.layoutMode = 'VERTICAL'
     // Browsers center a button's content both ways.
     if (CENTERED_TAGS.has(element.tagName.toLowerCase())) {
@@ -181,6 +314,7 @@ function applyParentFill(
   // width of its own for block children to fill; they size it instead.
   const block = parentFlow === 'block' && !isInlineLevel(display) && !fixedWidth
   if (block && hasDefiniteWidth(graph, parent)) fill('HORIZONTAL')
+  // A grid item sits in its cell at its own size; only an explicit 100% fills it.
   if (parentFlow === 'flex' && grows(style)) fill(mainAxis)
   if (isFullSize(style, 'width')) fill('HORIZONTAL')
   if (isFullSize(style, 'height')) fill('VERTICAL')
@@ -247,11 +381,13 @@ export function applyFlowSizing(
     fixedWidth: parseCSSNumber(pickStyle(style, 'width')) !== null,
     fixedHeight: parseCSSNumber(pickStyle(style, 'height')) !== null
   }
-  if (node.layoutMode !== 'NONE' && node.layoutMode !== 'GRID') {
+  if (node.layoutMode !== 'NONE') {
     const own = (fixed: boolean) => (fixed ? 'FIXED' : 'HUG')
+    // A grid frame sizes itself like a row: its primary axis is the width its columns add up to.
+    const direction = node.layoutMode === 'GRID' ? 'HORIZONTAL' : node.layoutMode
     Object.assign(
       node,
-      autoLayoutSizingFields(node.layoutMode, own(size.fixedWidth), own(size.fixedHeight))
+      autoLayoutSizingFields(direction, own(size.fixedWidth), own(size.fixedHeight))
     )
   }
   if (node.type === 'TEXT' && staysOnItsLines(style)) {

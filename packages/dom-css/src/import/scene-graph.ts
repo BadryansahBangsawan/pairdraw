@@ -22,6 +22,7 @@ import { colorToStrokeFromCSS, mergedStyle, pickStyle } from './css-values'
 import {
   applyContainerLayout,
   applyFlowSizing,
+  applyGridPlacement,
   elementDisplay,
   flowOf,
   inheritedTextStyle,
@@ -262,10 +263,15 @@ function applyCornerRadii(node: SceneNode, style: DesignStyleDeclaration): void 
   ].some((radius) => radius !== fallback)
 }
 
-function applyFlexGap(node: SceneNode, style: DesignStyleDeclaration): void {
+function applyAutoLayoutGap(node: SceneNode, style: DesignStyleDeclaration): void {
   const gap = firstCSSNumber(style, 'gap')
   const rowGap = firstCSSNumber(style, 'row-gap')
   const columnGap = firstCSSNumber(style, 'column-gap')
+  if (node.layoutMode === 'GRID') {
+    node.gridColumnGap = columnGap ?? gap ?? 0
+    node.gridRowGap = rowGap ?? gap ?? 0
+    return
+  }
   const isHorizontal = node.layoutMode === 'HORIZONTAL'
   const isWrapped = node.layoutWrap === 'WRAP'
 
@@ -387,6 +393,7 @@ function applyElementStyle(
   applyBoxSizing(node, style)
   applyPositioning(node, style)
   applyPadding(node, style)
+  applyGridPlacement(node, style)
 
   const background = backgroundPaint(graph, style, node)
   if (background.fills.length > 0) node.fills = background.fills
@@ -627,8 +634,9 @@ function holdsInlineBoxes(element: DesignElement): boolean {
 /** The flow a box lays its children out in, and whether they are one text instead. */
 function containerFlow(element: DesignElement, display: string) {
   // A box without content keeps its own size, as an image does, unless it declares a layout.
-  const own = hasContent(element) || flowOf(display) === 'flex' ? flowOf(display) : null
-  const richText = own !== 'flex' && holdsRichText(element)
+  const flowKind = flowOf(display)
+  const own = hasContent(element) || flowKind === 'flex' || flowKind === 'grid' ? flowKind : null
+  const richText = own !== 'flex' && own !== 'grid' && holdsRichText(element)
   // Inline content that cannot be one text runs in lines that wrap at the block's width.
   const lines = own === 'block' && !richText && holdsInlineBoxes(element)
   const flow: FlowKind | null = lines ? 'inline' : own
@@ -643,7 +651,8 @@ function paintChildren(
   style: DesignStyleDeclaration,
   flow: ParentFlow
 ): void {
-  const children = flow === 'flex' ? element.children.toSorted(byFlexOrder) : element.children
+  const children =
+    flow === 'flex' || flow === 'grid' ? element.children.toSorted(byFlexOrder) : element.children
   const painted: PaintedChild[] = []
   for (const child of children) {
     const layer = createDesignNode(graph, node.id, child, flow, inheritedTextStyle(element, style))
@@ -684,7 +693,7 @@ function createElementNode(
   const { flow, richText, lines } = containerFlow(element, display)
   if (flow) {
     applyContainerLayout(node, element, style, flow)
-    if (flow === 'flex') applyFlexGap(node, style)
+    if (flow === 'flex' || flow === 'grid') applyAutoLayoutGap(node, style)
     if (lines) node.layoutWrap = 'WRAP'
   }
   applyFlowSizing(graph, node, style, display, parentFlow)

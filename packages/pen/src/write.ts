@@ -84,6 +84,8 @@ type PenWriteState = {
     filters: number
     scroll: number
     fontFeatures: number
+    /** Instance swaps the file cannot name, written as the layers they show. */
+    swaps: number
   }
 }
 
@@ -712,28 +714,6 @@ const OVERRIDABLE_FIELDS: readonly string[] = PEN_PROPERTY_FIELDS.filter(
 )
 
 /**
- * The path a copy sits at in its component, from the instance down: the ids of the layers it
- * copies, as pen names a `descendants` override. A copy that swapped its component copies `swapOf`
- * instead of the component it draws.
- */
-function overridePath(
-  graph: SceneGraph,
-  instanceId: string,
-  copyId: string,
-  swapOf?: string
-): string | null {
-  const parts: string[] = []
-  let current = graph.getNode(copyId)
-  while (current && current.id !== instanceId) {
-    const id = current.id === copyId && swapOf ? swapOf : current.componentId
-    if (!id) return null
-    parts.unshift(id)
-    current = current.parentId ? graph.getNode(current.parentId) : undefined
-  }
-  return current ? parts.join('/') : null
-}
-
-/**
  * The fields a swap override names an icon by: pen carries the glyph, not the component drawn.
  */
 function iconOverride(graph: SceneGraph, componentId: string | null): PenOverride | undefined {
@@ -746,70 +726,129 @@ function iconOverride(graph: SceneGraph, componentId: string | null): PenOverrid
 }
 
 /**
- * The overrides an instance writes, and whether one of them is a swap the file cannot name. A
- * layer that swapped its component draws another component than the one it copies, which pen holds
- * as a glyph for an icon; any other swap is what the instance shows, not what it links to.
+ * The pen fields a copy's recorded overrides name, in pen's own names. A field is written when the
+ * copy records at least one scene field it maps to, so a value set back to the component's own
+ * still belongs to the instance.
+ */
+function overrideFieldsFor(
+  state: PenWriteState,
+  copy: SceneNode,
+  overrides: ReadonlyMap<string, unknown>
+): PenOverride {
+  const probe: PenWriteState = {
+    ...state,
+    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, swaps: 0 }
+  }
+  const own = writeNode(probe, copy) as PenNode & Record<string, unknown>
+  const override: PenOverride = {}
+  for (const field of OVERRIDABLE_FIELDS) {
+    if (!(field in own)) continue
+    // A width the layout fills or hugs is recalculated on reopen; only a fixed one is a fact.
+    if (field === 'width' || field === 'height') {
+      const axis = field === 'width' ? 'HORIZONTAL' : 'VERTICAL'
+      if (layoutSizing(state.graph, copy, axis) !== 'FIXED') continue
+    }
+    const value = own[field]
+    if (!fieldsSetBy({ [field]: value }).some((key) => overrides.has(key))) continue
+    override[field] = value
+  }
+  return override
+}
+
+/** Adds a field map at a path, merging with one already there instead of replacing it. */
+function mergeOverride(
+  entries: Record<string, PenOverride>,
+  path: string,
+  fields: PenOverride
+): void {
+  entries[path] = { ...entries[path], ...fields }
+}
+
+/**
+ * The overrides an instance writes, and whether one of them is a swap or path the file cannot
+ * name.
+ *
+ * Each path segment is the authored layer id from the component definition, because a copy only
+ * holds the component it draws. The traversal pairs the definition's children with the copy list at
+ * every level, so a slot or a replaced layer that stops the lists lining up makes the instance fall
+ * back to the layers it shows. A nested instance keeps its own overrides, collected here and merged
+ * as flat `parent/child` paths; overrides deeper than a swap stay nested inside its entry, because
+ * the reader applies the swap before it resolves them. Every fallback is counted in `drops.swaps`.
  */
 function instanceDescendants(
   state: PenWriteState,
   node: SceneNode
 ): { descendants?: Record<string, PenOverride>; unrepresentable: boolean } {
-  const overridden = [...node.instanceOverrides.descendants.keys()]
-  if (overridden.length === 0) return { unrepresentable: false }
-  // Comparing writes fields the moment a document writes them, but their drops are counted once.
-  const probe: PenWriteState = {
-    ...state,
-    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0 }
-  }
-  const descendants: Record<string, PenOverride> = {}
-  let unrepresentable = false
-  for (const copyId of overridden) {
-    const overrides = node.instanceOverrides.descendants.get(copyId)
-    if (!overrides) continue
-    const swapped = overrides.has('componentId')
-    const swapOf = swapped ? overrides.get('sourceComponentId') : undefined
-    const path = overridePath(
-      state.graph,
-      node.id,
-      copyId,
-      typeof swapOf === 'string' ? swapOf : undefined
-    )
-    const copy = state.graph.getNode(copyId)
-    if (!path || !copy) {
-      unrepresentable = true
-      continue
+  /** The authored path of every copy this instance shows, plain layers included. */
+  const copyPaths = (componentId: string, instanceId: string, base: string): Map<string, string> | null => {
+    const component = state.graph.getNode(componentId)
+    if (!component) return null
+    const definition = state.graph.getChildren(component.id)
+    const copies = state.graph.getChildren(instanceId)
+    if (definition.length !== copies.length) return null
+    const paths = new Map<string, string>()
+    for (let index = 0; index < definition.length; index++) {
+      const authored = definition[index]
+      const copy = copies[index]
+      const path = `${base}${authored.id}`
+      paths.set(copy.id, path)
+      // A nested instance is path-mapped by its own collection; only plain layers recurse here.
+      if (copy.type !== 'INSTANCE') {
+        const deeper = copyPaths(authored.id, copy.id, `${path}/`)
+        if (!deeper) return null
+        for (const [id, value] of deeper) paths.set(id, value)
+      }
     }
-    if (swapped) {
-      const icon = iconOverride(state.graph, copy.componentId)
-      if (!icon) {
-        unrepresentable = true
+    return paths
+  }
+
+  const collect = (
+    instance: SceneNode,
+    componentId: string
+  ): { entries?: Record<string, PenOverride>; unrepresentable: boolean } => {
+    const paths = copyPaths(componentId, instance.id, '')
+    if (!paths) return { unrepresentable: true }
+    const entries: Record<string, PenOverride> = {}
+    let unrepresentable = false
+    for (const [copyId, overrides] of instance.instanceOverrides.descendants) {
+      const path = paths.get(copyId)
+      const copy = state.graph.getNode(copyId)
+      if (!path || !copy) {
+        // Recorded on a layer of a nested instance, whose materialized ids the file does not
+        // hold: the link survives, this one override is dropped and counted.
+        state.drops.swaps++
         continue
       }
-      descendants[path] = icon
-      continue
-    }
-    const own = writeNode(probe, copy) as PenNode & Record<string, unknown>
-    const override: PenOverride = {}
-    // The recorded override, not a comparison with the component, decides what is written: a value
-    // set back to the component's own belongs to the instance and survives the file.
-    const recorded = (sceneField: keyof SceneNode): boolean => overrides.has(sceneField)
-    for (const field of OVERRIDABLE_FIELDS) {
-      if (!(field in own)) continue
-      const value = own[field]
-      // A width the layout fills or hugs is recalculated on reopen; only a fixed one is a fact.
-      if (field === 'width' || field === 'height') {
-        const axis = field === 'width' ? 'HORIZONTAL' : 'VERTICAL'
-        if (layoutSizing(state.graph, copy, axis) !== 'FIXED') continue
+      if (overrides.has('componentId')) {
+        // A nested instance's component is materialized under an id the file does not hold, so a
+        // component swap cannot name its target; only a swap pen carries as a glyph is writable.
+        const icon = iconOverride(state.graph, copy.componentId)
+        if (!icon || copy.instanceOverrides.descendants.size > 0) {
+          unrepresentable = true
+          continue
+        }
+        entries[path] = { ...icon, ...overrideFieldsFor(state, copy, overrides) }
+        continue
       }
-      const names = fieldsSetBy({ [field]: value } as PenOverride)
-      if (!names.some((sceneField) => recorded(sceneField))) continue
-      override[field] = value
+      const fields = overrideFieldsFor(state, copy, overrides)
+      if (Object.keys(fields).length > 0) mergeOverride(entries, path, fields)
     }
-    if (Object.keys(override).length > 0) descendants[path] = override
+    // An override recorded inside a nested instance names a layer of a materialized clone whose
+    // ids are generated, not the authored ones the file holds, so it has no writable path: the
+    // instance falls back to the layers it shows instead of writing a path that names nothing.
+    for (const [copyId] of paths) {
+      const copy = state.graph.getNode(copyId)
+      if (copy?.type === 'INSTANCE') state.drops.swaps += copy.instanceOverrides.descendants.size
+    }
+    return unrepresentable ? { unrepresentable } : { entries, unrepresentable }
   }
+
+  if (!node.componentId) return { unrepresentable: true }
+  const collected = collect(node, node.componentId)
+  if (collected.unrepresentable) return { unrepresentable: true }
   return {
-    descendants: Object.keys(descendants).length > 0 ? descendants : undefined,
-    unrepresentable
+    descendants: Object.keys(collected.entries ?? {}).length > 0 ? collected.entries : undefined,
+    unrepresentable: false
   }
 }
 
@@ -838,9 +877,12 @@ function semanticNodeFields(state: PenWriteState, node: SceneNode, result: PenNo
     (state.writtenIds.has(node.componentId) || state.importedIds.has(node.componentId))
   ) {
     const overrides = instanceDescendants(state, node)
-    // The file names a swap through the library it imports; one it cannot name is written as the
-    // layers the instance draws, which keeps what it shows, as before the library work.
-    if (overrides.unrepresentable && !state.writtenIds.has(node.componentId)) return false
+    // A swap or nested path the file cannot name is written as the layers the instance draws: the
+    // appearance survives, the link does not, and the warning says so once.
+    if (overrides.unrepresentable) {
+      state.drops.swaps++
+      return false
+    }
     result.type = 'ref'
     result.ref = node.componentId
     if (overrides.descendants) result.descendants = overrides.descendants
@@ -916,7 +958,7 @@ export function penDocumentFromGraph(
     importedIds: importedComponentIds(graph, imports ?? {}),
     warnings: options.warnings ?? [],
     details: [],
-    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0 }
+    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, swaps: 0 }
   }
   const pages = graph.getPages()
   const children = pages.flatMap((page) =>
@@ -1003,6 +1045,12 @@ function reportDrops(state: PenWriteState): void {
   if (filters > 0) emit(state, { kind: 'dropped-filters', count: filters })
   if (scroll > 0) emit(state, { kind: 'dropped-scroll', count: scroll })
   if (fontFeatures > 0) emit(state, { kind: 'dropped-font-features', count: fontFeatures })
+  // The override facts are sentences only: the app's localized warning kinds predate them, and
+  // adding one here would need a translated string in every locale (follow-up after landing).
+  if (state.drops.swaps > 0)
+    state.warnings.push(
+      `Instance overrides a Pencil.dev file cannot name were written as the layers they show (${state.drops.swaps}); those layers reopen detached from their components.`
+    )
 }
 
 export function stringifyPenDocument(document: PenDocument): string {

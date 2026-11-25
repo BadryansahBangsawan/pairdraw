@@ -3,9 +3,10 @@ import { describe, expect, test } from 'bun:test'
 import { parsePenDocument, parsePenFile, writePenDocument } from '@pairdraw/pen'
 import type { PenNode } from '@pairdraw/pen'
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { swapInstanceComponent } from '@pairdraw/scene-graph/instances'
 import type { NodeType, SceneNode } from '@pairdraw/scene-graph'
 
-import { expectDefined } from './helpers/assert'
+import { expectDefined, getNodeOrThrow } from './helpers/assert'
 import { parseDocument } from './helpers/document'
 
 /** A graph with one page and one child built by `seed`, and the child's id. */
@@ -253,5 +254,75 @@ describe('instance override fields', () => {
     const first = writePenDocument(graph)
     expect(writtenDescendants(first)).toBeUndefined()
     expect(writePenDocument(parsePenFile(first))).toBe(first)
+  })
+})
+
+/** A component holding an instance of another component, and a consumer ref of the outer one. */
+function nestedDocument(descendants?: Record<string, Record<string, unknown>>) {
+  const children: PenNode[] = [
+    {
+      id: 'labelComp',
+      type: 'frame',
+      reusable: true,
+      width: 40,
+      height: 20,
+      children: [{ id: 'label', type: 'text', content: 'Pay' }]
+    },
+    {
+      id: 'button',
+      type: 'frame',
+      reusable: true,
+      width: 120,
+      height: 40,
+      children: [{ id: 'inner', type: 'ref', ref: 'labelComp' }]
+    }
+  ]
+  const ref: PenNode = { id: 'cta', type: 'ref', ref: 'button' }
+  if (descendants) ref.descendants = descendants as never
+  children.push(ref)
+  return parseDocument(children)
+}
+
+describe('nested instance overrides', () => {
+  test('drops an override recorded inside a nested instance, with one warning', () => {
+    const graph = nestedDocument({ 'inner/label': { content: 'Buy' } })
+    const warnings: string[] = []
+    const text = writePenDocument(graph, { warnings })
+    // The nested component is materialized under generated ids, so the file cannot name the
+    // layer the override sets: the instance keeps its link, that one override is dropped.
+    const document = parsePenDocument(text)
+    expect(document.children.find((node) => node.id === 'cta')?.type).toBe('ref')
+    expect(warnings.filter((warning) => warning.includes('cannot name')).length).toBe(1)
+  })
+
+  test('flattens a nested component swap the file cannot name, with one warning', () => {
+    const graph = nestedDocument({ inner: { type: 'ref', ref: 'labelComp' } })
+    const warnings: string[] = []
+    const text = writePenDocument(graph, { warnings })
+    // The component a nested instance swaps to is materialized under an internal id, so the file
+    // cannot name it; the instance keeps what it shows instead of a wrong ref.
+    const document = parsePenDocument(text)
+    expect(document.children.find((node) => node.id === 'cta')?.type).toBe('frame')
+    expect(warnings.filter((warning) => warning.includes('cannot name')).length).toBe(1)
+  })
+
+  test('flattens a swap the file cannot name, with one warning', () => {
+    const graph = nestedDocument()
+    const cta = getNodeOrThrow(graph, 'cta')
+    const inner = expectDefined(
+      graph.getChildren(cta.id).find((node) => node.type === 'INSTANCE'),
+      'nested instance'
+    )
+    const page = expectDefined(graph.getPages()[0], 'page')
+    const ghost = graph.createNode('COMPONENT', page.id, { name: 'Ghost', width: 10, height: 10 })
+    const realId = ghost.id
+    // The swap names a component, then the document loses it: the file cannot name the swap.
+    swapInstanceComponent(graph, inner.id, realId)
+    graph.deleteNode(realId)
+    const warnings: string[] = []
+    const text = writePenDocument(graph, { warnings })
+    const document = parsePenDocument(text)
+    expect(document.children.find((node) => node.id === 'cta')?.type).toBe('frame')
+    expect(warnings.filter((warning) => warning.includes('cannot name')).length).toBe(1)
   })
 })

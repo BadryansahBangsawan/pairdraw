@@ -264,27 +264,83 @@ function elementId(element: DesignElement): string | undefined {
   return 'id' in element.attrs ? element.attrs.id : undefined
 }
 
+/** A compound selector read with its escapes, as Tailwind escapes arbitrary values. */
+interface CompoundSelector {
+  tag: string
+  id?: string
+  classes: string[]
+  /** A selector this runtime cannot match, such as an attribute or pseudo-class one. */
+  unsupported: boolean
+}
+
+/** Reads a CSS identifier from `start`, where a backslash makes the next character a literal. */
+function readIdentifier(selector: string, start: number): { value: string; end: number } {
+  let value = ''
+  let index = start
+  while (index < selector.length) {
+    const character = selector[index]
+    if (character === '\\') {
+      value += selector[index + 1] ?? ''
+      index += 2
+      continue
+    }
+    if (/[\w-]/.test(character)) {
+      value += character
+      index += 1
+      continue
+    }
+    break
+  }
+  return { value, end: index }
+}
+
+/** One compound selector, such as `div.card#main` or `w-\[1024px\]`, as its parts. */
+function readCompound(selector: string): CompoundSelector {
+  const compound: CompoundSelector = { tag: '', classes: [], unsupported: false }
+  let index = 0
+  while (index < selector.length) {
+    const character = selector[index]
+    if (character === '.' || character === '#') {
+      const identifier = readIdentifier(selector, index + 1)
+      if (!identifier.value) {
+        compound.unsupported = true
+        return compound
+      }
+      if (character === '.') compound.classes.push(identifier.value)
+      else compound.id = identifier.value
+      index = identifier.end
+      continue
+    }
+    if (character === '*') {
+      index += 1
+      continue
+    }
+    if (/[A-Za-z]/.test(character)) {
+      const identifier = readIdentifier(selector, index)
+      compound.tag = identifier.value
+      index = identifier.end
+      continue
+    }
+    // A pseudo-class, attribute selector, or namespace this runtime does not match.
+    compound.unsupported = true
+    return compound
+  }
+  return compound
+}
+
 function selectorSpecificity(selector: string): number {
-  const idCount = selector.match(/#[\w-]+/g)?.length ?? 0
-  const classCount = selector.match(/\.[\w-]+/g)?.length ?? 0
+  const compound = readCompound(selector)
   // A tag counts once per compound; the universal selector, alone or as in `*.card`, counts zero.
-  const tagCount = selector.split(/[\s>]+/).filter((part) => /^[a-z]/iu.test(part)).length
-  return idCount * 100 + classCount * 10 + tagCount
+  return (compound.id ? 100 : 0) + compound.classes.length * 10 + (compound.tag ? 1 : 0)
 }
 
 function matchesSimpleSelector(element: DesignElement, selector: string): boolean {
-  if (selector.includes(':') || selector.includes('[')) return false
-
-  const idMatch = selector.match(/#([\w-]+)/)
-  if (idMatch?.[1] && elementId(element) !== idMatch[1]) return false
-
-  const classes = selector.match(/\.[\w-]+/g) ?? []
+  const compound = readCompound(selector)
+  if (compound.unsupported) return false
+  if (compound.id && elementId(element) !== compound.id) return false
   const elementClasses = classList(element)
-  if (!classes.every((name) => elementClasses.has(name.slice(1)))) return false
-
-  const tag = selector.replace(/#[\w-]+/g, '').replace(/\.[\w-]+/g, '')
-  // The universal selector, as Tailwind's preflight uses for `box-sizing`, matches any element.
-  return tag.length === 0 || tag === '*' || element.tagName.toLowerCase() === tag.toLowerCase()
+  if (!compound.classes.every((name) => elementClasses.has(name))) return false
+  return compound.tag === '' || element.tagName.toLowerCase() === compound.tag.toLowerCase()
 }
 
 interface SelectorStep {

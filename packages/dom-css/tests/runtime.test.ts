@@ -124,6 +124,23 @@ describe('@pairdraw/dom-css runtime', () => {
     expect(text?.type === 'element' ? text.computedStyle?.margin : undefined).toBe('4px')
   })
 
+  it('matches a class whose name Tailwind escapes, as an arbitrary value is', async () => {
+    const runtime = createHeadlessCSSRuntime()
+    const parsed = runtime.parseHTML('<div class="w-[1024px] bg-[#4F46E5] md:flex-row">Box</div>')
+    const document = await runtime.computeStyles(
+      parsed,
+      `.w-\\[1024px\\] { width: 1024px; }
+       .bg-\\[\\#4F46E5\\] { background-color: #4F46E5; }
+       .md\\:flex-row { flex-direction: row; }`
+    )
+    const box = document.children[0]
+    expect(box?.type).toBe('element')
+    if (box?.type !== 'element') return
+    expect(box.computedStyle?.width).toBe('1024px')
+    expect(box.computedStyle?.['background-color']).toBe('#4F46E5')
+    expect(box.computedStyle?.['flex-direction']).toBe('row')
+  })
+
   it('lets the later declaration of a side win, whether it is logical or physical', async () => {
     const runtime = createHeadlessCSSRuntime()
     const parsed = runtime.parseHTML('<div class="a">A</div><div class="b">B</div>')

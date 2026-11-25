@@ -1,0 +1,9 @@
+import { readFile } from 'node:fs/promises'
+
+export async function readConfig(path: string): Promise<Record<string, unknown>> {
+  const text = await readFile(path, 'utf8')
+  const parsed: unknown = JSON.parse(text)
+  return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {}
+}
+
+const IS_TAURI = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window

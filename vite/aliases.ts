@@ -29,6 +29,11 @@ export function createPairdrawAliases(rootDir: string, options: { cloud?: boolea
     { find: /^fs$/, replacement: emptyNodeModule },
     { find: /^path$/, replacement: emptyNodeModule },
     { find: /^node:process$/, replacement: resolve(rootDir, 'vite/node-process.ts') },
+    // Its browser build is a global script with no ESM exports; the app uses the browser's parser.
+    {
+      find: /^@acemir\/cssom$/,
+      replacement: resolve(rootDir, 'packages/dom-css/src/cssom/browser.ts')
+    },
     ...(options.cloud === false ? cloudOffAliases(rootDir) : []),
     { find: '@', replacement: resolve(rootDir, 'src') },
     { find: '#vue', replacement: resolve(rootDir, 'packages/vue/src') },

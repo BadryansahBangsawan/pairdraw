@@ -84,6 +84,8 @@ type PenWriteState = {
     filters: number
     scroll: number
     fontFeatures: number
+    /** Overrides inside a nested instance the file cannot name; the instance keeps its link. */
+    overrides: number
     /** Instance swaps the file cannot name, written as the layers they show. */
     swaps: number
   }
@@ -737,7 +739,7 @@ function overrideFieldsFor(
 ): PenOverride {
   const probe: PenWriteState = {
     ...state,
-    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, swaps: 0 }
+    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, overrides: 0, swaps: 0 }
   }
   const own = writeNode(probe, copy) as PenNode & Record<string, unknown>
   const override: PenOverride = {}
@@ -773,7 +775,8 @@ function mergeOverride(
  * every level, so a slot or a replaced layer that stops the lists lining up makes the instance fall
  * back to the layers it shows. A nested instance keeps its own overrides, collected here and merged
  * as flat `parent/child` paths; overrides deeper than a swap stay nested inside its entry, because
- * the reader applies the swap before it resolves them. Every fallback is counted in `drops.swaps`.
+ * the reader applies the swap before it resolves them. A left-out override and a flattened swap are
+ * counted separately (`drops.overrides`, `drops.swaps`) because only the swap loses the link.
  */
 function instanceDescendants(
   state: PenWriteState,
@@ -815,8 +818,8 @@ function instanceDescendants(
       const copy = state.graph.getNode(copyId)
       if (!path || !copy) {
         // Recorded on a layer of a nested instance, whose materialized ids the file does not
-        // hold: the link survives, this one override is dropped and counted.
-        state.drops.swaps++
+        // hold: the link survives, this one override is left out and counted alone.
+        state.drops.overrides++
         continue
       }
       if (overrides.has('componentId')) {
@@ -838,7 +841,7 @@ function instanceDescendants(
     // instance falls back to the layers it shows instead of writing a path that names nothing.
     for (const [copyId] of paths) {
       const copy = state.graph.getNode(copyId)
-      if (copy?.type === 'INSTANCE') state.drops.swaps += copy.instanceOverrides.descendants.size
+      if (copy?.type === 'INSTANCE') state.drops.overrides += copy.instanceOverrides.descendants.size
     }
     return unrepresentable ? { unrepresentable } : { entries, unrepresentable }
   }
@@ -958,7 +961,7 @@ export function penDocumentFromGraph(
     importedIds: importedComponentIds(graph, imports ?? {}),
     warnings: options.warnings ?? [],
     details: [],
-    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, swaps: 0 }
+    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, overrides: 0, swaps: 0 }
   }
   const pages = graph.getPages()
   const children = pages.flatMap((page) =>
@@ -1047,9 +1050,13 @@ function reportDrops(state: PenWriteState): void {
   if (fontFeatures > 0) emit(state, { kind: 'dropped-font-features', count: fontFeatures })
   // The override facts are sentences only: the app's localized warning kinds predate them, and
   // adding one here would need a translated string in every locale (follow-up after landing).
+  if (state.drops.overrides > 0)
+    state.warnings.push(
+      `Instance overrides a Pencil.dev file cannot name were left out (${state.drops.overrides}); the instance still links to its component.`
+    )
   if (state.drops.swaps > 0)
     state.warnings.push(
-      `Instance overrides a Pencil.dev file cannot name were written as the layers they show (${state.drops.swaps}); those layers reopen detached from their components.`
+      `Instance swaps a Pencil.dev file cannot name were written as the layers they show (${state.drops.swaps}); they reopen detached from their components.`
     )
 }
 

@@ -292,7 +292,8 @@ describe('nested instance overrides', () => {
     // layer the override sets: the instance keeps its link, that one override is dropped.
     const document = parsePenDocument(text)
     expect(document.children.find((node) => node.id === 'cta')?.type).toBe('ref')
-    expect(warnings.filter((warning) => warning.includes('cannot name')).length).toBe(1)
+    expect(warnings.filter((warning) => warning.includes('left out')).length).toBe(1)
+    expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(0)
   })
 
   test('flattens a nested component swap the file cannot name, with one warning', () => {
@@ -303,7 +304,7 @@ describe('nested instance overrides', () => {
     // cannot name it; the instance keeps what it shows instead of a wrong ref.
     const document = parsePenDocument(text)
     expect(document.children.find((node) => node.id === 'cta')?.type).toBe('frame')
-    expect(warnings.filter((warning) => warning.includes('cannot name')).length).toBe(1)
+    expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(1)
   })
 
   test('flattens a swap the file cannot name, with one warning', () => {
@@ -323,6 +324,6 @@ describe('nested instance overrides', () => {
     const text = writePenDocument(graph, { warnings })
     const document = parsePenDocument(text)
     expect(document.children.find((node) => node.id === 'cta')?.type).toBe('frame')
-    expect(warnings.filter((warning) => warning.includes('cannot name')).length).toBe(1)
+    expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(1)
   })
 })

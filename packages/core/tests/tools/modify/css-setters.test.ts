@@ -7,7 +7,7 @@ import { FigmaAPI } from '@pairdraw/core/figma-api'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
 import { setRadius } from '#core/tools/modify/geometry'
-import { setFill } from '#core/tools/modify/paint'
+import { setFill, setStroke } from '#core/tools/modify/paint'
 import { getCSS } from '#core/tools/read/css'
 
 function doc() {
@@ -337,5 +337,34 @@ describe('set_fill paints', () => {
         })
       )
     ).toMatchObject({ error: expect.stringContaining('carries its own colours') })
+  })
+})
+
+describe('set_stroke and gradient stop details', () => {
+  test('a translucent stroke stores its alpha as the paint opacity', () => {
+    const { graph, figma, box } = doc()
+    setStroke.execute(
+      figma,
+      v.parse(setStroke.input, { id: box.id, color: 'rgba(0, 0, 0, 0.5)', weight: 2 })
+    )
+    const stroke = expectDefined(graph.getNode(box.id), 'box').strokes[0]
+    expect(stroke.type).toBe('SOLID')
+    if (stroke.type !== 'SOLID') throw new Error('not a solid')
+    expect(stroke.opacity).toBe(0.5)
+    expect(stroke.color.a).toBe(1)
+    const result = getCSS.execute(figma, { id: box.id, depth: 0 }) as { css?: string }
+    expect(result.css).toContain('border:2px rgba(0, 0, 0, 0.5)')
+  })
+
+  test('colour functions in stops keep their commas, and gaps spend evenly', () => {
+    const { graph, figma, box } = doc()
+    const string =
+      'linear-gradient(180deg, rgba(255, 0, 0, 0.5) 0%, #00FF00, color(display-p3 0 0 1) 100%)'
+    setFill.execute(figma, v.parse(setFill.input, { id: box.id, gradient: string }))
+    const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
+    expect(fill.type).toBe('GRADIENT_LINEAR')
+    if (fill.type !== 'GRADIENT_LINEAR') throw new Error('not linear')
+    expect(fill.gradientStops.map((stop) => stop.position)).toEqual([0, 0.5, 1])
+    expect(fill.gradientStops[0]?.color.a).toBe(0.5)
   })
 })

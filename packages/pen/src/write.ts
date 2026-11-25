@@ -683,6 +683,11 @@ function themeFields(state: PenWriteState, node: SceneNode): Record<string, stri
  * component and the boxes around it (X), or they are shape facts of a component, not a layer (Y).
  * Every other field PEN_PROPERTY_FIELDS names is writable, so the allow list follows the property
  * map instead of drifting beside it; a field missing here fails a test rather than disappearing.
+ * Some names are writable in principle but never written today because their property map names no
+ * recordable scene field: the icon identity fields (library, icon, weight, iconFontName,
+ * iconFontFamily), text decoration (underline, strikethrough), and the plugin-only names whose map
+ * is just `pluginData`. If INSTANCE_OVERRIDE_FIELDS ever gains one of those targets, add the name
+ * here first.
  */
 const DENIED_OVERRIDE_FIELDS: ReadonlySet<string> = new Set([
   'x',
@@ -767,16 +772,19 @@ function mergeOverride(
 }
 
 /**
- * The overrides an instance writes, and whether one of them is a swap or path the file cannot
- * name.
+ * The overrides an instance writes, and whether one of them is a swap the file cannot name.
  *
- * Each path segment is the authored layer id from the component definition, because a copy only
- * holds the component it draws. The traversal pairs the definition's children with the copy list at
- * every level, so a slot or a replaced layer that stops the lists lining up makes the instance fall
- * back to the layers it shows. A nested instance keeps its own overrides, collected here and merged
- * as flat `parent/child` paths; overrides deeper than a swap stay nested inside its entry, because
- * the reader applies the swap before it resolves them. A left-out override and a flattened swap are
- * counted separately (`drops.overrides`, `drops.swaps`) because only the swap loses the link.
+ * Three cases, as the spec's decision states them:
+ * (i) a direct override, and a plain layer deeper than one level, is written at the authored layer
+ *     id from the component definition (a copy only holds the component it draws, so the definition
+ *     is paired with the copy list at every plain level);
+ * (ii) an override recorded on a layer of a nested instance is left out and counted in
+ *     `drops.overrides`, and the instance keeps its `ref`;
+ * (iii) a component swap the file cannot name as a glyph flattens the instance to the layers it
+ *     shows and is counted in `drops.swaps`.
+ * `copyPaths` skips nested `INSTANCE` copies on purpose: their materialized component's children
+ * carry generated ids the file does not hold, so no path under one can be named today (follow-ups
+ * b1/b2 in the spec).
  */
 function instanceDescendants(
   state: PenWriteState,
@@ -812,6 +820,7 @@ function instanceDescendants(
     const paths = copyPaths(componentId, instance.id, '')
     if (!paths) return { unrepresentable: true }
     const entries: Record<string, PenOverride> = {}
+    const swapped = new Set<string>()
     let unrepresentable = false
     for (const [copyId, overrides] of instance.instanceOverrides.descendants) {
       const path = paths.get(copyId)
@@ -826,11 +835,15 @@ function instanceDescendants(
         // A nested instance's component is materialized under an id the file does not hold, so a
         // component swap cannot name its target; only a swap pen carries as a glyph is writable.
         const icon = iconOverride(state.graph, copy.componentId)
-        if (!icon || copy.instanceOverrides.descendants.size > 0) {
+        if (!icon) {
           unrepresentable = true
           continue
         }
+        // A glyph carrying a colour records fields on the icon copy itself; the swap still names
+        // the glyph, so the fields it can write ride along and only unnameable deeper ones count.
+        state.drops.overrides += copy.instanceOverrides.descendants.size
         entries[path] = { ...icon, ...overrideFieldsFor(state, copy, overrides) }
+        swapped.add(copyId)
         continue
       }
       const fields = overrideFieldsFor(state, copy, overrides)
@@ -840,6 +853,7 @@ function instanceDescendants(
     // ids are generated, not the authored ones the file holds, so it has no writable path: the
     // instance falls back to the layers it shows instead of writing a path that names nothing.
     for (const [copyId] of paths) {
+      if (swapped.has(copyId)) continue
       const copy = state.graph.getNode(copyId)
       if (copy?.type === 'INSTANCE') state.drops.overrides += copy.instanceOverrides.descendants.size
     }

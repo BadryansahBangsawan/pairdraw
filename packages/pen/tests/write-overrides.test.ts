@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { parsePenDocument, parsePenFile, writePenDocument } from '@pairdraw/pen'
+import { importedDocument, parsePenDocument, parsePenFile, writePenDocument } from '@pairdraw/pen'
 import type { PenNode } from '@pairdraw/pen'
 import { SceneGraph } from '@pairdraw/scene-graph'
 import { swapInstanceComponent } from '@pairdraw/scene-graph/instances'
@@ -325,5 +325,46 @@ describe('nested instance overrides', () => {
     const document = parsePenDocument(text)
     expect(document.children.find((node) => node.id === 'cta')?.type).toBe('frame')
     expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(1)
+  })
+})
+
+describe('a swapped icon that carries fields of its own', () => {
+  test('keeps the instance link and writes the glyph with the fields it can name', () => {
+    const library = {
+      version: '2.21',
+      children: [
+        {
+          id: 'button',
+          type: 'frame',
+          reusable: true,
+          width: 64,
+          height: 24,
+          children: [
+            { id: 'glyph', type: 'icon', library: 'lucide', icon: 'moon', width: 16, height: 16 }
+          ]
+        }
+      ]
+    }
+    const imports = new Map([
+      ['ui', importedDocument('ui', '../library/ui.lib.pen', library, new Map())]
+    ])
+    const graph = parseDocument(
+      [
+        {
+          id: 'cta',
+          type: 'ref',
+          ref: 'ui:button',
+          descendants: { 'ui:glyph': { icon: 'star', library: 'lucide', fill: '#FF0000' } }
+        }
+      ],
+      { imports: { ui: '../library/ui.lib.pen' } },
+      { imports }
+    )
+    const warnings: string[] = []
+    const document = parsePenDocument(writePenDocument(graph, { warnings }))
+    const cta = document.children.find((node) => node.id === 'cta')
+    expect(cta?.type).toBe('ref')
+    expect(cta?.descendants?.['ui:glyph']).toMatchObject({ icon: 'star' })
+    expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(0)
   })
 })

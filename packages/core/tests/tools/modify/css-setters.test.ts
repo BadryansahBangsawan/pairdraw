@@ -233,3 +233,109 @@ describe('set_fill takes the colours get_css writes in a Display P3 document', (
     })
   })
 })
+
+describe('set_fill paints', () => {
+  const read = (figma: FigmaAPI, id: string): string => {
+    const result = getCSS.execute(figma, { id, depth: 0 }) as { css?: string }
+    if (typeof result.css !== 'string') throw new Error('no css')
+    return result.css
+  }
+
+  test('a translucent colour stores its alpha as the paint opacity and reads back the same', () => {
+    const { graph, figma, box } = doc()
+    setFill.execute(figma, v.parse(setFill.input, { id: box.id, color: 'rgba(255, 0, 0, 0.5)' }))
+
+    const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
+    expect(fill.type).toBe('SOLID')
+    if (fill.type !== 'SOLID') throw new Error('not a solid')
+    expect(fill.opacity).toBe(0.5)
+    expect(fill.color.a).toBe(1)
+    expect(read(figma, box.id)).toContain('bg:rgba(255, 0, 0, 0.5)')
+  })
+
+  test('a Display P3 translucent colour round-trips', () => {
+    const graph = new SceneGraph()
+    graph.documentColorSpace = 'display-p3'
+    const figma = new FigmaAPI(graph)
+    const box = figma.createRectangle()
+    setFill.execute(
+      figma,
+      v.parse(setFill.input, { id: box.id, color: 'color(display-p3 1 0 0 / 0.5)' })
+    )
+    expect(read(figma, box.id)).toContain('bg:color(display-p3 1 0 0 / 0.5)')
+  })
+
+  test('a linear gradient string writes three stops, positions, and reads back unchanged', () => {
+    const { graph, figma, box } = doc()
+    box.resize(100, 50)
+    const string = 'linear-gradient(180deg, #FF0000 0%, #00FF00 40%, #0000FF 100%)'
+    setFill.execute(figma, v.parse(setFill.input, { id: box.id, gradient: string }))
+
+    const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
+    expect(fill.type).toBe('GRADIENT_LINEAR')
+    if (fill.type !== 'GRADIENT_LINEAR') throw new Error('not linear')
+    expect(fill.gradientStops.map((stop) => stop.position)).toEqual([0, 0.4, 1])
+    expect(read(figma, box.id)).toContain(`bg:${string}`)
+  })
+
+  test('a 45 degree gradient on a non-square layer reads back as 45 degrees', () => {
+    const { figma, box } = doc()
+    box.resize(100, 50)
+    setFill.execute(
+      figma,
+      v.parse(setFill.input, { id: box.id, gradient: 'linear-gradient(45deg, #FF0000, #0000FF)' })
+    )
+    expect(read(figma, box.id)).toContain('bg:linear-gradient(45deg, #FF0000 0%, #0000FF 100%)')
+  })
+
+  test('a diamond gradient string writes a diamond fill', () => {
+    const { graph, figma, box } = doc()
+    setFill.execute(
+      figma,
+      v.parse(setFill.input, { id: box.id, gradient: 'diamond-gradient(#FF0000, #0000FF)' })
+    )
+    const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
+    expect(fill.type).toBe('GRADIENT_DIAMOND')
+  })
+
+  test('a token inside a gradient string is refused', () => {
+    const { figma, box } = doc()
+    const result = setFill.execute(
+      figma,
+      v.parse(setFill.input, {
+        id: box.id,
+        gradient: 'linear-gradient(180deg, var(--color/brand), #0000FF)'
+      })
+    )
+    expect(result).toMatchObject({ error: expect.stringContaining('token') })
+  })
+
+  test('a radial gradient string is refused with the JSX helper it needs', () => {
+    const { figma, box } = doc()
+    const result = setFill.execute(
+      figma,
+      v.parse(setFill.input, {
+        id: box.id,
+        gradient: 'radial-gradient(circle 50px at 50% 50%, #FF0000, #0000FF)'
+      })
+    )
+    expect(result).toMatchObject({ error: expect.stringContaining('angularGradient') })
+  })
+
+  test('neither colour nor gradient and a gradient with colours are refused', () => {
+    const { figma, box } = doc()
+    expect(setFill.execute(figma, v.parse(setFill.input, { id: box.id }))).toMatchObject({
+      error: expect.stringContaining('Provide color')
+    })
+    expect(
+      setFill.execute(
+        figma,
+        v.parse(setFill.input, {
+          id: box.id,
+          color: '#FF0000',
+          gradient: 'linear-gradient(180deg, #FF0000, #0000FF)'
+        })
+      )
+    ).toMatchObject({ error: expect.stringContaining('carries its own colours') })
+  })
+})

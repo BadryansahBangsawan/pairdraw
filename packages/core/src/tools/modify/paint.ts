@@ -1,13 +1,14 @@
 import { isValid, toUint8Array } from 'js-base64'
 import * as v from 'valibot'
 
-import type { Variable, VariableCollection, VariableValue } from '@pairdraw/scene-graph'
+import type { Fill, Variable, VariableCollection, VariableValue } from '@pairdraw/scene-graph'
 import { gradientTransformRows, linearGradientTransform } from '@pairdraw/scene-graph/gradient'
 import type { Color, Vector } from '@pairdraw/scene-graph/primitives'
 
 import type { FigmaAPI } from '#core/figma-api'
 import { storeImage } from '#core/figma-api/images'
 import { PairdrawAPI } from '#core/pairdraw-api'
+import { gradientFillFromCSS } from '#core/tools/css/gradient'
 import {
   defineTool,
   nodeIdInputSchema,
@@ -24,6 +25,14 @@ const STRETCH_IMAGE_TRANSFORM: [[number, number, number], [number, number, numbe
   [1, 0, 0],
   [0, 1, 0]
 ]
+
+/**
+ * A solid paint with its alpha where Figma stores it: in `opacity`, with the colour opaque, so the
+ * read side's `color.a * opacity` prints the colour that paints. `get_css` writes the same product.
+ */
+function solidFillPaint(color: Color): Fill {
+  return { type: 'SOLID', color: { ...color, a: 1 }, opacity: color.a, visible: true }
+}
 
 /**
  * `var(--color/brand)` or `var(--color/brand, #4F46E5)`: a token by name, as `get_css` writes it.
@@ -61,24 +70,55 @@ export const setFill = defineTool({
   name: 'set_fill',
 
   description:
-    'Set fill on a node. Solid: color="#ff0000". A token by name: color="var(--color/brand)" paints its colour and binds the fill. Linear gradient: gradient="top-bottom" or "left-right" with color (start) and color_end (end); gradient stops take hex colours, not tokens.',
+    'Set fill on a node. Solid: color="#ff0000" (rgba() and color(display-p3 … / a) keep their alpha). A token by name: color="var(--color/brand)" paints its colour and binds the fill. Direction gradient: gradient="top-bottom" or "left-right" with color (start) and color_end (end). A CSS gradient string from get_css, such as gradient="linear-gradient(180deg, #FF0000 0%, #0000FF 100%)" or gradient="diamond-gradient(#FF0000, #0000FF)", carries its own colours; gradient stops take colours, not tokens.',
   execution: { kind: 'sync', mutation: 'properties' },
   input: v.strictObject({
     id: nodeIdInputSchema,
-    color: v.pipe(v.string(), v.description('Color (hex). For gradient: start color.')),
+    color: v.optional(
+      v.pipe(v.string(), v.description('Color (hex, rgba(), or color(display-p3 …)).'))
+    ),
     color_end: v.optional(
-      v.pipe(v.string(), v.description('End color for gradient (if omitted, solid fill)'))
+      v.pipe(v.string(), v.description('End color for a direction gradient'))
     ),
     gradient: v.optional(
-      v.pipe(
-        v.picklist(['top-bottom', 'bottom-top', 'left-right', 'right-left']),
-        v.description('Gradient direction')
-      )
+      v.union([
+        v.pipe(
+          v.picklist(['top-bottom', 'bottom-top', 'left-right', 'right-left']),
+          v.description('Gradient direction')
+        ),
+        v.pipe(
+          v.string(),
+          v.description('A CSS gradient string from get_css, e.g. linear-gradient(180deg, …)')
+        )
+      ])
     )
   }),
   execute: (figma, { id, color, color_end, gradient }) => {
     const node = figma.getNodeById(id)
     if (!node) return { error: `Node "${id}" not found` }
+    const DIRECTIONS = new Set(['top-bottom', 'bottom-top', 'left-right', 'right-left'])
+    if (typeof gradient === 'string' && !DIRECTIONS.has(gradient)) {
+      if (color !== undefined || color_end !== undefined) {
+        return {
+          error: 'A CSS gradient string carries its own colours; omit color and color_end. Use a direction word with color for a two-stop gradient.'
+        }
+      }
+      const parsed = gradientFillFromCSS({
+        text: gradient,
+        width: node.width,
+        height: node.height,
+        profile: figma.graph.documentColorSpace,
+        color: (text) => parseToolColor(text, figma.graph.documentColorSpace)
+      })
+      if ('error' in parsed) return parsed
+      node.fills = [parsed.fill]
+      return { id, gradient }
+    }
+    if (color === undefined) {
+      return {
+        error: 'Provide color for a solid fill, or gradient for a gradient.'
+      }
+    }
 
     // A token name paints the colour it holds and binds the fill, so the layer follows the token.
     const token = COLOR_TOKEN.exec(color)
@@ -118,7 +158,7 @@ export const setFill = defineTool({
       for (const variable of matches) {
         const resolved = tokenColor(figma, variable)
         if ('error' in resolved) return resolved
-        node.fills = [{ type: 'SOLID', color: resolved.color }]
+        node.fills = [solidFillPaint(resolved.color)]
         new PairdrawAPI(figma).bindVariable(node.id, 'fills/0/color', variable)
         return { id, color: resolved.color, bound: name }
       }
@@ -164,8 +204,7 @@ export const setFill = defineTool({
       return { id, gradient, start: c, end: cEnd }
     }
 
-    // A colour's alpha becomes the paint's opacity, as Figma takes it.
-    node.fills = [{ type: 'SOLID', color: c }]
+    node.fills = [solidFillPaint(c)]
     return { id, color: c }
   }
 })
@@ -193,7 +232,7 @@ export const setStroke = defineTool({
 
     const c = parseToolColor(color, figma.graph.documentColorSpace)
     if ('error' in c) return c
-    node.strokes = [{ type: 'SOLID', color: c }]
+    node.strokes = [solidFillPaint(c)]
     node.strokeWeight = weight
     node.strokeAlign = align
     return { id, color: c, weight: weight }

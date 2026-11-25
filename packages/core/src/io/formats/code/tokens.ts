@@ -1,4 +1,5 @@
-import type { Color, SceneGraph, SceneNode, Variable, VariableValue } from '@pairdraw/scene-graph'
+import type { SceneGraph, SceneNode, Variable, VariableValue } from '@pairdraw/scene-graph'
+import type { Color } from '@pairdraw/scene-graph/primitives'
 import { variableValueInMode } from '@pairdraw/scene-graph/variables'
 
 /** Tailwind namespace a document variable belongs to, which decides what it may bind. */

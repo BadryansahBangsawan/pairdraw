@@ -1,13 +1,14 @@
 import type { Ref } from 'vue'
 
 import { nodeToXPath } from '@pairdraw/core/xpath'
-import { codeMessages } from '@pairdraw/vue/i18n'
+import { codeMessages, filesMessages } from '@pairdraw/vue/i18n'
 
 import { acceptsDocumentPrompts, runPromptInDocument } from '@/app/ai/chat/entry/run'
 import { stickyPrompt } from '@/app/ai/chat/entry/sticky'
 import { exploreVariationsOf } from '@/app/ai/explore/variations'
 import type { EditorStore } from '@/app/editor/active-store'
 import { reportNothingToCopy } from '@/app/editor/clipboard/notice'
+import { pasteCodeText } from '@/app/editor/clipboard/paste/code'
 import {
   pasteClipboardToReplace,
   pasteClipboardToReplaceInInstance
@@ -17,6 +18,7 @@ import {
   copySelectionProperties,
   pasteClipboardProperties
 } from '@/app/editor/clipboard/properties'
+import { readClipboardText } from '@/app/editor/clipboard/read'
 import { executeClipboardCommand } from '@/app/editor/clipboard/system'
 import { copyPendingText, createTextClipboard } from '@/app/editor/clipboard/text'
 import {
@@ -36,13 +38,38 @@ export function createCanvasMenuActions(store: EditorStore, selectedIds: Ref<Set
     return [...selectedIds.value]
   }
 
-  function execCommand(cmd: 'copy' | 'cut' | 'paste') {
+  function cursorPosition() {
     const { cursorCanvasX: ccx, cursorCanvasY: ccy } = store.state
-    const cursorPos = ccx != null && ccy != null ? { x: ccx, y: ccy } : undefined
-    void executeClipboardCommand(store, cmd, cursorPos).then((ok) => {
+    return ccx != null && ccy != null ? { x: ccx, y: ccy } : undefined
+  }
+
+  function execCommand(cmd: 'copy' | 'cut' | 'paste') {
+    void executeClipboardCommand(store, cmd, cursorPosition()).then((ok) => {
       if (!ok) toast.error(notificationMessages.get().clipboardAccessBlocked)
       return undefined
     })
+  }
+
+  /** Paste the clipboard's code as layers, even when detection would keep it text. */
+  async function pasteAsCode() {
+    const text = await readClipboardText()
+    if (!text?.trim()) {
+      toast.error(notificationMessages.get().clipboardMissingDesignData)
+      return
+    }
+    if (await pasteCodeText(store, text, cursorPosition())) return
+    toast.error(filesMessages.get().codePasteUnreadable)
+  }
+
+  /** Keep the clipboard's text as one text layer, even when it looks like code. */
+  async function pasteAsText() {
+    const text = await readClipboardText()
+    if (!text?.trim()) {
+      toast.error(notificationMessages.get().clipboardMissingDesignData)
+      return
+    }
+    const cursor = cursorPosition()
+    await store.pastePlainText(text, cursor?.x, cursor?.y)
   }
 
   async function clipboardWrite(text: string | null, label: string) {
@@ -137,6 +164,8 @@ export function createCanvasMenuActions(store: EditorStore, selectedIds: Ref<Set
   return {
     ids,
     execCommand,
+    pasteAsCode: () => void pasteAsCode(),
+    pasteAsText: () => void pasteAsText(),
     pasteToReplace: () => pasteClipboardToReplace(store),
     /** Whether the selection holds a layer the clipboard can replace inside its instance. */
     canReplaceInInstance: () => {

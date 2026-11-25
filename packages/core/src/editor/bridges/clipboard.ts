@@ -21,6 +21,7 @@ export function createClipboardBridge(clipboard: ClipboardActions, selection: Se
     pasteSVG: clipboard.pasteSVG,
     pasteMermaid: clipboard.pasteMermaid,
     pasteStyledDocument: clipboard.pasteStyledDocument,
+    pasteCode: clipboard.pasteCode,
     loadFontsForNodes: clipboard.loadFontsForNodes,
     copySelectionAsText: clipboard.copySelectionAsText,
     copySelectionAsSVG: clipboard.copySelectionAsSVG,

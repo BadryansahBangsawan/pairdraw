@@ -8,8 +8,12 @@ import { toast } from '@/app/shell/ui'
 
 import { isLayerClipboardHTML } from '../html'
 import { matchingClipboardSnapshot } from '../memory'
+import { isCodeText, pasteCodeText } from './code'
 import { chooseClipboardImport } from './import-prompt'
+import { pastePoint } from './point'
 import { pasteWebClipboardHTML } from './web'
+
+export { pastePoint } from './point'
 
 /**
  * Paste the clipboard's design. Layers copied from another open document that use its
@@ -38,14 +42,6 @@ export async function pasteClipboardHTML(
   await editor.pasteSnapshot(snapshot, cursorPos, { ...options, dependencies })
 }
 
-/** Where a paste without a copied position goes: the cursor, else the middle of the canvas. */
-export function pastePoint(editor: Editor, cursorPos?: Vector): Vector {
-  if (cursorPos) return cursorPos
-  const middle = editor.viewportCanvasCenter()
-  const { panX, panY, zoom } = editor.state
-  return { x: (middle.x - panX) / zoom, y: (middle.y - panY) / zoom }
-}
-
 /** Paste SVG markup, such as Figma's Copy as SVG, as layers; false when the text is not SVG. */
 async function pasteSVGText(editor: Editor, text: string, cursorPos?: Vector): Promise<boolean> {
   if (!isSVGMarkup(text)) return false
@@ -53,9 +49,12 @@ async function pasteSVGText(editor: Editor, text: string, cursorPos?: Vector): P
   return editor.pasteSVG(text, x, y)
 }
 
-/** Whether pasted text becomes layers of its own, as SVG markup and Mermaid diagrams do. */
+/**
+ * Whether pasted text becomes layers of its own, as SVG markup, a Mermaid diagram, and pasted
+ * JSX or HTML source do.
+ */
 export function isLayerText(text: string): boolean {
-  return isSVGMarkup(text) || detectMermaidDiagram(text) !== null
+  return isSVGMarkup(text) || detectMermaidDiagram(text) !== null || isCodeText(text)
 }
 
 /**
@@ -86,7 +85,8 @@ export async function pasteLayerText(
 ): Promise<boolean> {
   return (
     (await pasteSVGText(editor, text, cursorPos)) ||
-    (await pasteMermaidText(editor, text, cursorPos))
+    (await pasteMermaidText(editor, text, cursorPos)) ||
+    (await pasteCodeText(editor, text, cursorPos))
   )
 }
 

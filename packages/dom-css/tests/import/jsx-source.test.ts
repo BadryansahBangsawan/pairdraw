@@ -17,9 +17,10 @@ function element(node: DesignNode | undefined): DesignElement {
 }
 
 function texts(nodes: readonly DesignNode[]): string[] {
-  return nodes.flatMap((node) =>
-    node.type === 'text' ? [node.text] : node.type === 'element' ? texts(node.children) : []
-  )
+  return nodes.flatMap((node) => {
+    if (node.type === 'text') return [node.text]
+    return node.type === 'element' ? texts(node.children) : []
+  })
 }
 
 function names(nodes: readonly DesignNode[]): string[] {

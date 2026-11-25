@@ -127,6 +127,20 @@ function contextCommandTestId(id: EditorCommandId | undefined): string | undefin
           <span>{{ t.pasteToReplace }}</span>
         </ContextMenuItem>
         <ContextMenuItem
+          data-test-id="context-paste-as-code"
+          :class="cls.item"
+          @select="canvasMenuActions.pasteAsCode"
+        >
+          <span>{{ t.pasteAsCode }}</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          data-test-id="context-paste-as-text"
+          :class="cls.item"
+          @select="canvasMenuActions.pasteAsText"
+        >
+          <span>{{ t.pasteAsText }}</span>
+        </ContextMenuItem>
+        <ContextMenuItem
           v-if="canvasMenuActions.canReplaceInInstance()"
           data-test-id="context-replace-in-instance"
           :class="cls.item"

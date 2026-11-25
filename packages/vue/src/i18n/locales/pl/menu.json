@@ -39,6 +39,8 @@
   "italic": "Kursywa",
   "underline": "Podkreślenie",
   "pasteHere": "Wklej tutaj",
+  "pasteAsCode": "Wklej jako kod",
+  "pasteAsText": "Wklej jako tekst",
   "pasteToReplace": "Wklej, aby zastąpić",
   "replaceInInstance": "Zastąp wewnątrz instancji",
   "copyProperties": "Kopiuj właściwości",

@@ -17,6 +17,7 @@ import { computeAllLayouts, layoutAuthoredNodes } from '#core/layout'
 import { reconcileVariableLayouts } from '#core/layout/variables'
 
 import { createClipboardAssetActions } from './clipboard/assets'
+import { createCodePasteActions } from './clipboard/code'
 import type { ClipboardImportChoice } from './clipboard/conflicts'
 import type { ClipboardSnapshot } from './clipboard/copy'
 import { createClipboardCopyActions } from './clipboard/copy'
@@ -633,6 +634,11 @@ export function createClipboardActions(ctx: EditorContext) {
   const fontActions = createClipboardFontActions(ctx)
   const assetActions = createClipboardAssetActions(ctx, pushCreatedNodesUndo)
   const placementActions = createClipboardPlacementActions(ctx)
+  const codeActions = createCodePasteActions(ctx, {
+    pushCreatedNodesUndo,
+    placeForeignPaste: placementActions.placeForeignPaste,
+    loadFontsForNodes: fontActions.loadFontsForNodes
+  })
   const styledActions = createStyledPasteActions(ctx, {
     pushCreatedNodesUndo,
     placeForeignPaste: placementActions.placeForeignPaste,
@@ -655,6 +661,7 @@ export function createClipboardActions(ctx: EditorContext) {
     deleteSelected,
     ...assetActions,
     ...styledActions,
+    ...codeActions,
     ...exportActions
   }
 }

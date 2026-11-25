@@ -58,7 +58,7 @@ export async function readCodeDocument(
   const runtime = options.runtime ?? createHeadlessCSSRuntime()
   const build = kind === 'jsx' ? jsxLayers : htmlLayers
   const { graph, report } = await build(code, { ...options, runtime, css: stylesheet.css })
-  report.layers = layerCount(graph)
+  report.layers = codeLayerCount(graph)
   report.approximations += stylesheet.importsDropped
   return { graph, report, kind }
 }
@@ -104,7 +104,7 @@ async function htmlLayers(
 }
 
 /** Every layer the paste drew, without the document node or its pages. */
-function layerCount(graph: SceneGraph): number {
+export function codeLayerCount(graph: SceneGraph): number {
   const pages = new Set(graph.getPages().map((page) => page.id))
   return [...graph.getAllNodes()].filter((node) => node.id !== graph.rootId && !pages.has(node.id))
     .length

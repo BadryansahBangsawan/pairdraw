@@ -68,6 +68,8 @@
   "underline": "Garis bawah",
   "strikethrough": "Coret",
   "pasteHere": "Tempel di sini",
+  "pasteAsCode": "Tempel sebagai kode",
+  "pasteAsText": "Tempel sebagai teks",
   "pasteToReplace": "Tempel untuk mengganti",
   "replaceInInstance": "Ganti di dalam instance",
   "copyProperties": "Salin properti",

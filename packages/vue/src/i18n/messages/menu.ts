@@ -78,6 +78,8 @@ export const menuMessageDefaults = {
   strikethrough: 'Strikethrough',
 
   pasteHere: 'Paste here',
+  pasteAsCode: 'Paste as code',
+  pasteAsText: 'Paste as text',
   pasteToReplace: 'Paste to replace',
   replaceInInstance: 'Replace inside instance',
   copyProperties: 'Copy properties',

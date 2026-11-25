@@ -39,6 +39,8 @@
   "italic": "Курсив",
   "underline": "Подчёркнутый",
   "pasteHere": "Вставить сюда",
+  "pasteAsCode": "Вставить как код",
+  "pasteAsText": "Вставить как текст",
   "pasteToReplace": "Вставить для замены",
   "replaceInInstance": "Заменить внутри экземпляра",
   "copyProperties": "Копировать свойства",

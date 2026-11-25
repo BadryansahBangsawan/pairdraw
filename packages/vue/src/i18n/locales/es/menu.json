@@ -38,6 +38,8 @@
   "underline": "Subrayado",
   "strikethrough": "Tachado",
   "pasteHere": "Pegar aquí",
+  "pasteAsCode": "Pegar como código",
+  "pasteAsText": "Pegar como texto",
   "pasteToReplace": "Pegar y reemplazar",
   "replaceInInstance": "Reemplazar dentro de la instancia",
   "copyProperties": "Copiar propiedades",

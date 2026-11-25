@@ -21,6 +21,13 @@ export const filesMessageDefaults = {
     'Failed to fetch {count} images from Figma. Check that the source file is accessible and try again.'
   ),
   mermaidPasteFailed: params('Could not read the Mermaid diagram. {error}'),
+  codePasteUnreadable: 'This text is not code Pairdraw can read as layers.',
+  codePasteLayers: params('Pasted {count} layers'),
+  codePasteComponents: params('{count} components as frames'),
+  codePastePlaceholders: params('{count} placeholders'),
+  codePasteDropped: params('{count} dropped'),
+  codePasteTokens: params('{count} tokens bound'),
+  codePasteImages: params('{count} images as placeholders'),
   webPasteFailed: params('Could not paste the web content. {error}'),
   webCaptureUnreadable: 'The copied web capture could not be read. Capture the page again.',
   webCaptureNewer:

@@ -38,6 +38,8 @@
   "underline": "下線",
   "strikethrough": "打ち消し線",
   "pasteHere": "ここに貼り付け",
+  "pasteAsCode": "コードとして貼り付け",
+  "pasteAsText": "テキストとして貼り付け",
   "pasteToReplace": "貼り付けて置換",
   "replaceInInstance": "インスタンス内で置換",
   "copyProperties": "プロパティをコピー",

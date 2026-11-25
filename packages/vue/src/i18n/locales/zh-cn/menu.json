@@ -39,6 +39,8 @@
   "italic": "斜体",
   "underline": "下划线",
   "pasteHere": "粘贴到这里",
+  "pasteAsCode": "粘贴为代码",
+  "pasteAsText": "粘贴为文本",
   "pasteToReplace": "粘贴并替换",
   "replaceInInstance": "在实例内替换",
   "copyProperties": "复制属性",

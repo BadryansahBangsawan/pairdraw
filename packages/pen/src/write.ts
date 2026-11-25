@@ -689,7 +689,7 @@ function themeFields(state: PenWriteState, node: SceneNode): Record<string, stri
  * is just `pluginData`. If INSTANCE_OVERRIDE_FIELDS ever gains one of those targets, add the name
  * here first.
  */
-const DENIED_OVERRIDE_FIELDS: ReadonlySet<string> = new Set([
+export const PEN_DENIED_OVERRIDE_FIELDS: ReadonlySet<string> = new Set([
   'x',
   'y',
   'rotation',
@@ -716,8 +716,8 @@ const DENIED_OVERRIDE_FIELDS: ReadonlySet<string> = new Set([
 ])
 
 /** The pen fields an instance override writes: everything the property map names but the denylist. */
-const OVERRIDABLE_FIELDS: readonly string[] = PEN_PROPERTY_FIELDS.filter(
-  (field) => !DENIED_OVERRIDE_FIELDS.has(field)
+export const PEN_OVERRIDE_FIELDS: readonly string[] = PEN_PROPERTY_FIELDS.filter(
+  (field) => !PEN_DENIED_OVERRIDE_FIELDS.has(field)
 )
 
 /**
@@ -748,7 +748,7 @@ function overrideFieldsFor(
   }
   const own = writeNode(probe, copy) as PenNode & Record<string, unknown>
   const override: PenOverride = {}
-  for (const field of OVERRIDABLE_FIELDS) {
+  for (const field of PEN_OVERRIDE_FIELDS) {
     if (!(field in own)) continue
     // A width the layout fills or hugs is recalculated on reopen; only a fixed one is a fact.
     if (field === 'width' || field === 'height') {

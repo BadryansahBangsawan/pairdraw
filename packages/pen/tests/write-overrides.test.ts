@@ -368,3 +368,61 @@ describe('a swapped icon that carries fields of its own', () => {
     expect(warnings.filter((warning) => warning.includes('detached')).length).toBe(0)
   })
 })
+
+describe('the override field table', () => {
+  test('every pen field is either writable or on the denylist, and the denylist matches the spec', async () => {
+    const { PEN_DENIED_OVERRIDE_FIELDS, PEN_OVERRIDE_FIELDS } = await import('../src/write')
+    const { PEN_PROPERTY_FIELDS } = await import('../src/nodes')
+    for (const field of PEN_PROPERTY_FIELDS) {
+      expect(PEN_DENIED_OVERRIDE_FIELDS.has(field) || PEN_OVERRIDE_FIELDS.includes(field)).toBe(true)
+    }
+    expect([...PEN_DENIED_OVERRIDE_FIELDS].sort()).toEqual(
+      [
+        'alignItems',
+        'fillRule',
+        'flipX',
+        'flipY',
+        'gap',
+        'geometry',
+        'innerRadius',
+        'justifyContent',
+        'layout',
+        'layoutIncludeStroke',
+        'layoutPosition',
+        'padding',
+        'placeholder',
+        'polygonCount',
+        'ref',
+        'reusable',
+        'rotation',
+        'slot',
+        'startAngle',
+        'sweepAngle',
+        'viewBox',
+        'x',
+        'y'
+      ].sort()
+    )
+  })
+})
+
+describe('byte identity', () => {
+  test('a layout frame that clips writes its clip and stays stable across a rewrite', () => {
+    const { graph, id } = graphWith('FRAME', {
+      clipsContent: true,
+      layoutMode: 'VERTICAL',
+      itemSpacing: 8
+    })
+    const first = writePenDocument(graph)
+    expect(writtenNode(first, id).clip).toBe(true)
+    expect(writePenDocument(parsePenFile(first))).toBe(first)
+  })
+
+  test('turning clip on a non-layout frame adds the clip field and nothing else', () => {
+    const { graph, id } = graphWith('FRAME', { name: 'Card' })
+    const before = writePenDocument(graph)
+    graph.updateNode(id, { clipsContent: true })
+    const after = writePenDocument(graph)
+    expect(after.replace(/\n\s*"clip": true,/, '')).toBe(before)
+  })
+})

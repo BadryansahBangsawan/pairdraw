@@ -10,6 +10,7 @@ DOM, CSS, HTML, JSX, and Tailwind projection between documents and SceneGraph, w
 
 Rules:
 
+- Pasted source is read, never run: `src/import/jsx/source/` parses JSX or TSX with sucrase and acorn into the same `JSXChild` tree `jsx()` builds, resolving literal props, `cn()`, and `map()` over literal arrays, and reporting what it could not keep (`packages/dom-css/tests/import/jsx-source.test.ts`).
 - Depend only on `@pairdraw/scene-graph` and `@pairdraw/emit`. Engine services such as web-font resolution come in as options; Core registers the HTML and Tailwind JSX formats (`packages/core/AGENTS.md`).
 - Keep the `./export` entry browser-safe: load `node:*` modules and the headless CSS object model lazily inside the functions that need them, so the app never bundles them.
 - Build generated code as syntax trees with `@pairdraw/emit` (`es` for TypeScript modules, `jsx` for JSX, `vue` for single-file components), not string fragments.

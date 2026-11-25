@@ -1,0 +1,2 @@
+- Paste React or JSX source with Tailwind classes or inline styles, and HTML with CSS, as editable layers: flex and grid become auto layout, text keeps its runs, and colours and numbers bind to the document's variables when exactly one holds the pasted value. Cannot keep what the source does not carry: components it does not define become named frames, and expressions that need their caller become placeholder text, with one toast counting both.
+- `import_code` over MCP and `pairdraw import` for `.jsx` and `.tsx` files read the same source into layers without running it.

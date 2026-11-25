@@ -73,6 +73,7 @@ Open multiple documents in tabs. <kbd>⌘</kbd><kbd>T</kbd> new tab, <kbd>⌘</k
 - **SVG** — shapes, text with style runs, gradients, effects, blend modes
 - **PDF** — one layer per page, or **File → Export Frames to PDF…** for the page's frames
 - **HTML** — a page or fragment with plain CSS or Tailwind classes
+- **React and JSX** — a component's source with Tailwind classes or inline styles, read without running it
 - **Tailwind JSX** — HTML with Tailwind v4 utility classes, ready for React or Vue
 - **Copy as** — text, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>), or JSX via context menu
 

@@ -80,7 +80,7 @@ pairdraw query design.fig "//SECTION//TEXT"        # Text inside sections
 
 ### Export, convert, and import
 
-Render to PNG, JPG, WEBP, SVG, PDF, PPTX, draw.io, HTML, JSX, Storybook stories, or `.fig`, convert between `.fig`, `.pen`, and draw.io, and turn HTML/CSS into editable layers:
+Render to PNG, JPG, WEBP, SVG, PDF, PPTX, draw.io, HTML, JSX, Storybook stories, or `.fig`, convert between `.fig`, `.pen`, and draw.io, and turn HTML/CSS, or React and JSX with Tailwind classes, into editable layers:
 
 ```sh
 pairdraw export design.fig                  # PNG
@@ -89,6 +89,7 @@ pairdraw export design.fig -f tailwind-jsx  # Tailwind JSX
 pairdraw export design.fig -f storybook     # Storybook stories per component
 pairdraw convert design.pen -o design.fig   # Between document formats (.fig, .pen, .drawio)
 pairdraw import card.html --css card.css    # HTML/CSS → editable .fig
+pairdraw import hero.tsx                    # React/JSX + Tailwind → editable .fig
 ```
 
 ### Lint and analyze

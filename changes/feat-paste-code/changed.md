@@ -1,0 +1,2 @@
+- Pasted JSX, TSX, and HTML source becomes layers instead of a text layer, even when the clipboard also carries its highlighted HTML. The canvas menu's Paste as code and Paste as text force either result.
+- HTML import keeps a CSS grid container as a grid, with its column and row tracks, gaps, and a child's span, instead of stacking its content.

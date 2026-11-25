@@ -22,7 +22,8 @@ export function jsxSourceToTree(source: string): CodeTree {
   const state: RenderState = {
     report,
     components: collectComponents(program, moduleEnv),
-    depth: 0
+    depth: 0,
+    elements: 0
   }
 
   const roots: DesignNode[] = renderRoots(program, moduleEnv, state)

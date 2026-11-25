@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { figThumbnailSize } from '#cli-tests/helpers/fig'
-import { FIXTURES } from '#cli-tests/helpers/paths'
-import { CLI_ENTRY } from '#cli-tests/helpers/paths'
+import { CLI_ENTRY, FIXTURES } from '#cli-tests/helpers/paths'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '@pairdraw/core/io'
 

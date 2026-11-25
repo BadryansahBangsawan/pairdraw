@@ -159,6 +159,13 @@ describe('reading pasted JSX source without running it', () => {
     expect(report.imagesAsPlaceholders).toBe(1)
   })
 
+  it('refuses a source that would draw more layers than a document should take', () => {
+    const spans = '<span />'.repeat(2_001)
+    expect(() =>
+      jsxSourceToTree(`export default function Huge() { return <div>${spans}</div> }`)
+    ).toThrow(CodeSourceError)
+  })
+
   it('refuses text that is not JSX or HTML', () => {
     expect(() => jsxSourceToTree('.card { display: flex; }')).toThrow(CodeSourceError)
     expect(() => jsxSourceToTree('We agreed to ship after the review.')).toThrow(CodeSourceError)

@@ -5,12 +5,13 @@ import {
   type PasteCodeKind,
   type ReadCodeReport
 } from '@pairdraw/core/io/formats/code'
-import { htmlClassNames } from '@pairdraw/core/io/formats/html/layers'
+import { htmlClassNames, sceneGraphFromStyledHTML } from '@pairdraw/core/io/formats/html/layers'
 import { jsxSourceToTree, tailwindCandidates, tailwindUtilities } from '@pairdraw/dom-css'
+import type { DesignDocument } from '@pairdraw/dom-css'
 import {
-  browserTailwindHTMLToSceneGraph,
-  browserTailwindJSXToSceneGraph,
-  type BrowserTailwindToSceneGraphOptions
+  browserTailwindHTMLToDesignDocument,
+  browserTailwindJSXToDesignDocument,
+  type BrowserTailwindToDesignDocumentOptions
 } from '@pairdraw/dom-css/browser'
 import { tokenStylesheet } from '@pairdraw/dom-css/export'
 import type { SceneGraph } from '@pairdraw/scene-graph'
@@ -36,35 +37,42 @@ export async function buildCodeLayers(code: string, tokensSource: SceneGraph): P
   if (!kind) throw new Error('Not code')
   const tokens = await tokenStylesheet(tokensSource, { format: 'tailwind' })
   const stylesheet = codeStylesheet([tokens.css])
-  const options: BrowserTailwindToSceneGraphOptions = {
+  const options: BrowserTailwindToDesignDocumentOptions = {
     css: stylesheet.css,
     loadStylesheet: loadTailwindStylesheet
   }
-  const { graph, report } =
-    kind === 'jsx' ? await jsxLayers(code, options) : await htmlLayers(code, options)
+  const styled =
+    kind === 'jsx' ? await jsxDocument(code, options) : await htmlDocument(code, options)
+  const graph = sceneGraphFromStyledHTML(styled.document)
+  const { report } = styled
   report.layers = codeLayerCount(graph)
   report.approximations += stylesheet.importsDropped
   return { graph, report, kind }
 }
 
-async function jsxLayers(
-  code: string,
-  options: BrowserTailwindToSceneGraphOptions
-): Promise<{ graph: SceneGraph; report: ReadCodeReport }> {
-  const { children, report } = jsxSourceToTree(code)
-  const { candidates, variantsStripped } = tailwindCandidates(children)
-  const graph = await browserTailwindJSXToSceneGraph(children, candidates, options)
-  return { graph, report: withCounts(report, variantsStripped) }
+interface StyledCode {
+  document: DesignDocument
+  report: ReadCodeReport
 }
 
-async function htmlLayers(
+async function jsxDocument(
   code: string,
-  options: BrowserTailwindToSceneGraphOptions
-): Promise<{ graph: SceneGraph; report: ReadCodeReport }> {
+  options: BrowserTailwindToDesignDocumentOptions
+): Promise<StyledCode> {
+  const { children, report } = jsxSourceToTree(code)
+  const { candidates, variantsStripped } = tailwindCandidates(children)
+  const document = await browserTailwindJSXToDesignDocument(children, candidates, options)
+  return { document, report: withCounts(report, variantsStripped) }
+}
+
+async function htmlDocument(
+  code: string,
+  options: BrowserTailwindToDesignDocumentOptions
+): Promise<StyledCode> {
   const { candidates, variantsStripped } = tailwindUtilities(htmlClassNames(code))
-  const graph = await browserTailwindHTMLToSceneGraph(code, candidates, options)
+  const document = await browserTailwindHTMLToDesignDocument(code, candidates, options)
   return {
-    graph,
+    document,
     report: withCounts(
       {
         placeholders: 0,

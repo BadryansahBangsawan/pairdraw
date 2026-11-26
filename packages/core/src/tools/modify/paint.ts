@@ -7,7 +7,9 @@ import type { Color, Vector } from '@pairdraw/scene-graph/primitives'
 
 import type { FigmaAPI } from '#core/figma-api'
 import { storeImage } from '#core/figma-api/images'
+import { toFigmaPaint, type FigmaPaint } from '#core/figma-api/paints'
 import { PairdrawAPI } from '#core/pairdraw-api'
+import type { WritableGradient } from '#core/tools/css/gradient'
 import { gradientFillFromCSS } from '#core/tools/css/gradient'
 import {
   defineTool,
@@ -76,7 +78,7 @@ function cssGradientFill(
   gradient: string,
   color: string | undefined,
   color_end: string | undefined
-): { fill: Fill } | { error: string } {
+): { fill: WritableGradient } | { error: string } {
   if (!(node.width > 0) || !(node.height > 0)) {
     return { error: 'A gradient needs a layer with a width and a height.' }
   }
@@ -102,7 +104,7 @@ function cssGradientFill(
  */
 function tokenFill(
   figma: FigmaAPI,
-  node: { id: string; fills: Fill[] },
+  node: { id: string; fills: readonly FigmaPaint[] | symbol },
   color: string,
   color_end: string | undefined,
   gradient: boolean
@@ -143,7 +145,7 @@ function tokenFill(
   for (const variable of matches) {
     const resolved = tokenColor(figma, variable)
     if ('error' in resolved) return resolved
-    node.fills = [solidFillPaint(resolved.color)]
+    node.fills = [toFigmaPaint(solidFillPaint(resolved.color))]
     new PairdrawAPI(figma).bindVariable(node.id, 'fills/0/color', variable)
     return { id: node.id, color: resolved.color, bound: name }
   }
@@ -233,7 +235,7 @@ export const setFill = defineTool({
       return { id, gradient, start: c, end: cEnd }
     }
 
-    node.fills = [solidFillPaint(c)]
+    node.fills = [toFigmaPaint(solidFillPaint(c))]
     return { id, color: c }
   }
 })
@@ -261,7 +263,7 @@ export const setStroke = defineTool({
 
     const c = parseToolColor(color, figma.graph.documentColorSpace)
     if ('error' in c) return c
-    node.strokes = [solidFillPaint(c)]
+    node.strokes = [toFigmaPaint(solidFillPaint(c))]
     node.strokeWeight = weight
     node.strokeAlign = align
     return { id, color: c, weight: weight }

@@ -1,4 +1,4 @@
-import type { ColorProfile, Fill } from '@pairdraw/scene-graph'
+import type { ColorProfile } from '@pairdraw/scene-graph'
 import {
   ellipticalGradientTransform,
   gradientTransformRows,
@@ -6,8 +6,10 @@ import {
 } from '@pairdraw/scene-graph/gradient'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
+import type { FigmaPaint } from '#core/figma-api/paints'
+
 /** The gradient shapes `set_fill` can write from a CSS string. */
-type WritableGradient = Extract<Fill, { type: 'GRADIENT_LINEAR' | 'GRADIENT_DIAMOND' }>
+export type WritableGradient = FigmaPaint & { type: 'GRADIENT_LINEAR' | 'GRADIENT_DIAMOND' }
 
 export interface GradientFillInput {
   /** `linear-gradient(<angle>deg, …)` or `diamond-gradient(…)`, as `get_css` writes it. */
@@ -92,10 +94,10 @@ export function gradientFillFromCSS(
     }
   }
   const [, name, body] = match
-  const parts = splitStops(body ?? '')
+  const parts = splitStops(body)
   let angle = 180
   let stopTexts = parts
-  if ((name ?? '').toLowerCase() === 'linear-gradient') {
+  if (name.toLowerCase() === 'linear-gradient') {
     const headed = /^\s*(-?\d+(?:\.\d+)?)deg\s*$/i.exec(parts[0] ?? '')
     if (!headed) {
       return { error: 'A linear-gradient starts with an angle in degrees, as get_css writes it.' }
@@ -111,10 +113,11 @@ export function gradientFillFromCSS(
     parsed.push(stop)
   }
   const gradientStops = stopsWithPositions(parsed)
-  if ((name ?? '').toLowerCase() === 'diamond-gradient') {
+  if (name.toLowerCase() === 'diamond-gradient') {
     return {
       fill: {
         type: 'GRADIENT_DIAMOND',
+        visible: true,
         gradientStops,
         gradientTransform: gradientTransformRows(
           ellipticalGradientTransform({ x: 0.5, y: 0.5 }, { x: 1, y: 0.5 }, { x: 0.5, y: 1 })
@@ -134,6 +137,7 @@ export function gradientFillFromCSS(
   return {
     fill: {
       type: 'GRADIENT_LINEAR',
+      visible: true,
       gradientStops,
       gradientTransform: gradientTransformRows(
         linearGradientTransform(start, end, input.width, input.height)

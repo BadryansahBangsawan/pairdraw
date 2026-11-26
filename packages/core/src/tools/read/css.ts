@@ -99,7 +99,7 @@ interface SolidFill {
 function solidFill(node: SceneNode): { index: number; fill: SolidFill } | null {
   const index = node.fills.findIndex((candidate) => candidate.type === 'SOLID' && candidate.visible)
   const fill = index === -1 ? undefined : node.fills[index]
-  return fill && fill.type === 'SOLID' ? { index, fill } : null
+  return fill?.type === 'SOLID' ? { index, fill } : null
 }
 
 /** A colour in the document's profile, or `var(--token, …)` when a variable paints it. */

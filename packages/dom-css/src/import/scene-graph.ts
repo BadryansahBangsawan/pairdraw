@@ -1,5 +1,5 @@
 import { pick } from 'es-toolkit'
-import { isValid, toUint8Array } from 'js-base64'
+import { decode, isValid, toUint8Array } from 'js-base64'
 
 import {
   SceneGraph,
@@ -357,7 +357,10 @@ function applyImageFill(
   style: DesignStyleDeclaration
 ): void {
   if (element.tagName.toLowerCase() !== 'img') return
-  const source = element.attrs.src
+  // The styling pass keeps an address it must not load as a data attribute; it is still the node's
+  // image source, so a paste keeps the picture even when it cannot be fetched.
+  const kept = element.attrs['data-image-source-b64']
+  const source = element.attrs.src ?? (kept && isValid(kept) ? decode(kept) : undefined)
   const bytes = bytesFromDataURL(source)
   if (!bytes) {
     if (source) {

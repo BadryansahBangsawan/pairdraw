@@ -8,6 +8,7 @@ import type { DesignElement, DesignNode } from '#dom-css/index'
 import { createHeadlessCSSRuntime, htmlToDesignDocument, htmlToSceneGraph } from '#dom-css/index'
 
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import { encode } from 'js-base64'
 import { pixelLength } from '@pairdraw/scene-graph/text'
 
 import { TEST_COLORS, cardCSS, cardHTML, fixtureCSS, fixtureHTML } from '../helpers'
@@ -305,6 +306,30 @@ describe('@pairdraw/dom-css conversion', () => {
     if (card?.type !== 'FRAME') return
     expect(card.fills[0]?.type).toBe('SOLID')
     expect(card.strokes[0]?.weight).toBe(1)
+  })
+
+  it('reads an image address kept out of the markup for the styling pass', () => {
+    const url = 'https://example.com/hero.png'
+    const graph = designDocumentToSceneGraph({
+      type: 'document',
+      children: [
+        {
+          type: 'element',
+          tagName: 'img',
+          attrs: { 'data-image-source-b64': encode(url) },
+          computedStyle: { width: '320px', height: '180px', 'object-fit': 'cover' },
+          children: []
+        }
+      ]
+    })
+    const page = graph.getPages()[0]
+    const image = page ? graph.getChildren(page.id)[0] : undefined
+    expect(image?.pluginData).toContainEqual({
+      pluginId: 'pairdraw-dom-css',
+      key: 'image-source-url',
+      value: url
+    })
+    expect(graph.images.size).toBe(0)
   })
 
   it('preserves external image URLs without fetching bytes', () => {

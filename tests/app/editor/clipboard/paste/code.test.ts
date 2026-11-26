@@ -2,6 +2,7 @@ import { describe, expect, it, mock, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 
 import { Window } from 'happy-dom'
+import { decode } from 'js-base64'
 
 import { readCodeDocument, type PasteCodeKind } from '@pairdraw/core/io/formats/code'
 import { CodeTooLargeError } from '@pairdraw/dom-css'
@@ -175,8 +176,27 @@ describe('plain HTML pasted as code', () => {
       expect(sanitized).not.toContain('@import')
       expect(sanitized).toContain('class="card"')
       expect(sanitized).toContain('Kept')
+
     } finally {
       restoreDOM()
     }
   })
+  test('neutralizes image addresses for the styling pass', () => {
+    installDOM()
+    try {
+      const html = [
+        '<img src="https://cdn.test/a.png">',
+        '<div style="background-image: url(https://cdn.test/b.png)">x</div>',
+        '<style>.c { background-image: url("https://img.test/c.png"); color: red; }</style>'
+      ].join('')
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      const encoded = /data-image-source-b64="([^"]+)"/.exec(sanitized)?.[1]
+      expect(decode(encoded ?? '')).toBe('https://cdn.test/a.png')
+      expect(sanitized).toContain('color: red')
+    } finally {
+      restoreDOM()
+    }
+  })
+
 })

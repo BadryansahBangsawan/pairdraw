@@ -25,6 +25,38 @@ import {
 import { tokenStylesheet } from '@pairdraw/dom-css/export'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import { sanitizeWebHTML } from '@pairdraw/web-capture'
+import { encode } from 'js-base64'
+
+/** Attributes that make the styling document load a picture; the address is kept out of band. */
+const IMAGE_SOURCE_ATTRIBUTES = ['src', 'poster', 'background'] as const
+
+/** A `url(…)` in a style attribute or element, with its optional quotes, replaced by `none`. */
+const CSS_URL = /url\(\s*(['"]?)[^()]*?\1\s*\)/gi
+
+/**
+ * The markup with every picture address taken out, so the styling iframe never fetches one: an
+ * `<img>`'s address moves to `data-image-source-b64` (the importer still writes it as the node's
+ * `image-source-url`), and a CSS `url()` becomes `none`. Data URLs stay, since they load nothing.
+ */
+function withoutImageSources(html: string): string {
+  const parser = typeof DOMParser === 'undefined' ? undefined : new DOMParser()
+  if (!parser) return html
+  const document = parser.parseFromString(html, 'text/html')
+  for (const element of document.body.querySelectorAll('*')) {
+    for (const name of IMAGE_SOURCE_ATTRIBUTES) {
+      const value = element.getAttribute(name)
+      if (!value || value.startsWith('data:')) continue
+      if (element.tagName === 'IMG') element.setAttribute('data-image-source-b64', encode(value))
+      element.removeAttribute(name)
+    }
+    const style = element.getAttribute('style')
+    if (style?.includes('url(')) element.setAttribute('style', style.replace(CSS_URL, 'none'))
+  }
+  for (const style of document.querySelectorAll('style')) {
+    style.textContent = (style.textContent ?? '').replace(CSS_URL, 'none')
+  }
+  return document.body.innerHTML
+}
 
 /**
  * Pasted markup as the browser styling runtime may see it: the sanitizer web paste uses, so no
@@ -39,7 +71,7 @@ export function safeMarkupForStyling(html: string): string {
       `The paste draws more than ${MAX_CODE_ELEMENTS} layers; paste a smaller part of it.`
     )
   }
-  return sanitized
+  return withoutImageSources(sanitized)
 }
 
 /** Tailwind's own stylesheet, loaded with the first Tailwind styling rather than with the app. */

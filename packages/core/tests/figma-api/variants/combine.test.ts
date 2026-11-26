@@ -114,3 +114,27 @@ describe('combineAsVariants with Property=Value names', () => {
     })
   })
 })
+
+describe('combineAsVariants with plain names', () => {
+  test('names one Property 1 after the components, as Figma does', () => {
+    const api = createAPI()
+    const a = api.createComponent()
+    a.name = 'Card'
+    const b = api.createComponent()
+    b.name = 'Button'
+
+    const set = api.combineAsVariants([a, b], api.currentPage)
+    const raw = api.graph.getNode(set.id)
+
+    expect(raw?.componentPropertyDefinitions).toMatchObject([
+      {
+        name: 'Property 1',
+        type: 'VARIANT',
+        defaultValue: 'Card',
+        variantOptions: ['Card', 'Button']
+      }
+    ])
+    expect(api.graph.getNode(a.id)?.componentPropertyValues).toEqual({ 'Property 1': 'Card' })
+    expect(api.graph.getNode(b.id)?.componentPropertyValues).toEqual({ 'Property 1': 'Button' })
+  })
+})

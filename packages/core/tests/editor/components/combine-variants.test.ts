@@ -43,6 +43,92 @@ describe('combine as variants', () => {
     }
   })
 
+  test('plain names become one Property 1 whose values are the names', () => {
+    const editor = createEditor()
+    try {
+      const page = editor.state.currentPageId
+      const a = editor.graph.createNode('COMPONENT', page, { name: 'Button', width: 60 })
+      const b = editor.graph.createNode('COMPONENT', page, { name: 'Card', x: 100, width: 60 })
+      editor.select([a.id, b.id])
+      editor.createComponentSetFromComponents()
+      const set = editor.graph.getNode(a.parentId ?? '')
+      expect(set?.componentPropertyDefinitions).toMatchObject([
+        {
+          name: 'Property 1',
+          type: 'VARIANT',
+          defaultValue: 'Button',
+          variantOptions: ['Button', 'Card']
+        }
+      ])
+      expect(editor.graph.getNode(a.id)).toMatchObject({
+        name: 'Button',
+        componentPropertyValues: { 'Property 1': 'Button' }
+      })
+      expect(editor.graph.getNode(b.id)).toMatchObject({
+        name: 'Card',
+        componentPropertyValues: { 'Property 1': 'Card' }
+      })
+    } finally {
+      editor.dispose()
+    }
+  })
+
+  test('undo is one step and puts the components back in place', () => {
+    const editor = createEditor()
+    try {
+      const [a, b] = components(editor)
+      const before = [a.id, b.id].map((id) => {
+        const node = editor.graph.getNode(id)
+        return [node?.x, node?.y, node?.parentId]
+      })
+      editor.select([a.id, b.id])
+      editor.createComponentSetFromComponents()
+      const setId = editor.graph.getNode(a.id)?.parentId ?? ''
+      expect(editor.undo.undo()).toBe('Combine as variants')
+      expect(editor.graph.getNode(setId)).toBeUndefined()
+      expect(
+        [a.id, b.id].map((id) => {
+          const node = editor.graph.getNode(id)
+          return [node?.x, node?.y, node?.parentId]
+        })
+      ).toEqual(before)
+      expect([...editor.state.selectedIds]).toEqual([a.id, b.id])
+    } finally {
+      editor.dispose()
+    }
+  })
+
+  test('only two or more sibling, writable components are eligible', () => {
+    const editor = createEditor()
+    try {
+      const page = editor.state.currentPageId
+      const a = editor.graph.createNode('COMPONENT', page, { name: 'a', width: 60 })
+      const b = editor.graph.createNode('COMPONENT', page, { name: 'b', x: 100, width: 60 })
+      expect(editor.canCombineComponentsAsVariants([a, b])).toBe(true)
+      expect(editor.canCombineComponentsAsVariants([a])).toBe(false)
+
+      const frame = editor.graph.createNode('FRAME', page, { width: 10, height: 10 })
+      const c = editor.graph.createNode('COMPONENT', frame.id, { name: 'c', width: 60 })
+      expect(editor.canCombineComponentsAsVariants([a, c])).toBe(false)
+      expect(editor.canCombineComponentsAsVariants([a, frame])).toBe(false)
+
+      const instance = editor.graph.createInstance(a.id, page)
+      if (!instance) throw new Error('no instance')
+      expect(editor.canCombineComponentsAsVariants([a, instance])).toBe(false)
+
+      const library = editor.graph.createNode('COMPONENT', page, {
+        name: 'lib',
+        x: 200,
+        width: 60,
+        internalOnly: true
+      })
+      expect(editor.canCombineComponentsAsVariants([a, library])).toBe(false)
+      expect(editor.canCombineComponentsAsVariants([a, b, library])).toBe(false)
+    } finally {
+      editor.dispose()
+    }
+  })
+
   test('the plugin API wraps the components exactly', () => {
     const editor = createEditor()
     try {

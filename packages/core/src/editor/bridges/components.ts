@@ -1,3 +1,5 @@
+import type { SceneNode } from '@pairdraw/scene-graph'
+
 import type { createComponentActions } from '#core/editor/components'
 import type { createPageActions } from '#core/editor/pages'
 import type { createSelectionActions } from '#core/editor/selection'
@@ -25,6 +27,8 @@ export function createComponentBridge(
         selection.getSelectedNodes(),
         structure.wrapSelectionInContainer
       ),
+    canCombineComponentsAsVariants: (nodes: SceneNode[]) =>
+      components.canCombineComponentsAsVariants(nodes),
     createInstanceFromComponent: components.createInstanceFromComponent,
     detachInstance: () => components.detachInstance(selection.getSelectedNode()),
     instanceHasOverrides: components.instanceHasOverrides,

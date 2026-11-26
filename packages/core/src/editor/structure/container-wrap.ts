@@ -117,7 +117,10 @@ export function wrapSelectionInContainer(
   ctx.setSelectedIds(new Set([containerId]))
 
   ctx.undo.push({
-    label: `Create ${containerType.toLowerCase().replace('_', ' ')}`,
+    label:
+      containerType === 'COMPONENT_SET'
+        ? 'Combine as variants'
+        : `Create ${containerType.toLowerCase().replace('_', ' ')}`,
     forward: () => {
       const nodes = origPositions.flatMap((n) => ctx.graph.getNode(n.id) ?? [])
       wrapNodes(ctx.graph, containerType, nodes, parentId, index, {

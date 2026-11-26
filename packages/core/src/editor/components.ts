@@ -12,6 +12,7 @@ import { createSlotAuthoringActions } from './components/slots/authoring'
 import { createComponentToFrameActions } from './components/to-frame'
 import { applyVariantProperties, variantSetProps } from './components/variant-set'
 import { createVariantActions } from './components/variants'
+import { wrapParentId } from './structure/container-wrap'
 import type { EditorContext } from './types'
 
 export function createComponentActions(ctx: EditorContext) {
@@ -54,6 +55,16 @@ export function createComponentActions(ctx: EditorContext) {
     wrapSelectionInContainer('COMPONENT', selectedNodes, componentWrapProps(selectedNodes))
   }
 
+  /**
+   * Whether two or more selected components can become one variant set: they must be siblings,
+   * writable components on the same page, the set wrapping through `wrapParentId`.
+   */
+  function canCombineComponentsAsVariants(nodes: readonly SceneNode[]): boolean {
+    if (nodes.length < 2) return false
+    if (!nodes.every((node) => node.type === 'COMPONENT' && !node.internalOnly)) return false
+    return wrapParentId(ctx, nodes) !== null
+  }
+
   function createComponentSetFromComponents(
     selectedNodes: SceneNode[],
     wrapSelectionInContainer: (
@@ -62,8 +73,7 @@ export function createComponentActions(ctx: EditorContext) {
       extra?: Partial<SceneNode>
     ) => string | null
   ) {
-    if (selectedNodes.length < 2) return
-    if (!selectedNodes.every((n) => n.type === 'COMPONENT')) return
+    if (!canCombineComponentsAsVariants(selectedNodes)) return
     const parentId = selectedNodes[0].parentId ?? ctx.state.currentPageId
     const containerId = wrapSelectionInContainer(
       'COMPONENT_SET',
@@ -84,6 +94,7 @@ export function createComponentActions(ctx: EditorContext) {
 
   return {
     createComponentFromSelection,
+    canCombineComponentsAsVariants,
     createComponentSetFromComponents,
     ...instanceActions,
     ...focusActions,

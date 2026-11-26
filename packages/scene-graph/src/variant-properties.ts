@@ -86,13 +86,40 @@ export function deriveNamedVariantProperties(
   return { definitions, variants }
 }
 
-/** Variant properties from component names: slash paths first, else `Property=Value` pairs. */
+/**
+ * A plain-named set's single property, as Figma makes it: `Property 1` with each component's
+ * trimmed name as an option, and the variants renamed after those values.
+ */
+export function derivePlainNameVariantProperties(
+  components: ReadonlyArray<Pick<SceneNode, 'id' | 'name'>>,
+  createPropertyId: () => string
+): DerivedVariantProperties | null {
+  if (components.length === 0) return null
+  const values = components.map((component) => component.name.trim())
+  const definition: ComponentPropertyDefinition = {
+    id: createPropertyId(),
+    name: 'Property 1',
+    type: 'VARIANT',
+    defaultValue: values[0] ?? '',
+    variantOptions: [...new Set(values)]
+  }
+  const variants = new Map(
+    components.map((component, index) => {
+      const value = values[index] ?? ''
+      return [component.id, { componentPropertyValues: { 'Property 1': value }, name: value }]
+    })
+  )
+  return { definitions: [definition], variants }
+}
+
+/** Variant properties from component names: slash paths, `Property=Value` pairs, else the names. */
 export function deriveVariantProperties(
   components: ReadonlyArray<Pick<SceneNode, 'id' | 'name'>>,
   createPropertyId: () => string
 ): DerivedVariantProperties | null {
   return (
     deriveSlashVariantProperties(components, createPropertyId) ??
-    deriveNamedVariantProperties(components, createPropertyId)
+    deriveNamedVariantProperties(components, createPropertyId) ??
+    derivePlainNameVariantProperties(components, createPropertyId)
   )
 }

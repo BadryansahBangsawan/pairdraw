@@ -63,6 +63,8 @@ describe('shortcut conflicts', () => {
 
   test('⇧⌘K places an image, as in Figma, and Create Component Set has no key', () => {
     expect([...(keyOwners().get('$mod+Shift+KeyK') ?? [])]).toEqual(['place-image'])
-    expect(EDITOR_COMMAND_METADATA['selection.createComponentSet']).toEqual({})
+    expect(EDITOR_COMMAND_METADATA['selection.createComponentSet']).toEqual({
+      contextTestId: 'context-create-component-set'
+    })
   })
 })

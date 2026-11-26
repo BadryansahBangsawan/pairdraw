@@ -32,8 +32,8 @@ test('combines two components as variants and undoes as one step', async ({ page
     return { a: a.id, b: b.id }
   })
 
-  await page.locator('[data-test-id="combine-as-variants"]').click()
-  await expect(page.locator('[data-test-id="add-variant"]')).toBeVisible()
+  await page.getByTestId('combine-as-variants').click()
+  await expect(page.getByTestId('add-variant')).toBeVisible()
 
   const combined = await page.evaluate(({ a, b }) => {
     const store = window.pairdraw?.getStore?.()

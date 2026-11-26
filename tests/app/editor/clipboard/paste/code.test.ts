@@ -181,6 +181,40 @@ describe('plain HTML pasted as code', () => {
       restoreDOM()
     }
   })
+  test('drops a style block whose url() hides parentheses, and keeps a plain one', () => {
+    installDOM()
+    try {
+      const html = [
+        '<style>.a { background: url(\'https://evil.test/a(1).png\'); color: red; }</style>',
+        '<style>.b { color: blue; }</style>',
+        '<p class="a b">x</p>'
+      ].join('')
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      expect(sanitized).not.toContain('url(')
+      expect(sanitized).not.toContain('color: red')
+      expect(sanitized).toContain('color: blue')
+    } finally {
+      restoreDOM()
+    }
+  })
+
+  test('clears a url-valued inline property even with parentheses in the address', () => {
+    installDOM()
+    try {
+      const html =
+        '<div style="background-image: url(https://evil.test/a(1).png); color: red">x</div>' +
+        '<div style="color: green">y</div>'
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      expect(sanitized).not.toContain('url(')
+      // The url-bearing element fails closed; a plain inline style survives.
+      expect(sanitized).toContain('color: green')
+    } finally {
+      restoreDOM()
+    }
+  })
+
   test('neutralizes image addresses for the styling pass', () => {
     installDOM()
     try {
@@ -193,7 +227,8 @@ describe('plain HTML pasted as code', () => {
       expect(sanitized).not.toContain('http')
       const encoded = /data-image-source-b64="([^"]+)"/.exec(sanitized)?.[1]
       expect(decode(encoded ?? '')).toBe('https://cdn.test/a.png')
-      expect(sanitized).toContain('color: red')
+      // The style block held a url(), so the whole block is dropped (fail closed).
+      expect(sanitized).not.toContain('color: red')
     } finally {
       restoreDOM()
     }

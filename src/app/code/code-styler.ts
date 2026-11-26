@@ -30,8 +30,8 @@ import { encode } from 'js-base64'
 /** Attributes that make the styling document load a picture; the address is kept out of band. */
 const IMAGE_SOURCE_ATTRIBUTES = ['src', 'poster', 'background'] as const
 
-/** A `url(…)` in a style attribute or element, with its optional quotes, replaced by `none`. */
-const CSS_URL = /url\(\s*(['"]?)[^()]*?\1\s*\)/gi
+/** A `url(` anywhere in a declaration, including inside a quoted address with parentheses. */
+const CSS_URL = /url\s*\(/i
 
 /**
  * The markup with every picture address taken out, so the styling iframe never fetches one: an
@@ -42,20 +42,27 @@ function withoutImageSources(html: string): string {
   const parser = typeof DOMParser === 'undefined' ? undefined : new DOMParser()
   if (!parser) return html
   const document = parser.parseFromString(html, 'text/html')
-  for (const element of document.body.querySelectorAll('*')) {
+  for (const element of document.querySelectorAll('*')) {
     for (const name of IMAGE_SOURCE_ATTRIBUTES) {
       const value = element.getAttribute(name)
       if (!value || value.startsWith('data:')) continue
       if (element.tagName === 'IMG') element.setAttribute('data-image-source-b64', encode(value))
       element.removeAttribute(name)
     }
-    const style = element.getAttribute('style')
-    if (style?.includes('url(')) element.setAttribute('style', style.replace(CSS_URL, 'none'))
+    // The declaration is the authority, not a regex: a quoted address may hold parentheses.
+    // A style attribute that mentions url() is dropped whole: a rewriting regex cannot tell a
+    // parenthesised address from the function's closing parenthesis, and the CSSOM may refuse to
+    // split it. Failing closed keeps the styling iframe from loading anything.
+    const rawStyle = element.getAttribute('style')
+    if (rawStyle && CSS_URL.test(rawStyle)) element.removeAttribute('style')
   }
+  // A stylesheet that still mentions a url() after the browser parsed it is dropped whole: a
+  // rewriting regex cannot tell a parenthesised address from the function's closing parenthesis.
   for (const style of document.querySelectorAll('style')) {
-    style.textContent = (style.textContent ?? '').replace(CSS_URL, 'none')
+    if (CSS_URL.test(style.textContent ?? '')) style.remove()
   }
-  return document.body.innerHTML
+  // `<style>` lands in `<head>` after parsing; both halves are the pasted markup.
+  return document.head.innerHTML + document.body.innerHTML
 }
 
 /**

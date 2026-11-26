@@ -66,6 +66,90 @@ function tokenColor(
   return { color: value, collection }
 }
 
+/** The direction words `set_fill` takes as a gradient, as opposed to a CSS gradient string. */
+const GRADIENT_DIRECTIONS = new Set(['top-bottom', 'bottom-top', 'left-right', 'right-left'])
+
+/** A `get_css` gradient string, parsed into the fill it describes, or the reason it cannot be. */
+function cssGradientFill(
+  figma: FigmaAPI,
+  node: { width: number; height: number },
+  gradient: string,
+  color: string | undefined,
+  color_end: string | undefined
+): { fill: Fill } | { error: string } {
+  if (!(node.width > 0) || !(node.height > 0)) {
+    return { error: 'A gradient needs a layer with a width and a height.' }
+  }
+  if (color !== undefined || color_end !== undefined) {
+    return {
+      error:
+        'A CSS gradient string carries its own colours; omit color and color_end. Use a direction word with color for a two-stop gradient.'
+    }
+  }
+  const parsed = gradientFillFromCSS({
+    text: gradient,
+    width: node.width,
+    height: node.height,
+    profile: figma.graph.documentColorSpace,
+    color: (text) => parseToolColor(text, figma.graph.documentColorSpace)
+  })
+  return 'error' in parsed ? parsed : { fill: parsed.fill }
+}
+
+/**
+ * A `var(--name)` fill, painted with the token it names and bound to it, or the reason it cannot be.
+ * `undefined` when `color` is not a token, so the caller paints it as a plain colour.
+ */
+function tokenFill(
+  figma: FigmaAPI,
+  node: { id: string; fills: Fill[] },
+  color: string,
+  color_end: string | undefined,
+  gradient: boolean
+): { id: string; color: Color; bound: string } | { error: string } | undefined {
+  const token = COLOR_TOKEN.exec(color)
+  const endToken = color_end === undefined ? null : COLOR_TOKEN.exec(color_end)
+  // Gradient stops carry no variable binding, so a token there would paint the wrong thing.
+  if (gradient && (token !== null || endToken !== null)) {
+    const named = [
+      token === null ? undefined : `"${token[1]}"`,
+      endToken === null ? undefined : `"${endToken[1]}"`
+    ]
+      .filter((entry) => entry !== undefined)
+      .join(' and ')
+    return {
+      error: `A gradient cannot take the token ${named}: gradient stops have no variable binding. Pass hex colours for a gradient, or a token only for a solid fill.`
+    }
+  }
+  if (token === null) return undefined
+  const name = token[1]
+  const matches = colorVariablesNamed(figma, name)
+  if (matches.length === 0) {
+    return {
+      error: `No COLOR variable named "${name}". Call find_variables to list the document's tokens.`
+    }
+  }
+  if (matches.length > 1) {
+    const where = matches
+      .map(
+        (variable) =>
+          figma.graph.variableCollections.get(variable.collectionId)?.name ?? variable.collectionId
+      )
+      .join(', ')
+    return {
+      error: `${matches.length} variables named "${name}" (${where}); bind one with bind_variable.`
+    }
+  }
+  for (const variable of matches) {
+    const resolved = tokenColor(figma, variable)
+    if ('error' in resolved) return resolved
+    node.fills = [solidFillPaint(resolved.color)]
+    new PairdrawAPI(figma).bindVariable(node.id, 'fills/0/color', variable)
+    return { id: node.id, color: resolved.color, bound: name }
+  }
+  return { error: `No COLOR variable named "${name}"` }
+}
+
 export const setFill = defineTool({
   name: 'set_fill',
 
@@ -77,9 +161,7 @@ export const setFill = defineTool({
     color: v.optional(
       v.pipe(v.string(), v.description('Color (hex, rgba(), or color(display-p3 …)).'))
     ),
-    color_end: v.optional(
-      v.pipe(v.string(), v.description('End color for a direction gradient'))
-    ),
+    color_end: v.optional(v.pipe(v.string(), v.description('End color for a direction gradient'))),
     gradient: v.optional(
       v.union([
         v.pipe(
@@ -96,25 +178,10 @@ export const setFill = defineTool({
   execute: (figma, { id, color, color_end, gradient }) => {
     const node = figma.getNodeById(id)
     if (!node) return { error: `Node "${id}" not found` }
-    const DIRECTIONS = new Set(['top-bottom', 'bottom-top', 'left-right', 'right-left'])
-    if (typeof gradient === 'string' && !DIRECTIONS.has(gradient)) {
-      if (!(node.width > 0) || !(node.height > 0)) {
-        return { error: 'A gradient needs a layer with a width and a height.' }
-      }
-      if (color !== undefined || color_end !== undefined) {
-        return {
-          error: 'A CSS gradient string carries its own colours; omit color and color_end. Use a direction word with color for a two-stop gradient.'
-        }
-      }
-      const parsed = gradientFillFromCSS({
-        text: gradient,
-        width: node.width,
-        height: node.height,
-        profile: figma.graph.documentColorSpace,
-        color: (text) => parseToolColor(text, figma.graph.documentColorSpace)
-      })
-      if ('error' in parsed) return parsed
-      node.fills = [parsed.fill]
+    if (typeof gradient === 'string' && !GRADIENT_DIRECTIONS.has(gradient)) {
+      const result = cssGradientFill(figma, node, gradient, color, color_end)
+      if ('error' in result) return result
+      node.fills = [result.fill]
       return { id, gradient }
     }
     if (color === undefined) {
@@ -124,49 +191,8 @@ export const setFill = defineTool({
     }
 
     // A token name paints the colour it holds and binds the fill, so the layer follows the token.
-    const token = COLOR_TOKEN.exec(color)
-    const endToken = color_end === undefined ? null : COLOR_TOKEN.exec(color_end)
-    // Gradient stops carry no variable binding, so a token there would paint the wrong thing.
-    if (gradient && (token !== null || endToken !== null)) {
-      const named = [
-        token === null ? undefined : `"${token[1]}"`,
-        endToken === null ? undefined : `"${endToken[1]}"`
-      ]
-        .filter((entry) => entry !== undefined)
-        .join(' and ')
-      return {
-        error: `A gradient cannot take the token ${named}: gradient stops have no variable binding. Pass hex colours for a gradient, or a token only for a solid fill.`
-      }
-    }
-    const name = token === null ? null : token[1]
-    if (name !== null) {
-      const matches = colorVariablesNamed(figma, name)
-      if (matches.length === 0) {
-        return {
-          error: `No COLOR variable named "${name}". Call find_variables to list the document's tokens.`
-        }
-      }
-      if (matches.length > 1) {
-        const where = matches
-          .map(
-            (variable) =>
-              figma.graph.variableCollections.get(variable.collectionId)?.name ??
-              variable.collectionId
-          )
-          .join(', ')
-        return {
-          error: `${matches.length} variables named "${name}" (${where}); bind one with bind_variable.`
-        }
-      }
-      for (const variable of matches) {
-        const resolved = tokenColor(figma, variable)
-        if ('error' in resolved) return resolved
-        node.fills = [solidFillPaint(resolved.color)]
-        new PairdrawAPI(figma).bindVariable(node.id, 'fills/0/color', variable)
-        return { id, color: resolved.color, bound: name }
-      }
-      return { error: `No COLOR variable named "${name}"` }
-    }
+    const bound = tokenFill(figma, node, color, color_end, gradient !== undefined)
+    if (bound !== undefined) return bound
 
     const c = parseToolColor(color, figma.graph.documentColorSpace)
     if ('error' in c) return c

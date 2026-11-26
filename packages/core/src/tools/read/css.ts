@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
-import type { ColorProfile, SceneGraph, SceneNode, ShadowEffect } from '@pairdraw/scene-graph'
 import { diamondFillToCSS, gradientFillToCSS } from '@pairdraw/dom-css/export'
+import type { ColorProfile, SceneGraph, SceneNode, ShadowEffect } from '@pairdraw/scene-graph'
 import { colorToDocumentCSS } from '@pairdraw/scene-graph/color'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 

@@ -296,9 +296,7 @@ describe('set_fill paints', () => {
     )
     const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
     expect(fill.type).toBe('GRADIENT_DIAMOND')
-    expect(read(figma, box.id)).toContain(
-      'bg:diamond-gradient(#FF0000 0%, #0000FF 100%)'
-    )
+    expect(read(figma, box.id)).toContain('bg:diamond-gradient(#FF0000 0%, #0000FF 100%)')
   })
 
   test('a gradient on a zero-sized layer is refused instead of writing a NaN transform', () => {

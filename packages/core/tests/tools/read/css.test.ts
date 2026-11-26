@@ -501,10 +501,17 @@ describe('get_css paints as CSS gradients', () => {
     expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain(
       'bg:diamond-gradient(#FF0000 0%, #0000FF 100%)'
     )
-    expect(setFill.execute(figma, v.parse(setFill.input, {
-      id: box.id,
-      gradient: output(getCSS.execute(figma, { id: box.id, depth: 0 })).match(/bg:([^;}\n]+)/)?.[1] ?? ''
-    }))).toMatchObject({ id: box.id })
+    expect(
+      setFill.execute(
+        figma,
+        v.parse(setFill.input, {
+          id: box.id,
+          gradient:
+            output(getCSS.execute(figma, { id: box.id, depth: 0 })).match(/bg:([^;}\n]+)/)?.[1] ??
+            ''
+        })
+      )
+    ).toMatchObject({ id: box.id })
   })
 
   test('an image names its scale, defaulting to FILL when the paint carries none', () => {

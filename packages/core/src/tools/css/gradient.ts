@@ -7,10 +7,7 @@ import {
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
 /** The gradient shapes `set_fill` can write from a CSS string. */
-type WritableGradient = Extract<
-  Fill,
-  { type: 'GRADIENT_LINEAR' | 'GRADIENT_DIAMOND' }
->
+type WritableGradient = Extract<Fill, { type: 'GRADIENT_LINEAR' | 'GRADIENT_DIAMOND' }>
 
 export interface GradientFillInput {
   /** `linear-gradient(<angle>deg, …)` or `diamond-gradient(…)`, as `get_css` writes it. */

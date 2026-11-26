@@ -9,7 +9,7 @@ import {
 } from 'reka-ui'
 import { computed, ref, watch } from 'vue'
 
-import type { MixedValue } from '@pairdraw/vue/controls/node-props'
+import { MIXED, type MixedValue } from '@pairdraw/vue/controls/node-props'
 import type { TypographyAxis } from '@pairdraw/vue/controls/typography'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useRetainedPopup } from '@pairdraw/vue/lifecycle/retention'
@@ -36,6 +36,8 @@ const { panels } = useI18n()
 const { open: popupOpen, portalActive } = useRetainedPopup()
 const opticalSize = computed(() => axis.tag === 'opsz')
 const automatic = computed(() => opticalSize.value && opticalSizeAuto === true)
+/** Several layers on different values: the field reads Mixed, and the slider waits for a value. */
+const mixed = computed(() => axis.value === MIXED)
 /** Axes without an icon of their own show their tag, as Position shows X and Y. */
 const tagIcon = computed(() =>
   ['wght', 'wdth', 'slnt', 'ital', 'opsz'].includes(axis.tag) ? undefined : axis.tag
@@ -50,11 +52,12 @@ watch(
   }
 )
 function previewSlider(value: number | undefined) {
-  if (value === undefined) return
+  if (value === undefined || mixed.value) return
   sliderValue.value = value
   emit('preview', value)
 }
 function commitSlider() {
+  if (mixed.value) return
   emit('commit', sliderValue.value)
 }
 /** A whole-number axis steps by 1; a fractional one (slant, optical size) by 0.1. */
@@ -114,8 +117,10 @@ const axisStep = computed(() =>
       :min="axis.min"
       :max="axis.max"
       :step="axisStep"
+      :disabled="mixed"
       :aria-label="axis.name"
-      class="relative flex h-4 touch-none items-center select-none"
+      class="relative flex h-4 touch-none items-center select-none data-[disabled]:opacity-50"
+      :data-mixed="mixed || undefined"
       :data-property="`font-axis-slider-${axis.tag}`"
       @update:model-value="previewSlider($event?.[0])"
       @pointerup="commitSlider"
@@ -123,7 +128,7 @@ const axisStep = computed(() =>
       @keydown.enter="commitSlider"
     >
       <SliderTrack class="relative h-1 grow overflow-hidden rounded-full bg-panel-field">
-        <SliderRange class="absolute h-full bg-accent" />
+        <SliderRange class="absolute h-full" :class="mixed ? 'bg-border' : 'bg-accent'" />
       </SliderTrack>
       <SliderThumb
         class="block size-3 rounded-full border border-accent bg-panel elevation-floating outline-none focus-visible:ring-2 focus-visible:ring-panel-focus"

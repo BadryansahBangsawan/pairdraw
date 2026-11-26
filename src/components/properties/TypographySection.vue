@@ -460,6 +460,7 @@ function picked<T>(value: MixedValue<T>): T | '' {
             <span>{{ feature.label }}</span>
             <AppSwitch
               :model-value="ctx.featureState(feature.tag) === true"
+              :state="ctx.featureState(feature.tag) === MIXED ? 'mixed' : 'idle'"
               :label="feature.label"
               :data-property="`font-feature-${feature.tag.toLowerCase()}`"
               @update:model-value="ctx.actions.setFontFeature(feature.tag, $event)"

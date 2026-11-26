@@ -1,11 +1,12 @@
 import { uniq } from 'es-toolkit/array'
-import { computed, onScopeDispose, ref, type ComputedRef } from 'vue'
+import { computed, type ComputedRef } from 'vue'
 
 import type { Editor } from '@pairdraw/core'
 import { fontManager } from '@pairdraw/core/text'
 import type { FontFeature, SceneNode } from '@pairdraw/scene-graph'
 
 import { MIXED, type MixedValue } from '#vue/controls/node-props/use'
+import { useFontArrivals } from '#vue/controls/typography/arrivals'
 
 /** One OpenType feature the selected text's font has, as the panel's switch list offers it. */
 export interface TypographyFeature {
@@ -62,27 +63,7 @@ function featureOrder(tag: string): number {
  */
 export function createTypographyFeatures(editor: Editor, nodes: ComputedRef<SceneNode[]>) {
   // Bumped when a family's faces arrive, so the list follows a font that loads after selection.
-  const arrived = ref(0)
-  const families = computed(() => uniq(nodes.value.map((node) => node.fontFamily)))
-  function request(current: readonly string[]) {
-    for (const family of current) {
-      if (fontManager.loadedFamilyFaces(family) !== undefined) continue
-      void fontManager.familyFaces(family).then(() => arrived.value++)
-    }
-  }
-  request(families.value)
-  onScopeDispose(
-    fontManager.onFamilyFacesReset(() => {
-      arrived.value++
-      request(families.value)
-    })
-  )
-  // Faces may also arrive by the renderer, a paste or a script: the list follows any of them.
-  onScopeDispose(
-    fontManager.onFaceLoaded((family) => {
-      if (families.value.includes(family)) arrived.value++
-    })
-  )
+  const { arrived, families } = useFontArrivals(nodes)
 
   const available = computed<TypographyFeature[]>(() => {
     void arrived.value

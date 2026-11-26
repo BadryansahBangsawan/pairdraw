@@ -1,10 +1,11 @@
-import { uniq, uniqBy } from 'es-toolkit'
-import { computed, onScopeDispose, ref, watch, type ComputedRef } from 'vue'
+import { uniqBy } from 'es-toolkit'
+import { computed, type ComputedRef } from 'vue'
 
 import { fontManager, standardFace, textStyleName } from '@pairdraw/core/text'
 import type { SceneNode } from '@pairdraw/scene-graph'
 import { styleSpelling } from '@pairdraw/scene-graph/font-style'
 
+import { useFontArrivals } from '#vue/controls/typography/arrivals'
 import { TYPOGRAPHY_WEIGHTS } from '#vue/controls/typography/weights'
 
 /**
@@ -14,22 +15,7 @@ import { TYPOGRAPHY_WEIGHTS } from '#vue/controls/typography/weights'
  */
 export function useFamilyFaces(nodes: ComputedRef<SceneNode[]>) {
   // Bumped when a family's faces arrive, so the lists that read them follow.
-  const arrived = ref(0)
-  const families = computed(() => uniq(nodes.value.map((node) => node.fontFamily)))
-  function request(current: readonly string[]) {
-    for (const family of current) {
-      if (fontManager.loadedFamilyFaces(family) !== undefined) continue
-      void fontManager.familyFaces(family).then(() => arrived.value++)
-    }
-  }
-  watch(families, request, { immediate: true })
-  // The host's font catalog can arrive after a first lookup; ask again with it.
-  onScopeDispose(
-    fontManager.onFamilyFacesReset(() => {
-      arrived.value++
-      request(families.value)
-    })
-  )
+  const { arrived } = useFontArrivals(nodes)
 
   /** Whether a layer's family has this face, or nothing says it has not. */
   function supports(node: SceneNode, weight: number, italic: boolean): boolean {

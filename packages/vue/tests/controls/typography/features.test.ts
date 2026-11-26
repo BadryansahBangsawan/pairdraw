@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { createEditor } from '@pairdraw/core'
 import { fontManager, WEB_FONT_PROVIDER_IDS } from '@pairdraw/core/text'
 
+import { MIXED } from '#vue/controls/node-props/use'
 import { createTypographyFeatures } from '#vue/controls/typography/features'
 
 const providers = fontManager.enabledOnlineFontProviders()
@@ -73,6 +74,20 @@ test('a feature reads its state, defaulting on when the text has not set it', ()
   expect(features.state('CALT')).toBe(true)
   text.fontFeatures = [{ tag: 'CALT', enabled: false }]
   expect(features.state('CALT')).toBe(false)
+})
+
+test('a feature reads MIXED when the selected layers differ', () => {
+  const editor = createEditor()
+  const on = editor.graph.createNode('TEXT', editor.state.currentPageId, { text: 'a' })
+  const off = editor.graph.createNode('TEXT', editor.state.currentPageId, {
+    text: 'b',
+    fontFeatures: [{ tag: 'CALT', enabled: false }]
+  })
+  const features = createTypographyFeatures(
+    editor,
+    computed(() => [on, off])
+  )
+  expect(features.state('CALT')).toBe(MIXED)
 })
 
 test('setting a feature keeps the others and records one undo step', () => {

@@ -7,6 +7,7 @@ import { layerTextStyleChanges } from '@pairdraw/core/text'
 import type { FontVariation, SceneNode } from '@pairdraw/scene-graph'
 
 import { MIXED, type MixedValue } from '#vue/controls/node-props/use'
+import { useFontArrivals } from '#vue/controls/typography/arrivals'
 import { useUndoBatch } from '#vue/controls/undo-batch/use'
 
 /** An axis of the selected text's variable font, with the value every layer draws it at. */
@@ -78,7 +79,10 @@ function wholeTextAxisChanges(node: SceneNode, edit: AxisEdit): Partial<SceneNod
  * them, and actions that set them. Layers in different families or slants have no shared axes.
  */
 export function createTypographyAxes(editor: Editor, nodes: ComputedRef<SceneNode[]>) {
+  // A font that finishes loading after selection re-reads its axes, as the feature list does.
+  const { arrived } = useFontArrivals(nodes)
   const axes = computed<TypographyAxis[]>(() => {
+    void arrived.value
     const first = nodes.value.at(0)
     if (!first) return []
     const same = nodes.value.every(

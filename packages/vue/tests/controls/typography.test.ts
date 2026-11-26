@@ -10,6 +10,7 @@ import type { SceneNode } from '@pairdraw/scene-graph'
 
 import { createTypographyActions } from '#vue/controls/typography/actions'
 import { createTypographyAxes } from '#vue/controls/typography/axes'
+import { useFontArrivals } from '#vue/controls/typography/arrivals'
 import { useFamilyFaces } from '#vue/controls/typography/faces'
 
 // The faces Figma lists for these families (desktop 126), given as installed fonts so no test
@@ -191,6 +192,23 @@ test('the style list offers only the faces the family has', async () => {
   await fontManager.familyFaces('Oswald')
   await nextTick()
   expect(faces.value.map((face) => face.value)).toEqual(OSWALD)
+})
+
+test('the shared arrival signal follows a face that arrives after selection', async () => {
+  const editor = createEditor()
+  const text = editor.graph.createNode('TEXT', editor.state.currentPageId, {
+    text: 'a',
+    fontFamily: 'Arrival Signal Family'
+  })
+  const scope = effectScope()
+  const arrivals = scope.run(() => useFontArrivals(computed(() => [text])))
+  if (!arrivals) throw new Error('Expected the arrival signal')
+  const before = arrivals.arrived.value
+  const data = await fontManager.fetchBundledFont('/InterVariable.ttf')
+  if (!data) throw new Error('bundled Inter missing')
+  await fontManager.markLoaded('Arrival Signal Family', 'Regular', data)
+  expect(arrivals.arrived.value).toBeGreaterThan(before)
+  scope.stop()
 })
 
 test('the style list names faces as the family does, and the text’s own face as the text does', async () => {

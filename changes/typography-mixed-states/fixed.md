@@ -1,0 +1,1 @@
+- Variable-font axes appear once the font's faces have loaded, a mixed axis or OpenType switch shows its mixed state, and a mixed axis's slider waits for a value before changing anything.

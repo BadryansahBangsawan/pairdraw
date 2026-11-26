@@ -1,20 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 
 import { importedDocument, parsePenDocument, parsePenFile, writePenDocument } from '@pairdraw/pen'
-import { swapInstanceComponent } from '@pairdraw/scene-graph/instances'
 import type { PenNode } from '@pairdraw/pen'
 import { SceneGraph } from '@pairdraw/scene-graph'
-
 import type { NodeType, SceneNode } from '@pairdraw/scene-graph'
+import { swapInstanceComponent } from '@pairdraw/scene-graph/instances'
 
 import { expectDefined, getNodeOrThrow } from './helpers/assert'
 import { parseDocument } from './helpers/document'
 
 /** A graph with one page and one child built by `seed`, and the child's id. */
-function graphWith(
-  type: NodeType,
-  fields: Partial<SceneNode>
-): { graph: SceneGraph; id: string } {
+function graphWith(type: NodeType, fields: Partial<SceneNode>): { graph: SceneGraph; id: string } {
   const graph = new SceneGraph()
   const page = expectDefined(graph.getPages()[0], 'page')
   const node = graph.createNode(type, page.id, fields)
@@ -37,7 +33,10 @@ function writtenNode(text: string, id: string) {
 
 function reopenedNode(text: string, id: string): SceneNode {
   const graph = parsePenFile(text)
-  return expectDefined([...graph.getAllNodes()].find((node) => node.id === id), `node ${id}`)
+  return expectDefined(
+    [...graph.getAllNodes()].find((node) => node.id === id),
+    `node ${id}`
+  )
 }
 
 describe('whole-node pen fields', () => {
@@ -100,7 +99,9 @@ describe('whole-node pen fields', () => {
       ]
     })
     const graph = parsePenFile(text)
-    const node = expectDefined([...graph.getAllNodes()].find((candidate) => candidate.id === 'ring'))
+    const node = expectDefined(
+      [...graph.getAllNodes()].find((candidate) => candidate.id === 'ring')
+    )
     expect(node.arcData?.innerRadius).toBeCloseTo(0.18, 6)
     expect(node.arcData?.startingAngle).toBeCloseTo((-90 * Math.PI) / 180, 6)
     expect(node.arcData?.endingAngle).toBeCloseTo((90 * Math.PI) / 180, 6)
@@ -172,7 +173,10 @@ function writtenDescendants(text: string) {
 /** The first copy of the given kind under the ref, in the reopened graph. */
 function reopenedCopy(text: string, kind: SceneNode['type']): SceneNode {
   const graph = parsePenFile(text)
-  const cta = expectDefined([...graph.getAllNodes()].find((node) => node.id === 'cta'), 'cta')
+  const cta = expectDefined(
+    [...graph.getAllNodes()].find((node) => node.id === 'cta'),
+    'cta'
+  )
   const walk = (nodes: readonly SceneNode[]): SceneNode | undefined => {
     for (const node of nodes) {
       if (node.type === kind) return node
@@ -208,7 +212,9 @@ describe('instance override fields', () => {
 
   test('writes an override set to the value its component already has', () => {
     const graph = consumerDocument({ label: { content: 'Pay' } })
-    expect(writtenDescendants(writePenDocument(graph))).toEqual({ 'panel/label': { content: 'Pay' } })
+    expect(writtenDescendants(writePenDocument(graph))).toEqual({
+      'panel/label': { content: 'Pay' }
+    })
   })
 
   test('writes a width an override sets on a layer the layout does not size', () => {
@@ -424,7 +430,9 @@ describe('the override field table', () => {
     const { PEN_DENIED_OVERRIDE_FIELDS, PEN_OVERRIDE_FIELDS } = await import('../src/write')
     const { PEN_PROPERTY_FIELDS } = await import('../src/nodes')
     for (const field of PEN_PROPERTY_FIELDS) {
-      expect(PEN_DENIED_OVERRIDE_FIELDS.has(field) || PEN_OVERRIDE_FIELDS.includes(field)).toBe(true)
+      expect(PEN_DENIED_OVERRIDE_FIELDS.has(field) || PEN_OVERRIDE_FIELDS.includes(field)).toBe(
+        true
+      )
     }
     expect([...PEN_DENIED_OVERRIDE_FIELDS].sort()).toEqual(
       [
@@ -554,7 +562,9 @@ describe('nested overrides the decision singled out', () => {
         reusable: true,
         width: 16,
         height: 16,
-        children: [{ id: 'glyph', type: 'icon', library: 'lucide', icon: 'star', width: 16, height: 16 }]
+        children: [
+          { id: 'glyph', type: 'icon', library: 'lucide', icon: 'star', width: 16, height: 16 }
+        ]
       },
       { id: 'cta', type: 'ref', ref: 'button' }
     ])
@@ -583,7 +593,7 @@ describe('nested overrides the decision singled out', () => {
 
     const warnings: string[] = []
     const text = writePenDocument(graph, { warnings })
-    expect(writtenDescendants(text)['inner']).toEqual({ icon: 'star', library: 'lucide' })
+    expect(writtenDescendants(text)?.['inner']).toEqual({ icon: 'star', library: 'lucide' })
     expect(parsePenDocument(text).children.find((node) => node.id === 'cta')?.type).toBe('ref')
     expect(getNodeOrThrow(parsePenFile(text), 'cta')?.type).toBe('INSTANCE')
     expect(warnings.filter((warning) => warning.includes('left out'))).toEqual([

@@ -27,13 +27,12 @@ const KIND_ORDER: readonly WriteDocumentWarning['kind'][] = [
   'unbound-variables'
 ]
 
-function messageOf(warning: WriteDocumentWarning): string {
+type CountWarning = Extract<WriteDocumentWarning, { count: number }>
+
+/** One sentence for the kinds that only carry how many of something were left out. */
+function countMessage(warning: CountWarning): string {
   const messages = notificationMessages.get()
   switch (warning.kind) {
-    case 'merged-pages':
-      return messages.penMergedPages({ pages: warning.pages, name: warning.name })
-    case 'display-p3-colors':
-      return messages.penColorsToSRGB
     case 'library-definitions':
       return warning.count === 1
         ? messages.penLibraryDefinitionsOne
@@ -66,22 +65,52 @@ function messageOf(warning: WriteDocumentWarning): string {
       return warning.count === 1
         ? messages.penFlattenedSwapsOne
         : messages.penFlattenedSwapsMany({ count: warning.count })
-    case 'unbound-variables': {
-      const params = {
-        variables:
-          warning.variables === 1
-            ? messages.oneVariable
-            : messages.manyVariables({ count: warning.variables }),
-        collections:
-          warning.collections.length === 1
-            ? messages.oneCollection
-            : messages.manyCollections({ count: warning.collections.length }),
-        names: warning.collections.join(', ')
-      }
-      if (warning.layers === 0) return messages.drawioUnboundVariablesNoLayers(params)
-      if (warning.layers === 1) return messages.drawioUnboundVariablesOneLayer(params)
-      return messages.drawioUnboundVariablesManyLayers({ ...params, layers: warning.layers })
+    default: {
+      const unhandled: never = warning
+      throw new Error(`Unhandled write warning: ${String(unhandled)}`)
     }
+  }
+}
+
+/** draw.io's unbound variables name the layers that lose a binding. */
+function unboundVariablesMessage(
+  warning: Extract<WriteDocumentWarning, { kind: 'unbound-variables' }>
+): string {
+  const messages = notificationMessages.get()
+  const params = {
+    variables:
+      warning.variables === 1
+        ? messages.oneVariable
+        : messages.manyVariables({ count: warning.variables }),
+    collections:
+      warning.collections.length === 1
+        ? messages.oneCollection
+        : messages.manyCollections({ count: warning.collections.length }),
+    names: warning.collections.join(', ')
+  }
+  if (warning.layers === 0) return messages.drawioUnboundVariablesNoLayers(params)
+  if (warning.layers === 1) return messages.drawioUnboundVariablesOneLayer(params)
+  return messages.drawioUnboundVariablesManyLayers({ ...params, layers: warning.layers })
+}
+
+function messageOf(warning: WriteDocumentWarning): string {
+  const messages = notificationMessages.get()
+  switch (warning.kind) {
+    case 'merged-pages':
+      return messages.penMergedPages({ pages: warning.pages, name: warning.name })
+    case 'display-p3-colors':
+      return messages.penColorsToSRGB
+    case 'unbound-variables':
+      return unboundVariablesMessage(warning)
+    case 'library-definitions':
+    case 'missing-image-fills':
+    case 'dropped-effects':
+    case 'dropped-filters':
+    case 'dropped-scroll':
+    case 'dropped-font-features':
+    case 'dropped-overrides':
+    case 'flattened-swaps':
+      return countMessage(warning)
     default: {
       const unhandled: never = warning
       throw new Error(`Unhandled write warning: ${String(unhandled)}`)

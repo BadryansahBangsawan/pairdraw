@@ -30,8 +30,83 @@ import { encode } from 'js-base64'
 /** Attributes that make the styling document load a picture; the address is kept out of band. */
 const IMAGE_SOURCE_ATTRIBUTES = ['src', 'poster', 'background'] as const
 
-/** A `url(` anywhere in a declaration, including inside a quoted address with parentheses. */
-const CSS_URL = /url\s*\(/i
+/** CSS escapes (`\72` is `r`) and comments, which a text match would miss. */
+const CSS_ESCAPE = /\\([0-9a-f]{1,6})\s?/gi
+const CSS_COMMENT = /\/\*[\s\S]*?\*\//g
+
+function decodedCss(text: string): string {
+  return text.replace(CSS_COMMENT, '').replace(CSS_ESCAPE, (_, hex: string) => {
+    const code = Number.parseInt(hex, 16)
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
+  })
+}
+
+/** Whether a declaration or rule loads a picture, in any spelling CSS allows. */
+function mentionsUrl(text: string): boolean {
+  return /url\s*\(/i.test(decodedCss(text))
+}
+
+/** Drops every property of a declaration that mentions `url()`, keeping the others. */
+function stripUrlProperties(style: CSSStyleDeclaration): void {
+  for (let i = style.length - 1; i >= 0; i--) {
+    const property = style.item(i)
+    if (mentionsUrl(style.getPropertyValue(property))) style.removeProperty(property)
+  }
+}
+
+/**
+ * The same cleaning without a CSSOM, for a runtime that has none: declarations are split on `;` and
+ * only the url()-bearing ones are dropped, so a rule keeps its typography. Nested at-rules are not
+ * expected in a paste; a block that cannot be split is dropped whole.
+ */
+function cleanedStylesheetText(text: string): string {
+  return text.replace(/([^{}]+)\{([^{}]*)\}/g, (_, selector: string, body: string) => {
+    const kept = body
+      .split(';')
+      .map((part) => part.trim())
+      .filter((part) => part && !mentionsUrl(part))
+    return kept.length > 0 ? `${selector.trim()} { ${kept.join('; ')} }` : ''
+  })
+}
+
+/**
+ * A stylesheet with its url()-bearing declarations removed through CSSOM, so an escaped or
+ * commented spelling cannot slip past a text match; a rule the CSSOM cannot split is dropped whole.
+ * Null when the runtime has no constructable stylesheet.
+ */
+function neutralizedStylesheet(text: string): string | null {
+  if (typeof CSSStyleSheet === 'undefined') return null
+  const sheet = new CSSStyleSheet()
+  try {
+    sheet.replaceSync(text)
+  } catch {
+    return ''
+  }
+  for (const rule of sheet.cssRules) {
+    const style = (rule as CSSStyleRule).style
+    if (style) stripUrlProperties(style)
+  }
+  const kept: string[] = []
+  for (const rule of sheet.cssRules) {
+    const text = rule.cssText
+    if (!mentionsUrl(text)) {
+      kept.push(text)
+      continue
+    }
+    // The CSSOM could not split the declaration (an escaped or commented url); drop only the
+    // declarations that load a picture so the rule's typography and layout still reach the styling.
+    const brace = text.indexOf('{')
+    const end = text.lastIndexOf('}')
+    if (brace === -1 || end <= brace) continue
+    const declarations = text
+      .slice(brace + 1, end)
+      .split(';')
+      .map((part) => part.trim())
+      .filter((part) => part && !mentionsUrl(part))
+    if (declarations.length > 0) kept.push(`${text.slice(0, brace).trim()} { ${declarations.join('; ')} }`)
+  }
+  return kept.join('\n')
+}
 
 /**
  * The markup with every picture address taken out, so the styling iframe never fetches one: an
@@ -50,16 +125,29 @@ function withoutImageSources(html: string): string {
       element.removeAttribute(name)
     }
     // The declaration is the authority, not a regex: a quoted address may hold parentheses.
-    // A style attribute that mentions url() is dropped whole: a rewriting regex cannot tell a
-    // parenthesised address from the function's closing parenthesis, and the CSSOM may refuse to
-    // split it. Failing closed keeps the styling iframe from loading anything.
+    // The declaration decides, not a regex: an escaped `u\72l(` or a comment between the name and
+    // the parenthesis is still a url() to the parser. A value the CSSOM cannot split drops the
+    // attribute; the element's other styles are already gone at that point, so nothing loads.
+    const style = (element as HTMLElement).style
+    stripUrlProperties(style)
     const rawStyle = element.getAttribute('style')
-    if (rawStyle && CSS_URL.test(rawStyle)) element.removeAttribute('style')
+    if (rawStyle && mentionsUrl(rawStyle)) {
+      const kept = rawStyle
+        .split(';')
+        .map((part) => part.trim())
+        .filter((part) => part && !mentionsUrl(part))
+      if (kept.length > 0) element.setAttribute('style', kept.join('; '))
+      else element.removeAttribute('style')
+    }
   }
   // A stylesheet that still mentions a url() after the browser parsed it is dropped whole: a
   // rewriting regex cannot tell a parenthesised address from the function's closing parenthesis.
   for (const style of document.querySelectorAll('style')) {
-    if (CSS_URL.test(style.textContent ?? '')) style.remove()
+    const text = style.textContent ?? ''
+    if (!mentionsUrl(text)) continue
+    const next = neutralizedStylesheet(text) ?? cleanedStylesheetText(text)
+    if (next.trim()) style.textContent = next
+    else style.remove()
   }
   // `<style>` lands in `<head>` after parsing; both halves are the pasted markup.
   return document.head.innerHTML + document.body.innerHTML

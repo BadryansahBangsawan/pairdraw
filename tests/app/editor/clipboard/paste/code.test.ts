@@ -181,7 +181,41 @@ describe('plain HTML pasted as code', () => {
       restoreDOM()
     }
   })
-  test('drops a style block whose url() hides parentheses, and keeps a plain one', () => {
+  test('removes a url property written with an escape or a comment, keeping the rest', () => {
+    installDOM()
+    try {
+      const escaped = 'u\\72l'
+      const html = [
+        `<style>.a { background: ${escaped}(https://evil.test/a(1).png); color: red; }</style>`,
+        '<style>.b { background: url/**/(https://evil.test/b.png); color: blue; }</style>',
+        '<style>.c { color: green; font-weight: 600; }</style>',
+        '<p class="a b c">x</p>'
+      ].join('')
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      expect(sanitized).toContain('color: red')
+      expect(sanitized).toContain('color: blue')
+      expect(sanitized).toContain('color: green')
+      expect(sanitized).toContain('font-weight: 600')
+    } finally {
+      restoreDOM()
+    }
+  })
+
+  test('removes an escaped url property from an inline style and keeps the rest', () => {
+    installDOM()
+    try {
+      const escaped = 'u\\72l'
+      const html = `<div style="background-image: ${escaped}(https://evil.test/a(1).png); color: red">x</div>`
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      expect(sanitized).toContain('color: red')
+    } finally {
+      restoreDOM()
+    }
+  })
+
+  test('removes a url() that hides parentheses, keeping the rule’s other declarations', () => {
     installDOM()
     try {
       const html = [
@@ -192,7 +226,7 @@ describe('plain HTML pasted as code', () => {
       const sanitized = safeMarkupForStyling(html)
       expect(sanitized).not.toContain('http')
       expect(sanitized).not.toContain('url(')
-      expect(sanitized).not.toContain('color: red')
+      expect(sanitized).toContain('color: red')
       expect(sanitized).toContain('color: blue')
     } finally {
       restoreDOM()
@@ -227,8 +261,8 @@ describe('plain HTML pasted as code', () => {
       expect(sanitized).not.toContain('http')
       const encoded = /data-image-source-b64="([^"]+)"/.exec(sanitized)?.[1]
       expect(decode(encoded ?? '')).toBe('https://cdn.test/a.png')
-      // The style block held a url(), so the whole block is dropped (fail closed).
-      expect(sanitized).not.toContain('color: red')
+      // The url() declaration goes, the block's colour stays.
+      expect(sanitized).toContain('color: red')
     } finally {
       restoreDOM()
     }

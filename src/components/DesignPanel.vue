@@ -116,6 +116,10 @@ const isComponentType = computed(() => {
 const canEditSelected = computed(
   () => !!node.value && getNodeEditCapability(store.graph, node.value.id).editable
 )
+// Two or more writable sibling components can become one variant set from the header.
+const canCombineSelection = useSceneComputed(() =>
+  store.canCombineComponentsAsVariants(store.getSelectedNodes())
+)
 const selectedIcon = computed(() => (node.value ? sceneNodeIcon(node.value) : undefined))
 function openSelectedInstanceReview() {
   const instance = node.value
@@ -239,6 +243,15 @@ const { panels, rename: renameMessages } = useI18n()
           <template v-else>{{ node.name }}</template>
         </span>
         <template #actions>
+          <IconButton
+            v-if="canCombineSelection"
+            :label="panels.combineAsVariants"
+            data-test-id="combine-as-variants"
+            :disabled="!canEditSelected"
+            @click="store.createComponentSetFromComponents()"
+          >
+            <icon-lucide-component class="size-3.5" />
+          </IconButton>
           <IconButton
             v-if="node.type === 'COMPONENT' || node.type === 'COMPONENT_SET'"
             :label="panels.addVariant"

@@ -453,7 +453,7 @@ export const APP_MENU_SCHEMA = [
       },
       {
         id: 'selection.createComponentSet',
-        label: 'Create Component Set',
+        label: 'Combine as variants',
         command: 'selection.createComponentSet'
       },
       {

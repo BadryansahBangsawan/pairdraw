@@ -89,6 +89,7 @@ export const panelMessageDefaults = {
   duplicateVariantValues: 'Duplicate variant values',
   addVariantProperty: 'Add variant property',
   addVariant: 'Add variant',
+  combineAsVariants: 'Combine as variants',
   duplicateVariant: 'Duplicate variant',
   removeVariantProperty: 'Remove variant property',
   variantConflictHelp: 'Each variant needs a unique combination of property values',

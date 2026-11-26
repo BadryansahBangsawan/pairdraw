@@ -36,13 +36,9 @@ export function useSelectionState() {
   const isComponent = computed(() => selectedNodeType.value === 'COMPONENT')
   const isGroup = computed(() => selectedNodeType.value === 'GROUP')
 
-  const canCreateComponentSet = useSceneComputed(() => {
-    if (selectedIds.value.size < 2) return false
-    for (const id of selectedIds.value) {
-      if (editor.graph.getNode(id)?.type !== 'COMPONENT') return false
-    }
-    return true
-  })
+  const canCreateComponentSet = useSceneComputed(() =>
+    editor.canCombineComponentsAsVariants(editor.getSelectedNodes())
+  )
 
   // A frame of a main component becomes a slot; other sibling layers there are wrapped in one.
   const canCreateSlot = useSceneComputed(() => {

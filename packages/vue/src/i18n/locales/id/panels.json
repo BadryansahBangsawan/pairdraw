@@ -84,6 +84,7 @@
   "duplicateVariantValues": "Nilai variant duplikat",
   "addVariantProperty": "Tambah properti variant",
   "addVariant": "Tambah variant",
+  "combineAsVariants": "Gabungkan sebagai varian",
   "duplicateVariant": "Duplikat variant",
   "removeVariantProperty": "Hapus properti variant",
   "variantConflictHelp": "Setiap variant butuh kombinasi nilai properti yang unik",

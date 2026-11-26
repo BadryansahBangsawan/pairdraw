@@ -40,7 +40,7 @@ export const EDITOR_COMMAND_METADATA = {
   },
   'selection.convertToFrame': { contextTestId: 'context-convert-to-frame' },
   // ⇧⌘K is File › Place Image…, as in Figma, which gives Combine as variants no key.
-  'selection.createComponentSet': {},
+  'selection.createComponentSet': { contextTestId: 'context-create-component-set' },
   'selection.detachInstance': { shortcut: 'MOD+ALT+B', keybinding: '$mod+Alt+KeyB' },
   'selection.detachIcon': {},
   'selection.goToMainComponent': {},

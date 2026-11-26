@@ -1,0 +1,2 @@
+- Combine as variants from the canvas context menu, the command palette, or the Design panel header turns selected sibling components into one variant set in a single undo step.
+- Components with plain names now get a `Property 1` variant property named after each component when they are combined as variants, as Figma does.

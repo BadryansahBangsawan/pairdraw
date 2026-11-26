@@ -8,7 +8,11 @@ import { buildCanvasContextMenu } from '#vue/editor/menu-model/canvas'
 import type { CanvasMenuOptions } from '#vue/editor/menu-model/canvas'
 
 /** The canvas menu's command ids for a selection that is an icon or not. */
-function menuIds(isIcon: boolean, enabled: ReadonlySet<EditorCommandId> = new Set()) {
+function menuIds(
+  isIcon: boolean,
+  enabled: ReadonlySet<EditorCommandId> = new Set(),
+  canCreateComponentSet = false
+) {
   const menu = buildCanvasContextMenu({
     commandMenuItem: (id: EditorCommandId) => ({
       id,
@@ -23,7 +27,7 @@ function menuIds(isIcon: boolean, enabled: ReadonlySet<EditorCommandId> = new Se
       isComponent: ref(false),
       isInstance: ref(false),
       isIcon: ref(isIcon),
-      canCreateComponentSet: ref(false),
+      canCreateComponentSet: ref(canCreateComponentSet),
       canCreateSlot: ref(false),
       canConvertToFrame: ref(false),
       canCreateVariations: ref(false),
@@ -45,5 +49,12 @@ describe('canvas menu for images', () => {
   test('offers Crop image only while the selection can be cropped', () => {
     expect(menuIds(false, new Set(['selection.cropImage']))).toContain('selection.cropImage')
     expect(menuIds(false)).not.toContain('selection.cropImage')
+  })
+})
+
+describe('canvas menu for components', () => {
+  test('offers Combine as variants only while the selection can become a variant set', () => {
+    expect(menuIds(false, new Set(), true)).toContain('selection.createComponentSet')
+    expect(menuIds(false)).not.toContain('selection.createComponentSet')
   })
 })

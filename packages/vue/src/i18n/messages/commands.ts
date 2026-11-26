@@ -15,7 +15,7 @@ export const commandMessageDefaults = {
   createComponent: 'Create component',
   convertToFrame: 'Convert to frame',
   createSlot: 'Create slot',
-  createComponentSet: 'Create component set',
+  createComponentSet: 'Combine as variants',
   createInstance: 'Create instance',
   detachInstance: 'Detach instance',
   detachIcon: 'Detach icon',

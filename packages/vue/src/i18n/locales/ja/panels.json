@@ -456,6 +456,7 @@
   "duplicateVariantValues": "重複したバリアント値",
   "addVariantProperty": "バリアントプロパティを追加",
   "addVariant": "バリアントを追加",
+  "combineAsVariants": "バリアントとして結合",
   "duplicateVariant": "バリアントを複製",
   "removeVariantProperty": "バリアントプロパティを削除",
   "variantConflictHelp": "各バリアントにはプロパティ値の一意の組み合わせが必要です",

@@ -439,6 +439,7 @@
   "duplicateVariantValues": "Zduplikowane wartości wariantu",
   "addVariantProperty": "Dodaj właściwość wariantu",
   "addVariant": "Dodaj wariant",
+  "combineAsVariants": "Połącz jako warianty",
   "duplicateVariant": "Duplikuj wariant",
   "removeVariantProperty": "Usuń właściwość wariantu",
   "variantConflictHelp": "Każdy wariant wymaga unikalnej kombinacji wartości właściwości",

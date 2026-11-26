@@ -10,7 +10,7 @@
   "createComponent": "Créer un composant",
   "convertToFrame": "Convertir en cadre",
   "createSlot": "Créer un slot",
-  "createComponentSet": "Créer un jeu de composants",
+  "createComponentSet": "Combiner en variantes",
   "createInstance": "Créer une instance",
   "detachInstance": "Détacher l'instance",
   "detachIcon": "Détacher l'icône",

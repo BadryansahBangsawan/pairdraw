@@ -433,6 +433,7 @@
   "duplicateVariantValues": "Valeurs de variante en double",
   "addVariantProperty": "Ajouter une propriété de variante",
   "addVariant": "Ajouter une variante",
+  "combineAsVariants": "Combiner en variantes",
   "duplicateVariant": "Variante en double",
   "removeVariantProperty": "Supprimer la propriété de variante",
   "variantConflictHelp": "Chaque variante nécessite une combinaison unique de valeurs de propriété",

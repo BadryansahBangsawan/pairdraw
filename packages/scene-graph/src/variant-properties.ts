@@ -95,7 +95,14 @@ export function derivePlainNameVariantProperties(
   createPropertyId: () => string
 ): DerivedVariantProperties | null {
   if (components.length === 0) return null
-  const values = components.map((component) => component.name.trim())
+  // A repeated or empty name still needs a distinct option, so later ones count up.
+  const seen = new Map<string, number>()
+  const values = components.map((component) => {
+    const base = component.name.trim() || 'Variant'
+    const count = (seen.get(base) ?? 0) + 1
+    seen.set(base, count)
+    return count === 1 ? base : `${base} ${count}`
+  })
   const definition: ComponentPropertyDefinition = {
     id: createPropertyId(),
     name: 'Property 1',

@@ -10,7 +10,7 @@
   "createComponent": "Crear componente",
   "convertToFrame": "Convertir en marco",
   "createSlot": "Crear slot",
-  "createComponentSet": "Crear conjunto de componentes",
+  "createComponentSet": "Combinar como variantes",
   "createInstance": "Crear instancia",
   "detachInstance": "Separar instancia",
   "detachIcon": "Desvincular icono",

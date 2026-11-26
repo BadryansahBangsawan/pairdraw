@@ -439,6 +439,7 @@
   "duplicateVariantValues": "Повторяющиеся значения вариантов",
   "addVariantProperty": "Добавить свойство варианта",
   "addVariant": "Добавить вариант",
+  "combineAsVariants": "Объединить как варианты",
   "duplicateVariant": "Дублировать вариант",
   "removeVariantProperty": "Удалить свойство варианта",
   "variantConflictHelp": "Для каждого варианта требуется уникальная комбинация значений свойств.",

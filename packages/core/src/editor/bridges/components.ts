@@ -27,7 +27,7 @@ export function createComponentBridge(
         selection.getSelectedNodes(),
         structure.wrapSelectionInContainer
       ),
-    canCombineComponentsAsVariants: (nodes: SceneNode[]) =>
+    canCombineComponentsAsVariants: (nodes: readonly SceneNode[]) =>
       components.canCombineComponentsAsVariants(nodes),
     createInstanceFromComponent: components.createInstanceFromComponent,
     detachInstance: () => components.detachInstance(selection.getSelectedNode()),

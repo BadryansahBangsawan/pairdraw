@@ -73,14 +73,42 @@ describe('combine as variants', () => {
     }
   })
 
+  test('two components with the same name still get distinct options', () => {
+    const editor = createEditor()
+    try {
+      const page = editor.state.currentPageId
+      const a = editor.graph.createNode('COMPONENT', page, { name: 'Button', width: 60 })
+      const b = editor.graph.createNode('COMPONENT', page, { name: 'Button', x: 100, width: 60 })
+      const c = editor.graph.createNode('COMPONENT', page, { name: '  ', x: 200, width: 60 })
+      editor.select([a.id, b.id, c.id])
+      editor.createComponentSetFromComponents()
+      const set = editor.graph.getNode(a.parentId ?? '')
+      expect(set?.componentPropertyDefinitions?.[0]?.variantOptions).toEqual([
+        'Button',
+        'Button 2',
+        'Variant'
+      ])
+      expect(editor.graph.getNode(b.id)?.componentPropertyValues).toEqual({
+        'Property 1': 'Button 2'
+      })
+      expect(editor.graph.getNode(c.id)?.componentPropertyValues).toEqual({
+        'Property 1': 'Variant'
+      })
+    } finally {
+      editor.dispose()
+    }
+  })
+
   test('undo is one step and puts the components back in place', () => {
     const editor = createEditor()
     try {
       const [a, b] = components(editor)
+      const pageId = editor.state.currentPageId
       const before = [a.id, b.id].map((id) => {
         const node = editor.graph.getNode(id)
         return [node?.x, node?.y, node?.parentId]
       })
+      const beforeOrder = editor.graph.getChildren(pageId).map((node) => node.id)
       editor.select([a.id, b.id])
       editor.createComponentSetFromComponents()
       const setId = editor.graph.getNode(a.id)?.parentId ?? ''
@@ -92,6 +120,7 @@ describe('combine as variants', () => {
           return [node?.x, node?.y, node?.parentId]
         })
       ).toEqual(before)
+      expect(editor.graph.getChildren(pageId).map((node) => node.id)).toEqual(beforeOrder)
       expect([...editor.state.selectedIds]).toEqual([a.id, b.id])
     } finally {
       editor.dispose()

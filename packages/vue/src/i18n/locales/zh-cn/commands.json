@@ -10,7 +10,7 @@
   "createComponent": "创建组件",
   "convertToFrame": "转换为画框",
   "createSlot": "创建插槽",
-  "createComponentSet": "创建组件集",
+  "createComponentSet": "合并为变体",
   "createInstance": "创建实例",
   "detachInstance": "分离实例",
   "detachIcon": "分离图标",

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import type { MenuActionNode, MenuEntry } from '@pairdraw/vue/editor/menu-model'
 
-import { buildPaletteEntries } from '@/app/shell/menu/palette'
+import { buildAvailablePaletteEntries, buildPaletteEntries } from '@/app/shell/menu/palette'
 
 const keys = (shortcut: string) => shortcut.split('+')
 const noKeys = () => undefined
@@ -103,5 +103,27 @@ describe('command palette entries', () => {
     expect(
       buildPaletteEntries({ label: 'Generated', sub: [action('leaf', 'Leaf')] }, undefined, noKeys)
     ).toEqual([expect.objectContaining({ id: 'leaf' })])
+  })
+
+  test('leaves Combine as variants out while the selection cannot become a set', () => {
+    const combine = action('selection.createComponentSet', 'Combine as variants', {
+      disabled: true
+    })
+
+    expect(buildAvailablePaletteEntries(combine, undefined, noKeys, false)).toEqual([])
+    expect(
+      buildAvailablePaletteEntries(combine, undefined, noKeys, true).map((entry) => entry.id)
+    ).toEqual(['selection.createComponentSet'])
+  })
+
+  test('other commands that cannot run stay listed, disabled', () => {
+    const group: MenuEntry = {
+      label: 'Group',
+      sub: [action('paste', 'Paste', { disabled: true })]
+    }
+
+    expect(
+      buildAvailablePaletteEntries(group, undefined, noKeys, false).map((entry) => entry.id)
+    ).toEqual(['paste'])
   })
 })

@@ -10,7 +10,7 @@
   "createComponent": "Создать компонент",
   "convertToFrame": "Преобразовать во фрейм",
   "createSlot": "Создать слот",
-  "createComponentSet": "Создать набор компонентов",
+  "createComponentSet": "Объединить как варианты",
   "createInstance": "Создать экземпляр",
   "detachInstance": "Отвязать экземпляр",
   "detachIcon": "Отсоединить иконку",

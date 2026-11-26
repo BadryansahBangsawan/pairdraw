@@ -427,6 +427,7 @@
   "duplicateVariantValues": "重复的变体值",
   "addVariantProperty": "添加变体属性",
   "addVariant": "添加变体",
+  "combineAsVariants": "合并为变体",
   "duplicateVariant": "复制变体",
   "removeVariantProperty": "删除变体属性",
   "variantConflictHelp": "每个变体都需要独特的属性值组合",

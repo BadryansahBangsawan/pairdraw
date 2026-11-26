@@ -433,6 +433,7 @@
   "duplicateVariantValues": "Doppelte Variantenwerte",
   "addVariantProperty": "Varianteneigenschaft hinzufügen",
   "addVariant": "Variante hinzufügen",
+  "combineAsVariants": "Als Varianten kombinieren",
   "duplicateVariant": "Variante duplizieren",
   "removeVariantProperty": "Varianteneigenschaft entfernen",
   "variantConflictHelp": "Jede Variante benötigt eine eindeutige Kombination von Eigenschaftswerten",

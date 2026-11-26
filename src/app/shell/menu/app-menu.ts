@@ -31,7 +31,7 @@ import { openShortcutSheet } from '@/app/shell/keyboard/sheet'
 import { createSharedEditorMenuActions } from '@/app/shell/menu/actions/editor'
 import { createSelectionMenuActions } from '@/app/shell/menu/actions/selection'
 import { menuFeatureAvailable } from '@/app/shell/menu/features'
-import { buildPaletteEntries } from '@/app/shell/menu/palette'
+import { buildAvailablePaletteEntries } from '@/app/shell/menu/palette'
 import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
 import type {
   AppMenuActionItem,
@@ -445,7 +445,12 @@ export function useAppMenu() {
       id: group.label.toLowerCase(),
       label: group.label,
       items: group.items.flatMap((entry) =>
-        buildPaletteEntries(entry, group.paletteIcon, shortcutKeys)
+        buildAvailablePaletteEntries(
+          entry,
+          group.paletteIcon,
+          shortcutKeys,
+          commands['selection.createComponentSet'].enabled.value
+        )
       )
     }))
   )

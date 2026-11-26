@@ -10,7 +10,7 @@
   "createComponent": "コンポーネントを作成",
   "convertToFrame": "フレームに変換",
   "createSlot": "スロットを作成",
-  "createComponentSet": "コンポーネントセットを作成",
+  "createComponentSet": "バリアントとして結合",
   "createInstance": "インスタンスを作成",
   "detachInstance": "インスタンスの切り離し",
   "detachIcon": "アイコンを切り離す",

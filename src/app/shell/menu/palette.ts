@@ -40,3 +40,18 @@ export function buildPaletteEntries(
   }
   return [item, ...children]
 }
+
+/**
+ * Palette items with commands that cannot run yet left out. Unlike the menu, the palette does not
+ * show a disabled *Combine as variants*: it appears only when the selection can become a set.
+ */
+export function buildAvailablePaletteEntries(
+  entry: MenuEntry,
+  fallbackIcon: Component | undefined,
+  shortcutKeys: PaletteShortcutKeys,
+  canCreateComponentSet: boolean
+): CommandPaletteItem[] {
+  return buildPaletteEntries(entry, fallbackIcon, shortcutKeys).filter(
+    (item) => item.id !== 'selection.createComponentSet' || canCreateComponentSet
+  )
+}

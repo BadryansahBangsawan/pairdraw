@@ -182,6 +182,14 @@ const { panels, rename: renameMessages } = useI18n()
         {{ panels.selectedCount({ count: String(multiCount) }) }}
       </span>
       <template #actions>
+        <IconButton
+          v-if="canCombineSelection"
+          :label="panels.combineAsVariants"
+          data-test-id="combine-as-variants"
+          @click="store.createComponentSetFromComponents()"
+        >
+          <icon-lucide-component class="size-3.5" />
+        </IconButton>
         <SelectionActionsControl :show-boolean-operations="showBooleanOperations" />
       </template>
     </PanelHeader>
@@ -243,15 +251,6 @@ const { panels, rename: renameMessages } = useI18n()
           <template v-else>{{ node.name }}</template>
         </span>
         <template #actions>
-          <IconButton
-            v-if="canCombineSelection"
-            :label="panels.combineAsVariants"
-            data-test-id="combine-as-variants"
-            :disabled="!canEditSelected"
-            @click="store.createComponentSetFromComponents()"
-          >
-            <icon-lucide-component class="size-3.5" />
-          </IconButton>
           <IconButton
             v-if="node.type === 'COMPONENT' || node.type === 'COMPONENT_SET'"
             :label="panels.addVariant"

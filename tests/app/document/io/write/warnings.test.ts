@@ -13,12 +13,18 @@ function shown(): string[] {
   return toast.toasts.value.map((entry) => entry.message)
 }
 
-function pen(counts: Partial<Record<'images' | 'effects' | 'filters' | 'scroll', number>> = {}) {
+function pen(
+  counts: Partial<
+    Record<'images' | 'effects' | 'filters' | 'scroll' | 'overrides' | 'swaps', number>
+  > = {}
+) {
   const warnings: WriteDocumentWarning[] = []
   if (counts.images) warnings.push({ kind: 'missing-image-fills', count: counts.images })
   if (counts.effects) warnings.push({ kind: 'dropped-effects', count: counts.effects })
   if (counts.filters) warnings.push({ kind: 'dropped-filters', count: counts.filters })
   if (counts.scroll) warnings.push({ kind: 'dropped-scroll', count: counts.scroll })
+  if (counts.overrides) warnings.push({ kind: 'dropped-overrides', count: counts.overrides })
+  if (counts.swaps) warnings.push({ kind: 'flattened-swaps', count: counts.swaps })
   return warnings
 }
 
@@ -101,5 +107,39 @@ describe('reportWriteWarnings', () => {
 
     expect(shown()).toHaveLength(1)
     expect(toast.toasts.value[0]?.count).toBe(2)
+  })
+
+  test('dropped overrides and flattened swaps read last, in the app’s own words', () => {
+    reportWriteWarnings([
+      { kind: 'flattened-swaps', count: 1 },
+      { kind: 'dropped-overrides', count: 2 },
+      { kind: 'dropped-effects', count: 1 }
+    ])
+
+    const [message = ''] = shown()
+    expect(message).toContain(
+      '2 instance overrides a Pencil.dev file cannot name were left out; the instances still link to their components.'
+    )
+    expect(message).toContain(
+      'An instance swap a Pencil.dev file cannot name was written as the layer it shows; it reopens detached from its component.'
+    )
+    expect(message.indexOf('noise or texture')).toBeLessThan(
+      message.indexOf('2 instance overrides')
+    )
+    expect(message.indexOf('2 instance overrides')).toBeLessThan(
+      message.indexOf('An instance swap')
+    )
+  })
+
+  test('one dropped override and one flattened swap read as one', () => {
+    reportWriteWarnings(pen({ overrides: 1, swaps: 1 }))
+
+    const [message = ''] = shown()
+    expect(message).toContain(
+      'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.'
+    )
+    expect(message).toContain(
+      'An instance swap a Pencil.dev file cannot name was written as the layer it shows; it reopens detached from its component.'
+    )
   })
 })

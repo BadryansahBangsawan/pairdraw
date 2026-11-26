@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { toUint8Array } from 'js-base64'
 
 import {
+  importedDocument,
   parsePenDocument,
   parsePenFile,
   penWriteWarningText,
@@ -224,6 +225,92 @@ describe('write warning details', () => {
     expect(penWriteWarningText({ kind: 'library-definitions', count: 2 })).toBe(
       'Library components came from 2 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.'
     )
+    expect(penWriteWarningText({ kind: 'dropped-overrides', count: 3 })).toBe(
+      'Instance overrides a Pencil.dev file cannot name were left out (3); the instance still links to its component.'
+    )
+    expect(penWriteWarningText({ kind: 'flattened-swaps', count: 1 })).toBe(
+      'Instance swaps a Pencil.dev file cannot name were written as the layers they show (1); they reopen detached from their components.'
+    )
+  })
+
+  test('an imported nested override is reported as a dropped-override kind', () => {
+    const library = {
+      version: '2.21',
+      children: [
+        {
+          id: 'labelComp',
+          type: 'frame',
+          reusable: true,
+          width: 40,
+          height: 20,
+          children: [{ id: 'label', type: 'text', content: 'Pay' }]
+        },
+        {
+          id: 'button',
+          type: 'frame',
+          reusable: true,
+          width: 120,
+          height: 40,
+          children: [{ id: 'inner', type: 'ref', ref: 'labelComp' }]
+        }
+      ]
+    }
+    const imports = new Map([
+      ['ui', importedDocument('ui', '../library/ui.lib.pen', library, new Map())]
+    ])
+    const graph = parseDocument(
+      [
+        {
+          id: 'cta',
+          type: 'ref',
+          ref: 'ui:button',
+          descendants: { 'ui:inner/ui:label': { content: 'Buy' } }
+        }
+      ],
+      { imports: { ui: '../library/ui.lib.pen' } },
+      { imports }
+    )
+    const warnings: string[] = []
+    const warningDetails: PenWriteWarning[] = []
+
+    writePenDocument(graph, { warnings, warningDetails })
+
+    expect(warningDetails).toEqual([{ kind: 'dropped-overrides', count: 1 }])
+    expect(warnings).toEqual(warningDetails.map(penWriteWarningText))
+  })
+
+  test('a swap the file cannot name is reported as a flattened-swaps kind', () => {
+    const graph = parseDocument([
+      {
+        id: 'labelComp',
+        type: 'frame',
+        reusable: true,
+        width: 40,
+        height: 20,
+        children: [{ id: 'label', type: 'text', content: 'Pay' }]
+      },
+      {
+        id: 'button',
+        type: 'frame',
+        reusable: true,
+        width: 120,
+        height: 40,
+        children: [{ id: 'inner', type: 'ref', ref: 'labelComp' }]
+      },
+      {
+        id: 'cta',
+        type: 'ref',
+        ref: 'button',
+        descendants: { inner: { type: 'ref', ref: 'labelComp' } }
+      }
+    ])
+    const warnings: string[] = []
+    const warningDetails: PenWriteWarning[] = []
+
+    writePenDocument(graph, { warnings, warningDetails })
+
+    expect(warningDetails).toEqual([{ kind: 'flattened-swaps', count: 1 }])
+    expect(warnings).toEqual(warningDetails.map(penWriteWarningText))
   })
 
   test('a document with nothing to report collects neither text nor kinds', () => {

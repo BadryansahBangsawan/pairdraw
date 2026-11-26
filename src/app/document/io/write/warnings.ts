@@ -22,6 +22,8 @@ const KIND_ORDER: readonly WriteDocumentWarning['kind'][] = [
   'dropped-filters',
   'dropped-scroll',
   'dropped-font-features',
+  'dropped-overrides',
+  'flattened-swaps',
   'unbound-variables'
 ]
 
@@ -56,6 +58,14 @@ function messageOf(warning: WriteDocumentWarning): string {
       return warning.count === 1
         ? messages.penDroppedFontFeaturesOne
         : messages.penDroppedFontFeaturesMany({ count: warning.count })
+    case 'dropped-overrides':
+      return warning.count === 1
+        ? messages.penDroppedOverridesOne
+        : messages.penDroppedOverridesMany({ count: warning.count })
+    case 'flattened-swaps':
+      return warning.count === 1
+        ? messages.penFlattenedSwapsOne
+        : messages.penFlattenedSwapsMany({ count: warning.count })
     case 'unbound-variables': {
       const params = {
         variables:

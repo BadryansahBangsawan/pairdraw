@@ -31,8 +31,8 @@ import { readPenImports, readSourceLibraryPublication } from './document-librari
 import { networkToSVGPath } from './geometry'
 import { penCropTransform } from './images'
 import { importedComponentIds } from './library'
-import { PEN_PLUGIN_DATA_NAMESPACE, readIconOrigin } from './plugin-data'
 import { PEN_PROPERTY_FIELDS, fieldsSetBy } from './nodes'
+import { PEN_PLUGIN_DATA_NAMESPACE, readIconOrigin } from './plugin-data'
 import type {
   PenDocument,
   PenEffect,
@@ -104,6 +104,8 @@ export type PenWriteWarning =
   | { kind: 'dropped-filters'; count: number }
   | { kind: 'dropped-scroll'; count: number }
   | { kind: 'dropped-font-features'; count: number }
+  | { kind: 'dropped-overrides'; count: number }
+  | { kind: 'flattened-swaps'; count: number }
 
 /** The English sentence a write warning has always been reported as. */
 export function penWriteWarningText(warning: PenWriteWarning): string {
@@ -124,6 +126,10 @@ export function penWriteWarningText(warning: PenWriteWarning): string {
       return `Scroll overflow was left out (${warning.count}); Pencil.dev files have no form for it.`
     case 'dropped-font-features':
       return `OpenType font features were left out (${warning.count}); Pencil.dev files have no form for them.`
+    case 'dropped-overrides':
+      return `Instance overrides a Pencil.dev file cannot name were left out (${warning.count}); the instance still links to its component.`
+    case 'flattened-swaps':
+      return `Instance swaps a Pencil.dev file cannot name were written as the layers they show (${warning.count}); they reopen detached from their components.`
     default: {
       const unhandled: never = warning
       throw new Error(`Unhandled pen write warning: ${String(unhandled)}`)
@@ -792,7 +798,11 @@ function instanceDescendants(
   node: SceneNode
 ): { descendants?: Record<string, PenOverride>; unrepresentable: boolean } {
   /** The authored path of every copy this instance shows, plain layers included. */
-  const copyPaths = (componentId: string, instanceId: string, base: string): Map<string, string> | null => {
+  const copyPaths = (
+    componentId: string,
+    instanceId: string,
+    base: string
+  ): Map<string, string> | null => {
     const component = state.graph.getNode(componentId)
     if (!component) return null
     const definition = state.graph.getChildren(component.id)
@@ -1098,16 +1108,9 @@ function reportDrops(state: PenWriteState): void {
   if (filters > 0) emit(state, { kind: 'dropped-filters', count: filters })
   if (scroll > 0) emit(state, { kind: 'dropped-scroll', count: scroll })
   if (fontFeatures > 0) emit(state, { kind: 'dropped-font-features', count: fontFeatures })
-  // The override facts are sentences only: the app's localized warning kinds predate them, and
-  // adding one here would need a translated string in every locale (follow-up after landing).
   if (state.drops.overrides > 0)
-    state.warnings.push(
-      `Instance overrides a Pencil.dev file cannot name were left out (${state.drops.overrides}); the instance still links to its component.`
-    )
-  if (state.drops.swaps > 0)
-    state.warnings.push(
-      `Instance swaps a Pencil.dev file cannot name were written as the layers they show (${state.drops.swaps}); they reopen detached from their components.`
-    )
+    emit(state, { kind: 'dropped-overrides', count: state.drops.overrides })
+  if (state.drops.swaps > 0) emit(state, { kind: 'flattened-swaps', count: state.drops.swaps })
 }
 
 export function stringifyPenDocument(document: PenDocument): string {

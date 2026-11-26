@@ -115,6 +115,16 @@ const notificationMessageDefaults = {
   penDroppedFontFeaturesMany: params(
     'OpenType font features were left out on {count} layers; Pencil.dev files have no form for them.'
   ),
+  penDroppedOverridesOne:
+    'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.',
+  penDroppedOverridesMany: params(
+    '{count} instance overrides a Pencil.dev file cannot name were left out; the instances still link to their components.'
+  ),
+  penFlattenedSwapsOne:
+    'An instance swap a Pencil.dev file cannot name was written as the layer it shows; it reopens detached from its component.',
+  penFlattenedSwapsMany: params(
+    '{count} instance swaps a Pencil.dev file cannot name were written as the layers they show; they reopen detached from their components.'
+  ),
   penLibraryDefinitionsOne:
     'Library components came from one enabled library, whose definitions Pencil.dev files do not hold; re-enable that library after reopening to restore them.',
   penLibraryDefinitionsMany: params(

@@ -75,15 +75,22 @@ function cleanedStylesheetText(text: string): string {
  * commented spelling cannot slip past a text match; a rule the CSSOM cannot split is dropped whole.
  * Null when the runtime has no constructable stylesheet.
  */
+function stripRuleURLProperties(rule: CSSRule): void {
+  const style = (rule as Partial<CSSStyleRule>).style
+  if (style) stripURLProperties(style)
+  const children = (rule as Partial<CSSGroupingRule>).cssRules
+  if (children) for (const child of Array.from(children)) stripRuleURLProperties(child)
+}
+
 function neutralizedStylesheet(text: string): string | null {
   if (typeof CSSStyleSheet === 'undefined') return null
   const sheet = new CSSStyleSheet()
   try {
     sheet.replaceSync(text)
   } catch {
-    return ''
+    return null
   }
-  for (const rule of sheet.cssRules) stripURLProperties((rule as CSSStyleRule).style)
+  for (const rule of sheet.cssRules) stripRuleURLProperties(rule)
   const kept: string[] = []
   for (const rule of sheet.cssRules) {
     const text = rule.cssText
@@ -91,6 +98,9 @@ function neutralizedStylesheet(text: string): string | null {
       kept.push(text)
       continue
     }
+    // A nested declaration survived serialization inside a group rule (@media/@supports/@layer):
+    // fail closed on the wrapper rather than rewriting a rule list as declarations.
+    if ('cssRules' in rule) continue
     // The CSSOM could not split the declaration (an escaped or commented url); drop only the
     // declarations that load a picture so the rule's typography and layout still reach the styling.
     const brace = text.indexOf('{')
@@ -123,10 +133,10 @@ function withoutImageSources(html: string): string {
       if (element.tagName === 'IMG') element.setAttribute('data-image-source-b64', encode(value))
       element.removeAttribute(name)
     }
-    // The declaration is the authority, not a regex: a quoted address may hold parentheses.
-    // The declaration decides, not a regex: an escaped `u\72l(` or a comment between the name and
-    // the parenthesis is still a url() to the parser. A value the CSSOM cannot split drops the
-    // attribute; the element's other styles are already gone at that point, so nothing loads.
+    // The declaration decides, not a regex: a quoted address may hold parentheses, and an escaped
+    // `u\72l(` or a comment between the name and the parenthesis is still a url() to the parser. A
+    // value the CSSOM cannot split drops the attribute; the rest of its styles are already gone,
+    // so nothing loads.
     const style = (element as HTMLElement).style
     stripURLProperties(style)
     const rawStyle = element.getAttribute('style')

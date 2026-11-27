@@ -248,6 +248,114 @@ describe('plain HTML pasted as code', () => {
     }
   })
 
+  test('keeps a group rule when a url() sits inside it', () => {
+    installDOM()
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'CSSStyleSheet')
+    class FakeDeclaration {
+      private items: Map<string, string>
+      constructor(entries: Record<string, string>) {
+        this.items = new Map(Object.entries(entries))
+      }
+      get length() {
+        return this.items.size
+      }
+      item(index: number) {
+        return [...this.items.keys()][index] ?? ''
+      }
+      getPropertyValue(name: string) {
+        return this.items.get(name) ?? ''
+      }
+      removeProperty(name: string) {
+        const value = this.items.get(name) ?? ''
+        this.items.delete(name)
+        return value
+      }
+      toString() {
+        return [...this.items].map(([name, value]) => `${name}: ${value};`).join(' ')
+      }
+    }
+    class FakeStyleRule {
+      style: FakeDeclaration
+      constructor(
+        private selector: string,
+        entries: Record<string, string>
+      ) {
+        this.style = new FakeDeclaration(entries)
+      }
+      get cssText() {
+        return `${this.selector} { ${this.style.toString()} }`
+      }
+    }
+    class FakeGroupRule {
+      cssRules: FakeStyleRule[]
+      constructor(
+        private header: string,
+        rules: FakeStyleRule[]
+      ) {
+        this.cssRules = rules
+      }
+      get cssText() {
+        return `${this.header} { ${this.cssRules.map((rule) => rule.cssText).join(' ')} }`
+      }
+    }
+    class FakeSheet {
+      cssRules: unknown[] = []
+      replaceSync() {
+        this.cssRules = [
+          new FakeGroupRule('@media (min-width: 600px)', [
+            new FakeStyleRule('.a', { background: 'url(https://evil.test/x.png)', color: 'red' })
+          ]),
+          new FakeStyleRule('.b', { color: 'blue' })
+        ]
+      }
+    }
+    Object.defineProperty(globalThis, 'CSSStyleSheet', {
+      configurable: true,
+      writable: true,
+      value: FakeSheet
+    })
+    try {
+      const html =
+        '<style>@media (min-width: 600px) { .a { background: url(https://evil.test/x.png); color: red; } }</style><p class="a">x</p>'
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      expect(sanitized).not.toContain('url(')
+      expect(sanitized).toContain('@media (min-width: 600px)')
+      expect(sanitized).toContain('color: red')
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'CSSStyleSheet', original)
+      else Reflect.deleteProperty(globalThis, 'CSSStyleSheet')
+      restoreDOM()
+    }
+  })
+
+  test('keeps a stylesheet the CSSOM cannot construct', () => {
+    installDOM()
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'CSSStyleSheet')
+    class ThrowingSheet {
+      replaceSync() {
+        throw new Error('this browser refuses constructed sheets')
+      }
+    }
+    Object.defineProperty(globalThis, 'CSSStyleSheet', {
+      configurable: true,
+      writable: true,
+      value: ThrowingSheet
+    })
+    try {
+      const html =
+        '<style>.x { background: url(https://evil.test/x.png); color: red; font-weight: 600; }</style><p class="x">x</p>'
+      const sanitized = safeMarkupForStyling(html)
+      expect(sanitized).not.toContain('http')
+      expect(sanitized).toContain('color: red')
+      expect(sanitized).toContain('font-weight: 600')
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'CSSStyleSheet', original)
+      else Reflect.deleteProperty(globalThis, 'CSSStyleSheet')
+      restoreDOM()
+    }
+  })
+
   test('neutralizes image addresses for the styling pass', () => {
     installDOM()
     try {

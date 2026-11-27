@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { serializeHTML } from '#dom-css/export/html'
-import { sandboxedDesignDocument } from '#dom-css/runtime/browser/sandbox'
+import { sandboxContent } from '#dom-css/runtime/browser/sandbox'
 import { createHeadlessCSSRuntime } from '#dom-css/runtime/headless/runtime'
 
 const AGENT_HTML =
@@ -43,7 +42,7 @@ function executableMarkup(markup: string): boolean {
 /** What the styling frame would insert for this markup, as the runtime sandboxes it. */
 function frameMarkup(html: string): string {
   const runtime = createHeadlessCSSRuntime()
-  return serializeHTML(sandboxedDesignDocument(runtime.parseHTML(html)))
+  return sandboxContent(runtime.parseHTML(html), '').html
 }
 
 describe('the markup a styling sandbox inserts', () => {

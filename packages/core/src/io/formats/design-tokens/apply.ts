@@ -6,6 +6,7 @@ import type {
   CodeSyntaxPlatform,
   SceneGraph,
   SceneNode,
+  SharedStyleType,
   TokenExpression,
   TokenUnit,
   Variable,
@@ -245,13 +246,13 @@ export function applyTokenImport(
 
 /** A style node: hidden from the layer list, found by its style id, as `.fig` styles are. */
 export function styleNodeProps(
-  style: PlannedStyle,
+  style: Pick<PlannedStyle, 'kind'> | { kind: SharedStyleType },
   fields: Partial<SceneNode>
 ): Partial<SceneNode> {
   return { ...fields, sharedStyleType: style.kind, internalOnly: true }
 }
 
-export function styleNodeType(style: PlannedStyle) {
+export function styleNodeType(style: Pick<PlannedStyle, 'kind'> | { kind: SharedStyleType }) {
   return style.kind === 'TEXT' ? ('TEXT' as const) : ('RECTANGLE' as const)
 }
 

@@ -1,0 +1,1 @@
+- A layer's current fill can be saved as a shared color style from the properties panel's style picker, and the layer binds to it as one undo step.

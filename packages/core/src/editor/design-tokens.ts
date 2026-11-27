@@ -8,14 +8,13 @@ import {
 // Not the format's barrel: the editor always loads this file, and the exporter is loaded on demand.
 import {
   applyTokenImport,
-  styleNodeProps,
-  styleNodeType,
   type TokenImportResult,
   type TokenImportTarget
 } from '#core/io/formats/design-tokens/apply'
 import type { TokenImportPlan } from '#core/io/formats/design-tokens/plan'
 
 import type { NodeActions } from './nodes'
+import { createStyleNode } from './styles'
 import type { EditorContext } from './types'
 import type { createVariableActions } from './variables'
 
@@ -25,31 +24,12 @@ export function createDesignTokenActions(
   variables: VariableActions,
   nodes: NodeActions
 ) {
-  /** A new style node, which redo makes again with the same ids so layers stay attached. */
+  /** A new style node, shared with the style picker's creation action. */
   function addStyle(
     style: Parameters<TokenImportTarget['addStyle']>[0],
     fields: Partial<SceneNode>
   ) {
-    const node = ctx.graph.createNode(
-      styleNodeType(style),
-      ctx.state.currentPageId,
-      styleNodeProps(style, fields)
-    )
-    node.source.id = crypto.randomUUID()
-    const snapshot = structuredClone(node)
-    const parentId = node.parentId
-    ctx.undo.push({
-      label: 'Add style',
-      forward: () => {
-        ctx.graph.createNodeWithId(snapshot.id, snapshot.type, parentId, structuredClone(snapshot))
-        ctx.requestRender()
-      },
-      inverse: () => {
-        ctx.graph.deleteNode(snapshot.id)
-        ctx.requestRender()
-      }
-    })
-    return node
+    return createStyleNode(ctx, style.kind, fields)
   }
 
   /** The import's changes made through the editor's actions, each one undoable. */

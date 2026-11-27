@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue'
+
 import type { Fill, SceneNode } from '@pairdraw/scene-graph'
 import { colorToHexRaw } from '@pairdraw/scene-graph/color'
 import type { Color } from '@pairdraw/scene-graph/primitives'
@@ -64,8 +66,27 @@ const {
   hasStyle,
   value: styleValue,
   options: styleOptions,
-  update: updateStyle
+  update: updateStyle,
+  defaultName: styleDefaultName,
+  create: createStyle
 } = useSharedStylePicker('fill')
+
+const creatingStyle = ref(false)
+const styleName = ref('')
+const styleNameField = ref<HTMLInputElement | null>(null)
+
+async function startCreateStyle() {
+  styleName.value = styleDefaultName.value
+  creatingStyle.value = true
+  await nextTick()
+  styleNameField.value?.select()
+}
+
+function confirmCreateStyle() {
+  if (!creatingStyle.value) return
+  createStyle(styleName.value)
+  creatingStyle.value = false
+}
 
 /** The shader a fill of the layer the panel shows draws, if it draws one. */
 function fillShader(node: SceneNode | null, fill: Fill) {
@@ -112,6 +133,13 @@ function updateSolidColor(
   >
     <PanelSection :label="panels.fill" :empty="!isMixed && items.length === 0">
       <template #actions>
+        <IconButton
+          :label="panels.createStyle"
+          data-test-id="fill-style-create"
+          @click="startCreateStyle"
+        >
+          <icon-lucide-bookmark-plus class="size-3.5" />
+        </IconButton>
         <AppSelect
           v-if="stylesVisible && !hasStyle"
           :model-value="styleValue"
@@ -138,6 +166,37 @@ function updateSolidColor(
         class="mb-1.5"
         @update:model-value="updateStyle"
       />
+
+      <form
+        v-if="creatingStyle"
+        class="mb-1.5 flex items-center gap-2 rounded border border-border px-2 py-1"
+        @submit.prevent="confirmCreateStyle"
+      >
+        <input
+          ref="styleNameField"
+          v-model="styleName"
+          type="text"
+          :aria-label="panels.createStyleName"
+          :placeholder="panels.createStyleName"
+          class="min-w-0 flex-1 bg-transparent text-xs text-surface outline-none placeholder:text-muted"
+          data-test-id="style-create-name"
+          @keydown.esc.stop="creatingStyle = false"
+        />
+        <button
+          type="submit"
+          class="shrink-0 rounded px-1.5 py-0.5 text-xs text-accent hover:bg-panel-field"
+          data-test-id="style-create-confirm"
+        >
+          {{ panels.createStyleConfirm }}
+        </button>
+        <button
+          type="button"
+          class="shrink-0 text-xs text-muted hover:text-surface"
+          @click="creatingStyle = false"
+        >
+          {{ common.cancel }}
+        </button>
+      </form>
 
       <p v-if="isMixed" class="text-[11px] text-muted">
         {{ panels.mixedFillsHelp }}

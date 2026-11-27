@@ -64,6 +64,7 @@ import { createDefaultEditorState } from './state'
 import { createStatusActions } from './statuses'
 import { createStickyActions } from './stickies'
 import { createStructureActions } from './structure'
+import { createStyleActions } from './styles'
 import { createTextActions } from './text'
 import { createTextHyperlinkActions } from './text/hyperlink'
 import { createPendingTextLayout } from './text/pending-layout'
@@ -292,6 +293,7 @@ export function createEditor(options?: EditorOptions) {
   )
   const variables = createVariableActions(ctx)
   const designTokens = createDesignTokenActions(ctx, variables, nodes)
+  const styles = createStyleActions(ctx, nodes)
   const vectorize = createVectorizeActions(ctx)
   const icons = createIconActions(ctx)
   const stickies = createStickyActions(ctx, nodes)
@@ -544,6 +546,9 @@ export function createEditor(options?: EditorOptions) {
     // Variables
     ...variables,
     ...designTokens,
+
+    // Shared styles
+    ...styles,
 
     // Text editing
     ...text,

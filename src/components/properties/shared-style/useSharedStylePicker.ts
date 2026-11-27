@@ -5,8 +5,12 @@ import { MIXED } from '@pairdraw/vue/controls/node-props'
 import { useSharedStyleBinding } from '@pairdraw/vue/controls/shared-style'
 import { useI18n } from '@pairdraw/vue/i18n'
 
+import { useEditorStore } from '@/app/editor/active-store'
+
 export function useSharedStylePicker(kind: SharedStyleKind) {
   const { panels } = useI18n()
+  const store = useEditorStore()
+  const defaultName = computed(() => store.selectedNode.value?.name ?? '')
   const binding = useSharedStyleBinding(kind)
   const { active, styleId, styles } = binding
   const visible = computed(
@@ -33,5 +37,9 @@ export function useSharedStylePicker(kind: SharedStyleKind) {
     if (next === 'NONE') binding.unbind()
     else binding.bind(next)
   }
-  return { visible, hasStyle, value, options, update }
+  /** Makes a style from the selected layer's own fields and binds it, as one undo step. */
+  function create(name: string) {
+    return store.createStyleFromSelection(kind, name)
+  }
+  return { visible, hasStyle, value, options, update, defaultName, create }
 }

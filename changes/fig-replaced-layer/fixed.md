@@ -1,0 +1,1 @@
+- A layer replaced inside an instance stays in place when a `.fig` file is saved and reopened in the editor, instead of reverting to the component's layer.

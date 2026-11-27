@@ -25,13 +25,17 @@ let compiledSchema: CompiledSchema | null = null
  * Initialize the codec (compiles Kiwi schema)
  */
 export async function initCodec(): Promise<void> {
-  if (compiledSchema) return
   await loadFigDataDecompressor()
-  compiledSchema = compileSchema(figmaSchema) as CompiledSchema
+  getCompiledSchema()
 }
 
-export function getCompiledSchema() {
-  if (!compiledSchema) throw new Error('Codec not initialized')
+/**
+ * The compiled schema, compiled on first use. Compiling is synchronous, so a thread that only
+ * reads or patches a file, such as the reader's worker, encodes and decodes records without
+ * `initCodec()`; only Zstd data still needs the decompressor `initCodec()` loads.
+ */
+export function getCompiledSchema(): CompiledSchema {
+  compiledSchema ??= compileSchema(figmaSchema) as CompiledSchema
   return compiledSchema
 }
 
@@ -66,22 +70,14 @@ export function decompress(data: Uint8Array): Uint8Array {
  * Handles variable bindings in fillPaints which require custom encoding
  */
 export function encodeMessage(message: FigmaMessage): Uint8Array {
-  if (!compiledSchema) {
-    throw new Error('Codec not initialized. Call initCodec() first.')
-  }
-  return compress(compiledSchema.encodeMessage(message))
+  return compress(getCompiledSchema().encodeMessage(message))
 }
 
 /**
  * Decode a message received from Figma
  */
 export function decodeMessage(data: Uint8Array): FigmaMessage {
-  if (!compiledSchema) {
-    throw new Error('Codec not initialized. Call initCodec() first.')
-  }
-
-  const decompressed = decompress(data)
-  return compiledSchema.decodeMessage(decompressed) as FigmaMessage
+  return getCompiledSchema().decodeMessage(decompress(data)) as FigmaMessage
 }
 
 /**

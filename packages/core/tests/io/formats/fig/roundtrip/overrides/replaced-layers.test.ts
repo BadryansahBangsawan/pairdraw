@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 
 import { expectDefined } from '#core-tests/helpers/assert'
+import { corePackagePath } from '#core-tests/helpers/paths'
 
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { parseFigBuffer } from '@pairdraw/fig'
@@ -11,11 +12,9 @@ import {
   replaceInstanceLayer,
   replacedComponentLayerId
 } from '@pairdraw/scene-graph/instances'
-import {
-  PAIRDRAW_PLUGIN_DATA,
-  PAIRDRAW_PLUGIN_ID
-} from '@pairdraw/scene-graph/plugin-data'
+import { PAIRDRAW_PLUGIN_DATA, PAIRDRAW_PLUGIN_ID } from '@pairdraw/scene-graph/plugin-data'
 
+import { parseFigFileViaWorker } from '#core/io/formats/fig/read'
 import { releaseFigPopulationWorker } from '#core/kiwi/fig/population/client'
 
 beforeAll(async () => {
@@ -218,4 +217,59 @@ describe('a layer replaced inside an instance, saved as .fig', () => {
       ])
     }
   )
+
+  test('keeps the replacement when the reader runs in its own worker', async () => {
+    const { graph, pageId, instance } = button()
+    const star = graph.createNode('STAR', pageId, { name: 'Star', width: 20, height: 20 })
+    expect(replaceInstanceLayer(graph, graph.getChildren(instance.id)[0].id, star.id)).toBe(true)
+    releaseFigPopulationWorker(graph)
+    const bytes = await exportFigFile(graph)
+
+    // The editor opens a file this way: a fresh worker reads it, which has compiled nothing yet.
+    const opened = await parseFigFileViaWorker(bytes.slice().buffer, { populate: 'first-page' })
+    try {
+      const children = instanceChildren(opened, 'Save')
+      expect(children.map((node) => `${node.type}:${node.name}`)).toEqual([
+        'STAR:Star',
+        'RECTANGLE:Label'
+      ])
+      expect(isReplacedLayer(opened, children[0])).toBe(true)
+    } finally {
+      releaseFigPopulationWorker(opened)
+    }
+  }, 20000)
+
+  test('keeps a replacement saved by a thread that has compiled no codec', async () => {
+    const { graph } = button()
+    releaseFigPopulationWorker(graph)
+    const bytes = await exportFigFile(graph)
+
+    // A file opened in the editor is read in a worker, so the main thread that saves the edit
+    // has never initialized the codec; a fresh process stands in for that thread.
+    const script = `
+      const { exportFigFile, parseFigFile } = await import('@pairdraw/core/io/formats/fig')
+      const { replaceInstanceLayer } = await import('@pairdraw/scene-graph/instances')
+      const input = new Uint8Array(await Bun.stdin.arrayBuffer())
+      const opened = await parseFigFile(input.slice().buffer)
+      const instance = [...opened.getAllNodes()].find((node) => node.name === 'Save')
+      const star = opened.createNode('STAR', opened.getPages()[0].id, { name: 'Star' })
+      replaceInstanceLayer(opened, opened.getChildren(instance.id)[0].id, star.id)
+      await Bun.write(Bun.stdout, await exportFigFile(opened))
+    `
+    const proc = Bun.spawn([process.execPath, '--eval', script], {
+      cwd: corePackagePath(),
+      stdin: bytes,
+      stdout: 'pipe',
+      stderr: 'pipe'
+    })
+    const [saved, stderr] = await Promise.all([
+      new Response(proc.stdout).arrayBuffer(),
+      new Response(proc.stderr).text()
+    ])
+    expect({ code: await proc.exited, stderr }).toEqual({ code: 0, stderr: '' })
+
+    const reopened = await parseFigFile(saved)
+    const [first] = instanceChildren(reopened, 'Save')
+    expect(first).toMatchObject({ type: 'STAR', name: 'Star' })
+  }, 30000)
 })

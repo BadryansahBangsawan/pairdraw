@@ -1,6 +1,6 @@
 import { fromUint8Array } from 'js-base64'
 
-import { getCompiledSchema, isCodecReady } from '@pairdraw/kiwi/fig/codec'
+import { getCompiledSchema } from '@pairdraw/kiwi/fig/codec'
 import { guidToString } from '@pairdraw/kiwi/fig/guid'
 import type { SceneNode } from '@pairdraw/scene-graph'
 import {
@@ -70,7 +70,7 @@ export function applyReplacedLayersPluginData(
   counter: { value: number }
 ): void {
   if (node.type !== 'INSTANCE') return
-  const layers = isCodecReady() ? replacedLayers(context, node) : []
+  const layers = replacedLayers(context, node)
   const stored: StoredReplacedLayer[] = []
   for (const layer of layers) {
     const path = replacedLayerPath(context, node, layer, counter)

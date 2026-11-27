@@ -1373,6 +1373,7 @@ export const FIGMA_RAW_NODE_FIELD_KEYS = [
   'sourceLibraryKey',
   'userFacingVersion',
   'description',
+  'styleDescription',
   'key',
   'sortPosition',
   'detachedSymbolId',

@@ -1,0 +1,1 @@
+- A style saved to a `.fig` file keeps the description Figma shows for it, and a style that is not publishable keeps that flag on a full save.

@@ -653,7 +653,7 @@ function applyComponentMetadata(
   if (overrideKey) nc.overrideKey = overrideKey
   if (node.sharedSymbolVersion) nc.sharedSymbolVersion = node.sharedSymbolVersion
   if (node.publishedVersion) nc.publishedVersion = node.publishedVersion
-  if (node.type === 'COMPONENT_SET' || node.isPublishable) nc.isPublishable = node.isPublishable
+  if (writesPublishFlag(node)) nc.isPublishable = node.isPublishable
   if (node.type === 'COMPONENT' || node.isSymbolPublishable) {
     nc.isSymbolPublishable = node.isSymbolPublishable
   }
@@ -1039,6 +1039,13 @@ export function overridableNodeFields(
   context.serializeLayoutProps(node, nc)
   applyVariableModes(context, node, nc)
   return nc
+}
+
+/**
+ * A style record carries its publish flag both ways, as Figma writes it; a component only when set.
+ */
+function writesPublishFlag(node: SceneNode): boolean {
+  return node.type === 'COMPONENT_SET' || node.isPublishable || node.sharedStyleType !== null
 }
 
 export function sceneNodeToKiwiWithContext(

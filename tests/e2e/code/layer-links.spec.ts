@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test, useFreshEditor } from '#tests/e2e/fixtures'
 import { openDesignPanel } from '#tests/helpers/properties'
+import { EDITOR_BOOT_WAIT_MS } from '#tests/helpers/timeouts'
 
 const editor = useFreshEditor('/?test&no-rulers')
 
@@ -254,9 +255,19 @@ test('rich text styled on the canvas is written into the code and kept by code e
 
   const textParagraphs = [{ listType: 'UNORDERED', indentation: 1 }]
   await editLayer(editor.page, 'Fine print', { textParagraphs })
-  await expect(
-    codeLine(editor.page, '<Paragraph list="unordered">Terms <Span weight="bold">apply</Span>')
-  ).toBeVisible()
+  // The code editor re-renders after the store edit, and on a CI runner that round trip has been
+  // seen past the 5 s default; wait the editor boot budget instead of shortening what the paste
+  // does. The line itself is determined by the emitter, so a wrong one still fails here.
+  await expect
+    .poll(
+      () =>
+        codeLine(
+          editor.page,
+          '<Paragraph list="unordered">Terms <Span weight="bold">apply</Span>'
+        ).isVisible(),
+      { timeout: EDITOR_BOOT_WAIT_MS }
+    )
+    .toBe(true)
   expect(await codeText(editor.page)).toContain('// Pricing card')
 
   // Code edited after that renders the text with its spans and paragraphs, not as plain text.

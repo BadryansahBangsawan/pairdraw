@@ -48,7 +48,8 @@ describe('the styling sandbox pasted code reaches', () => {
     expect(sandbox.css).not.toContain('@import')
     // Structure survives so computed styles pair with the design tree; only sources are gone.
     expect(sandbox.html).toContain('<img')
-    expect(sandbox.html).toContain('<iframe')
+    // An embedded document becomes a plain box: the sandbox never shows a frame it cannot read.
+    expect(sandbox.html).not.toContain('<iframe')
     // Same-document fragments and inline images are not fetches, so they stay.
     expect(sandbox.css).toContain('url(#blur)')
     expect(sandbox.css).toContain('url(data:image/png;base64,AA==)')
@@ -102,7 +103,7 @@ describe('the styling sandbox pasted code reaches', () => {
     const sandbox = sandboxContent(document, '')
 
     expect(sandbox.html.replaceAll(/href="[^"]*"/g, '')).not.toMatch(/https?:\/\//)
-    expect(sandbox.html).toContain('<iframe></iframe>')
+    expect(sandbox.html).not.toContain('<iframe')
     expect(sandbox.html).toContain('<link rel="stylesheet"')
     expect(sandbox.html).toContain('href="https://example.test/page"')
   })

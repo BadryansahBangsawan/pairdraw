@@ -62,7 +62,7 @@ describe('the markup a styling sandbox inserts', () => {
     expect(executableMarkup(markup)).toBe(false)
     expect(markup).not.toContain('href')
     expect(markup).toContain('class="card"')
-    expect(markup).toContain('src="https://example.org/picture.png"')
+    expect(markup).not.toContain('src="https://example.org/picture.png"')
     expect(markup).toContain('alt="kept"')
   })
 })

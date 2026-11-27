@@ -53,8 +53,13 @@ export function readerSessionHeld(graph: SceneGraph): boolean {
 export function releaseReaderRecords(graph: SceneGraph): void {
   const state = states.get(graph)
   if (!state?.session) return
-  state.checkpoint = state.session.checkpoint()
+  const session = state.session
+  const everyPageLoaded = session.pages.every((page) => session.loadedPageIds.has(page.id))
+  state.checkpoint = session.checkpoint()
   state.session = undefined
+  // With every page already in the graph there is nothing left to read; without this a fallback
+  // write sees the missing session as pending pages and clones the whole document.
+  if (everyPageLoaded) state.complete = true
 }
 
 /** Records skipped while opening, recovering, or exporting this graph's document. */
@@ -136,8 +141,18 @@ function releaseLoadedReader(state: ReaderState): void {
  */
 export function populateFigInternalPages(graph: SceneGraph): boolean {
   const state = states.get(graph)
-  const session = state?.session
-  if (!state || !session) return false
+  if (!state || state.complete) return false
+  let session = state.session
+  if (!session) {
+    // The records are released; read them back for the internal pages a full write needs, on this
+    // graph, so a released document does not turn every fallback write into a full clone.
+    if (!state.checkpoint || !state.bytes) return false
+    session = createFigDocumentSession(state.bytes, readerSessionOptions(state.diagnostics), {
+      graph,
+      checkpoint: state.checkpoint
+    })
+    state.session = session
+  }
   let changed = false
   for (const page of session.pages) {
     if (!page.internalOnly || session.loadedPageIds.has(page.id)) continue

@@ -1,10 +1,14 @@
 import { beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 
-import { readerSessionHeld } from '#core/kiwi/fig/session/document-state'
+import { initCodec } from '@pairdraw/kiwi/fig/codec'
 
 import { exportFigFile, parseFigFile } from '#core/io/formats/fig'
-import { initCodec } from '@pairdraw/kiwi/fig/codec'
+import {
+  hasPendingReaderPages,
+  populateFigInternalPages,
+  readerSessionHeld
+} from '#core/kiwi/fig/session/document-state'
 
 setDefaultTimeout(60_000)
 
@@ -20,6 +24,10 @@ describe('the reader session after opening a .fig', () => {
     const graph = await parseFigFile(file.slice().buffer)
 
     expect(readerSessionHeld(graph)).toBe(false)
+    // A released session still loads internal pages for a full write instead of making the save
+    // clone the whole graph, which is what an absent session used to report as pending pages.
+    populateFigInternalPages(graph)
+    expect(hasPendingReaderPages(graph)).toBe(false)
 
     // An unchanged document exports as the archive it was opened from, byte for byte.
     const exported = await exportFigFile(graph)

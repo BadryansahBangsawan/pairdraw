@@ -91,7 +91,7 @@ export function moveDrag(
     return
   }
   if (d.type === 'resize') {
-    applyResize(d, cx, cy, e.shiftKey, editor, e.ctrlKey)
+    applyResize(d, cx, cy, e.shiftKey, editor, e.ctrlKey, e.altKey)
     return
   }
 

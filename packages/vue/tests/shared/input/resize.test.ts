@@ -165,7 +165,7 @@ describe('resizing an instance', () => {
         startY: instance.y + instance.height,
         origChildren: new Map([[copy.id, createResizeSnapshot(copy)]])
       }
-      applyResize(resize, instance.x + 280, instance.y + 280, false, editor, true)
+      applyResize(resize, instance.x + 280, instance.y + 280, false, editor, false)
       commitResizePreview(resize, editor)
       expect([instance.width, instance.height, copy.width, copy.height]).toEqual([
         280, 280, 200, 200

@@ -142,9 +142,11 @@ function resizeChanges(
 function applyConstrainedChildren(
   d: DragResize,
   newRect: Pick<SceneNode, 'width' | 'height'>,
-  editor: Editor
+  editor: Editor,
+  ignoringConstraints: boolean
 ) {
-  if (!d.origChildren || d.origRect.width <= 0 || d.origRect.height <= 0) return
+  if (ignoringConstraints || !d.origChildren || d.origRect.width <= 0 || d.origRect.height <= 0)
+    return
   const changes = computeConstrainedResizeChanges(
     editor.graph,
     d.nodeId,
@@ -177,7 +179,8 @@ export function applyResize(
   cy: number,
   shiftKey: boolean,
   editor: Editor,
-  ctrlKey = false
+  ctrlKey = false,
+  altKey = false
 ) {
   // Drag state lives in Vue-reactive input state; nested arrays read through
   // it are reactive proxies. Writing those into the graph poisons it for
@@ -186,7 +189,25 @@ export function applyResize(
   const d = toRaw(dragState)
   const node = editor.graph.getNode(d.nodeId)
   if (!node) return
-  const { changes, newRect } = resizeChanges(d, node.type, cx, cy, shiftKey, editor, ctrlKey)
+  const { changes, newRect: draggedRect } = resizeChanges(
+    d,
+    node.type,
+    cx,
+    cy,
+    shiftKey,
+    editor,
+    ctrlKey
+  )
+  // Alt drags the opposite edge along, around the layer's centre, as Figma's modifier does.
+  const newRect = altKey
+    ? {
+        x: d.origRect.x + (d.origRect.width - draggedRect.width) / 2,
+        y: d.origRect.y + (d.origRect.height - draggedRect.height) / 2,
+        width: draggedRect.width,
+        height: draggedRect.height
+      }
+    : draggedRect
+  if (altKey) Object.assign(changes, { x: newRect.x, y: newRect.y })
   d.appliedRect = { ...newRect }
   d.origSizing ??= layerSizing(node)
   d.appliedSizing = draggedSizing(editor.graph, node, d.origSizing, d.origRect, newRect)
@@ -213,9 +234,10 @@ export function applyResize(
 
   // Two passes around the layout run: the first sizes children so Yoga can
   // resolve HUG/FILL, the second re-applies against the settled boxes.
-  applyConstrainedChildren(d, newRect, editor)
+  // Control sets constraints aside while the drag runs, as Figma's modifier does.
+  applyConstrainedChildren(d, newRect, editor, ctrlKey)
   editor.graph.runPreviewUpdates(() => computeAllLayouts(editor.graph, d.nodeId))
-  applyConstrainedChildren(d, newRect, editor)
+  applyConstrainedChildren(d, newRect, editor, ctrlKey)
   editor.graph.runPreviewUpdates(() => computeAllLayouts(editor.graph, d.nodeId))
   editor.requestRepaint()
 }

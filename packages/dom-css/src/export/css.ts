@@ -3,6 +3,7 @@ import type {
   Effect,
   Fill,
   GradientStop,
+  GradientTransform,
   SceneNode,
   ShadowEffect,
   Stroke,
@@ -11,6 +12,7 @@ import type {
 import { colorToDocumentCSS } from '@pairdraw/scene-graph/color'
 import { blurSigma } from '@pairdraw/scene-graph/geometry'
 import { gradientPoint } from '@pairdraw/scene-graph/gradient'
+import type { GradientTransformRows } from '@pairdraw/scene-graph/gradient'
 import type { Color, Vector } from '@pairdraw/scene-graph/primitives'
 
 import type { DesignStyleDeclaration } from '../types'
@@ -53,6 +55,20 @@ export function diamondFillToCSS(fill: Fill, profile: ColorProfile = 'srgb'): st
 }
 
 /**
+ * A stored gradient transform as the matrix the geometry reads. A document or tool boundary can
+ * still hand over Figma's two rows of three, which would make every matrix field undefined and the
+ * CSS angle NaN; both shapes are accepted here.
+ */
+function gradientTransformMatrix(
+  transform: GradientTransform | GradientTransformRows | undefined
+): GradientTransform | undefined {
+  if (!transform) return undefined
+  if (!Array.isArray(transform)) return transform
+  const [[m00, m01, m02], [m10, m11, m12]] = transform
+  return { m00, m01, m02, m10, m11, m12 }
+}
+
+/**
  * A gradient paint as the CSS gradient that draws it in a `width` × `height` box. The transform
  * maps the box's unit square onto gradient space; its inverse gives the line's ends, the
  * ellipse's centre and radii, or the sweep's start ray. Diamond gradients have no CSS spelling.
@@ -63,7 +79,7 @@ export function gradientFillToCSS(
   height: number,
   profile: ColorProfile = 'srgb'
 ): string | undefined {
-  const transform = fill.gradientTransform
+  const transform = gradientTransformMatrix(fill.gradientTransform)
   const stops = fill.gradientStops
   if (!fill.visible || !transform || !stops || stops.length === 0 || width <= 0 || height <= 0) {
     return undefined

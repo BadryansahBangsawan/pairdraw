@@ -109,4 +109,21 @@ describe('gradient fills in design-to-code', () => {
       expect(t[key]).toBeCloseTo(o[key], 5)
     }
   })
+
+  test('a gradient stored with Figma row pairs still writes its CSS angle', () => {
+    const fill = gradientFill('linear-gradient(red, blue)', 200, 100)
+    // A transform can reach the DOM export in Figma's two-row shape from a tool or document
+    // boundary; the reader must take either shape instead of printing NaN. The Fill type names
+    // the stored matrix only, so the row pair is written as the document value it is.
+    Object.defineProperty(fill, 'gradientTransform', {
+      value: [
+        [1, 0, 0],
+        [0, 1, 0]
+      ]
+    })
+    const { graph, node } = frame([fill])
+    expect(projected(graph, node).inlineStyle?.['background-image']).toBe(
+      'linear-gradient(90deg, #FF0000 0%, #0000FF 100%)'
+    )
+  })
 })

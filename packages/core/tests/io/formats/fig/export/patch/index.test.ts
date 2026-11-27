@@ -10,6 +10,7 @@ import {
   populateAllFigPages,
   populateFigPage
 } from '@pairdraw/core/io/formats/fig'
+import { createEditor } from '@pairdraw/core'
 import { compressFigDataSync, parseFigBuffer } from '@pairdraw/fig'
 import {
   initCodec,
@@ -89,6 +90,29 @@ test('styles added to an opened file are written on the internal canvas, not as 
   expect(getSharedStyles(reopened, 'fill').find((s) => s.id === styled.fillStyleId)?.name).toBe(
     'Brand'
   )
+})
+
+test('a style created from a layer survives a patched save and stays bound', async () => {
+  const bytes = await fixtureBytes()
+  const graph = await open(bytes)
+  const editor = createEditor({ graph })
+  const layer = layerNamed(graph, 'A')
+  editor.select([layer.id])
+
+  const created = editor.createStyleFromSelection('fill', 'Brand/Patched')
+  expect(created).not.toBeNull()
+
+  const saved = await exportFigFile(graph)
+  expect(Buffer.compare(Buffer.from(saved), Buffer.from(bytes))).not.toBe(0)
+  // The save patched the archive instead of writing every page afresh.
+  expect(hasPendingReaderPages(graph)).toBe(true)
+
+  const reopened = await open(saved)
+  const styled = layerNamed(reopened, 'A')
+  expect(getSharedStyles(reopened, 'fill').find((s) => s.id === styled.fillStyleId)?.name).toBe(
+    'Brand/Patched'
+  )
+  expect(styled.fills).toEqual(layer.fills)
 })
 
 /** A document over three pages: a frame of layers, a component, and a page of its instances. */

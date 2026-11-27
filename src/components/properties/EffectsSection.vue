@@ -16,7 +16,9 @@ import TextureSettings from '@/components/properties/effects/TextureSettings.vue
 import PropertyItemRow from '@/components/properties/item-list/PropertyItemRow.vue'
 import PropertyListRoot from '@/components/properties/PropertyListRoot.vue'
 import ShaderEffectEditor from '@/components/properties/shader-effect/ShaderEffectEditor.vue'
+import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
+import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import FillSwatch from '@/components/ui/paint/FillSwatch.vue'
@@ -25,7 +27,7 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
 
 const effectsCtx = useEffectsControls()
-const { panels } = useI18n()
+const { panels, common } = useI18n()
 const blendModeGroups = useBlendModeGroups()
 const store = useEditorStore()
 /** The variables a shader effect's inputs may follow. */
@@ -35,8 +37,18 @@ const {
   hasStyle,
   value: styleValue,
   options: styleOptions,
-  update: updateStyle
+  update: updateStyle,
+  defaultName: styleDefaultName,
+  create: createStyle
 } = useSharedStylePicker('effect')
+
+const {
+  creating: creatingStyle,
+  name: styleName,
+  start: startCreateStyle,
+  confirm: confirmCreateStyle,
+  cancel: cancelCreateStyle
+} = useStyleCreation({ defaultName: styleDefaultName, create: createStyle })
 
 function effectPreview(effect: ShadowEffect): Fill {
   return {
@@ -68,11 +80,29 @@ function effectPreview(effect: ShadowEffect): Fill {
           ></template>
         </AppSelect>
         <IconButton
+          :label="panels.createStyle"
+          data-test-id="effect-style-create"
+          @click="startCreateStyle"
+        >
+          <icon-lucide-bookmark-plus class="size-3.5" />
+        </IconButton>
+        <IconButton
           :label="panels.addEffect"
           @click="actions.add(effectsCtx.createDefaultEffect())"
         >
           <icon-lucide-plus class="size-3.5" />
         </IconButton>
+        <StyleNameRow
+          v-if="creatingStyle"
+          v-model="styleName"
+          :label="panels.createStyleName"
+          :placeholder="panels.createStyleName"
+          :confirm-label="panels.createStyleConfirm"
+          :cancel-label="common.cancel"
+          class="w-56"
+          @confirm="confirmCreateStyle"
+          @cancel="cancelCreateStyle"
+        />
       </template>
 
       <AppSelect

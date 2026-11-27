@@ -84,3 +84,59 @@ describe('creating a fill style from the layer', () => {
     expect(editor.graph.getNode(other.id)?.fillStyleId).toBe(style?.source.id)
   })
 })
+
+describe('creating other kinds from the layer', () => {
+  test('a stroke style holds the strokes and binds strokeStyleId', () => {
+    const editor = createEditor()
+    const pageId = editor.graph.getPages()[0].id
+    const rect = editor.graph.createNode('RECTANGLE', pageId, {
+      name: 'Outlined',
+      x: 0,
+      y: 0,
+      width: 60,
+      height: 60,
+      strokes: [{ type: 'SOLID', color: blue, visible: true, weight: 2 }]
+    })
+    editor.select([rect.id])
+
+    const style = editor.createStyleFromSelection('stroke', 'Frame/Outline')
+    expect(style?.sharedStyleType).toBe('FILL')
+    expect(style?.name).toBe('Frame/Outline')
+    expect(getSharedStyles(editor.graph, 'stroke').map((entry) => entry.name)).toEqual([
+      'Frame/Outline'
+    ])
+    expect(editor.graph.getNode(rect.id)?.strokeStyleId).toBe(style?.source.id)
+    expect(style?.strokes).toEqual(editor.graph.getNode(rect.id)?.strokes)
+  })
+
+  test('an effect style holds the effects and binds effectStyleId', () => {
+    const editor = createEditor()
+    const pageId = editor.graph.getPages()[0].id
+    const rect = editor.graph.createNode('RECTANGLE', pageId, {
+      name: 'Card',
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 80,
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          color: { r: 0, g: 0, b: 0, a: 0.25 },
+          offset: { x: 0, y: 4 },
+          radius: 12,
+          spread: 0,
+          visible: true
+        }
+      ]
+    })
+    editor.select([rect.id])
+
+    const style = editor.createStyleFromSelection('effect', 'Elevation/1')
+    expect(style?.sharedStyleType).toBe('EFFECT')
+    expect(getSharedStyles(editor.graph, 'effect').map((entry) => entry.name)).toEqual([
+      'Elevation/1'
+    ])
+    expect(editor.graph.getNode(rect.id)?.effectStyleId).toBe(style?.source.id)
+    expect(style?.effects).toEqual(editor.graph.getNode(rect.id)?.effects)
+  })
+})

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
-
 import type { Fill, SceneNode } from '@pairdraw/scene-graph'
 import { colorToHexRaw } from '@pairdraw/scene-graph/color'
 import type { Color } from '@pairdraw/scene-graph/primitives'
@@ -35,7 +33,9 @@ import { useGradientEditing } from '@/components/properties/paint/gradient-edit'
 import { createFillOkhclAdapter } from '@/components/properties/paint/okhcl'
 import PaintValue from '@/components/properties/paint/PaintValue.vue'
 import PropertyListRoot from '@/components/properties/PropertyListRoot.vue'
+import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
+import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import PanelFieldGroup from '@/components/ui/panel/PanelFieldGroup.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
@@ -71,22 +71,13 @@ const {
   create: createStyle
 } = useSharedStylePicker('fill')
 
-const creatingStyle = ref(false)
-const styleName = ref('')
-const styleNameField = ref<HTMLInputElement | null>(null)
-
-async function startCreateStyle() {
-  styleName.value = styleDefaultName.value
-  creatingStyle.value = true
-  await nextTick()
-  styleNameField.value?.select()
-}
-
-function confirmCreateStyle() {
-  if (!creatingStyle.value) return
-  createStyle(styleName.value)
-  creatingStyle.value = false
-}
+const {
+  creating: creatingStyle,
+  name: styleName,
+  start: startCreateStyle,
+  confirm: confirmCreateStyle,
+  cancel: cancelCreateStyle
+} = useStyleCreation({ defaultName: styleDefaultName, create: createStyle })
 
 /** The shader a fill of the layer the panel shows draws, if it draws one. */
 function fillShader(node: SceneNode | null, fill: Fill) {
@@ -152,9 +143,27 @@ function updateSolidColor(
             /></IconButton>
           </template>
         </AppSelect>
+        <IconButton
+          :label="panels.createStyle"
+          data-test-id="fill-style-create"
+          @click="startCreateStyle"
+        >
+          <icon-lucide-bookmark-plus class="size-3.5" />
+        </IconButton>
         <IconButton :label="panels.addFill" @click="actions.add({ ...fillCtx.defaultFill })">
           <icon-lucide-plus class="size-3.5" />
         </IconButton>
+        <StyleNameRow
+          v-if="creatingStyle"
+          v-model="styleName"
+          :label="panels.createStyleName"
+          :placeholder="panels.createStyleName"
+          :confirm-label="panels.createStyleConfirm"
+          :cancel-label="common.cancel"
+          class="w-56"
+          @confirm="confirmCreateStyle"
+          @cancel="cancelCreateStyle"
+        />
       </template>
 
       <AppSelect

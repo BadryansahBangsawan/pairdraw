@@ -31,7 +31,9 @@ import { useGradientEditing } from '@/components/properties/paint/gradient-edit'
 import { createStrokeOkhclAdapter } from '@/components/properties/paint/okhcl'
 import PaintValue from '@/components/properties/paint/PaintValue.vue'
 import PropertyListRoot from '@/components/properties/PropertyListRoot.vue'
+import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
+import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
@@ -41,8 +43,18 @@ const {
   hasStyle,
   value: styleValue,
   options: styleOptions,
-  update: updateStyle
+  update: updateStyle,
+  defaultName: styleDefaultName,
+  create: createStyle
 } = useSharedStylePicker('stroke')
+
+const {
+  creating: creatingStyle,
+  name: styleName,
+  start: startCreateStyle,
+  confirm: confirmCreateStyle,
+  cancel: cancelCreateStyle
+} = useStyleCreation({ defaultName: styleDefaultName, create: createStyle })
 
 import StrokeSettingsPopover from './StrokeSettingsPopover.vue'
 
@@ -133,9 +145,27 @@ function onToggleSides(nodes: readonly SceneNode[]) {
             /></IconButton>
           </template>
         </AppSelect>
+        <IconButton
+          :label="panels.createStyle"
+          data-test-id="stroke-style-create"
+          @click="startCreateStyle"
+        >
+          <icon-lucide-bookmark-plus class="size-3.5" />
+        </IconButton>
         <IconButton :label="panels.addStroke" @click="actions.add(strokeCtx.defaultStroke)">
           <icon-lucide-plus class="size-3.5" />
         </IconButton>
+        <StyleNameRow
+          v-if="creatingStyle"
+          v-model="styleName"
+          :label="panels.createStyleName"
+          :placeholder="panels.createStyleName"
+          :confirm-label="panels.createStyleConfirm"
+          :cancel-label="common.cancel"
+          class="w-56"
+          @confirm="confirmCreateStyle"
+          @cancel="cancelCreateStyle"
+        />
       </template>
 
       <AppSelect

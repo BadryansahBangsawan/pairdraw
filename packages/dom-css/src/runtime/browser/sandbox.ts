@@ -1,7 +1,9 @@
 import { serializeHTML } from '#dom-css/export/html'
 import {
   decodedCSS,
+  isLocalResource,
   mentionsResource,
+  resourcesAreLocal,
   withoutResourceDeclarations,
   withoutResourceRules
 } from '#dom-css/runtime/css/url'
@@ -58,9 +60,6 @@ export interface SandboxContent {
   css: string
 }
 
-/** A resource that loads nothing over the network: an inline value, or a same-document fragment. */
-const LOCAL_RESOURCE = /^(?:data:|#|about:blank$)/i
-
 /** `url(...)` in a style attribute, an inline style value, or a stylesheet rule. */
 const URL_FUNCTION = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi
 
@@ -91,10 +90,6 @@ const LINK_ELEMENTS: Record<string, boolean> = { a: true, area: true }
 
 /** The replacement for an address the sandbox must not fetch: a valid, local, empty resource. */
 const INERT_URL = 'url("data:,")'
-
-function isLocalResource(value: string): boolean {
-  return LOCAL_RESOURCE.test(value.trim())
-}
 
 /** Every candidate address in a comma-separated `srcset` is local, so none of them is fetched. */
 function isLocalSrcset(value: string): boolean {
@@ -170,7 +165,11 @@ function sandboxStyle(
 ): DesignStyleDeclaration | undefined {
   return (
     style &&
-    Object.fromEntries(Object.entries(style).filter(([, value]) => !mentionsResource(value)))
+    Object.fromEntries(
+      Object.entries(style).filter(
+        ([, value]) => !mentionsResource(value) || resourcesAreLocal(value)
+      )
+    )
   )
 }
 
@@ -183,7 +182,7 @@ function sandboxAttribute(element: DesignElement, name: string, value: string): 
   }
   if (URL_ATTRIBUTES[lower]) return isLocalResource(value) ? value : ''
   // SVG paints images, filters, masks, and clip paths through `url()` in their own attributes.
-  if (mentionsResource(value)) return ''
+  if (mentionsResource(value)) return resourcesAreLocal(value) ? value : ''
   return value
 }
 

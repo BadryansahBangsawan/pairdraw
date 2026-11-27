@@ -24,13 +24,64 @@ export function mentionsResource(text: string): boolean {
   return /url\s*\(|image-set\s*\(|@import/i.test(decodedCSS(text))
 }
 
+/** A resource that loads nothing over the network: an inline value or a document fragment. */
+const LOCAL_RESOURCE = /^(?:data:|#|about:blank$)/i
+
+export function isLocalResource(value: string): boolean {
+  return LOCAL_RESOURCE.test(value.trim())
+}
+
+/** Every resource the text names is local, so keeping it cannot fetch anything. */
+export function resourcesAreLocal(text: string): boolean {
+  const decoded = decodedCSS(text)
+  if (/@import/i.test(decoded)) return false
+  for (const match of decoded.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi)) {
+    if (!isLocalResource(match[1] || match[2] || match[3] || '')) return false
+  }
+  for (const match of decoded.matchAll(/image-set\s*\(([^)]*)\)/gi)) {
+    for (const candidate of match[1].matchAll(/"([^"]*)"|'([^']*)'/g)) {
+      if (!isLocalResource(candidate[1] || candidate[2] || '')) return false
+    }
+  }
+  return true
+}
+
+/**
+ * A declaration list split on semicolons outside quotes and parentheses; null when a quote or
+ * parenthesis is unclosed, so a malformed style fails closed instead of being cut into fragments.
+ */
+export function splitDeclarations(text: string): string[] | null {
+  const parts: string[] = []
+  let start = 0
+  let quote = ''
+  let depth = 0
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    if (quote) {
+      if (char === '\\') index += 1
+      else if (char === quote) quote = ''
+      continue
+    }
+    if (char === '"' || char === "'") quote = char
+    else if (char === '(') depth += 1
+    else if (char === ')') depth -= 1
+    else if (char === ';' && depth === 0) {
+      parts.push(text.slice(start, index))
+      start = index + 1
+    }
+  }
+  if (quote || depth !== 0) return null
+  parts.push(text.slice(start))
+  return parts
+}
+
 /** A declaration list with every part that can load a resource dropped. */
 export function withoutResourceDeclarations(text: string): string {
-  return decodedCSS(text)
-    .replace(/@import[^;{}]*;?/gi, '')
-    .split(';')
+  const parts = splitDeclarations(decodedCSS(text).replace(/@import[^;{}]*;?/gi, ''))
+  if (!parts) return ''
+  return parts
     .map((part) => part.trim())
-    .filter((part) => part.length > 0 && !mentionsResource(part))
+    .filter((part) => part.length > 0 && (!mentionsResource(part) || resourcesAreLocal(part)))
     .join('; ')
 }
 
@@ -47,5 +98,5 @@ export function withoutResourceRules(cssText: string): string {
     })
   // Nested at-rules or malformed blocks may survive the flat scan; fail closed rather than leave
   // a spelling the scan did not understand in the styling document.
-  return mentionsResource(cleaned) ? '' : cleaned
+  return resourcesAreLocal(cleaned) ? cleaned : ''
 }

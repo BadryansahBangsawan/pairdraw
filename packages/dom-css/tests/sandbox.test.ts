@@ -7,8 +7,6 @@ import { createBrowserCSSRuntime } from '#dom-css/runtime/browser/runtime'
 import { sandboxContent } from '#dom-css/runtime/browser/sandbox'
 import { Window } from 'happy-dom'
 
-import type { DesignElement } from '@pairdraw/dom-css'
-
 /** Markup a code paste can carry: every URL here would be fetched once it is live. */
 const PASTED_HTML = [
   '<div style="background-image: url(https://cdn.test/inline.png)">',
@@ -162,5 +160,58 @@ describe('escaped and nested CSS in a JSX paste', () => {
 
     expect(sandbox.html).not.toContain('evil.test')
     expect(sandbox.html).toContain('green')
+  })
+})
+
+describe('resources that load nothing stay in the styling sandbox', () => {
+  it('keeps a data URL and a quoted semicolon in a style attribute', async () => {
+    const document = {
+      type: 'document' as const,
+      children: [
+        {
+          type: 'element' as const,
+          tagName: 'div',
+          attrs: {
+            style: 'background-image:url(data:image/png;base64,AA==);content:"a;b";color:red'
+          },
+          children: [{ type: 'text' as const, text: 'x' }]
+        }
+      ]
+    }
+    const sandbox = sandboxContent(document, '')
+    expect(sandbox.html).toContain('url(data:image/png;base64,AA==)')
+    expect(sandbox.html).toContain('a;b')
+    expect(sandbox.html).toContain('color:red')
+  })
+
+  it('keeps an inline style data URL', async () => {
+    const document = await jsxToDesignDocument(
+      jsx('div', {
+        style: { backgroundImage: 'url(data:image/png;base64,AA==)', color: 'red' },
+        children: 'x'
+      })
+    )
+    const sandbox = sandboxContent(document, '')
+    expect(sandbox.html).toContain('url(data:image/png;base64,AA==)')
+  })
+
+  it('keeps a same-document paint in an SVG attribute', async () => {
+    const document = await jsxToDesignDocument(
+      jsx('svg', { children: jsx('rect', { fill: 'url(#g)', width: '10', height: '10' }) })
+    )
+    const sandbox = sandboxContent(document, '')
+    expect(sandbox.html).toContain('url(#g)')
+  })
+
+  it('still drops an external paint in each channel', async () => {
+    const document = await jsxToDesignDocument(
+      jsx('div', {
+        style: { backgroundImage: 'url(https://evil.test/e.png)' },
+        attrs: { style: 'background-image:url(https://evil.test/a.png)' },
+        children: jsx('svg', { children: jsx('rect', { fill: 'url(https://evil.test/f.svg)' }) })
+      } as never)
+    )
+    const sandbox = sandboxContent(document, '')
+    expect(sandbox.html).not.toContain('evil.test')
   })
 })

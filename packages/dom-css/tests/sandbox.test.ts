@@ -7,6 +7,8 @@ import { createBrowserCSSRuntime } from '#dom-css/runtime/browser/runtime'
 import { sandboxContent } from '#dom-css/runtime/browser/sandbox'
 import { Window } from 'happy-dom'
 
+import type { DesignElement } from '@pairdraw/dom-css'
+
 /** Markup a code paste can carry: every URL here would be fetched once it is live. */
 const PASTED_HTML = [
   '<div style="background-image: url(https://cdn.test/inline.png)">',
@@ -82,10 +84,8 @@ describe('the styling sandbox pasted code reaches', () => {
 
     expect(styled.children).toHaveLength(1)
     expect(styled.children[0]).toMatchObject({ computedStyle: { width: '120px' } })
-    // The sandbox's own style of that element is what computed styles read.
-    expect(styled.children[0]).toMatchObject({
-      computedStyle: { 'background-image': 'url("data:,")' }
-    })
+    // An inline `url()` is dropped outright rather than rewritten, so the sandbox never loads it.
+    expect(styled.children[0]?.computedStyle).not.toHaveProperty('background-image')
   })
 
   it('neutralizes the elements only a JSX paste can bring, since it is not sanitized', async () => {
@@ -106,5 +106,61 @@ describe('the styling sandbox pasted code reaches', () => {
     expect(sandbox.html).not.toContain('<iframe')
     expect(sandbox.html).toContain('<link rel="stylesheet"')
     expect(sandbox.html).toContain('href="https://example.test/page"')
+  })
+})
+
+describe('escaped and nested CSS in a JSX paste', () => {
+  const styled = (body: string) =>
+    jsxToDesignDocument(
+      jsx('div', { children: [jsx('style', { children: body }), jsx('div', { children: 'x' })] })
+    )
+
+  it('keeps only the text children of a style element', async () => {
+    const block = 'div { background: url(https://evil.test/a.png); color: red; }'
+    const document = await styled(jsx('b', { children: block }))
+    const nested = await styled(jsx('style', { children: block }))
+
+    for (const pasted of [document, nested]) {
+      const sandbox = sandboxContent(pasted, '')
+      expect(sandbox.html).not.toContain('evil.test')
+    }
+  })
+
+  it('drops escaped and commented url() from style text', async () => {
+    const css = [
+      String.raw`div { background: u\72l(https://evil.test/d.png); color: blue; }`,
+      String.raw`div { background: u/**/rl(https://evil.test/c.png); }`,
+      String.raw`div { background: \75rl(https://evil.test/u.png); }`,
+      String.raw`div { background: URL(https://evil.test/upper.png); }`
+    ].join('\n')
+    const sandbox = sandboxContent(await styled(css), '')
+
+    expect(sandbox.html).not.toContain('evil.test')
+  })
+
+  it('drops escaped url() from inline styles and style attributes', async () => {
+    const element = jsx('div', {
+      style: { background: String.raw`u\72l(https://evil.test/e.png)`, color: 'red' },
+      children: 'x'
+    }) as DesignElement
+    element.attrs.style = 'background: URL("https://evil.test/f.png"); color: red'
+    const document = await jsxToDesignDocument(element)
+    const sandbox = sandboxContent(document, '')
+
+    expect(sandbox.html).not.toContain('evil.test')
+    expect(sandbox.html).toContain('red')
+  })
+
+  it('drops escaped image-set() and @import from style text', async () => {
+    const css = [
+      String.raw`div { background-image: \69mage-set("https://evil.test/g.png" 1x); }`,
+      `.a { background: image-set("data:image/png;base64,AA==" 1x); }`,
+      String.raw`@\69mport url("https://evil.test/theme.css");`,
+      String.raw`.b { color: green; }`
+    ].join('\n')
+    const sandbox = sandboxContent(await styled(css), '')
+
+    expect(sandbox.html).not.toContain('evil.test')
+    expect(sandbox.html).toContain('green')
   })
 })

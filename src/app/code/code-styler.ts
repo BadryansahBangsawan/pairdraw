@@ -15,6 +15,7 @@ import {
   CodeTooLargeError,
   MAX_CODE_ELEMENTS,
   jsxSourceToTree,
+  mentionsURL,
   tailwindCandidates,
   tailwindUtilities
 } from '@pairdraw/dom-css'
@@ -30,22 +31,6 @@ import { sanitizeWebHTML } from '@pairdraw/web-capture'
 
 /** Attributes that make the styling document load a picture; the address is kept out of band. */
 const IMAGE_SOURCE_ATTRIBUTES = ['src', 'poster', 'background'] as const
-
-/** CSS escapes (`\72` is `r`) and comments, which a text match would miss. */
-const CSS_ESCAPE = /\\([0-9a-f]{1,6})\s?/gi
-const CSS_COMMENT = /\/\*[\s\S]*?\*\//g
-
-function decodedCSS(text: string): string {
-  return text.replace(CSS_COMMENT, '').replace(CSS_ESCAPE, (_, hex: string) => {
-    const code = Number.parseInt(hex, 16)
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
-  })
-}
-
-/** Whether a declaration or rule loads a picture, in any spelling CSS allows. */
-function mentionsURL(text: string): boolean {
-  return /url\s*\(/i.test(decodedCSS(text))
-}
 
 /** Drops every property of a declaration that mentions `url()`, keeping the others. */
 function stripURLProperties(style: CSSStyleDeclaration): void {

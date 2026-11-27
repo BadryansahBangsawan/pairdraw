@@ -1,11 +1,17 @@
 import { serializeHTML } from '#dom-css/export/html'
+import {
+  decodedCSS,
+  mentionsResource,
+  withoutResourceDeclarations,
+  withoutResourceRules
+} from '#dom-css/runtime/css/url'
 import type {
   DesignDocument,
   DesignElement,
   DesignNode,
-  DesignStyleDeclaration
+  DesignStyleDeclaration,
+  DesignText
 } from '#dom-css/types'
-import { mapValues } from 'es-toolkit'
 
 /** Elements that hold a document or code of their own; a script is emptied, a style is cleaned. */
 const CODE_TAGS: ReadonlySet<string> = new Set(['script', 'style'])
@@ -156,25 +162,28 @@ function withLocalResources(value: string): string {
 
 /** A pasted stylesheet, without its imports and with only local resources it may load. */
 function sandboxCSS(cssText: string): string {
-  return withLocalResources(cssText.replace(CSS_IMPORT, ''))
+  return withLocalResources(decodedCSS(cssText).replace(CSS_IMPORT, ''))
 }
 
 function sandboxStyle(
   style: DesignStyleDeclaration | undefined
 ): DesignStyleDeclaration | undefined {
-  return style && mapValues(style, withLocalResources)
+  return (
+    style &&
+    Object.fromEntries(Object.entries(style).filter(([, value]) => !mentionsResource(value)))
+  )
 }
 
 function sandboxAttribute(element: DesignElement, name: string, value: string): string {
   const lower = name.toLowerCase()
-  if (lower === 'style') return withLocalResources(value)
+  if (lower === 'style') return withoutResourceDeclarations(value)
   if (lower === 'srcset' || lower === 'imagesrcset') return isLocalSrcset(value) ? value : ''
   if (lower === 'href' || lower === 'xlink:href') {
     return LINK_ELEMENTS[element.tagName.toLowerCase()] || isLocalResource(value) ? value : ''
   }
   if (URL_ATTRIBUTES[lower]) return isLocalResource(value) ? value : ''
   // SVG paints images, filters, masks, and clip paths through `url()` in their own attributes.
-  if (/\burl\s*\(/i.test(value)) return withLocalResources(value)
+  if (mentionsResource(value)) return ''
   return value
 }
 
@@ -183,9 +192,11 @@ function sandboxChildren(element: DesignElement): DesignNode[] {
   // A `<style>` element is applied when inserted; HTML parsing drops it and reads its text as CSS,
   // but a JSX paste can bring one, so its text gets the same rule.
   if (tagName === 'style') {
-    return element.children.map((child) =>
-      child.type === 'text' ? { ...child, text: sandboxCSS(child.text) } : child
-    )
+    // The live `<style>` reads only its own text; an element child would serialize its text as
+    // raw CSS, so only text children stay and each is cleaned as a stylesheet.
+    return element.children
+      .filter((child): child is DesignText => child.type === 'text')
+      .map((child) => ({ ...child, text: withoutResourceRules(child.text) }))
   }
   if (CODE_TAGS.has(tagName)) return []
   return element.children.map(sandboxNode)

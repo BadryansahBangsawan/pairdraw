@@ -10,6 +10,7 @@ export {
   tailwindHTMLToSceneGraph
 } from './import/html'
 export { compileTailwindCSS } from './import/tailwind'
+export { decodedCSS, mentionsResource, mentionsURL, withoutResourceRules } from './runtime/css/url'
 export {
   CodeSourceError,
   CodeTooLargeError,

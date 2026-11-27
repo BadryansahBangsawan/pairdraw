@@ -42,10 +42,22 @@ test('pastes a React component with Tailwind classes as editable layers', async 
     .poll(topLevelLayers)
     .toContainEqual(expect.objectContaining({ type: 'FRAME', width: 1024, height: 640 }))
 
-  const layers = await topLevelLayers()
-  expect(layers.some((layer) => layer.text === 'Design that ships as code')).toBe(true)
+  // The fixture's root div is the frame; the heading is a descendant, not a top-level layer.
+  const pastedHeading = await editor.page.evaluate(() => {
+    const store = window.pairdraw?.getStore?.()
+    if (!store) throw new Error('Pairdraw store not initialized')
+    const holds = (id: string): boolean =>
+      store.graph
+        .getChildren(id)
+        .some(
+          (node) =>
+            (node.type === 'TEXT' && node.text === 'Design that ships as code') || holds(node.id)
+        )
+    return holds(store.state.currentPageId)
+  })
+  expect(pastedHeading).toBe(true)
   // One undo step for the whole paste.
-  await editor.page.keyboard.press('Meta+z')
+  await editor.page.keyboard.press('ControlOrMeta+z')
   await expect.poll(topLevelLayers).toHaveLength(0)
 })
 

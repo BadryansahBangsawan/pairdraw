@@ -176,7 +176,6 @@ describe('plain HTML pasted as code', () => {
       expect(sanitized).not.toContain('@import')
       expect(sanitized).toContain('class="card"')
       expect(sanitized).toContain('Kept')
-
     } finally {
       restoreDOM()
     }
@@ -219,7 +218,7 @@ describe('plain HTML pasted as code', () => {
     installDOM()
     try {
       const html = [
-        '<style>.a { background: url(\'https://evil.test/a(1).png\'); color: red; }</style>',
+        "<style>.a { background: url('https://evil.test/a(1).png'); color: red; }</style>",
         '<style>.b { color: blue; }</style>',
         '<p class="a b">x</p>'
       ].join('')
@@ -267,5 +266,4 @@ describe('plain HTML pasted as code', () => {
       restoreDOM()
     }
   })
-
 })

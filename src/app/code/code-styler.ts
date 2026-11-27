@@ -1,3 +1,5 @@
+import { encode } from 'js-base64'
+
 import {
   codeLayerCount,
   codeStylesheet,
@@ -25,7 +27,6 @@ import {
 import { tokenStylesheet } from '@pairdraw/dom-css/export'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import { sanitizeWebHTML } from '@pairdraw/web-capture'
-import { encode } from 'js-base64'
 
 /** Attributes that make the styling document load a picture; the address is kept out of band. */
 const IMAGE_SOURCE_ATTRIBUTES = ['src', 'poster', 'background'] as const
@@ -34,7 +35,7 @@ const IMAGE_SOURCE_ATTRIBUTES = ['src', 'poster', 'background'] as const
 const CSS_ESCAPE = /\\([0-9a-f]{1,6})\s?/gi
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//g
 
-function decodedCss(text: string): string {
+function decodedCSS(text: string): string {
   return text.replace(CSS_COMMENT, '').replace(CSS_ESCAPE, (_, hex: string) => {
     const code = Number.parseInt(hex, 16)
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
@@ -42,15 +43,15 @@ function decodedCss(text: string): string {
 }
 
 /** Whether a declaration or rule loads a picture, in any spelling CSS allows. */
-function mentionsUrl(text: string): boolean {
-  return /url\s*\(/i.test(decodedCss(text))
+function mentionsURL(text: string): boolean {
+  return /url\s*\(/i.test(decodedCSS(text))
 }
 
 /** Drops every property of a declaration that mentions `url()`, keeping the others. */
-function stripUrlProperties(style: CSSStyleDeclaration): void {
+function stripURLProperties(style: CSSStyleDeclaration): void {
   for (let i = style.length - 1; i >= 0; i--) {
     const property = style.item(i)
-    if (mentionsUrl(style.getPropertyValue(property))) style.removeProperty(property)
+    if (mentionsURL(style.getPropertyValue(property))) style.removeProperty(property)
   }
 }
 
@@ -64,7 +65,7 @@ function cleanedStylesheetText(text: string): string {
     const kept = body
       .split(';')
       .map((part) => part.trim())
-      .filter((part) => part && !mentionsUrl(part))
+      .filter((part) => part && !mentionsURL(part))
     return kept.length > 0 ? `${selector.trim()} { ${kept.join('; ')} }` : ''
   })
 }
@@ -82,14 +83,11 @@ function neutralizedStylesheet(text: string): string | null {
   } catch {
     return ''
   }
-  for (const rule of sheet.cssRules) {
-    const style = (rule as CSSStyleRule).style
-    if (style) stripUrlProperties(style)
-  }
+  for (const rule of sheet.cssRules) stripURLProperties((rule as CSSStyleRule).style)
   const kept: string[] = []
   for (const rule of sheet.cssRules) {
     const text = rule.cssText
-    if (!mentionsUrl(text)) {
+    if (!mentionsURL(text)) {
       kept.push(text)
       continue
     }
@@ -102,8 +100,9 @@ function neutralizedStylesheet(text: string): string | null {
       .slice(brace + 1, end)
       .split(';')
       .map((part) => part.trim())
-      .filter((part) => part && !mentionsUrl(part))
-    if (declarations.length > 0) kept.push(`${text.slice(0, brace).trim()} { ${declarations.join('; ')} }`)
+      .filter((part) => part && !mentionsURL(part))
+    if (declarations.length > 0)
+      kept.push(`${text.slice(0, brace).trim()} { ${declarations.join('; ')} }`)
   }
   return kept.join('\n')
 }
@@ -129,13 +128,13 @@ function withoutImageSources(html: string): string {
     // the parenthesis is still a url() to the parser. A value the CSSOM cannot split drops the
     // attribute; the element's other styles are already gone at that point, so nothing loads.
     const style = (element as HTMLElement).style
-    stripUrlProperties(style)
+    stripURLProperties(style)
     const rawStyle = element.getAttribute('style')
-    if (rawStyle && mentionsUrl(rawStyle)) {
+    if (rawStyle && mentionsURL(rawStyle)) {
       const kept = rawStyle
         .split(';')
         .map((part) => part.trim())
-        .filter((part) => part && !mentionsUrl(part))
+        .filter((part) => part && !mentionsURL(part))
       if (kept.length > 0) element.setAttribute('style', kept.join('; '))
       else element.removeAttribute('style')
     }
@@ -143,8 +142,8 @@ function withoutImageSources(html: string): string {
   // A stylesheet that still mentions a url() after the browser parsed it is dropped whole: a
   // rewriting regex cannot tell a parenthesised address from the function's closing parenthesis.
   for (const style of document.querySelectorAll('style')) {
-    const text = style.textContent ?? ''
-    if (!mentionsUrl(text)) continue
+    const text = style.textContent
+    if (!mentionsURL(text)) continue
     const next = neutralizedStylesheet(text) ?? cleanedStylesheetText(text)
     if (next.trim()) style.textContent = next
     else style.remove()

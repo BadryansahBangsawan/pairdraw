@@ -6,9 +6,9 @@ import { sceneGraphToDesignDocument } from '#dom-css/export/projection'
 import { designDocumentToSceneGraph } from '#dom-css/import/scene-graph'
 import type { DesignElement, DesignNode } from '#dom-css/index'
 import { createHeadlessCSSRuntime, htmlToDesignDocument, htmlToSceneGraph } from '#dom-css/index'
+import { encode } from 'js-base64'
 
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
-import { encode } from 'js-base64'
 import { pixelLength } from '@pairdraw/scene-graph/text'
 
 import { TEST_COLORS, cardCSS, cardHTML, fixtureCSS, fixtureHTML } from '../helpers'

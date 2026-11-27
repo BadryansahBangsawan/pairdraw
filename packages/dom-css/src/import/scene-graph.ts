@@ -360,7 +360,7 @@ function applyImageFill(
   // The styling pass keeps an address it must not load as a data attribute; it is still the node's
   // image source, so a paste keeps the picture even when it cannot be fetched.
   const kept = element.attrs['data-image-source-b64']
-  const source = element.attrs.src ?? (kept && isValid(kept) ? decode(kept) : undefined)
+  const source = element.attrs.src || (kept && isValid(kept) ? decode(kept) : undefined)
   const bytes = bytesFromDataURL(source)
   if (!bytes) {
     if (source) {

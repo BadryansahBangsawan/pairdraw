@@ -16,7 +16,8 @@ import {
 import { createFigSessionWorker } from '#core/kiwi/fig/session/client'
 import {
   registerReaderRecovery,
-  registerReaderSession
+  registerReaderSession,
+  releaseReaderRecords
 } from '#core/kiwi/fig/session/document-state'
 import type { FigSessionOpenRequest, FigSessionResponse } from '#core/kiwi/fig/session/protocol'
 import { openReaderSession } from '#core/kiwi/fig/session/reader'
@@ -43,12 +44,17 @@ async function parseFigFileMainThread(
   await reader.registerDocumentFonts()
   options.signal?.throwIfAborted()
   const bytes = buffer.slice(0)
-  registerReaderSession(bytes, reader.session, reader.diagnostics)
   // Taken now, while the records are decoded: the archive outlives the reader's session.
   const archiveInfo = reader.session.archiveRecordInfo()
   const archive = localFigArchive(bytes, () => archiveInfo)
   registerFigArchive(reader.graph, archive)
   registerOriginalArchiveRequest(reader.graph, () => archive.original())
+  registerReaderSession(bytes, reader.session, reader.diagnostics)
+  if ((options.populate ?? 'all') === 'all') {
+    // Every visible page is in the graph. Keep the compressed bytes and the checkpoint, and drop
+    // the decoded records: a save or an explicit page population opens a fresh session from them.
+    releaseReaderRecords(reader.graph)
+  }
   return reader.graph
 }
 

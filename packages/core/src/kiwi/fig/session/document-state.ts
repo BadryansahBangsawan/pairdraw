@@ -40,6 +40,23 @@ export function registerReaderSession(
   states.set(session.graph, { bytes, session, diagnostics })
 }
 
+/** Whether this graph still holds a live reader session (its decoded records). */
+export function readerSessionHeld(graph: SceneGraph): boolean {
+  return states.get(graph)?.session !== undefined
+}
+
+/**
+ * Drop the decoded records of a graph whose pages are in it, keeping the archive bytes and the
+ * checkpoint so a save or an explicit page population can open a fresh session from them. The
+ * session holds every record of the file decoded, which is the largest part of an open document.
+ */
+export function releaseReaderRecords(graph: SceneGraph): void {
+  const state = states.get(graph)
+  if (!state?.session) return
+  state.checkpoint = state.session.checkpoint()
+  state.session = undefined
+}
+
 /** Records skipped while opening, recovering, or exporting this graph's document. */
 export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {
   return states.get(graph)?.diagnostics ?? []

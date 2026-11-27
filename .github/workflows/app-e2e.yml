@@ -56,11 +56,21 @@ jobs:
 
       - uses: ./.github/actions/setup-playwright
 
+      # setup-playwright installs the Chromium the app suite uses; the WebKit project needs its
+      # own browser, exactly as the app-e2e webkit job installs it.
+      - name: Install WebKit
+        run: bunx playwright install --with-deps webkit
+
       - name: Build packages
         run: bun run build:packages
 
       - name: Rewrite the Linux baselines
         run: bun run test:update --grep-invert @real-llm --reporter=line
+
+      # The webkit job runs the same snapshot assertions, so its Linux baselines must come from this
+      # runner image too; without them every WebKit screenshot fails as "snapshot doesn't exist".
+      - name: Rewrite the WebKit Linux baselines
+        run: PAIRDRAW_TEST_SERVER=app bunx playwright test --project=pairdraw-webkit --grep-invert @real-llm --update-snapshots --reporter=line
 
       - name: Upload the baselines
         if: always()

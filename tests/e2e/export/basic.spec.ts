@@ -238,7 +238,10 @@ test('a single export format downloads the file directly', async () => {
   await forceBlobDownload()
 
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton().click()])
-  expect(download.suggestedFilename()).toBe('Export rect 1@1x.png')
+  // WebKit's download handler replaces spaces with underscores; Chromium keeps them.
+  const fileName =
+    test.info().project.name === 'pairdraw-webkit' ? 'Export_rect_1@1x.png' : 'Export rect 1@1x.png'
+  expect(download.suggestedFilename()).toBe(fileName)
   canvas.assertNoErrors()
 })
 

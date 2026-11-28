@@ -188,6 +188,13 @@ const drawnView = shallowRef<ViewportTransform | null>(null)
 const canvasFailure = createCanvasFailureState()
 const canvasEpoch = canvasFailure.attempt
 const notificationMessages = useNotificationMessages()
+const retryButton = ref<HTMLButtonElement | null>(null)
+/** The banner is the only thing to do when the canvas cannot start, so the keyboard lands there. */
+watch(canvasFailure.failure, async (reason) => {
+  if (!reason) return
+  await nextTick()
+  retryButton.value?.focus()
+})
 const failureReason = computed(() =>
   canvasFailure.failure.value === 'webgl'
     ? notificationMessages.value.canvasUnavailableWebgl
@@ -199,10 +206,13 @@ const failureReason = computed(() =>
 let detachCanvas: (() => void) | null = null
 onUnmounted(() => detachCanvas?.())
 function canvasReady() {
+  const hadFailure = canvasFailure.failure.value !== null
   canvasFailure.ready()
   store.markCanvasReady()
   detachCanvas ??= store.preparationController.attachCanvas()
   carryCanvasOrigin()
+  // The retry button just left the page with the banner; give the keyboard back to the canvas.
+  if (hadFailure) canvasRef.value?.focus()
 }
 
 useCanvas(sceneCanvasRef, store, {
@@ -542,6 +552,7 @@ const pageBackground = computed(() => ({
             </p>
             <p class="w-full text-xs text-muted">{{ failureReason }}</p>
             <button
+              ref="retryButton"
               type="button"
               data-test-id="canvas-failure-retry"
               class="rounded-md bg-surface/10 px-3 py-1.5 text-xs font-medium text-surface/75 transition-colors hover:bg-surface/15"

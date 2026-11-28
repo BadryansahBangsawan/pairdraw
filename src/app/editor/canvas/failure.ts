@@ -1,5 +1,6 @@
-import { CanvasStartError } from '@pairdraw/vue/canvas'
 import { shallowRef } from 'vue'
+
+import { CanvasStartError } from '@pairdraw/vue/canvas'
 
 /**
  * Why a canvas could not start, as the banner names it. The loader names the one case it can tell

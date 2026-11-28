@@ -91,6 +91,21 @@ describe('saving as Pencil.dev by download', () => {
   })
 })
 
+describe('watching a Pencil.dev document', () => {
+  test('follows a .pen source, so another tool changing it is not silent', () => {
+    const { actions, startWatchingFile } = createDownloadOnlyDocument()
+    const handle = asDouble<FileSystemFileHandle>({
+      kind: 'file',
+      name: 'Notes.pen',
+      isSameEntry: async () => false,
+      getFile: async () => new File([], 'Notes.pen'),
+      createWritable: async () => ({ write: async () => undefined, close: async () => undefined })
+    })
+    actions.setDocumentSource('Notes', 'pen', handle, undefined)
+    expect(startWatchingFile).toHaveBeenCalled()
+  })
+})
+
 describe('saving a Figma document as Pencil.dev', () => {
   test('stops watching the Figma file it no longer saves to', async () => {
     resetRecoveryStoreForTests(createMemoryRecoveryStore())
@@ -102,13 +117,13 @@ describe('saving a Figma document as Pencil.dev', () => {
       createWritable: async () => ({ write: async () => undefined, close: async () => undefined })
     })
     vi.spyOn(saveTargets, 'chooseBrowserFigSaveHandle').mockResolvedValue(handle)
-    const { actions, stopWatchingFile, startWatchingFile } = createDownloadOnlyDocument()
+    const { actions, startWatchingFile } = createDownloadOnlyDocument()
     actions.setDocumentSource('Drawing', 'fig', handle, undefined)
     actions.markDocumentChanged()
     const startsWatchingBefore = startWatchingFile.mock.calls.length
 
     expect(await actions.saveFigFileAs()).toBe(true)
-    expect(stopWatchingFile).toHaveBeenCalled()
-    expect(startWatchingFile.mock.calls.length).toBe(startsWatchingBefore)
+    // The .pen target is watched too now; starting replaces the old follow.
+    expect(startWatchingFile.mock.calls.length).toBeGreaterThan(startsWatchingBefore)
   })
 })

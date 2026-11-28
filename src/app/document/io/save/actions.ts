@@ -71,10 +71,9 @@ export function createSaveActions({
     return { data: built.data, warnings: built.warnings ?? [], version }
   }
 
-  /** A save to a real target follows it for disk changes only while it is a Figma file. */
-  function watchSavedTarget(chosen: SaveFormat) {
-    if (chosen === 'fig') startWatchingFile()
-    else stopWatchingFile()
+  /** A save to a real target follows it for disk changes, in either format. */
+  function watchSavedTarget() {
+    startWatchingFile()
   }
 
   function report(warnings: readonly WriteDocumentWarning[]) {
@@ -120,8 +119,7 @@ export function createSaveActions({
         filePath: getFilePath(),
         fileHandle: getFileHandle(),
         storageBinding: getStorageBinding(),
-        documentName: state.documentName,
-        saveFormat: format
+        documentName: state.documentName
       }
       // A failed write leaves the document on the source it had.
       const restore = () => {
@@ -129,9 +127,7 @@ export function createSaveActions({
         setFileHandle(previous.fileHandle)
         setFilePath(previous.filePath)
         state.documentName = previous.documentName
-        // Only a Figma source is watched; a restored Pencil.dev one stays unwatched.
-        if ((previous.filePath || previous.fileHandle) && previous.saveFormat === 'fig')
-          startWatchingFile()
+        if (previous.filePath || previous.fileHandle) startWatchingFile()
       }
       setStorageBinding(null)
       setFilePath(path)
@@ -151,7 +147,7 @@ export function createSaveActions({
       setSaveFormat(chosen)
       report(warnings)
       setSourceIdentity({ handle: null, path })
-      watchSavedTarget(chosen)
+      watchSavedTarget()
       return true
     }
 
@@ -173,7 +169,7 @@ export function createSaveActions({
           setSaveFormat(chosen)
           report(warnings)
           setSourceIdentity({ handle, path: null })
-          watchSavedTarget(chosen)
+          watchSavedTarget()
         }
         return wrote
       } catch (error) {
@@ -201,7 +197,8 @@ export function createSaveActions({
     const { data, warnings } = await buildVersionedFile(chosen)
     setSaveFormat(chosen)
     report(warnings)
-    watchSavedTarget(chosen)
+    // A download is not a target to follow; the document keeps no writable source here.
+    stopWatchingFile()
     return downloadAs(finalName, data)
   }
 

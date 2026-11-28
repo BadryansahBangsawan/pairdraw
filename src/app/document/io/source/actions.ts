@@ -248,17 +248,16 @@ export function createDocumentSourceActions({
     setStorageBinding(null)
     const isFig = sourceFormat === 'fig'
     saveFormat = isFig ? 'fig' : 'pen'
-    // A .pen keeps a writable source so Save writes back in that format; only the Figma reader
-    // watches the file, so external .pen changes are not reloaded.
+    // A .pen keeps a writable source so Save writes back in that format, and it is watched like a
+    // Figma file: asking before a reload means external changes never replace unsaved work silently.
     setFileHandle(handle ?? null)
     setFilePath(path ?? null)
     setDownloadName(isFig ? figDownloadName(fileName, sourceFormat) : fileName)
     setSourceIdentity({ handle: handle ?? null, path: path ?? null })
     markDocumentSaved()
     void recovery.markProtectedVersion(changes.revision())
-    if (isFig && (handle || path)) {
-      void startWatchingFile()
-    }
+    // Both formats watch their source; the reload reader picks the parser by the file's name.
+    if (handle || path) void startWatchingFile()
   }
 
   function setStorageDocumentSource(binding: StorageDocumentBinding, documentName: string) {

@@ -3,6 +3,7 @@ import { mergeVariableConsumptionMaps } from '#fig/node-change/variable/bindings
 
 import type { GUID } from '@pairdraw/kiwi/fig'
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
+import { guidToString } from '@pairdraw/kiwi/fig/guid'
 
 import { declareVariableBindingUnits } from '../bindings/variables'
 import { invalidateInheritedPluginData } from '../claimed-plugin-data'
@@ -105,8 +106,12 @@ function resolveClaimTarget(
     const error = pathError(owner.sourceId, owner.mainComponentId, path, cause)
     if (error.diagnostic.reason === 'missing-target' && isRemovedTarget(context, owner, path))
       return undefined
-    const { options } = context
-    if (!report) return undefined
+    const { options, index } = context
+    const last = path.at(-1)
+    // A saved effective bound can name a layer the expansion replaced (a slot's default
+    // content swapped for assigned content): its record still exists in the file, so the file
+    // lost nothing. A path naming no record at all is malformed and stays an error.
+    if (!report && last && index.sources.has(guidToString(last))) return undefined
     if (!options.onUnresolvedProperty) throw error
     options.onUnresolvedProperty(error.diagnostic)
     return undefined

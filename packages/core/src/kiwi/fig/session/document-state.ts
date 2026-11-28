@@ -97,7 +97,25 @@ export function readerDiagnosticCounts(graph: SceneGraph): ReaderDiagnosticCount
 }
 
 export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {
-  return [...(states.get(graph)?.diagnostics ?? []), ...(outsideDiagnostics.get(graph) ?? [])]
+  return [
+    ...(states.get(graph)?.diagnostics ?? []),
+    ...(outsideDiagnostics.get(graph) ?? [])
+  ].filter((entry) => !(entry.kind === 'property' && namesOnlyReadLayers(graph, entry.diagnostic)))
+}
+
+/**
+ * Whether every layer a saved property path names exists in the graph. The override may still not
+ * apply because assigned slot content replaced the default it was written for; that is stale saved
+ * state, not a part the reader lost.
+ */
+function namesOnlyReadLayers(
+  graph: SceneGraph,
+  diagnostic: Extract<FigReaderDiagnostic, { kind: 'property' }>['diagnostic']
+): boolean {
+  if (diagnostic.reason !== 'missing-target' || diagnostic.path.length === 0) return false
+  return diagnostic.path.every(
+    (guid) => graph.getNode(`${guid.sessionID}:${guid.localID}`) !== undefined
+  )
 }
 
 export function isReaderPagePending(graph: SceneGraph, pageId: string): boolean {

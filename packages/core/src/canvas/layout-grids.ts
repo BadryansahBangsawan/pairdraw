@@ -7,7 +7,7 @@ import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import { SELECTION_COLOR } from '#core/constants'
 
-import type { SkiaRenderer } from './renderer'
+import type { SkiaRenderer, RenderOverlays } from './renderer'
 
 type RawLayoutGrid = SceneNode['layoutGrids'][number] & {
   visible?: boolean
@@ -107,7 +107,20 @@ function drawSquareGrid(
   }
 }
 
-export function drawLayoutGrids(r: SkiaRenderer, canvas: Canvas, node: SceneNode): void {
+/** Figma's View › Layout grids: a view switch that hides every guide without editing frames. */
+export function layoutGridsVisible(
+  overlays: Pick<RenderOverlays, 'showLayoutGrids'> = {}
+): boolean {
+  return overlays.showLayoutGrids !== false
+}
+
+export function drawLayoutGrids(
+  r: SkiaRenderer,
+  canvas: Canvas,
+  node: SceneNode,
+  overlays: RenderOverlays = {}
+): void {
+  if (!layoutGridsVisible(overlays)) return
   for (const rawGrid of rawLayoutGrids(node)) {
     const grid = gridGeometry(rawGrid)
     if (!grid) continue

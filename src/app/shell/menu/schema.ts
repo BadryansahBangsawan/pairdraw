@@ -286,6 +286,8 @@ export const APP_MENU_SCHEMA = [
       },
       { type: 'separator' },
       { id: 'view-rulers', label: 'Rulers', checkbox: true, shortcut: 'SHIFT+R' },
+      // Figma's View › Layout grids, showing or hiding every layout grid at once.
+      { id: 'view-layout-grids', label: 'Layout Grids', checkbox: true, shortcut: 'SHIFT+G' },
       // Figma's View › Pixel grid, shown once zoomed in far enough.
       { id: 'view-pixel-grid', label: 'Pixel Grid', checkbox: true, shortcut: "SHIFT+'" },
       {

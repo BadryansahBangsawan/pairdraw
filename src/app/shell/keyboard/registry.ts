@@ -382,6 +382,15 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
     },
     // Figma's keys, matched by key position since Shift turns ' into ".
     {
+      // Figma shows and hides every layout grid with Shift+G.
+      id: 'toggle-layout-grids',
+      keys: 'Shift+KeyG',
+      run: ({ store }) => {
+        store.state.showLayoutGrids = store.state.showLayoutGrids === false
+        store.requestRepaint()
+      }
+    },
+    {
       id: 'toggle-pixel-grid',
       keys: 'Shift+Quote',
       run: ({ store }) => togglePixelGrid(store)

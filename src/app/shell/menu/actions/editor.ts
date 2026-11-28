@@ -80,6 +80,11 @@ export function createSharedEditorMenuActions(
       store.requestRepaint()
     },
     'view-pixel-grid': () => togglePixelGrid(store),
+    // Figma's View › Layout grids: hides every guide without editing any frame.
+    'view-layout-grids': () => {
+      store.state.showLayoutGrids = store.state.showLayoutGrids === false
+      store.requestRepaint()
+    },
     'view-multiplayer-cursors': () => toggleRemoteCursors(store),
     'view-comments': () => setCommentsOnCanvas(!appPreferences.value.comments.showOnCanvas),
     'snap-geometry': () =>

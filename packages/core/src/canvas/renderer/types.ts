@@ -61,6 +61,8 @@ export interface RenderOverlays {
   hoveredNodeId?: string | null
   /** Draw the pixel grid when zoomed in far enough. */
   showPixelGrid?: boolean
+  /** Figma's View › Layout grids; hidden guides still live on their frames. */
+  showLayoutGrids?: boolean
   /** The gradient whose handles to draw in place of the selection. */
   gradientEdit?: GradientEdit | null
   /** The image fill whose crop and framing to draw in place of the selection. */

@@ -239,6 +239,8 @@ export function useAppMenu() {
         return store.state.showRulers
       case 'view-pixel-grid':
         return store.state.showPixelGrid !== false
+      case 'view-layout-grids':
+        return store.state.showLayoutGrids !== false
       case 'view-multiplayer-cursors':
         return store.state.showRemoteCursors
       case 'view-comments':
@@ -279,6 +281,10 @@ export function useAppMenu() {
       case 'view-pixel-grid':
         return (value: boolean) => {
           if ((store.state.showPixelGrid !== false) !== value) itemAction(item)?.()
+        }
+      case 'view-layout-grids':
+        return (value: boolean) => {
+          if ((store.state.showLayoutGrids !== false) !== value) itemAction(item)?.()
         }
       case 'view-multiplayer-cursors':
         return (value: boolean) => {

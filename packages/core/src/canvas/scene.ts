@@ -347,7 +347,7 @@ export function renderNodeSelf(
   canvas.translate(node.x, node.y)
   applyNodeTransforms(canvas, node, overlays)
   renderNodeContent(r, canvas, graph, node, overlays)
-  drawLayoutGrids(r, canvas, node)
+  drawLayoutGrids(r, canvas, node, overlays)
   canvas.restore()
 }
 
@@ -494,7 +494,7 @@ export function renderNode(
     if (shaderEffects.length > 0) {
       drawShaderEffectChain(r, canvas, graph, node, shaderEffects, (target) => {
         renderNodeContent(r, target, graph, node, overlays)
-        drawLayoutGrids(r, target, node)
+        drawLayoutGrids(r, target, node, overlays)
         renderChildren(
           r,
           target,
@@ -508,7 +508,7 @@ export function renderNode(
       })
     } else {
       renderNodeContent(r, canvas, graph, node, overlays)
-      drawLayoutGrids(r, canvas, node)
+      drawLayoutGrids(r, canvas, node, overlays)
       renderChildren(
         r,
         canvas,

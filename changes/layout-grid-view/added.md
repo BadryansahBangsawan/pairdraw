@@ -1,0 +1,1 @@
+- View › Layout Grids and Shift+G hide every layout grid at once, without changing the grids on any frame.

@@ -117,6 +117,7 @@ export function renderFromEditorState(
       ...playOverlays(r, graph, state.currentPageId, live !== null),
       hoveredNodeId: editChrome ? state.hoveredNodeId : null,
       showPixelGrid: editChrome && state.showPixelGrid !== false,
+      showLayoutGrids: editChrome && state.showLayoutGrids !== false,
       gradientEdit: state.gradientEdit,
       imageEdit: state.imageEdit,
       transforming: state.transforming,

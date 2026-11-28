@@ -71,6 +71,8 @@
   "penDroppedScrollMany": "L’overflow di scorrimento di {count} livelli è stato omesso; i file Pencil.dev non hanno una forma per esso.",
   "penDroppedFontFeaturesOne": "Le funzioni tipografiche OpenType di un livello sono state omesse; i file Pencil.dev non hanno una forma per esse.",
   "penDroppedFontFeaturesMany": "Le funzioni tipografiche OpenType di {count} livelli sono state omesse; i file Pencil.dev non hanno una forma per esse.",
+  "penDroppedLayoutGridsOne": "Le griglie di layout di un frame sono state omesse; i file Pencil.dev non hanno una forma per esse.",
+  "penDroppedLayoutGridsMany": "Le griglie di layout di {count} frame sono state omesse; i file Pencil.dev non hanno una forma per esse.",
   "penDroppedOverridesOne": "Una sostituzione di istanza che un file Pencil.dev non può nominare è stata omessa; l’istanza resta collegata al suo componente.",
   "penDroppedOverridesMany": "{count} sostituzioni di istanza che un file Pencil.dev non può nominare sono state omesse; le istanze restano collegate ai loro componenti.",
   "penFlattenedSwapsOne": "Uno scambio di istanza che un file Pencil.dev non può nominare è stato scritto come il livello che mostra; si riapre staccato dal suo componente.",

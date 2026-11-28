@@ -71,6 +71,8 @@
   "penDroppedScrollMany": "Se omitió el desbordamiento de desplazamiento de {count} capas; los archivos de Pencil.dev no tienen forma para él.",
   "penDroppedFontFeaturesOne": "Se omitieron las funciones tipográficas OpenType de una capa; los archivos de Pencil.dev no tienen forma para ellas.",
   "penDroppedFontFeaturesMany": "Se omitieron las funciones tipográficas OpenType de {count} capas; los archivos de Pencil.dev no tienen forma para ellas.",
+  "penDroppedLayoutGridsOne": "Se omitieron las cuadrículas de diseño de un marco; los archivos de Pencil.dev no tienen forma para ellas.",
+  "penDroppedLayoutGridsMany": "Se omitieron las cuadrículas de diseño de {count} marcos; los archivos de Pencil.dev no tienen forma para ellas.",
   "penDroppedOverridesOne": "Se omitió una sustitución de instancia que un archivo de Pencil.dev no puede nombrar; la instancia sigue vinculada a su componente.",
   "penDroppedOverridesMany": "Se omitieron {count} sustituciones de instancia que un archivo de Pencil.dev no puede nombrar; las instancias siguen vinculadas a sus componentes.",
   "penFlattenedSwapsOne": "Un intercambio de instancia que un archivo de Pencil.dev no puede nombrar se escribió como la capa que muestra; se reabre separado de su componente.",

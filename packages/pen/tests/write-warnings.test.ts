@@ -110,6 +110,36 @@ describe('writing a .pen file', () => {
     ])
   })
 
+  test('says which frames lost their layout grids', () => {
+    const graph = parseDocument([
+      { id: 'gridded', type: 'frame', width: 200, height: 100 },
+      { id: 'badge', type: 'frame', width: 40, height: 40 }
+    ])
+    graph.updateNode('gridded', {
+      layoutGrids: [
+        { visible: true, pattern: 'COLUMNS', count: 4, gutterSize: 16, offset: 8 },
+        {
+          visible: true,
+          pattern: 'ROWS',
+          count: 3,
+          gutterSize: 12,
+          offset: 0,
+          color: { r: 0, g: 0.5, b: 1, a: 0.2 }
+        }
+      ]
+    })
+    graph.updateNode('badge', {
+      layoutGrids: [{ visible: true, pattern: 'GRID', sectionSize: 8 }]
+    })
+    const warnings: string[] = []
+
+    writePenDocument(graph, { warnings })
+
+    expect(warnings).toEqual([
+      'Layout grids were left out (2 frames); Pencil.dev files have no form for them.'
+    ])
+  })
+
   test('leaves out noise and texture effects instead of throwing', () => {
     const graph = parseDocument([{ id: 'grain', type: 'rectangle', width: 10, height: 10 }])
     graph.updateNode('grain', {

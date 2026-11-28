@@ -115,6 +115,11 @@ const notificationMessageDefaults = {
   penDroppedFontFeaturesMany: params(
     'OpenType font features were left out on {count} layers; Pencil.dev files have no form for them.'
   ),
+  penDroppedLayoutGridsOne:
+    'A frame’s layout grids were left out; Pencil.dev files have no form for them.',
+  penDroppedLayoutGridsMany: params(
+    'Layout grids were left out on {count} frames; Pencil.dev files have no form for them.'
+  ),
   penDroppedOverridesOne:
     'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.',
   penDroppedOverridesMany: params(

@@ -84,6 +84,8 @@ type PenWriteState = {
     filters: number
     scroll: number
     fontFeatures: number
+    /** Frames whose layout grids the file could not hold. */
+    layoutGrids: number
     /** Overrides inside a nested instance the file cannot name; the instance keeps its link. */
     overrides: number
     /** Instance swaps the file cannot name, written as the layers they show. */
@@ -104,6 +106,7 @@ export type PenWriteWarning =
   | { kind: 'dropped-filters'; count: number }
   | { kind: 'dropped-scroll'; count: number }
   | { kind: 'dropped-font-features'; count: number }
+  | { kind: 'dropped-layout-grids'; count: number }
   | { kind: 'dropped-overrides'; count: number }
   | { kind: 'flattened-swaps'; count: number }
 
@@ -126,6 +129,8 @@ export function penWriteWarningText(warning: PenWriteWarning): string {
       return `Scroll overflow was left out (${warning.count}); Pencil.dev files have no form for it.`
     case 'dropped-font-features':
       return `OpenType font features were left out (${warning.count}); Pencil.dev files have no form for them.`
+    case 'dropped-layout-grids':
+      return `Layout grids were left out (${warning.count} ${warning.count === 1 ? 'frame' : 'frames'}); Pencil.dev files have no form for them.`
     case 'dropped-overrides':
       return `Instance overrides a Pencil.dev file cannot name were left out (${warning.count}); the instance still links to its component.`
     case 'flattened-swaps':
@@ -750,7 +755,16 @@ function overrideFieldsFor(
 ): PenOverride {
   const probe: PenWriteState = {
     ...state,
-    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, overrides: 0, swaps: 0 }
+    drops: {
+      images: 0,
+      effects: 0,
+      filters: 0,
+      scroll: 0,
+      fontFeatures: 0,
+      overrides: 0,
+      swaps: 0,
+      layoutGrids: 0
+    }
   }
   const own = writeNode(probe, copy) as PenNode & Record<string, unknown>
   const override: PenOverride = {}
@@ -955,6 +969,7 @@ function semanticNodeFields(state: PenWriteState, node: SceneNode, result: PenNo
 }
 function writeNode(state: PenWriteState, node: SceneNode): PenNode {
   if (node.overflowDirection !== 'NONE') state.drops.scroll++
+  if (node.layoutGrids.length > 0) state.drops.layoutGrids++
   if (node.fontFeatures.length > 0) state.drops.fontFeatures++
   const result: PenNode = { id: node.id, type: nodeType(node) }
   if (node.status !== null) result.status = node.status
@@ -1021,7 +1036,16 @@ export function penDocumentFromGraph(
     importedIds: importedComponentIds(graph, imports ?? {}),
     warnings: options.warnings ?? [],
     details: [],
-    drops: { images: 0, effects: 0, filters: 0, scroll: 0, fontFeatures: 0, overrides: 0, swaps: 0 }
+    drops: {
+      images: 0,
+      effects: 0,
+      filters: 0,
+      scroll: 0,
+      fontFeatures: 0,
+      overrides: 0,
+      swaps: 0,
+      layoutGrids: 0
+    }
   }
   const pages = graph.getPages()
   const children = pages.flatMap((page) =>
@@ -1102,12 +1126,13 @@ function enabledLibrariesOf(
 
 /** Adds one sentence for each kind of content the written file had to leave out. */
 function reportDrops(state: PenWriteState): void {
-  const { images, effects, filters, scroll, fontFeatures } = state.drops
+  const { images, effects, filters, scroll, fontFeatures, layoutGrids } = state.drops
   if (images > 0) emit(state, { kind: 'missing-image-fills', count: images })
   if (effects > 0) emit(state, { kind: 'dropped-effects', count: effects })
   if (filters > 0) emit(state, { kind: 'dropped-filters', count: filters })
   if (scroll > 0) emit(state, { kind: 'dropped-scroll', count: scroll })
   if (fontFeatures > 0) emit(state, { kind: 'dropped-font-features', count: fontFeatures })
+  if (layoutGrids > 0) emit(state, { kind: 'dropped-layout-grids', count: layoutGrids })
   if (state.drops.overrides > 0)
     emit(state, { kind: 'dropped-overrides', count: state.drops.overrides })
   if (state.drops.swaps > 0) emit(state, { kind: 'flattened-swaps', count: state.drops.swaps })

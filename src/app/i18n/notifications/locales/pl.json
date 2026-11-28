@@ -71,6 +71,8 @@
   "penDroppedScrollMany": "Pominięto przepełnienie przewijania {count} warstw; pliki Pencil.dev nie mają dla niego formy.",
   "penDroppedFontFeaturesOne": "Pominięto funkcje typograficzne OpenType jednej warstwy; pliki Pencil.dev nie mają dla nich formy.",
   "penDroppedFontFeaturesMany": "Pominięto funkcje typograficzne OpenType {count} warstw; pliki Pencil.dev nie mają dla nich formy.",
+  "penDroppedLayoutGridsOne": "Siatki układu ramki zostały pominięte; pliki Pencil.dev nie mają dla nich postaci.",
+  "penDroppedLayoutGridsMany": "Siatki układu {count} ramek zostały pominięte; pliki Pencil.dev nie mają dla nich postaci.",
   "penDroppedOverridesOne": "Pominięto nadpisanie instancji, którego plik Pencil.dev nie potrafi nazwać; instancja nadal jest połączona ze swoim komponentem.",
   "penDroppedOverridesMany": "Pominięto nadpisania instancji ({count}), których plik Pencil.dev nie potrafi nazwać; instancje nadal są połączone ze swoimi komponentami.",
   "penFlattenedSwapsOne": "Zamiana instancji, której plik Pencil.dev nie potrafi nazwać, została zapisana jako wyświetlana warstwa; otwiera się ponownie odłączona od swojego komponentu.",

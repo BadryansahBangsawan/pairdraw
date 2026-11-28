@@ -71,6 +71,8 @@
   "penDroppedScrollMany": "Le débordement de défilement de {count} calques a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui.",
   "penDroppedFontFeaturesOne": "Les fonctions typographiques OpenType d’un calque ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles.",
   "penDroppedFontFeaturesMany": "Les fonctions typographiques OpenType de {count} calques ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles.",
+  "penDroppedLayoutGridsOne": "Les grilles de mise en page d’un cadre ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles.",
+  "penDroppedLayoutGridsMany": "Les grilles de mise en page de {count} cadres ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles.",
   "penDroppedOverridesOne": "Une substitution d’instance qu’un fichier Pencil.dev ne peut pas nommer a été omise ; l’instance reste liée à son composant.",
   "penDroppedOverridesMany": "{count} substitutions d’instance qu’un fichier Pencil.dev ne peut pas nommer ont été omises ; les instances restent liées à leurs composants.",
   "penFlattenedSwapsOne": "Un échange d’instance qu’un fichier Pencil.dev ne peut pas nommer a été écrit comme le calque qu’il affiche ; il se rouvre détaché de son composant.",

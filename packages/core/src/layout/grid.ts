@@ -8,7 +8,13 @@ import {
   type Node as YogaNode
 } from 'yoga-layout'
 
-import type { GridChildAlign, GridTrack, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import type {
+  GridChildAlign,
+  GridPosition,
+  GridTrack,
+  SceneGraph,
+  SceneNode
+} from '@pairdraw/scene-graph'
 import { layoutSizing } from '@pairdraw/scene-graph/layout'
 import { resolveNodeLayoutDirection } from '@pairdraw/scene-graph/text/direction'
 
@@ -64,28 +70,29 @@ function configureAsGrid(
   applyMinMaxConstraints(yogaNode, node)
 }
 
+function applyGridPlacement(yogaNode: YogaNode, pos: GridPosition): void {
+  // A span from an explicit line ends N lines on; from an auto line it is CSS
+  // `grid-column: span N`, which Yoga places by itself.
+  if (pos.column > 0) {
+    yogaNode.setGridColumnStart(pos.column)
+    yogaNode.setGridColumnEndSpan(pos.columnSpan)
+  } else if (pos.columnSpan > 1) {
+    yogaNode.setGridColumnStartSpan(pos.columnSpan)
+  }
+  if (pos.row > 0) {
+    yogaNode.setGridRowStart(pos.row)
+    yogaNode.setGridRowEndSpan(pos.rowSpan)
+  } else if (pos.rowSpan > 1) {
+    yogaNode.setGridRowStartSpan(pos.rowSpan)
+  }
+}
+
 export function createGridChildNode(graph: SceneGraph, child: SceneNode): YogaNode {
   const yogaChild = createYogaNode()
   if (!child.visible) {
     yogaChild.setDisplay(Display.None)
   } else {
-    const pos = child.gridPosition
-    if (pos) {
-      // A span from an explicit line ends N lines on; from an auto line it is CSS
-      // `grid-column: span N`, which Yoga places by itself.
-      if (pos.column > 0) {
-        yogaChild.setGridColumnStart(pos.column)
-        yogaChild.setGridColumnEndSpan(pos.columnSpan)
-      } else if (pos.columnSpan > 1) {
-        yogaChild.setGridColumnStartSpan(pos.columnSpan)
-      }
-      if (pos.row > 0) {
-        yogaChild.setGridRowStart(pos.row)
-        yogaChild.setGridRowEndSpan(pos.rowSpan)
-      } else if (pos.rowSpan > 1) {
-        yogaChild.setGridRowStartSpan(pos.rowSpan)
-      }
-    }
+    if (child.gridPosition) applyGridPlacement(yogaChild, child.gridPosition)
     // Each axis fills its cell on its own, as in Figma: grow for width, stretch for height.
     if (layoutSizing(graph, child, 'HORIZONTAL') === 'FILL') yogaChild.setWidthStretch()
     else yogaChild.setWidth(child.width)
@@ -138,6 +145,8 @@ function wrapGridChild(child: SceneNode, yogaChild: YogaNode): YogaNode {
   wrapper.setHeightStretch()
   wrapper.setJustifyContent(justifyContent(child.gridChildHorizontalAlign))
   wrapper.setAlignItems(alignItems(child.gridChildVerticalAlign))
+  // The wrapper is the grid item, so the cell placement belongs on it, not on the layer inside.
+  if (child.gridPosition) applyGridPlacement(wrapper, child.gridPosition)
   wrapper.insertChild(yogaChild, 0)
   gridChildBoxes.set(wrapper, yogaChild)
   return wrapper

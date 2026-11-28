@@ -43,3 +43,82 @@ describe('a grid child smaller than its cell', () => {
     expect(aligned('CENTER', 'MIN')).toEqual([40, 0])
   })
 })
+
+function placedGrid() {
+  const graph = new SceneGraph()
+  const frame = graph.createNode('FRAME', graph.getPages()[0].id, {
+    width: 210,
+    height: 210,
+    layoutMode: 'GRID',
+    gridTemplateColumns: [
+      { sizing: 'FIXED', value: 100 },
+      { sizing: 'FIXED', value: 100 }
+    ],
+    gridTemplateRows: [
+      { sizing: 'FIXED', value: 100 },
+      { sizing: 'FIXED', value: 100 }
+    ],
+    gridColumnGap: 10,
+    gridRowGap: 10
+  })
+  return { graph, frame }
+}
+
+test('keeps the explicit column and row of a centred child', () => {
+  const { graph, frame } = placedGrid()
+  const child = graph.createNode('RECTANGLE', frame.id, {
+    width: 20,
+    height: 20,
+    gridPosition: { column: 2, row: 1, columnSpan: 1, rowSpan: 1 },
+    gridChildHorizontalAlign: 'CENTER',
+    gridChildVerticalAlign: 'CENTER'
+  })
+  computeAllLayouts(graph)
+  expect([child.x, child.y]).toEqual([150, 40])
+})
+
+test('keeps the span of a centred child', () => {
+  const { graph, frame } = placedGrid()
+  const child = graph.createNode('RECTANGLE', frame.id, {
+    width: 20,
+    height: 20,
+    gridPosition: { column: 1, row: 1, columnSpan: 2, rowSpan: 1 },
+    gridChildHorizontalAlign: 'CENTER',
+    gridChildVerticalAlign: 'CENTER'
+  })
+  computeAllLayouts(graph)
+  expect([child.x, child.y]).toEqual([95, 40])
+})
+
+test('an auto-placed sibling after an aligned child keeps its own cell', () => {
+  const { graph, frame } = placedGrid()
+  graph.createNode('RECTANGLE', frame.id, {
+    width: 20,
+    height: 20,
+    gridPosition: { column: 1, row: 2, columnSpan: 1, rowSpan: 1 },
+    gridChildHorizontalAlign: 'CENTER',
+    gridChildVerticalAlign: 'CENTER'
+  })
+  const sibling = graph.createNode('RECTANGLE', frame.id, { width: 20, height: 20 })
+  computeAllLayouts(graph)
+  expect([sibling.x, sibling.y]).toEqual([0, 0])
+})
+
+test('a hug track is the aligned child own size', () => {
+  const graph = new SceneGraph()
+  const frame = graph.createNode('FRAME', graph.getPages()[0].id, {
+    layoutMode: 'GRID',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    gridTemplateColumns: [{ sizing: 'AUTO', value: 0 }],
+    gridTemplateRows: [{ sizing: 'AUTO', value: 0 }]
+  })
+  const child = graph.createNode('RECTANGLE', frame.id, {
+    width: 20,
+    height: 20,
+    gridChildHorizontalAlign: 'CENTER',
+    gridChildVerticalAlign: 'CENTER'
+  })
+  computeAllLayouts(graph)
+  expect([frame.width, frame.height, child.x, child.y]).toEqual([20, 20, 0, 0])
+})

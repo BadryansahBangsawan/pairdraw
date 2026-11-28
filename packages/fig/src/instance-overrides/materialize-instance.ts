@@ -45,12 +45,12 @@ const OWN_FIELDS = new Set(['childIds', 'source', 'instanceOverrides'])
 function gridCell(
   occurrence: InstanceOccurrence,
   parent: InstanceOccurrence['properties'] | undefined
-):
-  | Pick<SceneNode, 'gridPosition' | 'gridChildHorizontalAlign' | 'gridChildVerticalAlign'>
-  | Record<string, never> {
+): Partial<
+  Pick<SceneNode, 'gridPosition' | 'gridChildHorizontalAlign' | 'gridChildVerticalAlign'>
+> {
   if (!parent) return {}
   const gridPosition = gridPositionFromAnchors(occurrence.properties, parent)
-  const aligns: Partial<SceneNode> = {}
+  const aligns: Partial<Pick<SceneNode, 'gridChildHorizontalAlign' | 'gridChildVerticalAlign'>> = {}
   if (occurrence.properties.gridChildHorizontalAlign !== undefined) {
     aligns.gridChildHorizontalAlign = mapGridChildAlign(
       occurrence.properties.gridChildHorizontalAlign

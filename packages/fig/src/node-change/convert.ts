@@ -260,11 +260,12 @@ interface GridChildRecord {
 const GRID_CHILD_ALIGNS: readonly GridChildAlign[] = ['AUTO', 'MIN', 'CENTER', 'MAX']
 
 /** A cell alignment from the Kiwi `GridChildAlign`, which decodes as a number or its name. */
-export function mapGridChildAlign(value: number | string | undefined): GridChildAlign {
+export function mapGridChildAlign(value: unknown): GridChildAlign {
   if (typeof value === 'string') {
     return GRID_CHILD_ALIGNS.find((align) => align === value) ?? 'AUTO'
   }
-  return GRID_CHILD_ALIGNS[value ?? 0] ?? 'AUTO'
+  if (typeof value !== 'number') return 'AUTO'
+  return GRID_CHILD_ALIGNS[value] ?? 'AUTO'
 }
 
 /** Where a grid child sits, from the track GUIDs its record anchors it to. */

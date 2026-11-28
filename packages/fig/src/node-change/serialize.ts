@@ -267,6 +267,16 @@ function hasRawGridFields(node: SceneNode): boolean {
   )
 }
 
+/** A grid child's cell alignment, only when it is not the default. */
+function writeGridChildAlign(nc: KiwiNodeChange, node: SceneNode): void {
+  // AUTO is the default and the raw replay already keeps a file's own value: writing it back
+  // would add fields to a grid child the file never gave one to.
+  if (node.gridChildHorizontalAlign !== 'AUTO')
+    nc.gridChildHorizontalAlign = node.gridChildHorizontalAlign
+  if (node.gridChildVerticalAlign !== 'AUTO')
+    nc.gridChildVerticalAlign = node.gridChildVerticalAlign
+}
+
 /** Grid tracks on a frame and the cell a child sits in, in Kiwi's GUID-keyed records. */
 function serializeGridLayout(
   node: SceneNode,
@@ -281,8 +291,7 @@ function serializeGridLayout(
   const parentGridEdited = !!parent && gridFieldsEdited(parent)
 
   if (parentInGrid) {
-    nc.gridChildHorizontalAlign = node.gridChildHorizontalAlign
-    nc.gridChildVerticalAlign = node.gridChildVerticalAlign
+    writeGridChildAlign(nc, node)
     if (parentGridEdited) {
       if (node.gridPosition) {
         nc.gridColumnAnchor = gridTrackGuid(parentGuid, 'columns', node.gridPosition.column)

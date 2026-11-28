@@ -51,3 +51,27 @@ describe('a grid frame that keeps its tracks in the archive', () => {
     expect(record?.gridAutoTracks).toBe('NONE')
   })
 })
+
+describe('a grid child with no alignment', () => {
+  test('adds no alignment fields to the record', () => {
+    const graph = new SceneGraph()
+    const frame = graph.createNode('FRAME', graph.getPages()[0].id, {
+      width: 200,
+      height: 100,
+      layoutMode: 'GRID',
+      gridTemplateColumns: [{ sizing: 'FIXED', value: 100 }],
+      gridTemplateRows: [{ sizing: 'FIXED', value: 100 }]
+    })
+    const child = graph.createNode('RECTANGLE', frame.id, { width: 20, height: 20 })
+    const [record] = sceneNodeToKiwi(
+      child,
+      { sessionID: 1, localID: 1 },
+      0,
+      { value: 2 },
+      graph,
+      []
+    )
+    expect(record).not.toHaveProperty('gridChildHorizontalAlign')
+    expect(record).not.toHaveProperty('gridChildVerticalAlign')
+  })
+})

@@ -95,7 +95,8 @@ function isRemovedTarget(
 function resolveClaimTarget(
   context: ClaimContext,
   owner: InstanceOccurrence,
-  path: readonly GUID[]
+  path: readonly GUID[],
+  report = true
 ): InstanceOccurrence | undefined {
   try {
     return resolveOccurrencePath(owner, path)
@@ -105,6 +106,7 @@ function resolveClaimTarget(
     if (error.diagnostic.reason === 'missing-target' && isRemovedTarget(context, owner, path))
       return undefined
     const { options } = context
+    if (!report) return undefined
     if (!options.onUnresolvedProperty) throw error
     options.onUnresolvedProperty(error.diagnostic)
     return undefined
@@ -133,7 +135,10 @@ export function applyDerivedBounds(
   for (const entry of derived ?? []) {
     const path = entry.guidPath?.guids
     if (!path?.length) continue
-    const target = resolveClaimTarget(context, owner, path)
+    // Saved effective bounds are advisory: a slot can replace the default layer they were
+    // written for, so their path may name nothing in the built instance. No property value is
+    // lost then, and reporting it would warn about a healthy file.
+    const target = resolveClaimTarget(context, owner, path, false)
     if (!target || target === owner) continue // Placed root bounds belong to its NodeChange.
     applyDerivedEntry(target, entry)
   }

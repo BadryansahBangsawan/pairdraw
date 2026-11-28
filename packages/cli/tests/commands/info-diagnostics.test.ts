@@ -18,5 +18,7 @@ describe('info CLI diagnostics', () => {
     expect(run.exitCode).toBe(0)
     const data = JSON.parse(run.stdout) as { diagnostics?: unknown }
     expect(Array.isArray(data.diagnostics)).toBe(true)
+    // slots.fig is a healthy Figma file: its derived metadata must not read as broken parts.
+    expect(data.diagnostics).toEqual([])
   })
 })

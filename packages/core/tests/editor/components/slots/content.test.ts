@@ -36,6 +36,17 @@ const names = (editor: ReturnType<typeof createEditor>, node: SceneNode) =>
   editor.graph.getChildren(node.id).map((child) => child.name)
 
 describe('editing instance slots', () => {
+  test('a change inside slot content never reports as a layer override', () => {
+    const { editor, slot } = setup()
+    const [defaultContent] = editor.graph.getChildren(slot.id)
+    if (!defaultContent) throw new Error('Slot has no default content')
+    editor.updateNode(defaultContent.id, {
+      fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }]
+    })
+    // Slot content belongs to the instance, so it is not a marker even when recording keeps it.
+    expect(editor.overriddenFields(defaultContent.id)).toEqual(new Set())
+  })
+
   test('a shape created in a slot claims it, and the rest of the instance refuses one', () => {
     const { editor, instance, slot } = setup()
     editor.createShape('RECTANGLE', 0, 0, 10, 10, slot.id, 'Drawn')

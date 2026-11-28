@@ -314,6 +314,33 @@ describe('reading and resetting one overridden property', () => {
   })
 })
 
+describe('resetting one field on an instance', () => {
+  test('leaves the same field on a child layer', () => {
+    const { editor, instance, copyBox, copyLabel } = setup()
+    copyBox.fills = [solidFill({ r: 1, g: 0, b: 0, a: 1 })]
+    copyLabel.characters = 'Changed'
+    instance.fills = [solidFill({ r: 0, g: 0, b: 1, a: 1 })]
+
+    expect(editor.overriddenFields(instance.id)).toEqual(new Set(['fills']))
+    editor.resetLayerOverrideFields(instance.id, ['fills'])
+
+    expect(editor.overriddenFields(instance.id)).toEqual(new Set())
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set(['fills']))
+    expect(editor.overriddenFields(copyLabel.id)).toEqual(new Set(['text', 'width']))
+  })
+
+  test('the reverse: resetting a child leaves the instance’s own field', () => {
+    const { editor, instance, copyBox } = setup()
+    copyBox.fills = [solidFill({ r: 1, g: 0, b: 0, a: 1 })]
+    instance.fills = [solidFill({ r: 0, g: 0, b: 1, a: 1 })]
+
+    editor.resetLayerOverrideFields(copyBox.id, ['fills'])
+
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set())
+    expect(editor.overriddenFields(instance.id)).toEqual(new Set(['fills']))
+  })
+})
+
 describe('reset fields stand for the keys they are mapped from', () => {
   test('resets a styled-range override from the typography row', () => {
     const { editor, instance, copyLabel } = setup()

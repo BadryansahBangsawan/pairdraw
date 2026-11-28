@@ -6,6 +6,8 @@ import { useI18n } from '@pairdraw/vue/i18n'
 import { useEditorStore } from '@/app/editor/active-store'
 import IconButton from '@/components/ui/button/IconButton.vue'
 
+import { canShowOverrideMarker } from './override-marker'
+
 const {
   /** The layer whose override state decides whether this row is marked. */
   nodeId,
@@ -19,7 +21,9 @@ const {
 const store = useEditorStore()
 const { panels } = useI18n()
 
-const canOverride = computed(() => (nodeId ? store.canOverrideFields(nodeId) : false))
+const canOverride = computed(() =>
+  canShowOverrideMarker(nodeId, store.state.selectedIds, (id) => store.canOverrideFields(id))
+)
 
 const overridden = computed(() => {
   const id = nodeId

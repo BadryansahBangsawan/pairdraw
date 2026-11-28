@@ -302,9 +302,8 @@ export function createComponentInstanceActions(ctx: EditorContext) {
         if (node.type === 'INSTANCE') {
           const state = cloneInstanceOverrideState(node.instanceOverrides)
           if (keys) {
+            // A row on the instance edits `self`; its descendants keep their own fields.
             for (const field of keys) state.self.delete(field)
-            // Deletions below need the keys taken before the loop.
-            for (const key of Array.from(state.descendants.keys())) without(state, key, keys)
           } else {
             clearInstanceOverrides(state)
           }

@@ -32,6 +32,7 @@ const SFC_PATH = join(
 
 const STORE_STUB = `
 export const useEditorStore = () => ({
+  state: { selectedIds: new Set(['layer']) },
   canOverrideFields: () => Boolean((globalThis as never as { markerState: { canOverride: boolean } }).markerState?.canOverride),
   overriddenFields: () =>
     (globalThis as never as { markerState: { overridden: ReadonlySet<string> } }).markerState?.overridden ??
@@ -74,6 +75,10 @@ async function markerComponent() {
   writeFileSync(join(dir, 'ed-store.ts'), STORE_STUB)
   writeFileSync(join(dir, 'i18n.ts'), I18N_STUB)
   writeFileSync(join(dir, 'icon-button.ts'), ICON_BUTTON_STUB)
+  writeFileSync(
+    join(dir, 'override-marker.ts'),
+    readFileSync(repoPath('src/components/properties/override-marker.ts'), 'utf8')
+  )
   const markerPath = join(dir, 'marker.ts')
   writeFileSync(markerPath, rewritten)
   const module = (await import(`${pathToFileURL(markerPath).href}?v=${Date.now()}`)) as {

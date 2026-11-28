@@ -203,6 +203,17 @@ export async function narrowToChangedFields(
   const fields: FigRecordFieldPatch[] = []
   for (const record of written) {
     const id = record.guid ? guidToString(record.guid) : null
+    // A layer whose slot assignment changed is written whole: the baseline a patch compares with
+    // carries no assignment, so the comparison cannot see one being added or dropped, and the
+    // archive's record would keep naming content this save releases.
+    const owner = id ? recordOwners.get(id) : undefined
+    if (
+      owner &&
+      source.getNode(owner)?.source.editedFields.includes('componentPropertyAssignments')
+    ) {
+      records.push(record)
+      continue
+    }
     const saved = id ? baseline?.get(id) : undefined
     if (!saved || !record.guid) {
       records.push(record)

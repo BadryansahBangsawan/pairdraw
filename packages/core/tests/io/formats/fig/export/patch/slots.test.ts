@@ -8,7 +8,12 @@ import { parseFigBuffer } from '@pairdraw/fig'
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
 import { guidToString } from '@pairdraw/kiwi/fig/guid'
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
-import { slotPropertyId } from '@pairdraw/scene-graph/slots'
+import {
+  claimSlotContent,
+  resetSlotContent,
+  slotPropertyId,
+  slotScope
+} from '@pairdraw/scene-graph/slots'
 
 import { withFigExportRuntime } from '#core/canvas/text/shape'
 import { writePatchedFigFile } from '#core/io/formats/fig/export/patch'
@@ -137,6 +142,24 @@ function expectContentFramesPlaced(
   expect(new Set(positions).size).toBe(positions.length)
 }
 
+/** A slot frame's scope, which carries the instance assigning it. */
+function slotAt(graph: SceneGraph, instanceName: string) {
+  const scope = slotScope(graph, slotOf(graph, instanceName).id)
+  if (scope.kind !== 'slot') throw new Error(`${instanceName} is ${scope.kind}`)
+  return scope
+}
+
+/**
+ * No record names slot content the file does not hold: an assignment must point at a frame the
+ * archive carries, or the reader drops the content and the instance names a missing layer.
+ */
+function expectNoDanglingAssignments(records: readonly SlotRecord[]): void {
+  const ids = new Set(records.map((record) => guidKey(record)))
+  // `4294967295:4294967295` is the placeholder a slot definition carries when it names nothing.
+  const named = records.flatMap((record) => assignedGuids(record))
+  expect(named.filter((id) => id !== '4294967295:4294967295' && !ids.has(id))).toEqual([])
+}
+
 /** The same edit saved through the patch path and through the whole-document export. */
 async function saveBothWays(edit: (graph: SceneGraph) => void) {
   const graph = await open()
@@ -219,6 +242,54 @@ describe('saving an edit to slot content into its archive', () => {
       after,
       recordsOf(await fixture().then((buffer) => new Uint8Array(buffer)))
     )
+  })
+})
+
+describe('a slot whose owner changes', () => {
+  test('reset to its component drops the assignment and the frame it named', async () => {
+    const graph = await open()
+    const instance = layerNamed(graph, 'A filled')
+    resetSlotContent(graph, slotAt(graph, 'A filled'))
+    const patched = expectDefined(await patchedSave(graph), 'patched save')
+    const after = recordsOf(patched)
+    const record = after.find((candidate) => guidKey(candidate) === instance.id)
+    expect(assignedGuids(record ?? ({} as SlotRecord))).toEqual([])
+    expect(after.some((candidate) => guidKey(candidate) === '14:42')).toBe(false)
+    expectNoDanglingAssignments(after)
+
+    const fullGraph = await open()
+    resetSlotContent(fullGraph, slotAt(fullGraph, 'A filled'))
+    releaseFigArchive(fullGraph)
+    const full = await exportFigFile(fullGraph)
+    const reopened = await reopen(patched)
+    expect(structureOf(reopened)).toEqual(structureOf(await reopen(full)))
+    expect(
+      assignedGuids(
+        recordsOf(patched).find((r) => guidKey(r) === instance.id) ?? ({} as SlotRecord)
+      )
+    ).toEqual(
+      assignedGuids(recordsOf(full).find((r) => guidKey(r) === instance.id) ?? ({} as SlotRecord))
+    )
+  })
+
+  test('claiming a slot that followed its component writes the assignment', async () => {
+    const graph = await open()
+    const instance = layerNamed(graph, 'A untouched')
+    claimSlotContent(graph, slotAt(graph, 'A untouched'))
+    const patched = expectDefined(await patchedSave(graph), 'patched save')
+    const after = recordsOf(patched)
+    expect(
+      assignedGuids(
+        after.find((candidate) => guidKey(candidate) === instance.id) ?? ({} as SlotRecord)
+      )
+    ).toHaveLength(1)
+    expectNoDanglingAssignments(after)
+
+    const fullGraph = await open()
+    claimSlotContent(fullGraph, slotAt(fullGraph, 'A untouched'))
+    releaseFigArchive(fullGraph)
+    const full = await exportFigFile(fullGraph)
+    expect(structureOf(await reopen(patched))).toEqual(structureOf(await reopen(full)))
   })
 })
 

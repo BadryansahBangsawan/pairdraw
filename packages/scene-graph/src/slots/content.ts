@@ -28,6 +28,15 @@ function nearestInstance(graph: SceneGraph, node: SceneNode): SceneNode | undefi
     : undefined
 }
 
+/**
+ * Marks which component property an instance assigns, so a save writes the assignment rather than
+ * the one the file held before the slot's content became the instance's own or its component's.
+ */
+function markAssignmentEdited(instance: SceneNode): void {
+  if (instance.source.editedFields.includes('componentPropertyAssignments')) return
+  instance.source.editedFields = [...instance.source.editedFields, 'componentPropertyAssignments']
+}
+
 export function slotScope(graph: SceneGraph, parentId: string): SlotScope {
   const owner = graph.closest(
     parentId,
@@ -89,6 +98,8 @@ export function claimSlotContent(
     instanceOverrides: overrides,
     componentPropertyAssignments: { ...instance.componentPropertyAssignments, [propertyId]: '' }
   })
+  const claimed = graph.getNode(instance.id)
+  if (claimed) markAssignmentEdited(claimed)
 }
 
 /** The component layer an instance layer was cloned from. */
@@ -112,6 +123,8 @@ export function resetSlotContent(
   const assignments = { ...instance.componentPropertyAssignments }
   Reflect.deleteProperty(assignments, propertyId)
   graph.updateNode(instance.id, { componentPropertyAssignments: assignments })
+  const released = graph.getNode(instance.id)
+  if (released) markAssignmentEdited(released)
   const source = componentSource(instance, frame)
   if (!source || !graph.nodes.has(source)) return
   cloneChildrenWithMapping(graph, source, frame.id)

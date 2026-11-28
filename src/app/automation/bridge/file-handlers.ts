@@ -49,6 +49,8 @@ const saveArgsSchema = v.object({ path: v.optional(v.string()) })
  * another format, so a mismatched destination is refused before a byte is written and the error
  * names the path to retry with.
  */
+const QUIET_READER = { quietReaderDiagnostics: true } as const
+
 function inPlaceSaveName(store: AutomationTarget['store']): string | null {
   if (store.getStorageBinding()) return null
   const { path, handle } = store.getSourceIdentity()
@@ -251,13 +253,13 @@ export function createFileHandlers(files?: AutomationFiles) {
     const path = args.path
     const before = new Set(getTabsSnapshot().map((tab) => tab.id))
     if (isTauri()) {
-      await openFileFromPath(path)
+      await openFileFromPath(path, { quietReaderDiagnostics: true })
     } else if (files) {
       // The browser cannot read the path, so it fetches it from the MCP server, with the same
       // cap and format check as every other browser open.
-      await openBrowserFileFromURL(files.url(path), { headers: files.headers })
+      await openBrowserFileFromURL(files.url(path), { headers: files.headers }, QUIET_READER)
     } else {
-      await openBrowserFileFromURL(resolveBrowserFileURL(path))
+      await openBrowserFileFromURL(resolveBrowserFileURL(path), undefined, QUIET_READER)
     }
     // A tab that was already open is only brought forward. Owning it would let this session
     // discard the person's changes with an untargeted close.

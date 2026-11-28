@@ -526,10 +526,16 @@ export async function openStorageDocumentInNewTab(
   return store
 }
 
+export interface OpenFileOptions {
+  /** An agent opened the file to work on it; the person did not ask for its warning. */
+  quietReaderDiagnostics?: boolean
+}
+
 export async function openFileInNewTab(
   file: File,
   handle?: FileSystemFileHandle,
-  path?: string
+  path?: string,
+  options: OpenFileOptions = {}
 ): Promise<EditorStore> {
   const identity: DocumentSourceIdentity = {
     handle: handle ?? null,
@@ -618,7 +624,7 @@ export async function openFileInNewTab(
       },
       load
     )
-    if (isFig) reportReaderDiagnostics(file.name, imported)
+    if (isFig && !options.quietReaderDiagnostics) reportReaderDiagnostics(file.name, imported)
     if (isFig && path) {
       refreshOpenedFigCover(path, store)
     }

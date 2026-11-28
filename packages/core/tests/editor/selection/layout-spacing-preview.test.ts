@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
+import { SceneGraph } from '@pairdraw/scene-graph'
 
 /** Two flow frames, the kind whose spacing fields show bands on the canvas. */
 function setup() {
@@ -49,6 +50,32 @@ describe('the spacing preview', () => {
     editor.setLayoutSpacingPreview(first.id)
 
     editor.setTool('RECTANGLE')
+
+    expect(editor.state.layoutSpacingNodeId).toBeNull()
+  })
+
+  test('stays cleared after the previewed frame is deleted and undo restores it', () => {
+    const { editor, first } = setup()
+    editor.select([first.id])
+    editor.setLayoutSpacingPreview(first.id)
+
+    editor.deleteSelected()
+    expect(editor.state.layoutSpacingNodeId).toBeNull()
+
+    editor.undo.undo()
+
+    // Undo brings the frame and its selection back; the bands were dismissed by the delete and
+    // must not return with it.
+    expect(editor.graph.getNode(first.id)).toBeDefined()
+    expect(editor.state.layoutSpacingNodeId).toBeNull()
+  })
+
+  test('clears when another document is installed', () => {
+    const { editor, first } = setup()
+    editor.select([first.id])
+    editor.setLayoutSpacingPreview(first.id)
+
+    editor.replaceGraph(new SceneGraph())
 
     expect(editor.state.layoutSpacingNodeId).toBeNull()
   })

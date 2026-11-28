@@ -154,13 +154,14 @@ describe('parseAppPreferences', () => {
       rendering: { ultralight: true },
       workspace: { layersOpen: true, propertiesOpen: 'no' }
     })
-    expect(preferences.view).toEqual({ pixelGrid: false })
+    expect(preferences.view).toEqual({ pixelGrid: false, layoutGrids: true })
     expect(preferences.rendering).toEqual({ canvasMode: 'retained', ultralight: true })
     // An unreadable choice falls back to the default: the canvas starts without its side panels,
     // and a build that no longer has a properties panel drops its old key.
     expect(preferences.workspace).toEqual({ layersOpen: true })
     expect(parseAppPreferences({}).workspace).toEqual({ layersOpen: false })
     expect(parseAppPreferences({}).view.pixelGrid).toBe(true)
+    expect(parseAppPreferences({}).view.layoutGrids).toBe(true)
     expect(parseAppPreferences({}).rendering.ultralight).toBe(false)
   })
 

@@ -118,19 +118,27 @@ export function applyFill(
 }
 
 interface PatternTileLayout {
+  /**
+   * The tile in the layer's space. Its own offset carries the alignment: a picture's content is
+   * clipped to the picture's bounds, so shifting the content instead would cut it away.
+   */
   rect: Rect
   scale: number
+  /** Copies of the source inside one tile, for a hexagonal tile that needs two. */
   positions: Vector[]
 }
 
-function patternAlignmentOffset(
-  alignment: Fill['horizontalAlignment'],
-  gap: number,
-  sourceSize: number,
-  axis: 'x' | 'y'
-): number {
-  if (alignment === 'CENTER') return axis === 'x' ? -gap / 2 : -sourceSize / 2
-  if (alignment === 'END') return -gap
+/**
+ * Where the tile grid starts on one axis: the alignment anchors it in the layer, so CENTER pulls
+ * it back half a tile and END a whole one. A whole tile is a period of the repeat, which puts END
+ * and START on the same phase. The alignment oracle in
+ * `tests/fixtures/figma-oracles/pattern-noise-custom-paints.json` measures that anchoring against
+ * Figma: START rows align (delta 0), CENTER sits half a row period off (3 px), END a whole one
+ * (6.67 px).
+ */
+function patternAlignmentOffset(alignment: Fill['horizontalAlignment'], tile: number): number {
+  if (alignment === 'CENTER') return -tile / 2
+  if (alignment === 'END') return -tile
   return 0
 }
 
@@ -143,17 +151,17 @@ export function patternTileLayout(source: SceneNode, fill: Fill): PatternTileLay
   const gapY = scaledHeight * spacing.y
   const width = scaledWidth + gapX
   const height = scaledHeight + gapY
-  const x = patternAlignmentOffset(fill.horizontalAlignment, gapX, scaledWidth, 'x')
-  const y = patternAlignmentOffset(fill.verticalAlignment, gapY, scaledHeight, 'y')
-  const positions = [{ x, y }]
+  const x = patternAlignmentOffset(fill.horizontalAlignment, width)
+  const y = patternAlignmentOffset(fill.verticalAlignment, height)
+  const positions = [{ x: 0, y: 0 }]
 
   if (fill.patternTileType === 'HORIZONTAL_HEXAGONAL') {
-    positions.push({ x: x + width / 2, y: y + height / 2 })
+    positions.push({ x: width / 2, y: height / 2 })
   } else if (fill.patternTileType === 'VERTICAL_HEXAGONAL') {
-    positions.push({ x: x + width / 2, y: y - height / 2 })
+    positions.push({ x: width / 2, y: -height / 2 })
   }
 
-  return { rect: { x: 0, y: 0, width, height }, scale, positions }
+  return { rect: { x, y, width, height }, scale, positions }
 }
 
 function recordPatternSource(
@@ -163,25 +171,41 @@ function recordPatternSource(
   layout: PatternTileLayout,
   patternStack: Set<string>
 ) {
-  const bounds = r.ck.LTRBRect(0, 0, layout.rect.width, layout.rect.height)
+  const width = layout.rect.width
+  const height = layout.rect.height
+  const bounds = r.ck.LTRBRect(0, 0, width, height)
   const recorder = new r.ck.PictureRecorder()
   const canvas = recorder.beginRecording(bounds)
+  // A picture clips what it records, so the tile's own offset is spent by moving the source inside
+  // the tile and drawing the copies that wrap across its edges.
+  const wrap = (value: number, size: number) => ((value % size) + size) % size
+  const originX = wrap(layout.rect.x, width)
+  const originY = wrap(layout.rect.y, height)
+  const sourceWidth = source.width * layout.scale
+  const sourceHeight = source.height * layout.scale
 
   for (const position of layout.positions) {
-    canvas.save()
-    canvas.translate(position.x, position.y)
-    canvas.scale(layout.scale, layout.scale)
-    if (!drawVectorMultiStyleFills(r, canvas, source, graph, patternStack)) {
-      paintFills(
-        r,
-        source.fills,
-        source,
-        graph,
-        (sourceFill) => drawNodeFill(r, canvas, source, sourceFill),
-        { patternStack }
-      )
+    for (const turnX of [-1, 0, 1]) {
+      for (const turnY of [-1, 0, 1]) {
+        const x = originX + position.x + turnX * width
+        const y = originY + position.y + turnY * height
+        if (x + sourceWidth <= 0 || x >= width || y + sourceHeight <= 0 || y >= height) continue
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(layout.scale, layout.scale)
+        if (!drawVectorMultiStyleFills(r, canvas, source, graph, patternStack)) {
+          paintFills(
+            r,
+            source.fills,
+            source,
+            graph,
+            (sourceFill) => drawNodeFill(r, canvas, source, sourceFill),
+            { patternStack }
+          )
+        }
+        canvas.restore()
+      }
     }
-    canvas.restore()
   }
 
   const picture = recorder.finishRecordingAsPicture()
@@ -299,7 +323,7 @@ function applyPatternFill(
     patternStack.delete(source.id)
   }
   const tile = layout.rect
-  const tileRect = r.ck.LTRBRect(tile.x, tile.y, tile.x + tile.width, tile.y + tile.height)
+  const tileRect = r.ck.LTRBRect(0, 0, tile.width, tile.height)
   const shader = picture.makeShader(
     r.ck.TileMode.Repeat,
     r.ck.TileMode.Repeat,

@@ -27,10 +27,39 @@ describe('canvas pattern fills', () => {
     )
 
     expect(layout).toEqual({
-      rect: { x: 0, y: 0, width: 50, height: 30 },
+      rect: { x: -25, y: -30, width: 50, height: 30 },
       scale: 2,
-      positions: [{ x: -5, y: -10 }]
+      positions: [{ x: 0, y: 0 }]
     })
+  })
+
+  test('anchors the tile grid on both axes by the alignment', () => {
+    const source = { width: 20, height: 10 } as SceneNode
+    const fill = (
+      horizontalAlignment: Fill['horizontalAlignment'],
+      verticalAlignment: Fill['verticalAlignment']
+    ) =>
+      ({
+        type: 'PATTERN',
+        scale: 2,
+        patternSpacing: { x: 0.25, y: 0.5 },
+        horizontalAlignment,
+        verticalAlignment,
+        color: { r: 0, g: 0, b: 0, a: 1 },
+        opacity: 1,
+        visible: true
+      }) as Fill
+
+    // A 50 x 30 tile: START leaves the first tile at the origin, CENTER pulls the grid back half a
+    // tile and END a whole one.
+    const at = (horizontal: Fill['horizontalAlignment'], vertical: Fill['verticalAlignment']) => {
+      const { rect } = patternTileLayout(source, fill(horizontal, vertical))
+      return { x: rect.x, y: rect.y }
+    }
+    expect(at('START', 'START')).toEqual({ x: 0, y: 0 })
+    expect(at('CENTER', 'CENTER')).toEqual({ x: -25, y: -15 })
+    expect(at('END', 'END')).toEqual({ x: -50, y: -30 })
+    expect(at('CENTER', 'END')).toEqual({ x: -25, y: -30 })
   })
 
   test('adds an offset source copy for hexagonal pattern tiles', () => {
@@ -46,6 +75,7 @@ describe('canvas pattern fills', () => {
       } as Fill
     )
 
+    expect(layout.rect).toEqual({ x: 0, y: 0, width: 20, height: 10 })
     expect(layout.positions).toEqual([
       { x: 0, y: 0 },
       { x: 10, y: 5 }

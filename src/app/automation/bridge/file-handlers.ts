@@ -19,6 +19,7 @@ import {
 } from '@/app/automation/bridge/target'
 import { resolveBrowserFileURL } from '@/app/document/io/browser'
 import { documentNameFromFigPath, documentPathFor } from '@/app/document/io/names'
+import { saveFormatForPath } from '@/app/document/io/save/format'
 import { openBrowserFileFromURL } from '@/app/shell/menu/files'
 import { openFileFromPath } from '@/app/shell/menu/use'
 import {
@@ -164,11 +165,17 @@ export function createFileHandlers(files?: AutomationFiles) {
     assertAutomationSaveDestination(store, path || openedFrom)
     if (!path && !openedFrom && !store.hasWritableSource()) throw unsavedDocumentError(store)
     if (openedFrom && files) {
-      await store.saveFigFileCopy((data) => writeThroughServer(files, openedFrom, data))
+      await store.saveFigFileCopy(
+        (data) => writeThroughServer(files, openedFrom, data),
+        saveFormatForPath(openedFrom)
+      )
       return
     }
     if (path && files && !isTauri()) {
-      await store.saveFigFileCopy((data) => writeThroughServer(files, path, data))
+      await store.saveFigFileCopy(
+        (data) => writeThroughServer(files, path, data),
+        saveFormatForPath(path)
+      )
       return
     }
     if (path) await ensureTauriParentDirectory(path)

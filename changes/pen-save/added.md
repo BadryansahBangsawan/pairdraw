@@ -1,0 +1,1 @@
+- Saving a document opened from a `.pen` file writes it back in that format, and Save As can choose either a `.fig` or a `.pen` file; anything the Pencil.dev format cannot hold is reported.

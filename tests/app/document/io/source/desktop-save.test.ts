@@ -106,3 +106,27 @@ describe('saving a desktop document', () => {
     expect(startWatchingFile).not.toHaveBeenCalled()
   })
 })
+
+describe('saving a Pencil.dev document in place', () => {
+  test('writes Pencil.dev bytes, not a Figma archive', async () => {
+    resetRecoveryStoreForTests(createMemoryRecoveryStore())
+    const writes: Uint8Array[] = []
+    await mockTauriIPC((cmd, args) => {
+      expect(cmd).toBe('write_document_file')
+      writes.push(
+        args instanceof Uint8Array
+          ? args
+          : new Uint8Array(Array.isArray(args) ? (args as number[]) : [])
+      )
+      return null
+    })
+    const { actions } = createDesktopDocument(async () => undefined)
+    actions.setDocumentSource('Notes', 'pen', undefined, '/tmp/notes.pen')
+    actions.markDocumentChanged()
+
+    expect(await actions.saveFigFile()).toBe(true)
+    const text = new TextDecoder().decode(writes[0])
+    expect(text.trimStart().startsWith('{')).toBe(true)
+    expect(text).not.toContain('fig-kiwi')
+  })
+})

@@ -1,9 +1,11 @@
 import type { EditorState } from '@pairdraw/core'
+import type { WriteDocumentWarning } from '@pairdraw/core/io'
 import { filesMessages } from '@pairdraw/vue/i18n'
 
 import { downloadBlob } from '@/app/document/io/browser'
 import { isFileWriteRefused } from '@/app/document/io/capability'
 import { documentFileName, documentNameFromFigPath } from '@/app/document/io/names'
+import { saveFileName, saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
 import { chooseBrowserFigSaveHandle, chooseTauriFigSavePath } from '@/app/document/io/save/targets'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
 import { createDocumentWriter } from '@/app/document/io/write'
@@ -16,6 +18,13 @@ type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   /** The document's content revision, recorded as the saved version. */
   version: () => number
   buildFigFile: () => Uint8Array | Promise<Uint8Array>
+  /** Builds the bytes for the format a save targets; defaults to the Figma builder. */
+  buildFile?: (
+    format: SaveFormat
+  ) => Promise<{ data: Uint8Array; warnings?: WriteDocumentWarning[] }>
+  getSaveFormat?: () => SaveFormat
+  setSaveFormat?: (format: SaveFormat) => void
+  reportWarnings?: (warnings: readonly WriteDocumentWarning[]) => void
   startWatchingFile: () => void
   onWriteSuccess?: (version: number) => void | Promise<void>
 }
@@ -37,7 +46,11 @@ export function createSaveActions({
   setSavedVersion,
   setLastWriteTime,
   startWatchingFile,
-  onWriteSuccess
+  onWriteSuccess,
+  buildFile,
+  getSaveFormat = () => 'fig',
+  setSaveFormat = () => undefined,
+  reportWarnings
 }: SaveActionsOptions) {
   const writeFile = createDocumentWriter({
     state,
@@ -49,9 +62,14 @@ export function createSaveActions({
     onWriteSuccess
   })
 
-  async function buildVersionedFigFile() {
+  async function buildVersionedFile(format: SaveFormat) {
     const version = currentVersion()
-    return { data: await buildFigFile(), version }
+    const built = buildFile ? await buildFile(format) : { data: await buildFigFile() }
+    return { data: built.data, warnings: built.warnings ?? [], version }
+  }
+
+  function report(warnings: readonly WriteDocumentWarning[]) {
+    if (warnings.length > 0) reportWarnings?.(warnings)
   }
 
   async function saveFigFile() {
@@ -59,25 +77,36 @@ export function createSaveActions({
     const fileHandle = getFileHandle()
     const storageBinding = getStorageBinding()
     const downloadName = getDownloadName()
+    const format = getSaveFormat()
     if (hasWritableSource()) {
-      const { data, version } = await buildVersionedFigFile()
+      const { data, warnings, version } = await buildVersionedFile(format)
       const wrote = await writeFile(data, version)
-      if (wrote && !storageBinding) setSourceIdentity({ handle: fileHandle, path: filePath })
+      if (wrote) {
+        report(warnings)
+        if (!storageBinding) setSourceIdentity({ handle: fileHandle, path: filePath })
+      }
       return wrote
     }
     if (downloadName) {
-      downloadBlob(new Uint8Array(await buildFigFile()), downloadName, 'application/octet-stream')
+      const { data, warnings } = await buildVersionedFile(format)
+      downloadBlob(new Uint8Array(data), downloadName, 'application/octet-stream')
+      report(warnings)
       return true
     }
     return saveFigFileAs()
   }
 
   async function saveFigFileAs() {
-    const { data, version } = await buildVersionedFigFile()
+    const format = getSaveFormat()
 
     if (IS_TAURI) {
-      const path = await chooseTauriFigSavePath(state.documentKind)
+      const path = await chooseTauriFigSavePath(state.documentKind, {
+        name: state.documentName,
+        format
+      })
       if (!path) return false
+      const chosen = saveFormatForPath(path, format)
+      const { data, warnings, version } = await buildVersionedFile(chosen)
       const previous = {
         filePath: getFilePath(),
         fileHandle: getFileHandle(),
@@ -107,27 +136,40 @@ export function createSaveActions({
         restore()
         return false
       }
+      setSaveFormat(chosen)
+      report(warnings)
       setSourceIdentity({ handle: null, path })
-      startWatchingFile()
+      if (chosen === 'fig') startWatchingFile()
       return true
     }
 
     // The picker helper returns null when the browser has no File System Access API.
-    const handle = await chooseBrowserFigSaveHandle(state.documentKind)
+    const handle = await chooseBrowserFigSaveHandle(state.documentKind, {
+      name: state.documentName,
+      format
+    })
     if (handle) {
+      const chosen = saveFormatForPath(handle.name, format)
+      const { data, warnings, version } = await buildVersionedFile(chosen)
       setStorageBinding(null)
       setFileHandle(handle)
       setFilePath(null)
       state.documentName = documentNameFromFigPath(handle.name)
       try {
         const wrote = await writeFile(data, version)
-        if (wrote) setSourceIdentity({ handle, path: null })
-        startWatchingFile()
+        if (wrote) {
+          setSaveFormat(chosen)
+          report(warnings)
+          setSourceIdentity({ handle, path: null })
+          if (chosen === 'fig') startWatchingFile()
+        }
         return wrote
       } catch (error) {
         if (!isFileWriteRefused(error)) throw error
         // The browser gave out the file but will not write to it: download it under that name,
         // and forget the file, so the tab is not taken for it.
+        setSaveFormat(chosen)
+        report(warnings)
         setFileHandle(null)
         setSourceIdentity({ handle: null, path: null })
         return downloadAs(handle.name, data)
@@ -136,10 +178,17 @@ export function createSaveActions({
 
     const filename = prompt(
       filesMessages.get().saveAsPrompt,
-      getDownloadName() ?? documentFileName('Untitled', state.documentKind)
+      getDownloadName() ?? saveFileName(state.documentName, state.documentKind, format)
     )
     if (!filename) return false
-    return downloadAs(filename, data)
+    const chosen = saveFormatForPath(filename, format)
+    const finalName = /\.(fig|jam|pen)$/i.test(filename)
+      ? filename
+      : saveFileName(filename.replace(/\.[^.]*$/, ''), state.documentKind, chosen)
+    const { data, warnings } = await buildVersionedFile(chosen)
+    setSaveFormat(chosen)
+    report(warnings)
+    return downloadAs(finalName, data)
   }
 
   function downloadAs(filename: string, data: Uint8Array) {

@@ -1,6 +1,12 @@
 import { createEventHook } from '@vueuse/core'
 
 import type { Editor, EditorState } from '@pairdraw/core'
+import {
+  BUILTIN_IO_FORMATS,
+  IORegistry,
+  type ExportResult,
+  type WriteDocumentWarning
+} from '@pairdraw/core/io'
 import { exportFigFile } from '@pairdraw/core/io/formats/fig'
 
 import { createAutosave } from '@/app/document/autosave'
@@ -13,8 +19,10 @@ import {
   figDownloadName
 } from '@/app/document/io/names'
 import { createSaveActions } from '@/app/document/io/save/actions'
+import { saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
 import { createDocumentSourceState } from '@/app/document/io/source/state'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
+import { reportWriteWarnings } from '@/app/document/io/write/warnings'
 import { createDocumentRecovery } from '@/app/document/recovery'
 import { removeFileBackups } from '@/app/document/recovery/backups'
 import { recoveryEnabled } from '@/app/document/recovery/preferences'
@@ -24,6 +32,8 @@ import type { StorageDocumentBinding, StorageLocation } from '@/app/integrations
 import { rememberRecentFile } from '@/app/recent-files'
 import { createCanvasId } from '@/app/storage/id'
 import { isTauri } from '@/app/tauri/env'
+
+const penIO = new IORegistry(BUILTIN_IO_FORMATS)
 
 type DocumentSourceState = EditorState & {
   documentName: string
@@ -81,6 +91,21 @@ export function createDocumentSourceActions({
 
   // The `.fig` writer reports nothing it cannot hold today. If it ever does, show it through
   // `reportWriteWarnings` here, after `writeFile` returns true, as an export does.
+  let saveFormat: SaveFormat = 'fig'
+
+  async function buildFile(format: SaveFormat) {
+    if (format === 'pen') {
+      const written = (await penIO.writeDocument('pen', editor.graph)) as ExportResult & {
+        warningDetails?: readonly WriteDocumentWarning[]
+      }
+      const data =
+        typeof written.data === 'string' ? new TextEncoder().encode(written.data) : written.data
+      // The pen writer keeps its typed facts in `warningDetails`; `warnings` is legacy prose.
+      return { data, warnings: written.warningDetails ?? [] }
+    }
+    return { data: await buildFigFile(), warnings: [] }
+  }
+
   function buildFigFile() {
     const renderer = getRenderer()
     return exportFigFile(editor.graph, {
@@ -154,6 +179,12 @@ export function createDocumentSourceActions({
     state,
     version: changes.revision,
     buildFigFile,
+    buildFile,
+    getSaveFormat: () => saveFormat,
+    setSaveFormat: (format) => {
+      saveFormat = format
+    },
+    reportWarnings: reportWriteWarnings,
     getFilePath,
     setFilePath,
     getFileHandle,
@@ -181,7 +212,10 @@ export function createDocumentSourceActions({
     // Autosave would write over the changed file before the person chose to keep it or not.
     hasWritableSource: () => hasWritableSource() && !isDiskChangePending(),
     saveCurrentDocument: async (version) => {
-      await saveAndTrack(async () => writeFile(await buildFigFile(), version))
+      // Autosave stays quiet: the person already saw the warning on the manual save, and repeating
+      // it every interval would turn a background write into a stream of toasts.
+      const { data } = await buildFile(saveFormat)
+      await saveAndTrack(async () => writeFile(data, version))
     }
   })
 
@@ -212,9 +246,12 @@ export function createDocumentSourceActions({
     stopWatchingFile()
     setStorageBinding(null)
     const isFig = sourceFormat === 'fig'
-    setFileHandle(isFig ? (handle ?? null) : null)
-    setFilePath(isFig ? (path ?? null) : null)
-    setDownloadName(figDownloadName(fileName, sourceFormat))
+    saveFormat = isFig ? 'fig' : 'pen'
+    // A .pen keeps a writable source so Save writes back in that format; only the Figma reader
+    // watches the file, so external .pen changes are not reloaded.
+    setFileHandle(handle ?? null)
+    setFilePath(path ?? null)
+    setDownloadName(isFig ? figDownloadName(fileName, sourceFormat) : fileName)
     setSourceIdentity({ handle: handle ?? null, path: path ?? null })
     markDocumentSaved()
     void recovery.markProtectedVersion(changes.revision())
@@ -286,8 +323,14 @@ export function createDocumentSourceActions({
   async function saveFigFileToPath(path: string): Promise<boolean> {
     // Only the desktop app writes paths; a browser would fall back to a download.
     if (!isTauri()) return false
-    const saved = await saveToNewTarget(() => setPlannedFilePath(path))
-    if (saved) void startWatchingFile()
+    const format = saveFormatForPath(path, saveFormat)
+    const previousFormat = saveFormat
+    const saved = await saveToNewTarget(() => {
+      saveFormat = format
+      setPlannedFilePath(path)
+    })
+    if (!saved) saveFormat = previousFormat
+    if (saved && format === 'fig') void startWatchingFile()
     return saved
   }
 
@@ -295,22 +338,30 @@ export function createDocumentSourceActions({
    * Hand the document to `write`, such as an MCP server saving it to a path a browser cannot
    * reach, and count it saved as a download is. Where the document saves next does not change.
    */
-  async function saveFigFileCopy(write: (data: Uint8Array) => Promise<void>): Promise<boolean> {
+  async function saveFigFileCopy(
+    write: (data: Uint8Array) => Promise<void>,
+    format: SaveFormat = 'fig'
+  ): Promise<boolean> {
     const version = changes.revision()
-    await write(await buildFigFile())
+    const { data, warnings } = await buildFile(format)
+    await write(data)
+    reportWriteWarnings(warnings)
     await recovery.markProtectedVersion(version)
     return true
   }
 
   /** Upload the document to storage as a new stored document and keep editing it there. */
   async function saveFigFileToStorage(location: StorageLocation): Promise<boolean> {
+    const previousFormat = saveFormat
     const saved = await saveToNewTarget(() => {
       stopWatchingFile()
+      saveFormat = 'fig'
       setFileHandle(null)
       setFilePath(null)
       setDownloadName(documentFileName(state.documentName, state.documentKind))
       setStorageBinding({ ...storageLocationOf(location), documentId: createCanvasId() })
     })
+    if (!saved) saveFormat = previousFormat
     if (saved) {
       setSourceIdentity({ handle: null, path: null })
       state.autosaveEnabled = true
@@ -357,8 +408,8 @@ export function createDocumentSourceActions({
     setStorageDocumentSource,
     setPlannedFilePath,
     saveFigFileToPath,
-    saveFigFileCopy: (write: (data: Uint8Array) => Promise<void>) =>
-      saveAndTrack(() => saveFigFileCopy(write)),
+    saveFigFileCopy: (write: (data: Uint8Array) => Promise<void>, format?: SaveFormat) =>
+      saveAndTrack(() => saveFigFileCopy(write, format)),
     saveFigFileToStorage,
     isBlankDocument,
     startWatchingCurrentFile,

@@ -1,31 +1,32 @@
-import { DOCUMENT_EXTENSIONS } from '@pairdraw/core/io'
 import type { DocumentKind } from '@pairdraw/scene-graph'
 
 import { pickBrowserSaveFile } from '@/app/document/io/capability'
-import { documentFileName } from '@/app/document/io/names'
+import { saveFileName, saveFilters, type SaveFormat } from '@/app/document/io/save/format'
 
-/** What the save dialog calls a document's file type. */
-const FILE_TYPE_NAMES: Readonly<Record<DocumentKind, string>> = {
-  design: 'Figma file',
-  board: 'FigJam board'
-}
-
-export async function chooseTauriFigSavePath(kind: DocumentKind) {
+export async function chooseTauriFigSavePath(
+  kind: DocumentKind,
+  options: { name?: string; format?: SaveFormat } = {}
+) {
   const { save } = await import('@tauri-apps/plugin-dialog')
   return save({
-    defaultPath: documentFileName('Untitled', kind),
-    filters: [{ name: FILE_TYPE_NAMES[kind], extensions: [DOCUMENT_EXTENSIONS[kind]] }]
+    defaultPath: saveFileName(options.name ?? 'Untitled', kind, options.format ?? 'fig'),
+    filters: saveFilters(kind)
   })
 }
 
-export async function chooseBrowserFigSaveHandle(kind: DocumentKind) {
+export async function chooseBrowserFigSaveHandle(
+  kind: DocumentKind,
+  options: { name?: string; format?: SaveFormat } = {}
+) {
   try {
     return await pickBrowserSaveFile({
-      suggestedName: documentFileName('Untitled', kind),
+      suggestedName: saveFileName(options.name ?? 'Untitled', kind, options.format ?? 'fig'),
       types: [
         {
-          description: FILE_TYPE_NAMES[kind],
-          accept: { 'application/octet-stream': [`.${DOCUMENT_EXTENSIONS[kind]}`] }
+          description: 'Design document',
+          accept: {
+            'application/octet-stream': [`.${kind === 'board' ? 'jam' : 'fig'}`, '.pen']
+          }
         }
       ]
     })

@@ -69,3 +69,20 @@ describe('saving by download', () => {
     expect(await getRecoveryStore().read(recoveryId)).not.toBeNull()
   })
 })
+
+describe('saving as Pencil.dev by download', () => {
+  test('honours the .pen name and writes Pencil.dev bytes', async () => {
+    resetRecoveryStoreForTests(createMemoryRecoveryStore())
+    vi.spyOn(saveTargets, 'chooseBrowserFigSaveHandle').mockResolvedValue(null)
+    const download = vi.spyOn(browserIO, 'downloadBlob').mockReturnValue(undefined)
+    vi.spyOn(globalThis, 'prompt').mockReturnValue('Notes.pen')
+    const { actions } = createDownloadOnlyDocument()
+
+    actions.markDocumentChanged()
+    expect(await actions.saveFigFileAs()).toBe(true)
+    const [data, name] = download.mock.calls[0] ?? []
+    expect(name).toBe('Notes.pen')
+    const bytes = data as Uint8Array
+    expect(new TextDecoder().decode(bytes).trimStart().startsWith('{')).toBe(true)
+  })
+})

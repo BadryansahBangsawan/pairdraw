@@ -156,3 +156,22 @@ describe('removing a grid track', () => {
     }
   })
 })
+
+describe('switching a grid frame back into a grid', () => {
+  test('a placement left from more tracks lands inside the new grid in one undo', () => {
+    const { editor, frame, first: child } = setup()
+    editor.setGridPlacement([child.id], { column: 4, columnSpan: 1 })
+    editor.setLayoutMode(frame.id, 'NONE')
+    editor.setLayoutMode(frame.id, 'GRID')
+
+    const node = editor.graph.getNode(frame.id)
+    const count = node?.gridTemplateColumns.length ?? 0
+    const position = editor.graph.getNode(child.id)?.gridPosition
+    expect(count).toBeGreaterThan(0)
+    expect(position?.column ?? 0).toBeLessThanOrEqual(count)
+
+    editor.undo.undo()
+    expect(editor.graph.getNode(child.id)?.gridPosition?.column).toBe(4)
+    expect(editor.graph.getNode(frame.id)?.layoutMode).toBe('NONE')
+  })
+})

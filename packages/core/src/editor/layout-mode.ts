@@ -18,7 +18,18 @@ export function createLayoutModeActions(
     const preview = beginNodePreview(mode === 'NONE' ? 'Remove auto layout' : 'Add auto layout')
     // A group is only its children's bounds; a flow needs a frame to own it, as Figma converts.
     if (node.type === 'GROUP' && mode !== 'NONE') preview.update(id, { type: 'FRAME' })
-    preview.update(id, layoutModeUpdates(ctx, node, id, mode))
+    const updates = layoutModeUpdates(ctx, node, id, mode)
+    preview.update(id, updates)
+    // A grid that returns from auto layout may have fewer tracks than the placements left behind.
+    if (mode === 'GRID' && updates.gridTemplateColumns && updates.gridTemplateRows) {
+      clampGridChildren(
+        ctx,
+        preview,
+        node,
+        updates.gridTemplateColumns.length,
+        updates.gridTemplateRows.length
+      )
+    }
     preview.commit()
   }
 
@@ -87,29 +98,65 @@ export function createLayoutModeActions(
     const tracks = node[prop]
     if (index < 0 || index >= tracks.length) return
     const remaining = tracks.filter((_, trackIndex) => trackIndex !== index)
-    const count = remaining.length
     const preview = beginNodePreview('Remove grid track')
     preview.update(id, { [prop]: remaining })
-    if (count > 0) {
-      for (const childId of node.childIds) {
-        const child = ctx.graph.getNode(childId)
-        const position = child?.gridPosition
-        if (!position) continue
-        const startKey = prop === 'gridTemplateColumns' ? 'column' : 'row'
-        const spanKey = prop === 'gridTemplateColumns' ? 'columnSpan' : 'rowSpan'
-        const span = Math.min(position[spanKey], count)
-        const start =
-          position[startKey] === 0 ? 0 : Math.max(1, Math.min(position[startKey], count - span + 1))
-        if (start === position[startKey] && span === position[spanKey]) continue
-        preview.update(childId, {
-          gridPosition: { ...position, [startKey]: start, [spanKey]: span }
-        })
-      }
+    // A last track leaves no line to clamp to; the placements stay for a grid that returns.
+    if (remaining.length > 0) {
+      const columns =
+        prop === 'gridTemplateColumns' ? remaining.length : node.gridTemplateColumns.length
+      const rows = prop === 'gridTemplateRows' ? remaining.length : node.gridTemplateRows.length
+      clampGridChildren(ctx, preview, node, columns, rows)
     }
     preview.commit()
   }
 
   return { setLayoutMode, setLayoutPositioning, setGridPlacement, removeGridTrack }
+}
+
+/**
+ * Moves every placed child of a grid inside its track counts: a start past the last line moves to
+ * the nearest one and a span shrinks to fit, while an auto start stays auto.
+ */
+function clampGridChildren(
+  ctx: EditorContext,
+  preview: NodePreview,
+  parent: SceneNode,
+  columns: number,
+  rows: number
+) {
+  for (const childId of parent.childIds) {
+    const position = ctx.graph.getNode(childId)?.gridPosition
+    if (!position) continue
+    const next = clampedGridPosition(position, columns, rows)
+    if (
+      next.column === position.column &&
+      next.row === position.row &&
+      next.columnSpan === position.columnSpan &&
+      next.rowSpan === position.rowSpan
+    ) {
+      continue
+    }
+    preview.update(childId, { gridPosition: next })
+  }
+}
+
+/** The nearest placement a grid keeps after its track counts change. */
+function clampedGridPosition(position: GridPosition, columns: number, rows: number): GridPosition {
+  const axis = (start: number, span: number, count: number) => {
+    const nextSpan = Math.min(span, count)
+    return {
+      start: start === 0 ? 0 : Math.max(1, Math.min(start, count - nextSpan + 1)),
+      span: nextSpan
+    }
+  }
+  const column = axis(position.column, position.columnSpan, columns)
+  const row = axis(position.row, position.rowSpan, rows)
+  return {
+    column: column.start,
+    columnSpan: column.span,
+    row: row.start,
+    rowSpan: row.span
+  }
 }
 
 function normalizedGridPosition(position: GridPosition): GridPosition | null {

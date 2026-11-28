@@ -144,6 +144,7 @@ function messageOf(warning: WriteDocumentWarning): string {
     case 'dropped-filters':
     case 'dropped-scroll':
     case 'dropped-font-features':
+    case 'dropped-layout-grids':
     case 'dropped-overrides':
     case 'flattened-swaps':
       return countMessage(warning)

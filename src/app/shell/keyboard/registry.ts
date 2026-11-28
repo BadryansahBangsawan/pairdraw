@@ -31,7 +31,11 @@ import { requestRenameSelection } from '@/app/editor/selection/rename-dialog'
 import { TOOL_SHORTCUTS } from '@/app/editor/session'
 import { toggleRemoteCursors } from '@/app/presence/cursor-motion'
 import { openSettingsDialog } from '@/app/settings/dialog'
-import { setSnappingPreference, togglePixelGrid } from '@/app/settings/preferences/apply'
+import {
+  setSnappingPreference,
+  toggleLayoutGrids,
+  togglePixelGrid
+} from '@/app/settings/preferences/apply'
 import { removeSelectionAutoLayout } from '@/app/shell/keyboard/auto-layout'
 import { isButtonActivation, isInputElement } from '@/app/shell/keyboard/focus'
 import { shortcutEvent } from '@/app/shell/keyboard/layout'

@@ -70,8 +70,9 @@ export function createLayoutModeActions(
   function setGridPlacement(ids: readonly string[], patch: Partial<GridPosition>) {
     const targets = ids.flatMap((id) => {
       const node = ctx.graph.getNode(id)
-      const parent = node?.parentId ? ctx.graph.getNode(node.parentId) : undefined
-      if (!node || !parent || parent.layoutMode !== 'GRID') return []
+      if (!node) return []
+      const parent = node.parentId ? ctx.graph.getNode(node.parentId) : undefined
+      if (parent?.layoutMode !== 'GRID') return []
       const current = node.gridPosition ?? { column: 0, row: 0, columnSpan: 1, rowSpan: 1 }
       const next = normalizedGridPosition({ ...current, ...patch })
       if (sameGridPosition(node.gridPosition, next)) return []
@@ -94,7 +95,7 @@ export function createLayoutModeActions(
     index: number
   ) {
     const node = ctx.graph.getNode(id)
-    if (!node || node.layoutMode !== 'GRID') return
+    if (node?.layoutMode !== 'GRID') return
     const tracks = node[prop]
     if (index < 0 || index >= tracks.length) return
     const remaining = tracks.filter((_, trackIndex) => trackIndex !== index)

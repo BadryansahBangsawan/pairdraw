@@ -1,6 +1,13 @@
 import * as v from 'valibot'
 
-import { imageAIFetch, isRasterImage, pngBlob, redactSecret, responseText } from './http'
+import {
+  ImageAIRequestError,
+  imageAIFetch,
+  isRasterImage,
+  pngBlob,
+  redactSecret,
+  responseText
+} from './http'
 import { ImageAIAuthError } from './types'
 
 export const REMOVE_BG_NAME = 'remove.bg'
@@ -39,10 +46,11 @@ export async function removeBackgroundWithRemoveBg(
       responseText(response)
     )
     const detail = parsed.success ? redactSecret(parsed.output.errors[0].title, apiKey) : ''
-    throw new Error(
+    throw new ImageAIRequestError(
       detail
         ? `${REMOVE_BG_NAME} failed (${response.status}): ${detail}`
-        : `${REMOVE_BG_NAME} failed (${response.status})`
+        : `${REMOVE_BG_NAME} failed (${response.status})`,
+      response.status
     )
   }
   if (!isRasterImage(response.bytes)) throw new Error(`${REMOVE_BG_NAME} returned no image`)

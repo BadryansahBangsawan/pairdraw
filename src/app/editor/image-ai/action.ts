@@ -16,6 +16,7 @@ import {
   replaceImageFill,
   singleSelectedNode
 } from './apply'
+import { imageFailureReason } from './failure'
 import {
   backgroundServiceName,
   imageAICanvasKit,
@@ -26,12 +27,7 @@ import {
   requestSVGGeneration,
   svgServiceName
 } from './request'
-import {
-  ImageAIAuthError,
-  ImageAITimeoutError,
-  type ImageAIOrientation,
-  type ImageAIOutcome
-} from './types'
+import { ImageAIAuthError, type ImageAIOrientation, type ImageAIOutcome } from './types'
 
 /** Documents with an image request in flight; one at a time, so results never cross. */
 const runningStores = new Set<EditorStore>()
@@ -128,13 +124,37 @@ async function runImageAI<T>(store: EditorStore, run: ImageAIRun<T>): Promise<bo
     toast.info(messages()[run.done])
     return true
   } catch (error) {
-    if (error instanceof ImageAIAuthError) {
-      toast.error(messages().imageAICredentialRejected({ service: error.service }))
+    console.error('[Image AI] Request failed:', error)
+    const reason = imageFailureReason(error)
+    if (reason === 'authentication' || reason === 'forbidden') {
+      toast.error(
+        messages().imageAICredentialRejected({
+          service: error instanceof ImageAIAuthError ? error.service : service
+        })
+      )
       openSettingsDialog('services')
-    } else {
-      console.error('[Image AI] Request failed:', error)
-      toast.error(messages().imageAIFailed({ service, error: imageAIErrorMessage(error) }))
+      return false
     }
+    if (reason === 'insufficient-credit') {
+      toast.error(messages().imageAIInsufficientCredit)
+      openSettingsDialog('services')
+      return false
+    }
+    const reasonText =
+      reason === 'rate-limit'
+        ? messages().imageAIRateLimited
+        : reason === 'network'
+          ? messages().imageAINetworkFailed
+          : reason === 'timeout'
+            ? messages().imageAITimedOut
+            : messages().imageAIRequestFailed
+    // The provider's own text stays in the console above; the toast speaks the notice's words.
+    toast.error(messages().imageAIFailedReason({ service, reason: reasonText }), {
+      label: messages().imageAIRetry,
+      run: () => {
+        if (!runningStores.has(store)) void runImageAI(store, run)
+      }
+    })
     return false
   } finally {
     runningStores.delete(store)

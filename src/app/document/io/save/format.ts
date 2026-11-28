@@ -4,9 +4,12 @@ import type { DocumentKind } from '@pairdraw/scene-graph'
 /** The document formats a Save can write. PNG and SVG are exports, not saves. */
 export type SaveFormat = 'fig' | 'pen'
 
-/** The format a target name asks for; names without `.pen` keep the fallback. */
+/** The format a target name asks for by its extension; other names keep the fallback. */
 export function saveFormatForPath(path: string, fallback: SaveFormat = 'fig'): SaveFormat {
-  return path.toLowerCase().endsWith('.pen') ? 'pen' : fallback
+  const lower = path.toLowerCase()
+  if (lower.endsWith('.pen')) return 'pen'
+  if (lower.endsWith('.fig') || lower.endsWith('.jam')) return 'fig'
+  return fallback
 }
 
 /** The default file name for a format; `.fig`/`.jam` follow the document kind. */

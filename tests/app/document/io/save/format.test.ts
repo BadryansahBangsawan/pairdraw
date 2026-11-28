@@ -8,6 +8,9 @@ describe('choosing the format a save writes', () => {
     expect(saveFormatForPath('/tmp/Notes.PEN')).toBe('pen')
     expect(saveFormatForPath('/tmp/Notes.fig')).toBe('fig')
     expect(saveFormatForPath('/tmp/Notes', 'pen')).toBe('pen')
+    // An explicit Figma name wins even while the document is a Pencil.dev one.
+    expect(saveFormatForPath('/tmp/Notes.fig', 'pen')).toBe('fig')
+    expect(saveFormatForPath('/tmp/Notes.jam', 'pen')).toBe('fig')
   })
 
   test('the dialog offers both formats and names each default file', () => {

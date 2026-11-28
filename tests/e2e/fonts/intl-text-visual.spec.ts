@@ -5,7 +5,9 @@ import type { Page } from '@playwright/test'
 import type { FontManager } from '#core/text/font/manager'
 
 import { expect, test } from '#tests/e2e/fixtures'
+import { CanvasHelper } from '#tests/helpers/canvas'
 import { mockFontsource } from '#tests/helpers/fonts/fontsource'
+import { trackFontModuleResources } from '#tests/helpers/fonts/runtime'
 
 /**
  * One painted case per writing system, pinned as a committed PNG. The fonts are the repository's
@@ -23,10 +25,13 @@ const CJK = '日本語のテキストです'
 const MIXED = 'Hello مرحبا 123'
 
 async function openEditor(page: Page): Promise<void> {
+  // The font manager's module URL is read from resource timing, whose buffer has to be raised first.
+  await trackFontModuleResources(page)
   // Fixture fonts arrive by hand; a remote font must not race them.
   await mockFontsource(page, [])
   await page.goto('/?test&no-chrome&no-rulers')
-  await expect(page.getByTestId('canvas-area')).toBeVisible()
+  const canvas = new CanvasHelper(page)
+  await canvas.waitForInit()
   await page.evaluate(() => {
     const store = window.pairdraw?.getStore?.()
     if (!store) throw new Error('Pairdraw store not initialized')

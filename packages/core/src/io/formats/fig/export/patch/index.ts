@@ -7,6 +7,7 @@ import {
 } from '@pairdraw/fig'
 import {
   nameImagesForFigma,
+  placeSlotContent,
   type FigNodeChangeExportRuntime,
   sceneNodeToKiwi
 } from '@pairdraw/fig/node-change'
@@ -14,9 +15,8 @@ import { stringToGuid } from '@pairdraw/kiwi/fig/guid'
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { isGeneratedFrame } from '@pairdraw/scene-graph/generated'
 import { computeImageHash } from '@pairdraw/scene-graph/images'
-import { siblingOrderKeys } from '@pairdraw/scene-graph/order-keys'
+import { fractionalPosition, siblingOrderKeys } from '@pairdraw/scene-graph/order-keys'
 import type { GUID } from '@pairdraw/scene-graph/primitives'
-import { ownsSlotContent } from '@pairdraw/scene-graph/slots'
 import { layersUsingVariables } from '@pairdraw/scene-graph/variables'
 
 import { figCompressionLevel } from '#core/io/formats/fig/compression'
@@ -40,21 +40,16 @@ import { mergeArchiveFonts } from '#core/text/font/document'
 
 import { narrowToChangedFields, type RecordWriter } from './fields'
 
-/** Slot content an instance writes as records of its own, which this path leaves alone. */
-class UnpatchableChangeError extends Error {
-  override name = 'UnpatchableChangeError'
-}
-
 /**
  * The layer whose record holds a layer: itself, or the outermost instance or generated frame it
  * sits in, since both write their contents as overrides and derived data on their own record.
+ * Slot content is written by the instance assigning it, so it belongs to that instance too.
  */
 function recordOwner(graph: SceneGraph, id: string): string | null {
   const start = graph.getNode(id)
   if (!start) return null
   let owner: SceneNode = start
   for (let node: SceneNode | undefined = start; node;) {
-    if (ownsSlotContent(graph, node)) throw new UnpatchableChangeError()
     if (node.type === 'INSTANCE' || isGeneratedFrame(node)) owner = node
     if (node.type === 'CANVAS') return owner.id
     node = node.parentId ? graph.getNode(node.parentId) : undefined
@@ -236,13 +231,24 @@ async function loadComponentUsePages(
   return loaded
 }
 
-function writeRecords(setup: FigExportSetup, plan: RecordPlan): KiwiNodeChange[] | null {
+/**
+ * Writes the plan's records. With `slotContent`, an instance's slot content is written as new
+ * frames on the internal canvas, as the whole-document export writes it; the archive's merge
+ * drops the frames the instance assigned before and places the new ones after the canvas's
+ * last record. Without, the instances write no slot assignment, so the archived document a
+ * patch is compared with never names a frame the patch adds.
+ */
+function writeRecords(
+  setup: FigExportSetup,
+  plan: RecordPlan,
+  slotContent = true
+): KiwiNodeChange[] | null {
   const { graph } = setup
   const canvasGuids = new Map(setup.canvasEntries.map((entry) => [entry.page.id, entry]))
   const slotContentRecords: KiwiNodeChange[] = []
   const options = {
     ...figExportRecordOptions(setup),
-    slotContentRecords,
+    slotContentRecords: slotContent ? slotContentRecords : undefined,
     orderKeys: plan.orderKeys,
     writeChildren: false
   }
@@ -294,8 +300,12 @@ function writeRecords(setup: FigExportSetup, plan: RecordPlan): KiwiNodeChange[]
       ...sceneNodeToKiwi(node, parentGuid, index, setup.localIdCounter, graph, setup.blobs, options)
     )
   }
+  if (slotContentRecords.length === 0) return written
   // Instance slot content is written as records of its own on the internal canvas.
-  return slotContentRecords.length > 0 ? null : written
+  if (!internal) return null
+  if (!internal.page.id && !internalWritten) written.push(internal.canvasNc)
+  placeSlotContent(slotContentRecords, internal.canvasGuid, 0, fractionalPosition)
+  return [...written, ...slotContentRecords]
 }
 
 function variableRecords(setup: FigExportSetup, archiveInternalCanvas: boolean): KiwiNodeChange[] {
@@ -330,7 +340,7 @@ function baselineWriter(info: FigArchiveRecordInfo): RecordWriter {
       if (orderKey) orderKeys.set(id, orderKey)
     }
     const plan = { records: new Set(records), orderKeys, removed: [], replaceVariables: false }
-    const written = writeRecords(setup, plan)
+    const written = writeRecords(setup, plan, false)
     if (!written) return null
     const internalPage = graph.getPages(true).find((page) => page.internalOnly)
     // The baseline holds the document's own records; an unread one is not in the graph.
@@ -444,13 +454,7 @@ export async function writePatchedFigFile(
     : loaded
   if (!archived) return null
   const info = await archive.info()
-  let built: Awaited<ReturnType<typeof buildPatch>>
-  try {
-    built = await buildPatch(source, runtime, info, changes, archived)
-  } catch (error) {
-    if (error instanceof UnpatchableChangeError) return null
-    throw error
-  }
+  const built = await buildPatch(source, runtime, info, changes, archived)
   if (!built) return null
   const imageNames = nameImagesForFigma(built.patch.records, built.graph.images)
   const extras = await figFileExtras(built.graph, imageNames, options)

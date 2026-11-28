@@ -3,7 +3,7 @@ import { inflateSync } from 'fflate'
 import type { GUID } from '@pairdraw/kiwi/fig'
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
 import type { FigDataCompressor, FigFileKind } from '@pairdraw/kiwi/fig/container'
-import { guidToString } from '@pairdraw/kiwi/fig/guid'
+import { guidToString, stringToGuid } from '@pairdraw/kiwi/fig/guid'
 import {
   ByteBuffer,
   compileSchema,
@@ -24,6 +24,7 @@ import {
   scanRecord,
   type RecordHead as SharedRecordHead
 } from './record-pages'
+import { placeNewSlotContent, releasedSlotContent } from './slot-content'
 
 export {
   entryPathKey,
@@ -309,6 +310,9 @@ function mergeRecords<Value>(
     if (entry.id) written.set(entry.id, entry)
   }
   const removed = writeFieldPatches(archive, patch, written, decode)
+  const below = (roots: readonly string[]) =>
+    removedRecords(archive, roots.map(stringToGuid), new Set(written.keys()))
+  for (const id of releasedSlotContent(archive, written, removed, decode, below)) removed.add(id)
   const archiveIds = new Set(archive.flatMap((entry) => entry.id ?? []))
   const archivePositions = new Map<string, NodeChange['parentIndex']>()
   const writer = createRecordWriter<Value | NodeChange>(written, archiveIds)
@@ -328,6 +332,7 @@ function mergeRecords<Value>(
     if (entry.id && !writer.emitted(entry.id) && !archiveIds.has(entry.id)) writer.emit(entry)
   const result = writer.finish()
   if (patch.replaceVariables) placeVariableRecords(result, archivePositions)
+  placeNewSlotContent(result, archiveIds)
   return result
 }
 

@@ -70,13 +70,12 @@ export function slotContentAssignment(
   const sink = context.slotContentRecords
   const frame = ownedSlotFrame(context, instance, propertyId)
   if (!sink || !frame) return null
-  const records = context.sceneNodeToKiwi(
-    frame,
-    { ...DEFAULT_SLOT_CONTENT },
-    0,
-    localIdCounter,
-    context
-  )
+  // The frame is a record of its own, so its layers are written with it even where the caller
+  // writes each record alone.
+  const records = context.sceneNodeToKiwi(frame, { ...DEFAULT_SLOT_CONTENT }, 0, localIdCounter, {
+    ...context,
+    writeChildren: true
+  })
   const root = records.at(0)
   if (!root?.guid) return null
   markSlotContent(root)

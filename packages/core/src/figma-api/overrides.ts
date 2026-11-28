@@ -15,6 +15,7 @@ import {
   REPLACED_LAYER_OVERRIDE,
   type InstanceOverrideState
 } from '@pairdraw/scene-graph/instances/overrides'
+import { slotScope } from '@pairdraw/scene-graph/slots'
 
 import type { NodeProxyInternals, ProxyThis } from './accessor-utils'
 import { assertProxyEditable, graph, raw } from './accessor-utils'
@@ -268,10 +269,17 @@ function editedFields(graph: SceneGraph, node: SceneNode, root: SceneNode): stri
 export function instanceOverrides(graph: SceneGraph, root: SceneNode): FigmaInstanceOverride[] {
   const result: FigmaInstanceOverride[] = []
   const visit = (node: SceneNode) => {
-    const skipped = propertyFields(node)
-    if (node.id !== root.id) skipped.add('width').add('height')
-    const overriddenFields = figmaFields(editedFields(graph, node, root), skipped)
-    if (overriddenFields.length > 0) result.push({ id: node.id, overriddenFields })
+    const parentId = node.parentId
+    // Content an instance put in a slot is its own layer, not an override Figma lists; layers
+    // inside it can still carry overrides of nested instances.
+    const slotContent =
+      node.id !== root.id && !!parentId && slotScope(graph, parentId).kind === 'slot'
+    if (!slotContent) {
+      const skipped = propertyFields(node)
+      if (node.id !== root.id) skipped.add('width').add('height')
+      const overriddenFields = figmaFields(editedFields(graph, node, root), skipped)
+      if (overriddenFields.length > 0) result.push({ id: node.id, overriddenFields })
+    }
     for (const child of graph.getChildren(node.id)) visit(child)
   }
   visit(root)
@@ -281,6 +289,10 @@ export function instanceOverrides(graph: SceneGraph, root: SceneNode): FigmaInst
 /** Clears an override state but what component properties set, which Figma keeps on reset. */
 function withoutEdits(graph: SceneGraph, state: InstanceOverrideState): InstanceOverrideState {
   const keep = (nodeId: string, fields: Map<string, unknown>) => {
+    // A layer the instance itself put inside a slot is its content, not a component override:
+    // Reset all changes keeps it whole, as Figma does.
+    const parentId = graph.getNode(nodeId)?.parentId
+    if (parentId && slotScope(graph, parentId).kind === 'slot') return new Map(fields)
     const node = graph.getNode(nodeId)
     const driven = node ? propertyFields(node) : new Set<string>()
     return new Map([...fields].filter(([field]) => driven.has(field)))

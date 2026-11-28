@@ -4,6 +4,8 @@ node_modules/
 # Build outputs
 dist/
 dist-ssr/
+# A `dist` symlinked in place is a file, so the trailing-slash patterns do not match it.
+packages/*/dist
 coverage/
 *.tsbuildinfo
 

@@ -278,6 +278,8 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     const node = ctx.graph.getNode(id)
     const owner = node ? overrideOwner(id) : undefined
     if (!node || !owner) return
+    // Slot content is not an override, so resetting its row would revert the instance's own copy.
+    if (isSlotContent(ctx.graph, id)) return
     // A row's names stand for the keys they are mapped from, such as `text` for a styled range.
     const keys = fields ? recordedOverrideKeys(fields) : undefined
     recordSubtreeEdit(

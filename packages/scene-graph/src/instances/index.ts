@@ -1,7 +1,7 @@
 import type { NodeCloneMode } from '../copy'
 import type { SceneGraph } from '../graph'
 import { shapeGeometryChanges } from '../resize'
-import { slotScope } from '../slots/content'
+import { claimSlotContent, slotScope } from '../slots/content'
 import { detachOwnedSlotContent, restoreOwnedSlotContent } from '../slots/frames'
 import { changesMoreThanStrokeLines } from '../strokes'
 import type { SceneNode } from '../types'
@@ -561,11 +561,14 @@ export function recordInstanceOverride(
 ): void {
   const instance = findInstanceAncestor(graph, nodeId)
   if (!instance) return
-  // Content inside a slot is the instance's own, not an override of the component: a sync leaves
-  // it and the writer saves it as a layer, so claiming its fields would only invent a change the
-  // instance cannot reset (reset all changes and Figma's reset skip slot content too).
+  // An edit inside a slot makes that frame the instance's own content, as Figma does: from then
+  // on the layers stop following the component, and the writer saves them as content instead of
+  // dropping an override with no component layer to address.
   const parentId = graph.nodes.get(nodeId)?.parentId
-  if (parentId && slotScope(graph, parentId).kind === 'slot') return
+  if (parentId) {
+    const scope = slotScope(graph, parentId)
+    if (scope.kind === 'slot') claimSlotContent(graph, scope)
+  }
 
   const relevant = overrideFieldsOf(
     graph,

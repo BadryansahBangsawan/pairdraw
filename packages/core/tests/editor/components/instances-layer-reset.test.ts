@@ -4,6 +4,7 @@ import { expectDefined } from '#core-tests/helpers/assert'
 import { registerTestFont, solidFill } from '#core-tests/helpers/figma-api'
 
 import { createEditor } from '@pairdraw/core'
+import { instanceOverrides } from '#core/figma-api/overrides'
 import { FigmaAPI, type FigmaNodeProxy } from '@pairdraw/core/figma-api'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { parseFigBuffer } from '@pairdraw/fig'
@@ -104,6 +105,21 @@ function slotSetup() {
 }
 
 describe('slot content inside an instance', () => {
+  test('keeps its edit through a sync, though no reset offers to undo it', () => {
+    const { editor, graph, instance, content } = slotSetup()
+    editor.updateNode(content.id, {
+      fills: [solidFill({ r: 1, g: 0, b: 0, a: 1 })] as never
+    })
+    // The edit is recorded so the sync re-derives the layer with it, but Figma lists no
+    // slot-content layer as an override.
+    expect(instance.instanceOverrides.descendants.get(content.id)?.has('fills')).toBe(true)
+    expect(instanceOverrides(graph, instance).map((entry) => entry.id)).not.toContain(content.id)
+    graph.syncInstance(instance.id)
+    expect(
+      (graph.getNode(content.id)?.fills[0] as { color?: { r: number } })?.color
+    ).toMatchObject({ r: 1, g: 0, b: 0 })
+  })
+
   test('does not read as an override of its own, and neither reset changes it', () => {
     const { editor, graph, instance, content } = slotSetup()
     editor.updateNode(content.id, {
@@ -124,7 +140,7 @@ describe('slot content inside an instance', () => {
 
   test('ignores an assignment an older file saved for slot content', () => {
     const { editor, graph, instance, content } = slotSetup()
-    // Before the recording guard, an edit inside a slot was saved as an override of its instance.
+    // An older file can carry a saved entry for a slot-content layer; it must not offer a reset.
     const state = cloneInstanceOverrideState(instance.instanceOverrides)
     setInstanceOverride(state, instance.id, content.id, 'fills', [
       solidFill({ r: 1, g: 0, b: 0, a: 1 })

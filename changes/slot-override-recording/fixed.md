@@ -1,0 +1,1 @@
+- Editing a layer inside a slot makes it the instance's own content, so the edit survives saving and reopening the file.

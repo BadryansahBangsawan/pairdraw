@@ -63,7 +63,7 @@ function nodesToVectorProps(
     return {
       name: 'Flatten',
       ...box,
-      fills: copyFills(nodes[0].fills),
+      fills: copyFills(topmostPaintNode(nodes[0], graph).fills),
       // Several layers become their painted silhouette; the outline carries no stroke of its own.
       strokes: [],
       vectorNetwork: mergeVectorNetworks(drawn.map((path) => networkIn(renderer, path, box)))
@@ -71,6 +71,19 @@ function nodesToVectorProps(
   } finally {
     for (const path of placed) path.delete()
   }
+}
+
+/**
+ * The layer whose paint a silhouette keeps: the topmost visible layer, entering a container to
+ * the topmost layer it draws. A container paints no area of its own.
+ */
+function topmostPaintNode(node: SceneNode, graph: SceneGraph): SceneNode {
+  if (!canContainFlattenableChildren(node)) return node
+  for (let index = node.childIds.length - 1; index >= 0; index--) {
+    const child = graph.getNode(node.childIds[index] as string)
+    if (child?.visible) return topmostPaintNode(child, graph)
+  }
+  return node
 }
 
 function boundsOf(paths: Path[]): Rect | null {

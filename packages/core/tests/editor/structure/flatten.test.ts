@@ -598,3 +598,90 @@ describe('a flattened layer keeps its own paint', () => {
   })
 })
 
+describe('flattening one container', () => {
+  const solid = (r: number, g: number, b: number) => ({
+    type: 'SOLID' as const,
+    color: { r, g, b, a: 1 },
+    opacity: 1,
+    visible: true
+  })
+
+  test('keeps the topmost visible child paint on the merged outline', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const frame = editor.graph.createNode('FRAME', pageId, {
+      name: 'Frame',
+      width: 100,
+      height: 60
+    })
+    editor.graph.createNode('RECTANGLE', frame.id, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40,
+      fills: [solid(1, 0, 0)]
+    })
+    editor.graph.createNode('ELLIPSE', frame.id, {
+      x: 40,
+      y: 10,
+      width: 40,
+      height: 40,
+      fills: [solid(0, 0, 1)]
+    })
+
+    editor.select([frame.id])
+    const vectorId = editor.flattenSelected()
+    const vector = expectDefined(editor.graph.getNode(vectorId ?? ''))
+
+    expect(vector.type).toBe('VECTOR')
+    expect(vector.fills[0]).toMatchObject({ color: { r: 0, g: 0, b: 1 } })
+    expect(vector.strokes).toEqual([])
+    expect([vector.width, vector.height]).toEqual([80, 50])
+  })
+
+  test('gives a flattened instance its visible content paint instead of a blank vector', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const component = editor.graph.createNode('COMPONENT', pageId, { name: 'C' })
+    editor.graph.createNode('RECTANGLE', component.id, {
+      width: 30,
+      height: 30,
+      fills: [solid(0, 1, 0)]
+    })
+    const instance = expectDefined(editor.graph.createInstance(component.id, pageId), 'instance')
+
+    editor.select([instance.id])
+    const vectorId = editor.flattenSelected()
+    const vector = expectDefined(editor.graph.getNode(vectorId ?? ''))
+
+    expect(vector.type).toBe('VECTOR')
+    expect(vector.fills).toHaveLength(1)
+    expect(vector.fills[0]).toMatchObject({ color: { r: 0, g: 1, b: 0 } })
+    expect([vector.width, vector.height]).toEqual([30, 30])
+  })
+
+  test('gives a flattened group its topmost visible child paint', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const first = editor.graph.createNode('RECTANGLE', pageId, {
+      width: 20,
+      height: 20,
+      fills: [solid(1, 0, 0)]
+    })
+    const second = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 20,
+      width: 20,
+      height: 20,
+      fills: [solid(0, 1, 0)]
+    })
+    editor.select([first.id, second.id])
+    editor.groupSelected()
+    const groupId = expectDefined([...editor.state.selectedIds][0], 'group')
+
+    expect(editor.graph.getNode(groupId)?.type).toBe('GROUP')
+    editor.select([groupId])
+    const vectorId = editor.flattenSelected()
+    const vector = expectDefined(editor.graph.getNode(vectorId ?? ''))
+    expect(vector.fills[0]).toMatchObject({ color: { r: 0, g: 1, b: 0 } })
+  })
+})

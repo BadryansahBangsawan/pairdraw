@@ -112,7 +112,10 @@ describe('Tauri document IO helpers', () => {
       expect(args).toEqual({
         options: {
           defaultPath: 'Untitled.fig',
-          filters: [{ name: 'Figma file', extensions: ['fig'] }]
+          filters: [
+            { name: 'Figma file', extensions: ['fig'] },
+            { name: 'Pencil.dev file', extensions: ['pen'] }
+          ]
         }
       })
       return '/tmp/Untitled.fig'
@@ -127,7 +130,10 @@ describe('Tauri document IO helpers', () => {
       expect(args).toEqual({
         options: {
           defaultPath: 'Untitled.jam',
-          filters: [{ name: 'FigJam board', extensions: ['jam'] }]
+          filters: [
+            { name: 'FigJam board', extensions: ['jam'] },
+            { name: 'Pencil.dev file', extensions: ['pen'] }
+          ]
         }
       })
       return '/tmp/Untitled.jam'

@@ -278,8 +278,10 @@ export function layerTextStyleChanges(
 }
 
 /**
- * Text styles some characters carry and the layer does not: what the panel shows as Mixed.
- * `start`/`end` narrow it to a range, as the characters selected while editing.
+ * Text styles whose characters do not all have the same effective value, which the panel shows as
+ * Mixed: a run's own value where it sets one, the layer's elsewhere. A style every character shares
+ * is not mixed even when only the runs set it. `start`/`end` narrow it to a range, as the
+ * characters selected while editing.
  */
 export function mixedTextStyleKeys(
   node: SceneNode,
@@ -288,13 +290,36 @@ export function mixedTextStyleKeys(
 ): TextStyleKey[] {
   if (node.type !== 'TEXT' || node.styleRuns.length === 0 || end <= start) return []
   const base = nodeStyle(node)
+  const runs = node.styleRuns
+    .map((run) => ({
+      from: Math.max(start, run.start),
+      to: Math.min(end, run.start + run.length),
+      style: run.style
+    }))
+    .filter((run) => run.to > run.from)
   const mixed = new Set<TextStyleKey>()
-  for (const run of node.styleRuns) {
-    if (Math.min(end, run.start + run.length) <= Math.max(start, run.start)) continue
-    for (const key of TEXT_STYLE_KEYS) {
-      const value = run.style[key]
-      if (value !== undefined && !isEqual(value, base[key])) mixed.add(key)
+  for (const key of TEXT_STYLE_KEYS) {
+    let first: unknown
+    let seen = false
+    let differs = false
+    const consider = (value: unknown) => {
+      if (!seen) {
+        first = value
+        seen = true
+        return
+      }
+      if (!isEqual(value, first)) differs = true
     }
+    // The characters a run covers carry its value, or the layer's where the run leaves the key
+    // alone; a gap between runs carries the layer's. Only two different values make it mixed.
+    let cursor = start
+    for (const run of runs) {
+      if (run.from > cursor) consider(base[key])
+      consider(run.style[key] ?? base[key])
+      cursor = Math.max(cursor, run.to)
+    }
+    if (cursor < end) consider(base[key])
+    if (differs) mixed.add(key)
   }
   return TEXT_STYLE_KEYS.filter((key) => mixed.has(key))
 }

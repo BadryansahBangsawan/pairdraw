@@ -31,3 +31,15 @@ test('a layer whose runs all match the layer shows the value', () => {
 
   expect(createNodePropSelectionState(editor).merged('fontSize')).toBe(16)
 })
+test('a layer whose every run agrees shows that value, not the stale layer value', () => {
+  const editor = createEditor()
+  const node = editor.graph.createNode('TEXT', editor.state.currentPageId, {
+    text: 'Hello world',
+    fontFamily: 'Inter',
+    fontWeight: 400,
+    styleRuns: [{ start: 0, length: 11, style: { fontWeight: 700 } }] as never
+  })
+  editor.select([node.id])
+
+  expect(createNodePropSelectionState(editor).merged('fontWeight')).toBe(700)
+})

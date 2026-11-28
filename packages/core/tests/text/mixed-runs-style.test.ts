@@ -39,7 +39,9 @@ describe('a text whose characters differ', () => {
     const editor = createEditor()
     const node = text(editor, [{ start: 6, length: 5, style: { fontSize: 20 } }])
     expect(mixedTextStyleKeys(node, 0, 5)).toEqual([])
-    expect(mixedTextStyleKeys(node, 6, 11)).toEqual(['fontSize'])
+    // Inside one run every character agrees, so the row shows that value rather than Mixed.
+    expect(mixedTextStyleKeys(node, 6, 11)).toEqual([])
+    expect(mixedTextStyleKeys(node, 3, 8)).toEqual(['fontSize'])
   })
 
   test('the editor reports the layer as mixed for the panel', () => {
@@ -48,5 +50,28 @@ describe('a text whose characters differ', () => {
     editor.select([node.id])
     expect(editor.isTextStyleMixed(node.id, 'fontSize')).toBe(true)
     expect(editor.isTextStyleMixed(node.id, 'fontFamily')).toBe(false)
+  })
+
+  test('is not mixed when every character carries the same value, even above the layer', () => {
+    const editor = createEditor()
+    const node = text(editor, [{ start: 0, length: 13, style: { fontWeight: 700 } }])
+    expect(mixedTextStyleKeys(node)).toEqual([])
+    editor.select([node.id])
+    expect(editor.isTextStyleMixed(node.id, 'fontWeight')).toBe(false)
+  })
+
+  test('is mixed when only some characters carry the other value', () => {
+    const editor = createEditor()
+    const node = text(editor, [{ start: 0, length: 5, style: { fontWeight: 700 } }])
+    expect(mixedTextStyleKeys(node)).toEqual(['fontWeight'])
+  })
+
+  test('is mixed when a gap keeps the layer value between equal runs', () => {
+    const editor = createEditor()
+    const node = text(editor, [
+      { start: 0, length: 5, style: { fontWeight: 700 } },
+      { start: 5, length: 3, style: { fontWeight: 700 } }
+    ])
+    expect(mixedTextStyleKeys(node)).toEqual(['fontWeight'])
   })
 })

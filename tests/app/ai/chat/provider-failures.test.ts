@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { APICallError } from 'ai'
 
-import { classifyAIChatError } from '@/app/ai/chat/failure'
+import { classifyAIChatError, rateLimitWaitUnit } from '@/app/ai/chat/failure'
 
 function apiError(statusCode: number, message = ''): APICallError {
   return new APICallError({
@@ -111,5 +111,36 @@ describe('a quota refusal that arrives under a rate-limit status', () => {
     expect(
       classifyAIChatError(refused(429, '{"error":{"message":"Too many requests"}}')).reason
     ).toBe('rate-limit')
+  })
+})
+
+describe('a wait longer than a day', () => {
+  const ONE_DAY = 24 * 60 * 60 * 1000
+  function withHeader(value: string): APICallError {
+    return new APICallError({
+      message: 'rate limited',
+      url: 'https://provider.test/v1/chat',
+      requestBodyValues: {},
+      statusCode: 429,
+      responseHeaders: { 'retry-after': value },
+      isRetryable: true
+    })
+  }
+
+  test('caps a huge seconds value at one day, below the timer limit', () => {
+    expect(classifyAIChatError(withHeader('2592000')).retryAfterMs).toBe(ONE_DAY)
+    expect(ONE_DAY).toBeLessThan(2 ** 31 - 1)
+  })
+
+  test('caps a far-future HTTP date at one day too', () => {
+    const date = new Date(Date.now() + 14 * ONE_DAY).toUTCString()
+    expect(classifyAIChatError(withHeader(date)).retryAfterMs).toBe(ONE_DAY)
+  })
+
+  test('speaks a wait in the unit it reads naturally in', () => {
+    expect(rateLimitWaitUnit(30_000)).toBe('seconds')
+    expect(rateLimitWaitUnit(60_000)).toBe('minutes')
+    expect(rateLimitWaitUnit(3_600_000)).toBe('hours')
+    expect(rateLimitWaitUnit(ONE_DAY)).toBe('hours')
   })
 })

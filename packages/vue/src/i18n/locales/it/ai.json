@@ -217,6 +217,8 @@
   "chatModelNotFound": "Il modello selezionato non è disponibile. Scegli un altro modello nelle Impostazioni.",
   "chatNetworkFailed": "Pairdraw non ha raggiunto il provider. Controlla connessione ed endpoint.",
   "chatRateLimitedWait": "Il provider sta limitando le richieste di questo account. Riprova tra {seconds} s.",
+  "chatRateLimitedWaitMinutes": "Il provider sta limitando le richieste di questo account. Riprova tra {minutes} min.",
+  "chatRateLimitedWaitHours": "Il provider sta limitando le richieste di questo account. Riprova tra {hours} h.",
   "chatRateLimited": "È stato raggiunto il limite di richieste del provider. Attendi e riprova.",
   "openProviderSettingsAction": "Apri impostazioni",
   "cloudWorkspace": "Area di lavoro",

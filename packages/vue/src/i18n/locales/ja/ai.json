@@ -217,6 +217,8 @@
   "chatModelNotFound": "選択したモデルは利用できません。設定で別のモデルを選択してください。",
   "chatNetworkFailed": "Pairdrawからプロバイダーに接続できませんでした。接続とエンドポイントを確認してください。",
   "chatRateLimitedWait": "プロバイダーがこのアカウントのリクエストを制限しています。{seconds} 秒後に再試行してください。",
+  "chatRateLimitedWaitMinutes": "プロバイダーがこのアカウントのリクエストを制限しています。{minutes} 分後に再試行してください。",
+  "chatRateLimitedWaitHours": "プロバイダーがこのアカウントのリクエストを制限しています。{hours} 時間後に再試行してください。",
   "chatRateLimited": "プロバイダーのリクエスト制限に達しました。少し待ってから再試行してください。",
   "openProviderSettingsAction": "設定を開く",
   "cloudWorkspace": "ワークスペース",

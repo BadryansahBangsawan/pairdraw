@@ -306,6 +306,8 @@
   "chatModelNotFound": "Model yang dipilih tidak tersedia. Pilih model lain di Pengaturan.",
   "chatNetworkFailed": "Pairdraw tidak dapat menjangkau penyedia. Periksa koneksi dan endpoint.",
   "chatRateLimitedWait": "Penyedia sedang membatasi permintaan untuk akun ini. Coba lagi dalam {seconds} dtk.",
+  "chatRateLimitedWaitMinutes": "Penyedia sedang membatasi permintaan untuk akun ini. Coba lagi dalam {minutes} mnt.",
+  "chatRateLimitedWaitHours": "Penyedia sedang membatasi permintaan untuk akun ini. Coba lagi dalam {hours} jam.",
   "chatRateLimited": "Batas laju penyedia tercapai. Tunggu sejenak lalu coba lagi.",
   "chatRequestFailed": "Permintaan model gagal. Periksa pengaturan penyedia lalu coba lagi.",
   "chatProviderStalled": "Penyedia berhenti merespons. Periksa koneksi lalu coba lagi.",

@@ -5,7 +5,11 @@ import { computed, onScopeDispose, watch, type ComputedRef, type Ref } from 'vue
 import { useAIMessages } from '@pairdraw/vue/i18n'
 
 import type { useChatCompaction } from '@/app/ai/chat/compaction/use'
-import { failureHasProviderSettingsAction, type AIChatFailure } from '@/app/ai/chat/failure'
+import {
+  failureHasProviderSettingsAction,
+  rateLimitWaitUnit,
+  type AIChatFailure
+} from '@/app/ai/chat/failure'
 import { cloudBillingURL } from '@/app/cloud/integration'
 import { useDateFormat } from '@/app/i18n/date'
 import { openSettingsDialog } from '@/app/settings/dialog'
@@ -132,9 +136,16 @@ export function useFailureNotice(options: FailureNoticeOptions) {
       if (options.signedOutAgent.value) return
       const wait = chatFailure.value?.retryAfterMs ?? 0
       if (reason === 'rate-limit' && wait > 0) {
-        // Say when asking again can work, and keep Retry out of reach until then.
-        const seconds = Math.max(1, Math.ceil(wait / 1000))
-        failureToast = toast.error(ai.value.chatRateLimitedWait({ seconds }))
+        // Say when asking again can work, and keep Retry out of reach until then. The cap is a
+        // day, so minutes and hours read better than five figures of seconds.
+        const unit = rateLimitWaitUnit(wait)
+        const sentence =
+          unit === 'minutes'
+            ? ai.value.chatRateLimitedWaitMinutes({ minutes: Math.ceil(wait / 60_000) })
+            : unit === 'hours'
+              ? ai.value.chatRateLimitedWaitHours({ hours: Math.ceil(wait / 3_600_000) })
+              : ai.value.chatRateLimitedWait({ seconds: Math.max(1, Math.ceil(wait / 1000)) })
+        failureToast = toast.error(sentence)
         waitTimer = setTimeout(() => {
           waitTimer = null
           if (chatFailure.value?.reason !== 'rate-limit') return

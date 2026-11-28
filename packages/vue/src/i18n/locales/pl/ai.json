@@ -211,6 +211,8 @@
   "chatModelNotFound": "Wybrany model jest niedostępny. Wybierz inny model w Ustawieniach.",
   "chatNetworkFailed": "Pairdraw nie mógł połączyć się z dostawcą. Sprawdź połączenie i endpoint.",
   "chatRateLimitedWait": "Dostawca ogranicza żądania z tego konta. Spróbuj ponownie za {seconds} s.",
+  "chatRateLimitedWaitMinutes": "Dostawca ogranicza żądania z tego konta. Spróbuj ponownie za {minutes} min.",
+  "chatRateLimitedWaitHours": "Dostawca ogranicza żądania z tego konta. Spróbuj ponownie za {hours} godz.",
   "chatRateLimited": "Osiągnięto limit żądań dostawcy. Poczekaj chwilę i spróbuj ponownie.",
   "openProviderSettingsAction": "Otwórz ustawienia",
   "cloudWorkspace": "Obszar roboczy",

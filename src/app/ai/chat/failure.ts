@@ -201,6 +201,13 @@ function signInFailureReason(reason: AIChatFailureReason): AIChatFailureReason {
   return reason
 }
 
+/**
+ * The longest wait a notice honours. A provider may ask for more, but `setTimeout` overflows past
+ * 2 147 483 647 ms (about 24.8 days) and fires almost at once, so Retry would return early; a day
+ * is longer than any sensible pause and keeps the timer in range.
+ */
+export const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000
+
 /** `retry-after` in seconds or as an HTTP date, as `Retry-After` allows; absent when unreadable. */
 function retryAfterMs(error: unknown): number | undefined {
   if (!APICallError.isInstance(error)) return undefined
@@ -209,9 +216,16 @@ function retryAfterMs(error: unknown): number | undefined {
   const key = Object.keys(headers).find((name) => name.toLowerCase() === 'retry-after')
   const raw = key ? headers[key]?.trim() : ''
   if (!raw) return undefined
-  if (/^\d+$/.test(raw)) return Number(raw) * 1000
-  const at = Date.parse(raw)
-  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined
+  const numeric = /^\d+$/.test(raw)
+  const wait = numeric ? Number(raw) * 1000 : Date.parse(raw) - Date.now()
+  if (!Number.isFinite(wait)) return undefined
+  return Math.min(MAX_RETRY_AFTER_MS, Math.max(0, wait))
+}
+
+/** The unit a wait reads naturally in: seconds under a minute, then minutes, then hours. */
+export function rateLimitWaitUnit(waitMs: number): 'seconds' | 'minutes' | 'hours' {
+  if (waitMs < 60_000) return 'seconds'
+  return waitMs < 3_600_000 ? 'minutes' : 'hours'
 }
 
 export function classifyAIChatError(

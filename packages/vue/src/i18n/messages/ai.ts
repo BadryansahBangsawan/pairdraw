@@ -362,6 +362,12 @@ export const aiMessageDefaults = {
   chatRateLimitedWait: params(
     'The provider is rate-limiting this account. Try again in {seconds}s.'
   ),
+  chatRateLimitedWaitMinutes: params(
+    'The provider is rate-limiting this account. Try again in {minutes} min.'
+  ),
+  chatRateLimitedWaitHours: params(
+    'The provider is rate-limiting this account. Try again in {hours} h.'
+  ),
   chatRateLimited: 'The provider rate limit was reached. Wait a moment and try again.',
   chatRequestFailed: 'The model request failed. Check the provider settings and try again.',
   chatProviderStalled: 'The provider stopped responding. Check your connection and try again.',

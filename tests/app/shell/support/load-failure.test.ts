@@ -3,7 +3,12 @@ import { describe, expect, test } from 'bun:test'
 import { describeEnvironment } from '@/app/shell/support/detect'
 import type { SupportEnvironment } from '@/app/shell/support/detect'
 import { bootFailureNotice } from '@/app/shell/support/guidance'
-import { classifyLoadFailure } from '@/app/shell/support/load-failure'
+import {
+  classifyLoadFailure,
+  noticeLanguage,
+  noticeLanguages,
+  noticeText
+} from '@/app/shell/support/load-failure'
 
 const browser: SupportEnvironment = describeEnvironment({
   userAgent:
@@ -55,5 +60,34 @@ describe('the load failure notice', () => {
     expect(notice.heading).toBe('Pairdraw tidak bisa dimuat')
     expect(notice.paragraphs.join(' ')).toMatch(/browser/i)
     expect(notice.reload).toBe('Muat ulang')
+  })
+})
+
+describe('Safari and the notice languages', () => {
+  test('WebKit fetch failures count as a blocked download', () => {
+    expect(classifyLoadFailure('TypeError: Load failed', [])).toBe('blocked')
+    expect(classifyLoadFailure('Importing a module script failed.', [])).toBe('blocked')
+  })
+
+  test('every locale has every notice string', () => {
+    expect(noticeLanguages()).toEqual([
+      'en',
+      'id',
+      'de',
+      'es',
+      'fr',
+      'it',
+      'ja',
+      'pl',
+      'ru',
+      'zh-cn'
+    ])
+    for (const language of noticeLanguages()) {
+      const text = noticeText(language)
+      for (const value of Object.values(text)) {
+        expect(value.length).toBeGreaterThan(0)
+      }
+      expect(language === 'id' ? noticeLanguage('id-ID') : noticeLanguage(language)).toBe(language)
+    }
   })
 })

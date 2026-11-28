@@ -56,8 +56,9 @@ export function renderSupportNotice(notice: SupportNotice, doc: Document = docum
     container.append(paragraph)
   }
 
+  let reload: HTMLButtonElement | undefined
   if (notice.reload) {
-    const reload = doc.createElement('button')
+    reload = doc.createElement('button')
     reload.type = 'button'
     reload.className = 'boot-notice-reload'
     reload.textContent = notice.reload
@@ -75,7 +76,7 @@ export function renderSupportNotice(notice: SupportNotice, doc: Document = docum
   if (notice.details.length > 0) {
     const details = doc.createElement('details')
     const summary = doc.createElement('summary')
-    summary.textContent = 'Details'
+    summary.textContent = notice.detailsLabel ?? 'Details'
     const pre = doc.createElement('pre')
     pre.textContent = notice.details.join('\n')
     details.append(summary, pre)
@@ -83,4 +84,5 @@ export function renderSupportNotice(notice: SupportNotice, doc: Document = docum
   }
 
   root.append(container)
+  if (reload) reload.focus()
 }

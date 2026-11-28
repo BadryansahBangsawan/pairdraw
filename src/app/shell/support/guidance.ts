@@ -1,6 +1,11 @@
 import { BROWSER_BASELINE } from './baseline'
 import { baselineBrowserFor, type SupportEnvironment } from './detect'
-import { loadFailureText, type LoadFailureReason } from './load-failure'
+import {
+  loadFailureText,
+  noticeText,
+  type LoadFailureReason,
+  type NoticeLocale
+} from './load-failure'
 
 /**
  * Copy for the pre-boot notice. It renders before Vue and the i18n catalogs
@@ -15,6 +20,8 @@ export interface SupportNotice {
   readonly links: readonly SupportLink[]
   /** Label of a button that reloads the page, when the notice can be retried. */
   readonly reload?: string
+  /** Label of the technical-details disclosure. */
+  readonly detailsLabel?: string
 }
 
 interface SupportLink {
@@ -81,7 +88,8 @@ function issuePlatform(env: SupportEnvironment): string {
 function issueLink(
   env: SupportEnvironment,
   title: string,
-  details: readonly string[]
+  details: readonly string[],
+  label = 'Report a problem'
 ): SupportLink {
   const params = new URLSearchParams({
     template: 'bug_report.yml',
@@ -92,7 +100,7 @@ function issueLink(
     browser: env.userAgent,
     logs: details.join('\n')
   })
-  return { label: 'Report a problem', url: `${ISSUE_URL}?${params.toString()}` }
+  return { label, url: `${ISSUE_URL}?${params.toString()}` }
 }
 
 function requirementsLink(): SupportLink {
@@ -252,31 +260,36 @@ function errorDetails(error: unknown): string[] {
   return [summary, ...frames]
 }
 
-function bootFailureHint(env: SupportEnvironment): string {
-  if (env.host === 'browser') return requirementsSentence()
-  if (env.os === 'macos') {
-    return 'Pairdraw renders with the WebKit engine that ships with macOS. If this Mac has pending macOS or Safari updates, install them first.'
+function bootFailureHint(env: SupportEnvironment, hint: ReturnType<typeof noticeText>): string {
+  if (env.host === 'browser') {
+    const { chrome, edge, firefox, safari } = BROWSER_BASELINE
+    return hint.hintBrowser
+      .replaceAll('{chrome}', String(chrome))
+      .replaceAll('{edge}', String(edge))
+      .replaceAll('{firefox}', String(firefox))
+      .replaceAll('{safari}', String(safari))
   }
-  return 'Pairdraw renders with the system WebView engine. If your operating system has pending updates, install them first.'
+  return env.os === 'macos' ? hint.hintMac : hint.hintDesktop
 }
 
 /** Notice for an app that failed while loading and left the window blank. */
 export function bootFailureNotice(
   env: SupportEnvironment,
   error: unknown,
-  options: { reason?: LoadFailureReason; locale?: 'en' | 'id' } = {}
+  options: { reason?: LoadFailureReason; locale?: NoticeLocale } = {}
 ): SupportNotice {
   const details = [...errorDetails(error), ...environmentDetails(env)]
+  const words = noticeText(options.locale ?? 'en')
   const text = loadFailureText(options.reason ?? 'unknown', options.locale ?? 'en')
   return {
     heading: text.heading,
-    paragraphs: [
-      text.body,
-      bootFailureHint(env),
-      'If it keeps happening, report the problem and include the details below.'
-    ],
+    paragraphs: [text.body, bootFailureHint(env, words), words.keep],
     details,
-    links: [requirementsLink(), issueLink(env, 'bug: app fails to start', details)],
-    reload: text.reload
+    links: [
+      { label: words.requirements, url: SYSTEM_REQUIREMENTS_URL },
+      issueLink(env, 'bug: app fails to start', details, words.report)
+    ],
+    reload: text.reload,
+    detailsLabel: words.details
   }
 }

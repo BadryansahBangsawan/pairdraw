@@ -19,7 +19,7 @@ import type { SkiaRenderer } from './renderer'
 /** The vector a silhouette keeps: its geometry and the topmost layer's fills, no stroke of its own. */
 export type VectorGeometryProps = Pick<
   SceneNode,
-  'name' | 'x' | 'y' | 'width' | 'height' | 'fills' | 'vectorNetwork'
+  'name' | 'x' | 'y' | 'width' | 'height' | 'fills' | 'strokes' | 'vectorNetwork'
 >
 
 /** A vector a single layer flattens to, keeping that layer's whole appearance. */

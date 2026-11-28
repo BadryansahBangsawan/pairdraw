@@ -30,22 +30,22 @@ describe('slot content ownership on read', () => {
     const graph = await parseFigFile(await Bun.file(`${FIXTURES}/slots.fig`).arrayBuffer())
     const instances = [...graph.nodes.values()].filter((node) => node.type === 'INSTANCE')
     const frame = [...graph.nodes.values()].find((node) => node.type === 'FRAME')
-    expect(frame).toBeDefined()
+    if (!frame) throw new Error('fixture has no frame')
     const owner = instances[0]
     const later = instances[1]
     const propertyId = '14:0'
     // A file from outside Pairdraw can name one frame from two instances; nothing in the reader
     // rejects it, so the graph starts with two owners.
-    owner.componentPropertyAssignments = { [propertyId]: frame!.id }
-    later.componentPropertyAssignments = { [propertyId]: frame!.id }
+    owner.componentPropertyAssignments = { [propertyId]: frame.id }
+    later.componentPropertyAssignments = { [propertyId]: frame.id }
 
     normalizeSlotContentOwners(graph)
 
-    expect(graph.getNode(owner.id)?.componentPropertyAssignments[propertyId]).toBe(frame!.id)
+    expect(graph.getNode(owner.id)?.componentPropertyAssignments[propertyId]).toBe(frame.id)
     expect(graph.getNode(later.id)?.componentPropertyAssignments[propertyId] ?? '').toBe('')
     expect(readerDiagnostics(graph)).toContainEqual({
       kind: 'duplicate-slot-content',
-      diagnostic: { instanceId: later.id, propertyId, frameId: frame!.id }
+      diagnostic: { instanceId: later.id, propertyId, frameId: frame.id }
     })
   })
 })

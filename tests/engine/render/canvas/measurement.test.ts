@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { computeMeasurementSegments } from '#core/canvas/overlays/measurement'
+import { SceneGraph } from '@pairdraw/scene-graph'
+
+import { computeMeasurementSegments, measurementParentId } from '#core/canvas/overlays/measurement'
 
 const rect = (x: number, y: number, width = 20, height = 20) => ({ x, y, width, height })
 
@@ -50,6 +52,40 @@ describe('distance measurement geometry', () => {
     expect(segment).toMatchObject({ axis: 'x', to: 20.8, cross: 5 })
     expect(segment?.from).toBeCloseTo(10.3)
     expect(segment?.value).toBeCloseTo(10.5)
+  })
+
+  test('measures a selection against its frame when the pointer is over empty space', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const frame = graph.createNode('FRAME', page.id, { name: 'Frame', width: 300, height: 200 })
+    const other = graph.createNode('FRAME', page.id, { name: 'Other', width: 100, height: 100 })
+    const child = graph.createNode('RECTANGLE', frame.id, {
+      name: 'Child',
+      x: 30,
+      y: 20,
+      width: 40,
+      height: 30
+    })
+    const sibling = graph.createNode('RECTANGLE', frame.id, {
+      name: 'Sibling',
+      x: 120,
+      y: 20,
+      width: 40,
+      height: 30
+    })
+    const foreign = graph.createNode('RECTANGLE', other.id, {
+      name: 'Foreign',
+      x: 10,
+      y: 10,
+      width: 20,
+      height: 20
+    })
+
+    expect(measurementParentId(graph, new Set([child.id]))).toBe(frame.id)
+    expect(measurementParentId(graph, new Set([child.id, sibling.id]))).toBe(frame.id)
+    expect(measurementParentId(graph, new Set([child.id, foreign.id]))).toBeNull()
+    expect(measurementParentId(graph, new Set([frame.id]))).toBeNull()
+    expect(measurementParentId(graph, new Set())).toBeNull()
   })
 
   test('omits zero gaps for touching and identical bounds', () => {

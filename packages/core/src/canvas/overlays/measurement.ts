@@ -136,6 +136,41 @@ export function computeMeasurementSegments(from: Rect, to: Rect): MeasurementSeg
   return segments.filter((segment) => segment.value > 0 && Number.isFinite(segment.cross))
 }
 
+/** Layers whose edges a child measures against when Alt points at empty space. */
+const MEASUREMENT_PARENT_TYPES = new Set([
+  'FRAME',
+  'SECTION',
+  'COMPONENT',
+  'COMPONENT_SET',
+  'INSTANCE'
+])
+
+/**
+ * The parent a selection measures against when the pointer is over nothing: the nearest layer
+ * with an edge, shared by every selected layer. The page has no edges, so a top-level selection
+ * has none.
+ */
+export function measurementParentId(graph: SceneGraph, selectedIds: Set<string>): string | null {
+  let parentId: string | null = null
+  for (const id of selectedIds) {
+    let node = graph.getNode(id)
+    let candidate: string | null = null
+    while (node?.parentId) {
+      const parent = graph.getNode(node.parentId)
+      if (!parent || parent.type === 'PAGE' || parent.type === 'CANVAS') break
+      if (MEASUREMENT_PARENT_TYPES.has(parent.type)) {
+        candidate = parent.id
+        break
+      }
+      node = parent
+    }
+    if (!candidate) return null
+    if (parentId && parentId !== candidate) return null
+    parentId = candidate
+  }
+  return parentId
+}
+
 function selectedBounds(graph: SceneGraph, selectedIds: Set<string>): Rect | null {
   const nodes: SceneNode[] = []
   for (const id of selectedIds) {
@@ -245,10 +280,21 @@ export function drawMeasurements(
   selectedIds: Set<string>,
   targetId?: string | null
 ): void {
-  if (!targetId || selectedIds.size === 0 || selectedIds.has(targetId)) return
-  const target = graph.getNode(targetId)
+  if (
+    selectedIds.size === 0 ||
+    (targetId !== null && targetId !== undefined && selectedIds.has(targetId))
+  )
+    return
   const from = selectedBounds(graph, selectedIds)
-  if (!target || !from) return
+  if (!from) return
+  // Alt over empty space measures the selection against the frame's edges, as Figma does; the
+  // page is not a frame, so nothing is measured there.
+  let target = targetId ? graph.getNode(targetId) : undefined
+  if (!target || target.type === 'PAGE') {
+    const parentId = measurementParentId(graph, selectedIds)
+    target = parentId ? graph.getNode(parentId) : undefined
+  }
+  if (!target) return
   const to = getAxisAlignedWorldBounds(target, graph)
   const segments = computeMeasurementSegments(from, to)
 

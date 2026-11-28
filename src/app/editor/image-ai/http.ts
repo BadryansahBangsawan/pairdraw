@@ -15,6 +15,7 @@ const ERROR_DETAIL_BYTES = 4096
 const ERROR_DETAIL_CHARS = 300
 
 /** An answer read in full: a success's body, or the start of a failure's for its message. */
+
 /** A non-auth failure with the service's HTTP status, so chat's classifier can read it. */
 export class ImageAIRequestError extends Error {
   readonly statusCode: number

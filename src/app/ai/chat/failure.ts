@@ -208,10 +208,16 @@ function signInFailureReason(reason: AIChatFailureReason): AIChatFailureReason {
  */
 export const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000
 
+/** The response headers an error or the error it wraps carried, if any. */
+function retryHeaders(error: unknown): Record<string, string | undefined> | undefined {
+  if (APICallError.isInstance(error)) return error.responseHeaders
+  const cause = error instanceof Error ? error.cause : undefined
+  return cause === undefined ? undefined : retryHeaders(cause)
+}
+
 /** `retry-after` in seconds or as an HTTP date, as `Retry-After` allows; absent when unreadable. */
 function retryAfterMs(error: unknown): number | undefined {
-  if (!APICallError.isInstance(error)) return undefined
-  const headers = error.responseHeaders
+  const headers = retryHeaders(error)
   if (!headers) return undefined
   const key = Object.keys(headers).find((name) => name.toLowerCase() === 'retry-after')
   const raw = key ? headers[key]?.trim() : ''

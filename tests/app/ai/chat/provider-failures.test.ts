@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { APICallError } from 'ai'
+import { APICallError, StreamProviderError } from 'ai'
 
 import { classifyAIChatError, rateLimitWaitUnit } from '@/app/ai/chat/failure'
 
@@ -142,5 +142,26 @@ describe('a wait longer than a day', () => {
     expect(rateLimitWaitUnit(60_000)).toBe('minutes')
     expect(rateLimitWaitUnit(3_600_000)).toBe('hours')
     expect(rateLimitWaitUnit(ONE_DAY)).toBe('hours')
+  })
+})
+
+describe('a stream that stopped on a rate limit', () => {
+  test('keeps the wait its cause carried', () => {
+    const cause = new APICallError({
+      message: 'rate limited',
+      url: 'https://provider.test/v1/chat',
+      requestBodyValues: {},
+      statusCode: 429,
+      responseHeaders: { 'retry-after': '9' },
+      isRetryable: true
+    })
+    const stream = new StreamProviderError({
+      message: 'rate limited',
+      statusCode: 429,
+      isRetryable: true,
+      cause
+    })
+    expect(classifyAIChatError(stream).reason).toBe('rate-limit')
+    expect(classifyAIChatError(stream).retryAfterMs).toBe(9_000)
   })
 })

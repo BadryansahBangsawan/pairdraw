@@ -17,6 +17,10 @@ import SizeControls from '@/components/properties/layout/size/SizeControls.vue'
 import StrokesInLayoutControl from '@/components/properties/layout/StrokesInLayoutControl.vue'
 import TextResizingControl from '@/components/properties/layout/TextResizingControl.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
+import {
+  AUTO_LAYOUT_OVERRIDE_FIELDS,
+  SIZE_OVERRIDE_FIELDS
+} from '@/components/properties/override-field-groups'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
 

@@ -65,7 +65,8 @@ function blendModeGroups(value: BlendMode | typeof MIXED) {
   >
     <PanelSection v-if="active" :label="panels.appearance">
       <template #actions>
-        <OverriddenMarker :node-id="node?.id" :fields="['visible']" />
+        <OverriddenMarker :node-id="node?.id" :fields="APPEARANCE_OVERRIDE_FIELDS" />
+        <OverriddenMarker :node-id="node?.id" :fields="OPACITY_OVERRIDE_FIELDS" />
         <VariableModeMenu :choices="variableModes.choices.value" @set="variableModes.setMode" />
         <VisibilityControl
           :node-id="node && !isMulti ? node.id : undefined"
@@ -218,17 +219,7 @@ function blendModeGroups(value: BlendMode | typeof MIXED) {
           @commit="(v: number, p: number) => actions.commitCornerProp('bottomRightRadius', v, p)"
         />
         <template #actions>
-          <OverriddenMarker
-            :node-id="node?.id"
-            :fields="[
-              'cornerRadius',
-              'topLeftRadius',
-              'topRightRadius',
-              'bottomLeftRadius',
-              'bottomRightRadius',
-              'cornerSmoothing'
-            ]"
-          />
+          <OverriddenMarker :node-id="node?.id" :fields="CORNER_OVERRIDE_FIELDS" />
           <IconButton
             :label="panels.independentCornerRadii"
             size="xs"

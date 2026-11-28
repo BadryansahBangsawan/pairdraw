@@ -19,6 +19,7 @@ import { openSettingsDialog } from '@/app/settings/dialog'
 import { appMenuShortcutLabel } from '@/app/shell/menu/shortcut'
 import NumberField from '@/components/inputs/NumberField.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
+import { TEXT_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 import SharedStyleField from '@/components/properties/shared-style/SharedStyleField.vue'
 import FontAxisField from '@/components/properties/typography/FontAxisField.vue'
 import FontFamilyField from '@/components/properties/typography/FontFamilyField.vue'
@@ -114,41 +115,7 @@ function picked<T>(value: MixedValue<T>): T | '' {
   <TypographyControlsRoot v-slot="ctx" :font-loader="fontLoader">
     <PanelSection v-if="ctx.node.value" :label="panels.typography" data-test-id="typography">
       <template #actions>
-        <OverriddenMarker
-          :node-id="ctx.node.value.id"
-          :fields="[
-            'text',
-            'fontFamily',
-            'fontSize',
-            'fontWeight',
-<<<<<<< HEAD
-            'lineHeight',
-            'letterSpacing',
-=======
-            'fontStyle',
-            'lineHeight',
-            'letterSpacing',
-            'italic',
-            'textAlignHorizontal',
-            'textAlignVertical',
-            'textCase',
-            'textDecoration',
-            'fontVariations',
-            'fontFeatures',
-            'textLanguage',
-            'textAutoResize',
-            'textTruncation',
-            'maxLines',
-            'leadingTrim',
-            'listSpacing',
-            'hangingList',
-            'textDirection',
-            'styleRuns',
-            'textParagraphs',
->>>>>>> 3ee2e3716 (fix(editor): reset a row's mapped keys and mark the rows that record)
-            'textStyleId'
-          ]"
-        />
+        <OverriddenMarker :node-id="ctx.node.value.id" :fields="TEXT_OVERRIDE_FIELDS" />
       </template>
       <SharedStyleField kind="text" :label="panels.textStyle" />
 

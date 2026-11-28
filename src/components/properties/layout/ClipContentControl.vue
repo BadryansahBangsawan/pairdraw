@@ -6,6 +6,7 @@ import { useSelectionLayout } from '@pairdraw/vue/controls/selection-layout'
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
+import { CLIP_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 
 import LayoutCheckboxRow from './LayoutCheckboxRow.vue'
 
@@ -26,9 +27,6 @@ const state = computed(() => {
       data-test-id="clip-content-checkbox"
       @toggle="layout.toggleClipsContent()"
     />
-    <OverriddenMarker
-      :node-id="layout.nodes.value.at(0)?.id"
-      :fields="['clipsContent', 'overflowDirection', 'scrollBehavior']"
-    />
+    <OverriddenMarker :node-id="layout.nodes.value.at(0)?.id" :fields="CLIP_OVERRIDE_FIELDS" />
   </div>
 </template>

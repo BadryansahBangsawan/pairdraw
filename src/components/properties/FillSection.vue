@@ -26,6 +26,7 @@ import {
 import { fillLabel } from '@/components/properties/fill-label'
 import PropertyItemRow from '@/components/properties/item-list/PropertyItemRow.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
+import { FILL_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 import {
   applyPaintMutation,
   cancelPaintMutation,
@@ -134,7 +135,7 @@ function updateSolidColor(
   >
     <PanelSection :label="panels.fill" :empty="!isMixed && items.length === 0">
       <template #actions>
-        <OverriddenMarker :node-id="activeNode?.id" :fields="['fills', 'fillStyleId']" />
+        <OverriddenMarker :node-id="activeNode?.id" :fields="FILL_OVERRIDE_FIELDS" />
         <AppSelect
           v-if="stylesVisible && !hasStyle"
           :model-value="styleValue"

@@ -25,6 +25,7 @@ import NoiseSettings from '@/components/properties/effects/NoiseSettings.vue'
 import TextureSettings from '@/components/properties/effects/TextureSettings.vue'
 import PropertyItemRow from '@/components/properties/item-list/PropertyItemRow.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
+import { EFFECT_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 import PropertyListRoot from '@/components/properties/PropertyListRoot.vue'
 import ShaderEffectEditor from '@/components/properties/shader-effect/ShaderEffectEditor.vue'
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
@@ -104,7 +105,7 @@ function effectPreview(effect: ShadowEffect): Fill {
   >
     <PanelSection :label="panels.effects" :empty="!isMixed && items.length === 0">
       <template #actions>
-        <OverriddenMarker :node-id="activeNode?.id" :fields="['effects', 'effectStyleId']" />
+        <OverriddenMarker :node-id="activeNode?.id" :fields="EFFECT_OVERRIDE_FIELDS" />
         <AppSelect
           v-if="stylesVisible && !hasStyle"
           :model-value="styleValue"

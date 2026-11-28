@@ -70,9 +70,23 @@ function normalizedErrorText(error: unknown): string {
   return errorText(error).toLowerCase()
 }
 
+/**
+ * What an error says about itself, for the reasons a status alone cannot carry: a provider's
+ * response body and the code or payload it names, beyond the message.
+ */
+function providerEvidenceText(error: unknown): string {
+  const parts = [errorText(error)]
+  if (APICallError.isInstance(error)) parts.push(error.responseBody ?? '')
+  if (StreamProviderError.isInstance(error)) {
+    parts.push(String(error.code ?? ''), String(error.type ?? ''))
+    if (typeof error.data === 'string') parts.push(error.data)
+  }
+  return parts.join(' ').toLowerCase()
+}
+
 export function isInsufficientCreditError(error: unknown): boolean {
   if (providerErrorStatus(error) === 402) return true
-  const text = normalizedErrorText(error)
+  const text = providerEvidenceText(error)
   return [
     'insufficient credit',
     'insufficient balance',
@@ -81,6 +95,8 @@ export function isInsufficientCreditError(error: unknown): boolean {
     'payment required',
     'quota exceeded',
     'billing quota',
+    'insufficient_quota',
+    'exceeded your current quota',
     'top up',
     'top-up'
   ].some((phrase) => text.includes(phrase))
@@ -133,9 +149,11 @@ function failureReason(error: unknown): AIChatFailureReason {
   if (isContextLimitError(error)) return 'context-limit'
   const transportReason = transportFailureReason(error)
   if (transportReason) return transportReason
+  // A provider can send an exhausted quota as 429, the same status as a rate limit; its wording
+  // or code says which it is, so credit wins before the status map reads it as "ask again".
+  if (isInsufficientCreditError(error)) return 'insufficient-credit'
   const statusReason = statusFailureReason(providerErrorStatus(error))
   if (statusReason) return statusReason
-  if (isInsufficientCreditError(error)) return 'insufficient-credit'
   const text = normalizedErrorText(error)
   if (
     (text.includes('expired') || text.includes('invalid') || text.includes('authentication')) &&

@@ -74,3 +74,42 @@ describe('a rate limit that says when to ask again', () => {
     expect(classifyAIChatError(apiError(429)).retryAfterMs).toBeUndefined()
   })
 })
+
+describe('a quota refusal that arrives under a rate-limit status', () => {
+  function refused(statusCode: number, responseBody: string): APICallError {
+    return new APICallError({
+      message: 'HTTP ' + statusCode,
+      url: 'https://provider.test/v1/chat',
+      requestBodyValues: {},
+      statusCode,
+      responseBody,
+      isRetryable: statusCode === 429
+    })
+  }
+
+  test('OpenAI reports exhausted quota as 429 insufficient_quota', () => {
+    // Recorded shape: OpenAI's billing refusal, which retrying cannot fix.
+    expect(
+      classifyAIChatError(
+        refused(
+          429,
+          '{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}}'
+        )
+      ).reason
+    ).toBe('insufficient-credit')
+  })
+
+  test('Gemini reports exhausted quota as 429 RESOURCE_EXHAUSTED with a quota sentence', () => {
+    expect(
+      classifyAIChatError(
+        refused(429, '{"error":{"code":429,"message":"You exceeded your current quota."}}')
+      ).reason
+    ).toBe('insufficient-credit')
+  })
+
+  test('a plain 429 stays a rate limit', () => {
+    expect(
+      classifyAIChatError(refused(429, '{"error":{"message":"Too many requests"}}')).reason
+    ).toBe('rate-limit')
+  })
+})

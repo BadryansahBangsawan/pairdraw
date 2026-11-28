@@ -37,7 +37,8 @@ test('full Accordion source records preserve independent labels while reporting 
       mainComponentId: '7:94',
       path: [{ sessionID: 7, localID: 93 }],
       reason: 'missing-target',
-      targetAbsent: false
+      missingGuid: { sessionID: 7, localID: 93 },
+      targetAbsent: true
     })
   }
 })

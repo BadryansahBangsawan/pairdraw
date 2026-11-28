@@ -42,15 +42,16 @@ export function pathError(
   cause: SegmentError,
   targetAbsent = false
 ): InstancePathError {
+  const diagnostic: InstancePathDiagnostic = {
+    ownerId,
+    mainComponentId,
+    path: structuredClone(path),
+    reason: cause.count === 0 ? 'missing-target' : 'ambiguous-target'
+  }
+  if (cause.guid) diagnostic.missingGuid = structuredClone(cause.guid)
+  if (cause.count === 0) diagnostic.targetAbsent = targetAbsent
   return new InstancePathError(
-    {
-      ownerId,
-      mainComponentId,
-      path: structuredClone(path),
-      reason: cause.count === 0 ? 'missing-target' : 'ambiguous-target',
-      ...(cause.guid ? { missingGuid: structuredClone(cause.guid) } : {}),
-      ...(cause.count === 0 ? { targetAbsent } : {})
-    },
+    diagnostic,
     `Override declared by ${ownerId}, path [${path.map(guidToString).join(', ')}]: ${cause.message}`
   )
 }

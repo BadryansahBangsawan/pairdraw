@@ -20,7 +20,8 @@ test('reports stale property overrides and leaves the actual replacement vector 
       mainComponentId: '7:94',
       path: [{ sessionID: 7, localID: 93 }],
       reason: 'missing-target',
-      targetAbsent: false
+      missingGuid: { sessionID: 7, localID: 93 },
+      targetAbsent: true
     }
   ])
   expect(root.children[0].sourceId).toBe('94:5438')

@@ -41,7 +41,8 @@ test('missing assignment targets require explicit partial-evaluation acknowledge
       ownerId: '1:3',
       mainComponentId: '1:1',
       reason: 'missing-target',
-      targetAbsent: false,
+      targetAbsent: true,
+      missingGuid: guid(99),
       path: [guid(99)],
       assignments: [{ defID: guid(90), value: { textValue: 'Do not guess' } }]
     }

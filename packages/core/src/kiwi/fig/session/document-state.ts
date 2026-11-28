@@ -127,34 +127,15 @@ export function readerDiagnosticComponents(
   const components = new Map<string, ReaderDiagnosticComponent>()
   for (const entry of readerDiagnostics(graph)) {
     if (kinds && !kinds.has(entry.kind)) continue
-    const componentId = diagnosticComponentId(entry)
-    const component = componentId === null ? undefined : graph.getNode(componentId)
-    // A variant's row belongs to its component set: that is the family a person recognizes.
-    const parent = component?.parentId ? graph.getNode(component.parentId) : undefined
-    const owner =
-      component?.type === 'COMPONENT' && parent?.type === 'COMPONENT_SET' ? parent : component
-    const id = owner?.id ?? componentId
-    const name = owner?.name ?? componentId ?? 'Unknown component'
-    const node = owner
+    const owner = componentOwnerOf(graph, diagnosticComponentId(entry))
     const diagnostic = entry.diagnostic as {
-      path?: readonly { sessionID: number; localID: number }[]
+      path?: readonly GUID[]
       reason?: ReaderDiagnosticReason | 'missing-target' | 'ambiguous-target'
       targetAbsent?: boolean
     }
-    const absent =
-      diagnostic.targetAbsent === true ||
-      (diagnostic.path?.some(
-        (guid) => graph.getNode(`${guid.sessionID}:${guid.localID}`) === undefined
-      ) ??
-        false)
-    const library = absent && Boolean(node?.sourceLibraryKey ?? component?.sourceLibraryKey)
-    const reason: ReaderDiagnosticReason = library
-      ? 'library-not-loaded'
-      : diagnostic.reason === 'ambiguous-target'
-        ? 'ambiguous-target'
-        : 'missing-target'
-    const key = id ?? name
-    const current = components.get(key) ?? { id, name, count: 0, reasons: [] }
+    const reason = diagnosticReason(graph, diagnostic, owner)
+    const key = owner.id ?? owner.name
+    const current = components.get(key) ?? { id: owner.id, name: owner.name, count: 0, reasons: [] }
     current.count++
     if (!current.reasons.includes(reason)) current.reasons.push(reason)
     components.set(key, current)
@@ -162,6 +143,47 @@ export function readerDiagnosticComponents(
   return [...components.values()].sort(
     (left, right) => right.count - left.count || left.name.localeCompare(right.name)
   )
+}
+
+interface DiagnosticOwner {
+  id: string | null
+  name: string
+  node: SceneNode | undefined
+  component: SceneNode | undefined
+}
+
+/** The component set a variant belongs to, or the component itself, with a name to show. */
+function componentOwnerOf(graph: SceneGraph, componentId: string | null): DiagnosticOwner {
+  const component = componentId === null ? undefined : graph.getNode(componentId)
+  const parent = component?.parentId ? graph.getNode(component.parentId) : undefined
+  const node =
+    component?.type === 'COMPONENT' && parent?.type === 'COMPONENT_SET' ? parent : component
+  return {
+    id: node?.id ?? componentId,
+    name: node?.name ?? componentId ?? 'Unknown component',
+    node,
+    component
+  }
+}
+
+function diagnosticReason(
+  graph: SceneGraph,
+  diagnostic: {
+    path?: readonly GUID[]
+    reason?: ReaderDiagnosticReason | 'missing-target' | 'ambiguous-target'
+    targetAbsent?: boolean
+  },
+  owner: DiagnosticOwner
+): ReaderDiagnosticReason {
+  const absent =
+    diagnostic.targetAbsent === true ||
+    (diagnostic.path?.some(
+      (guid) => graph.getNode(`${guid.sessionID}:${guid.localID}`) === undefined
+    ) ??
+      false)
+  if (absent && (owner.node?.sourceLibraryKey ?? owner.component?.sourceLibraryKey))
+    return 'library-not-loaded'
+  return diagnostic.reason === 'ambiguous-target' ? 'ambiguous-target' : 'missing-target'
 }
 
 export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {

@@ -16,10 +16,8 @@ describe('info CLI diagnostics', () => {
     const run = await cli(['info', 'tests/fixtures/slots.fig', '--json'])
     expect(run.stderr).toBe('')
     expect(run.exitCode).toBe(0)
-    const data = JSON.parse(run.stdout) as { diagnostics?: unknown }
-    expect(Array.isArray(data.diagnostics)).toBe(true)
+    const data: unknown = JSON.parse(run.stdout)
     // slots.fig is a healthy Figma file: its derived metadata must not read as broken parts.
-    expect(data.diagnostics).toEqual([])
-    expect((data as { diagnosticComponents?: unknown }).diagnosticComponents).toEqual([])
+    expect(data).toMatchObject({ diagnostics: [], diagnosticComponents: [] })
   })
 })

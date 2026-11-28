@@ -39,7 +39,9 @@ export function canMakeBooleanSourcePath(node: SceneNode): boolean {
 
 export function canMakeBooleanSourceNode(node: SceneNode, graph: SceneGraph): boolean {
   if (!canMakeBooleanSourcePath(node)) return false
-  if (!canContainFlattenableChildren(node)) return true
+  // A boolean gives its operands' shapes, so an operand it cannot outline refuses it rather than
+  // being dropped from the outline or from another boolean holding it.
+  if (node.type !== 'BOOLEAN_OPERATION' && !canContainFlattenableChildren(node)) return true
   return node.childIds.every((childId) => {
     const child = graph.getNode(childId)
     return !child || !child.visible || canMakeBooleanSourceNode(child, graph)
@@ -87,6 +89,15 @@ function networkRegionsPath(r: SkiaRenderer, node: SceneNode): Path | null {
 
 function savedFillShape(r: SkiaRenderer, node: SceneNode): Path | null {
   return fillGeometryPath(r, node) ?? networkRegionsPath(r, node)
+}
+
+/**
+ * What Flatten outlines for one layer: a boolean's painted result, or the layer's own shape
+ * without its stroke grown into it, so the vector keeps the stroke as a stroke.
+ */
+export function makeFlattenPath(r: SkiaRenderer, node: SceneNode, graph: SceneGraph): Path | null {
+  if (node.type === 'BOOLEAN_OPERATION') return makeBooleanOperationPath(r, node, graph)
+  return savedFillShape(r, node) ?? baseShapePath(r, node)
 }
 
 /** A layer's shape in its own box: its outline, a line's stroke, or text's glyph outlines. */

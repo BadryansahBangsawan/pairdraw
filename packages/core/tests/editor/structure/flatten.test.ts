@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
+import { expectDefined } from '#core-tests/helpers/assert'
+
 import { createEditor } from '@pairdraw/core'
 import { SkiaRenderer } from '@pairdraw/core/canvas'
 import { BLACK, TRANSPARENT } from '@pairdraw/core/constants'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
 import { fontManager } from '@pairdraw/core/text'
 import { vectorNetworkToPath } from '@pairdraw/core/vector'
+import { parseSVGPath } from '@pairdraw/scene-graph/parse-path'
 
+import { makeBooleanOperationPath } from '#core/canvas/boolean'
 import { textNodeToOutlineLayout } from '#core/text/outlines'
 
 const cleanups: (() => void)[] = []
@@ -105,7 +109,7 @@ describe('flattenSelected', () => {
     expect([vector?.x, vector?.y, vector?.width, vector?.height]).toEqual([50, 22, 8, 8])
   })
 
-  test('keeps the shape an outside stroke surrounds empty', async () => {
+  test('keeps an outside stroke as a stroke around the shape', async () => {
     const { editor } = await createEditorWithRenderer()
     const solid = { type: 'SOLID' as const, color: BLACK, opacity: 1, visible: true }
     const ellipse = editor.graph.createNode('ELLIPSE', editor.state.currentPageId, {
@@ -121,9 +125,13 @@ describe('flattenSelected', () => {
     const vector = editor.graph.getNode([...editor.state.selectedIds][0])
     const network = vector?.vectorNetwork
     if (!vector || !network) throw new Error('Expected a flattened vector')
+    // One layer flattens to itself: its outline is the shape, its stroke stays a stroke, and its
+    // hidden fill stays hidden rather than a stroke-shaped outline appearing.
+    expect(vector.strokes).toHaveLength(1)
+    expect(vector.fills[0]?.visible).toBe(false)
+    expect([vector.width, vector.height]).toEqual([120, 70])
     const [path] = vectorNetworkToPath(await initCanvasKit(), network)
-    expect(path?.contains(60 - vector.x, 35 - vector.y)).toBe(false)
-    expect(path?.contains(60 - vector.x, -2 - vector.y)).toBe(true)
+    expect(path?.contains(60 - vector.x, 35 - vector.y)).toBe(true)
     path?.delete()
   })
 
@@ -368,7 +376,7 @@ describe('flattenSelected', () => {
     expect(editor.graph.getNode(groupId)).toBeUndefined()
   })
 
-  test('includes stroke-only rectangles as flattenable outlines', async () => {
+  test('flattens a stroke-only rectangle to its own box', async () => {
     const { editor } = await createEditorWithRenderer()
     const pageId = editor.state.currentPageId
     const rect = editor.graph.createNode('RECTANGLE', pageId, {
@@ -388,8 +396,8 @@ describe('flattenSelected', () => {
     const [vectorId] = [...editor.state.selectedIds]
     const vector = editor.graph.getNode(vectorId)
     expect(vector?.type).toBe('VECTOR')
-    expect(vector?.width).toBeGreaterThan(50)
-    expect(vector?.height).toBeGreaterThan(40)
+    expect([vector?.width, vector?.height]).toEqual([50, 40])
+    expect(vector?.strokes).toHaveLength(1)
   })
 
   test('undo and redo restore flattened children and vector', async () => {
@@ -421,7 +429,7 @@ describe('flattenSelected', () => {
 })
 
 describe('flattening a boolean operation', () => {
-  test('outlines its result, keeping one undo step back to the operands', async () => {
+  test('outlines its result and leaves one undo step back to the operands', async () => {
     const { editor } = await createEditorWithRenderer()
     const pageId = editor.state.currentPageId
     const first = editor.graph.createNode('RECTANGLE', pageId, {
@@ -442,14 +450,150 @@ describe('flattening a boolean operation', () => {
     const boolean = editor.graph.getNode(booleanId)
     if (!boolean) throw new Error('Missing boolean')
 
-    const vectorId = editor.flattenSelected([boolean])
+    editor.select([booleanId])
+    const vectorId = editor.flattenSelected()
     const vector = vectorId ? editor.graph.getNode(vectorId) : undefined
     expect(vector?.type).toBe('VECTOR')
     expect(vector?.vectorNetwork?.vertices.length).toBeGreaterThan(0)
-    expect(editor.graph.getNode(booleanId)).toBeUndefined()
 
     editor.undo.undo()
     expect(editor.graph.getNode(booleanId)?.type).toBe('BOOLEAN_OPERATION')
     expect(editor.graph.getNode(vectorId ?? '')).toBeUndefined()
+  })
+
+  test('refuses an operand it cannot outline instead of dropping it', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const box = editor.graph.createNode('RECTANGLE', pageId, { width: 40, height: 40 })
+    // A visible image fill cannot become part of an outline, so the boolean must refuse rather
+    // than flatten without that operand.
+    const picture = editor.graph.createNode('RECTANGLE', pageId, {
+      width: 40,
+      height: 20,
+      fills: [
+        {
+          type: 'IMAGE',
+          imageHash: 'a'.repeat(40),
+          imageScaleMode: 'FILL',
+          color: { r: 1, g: 1, b: 1, a: 1 },
+          opacity: 1,
+          visible: true
+        }
+      ]
+    })
+    const boolean = editor.graph.createNode('BOOLEAN_OPERATION', pageId, {
+      width: 40,
+      height: 40,
+      booleanOperation: 'UNION'
+    })
+    editor.reparentNodes([box.id], boolean.id)
+    editor.reparentNodes([picture.id], boolean.id)
+    expect(editor.graph.getNode(boolean.id)?.childIds).toEqual([box.id, picture.id])
+
+    editor.select([boolean.id])
+    expect(editor.flattenSelected()).toBeNull()
+    expect(editor.graph.getNode(boolean.id)?.childIds).toEqual([box.id, picture.id])
+  })
+
+  test('excludes a hidden operand from the outline', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const first = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    const second = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 100,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    editor.select([first.id, second.id])
+    const booleanId = editor.booleanOperationSelected('UNION')
+    if (!booleanId) throw new Error('Expected a boolean')
+    editor.updateNodeWithUndo(second.id, { visible: false })
+
+    editor.select([booleanId])
+    const vectorId = editor.flattenSelected()
+    const vector = vectorId ? editor.graph.getNode(vectorId) : undefined
+    expect(vector?.width).toBe(40)
+  })
+
+  test('keeps the outline the painter draws for the same boolean', async () => {
+    const { editor, renderer } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const first = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    const second = editor.graph.createNode('ELLIPSE', pageId, {
+      x: 20,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    editor.select([first.id, second.id])
+    const booleanId = editor.booleanOperationSelected('SUBTRACT')
+    if (!booleanId) throw new Error('Expected a boolean')
+    const boolean = expectDefined(editor.graph.getNode(booleanId))
+    const painted = expectDefined(makeBooleanOperationPath(renderer, boolean, editor.graph))
+    const expected = parseSVGPath(painted.toSVGString(), 'NONZERO')
+    painted.delete()
+
+    editor.select([boolean.id])
+    const vectorId = editor.flattenSelected()
+    const network = expectDefined(editor.graph.getNode(vectorId ?? '')?.vectorNetwork)
+
+    expect(network.vertices).toHaveLength(expected.vertices.length)
+    for (const [index, vertex] of expected.vertices.entries()) {
+      expect(network.vertices[index]?.x).toBeCloseTo(vertex.x, 3)
+      expect(network.vertices[index]?.y).toBeCloseTo(vertex.y, 3)
+    }
+  })
+})
+
+describe('a flattened layer keeps its own paint', () => {
+  test('carries strokes, effects, opacity and blend mode onto the vector', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const box = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 10,
+      y: 20,
+      width: 40,
+      height: 40,
+      fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }],
+      strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true }],
+      strokeWeight: 4,
+      strokeAlign: 'INSIDE',
+      opacity: 0.5,
+      blendMode: 'MULTIPLY',
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          color: { r: 0, g: 0, b: 0, a: 0.5 },
+          offset: { x: 4, y: 4 },
+          radius: 4,
+          visible: true
+        }
+      ]
+    })
+
+    editor.select([box.id])
+    const vectorId = editor.flattenSelected()
+    const vector = expectDefined(editor.graph.getNode(vectorId ?? ''))
+
+    expect(vector.strokes).toHaveLength(1)
+    expect(vector.strokeWeight).toBe(4)
+    expect(vector.strokeAlign).toBe('INSIDE')
+    expect(vector.effects).toHaveLength(1)
+    expect(vector.opacity).toBe(0.5)
+    expect(vector.blendMode).toBe('MULTIPLY')
+    // The outline is the shape's fill path, so the stroke is not baked into its box.
+    expect(vector.width).toBe(40)
+    expect(vector.height).toBe(40)
   })
 })

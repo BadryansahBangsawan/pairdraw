@@ -7,12 +7,27 @@ import { parseSVGPath } from '@pairdraw/scene-graph/parse-path'
 import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
 import { mergeVectorNetworks } from '@pairdraw/scene-graph/vector-network'
 
-import { makeBooleanSourcePath, placedPath, windingRuleOf } from './boolean'
+import { makeBooleanSourcePath, makeFlattenPath, placedPath, windingRuleOf } from './boolean'
 import type { SkiaRenderer } from './renderer'
 
 export type VectorFlattenProps = Pick<
   SceneNode,
-  'name' | 'x' | 'y' | 'width' | 'height' | 'fills' | 'vectorNetwork'
+  | 'name'
+  | 'x'
+  | 'y'
+  | 'width'
+  | 'height'
+  | 'fills'
+  | 'vectorNetwork'
+  | 'strokes'
+  | 'strokeWeight'
+  | 'strokeAlign'
+  | 'strokeJoin'
+  | 'strokeMiterLimit'
+  | 'dashPattern'
+  | 'effects'
+  | 'opacity'
+  | 'blendMode'
 >
 
 type NodePathFactory = (
@@ -42,6 +57,8 @@ function nodesToVectorProps(
       name: 'Flatten',
       ...box,
       fills: copyFills(nodes[0].fills),
+      // Several layers become their painted silhouette; the outline carries no stroke of its own.
+      strokes: [],
       vectorNetwork: mergeVectorNetworks(drawn.map((path) => networkIn(renderer, path, box)))
     }
   } finally {
@@ -65,6 +82,53 @@ function networkIn(renderer: SkiaRenderer, path: Path, box: Vector): VectorNetwo
   const network = parseSVGPath(moved.toSVGString(), windingRuleOf(renderer, moved))
   moved.delete()
   return network
+}
+
+/** The paint one layer keeps when it flattens: Figma turns the layer into a vector, not a silhouette. */
+function appearanceOf(
+  node: SceneNode
+): Omit<VectorFlattenProps, 'name' | 'x' | 'y' | 'width' | 'height' | 'vectorNetwork'> {
+  return {
+    fills: copyFills(node.fills),
+    strokes: structuredClone(node.strokes),
+    strokeWeight: node.strokeWeight,
+    strokeAlign: node.strokeAlign,
+    strokeJoin: node.strokeJoin,
+    strokeMiterLimit: node.strokeMiterLimit,
+    dashPattern: [...node.dashPattern],
+    effects: structuredClone(node.effects),
+    opacity: node.opacity,
+    blendMode: node.blendMode
+  }
+}
+
+/**
+ * Flattening one layer leaves it a vector of the same appearance, as Figma's does: the shape's
+ * own outline, with the layer's fills, strokes, effects, opacity and blend mode carried over.
+ */
+export function flattenLayerToVectorProps(
+  renderer: SkiaRenderer,
+  graph: SceneGraph,
+  node: SceneNode
+): VectorFlattenProps | null {
+  const path = makeFlattenPath(renderer, node, graph)
+  if (!path) return null
+  const placed = placedPath(renderer, path, getNodeLocalMatrix(node))
+  path.delete()
+  try {
+    if (placed.isEmpty()) return null
+    const [left, top, right, bottom] = placed.getBounds()
+    if (right <= left || bottom <= top) return null
+    const box = { x: left, y: top, width: right - left, height: bottom - top }
+    return {
+      name: 'Flatten',
+      ...box,
+      ...appearanceOf(node),
+      vectorNetwork: networkIn(renderer, placed, box)
+    }
+  } finally {
+    placed.delete()
+  }
 }
 
 export function flattenNodesToVectorProps(

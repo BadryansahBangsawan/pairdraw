@@ -1,7 +1,7 @@
 import type { SceneNode } from '@pairdraw/scene-graph'
 
-import { canMakeBooleanSourceNode } from '#core/canvas/boolean'
-import { flattenNodesToVectorProps } from '#core/canvas/flatten'
+import { canContainFlattenableChildren, canMakeBooleanSourceNode } from '#core/canvas/boolean'
+import { flattenLayerToVectorProps, flattenNodesToVectorProps } from '#core/canvas/flatten'
 import { restoreSubtree, snapshotSubtree } from '#core/editor/history/subtree'
 import type { EditorContext } from '#core/editor/types'
 
@@ -15,16 +15,6 @@ type FlattenOptions = {
   vectorPropsFactory?: VectorPropsFactory
 }
 
-/** A boolean can flatten when every visible operand it draws can; unsupported operands (text, an
- * unresolved image fill) refuse the whole command instead of dropping them from the outline. */
-function booleanFlattens(node: SceneNode, graph: SceneGraph): boolean {
-  if (node.type !== 'BOOLEAN_OPERATION') return canMakeBooleanSourceNode(node, graph)
-  return node.childIds.every((childId) => {
-    const child = graph.getNode(childId)
-    return !child || !child.visible || booleanFlattens(child, graph)
-  })
-}
-
 export function flattenSelected(
   ctx: EditorContext,
   selectedNodes: SceneNode[],
@@ -32,7 +22,7 @@ export function flattenSelected(
 ) {
   const label = options.label ?? 'Flatten'
   const canFlattenNode =
-    options.canFlattenNode ?? ((node: SceneNode) => booleanFlattens(node, ctx.graph))
+    options.canFlattenNode ?? ((node: SceneNode) => canMakeBooleanSourceNode(node, ctx.graph))
   const vectorPropsFactory = options.vectorPropsFactory ?? flattenNodesToVectorProps
   const renderer = ctx.getRenderer()
   if (!renderer) return null
@@ -46,13 +36,19 @@ export function flattenSelected(
   const childSnapshots = childIds.map((id) => ({ id, subtree: snapshotSubtree(ctx.graph, id) }))
   const prevSelection = new Set(ctx.state.selectedIds)
   const firstIndex = Math.min(...childIds.map((id) => parent.childIds.indexOf(id)))
-  const vectorProps = vectorPropsFactory(renderer, ctx.graph, topLevel)
+  // One layer keeps its own appearance, as Figma's Flatten does; several become one silhouette
+  // painted with the topmost layer's fills, and a container keeps giving its children's shapes.
+  const vectorProps =
+    !options.vectorPropsFactory &&
+    topLevel.length === 1 &&
+    !canContainFlattenableChildren(topLevel[0])
+      ? flattenLayerToVectorProps(renderer, ctx.graph, topLevel[0])
+      : vectorPropsFactory(renderer, ctx.graph, topLevel)
   if (!vectorProps) return null
 
   const vector = ctx.graph.createNode('VECTOR', parentId, {
     ...vectorProps,
-    name: label,
-    strokes: []
+    name: label
   })
   const vectorSnapshot = structuredClone(vector)
   ctx.graph.insertChildAt(vector.id, parentId, firstIndex)

@@ -48,28 +48,11 @@ function parentNode(ctx: {
         "
       >
         <template #actions>
+          <OverriddenMarker :node-id="ctx.node.id" :fields="SIZE_OVERRIDE_FIELDS" />
           <OverriddenMarker
             v-if="LAYOUT_CONTAINER_TYPES.has(ctx.node.type)"
             :node-id="ctx.node.id"
-            :fields="[
-              'layoutMode',
-              'layoutWrap',
-              'primaryAxisSizingMode',
-              'counterAxisSizingMode',
-              'primaryAxisAlignItems',
-              'counterAxisAlignItems',
-              'paddingTop',
-              'paddingRight',
-              'paddingBottom',
-              'paddingLeft',
-              'itemSpacing',
-              'counterAxisSpacing',
-              'strokesIncludedInLayout',
-              'itemReverseZIndex',
-              'layoutAlignSelf',
-              'layoutGrow',
-              'counterAxisAlignContent'
-            ]"
+            :fields="AUTO_LAYOUT_OVERRIDE_FIELDS"
           />
           <IconButton
             :label="ctx.node.layoutMode === 'NONE' ? panels.addAutoLayout : panels.removeAutoLayout"

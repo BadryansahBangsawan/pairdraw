@@ -6,28 +6,31 @@ import { useI18n } from '@pairdraw/vue/i18n'
 import { useEditorStore } from '@/app/editor/active-store'
 import IconButton from '@/components/ui/button/IconButton.vue'
 
-const props = defineProps<{
+const {
   /** The layer whose override state decides whether this row is marked. */
-  nodeId?: string
+  nodeId,
   /** The fields this row's controls write, in the names the instance override state uses. */
+  fields
+} = defineProps<{
+  nodeId?: string
   fields: readonly string[]
 }>()
 
 const store = useEditorStore()
 const { panels } = useI18n()
 
-const canOverride = computed(() => (props.nodeId ? store.canOverrideFields(props.nodeId) : false))
+const canOverride = computed(() => (nodeId ? store.canOverrideFields(nodeId) : false))
 
 const overridden = computed(() => {
-  const id = props.nodeId
+  const id = nodeId
   if (!id) return false
   const fields = store.overriddenFields(id)
-  return props.fields.some((field) => fields.has(field))
+  return fields.some((field) => fields.has(field))
 })
 
 function reset() {
-  if (!props.nodeId) return
-  store.resetLayerOverrideFields(props.nodeId, [...props.fields])
+  if (!nodeId) return
+  store.resetLayerOverrideFields(nodeId, [...fields])
 }
 </script>
 

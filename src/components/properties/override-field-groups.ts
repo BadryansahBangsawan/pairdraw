@@ -1,5 +1,4 @@
-import { AUTO_LAYOUT_FIELDS } from '@pairdraw/scene-graph/fields'
-import { SIZE_FIELDS } from '@pairdraw/scene-graph/fields'
+import { AUTO_LAYOUT_FIELDS, SIZE_FIELDS } from '@pairdraw/scene-graph/fields'
 import { INSTANCE_OVERRIDE_FIELDS } from '@pairdraw/scene-graph/instances'
 
 /** The names an instance can record, as the file's own table says. */

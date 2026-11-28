@@ -4,7 +4,7 @@ import { AgentSignInRequiredError } from '@/app/ai/agents/acp/auth/required'
 import { AgentStartupTimeoutError } from '@/app/ai/transports/deadline'
 import { ProviderStallError } from '@/app/ai/transports/stall'
 
-type AIChatFailureReason =
+export type AIChatFailureReason =
   | 'authentication'
   | 'forbidden'
   | 'insufficient-credit'

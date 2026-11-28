@@ -30,8 +30,10 @@ import {
 import { ImageAIAuthError, type ImageAIOrientation, type ImageAIOutcome } from './types'
 
 /** The sentence a failed image request speaks for its reason; the rest share one. */
-function failureReasonText(reason: ImageAIFailureReason): string {
-  const words = messages()
+function failureReasonText(
+  words: ReturnType<typeof notificationMessages.get>,
+  reason: ImageAIFailureReason
+): string {
   if (reason === 'rate-limit') return words.imageAIRateLimited
   if (reason === 'network') return words.imageAINetworkFailed
   if (reason === 'timeout') return words.imageAITimedOut
@@ -46,7 +48,6 @@ const runningStores = new Set<EditorStore>()
  * closed document alive.
  */
 const runningStoresVersion = shallowRef(0)
-const ERROR_MAX_LENGTH = 240
 const GENERATED_IMAGE_NAME = 'Generated image'
 
 export function isImageAIRunning(store: EditorStore): boolean {
@@ -64,15 +65,6 @@ export function canEditImageBackground(store: EditorStore): boolean {
 export function canGenerateImageFill(store: EditorStore): boolean {
   const node = singleSelectedNode(store)
   return Boolean(node && canHoldImageFill(node))
-}
-
-/** A failure's message for a toast: never a key, and short enough to read. */
-function imageAIErrorMessage(error: unknown): string {
-  let message = 'The request failed'
-  if (error instanceof ImageAITimeoutError) message = error.message
-  else if (error instanceof TypeError) message = error.message || 'Network request failed'
-  else if (error instanceof Error) message = error.message
-  return message.length <= ERROR_MAX_LENGTH ? message : `${message.slice(0, ERROR_MAX_LENGTH)}…`
 }
 
 type Progress =
@@ -149,7 +141,7 @@ async function runImageAI<T>(store: EditorStore, run: ImageAIRun<T>): Promise<bo
       openSettingsDialog('services')
       return false
     }
-    const reasonText = failureReasonText(reason)
+    const reasonText = failureReasonText(messages(), reason)
     // The provider's own text stays in the console above; the toast speaks the notice's words.
     toast.error(messages().imageAIFailedReason({ service, reason: reasonText }), {
       label: messages().imageAIRetry,

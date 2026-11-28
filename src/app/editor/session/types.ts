@@ -16,6 +16,7 @@ export function createInitialAppEditorState(pageId: string): AppEditorState {
     snappingPreferences: { ...appPreferences.value.editing.snapping },
     // The pixel grid stays as the person last left it, View → Pixel grid or Shift+'.
     showPixelGrid: appPreferences.value.view.pixelGrid,
+    showLayoutGrids: appPreferences.value.view.layoutGrids,
     showUI: true,
     // Rulers stay out of the way until asked for, with Shift+R or View › Rulers.
     showRulers: false,

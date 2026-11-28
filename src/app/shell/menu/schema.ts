@@ -46,7 +46,11 @@ export interface AppMenuActionItem {
   id: string
   label: string
   shortcut?: string
+  /** The same action's shortcut on macOS, when Figma uses different keys per platform. */
+  shortcutMac?: string
   accelerator?: string
+  /** The native accelerator on macOS, when it differs from {@link accelerator}. */
+  acceleratorMac?: string
   command?: EditorCommandId
   checkbox?: boolean
   target?: AppMenuTarget
@@ -287,7 +291,14 @@ export const APP_MENU_SCHEMA = [
       { type: 'separator' },
       { id: 'view-rulers', label: 'Rulers', checkbox: true, shortcut: 'SHIFT+R' },
       // Figma's View › Layout grids, showing or hiding every layout grid at once.
-      { id: 'view-layout-grids', label: 'Layout Grids', checkbox: true, shortcut: 'SHIFT+G' },
+      {
+        id: 'view-layout-grids',
+        label: 'Layout Grids',
+        checkbox: true,
+        shortcut: 'CTRL+SHIFT+4',
+        shortcutMac: 'CTRL+G',
+        acceleratorMac: 'Ctrl+G'
+      },
       // Figma's View › Pixel grid, shown once zoomed in far enough.
       { id: 'view-pixel-grid', label: 'Pixel Grid', checkbox: true, shortcut: "SHIFT+'" },
       {

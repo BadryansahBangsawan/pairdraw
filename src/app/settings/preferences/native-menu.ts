@@ -7,6 +7,7 @@ import { isTauri } from '@/app/tauri/env'
 const COMMENTS_MENU_ID = 'view-comments'
 const RULERS_MENU_ID = 'view-rulers'
 const PIXEL_GRID_MENU_ID = 'view-pixel-grid'
+const LAYOUT_GRIDS_MENU_ID = 'view-layout-grids'
 const LAYERS_PANEL_MENU_ID = 'view-layers-panel'
 const DESIGN_PANEL_MENU_ID = 'view-properties-panel'
 
@@ -39,18 +40,20 @@ export async function syncNativeSnappingMenu(preferences: SnappingPreferences): 
 export async function syncNativeCanvasViewMenu(view: {
   rulers: boolean
   pixelGrid: boolean
+  layoutGrids: boolean
 }): Promise<void> {
   if (!isTauri()) return
   const { invoke } = await import('@tauri-apps/api/core')
   await Promise.all([
     invoke('set_native_menu_checked', { id: RULERS_MENU_ID, checked: view.rulers }),
-    invoke('set_native_menu_checked', { id: PIXEL_GRID_MENU_ID, checked: view.pixelGrid })
+    invoke('set_native_menu_checked', { id: PIXEL_GRID_MENU_ID, checked: view.pixelGrid }),
+    invoke('set_native_menu_checked', { id: LAYOUT_GRIDS_MENU_ID, checked: view.layoutGrids })
   ])
 }
 
 /** What {@link followNativeCanvasViewMenu} reads of a document. */
 interface CanvasViewSource {
-  state: { showRulers: boolean; showPixelGrid?: boolean }
+  state: { showRulers: boolean; showPixelGrid?: boolean; showLayoutGrids?: boolean }
 }
 
 /**
@@ -63,7 +66,13 @@ export function followNativeCanvasViewMenu(store: Ref<CanvasViewSource | undefin
   return watch(
     () => {
       const state = store.value?.state
-      return state ? { rulers: state.showRulers, pixelGrid: state.showPixelGrid !== false } : null
+      return state
+        ? {
+            rulers: state.showRulers,
+            pixelGrid: state.showPixelGrid !== false,
+            layoutGrids: state.showLayoutGrids !== false
+          }
+        : null
     },
     (view) => {
       if (!view) return

@@ -1,4 +1,8 @@
-import { editorCommandMetadata, formatShortcut } from '@pairdraw/vue/editor/commands'
+import {
+  editorCommandMetadata,
+  formatShortcut,
+  shortcutPlatform
+} from '@pairdraw/vue/editor/commands'
 
 import type { AppMenuActionItem, AppMenuEntry, AppMenuGroupSchema } from '@/app/shell/menu/schema'
 import { APP_MENU_SCHEMA } from '@/app/shell/menu/schema'
@@ -7,12 +11,16 @@ function isActionItem(entry: AppMenuEntry): entry is AppMenuActionItem {
   return !('type' in entry && entry.type === 'separator')
 }
 
+function platformShortcut(entry: AppMenuActionItem): string | undefined {
+  return shortcutPlatform() === 'mac' ? (entry.shortcutMac ?? entry.shortcut) : entry.shortcut
+}
+
 function findShortcutInEntries(entries: readonly AppMenuEntry[], id: string): string | undefined {
   for (const entry of entries) {
     if (!isActionItem(entry)) continue
     if (entry.id === id)
       return (
-        entry.shortcut ??
+        platformShortcut(entry) ??
         (entry.command ? editorCommandMetadata(entry.command).shortcut : undefined)
       )
     const shortcut = entry.sub ? findShortcutInEntries(entry.sub, id) : undefined

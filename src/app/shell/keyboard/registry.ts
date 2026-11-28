@@ -6,7 +6,11 @@ import type { KeyBindingMap } from 'tinykeys'
 import { BOARD_TOOL_SHORTCUTS, resolveEditorProfile } from '@pairdraw/core'
 import { animateViewport } from '@pairdraw/vue/canvas'
 import { isCanvasTextInput } from '@pairdraw/vue/canvas/text-edit'
-import { editorCommandMetadata, type EditorCommandId } from '@pairdraw/vue/editor/commands'
+import {
+  editorCommandMetadata,
+  shortcutPlatform,
+  type EditorCommandId
+} from '@pairdraw/vue/editor/commands'
 
 import { CHAT_COLUMN_SHORTCUT } from '@/app/ai/chat/panel'
 import { isCloudBinding, openVersionDialog } from '@/app/cloud/integration'
@@ -382,13 +386,10 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
     },
     // Figma's keys, matched by key position since Shift turns ' into ".
     {
-      // Figma shows and hides every layout grid with Shift+G.
+      // Figma's documented keys: Control+G on macOS, Ctrl+Shift+4 elsewhere.
       id: 'toggle-layout-grids',
-      keys: 'Shift+KeyG',
-      run: ({ store }) => {
-        store.state.showLayoutGrids = store.state.showLayoutGrids === false
-        store.requestRepaint()
-      }
+      keys: shortcutPlatform() === 'mac' ? 'Control+KeyG' : 'Control+Shift+Digit4',
+      run: ({ store }) => toggleLayoutGrids(store)
     },
     {
       id: 'toggle-pixel-grid',

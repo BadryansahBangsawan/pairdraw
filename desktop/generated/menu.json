@@ -289,6 +289,13 @@
         "checkbox": true
       },
       {
+        "id": "view-layout-grids",
+        "label": "Layout Grids",
+        "accelerator": "Ctrl+Shift+4",
+        "acceleratorMac": "Ctrl+G",
+        "checkbox": true
+      },
+      {
         "id": "view-pixel-grid",
         "label": "Pixel Grid",
         "accelerator": "Shift+'",
@@ -510,7 +517,7 @@
       },
       {
         "id": "selection.createComponentSet",
-        "label": "Create Component Set"
+        "label": "Combine as variants"
       },
       {
         "id": "selection.createInstance",

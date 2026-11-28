@@ -145,6 +145,8 @@ export interface AppPreferences {
   view: {
     /** The pixel grid when zoomed in close; View → Pixel grid, Shift+'. */
     pixelGrid: boolean
+    /** Every layout grid on frames; View → Layout Grids, Ctrl+Shift+4 or Control+G. */
+    layoutGrids: boolean
   }
   /** Which side panels of the desktop editor are open. */
   workspace: {
@@ -190,7 +192,7 @@ export const DEFAULT_APP_PREFERENCES: Readonly<AppPreferences> = {
   },
   navigation: { zoomSpeed: 1, wheelZoom: false, invertZoom: false },
   rendering: { canvasMode: 'retained', ultralight: false },
-  view: { pixelGrid: true },
+  view: { pixelGrid: true, layoutGrids: true },
   // The canvas starts on its own: the sidebar opens from its toggle, on the view the person left.
   workspace: { layersOpen: false },
   designCheck: { preset: 'recommended', disabledRules: [] },
@@ -287,7 +289,8 @@ const appPreferencesSchema = section(
       ultralight: v.fallback(v.boolean(), defaults.rendering.ultralight)
     }),
     view: section({
-      pixelGrid: v.fallback(v.boolean(), defaults.view.pixelGrid)
+      pixelGrid: v.fallback(v.boolean(), defaults.view.pixelGrid),
+      layoutGrids: v.fallback(v.boolean(), defaults.view.layoutGrids)
     }),
     workspace: section(
       {

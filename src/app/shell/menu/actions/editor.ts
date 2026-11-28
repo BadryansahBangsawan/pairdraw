@@ -9,6 +9,7 @@ import { openPlaceImageDialog } from '@/app/editor/place/dialog'
 import { openVariablesDialog } from '@/app/editor/tokens/dialog'
 import { openGoodies } from '@/app/goodies/actions'
 import { toggleRemoteCursors } from '@/app/presence/cursor-motion'
+import { toggleLayoutGrids } from '@/app/settings/preferences/apply'
 import {
   setCommentsOnCanvas,
   setSnappingPreference,
@@ -82,8 +83,7 @@ export function createSharedEditorMenuActions(
     'view-pixel-grid': () => togglePixelGrid(store),
     // Figma's View › Layout grids: hides every guide without editing any frame.
     'view-layout-grids': () => {
-      store.state.showLayoutGrids = store.state.showLayoutGrids === false
-      store.requestRepaint()
+      toggleLayoutGrids(store)
     },
     'view-multiplayer-cursors': () => toggleRemoteCursors(store),
     'view-comments': () => setCommentsOnCanvas(!appPreferences.value.comments.showOnCanvas),

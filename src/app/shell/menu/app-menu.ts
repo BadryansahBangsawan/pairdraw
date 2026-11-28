@@ -88,6 +88,10 @@ function shortcutKeys(shortcut: string | undefined): string[] | undefined {
   })
 }
 
+function shortcutForEntry(entry: AppMenuActionItem): string | undefined {
+  return shortcutPlatform() === 'mac' ? (entry.shortcutMac ?? entry.shortcut) : entry.shortcut
+}
+
 function isVisible(entry: { target?: string; feature?: AppMenuFeature }): boolean {
   return entry.target !== 'native' && menuFeatureAvailable(entry.feature)
 }
@@ -410,7 +414,7 @@ export function useAppMenu() {
         ...commandMenuItem(entry.command, appMenuShortcutLabel(entry.id)),
         menuId: entry.id,
         palette: resolvePalette(entry),
-        paletteShortcut: entry.shortcut
+        paletteShortcut: shortcutForEntry(entry)
       }
     }
 
@@ -418,7 +422,7 @@ export function useAppMenu() {
       menuId: entry.id,
       label: menuLabel(entry),
       palette: resolvePalette(entry),
-      paletteShortcut: entry.shortcut,
+      paletteShortcut: shortcutForEntry(entry),
       shortcut: appMenuShortcutLabel(entry.id),
       action: itemAction(entry),
       disabled: disabled(entry),

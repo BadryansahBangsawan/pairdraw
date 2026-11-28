@@ -17,11 +17,11 @@ async function settle() {
   })
 }
 
-function documentShowing(showRulers: boolean, showPixelGrid?: boolean) {
-  return { state: shallowReactive({ showRulers, showPixelGrid }) }
+function documentShowing(showRulers: boolean, showPixelGrid?: boolean, showLayoutGrids?: boolean) {
+  return { state: shallowReactive({ showRulers, showPixelGrid, showLayoutGrids }) }
 }
 
-test('the native Rulers and Pixel Grid items follow the active document', async () => {
+test('the native Rulers, Pixel Grid, and Layout Grids items follow the active document', async () => {
   const checked = new Map<string, boolean>()
   await mockTauriIPC((command, args) => {
     expect(command).toBe('set_native_menu_checked')
@@ -32,17 +32,30 @@ test('the native Rulers and Pixel Grid items follow the active document', async 
   const active = shallowRef<ReturnType<typeof documentShowing> | undefined>(first)
   const stop = followNativeCanvasViewMenu(active)
   await settle()
-  expect(Object.fromEntries(checked)).toEqual({ 'view-rulers': true, 'view-pixel-grid': true })
+  expect(Object.fromEntries(checked)).toEqual({
+    'view-rulers': true,
+    'view-pixel-grid': true,
+    'view-layout-grids': true
+  })
 
   // A key or the zoom menu toggles the document's state, not the native item.
   first.state.showRulers = false
   first.state.showPixelGrid = false
+  first.state.showLayoutGrids = false
   await settle()
-  expect(Object.fromEntries(checked)).toEqual({ 'view-rulers': false, 'view-pixel-grid': false })
+  expect(Object.fromEntries(checked)).toEqual({
+    'view-rulers': false,
+    'view-pixel-grid': false,
+    'view-layout-grids': false
+  })
 
-  active.value = documentShowing(true, true)
+  active.value = documentShowing(true, true, true)
   await settle()
-  expect(Object.fromEntries(checked)).toEqual({ 'view-rulers': true, 'view-pixel-grid': true })
+  expect(Object.fromEntries(checked)).toEqual({
+    'view-rulers': true,
+    'view-pixel-grid': true,
+    'view-layout-grids': true
+  })
   stop()
 })
 
@@ -59,20 +72,24 @@ test('the native items end on the latest state however their calls are answered'
       })
     })
   })
-  const shown = documentShowing(true, true)
+  const shown = documentShowing(true, true, true)
   const stop = followNativeCanvasViewMenu(shallowRef(shown))
   // The Tauri API is imported on first use; wait for the first pair of calls to go out.
-  while (answers.length < 2) await settle()
+  while (answers.length < 3) await settle()
   shown.state.showRulers = false
   await nextTick()
   // The second sync waits for the first, so only the first pair has been sent.
-  expect(answers).toHaveLength(2)
+  expect(answers).toHaveLength(3)
 
   // Answering the calls in reverse order still cannot leave the earlier value behind.
   while (answers.length > 0) {
     answers.pop()?.()
     await settle()
   }
-  expect(Object.fromEntries(checked)).toEqual({ 'view-rulers': false, 'view-pixel-grid': true })
+  expect(Object.fromEntries(checked)).toEqual({
+    'view-rulers': false,
+    'view-pixel-grid': true,
+    'view-layout-grids': true
+  })
   stop()
 })

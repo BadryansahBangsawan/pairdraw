@@ -33,6 +33,7 @@ function cleanEntry(entry: AppMenuEntry): unknown | null {
     id: entry.id,
     label: entry.label,
     accelerator: entryAccelerator(entry),
+    acceleratorMac: entry.acceleratorMac,
     checkbox: entry.checkbox,
     feature: entry.feature,
     sub: entry.sub ? nativeItems(entry.sub) : undefined

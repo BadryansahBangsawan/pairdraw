@@ -25,6 +25,9 @@ struct MenuEntry {
     id: Option<String>,
     label: Option<String>,
     accelerator: Option<String>,
+    /// The accelerator macOS registers when the menu gives a different key there.
+    #[serde(default)]
+    accelerator_mac: Option<String>,
     #[serde(default)]
     checkbox: bool,
     /// A feature the frontend turns on before the item shows (`set_native_menu_features`).
@@ -133,7 +136,11 @@ fn has_command_modifier(accelerator: &str) -> bool {
 /// commands need X11 automation that Wayland lacks, are left to the frontend's shortcuts, which
 /// skip text fields (`src/app/shell/keyboard/registry.ts`).
 fn native_accelerator(entry: &MenuEntry) -> Option<&str> {
-    let accelerator = entry.accelerator.as_deref()?;
+    let accelerator = if cfg!(target_os = "macos") {
+        entry.accelerator_mac.as_deref().or(entry.accelerator.as_deref())?
+    } else {
+        entry.accelerator.as_deref()?
+    };
     if cfg!(target_os = "linux") {
         let clipboard = matches!(entry.id.as_deref(), Some("copy" | "cut" | "paste"));
         if clipboard || !has_command_modifier(accelerator) {

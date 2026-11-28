@@ -46,6 +46,20 @@ export function togglePixelGrid(store: EditorStore): void {
   setPixelGridShown(store.state.showPixelGrid === false)
 }
 
+/** View → Layout Grids: kept for the next session and shown or hidden in every open editor. */
+export function setLayoutGridsShown(shown: boolean): void {
+  updateViewPreferences({ layoutGrids: shown })
+  for (const tab of getTabsSnapshot()) {
+    tab.store.state.showLayoutGrids = shown
+    tab.store.requestRepaint()
+  }
+}
+
+/** Ctrl+Shift+4 (Ctrl+G on macOS), View → Layout Grids, and the menu checkbox. */
+export function toggleLayoutGrids(store: EditorStore): void {
+  setLayoutGridsShown(store.state.showLayoutGrids === false)
+}
+
 export function setDesignCheckPreset(preset: DesignCheckPreset): void {
   updateDesignCheckPreferences({ preset })
 }

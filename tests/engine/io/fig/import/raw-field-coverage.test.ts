@@ -118,6 +118,7 @@ const RAW_FIELD_COVERAGE = {
     'sortPosition',
     'sourceLibraryKey',
     'stateGroupPropertyValueOrders',
+    'styleDescription',
     'styleIdForEffect',
     'styleIdForFill',
     'styleIdForGrid',

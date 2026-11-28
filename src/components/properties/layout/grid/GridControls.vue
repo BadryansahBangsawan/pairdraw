@@ -4,8 +4,8 @@ import type { GridTrackSizing } from '@pairdraw/scene-graph'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useLayoutControlsContext } from '@pairdraw/vue/primitives/LayoutControls'
 
-import NumberField from '@/components/inputs/NumberField.vue'
 import type { GridTrackProp } from '@/components/properties/layout/types'
+import VariableNumberField from '@/components/properties/VariableNumberField.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
 
@@ -72,9 +72,11 @@ function defaultTrackValue(sizing: GridTrackSizing): number {
   </template>
 
   <div class="mt-2 grid grid-cols-2 gap-1.5">
-    <NumberField
+    <VariableNumberField
       :model-value="panelNumber(ctx.node.gridColumnGap)"
       :min="0"
+      :node-id="ctx.node.id"
+      binding-path="gridColumnGap"
       @update:model-value="ctx.updateProp('gridColumnGap', $event)"
       @commit="(v: number, p: number) => ctx.commitProp('gridColumnGap', v, p)"
       @cancel="ctx.cancelPreview"
@@ -82,10 +84,12 @@ function defaultTrackValue(sizing: GridTrackSizing): number {
       <template #icon>
         <icon-lucide-move-horizontal class="size-3" />
       </template>
-    </NumberField>
-    <NumberField
+    </VariableNumberField>
+    <VariableNumberField
       :model-value="panelNumber(ctx.node.gridRowGap)"
       :min="0"
+      :node-id="ctx.node.id"
+      binding-path="gridRowGap"
       @update:model-value="ctx.updateProp('gridRowGap', $event)"
       @commit="(v: number, p: number) => ctx.commitProp('gridRowGap', v, p)"
       @cancel="ctx.cancelPreview"
@@ -93,6 +97,6 @@ function defaultTrackValue(sizing: GridTrackSizing): number {
       <template #icon>
         <icon-lucide-move-vertical class="size-3" />
       </template>
-    </NumberField>
+    </VariableNumberField>
   </div>
 </template>

@@ -2,6 +2,9 @@ import { createAndBindNumberVariable } from '#vue/controls/binding-provider/numb
 import { useVariableBinding } from '#vue/controls/variable-binding/use'
 
 export type NumberBindingPath =
+  | 'x'
+  | 'y'
+  | 'rotation'
   | 'width'
   | 'height'
   | 'minWidth'
@@ -26,6 +29,8 @@ export type NumberBindingPath =
   | 'letterSpacing'
   | 'paragraphSpacing'
   | 'paragraphIndent'
+  | 'gridColumnGap'
+  | 'gridRowGap'
 
 export function useNumberVariableBinding(path: NumberBindingPath) {
   const binding = useVariableBinding({

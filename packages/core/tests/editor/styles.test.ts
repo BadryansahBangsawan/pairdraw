@@ -166,7 +166,11 @@ describe('which layers a created style takes and binds', () => {
   test('nothing is created when no selected layer shows the kind', () => {
     const editor = createEditor()
     const pageId = editor.graph.getPages()[0].id
-    const bare = editor.graph.createNode('RECTANGLE', pageId, { name: 'Bare', width: 40, height: 40 })
+    const bare = editor.graph.createNode('RECTANGLE', pageId, {
+      name: 'Bare',
+      width: 40,
+      height: 40
+    })
     editor.select([bare.id])
 
     expect(editor.canCreateStyle('fill')).toBe(false)
@@ -178,6 +182,25 @@ describe('which layers a created style takes and binds', () => {
     expect(editor.canCreateStyle('text')).toBe(true)
     editor.select([bare.id])
     expect(editor.canCreateStyle('text')).toBe(false)
+  })
+
+  test('a field left undefined on a hand-built node carries no style', () => {
+    const editor = createEditor()
+    const pageId = editor.graph.getPages()[0].id
+    const partial = editor.graph.createNode('RECTANGLE', pageId, {
+      name: 'Partial',
+      width: 40,
+      height: 40,
+      fills: [{ type: 'SOLID', color: blue, visible: true }]
+    })
+    // A `.pen`, `.fig` or HTML import can build a node with the field unset even though the type
+    // says it is required; that must not read as a paint to save.
+    ;(partial as { fills?: unknown }).fills = undefined
+    editor.select([partial.id])
+
+    expect(editor.canCreateStyle('fill')).toBe(false)
+    expect(editor.createStyleFromSelection('fill', 'Partial')).toBeNull()
+    expect(getSharedStyles(editor.graph, 'fill')).toHaveLength(0)
   })
 
   test('a mixed selection binds only the layers that support the kind', () => {

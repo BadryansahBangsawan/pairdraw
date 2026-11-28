@@ -26,6 +26,8 @@ const READ_BY_THE_PAGE =
 const HEAVY_OPERATION =
   'The in-page assistant does not run exports, analysis, or icon downloads; the editor UI and MCP do.'
 const WHOLE_DOCUMENT_WRITE = 'Touches many layers at once, which the page assistant does not offer.'
+const ARITHMETIC_IN_THE_PAGE =
+  'The page assistant computes nothing itself; arithmetic stays with the model and the UI.'
 
 /** WebMCP serves the in-canvas assistant only; these stay with the editor UI, MCP, CLI, and AI. */
 const NOT_IN_WEBMCP: Readonly<Record<string, string>> = {
@@ -45,7 +47,7 @@ const NOT_IN_WEBMCP: Readonly<Record<string, string>> = {
   list_fonts: READ_BY_THE_PAGE,
   list_available_fonts: READ_BY_THE_PAGE,
   get_font_status: READ_BY_THE_PAGE,
-  calc: READ_BY_THE_PAGE,
+  calc: ARITHMETIC_IN_THE_PAGE,
   check_responsive: HEAVY_OPERATION,
   diff_changes: HEAVY_OPERATION,
   analyze_clusters: HEAVY_OPERATION,
@@ -70,12 +72,19 @@ function allowlisted(allowlist: Readonly<Record<string, string>>): string[] {
   return Object.keys(allowlist).sort()
 }
 
+/** A name without a reason explains nothing, so every entry has to say why it is kept out. */
+function expectReasons(allowlist: Readonly<Record<string, string>>): void {
+  expect(Object.entries(allowlist).filter(([, reason]) => reason.trim().length === 0)).toEqual([])
+}
+
 describe('every core tool reaches the interfaces that serve it', () => {
   test('a tool hidden from MCP or AI is named in the allowlist with a reason', () => {
     expect({ mcp: hiddenFrom('mcp'), ai: hiddenFrom('ai') }).toEqual({
       mcp: allowlisted(NOT_IN_MCP),
       ai: allowlisted(NOT_IN_AI)
     })
+    expectReasons(NOT_IN_MCP)
+    expectReasons(NOT_IN_AI)
   })
 
   test('MCP registers every tool it exposes, and the CLI tool command serves the same set', () => {
@@ -92,5 +101,6 @@ describe('every core tool reaches the interfaces that serve it', () => {
 
   test('a tool hidden from WebMCP is named in the allowlist with a reason', () => {
     expect(hiddenFrom('webmcp')).toEqual(allowlisted(NOT_IN_WEBMCP))
+    expectReasons(NOT_IN_WEBMCP)
   })
 })

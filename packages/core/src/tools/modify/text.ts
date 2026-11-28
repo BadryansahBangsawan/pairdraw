@@ -316,6 +316,84 @@ export const setFontRange = defineTool({
   }
 })
 
+export const setTextRangeStyle = defineTool({
+  name: 'set_text_range_style',
+
+  description:
+    "Set line height, letter spacing, text case, or decoration for a character range. Indices are UTF-16 code units, as the editor's text ranges are.",
+
+  execution: { kind: 'sync', mutation: 'properties' },
+  input: v.strictObject({
+    id: nodeIdInputSchema,
+    start: toolNumber(
+      v.pipe(v.number(), v.minValue(0), v.description('Start index, in UTF-16 code units'))
+    ),
+    end: toolNumber(
+      v.pipe(v.number(), v.minValue(0), v.description('End index, in UTF-16 code units'))
+    ),
+    line_height: v.optional(
+      toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Line height in pixels')))
+    ),
+    letter_spacing: v.optional(
+      toolNumber(v.pipe(v.number(), v.description('Letter spacing in pixels')))
+    ),
+    text_case: v.optional(
+      v.pipe(
+        v.picklist(['ORIGINAL', 'UPPER', 'LOWER', 'TITLE']),
+        v.description('Letter case in the range')
+      )
+    ),
+    text_decoration: v.optional(
+      v.pipe(
+        v.picklist(['NONE', 'UNDERLINE', 'STRIKETHROUGH']),
+        v.description('Decoration in the range')
+      )
+    )
+  }),
+  fonts: (figma, { id }) => textFonts(figma, id),
+  execute: (figma, args) => {
+    const node = figma.getNodeById(args.id)
+    if (!node) return nodeNotFound(args.id)
+    if (node.type !== 'TEXT') return { error: `Node "${args.id}" is not a TEXT node` }
+    const updated: string[] = []
+    if (args.line_height !== undefined) updated.push('lineHeight')
+    if (args.letter_spacing !== undefined) updated.push('letterSpacing')
+    if (args.text_case !== undefined) updated.push('textCase')
+    if (args.text_decoration !== undefined) updated.push('textDecoration')
+    if (updated.length === 0) {
+      return {
+        error:
+          'set_text_range_style needs at least one of line_height, letter_spacing, text_case, or text_decoration'
+      }
+    }
+    if (args.start >= args.end) return { error: 'start must be before end' }
+    if (args.end > node.characters.length) {
+      return { error: `end ${args.end} is past the text's ${node.characters.length} characters` }
+    }
+    // The range setters reject a bad range, but the bounds above name what went wrong.
+    try {
+      if (args.line_height !== undefined) {
+        node.setRangeLineHeight(args.start, args.end, { unit: 'PIXELS', value: args.line_height })
+      }
+      if (args.letter_spacing !== undefined) {
+        node.setRangeLetterSpacing(args.start, args.end, {
+          unit: 'PIXELS',
+          value: args.letter_spacing
+        })
+      }
+      if (args.text_case !== undefined) {
+        node.setRangeTextCase(args.start, args.end, args.text_case)
+      }
+      if (args.text_decoration !== undefined) {
+        node.setRangeTextDecoration(args.start, args.end, args.text_decoration)
+      }
+    } catch (error) {
+      return toolFailure(error)
+    }
+    return { id: args.id, range: { start: args.start, end: args.end }, updated }
+  }
+})
+
 export const setTextResize = defineTool({
   name: 'set_text_resize',
 

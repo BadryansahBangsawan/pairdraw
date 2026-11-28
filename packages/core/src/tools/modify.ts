@@ -6,5 +6,12 @@ export { replaceMatchingProperties } from './modify/matching'
 export { setFill, setImageFill, setStroke } from './modify/paint'
 export { setReactions } from './modify/reactions'
 export { setBlend, setLocked, setStrokeAlign, setVisible } from './modify/state'
-export { setFont, setFontRange, setText, setTextProperties, setTextResize } from './modify/text'
+export {
+  setFont,
+  setFontRange,
+  setText,
+  setTextProperties,
+  setTextRangeStyle,
+  setTextResize
+} from './modify/text'
 export { updateNode } from './modify/update'

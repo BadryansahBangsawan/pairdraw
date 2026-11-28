@@ -3,7 +3,8 @@ import {
   figCheckpointRecords,
   type FigSessionCheckpoint
 } from '@pairdraw/fig'
-import type { SceneGraph } from '@pairdraw/scene-graph'
+import type { GUID } from '@pairdraw/kiwi/fig'
+import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { dropDuplicateSlotContentAssignments } from '@pairdraw/scene-graph/slots'
 
 import { figArchive } from '#core/kiwi/fig/session/archive/access'

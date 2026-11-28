@@ -104,6 +104,6 @@
   "pasteImportChoiceLabel": "{name}: pakai yang ada atau tambah dengan nama baru",
   "pasteImportAsIs": "Tempel apa adanya",
   "pasteImportConfirm": "Ya, impor",
-  "clipboardPatternSourceMissing": "Desain yang ditempel memuat isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya.",
-  "clipboardPatternSourcesMissing": "Desain yang ditempel memuat {count} isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya."
+  "clipboardPatternSourceMissing": "Desain yang ditempel memuat isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya; salin desain bersama lapisan yang dipakai polanya agar polanya tetap ada.",
+  "clipboardPatternSourcesMissing": "Desain yang ditempel memuat {count} isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya; salin desain bersama lapisan yang dipakai pola-pola itu agar polanya tetap ada."
 }

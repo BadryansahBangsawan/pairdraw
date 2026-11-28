@@ -104,6 +104,6 @@
   "preparationDrawingShaders": "シェーダーを描画中",
   "preparationPreparingRender": "キャンバスを準備中",
   "preparingDocument": "ドキュメントを準備中",
-  "clipboardPatternSourceMissing": "貼り付けたデザインのパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。",
-  "clipboardPatternSourcesMissing": "貼り付けたデザインの{count}個のパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。"
+  "clipboardPatternSourceMissing": "貼り付けたデザインのパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。パターンが参照するレイヤーも一緒にデザインをコピーすると、パターンを保てます。",
+  "clipboardPatternSourcesMissing": "貼り付けたデザインの{count}個のパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。パターンが参照するレイヤーも一緒にデザインをコピーすると、パターンを保てます。"
 }

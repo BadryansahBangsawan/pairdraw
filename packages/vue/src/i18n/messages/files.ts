@@ -21,9 +21,9 @@ export const filesMessageDefaults = {
     'Failed to fetch {count} images from Figma. Check that the source file is accessible and try again.'
   ),
   clipboardPatternSourceMissing:
-    'Pasted design includes a pattern fill whose source layer is not in this file, so it draws its colour instead.',
+    'Pasted design includes a pattern fill whose source layer is not in this file, so it draws its colour instead; copy the design together with the layer its pattern uses to keep it.',
   clipboardPatternSourcesMissing: params(
-    'Pasted design includes {count} pattern fills whose source layers are not in this file, so they draw their colour instead.'
+    'Pasted design includes {count} pattern fills whose source layers are not in this file, so they draw their colour instead; copy the design together with the layers their patterns use to keep them.'
   ),
   mermaidPasteFailed: params('Could not read the Mermaid diagram. {error}'),
   codePasteUnreadable: 'This text is not code Pairdraw can read as layers.',

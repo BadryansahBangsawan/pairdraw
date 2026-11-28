@@ -104,6 +104,6 @@
   "preparationDrawingShaders": "正在绘制着色器",
   "preparationPreparingRender": "正在准备画布",
   "preparingDocument": "正在准备文档",
-  "clipboardPatternSourceMissing": "粘贴的设计缺少图案填充的源图层，因此该填充只绘制其颜色。",
-  "clipboardPatternSourcesMissing": "粘贴的设计缺少 {count} 个图案填充的源图层，因此这些填充只绘制其颜色。"
+  "clipboardPatternSourceMissing": "粘贴的设计缺少图案填充的源图层，因此该填充只绘制其颜色；将设计与图案引用的图层一起复制即可保留图案。",
+  "clipboardPatternSourcesMissing": "粘贴的设计缺少 {count} 个图案填充的源图层，因此这些填充只绘制其颜色；将设计与图案引用的图层一起复制即可保留图案。"
 }

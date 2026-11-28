@@ -108,6 +108,6 @@
   "preparationDrawingShaders": "Disegno degli shader",
   "preparationPreparingRender": "Preparazione della tela",
   "preparingDocument": "Preparazione del documento",
-  "clipboardPatternSourceMissing": "Il design incollato contiene un riempimento a motivo la cui origine non è in questo file, quindi disegna solo il suo colore.",
-  "clipboardPatternSourcesMissing": "Il design incollato contiene {count} riempimenti a motivo le cui origini non sono in questo file, quindi disegnano solo il loro colore."
+  "clipboardPatternSourceMissing": "Il design incollato contiene un riempimento a motivo la cui origine non è in questo file, quindi disegna solo il suo colore; copia il design insieme al livello che il pattern usa per conservarlo.",
+  "clipboardPatternSourcesMissing": "Il design incollato contiene {count} riempimenti a motivo le cui origini non sono in questo file, quindi disegnano solo il loro colore; copia il design insieme ai livelli che i pattern usano per conservarli."
 }

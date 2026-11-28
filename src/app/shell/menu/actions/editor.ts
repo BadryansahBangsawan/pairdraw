@@ -9,10 +9,10 @@ import { openPlaceImageDialog } from '@/app/editor/place/dialog'
 import { openVariablesDialog } from '@/app/editor/tokens/dialog'
 import { openGoodies } from '@/app/goodies/actions'
 import { toggleRemoteCursors } from '@/app/presence/cursor-motion'
-import { toggleLayoutGrids } from '@/app/settings/preferences/apply'
 import {
   setCommentsOnCanvas,
   setSnappingPreference,
+  toggleLayoutGrids,
   togglePixelGrid
 } from '@/app/settings/preferences/apply'
 import { appPreferences } from '@/app/settings/preferences/store'

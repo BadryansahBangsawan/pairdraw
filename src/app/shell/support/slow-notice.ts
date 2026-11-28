@@ -1,4 +1,4 @@
-import type { SlowLoadText } from './load-failure'
+import type { LoadFailureText } from './load-failure'
 
 const SLOW_NOTICE_ID = 'boot-slow-notice'
 
@@ -6,7 +6,7 @@ const SLOW_NOTICE_ID = 'boot-slow-notice'
  * A sibling notice over the still-booting page: it never replaces `#app` or the splash, so a load
  * that finishes after the deadline simply removes it and the app stays mounted.
  */
-export function showSlowLoadNotice(text: SlowLoadText, doc: Document = document): void {
+export function showSlowLoadNotice(text: LoadFailureText, doc: Document = document): void {
   hideSlowLoadNotice(doc)
   const notice = doc.createElement('aside')
   notice.id = SLOW_NOTICE_ID

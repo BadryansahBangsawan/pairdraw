@@ -31,50 +31,75 @@ const KIND_ORDER: readonly WriteDocumentWarning['kind'][] = [
 
 type CountWarning = Extract<WriteDocumentWarning, { count: number }>
 
+/** The one-or-many sentence a count warning reads in. */
+function countSentence(count: number, one: string, many: (args: { count: number }) => string) {
+  return count === 1 ? one : many({ count })
+}
+
 /** One sentence for the kinds that only carry how many of something were left out. */
 function countMessage(warning: CountWarning): string {
   const messages = notificationMessages.get()
   switch (warning.kind) {
     case 'library-definitions':
-      return warning.count === 1
-        ? messages.penLibraryDefinitionsOne
-        : messages.penLibraryDefinitionsMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penLibraryDefinitionsOne,
+        messages.penLibraryDefinitionsMany
+      )
     case 'missing-image-fills':
-      return warning.count === 1
-        ? messages.penMissingImageFillsOne
-        : messages.penMissingImageFillsMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penMissingImageFillsOne,
+        messages.penMissingImageFillsMany
+      )
     case 'flattened-image-tiles':
-      return warning.count === 1
-        ? messages.penFlattenedImageTilesOne
-        : messages.penFlattenedImageTilesMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penFlattenedImageTilesOne,
+        messages.penFlattenedImageTilesMany
+      )
     case 'dropped-effects':
-      return warning.count === 1
-        ? messages.penDroppedEffectsOne
-        : messages.penDroppedEffectsMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penDroppedEffectsOne,
+        messages.penDroppedEffectsMany
+      )
     case 'dropped-filters':
-      return warning.count === 1
-        ? messages.penDroppedFiltersOne
-        : messages.penDroppedFiltersMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penDroppedFiltersOne,
+        messages.penDroppedFiltersMany
+      )
     case 'dropped-scroll':
-      return warning.count === 1
-        ? messages.penDroppedScrollOne
-        : messages.penDroppedScrollMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penDroppedScrollOne,
+        messages.penDroppedScrollMany
+      )
     case 'dropped-font-features':
-      return warning.count === 1
-        ? messages.penDroppedFontFeaturesOne
-        : messages.penDroppedFontFeaturesMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penDroppedFontFeaturesOne,
+        messages.penDroppedFontFeaturesMany
+      )
     case 'dropped-layout-grids':
-      return warning.count === 1
-        ? messages.penDroppedLayoutGridsOne
-        : messages.penDroppedLayoutGridsMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penDroppedLayoutGridsOne,
+        messages.penDroppedLayoutGridsMany
+      )
     case 'dropped-overrides':
-      return warning.count === 1
-        ? messages.penDroppedOverridesOne
-        : messages.penDroppedOverridesMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penDroppedOverridesOne,
+        messages.penDroppedOverridesMany
+      )
     case 'flattened-swaps':
-      return warning.count === 1
-        ? messages.penFlattenedSwapsOne
-        : messages.penFlattenedSwapsMany({ count: warning.count })
+      return countSentence(
+        warning.count,
+        messages.penFlattenedSwapsOne,
+        messages.penFlattenedSwapsMany
+      )
     default: {
       const unhandled: never = warning
       throw new Error(`Unhandled write warning: ${String(unhandled)}`)

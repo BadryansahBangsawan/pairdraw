@@ -284,6 +284,15 @@ function shortcutIdsByKeys(shortcuts: readonly ShortcutDefinition[]): Map<string
   return ids
 }
 
+/** Figma's documented layout-grid keys: Control+G on macOS, Ctrl+Shift+4 elsewhere. */
+function layoutGridShortcut(): ShortcutDefinition {
+  return {
+    id: 'toggle-layout-grids',
+    keys: shortcutPlatform() === 'mac' ? 'Control+KeyG' : 'Control+Shift+Digit4',
+    run: ({ store }) => toggleLayoutGrids(store)
+  }
+}
+
 function bindShortcut(
   bindings: KeyBindingMap,
   keys: string | string[],
@@ -385,12 +394,7 @@ export function registerKeyboardShortcuts(options: KeyboardShortcutOptions) {
       run: ({ store }) => toggleRemoteCursors(store)
     },
     // Figma's keys, matched by key position since Shift turns ' into ".
-    {
-      // Figma's documented keys: Control+G on macOS, Ctrl+Shift+4 elsewhere.
-      id: 'toggle-layout-grids',
-      keys: shortcutPlatform() === 'mac' ? 'Control+KeyG' : 'Control+Shift+Digit4',
-      run: ({ store }) => toggleLayoutGrids(store)
-    },
+    layoutGridShortcut(),
     {
       id: 'toggle-pixel-grid',
       keys: 'Shift+Quote',

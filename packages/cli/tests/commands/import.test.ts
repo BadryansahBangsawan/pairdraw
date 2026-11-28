@@ -3,6 +3,8 @@ import { lstat, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import * as v from 'valibot'
+
 import { figThumbnailSize } from '#cli-tests/helpers/fig'
 import { CLI_ENTRY, FIXTURES } from '#cli-tests/helpers/paths'
 
@@ -92,6 +94,10 @@ test('writes through a symlinked output instead of replacing the link', async ()
 
   // A document output the user named follows its link, as the export command does.
   expect((await lstat(linkPath)).isSymbolicLink()).toBe(true)
-  const written = JSON.parse(await readFile(targetPath, 'utf8')) as { old?: boolean }
-  expect(written.old).toBeUndefined()
+  const written = v.safeParse(
+    v.pipe(v.string(), v.parseJson(), v.object({ old: v.optional(v.boolean()) })),
+    await readFile(targetPath, 'utf8')
+  )
+  expect(written.success).toBe(true)
+  if (written.success) expect(written.output.old).toBeUndefined()
 })

@@ -286,27 +286,23 @@ export interface LoadFailureText {
   reload: string
 }
 
+/** The notice row each reason reads its sentence from. */
+const REASON_BODY: Record<LoadFailureReason, 'unsupported' | 'blocked' | 'unknown'> = {
+  unsupported: 'unsupported',
+  blocked: 'blocked',
+  unknown: 'unknown'
+}
+
 export function loadFailureText(reason: LoadFailureReason, locale: NoticeLocale): LoadFailureText {
   const text = NOTICE_TEXT[locale]
   return {
     heading: text.heading,
-    body:
-      reason === 'unsupported'
-        ? text.unsupported
-        : reason === 'blocked'
-          ? text.blocked
-          : text.unknown,
+    body: text[REASON_BODY[reason]],
     reload: text.reload
   }
 }
 
-export interface SlowLoadText {
-  heading: string
-  body: string
-  reload: string
-}
-
-export function slowLoadText(locale: NoticeLocale): SlowLoadText {
+export function slowLoadText(locale: NoticeLocale): LoadFailureText {
   const text = NOTICE_TEXT[locale]
   return { heading: text.slowHeading, body: text.slowBody, reload: text.reload }
 }

@@ -29,19 +29,27 @@ function setup() {
 }
 const position = (node: SceneNode) => (node.gridPosition ? { ...node.gridPosition } : null)
 
+/** The node a placement was just set on, which the graph must still hold. */
+function placedNode(editor: ReturnType<typeof createEditor>, id: string): SceneNode {
+  const node = editor.graph.getNode(id)
+  if (!node) throw new Error(`missing node ${id}`)
+  return node
+}
+
+
 describe('a grid child span or start placed from the panel', () => {
   test('sets a column span and one undo takes it back', () => {
     const { editor, first } = setup()
     try {
       editor.setGridPlacement([first.id], { columnSpan: 2 })
-      expect(position(editor.graph.getNode(first.id)!)).toEqual({
+      expect(position(placedNode(editor, first.id))).toEqual({
         column: 0,
         row: 0,
         columnSpan: 2,
         rowSpan: 1
       })
       expect(editor.undo.undo()).toBe('Change grid placement')
-      expect(position(editor.graph.getNode(first.id)!)).toBeNull()
+      expect(position(placedNode(editor, first.id))).toBeNull()
     } finally {
       editor.dispose()
     }
@@ -51,16 +59,16 @@ describe('a grid child span or start placed from the panel', () => {
     const { editor, first } = setup()
     try {
       editor.setGridPlacement([first.id], { columnSpan: 0 })
-      expect(position(editor.graph.getNode(first.id)!)).toBeNull()
+      expect(position(placedNode(editor, first.id))).toBeNull()
       editor.setGridPlacement([first.id], { columnSpan: 3.6, rowSpan: 2.4 })
-      expect(position(editor.graph.getNode(first.id)!)).toEqual({
+      expect(position(placedNode(editor, first.id))).toEqual({
         column: 0,
         row: 0,
         columnSpan: 4,
         rowSpan: 2
       })
       editor.setGridPlacement([first.id], { column: -2 })
-      expect(position(editor.graph.getNode(first.id)!)).toEqual({
+      expect(position(placedNode(editor, first.id))).toEqual({
         column: 0,
         row: 0,
         columnSpan: 4,
@@ -75,14 +83,14 @@ describe('a grid child span or start placed from the panel', () => {
     const { editor, first } = setup()
     try {
       editor.setGridPlacement([first.id], { column: 2 })
-      expect(position(editor.graph.getNode(first.id)!)).toEqual({
+      expect(position(placedNode(editor, first.id))).toEqual({
         column: 2,
         row: 0,
         columnSpan: 1,
         rowSpan: 1
       })
       editor.setGridPlacement([first.id], { column: 0 })
-      expect(position(editor.graph.getNode(first.id)!)).toBeNull()
+      expect(position(placedNode(editor, first.id))).toBeNull()
     } finally {
       editor.dispose()
     }
@@ -92,21 +100,21 @@ describe('a grid child span or start placed from the panel', () => {
     const { editor, frame: setupFrame, first, second } = setup()
     try {
       editor.setGridPlacement([first.id, second.id], { row: 2 })
-      expect(position(editor.graph.getNode(first.id)!)).toEqual({
+      expect(position(placedNode(editor, first.id))).toEqual({
         column: 0,
         row: 2,
         columnSpan: 1,
         rowSpan: 1
       })
-      expect(position(editor.graph.getNode(second.id)!)).toEqual({
+      expect(position(placedNode(editor, second.id))).toEqual({
         column: 0,
         row: 2,
         columnSpan: 1,
         rowSpan: 1
       })
       editor.undo.undo()
-      expect(position(editor.graph.getNode(first.id)!)).toBeNull()
-      expect(position(editor.graph.getNode(second.id)!)).toBeNull()
+      expect(position(placedNode(editor, first.id))).toBeNull()
+      expect(position(placedNode(editor, second.id))).toBeNull()
     } finally {
       editor.dispose()
     }
@@ -123,7 +131,7 @@ describe('a grid child span or start placed from the panel', () => {
       })
       const child = editor.graph.createNode('RECTANGLE', plain.id, { width: 20, height: 20 })
       editor.setGridPlacement([child.id], { columnSpan: 2 })
-      expect(position(editor.graph.getNode(child.id)!)).toBeNull()
+      expect(position(placedNode(editor, child.id))).toBeNull()
       expect(editor.undo.undo()).toBeNull()
     } finally {
       editor.dispose()

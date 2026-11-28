@@ -1,4 +1,4 @@
-import type { SceneNode } from '@pairdraw/scene-graph'
+import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { getAxisAlignedWorldBounds, getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import { canCreateInstance } from '@pairdraw/scene-graph/instances'
 import {
@@ -8,6 +8,7 @@ import {
 } from '@pairdraw/scene-graph/instances/overrides'
 import Matrix from '@pairdraw/scene-graph/matrix'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
+import { slotScope } from '@pairdraw/scene-graph/slots'
 
 import { getNodeEditCapability } from '#core/editor/capabilities'
 import { prepareSlotEdits } from '#core/editor/components/slots'
@@ -169,10 +170,15 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     })
   }
 
-  /** Whether `id` is an instance holding any edit of its own, so Reset all changes has work. */
+  /**
+   * Whether `id` is an instance holding any edit of its own, so Reset all changes has work. An
+   * older file may have saved an edit inside a slot as an override; slot content is the instance's
+   * own and its reset does nothing, so it does not count.
+   */
   function instanceHasOverrides(id: string): boolean {
     const node = ctx.graph.getNode(id)
-    return node?.type === 'INSTANCE' && instanceOverrides(ctx.graph, node).length > 0
+    if (node?.type !== 'INSTANCE') return false
+    return instanceOverrides(ctx.graph, node).some((entry) => !isSlotContent(ctx.graph, entry.id))
   }
 
   /** Figma's Reset all changes: the instance and the ones inside it go back to their components. */
@@ -182,6 +188,12 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     recordSubtreeEdit(ctx, 'Reset all changes', id, () =>
       resetInstanceOverridesInGraph(ctx.graph, node)
     )
+  }
+
+  /** Whether a layer is the content an instance put inside its slot. */
+  function isSlotContent(graph: SceneGraph, id: string): boolean {
+    const parentId = graph.getNode(id)?.parentId
+    return !!parentId && slotScope(graph, parentId).kind === 'slot'
   }
 
   /** The instance a layer's own edits are recorded on: the layer itself, or its nearest instance. */
@@ -196,11 +208,12 @@ export function createComponentInstanceActions(ctx: EditorContext) {
 
   /**
    * Whether this layer differs from its component: its own fields, or for an instance, the state
-   * of the layers it holds (resetting it clears all of them, as the review found).
+   * of the layers it holds (resetting it clears all of them, as the review found). Content inside
+   * a slot is never an override, even when an older file recorded one.
    */
   function layerHasOverrides(id: string): boolean {
     const node = ctx.graph.getNode(id)
-    if (!node) return false
+    if (!node || isSlotContent(ctx.graph, id)) return false
     if (node.type === 'INSTANCE')
       return node.instanceOverrides.self.size > 0 || node.instanceOverrides.descendants.size > 0
     const owner = overrideOwner(id)

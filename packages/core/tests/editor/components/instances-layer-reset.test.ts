@@ -10,6 +10,10 @@ import { parseFigBuffer } from '@pairdraw/fig'
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
 import { SceneGraph } from '@pairdraw/scene-graph'
 import { recordInstanceOverride } from '@pairdraw/scene-graph/instances'
+import {
+  cloneInstanceOverrideState,
+  setInstanceOverride
+} from '@pairdraw/scene-graph/instances/overrides'
 
 beforeAll(() => registerTestFont())
 
@@ -117,6 +121,19 @@ describe('slot content inside an instance', () => {
     expect(graph.getNode(content.id)).toBeDefined()
   })
 
+  test('ignores an assignment an older file saved for slot content', () => {
+    const { editor, graph, instance, content } = slotSetup()
+    // Before the recording guard, an edit inside a slot was saved as an override of its instance.
+    const state = cloneInstanceOverrideState(instance.instanceOverrides)
+    setInstanceOverride(state, instance.id, content.id, 'fills', [
+      solidFill({ r: 1, g: 0, b: 0, a: 1 })
+    ] as never)
+    graph.updateNode(instance.id, { instanceOverrides: state })
+
+    expect(editor.layerHasOverrides(content.id)).toBe(false)
+    expect(editor.instanceHasOverrides(instance.id)).toBe(false)
+  })
+
   test('keeps the slot frame itself an override the layer reset can restore', () => {
     const { editor, graph, instanceSlot } = slotSetup()
     editor.updateNode(instanceSlot.id, {
@@ -124,9 +141,9 @@ describe('slot content inside an instance', () => {
     })
     expect(editor.layerHasOverrides(instanceSlot.id)).toBe(true)
     editor.resetLayerOverrides(instanceSlot.id)
-    expect((graph.getNode(instanceSlot.id)?.fills[0] as { color?: { r: number } })?.color?.r).not.toBe(
-      0
-    )
+    expect(
+      (graph.getNode(instanceSlot.id)?.fills[0] as { color?: { r: number } })?.color?.r
+    ).not.toBe(0)
   })
 })
 
@@ -154,7 +171,8 @@ function nestedSetup() {
   )
   const text = expectDefined(
     [...graph.nodes.values()].find(
-      (node) => node.type === 'TEXT' && node.parentId && graph.isDescendant(node.parentId, nested.id)
+      (node) =>
+        node.type === 'TEXT' && node.parentId && graph.isDescendant(node.parentId, nested.id)
     ),
     'nested text'
   )
@@ -179,11 +197,13 @@ describe('layers inside a nested instance', () => {
     editor.resetLayerOverrides(text.id)
 
     expect(graph.getNode(text.id)?.text).toBe('Inner')
-    expect((graph.getNode(copyBox.id)?.fills[0] as { color?: { r: number } })?.color).toMatchObject({
-      r: 1,
-      g: 0,
-      b: 0
-    })
+    expect((graph.getNode(copyBox.id)?.fills[0] as { color?: { r: number } })?.color).toMatchObject(
+      {
+        r: 1,
+        g: 0,
+        b: 0
+      }
+    )
     expect(editor.layerHasOverrides(text.id)).toBe(false)
     void nested
   })

@@ -1,0 +1,1 @@
+- A document saved before slot content stopped counting as an override no longer shows a layer reset button that would do nothing.

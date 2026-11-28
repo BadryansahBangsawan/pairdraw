@@ -330,7 +330,8 @@ export function createDocumentSourceActions({
       setPlannedFilePath(path)
     })
     if (!saved) saveFormat = previousFormat
-    if (saved && format === 'fig') void startWatchingFile()
+    // A successful write watches its file in `afterSave`, for either format; a failed one was
+    // restored above and watches the target it kept.
     return saved
   }
 

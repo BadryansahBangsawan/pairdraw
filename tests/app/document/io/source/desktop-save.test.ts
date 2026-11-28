@@ -130,3 +130,29 @@ describe('saving a Pencil.dev document in place', () => {
     expect(text).not.toContain('fig-kiwi')
   })
 })
+
+describe('saving a desktop document to a chosen path', () => {
+  test('follows a .pen target so another tool changing it is not silent', async () => {
+    resetRecoveryStoreForTests(createMemoryRecoveryStore())
+    await mockTauriIPC(() => null)
+    const startWatchingFile = vi.fn(async () => undefined)
+    const { actions } = createDesktopDocument(startWatchingFile)
+    actions.markDocumentChanged()
+
+    expect(await actions.saveFigFileToPath('/tmp/card.pen')).toBe(true)
+    expect(startWatchingFile).toHaveBeenCalledTimes(1)
+  })
+
+  test('a failed save keeps following the file it had', async () => {
+    resetRecoveryStoreForTests(createMemoryRecoveryStore())
+    await mockTauriIPC(() => {
+      throw new Error('disk full')
+    })
+    const startWatchingFile = vi.fn(async () => undefined)
+    const { actions } = createDesktopDocument(startWatchingFile)
+    actions.markDocumentChanged()
+
+    await expect(actions.saveFigFileToPath('/tmp/card.pen')).rejects.toThrow('disk full')
+    expect(startWatchingFile).toHaveBeenCalledTimes(1)
+  })
+})

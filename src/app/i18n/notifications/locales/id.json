@@ -88,6 +88,8 @@
   "canvasUnavailableWebgl": "WebGL tidak tersedia, jadi kanvas tidak bisa menggambar.",
   "canvasUnavailableUnknown": "Ada yang berhenti bekerja di permukaan gambar.",
   "canvasTryAgain": "Coba lagi",
+  "readerDiagnosticsOne": "“{name}” terbuka, tetapi satu bagian tidak bisa dibaca; periksa komponen dan library-nya kalau ada yang tampak hilang.",
+  "readerDiagnosticsMany": "“{name}” terbuka, tetapi {count} bagian tidak bisa dibaca; periksa komponen dan library-nya kalau ada yang tampak hilang.",
   "penDroppedOverridesOne": "Override instance yang tidak dapat dinamai berkas Pencil.dev dilewati; instance tetap tertaut ke komponennya.",
   "penDroppedOverridesMany": "Override instance yang tidak dapat dinamai berkas Pencil.dev dilewati ({count}); instance tetap tertaut ke komponennya.",
   "penFlattenedSwapsOne": "Override instance yang tidak dapat dinamai berkas Pencil.dev ditulis sebagai lapisan yang ditampilkan; lapisan itu terbuka kembali terlepas dari komponennya.",
@@ -101,6 +103,5 @@
   "manyVariables": "{count} variabel",
   "oneCollection": "1 koleksi",
   "manyCollections": "{count} koleksi",
-  "writeWarningsMore": "dan {count} lainnya tidak bisa disimpan.",
-  "readerDiagnostics": "“{name}” terbuka, tetapi {count} bagian tidak bisa dibaca; periksa komponen dan library-nya kalau ada yang tampak hilang."
+  "writeWarningsMore": "dan {count} lainnya tidak bisa disimpan."
 }

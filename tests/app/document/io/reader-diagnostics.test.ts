@@ -2,7 +2,11 @@ import { describe, expect, test, vi } from 'bun:test'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
 
-import { actionableReaderDiagnosticCount } from '@/app/document/io/reader-diagnostics'
+import {
+  actionableReaderDiagnosticCount,
+  reportReaderDiagnostics
+} from '@/app/document/io/reader-diagnostics'
+import { toast } from '@/app/shell/ui'
 
 import { recordReaderDiagnostic } from '#core/kiwi/fig/session/document-state'
 
@@ -20,4 +24,25 @@ describe('the reader notice after opening', () => {
 
     expect(actionableReaderDiagnosticCount(graph)).toBe(1)
   })
+})
+
+test('says one part for one and the count for many', () => {
+  const warning = vi.spyOn(toast, 'warning').mockImplementation(() => undefined)
+  const one = new SceneGraph()
+  recordReaderDiagnostic(one, {
+    kind: 'component',
+    diagnostic: { instanceId: '1:1', mainComponentId: '2:2', path: [] } as never
+  })
+  reportReaderDiagnostics('Card', one)
+  expect(String(warning.mock.calls[0]?.[0])).toContain('one part')
+
+  const many = new SceneGraph()
+  for (const instanceId of ['1:1', '1:2'])
+    recordReaderDiagnostic(many, {
+      kind: 'component',
+      diagnostic: { instanceId, mainComponentId: '2:2', path: [] } as never
+    })
+  reportReaderDiagnostics('Card', many)
+  expect(String(warning.mock.calls[1]?.[0])).toContain('2 parts')
+  warning.mockRestore()
 })

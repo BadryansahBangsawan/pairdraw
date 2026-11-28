@@ -142,8 +142,11 @@ const notificationMessageDefaults = {
   canvasUnavailableWebgl: 'WebGL is unavailable, so the canvas cannot draw.',
   canvasUnavailableUnknown: 'Something in the drawing surface stopped working.',
   canvasTryAgain: 'Try again',
-  readerDiagnostics: params(
-    '“{name}” opened, but {count} part(s) could not be read; check its components and libraries if something looks missing.'
+  readerDiagnosticsOne: params(
+    '“{name}” opened, but one part could not be read; check its components and libraries if something looks missing.'
+  ),
+  readerDiagnosticsMany: params(
+    '“{name}” opened, but {count} parts could not be read; check its components and libraries if something looks missing.'
   ),
   penDroppedOverridesOne:
     'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.',

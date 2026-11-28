@@ -88,6 +88,8 @@
   "canvasUnavailableWebgl": "WebGL が利用できないため、キャンバスに描画できません。",
   "canvasUnavailableUnknown": "描画面の一部が動作を停止しました。",
   "canvasTryAgain": "再試行",
+  "readerDiagnosticsOne": "「{name}」を開きましたが、1 つの部分を読み取れませんでした。欠けているものがあればコンポーネントとライブラリを確認してください。",
+  "readerDiagnosticsMany": "「{name}」を開きましたが、{count} 個の部分を読み取れませんでした。欠けているものがあればコンポーネントとライブラリを確認してください。",
   "penDroppedOverridesOne": "Pencil.dev ファイルが名前を書けないインスタンスのオーバーライドを 1 つ省略しました。インスタンスはコンポーネントにリンクしたままです。",
   "penDroppedOverridesMany": "Pencil.dev ファイルが名前を書けないインスタンスのオーバーライドを {count} 個省略しました。インスタンスはコンポーネントにリンクしたままです。",
   "penFlattenedSwapsOne": "Pencil.dev ファイルが名前を書けないインスタンスの差し替えを、表示しているレイヤーとして書き出しました。コンポーネントから切り離された状態で開きます。",
@@ -101,6 +103,5 @@
   "manyVariables": "変数 {count} 個",
   "oneCollection": "コレクション 1 個",
   "manyCollections": "コレクション {count} 個",
-  "writeWarningsMore": "ほか {count} 件を保存できませんでした。",
-  "readerDiagnostics": "「{name}」を開きましたが、{count} 個の部分を読み取れませんでした。欠けているものがあればコンポーネントとライブラリを確認してください。"
+  "writeWarningsMore": "ほか {count} 件を保存できませんでした。"
 }

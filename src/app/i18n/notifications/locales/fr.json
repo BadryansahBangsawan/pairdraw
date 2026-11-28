@@ -88,6 +88,8 @@
   "canvasUnavailableWebgl": "WebGL n’est pas disponible, le canevas ne peut donc pas dessiner.",
   "canvasUnavailableUnknown": "Quelque chose dans la surface de dessin a cessé de fonctionner.",
   "canvasTryAgain": "Réessayer",
+  "readerDiagnosticsOne": "« {name} » s’est ouvert, mais une partie n’a pas pu être lue ; vérifiez ses composants et bibliothèques si quelque chose manque.",
+  "readerDiagnosticsMany": "« {name} » s’est ouvert, mais {count} parties n’ont pas pu être lues ; vérifiez ses composants et bibliothèques si quelque chose manque.",
   "penDroppedOverridesOne": "Une substitution d’instance qu’un fichier Pencil.dev ne peut pas nommer a été omise ; l’instance reste liée à son composant.",
   "penDroppedOverridesMany": "{count} substitutions d’instance qu’un fichier Pencil.dev ne peut pas nommer ont été omises ; les instances restent liées à leurs composants.",
   "penFlattenedSwapsOne": "Un échange d’instance qu’un fichier Pencil.dev ne peut pas nommer a été écrit comme le calque qu’il affiche ; il se rouvre détaché de son composant.",
@@ -101,6 +103,5 @@
   "manyVariables": "{count} variables",
   "oneCollection": "1 collection",
   "manyCollections": "{count} collections",
-  "writeWarningsMore": "et {count} autres n’ont pas pu être enregistrés.",
-  "readerDiagnostics": "« {name} » s’est ouvert, mais {count} partie(s) n’ont pas pu être lues ; vérifiez ses composants et bibliothèques si quelque chose manque."
+  "writeWarningsMore": "et {count} autres n’ont pas pu être enregistrés."
 }

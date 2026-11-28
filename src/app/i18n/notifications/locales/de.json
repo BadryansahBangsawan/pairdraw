@@ -88,6 +88,8 @@
   "canvasUnavailableWebgl": "WebGL ist nicht verfügbar, deshalb kann die Zeichenfläche nicht zeichnen.",
   "canvasUnavailableUnknown": "In der Zeichenfläche ist etwas fehlgeschlagen.",
   "canvasTryAgain": "Erneut versuchen",
+  "readerDiagnosticsOne": "„{name}“ wurde geöffnet, aber ein Teil konnte nicht gelesen werden; prüfe Komponenten und Bibliotheken, falls etwas fehlt.",
+  "readerDiagnosticsMany": "„{name}“ wurde geöffnet, aber {count} Teile konnten nicht gelesen werden; prüfe Komponenten und Bibliotheken, falls etwas fehlt.",
   "penDroppedOverridesOne": "Ein Instanz-Override, den eine Pencil.dev-Datei nicht benennen kann, wurde weggelassen; die Instanz bleibt mit ihrer Komponente verknüpft.",
   "penDroppedOverridesMany": "{count} Instanz-Overrides, die eine Pencil.dev-Datei nicht benennen kann, wurden weggelassen; die Instanzen bleiben mit ihren Komponenten verknüpft.",
   "penFlattenedSwapsOne": "Ein Instanz-Austausch, den eine Pencil.dev-Datei nicht benennen kann, wurde als die angezeigte Ebene geschrieben; er öffnet sich wieder von seiner Komponente getrennt.",
@@ -101,6 +103,5 @@
   "manyVariables": "{count} Variablen",
   "oneCollection": "1 Sammlung",
   "manyCollections": "{count} Sammlungen",
-  "writeWarningsMore": "und {count} weitere konnten nicht gespeichert werden.",
-  "readerDiagnostics": "„{name}“ wurde geöffnet, aber {count} Teil(e) konnten nicht gelesen werden; prüfe Komponenten und Bibliotheken, falls etwas fehlt."
+  "writeWarningsMore": "und {count} weitere konnten nicht gespeichert werden."
 }

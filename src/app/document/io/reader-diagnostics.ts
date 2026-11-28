@@ -22,5 +22,10 @@ export function actionableReaderDiagnosticCount(graph: SceneGraph): number {
 export function reportReaderDiagnostics(documentName: string, graph: SceneGraph): void {
   const count = actionableReaderDiagnosticCount(graph)
   if (count === 0) return
-  toast.warning(notificationMessages.get().readerDiagnostics({ name: documentName, count }))
+  const messages = notificationMessages.get()
+  toast.warning(
+    count === 1
+      ? messages.readerDiagnosticsOne({ name: documentName })
+      : messages.readerDiagnosticsMany({ name: documentName, count })
+  )
 }

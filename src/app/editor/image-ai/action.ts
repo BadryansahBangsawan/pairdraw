@@ -16,7 +16,7 @@ import {
   replaceImageFill,
   singleSelectedNode
 } from './apply'
-import { imageFailureReason } from './failure'
+import { imageFailureReason, type ImageAIFailureReason } from './failure'
 import {
   backgroundServiceName,
   imageAICanvasKit,
@@ -28,6 +28,15 @@ import {
   svgServiceName
 } from './request'
 import { ImageAIAuthError, type ImageAIOrientation, type ImageAIOutcome } from './types'
+
+/** The sentence a failed image request speaks for its reason; the rest share one. */
+function failureReasonText(reason: ImageAIFailureReason): string {
+  const words = messages()
+  if (reason === 'rate-limit') return words.imageAIRateLimited
+  if (reason === 'network') return words.imageAINetworkFailed
+  if (reason === 'timeout') return words.imageAITimedOut
+  return words.imageAIRequestFailed
+}
 
 /** Documents with an image request in flight; one at a time, so results never cross. */
 const runningStores = new Set<EditorStore>()
@@ -140,14 +149,7 @@ async function runImageAI<T>(store: EditorStore, run: ImageAIRun<T>): Promise<bo
       openSettingsDialog('services')
       return false
     }
-    const reasonText =
-      reason === 'rate-limit'
-        ? messages().imageAIRateLimited
-        : reason === 'network'
-          ? messages().imageAINetworkFailed
-          : reason === 'timeout'
-            ? messages().imageAITimedOut
-            : messages().imageAIRequestFailed
+    const reasonText = failureReasonText(reason)
     // The provider's own text stays in the console above; the toast speaks the notice's words.
     toast.error(messages().imageAIFailedReason({ service, reason: reasonText }), {
       label: messages().imageAIRetry,

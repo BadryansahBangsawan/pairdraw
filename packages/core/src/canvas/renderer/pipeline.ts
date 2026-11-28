@@ -66,6 +66,11 @@ function playOverlays(
   }
 }
 
+/** The flow layer whose spacing fields are in use, or null when the overlay has none. */
+function spacingPreview(nodeId: string | null | undefined) {
+  return nodeId ? { nodeId } : null
+}
+
 export function renderFromEditorState(
   r: SkiaRenderer,
   state: EditorState,
@@ -146,7 +151,7 @@ export function renderFromEditorState(
       designIssueHighlight: state.designIssueHighlight,
       codeFocusNodeId: state.codeFocusNodeId,
       autoLayoutHover: state.autoLayoutHover,
-      layoutSpacing: state.layoutSpacingNodeId ? { nodeId: state.layoutSpacingNodeId } : null,
+      layoutSpacing: spacingPreview(state.layoutSpacingNodeId),
       shapeHandleHover: state.shapeHandleHover,
       connectorTarget: state.connectorTarget
     },

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 
 import { DOCUMENT_EXTENSIONS } from '@pairdraw/core/io'
-import { readerDiagnosticCounts } from '@pairdraw/core/io/formats/fig'
+import { readerDiagnosticComponents, readerDiagnosticCounts } from '@pairdraw/core/io/formats/fig'
 import { parseToolArgs } from '@pairdraw/core/tools'
 import type { DocumentKind } from '@pairdraw/scene-graph'
 
@@ -274,7 +274,11 @@ export function createFileHandlers(files?: AutomationFiles) {
     return responseWithTarget(
       {
         ok: true,
-        result: { opened: true, diagnostics: readerDiagnosticCounts(target.store.graph) }
+        result: {
+          opened: true,
+          diagnostics: readerDiagnosticCounts(target.store.graph),
+          diagnosticComponents: readerDiagnosticComponents(target.store.graph)
+        }
       },
       target
     )

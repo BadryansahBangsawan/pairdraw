@@ -1,1 +1,2 @@
 - A healthy `.fig` file no longer warns about slot content the reader only replaced, and files opened by an agent return their reader diagnostics without raising the person-facing notice.
+- The reader notice now names the components whose records could not be read, and the CLI/MCP reports list those components with their reasons instead of only part counts.

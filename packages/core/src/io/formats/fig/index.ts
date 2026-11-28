@@ -6,8 +6,11 @@ export {
   pendingReaderPageOfNode as pendingFigPageOfNode,
   populateFigPage,
   populateAllFigPages,
+  readerDiagnosticComponents,
   readerDiagnosticCounts,
+  type ReaderDiagnosticComponent,
   type ReaderDiagnosticCount,
+  type ReaderDiagnosticReason,
   readerDiagnostics
 } from '#core/kiwi/fig/session/document-state'
 export { buildFontDigestMap } from '#core/kiwi/fig/node-change/font/digests'

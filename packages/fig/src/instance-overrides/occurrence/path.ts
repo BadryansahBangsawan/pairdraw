@@ -39,14 +39,17 @@ export function pathError(
   ownerId: string,
   mainComponentId: string | null,
   path: readonly GUID[],
-  cause: SegmentError
+  cause: SegmentError,
+  targetAbsent = false
 ): InstancePathError {
   return new InstancePathError(
     {
       ownerId,
       mainComponentId,
       path: structuredClone(path),
-      reason: cause.count === 0 ? 'missing-target' : 'ambiguous-target'
+      reason: cause.count === 0 ? 'missing-target' : 'ambiguous-target',
+      ...(cause.guid ? { missingGuid: structuredClone(cause.guid) } : {}),
+      ...(cause.count === 0 ? { targetAbsent } : {})
     },
     `Override declared by ${ownerId}, path [${path.map(guidToString).join(', ')}]: ${cause.message}`
   )

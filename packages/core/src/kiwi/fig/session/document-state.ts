@@ -96,6 +96,74 @@ export function readerDiagnosticCounts(graph: SceneGraph): ReaderDiagnosticCount
     .sort((left, right) => left.kind.localeCompare(right.kind))
 }
 
+export type ReaderDiagnosticReason = 'missing-target' | 'ambiguous-target' | 'library-not-loaded'
+
+/** What the reader could not use, gathered under the component the records belong to. */
+export interface ReaderDiagnosticComponent {
+  id: string | null
+  name: string
+  count: number
+  reasons: ReaderDiagnosticReason[]
+}
+
+/** The main component a diagnostic belongs to, where the record names one. */
+function diagnosticComponentId(entry: FigReaderDiagnostic): string | null {
+  const diagnostic = entry.diagnostic as {
+    mainComponentId?: string | null
+    componentId?: string
+  }
+  return diagnostic.mainComponentId ?? diagnostic.componentId ?? null
+}
+
+/**
+ * Reader diagnostics grouped by the component whose records were skipped, largest first, for a
+ * notice that names components instead of counting parts. `kinds` narrows the report to what a
+ * person can act on; the library reason needs a missing target on a layer carrying a library key.
+ */
+export function readerDiagnosticComponents(
+  graph: SceneGraph,
+  kinds?: ReadonlySet<FigReaderDiagnostic['kind']>
+): readonly ReaderDiagnosticComponent[] {
+  const components = new Map<string, ReaderDiagnosticComponent>()
+  for (const entry of readerDiagnostics(graph)) {
+    if (kinds && !kinds.has(entry.kind)) continue
+    const componentId = diagnosticComponentId(entry)
+    const component = componentId === null ? undefined : graph.getNode(componentId)
+    // A variant's row belongs to its component set: that is the family a person recognizes.
+    const parent = component?.parentId ? graph.getNode(component.parentId) : undefined
+    const owner =
+      component?.type === 'COMPONENT' && parent?.type === 'COMPONENT_SET' ? parent : component
+    const id = owner?.id ?? componentId
+    const name = owner?.name ?? componentId ?? 'Unknown component'
+    const node = owner
+    const diagnostic = entry.diagnostic as {
+      path?: readonly { sessionID: number; localID: number }[]
+      reason?: ReaderDiagnosticReason | 'missing-target' | 'ambiguous-target'
+      targetAbsent?: boolean
+    }
+    const absent =
+      diagnostic.targetAbsent === true ||
+      (diagnostic.path?.some(
+        (guid) => graph.getNode(`${guid.sessionID}:${guid.localID}`) === undefined
+      ) ??
+        false)
+    const library = absent && Boolean(node?.sourceLibraryKey ?? component?.sourceLibraryKey)
+    const reason: ReaderDiagnosticReason = library
+      ? 'library-not-loaded'
+      : diagnostic.reason === 'ambiguous-target'
+        ? 'ambiguous-target'
+        : 'missing-target'
+    const key = id ?? name
+    const current = components.get(key) ?? { id, name, count: 0, reasons: [] }
+    current.count++
+    if (!current.reasons.includes(reason)) current.reasons.push(reason)
+    components.set(key, current)
+  }
+  return [...components.values()].sort(
+    (left, right) => right.count - left.count || left.name.localeCompare(right.name)
+  )
+}
+
 export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {
   return [
     ...(states.get(graph)?.diagnostics ?? []),

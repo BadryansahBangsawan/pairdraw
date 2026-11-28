@@ -88,8 +88,6 @@
   "canvasUnavailableWebgl": "WebGL 不可用，画布无法绘制。",
   "canvasUnavailableUnknown": "绘图表面中有东西停止工作了。",
   "canvasTryAgain": "重试",
-  "readerDiagnosticsOne": "“{name}”已打开，但有 1 个部分无法读取；若有缺失，请检查组件和库。",
-  "readerDiagnosticsMany": "“{name}”已打开，但有 {count} 个部分无法读取；若有缺失，请检查组件和库。",
   "penDroppedOverridesOne": "省略了 Pencil.dev 文件无法命名的 1 处实例覆盖；实例仍链接到其组件。",
   "penDroppedOverridesMany": "省略了 Pencil.dev 文件无法命名的 {count} 处实例覆盖；实例仍链接到其组件。",
   "penFlattenedSwapsOne": "Pencil.dev 文件无法命名的 1 处实例替换已写成它显示的图层；重新打开时会与原组件脱离。",
@@ -103,5 +101,9 @@
   "manyVariables": "{count} 个变量",
   "oneCollection": "1 个集合",
   "manyCollections": "{count} 个集合",
-  "writeWarningsMore": "另有 {count} 项无法保存。"
+  "writeWarningsMore": "另有 {count} 项无法保存。",
+  "readerDiagnosticsOne": "“{name}”已打开，但有 1 个组件无法完整读取：{components}。",
+  "readerDiagnosticsMany": "“{name}”已打开，但有 {count} 个组件无法完整读取：{components}。",
+  "readerDiagnosticsMore": "以及另外 {count} 个",
+  "readerDiagnosticsLibrary": "它们来自未加载的库。"
 }

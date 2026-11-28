@@ -126,7 +126,13 @@ function interpretRoot(
    */
   const unresolvedStructural = (layer: StructuralLayer, cause: SegmentError): void => {
     if (cause.count === 0 && isStaleLayer(layer)) return
-    const error = pathError(layer.owner.id, layer.owner.mainComponentId, layer.declaredPath, cause)
+    const error = pathError(
+      layer.owner.id,
+      layer.owner.mainComponentId,
+      layer.declaredPath,
+      cause,
+      cause.guid ? !index.sources.has(guidToString(cause.guid)) : false
+    )
     if (cause.count !== 0 || !options.onUnresolvedAssignment) throw error
     layer.owner.unresolved.push({
       ...error.diagnostic,

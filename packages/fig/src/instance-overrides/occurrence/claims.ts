@@ -103,7 +103,13 @@ function resolveClaimTarget(
     return resolveOccurrencePath(owner, path)
   } catch (cause) {
     if (!(cause instanceof SegmentError)) throw cause
-    const error = pathError(owner.sourceId, owner.mainComponentId, path, cause)
+    const error = pathError(
+      owner.sourceId,
+      owner.mainComponentId,
+      path,
+      cause,
+      cause.guid ? !context.index.sources.has(guidToString(cause.guid)) : false
+    )
     if (error.diagnostic.reason === 'missing-target' && isRemovedTarget(context, owner, path))
       return undefined
     const { options, index } = context

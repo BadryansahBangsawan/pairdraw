@@ -4,7 +4,9 @@ import type { BooleanOperation, MaskType, SceneGraph, SceneNode } from '@pairdra
 
 import { shapeDetailFields } from '#core/figma-api/shape-details'
 import {
+  readerDiagnosticComponents,
   readerDiagnosticCounts,
+  type ReaderDiagnosticComponent,
   type ReaderDiagnosticCount
 } from '#core/kiwi/fig/session/document-state'
 import { ELLIPSIS } from '#core/text/ellipsis'
@@ -80,6 +82,8 @@ export interface InfoResult {
   pageCounts: Record<string, number>
   /** What the reader skipped, counted by kind; empty for a graph not read as a Figma file. */
   diagnostics: ReaderDiagnosticCount[]
+  /** The same records under the components they belong to, largest first. */
+  diagnosticComponents: ReaderDiagnosticComponent[]
 }
 
 export const infoCommand: RPCCommand<void, InfoResult> = {
@@ -112,7 +116,8 @@ export const infoCommand: RPCCommand<void, InfoResult> = {
       types,
       fonts: [...fonts].sort(),
       pageCounts,
-      diagnostics: readerDiagnosticCounts(graph)
+      diagnostics: readerDiagnosticCounts(graph),
+      diagnosticComponents: readerDiagnosticComponents(graph)
     }
   }
 }

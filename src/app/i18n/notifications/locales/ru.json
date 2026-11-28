@@ -88,8 +88,6 @@
   "canvasUnavailableWebgl": "WebGL недоступен, поэтому холст не может рисовать.",
   "canvasUnavailableUnknown": "Что-то в поверхности рисования перестало работать.",
   "canvasTryAgain": "Повторить",
-  "readerDiagnosticsOne": "«{name}» открыт, но одну часть прочитать не удалось; проверьте компоненты и библиотеки, если чего-то не хватает.",
-  "readerDiagnosticsMany": "«{name}» открыт, но {count} частей прочитать не удалось; проверьте компоненты и библиотеки, если чего-то не хватает.",
   "penDroppedOverridesOne": "Переопределение экземпляра, которое файл Pencil.dev не может назвать, пропущено; экземпляр по-прежнему связан с компонентом.",
   "penDroppedOverridesMany": "Переопределения экземпляра ({count}), которые файл Pencil.dev не может назвать, пропущены; экземпляры по-прежнему связаны с компонентами.",
   "penFlattenedSwapsOne": "Замена экземпляра, которую файл Pencil.dev не может назвать, записана как отображаемый слой; она открывается отдельно от своего компонента.",
@@ -103,5 +101,9 @@
   "manyVariables": "{count} переменных",
   "oneCollection": "1 коллекция",
   "manyCollections": "{count} коллекций",
-  "writeWarningsMore": "а ещё {count} не удалось сохранить."
+  "writeWarningsMore": "а ещё {count} не удалось сохранить.",
+  "readerDiagnosticsOne": "«{name}» открыт, но один компонент прочитать полностью не удалось: {components}.",
+  "readerDiagnosticsMany": "«{name}» открыт, но {count} компонентов прочитать полностью не удалось: {components}.",
+  "readerDiagnosticsMore": "и ещё {count}",
+  "readerDiagnosticsLibrary": "Они из библиотеки, которая не загружена."
 }

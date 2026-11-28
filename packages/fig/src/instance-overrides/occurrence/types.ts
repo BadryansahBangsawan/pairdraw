@@ -52,6 +52,10 @@ export interface InstancePathDiagnostic {
   mainComponentId?: string | null
   path: readonly GUID[]
   reason: 'missing-target' | 'ambiguous-target'
+  /** The segment that failed, when the path did not resolve. */
+  missingGuid?: GUID
+  /** Whether that segment names no record in the file (external library or deleted layer). */
+  targetAbsent?: boolean
 }
 
 export interface InstanceAssignmentDiagnostic extends InstancePathDiagnostic {

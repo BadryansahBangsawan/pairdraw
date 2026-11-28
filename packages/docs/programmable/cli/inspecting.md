@@ -25,7 +25,7 @@ Get a quick overview — page count, total nodes, fonts used, file size:
 pairdraw info design.fig
 ```
 
-`--json` adds `diagnostics`, an array of `{ kind, count }` for what the Figma reader could not use. The text view shows the same counts as a `Reader notes` line when the file has any. Warnings never fail the command; they tell you a component, slot, or variable may look different.
+`--json` adds `diagnostics`, an array of `{ kind, count }` for what the Figma reader could not use, and `diagnosticComponents`, an array of `{ id, name, count, reasons }` grouping the same records under their component. A component that only fails through layers from a library that is not loaded carries `library-not-loaded`. The text view shows the counts and the top component names as a `Reader notes` line. Warnings never fail the command; they tell you a component, slot, or variable may look different.
 
 ## Font Diagnostics
 

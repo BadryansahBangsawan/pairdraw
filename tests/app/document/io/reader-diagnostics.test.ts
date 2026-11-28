@@ -26,7 +26,7 @@ describe('the reader notice after opening', () => {
   })
 })
 
-test('says one part for one and the count for many', () => {
+test('says one component for one and the count for many', () => {
   const warning = vi.spyOn(toast, 'warning').mockImplementation(() => undefined)
   const one = new SceneGraph()
   recordReaderDiagnostic(one, {
@@ -34,15 +34,18 @@ test('says one part for one and the count for many', () => {
     diagnostic: { instanceId: '1:1', mainComponentId: '2:2', path: [] } as never
   })
   reportReaderDiagnostics('Card', one)
-  expect(String(warning.mock.calls[0]?.[0])).toContain('one part')
+  expect(String(warning.mock.calls[0]?.[0])).toContain('one component')
 
   const many = new SceneGraph()
-  for (const instanceId of ['1:1', '1:2'])
+  for (const [instanceId, mainComponentId] of [
+    ['1:1', '2:2'],
+    ['1:2', '2:3']
+  ])
     recordReaderDiagnostic(many, {
       kind: 'component',
-      diagnostic: { instanceId, mainComponentId: '2:2', path: [] } as never
+      diagnostic: { instanceId, mainComponentId, path: [] } as never
     })
   reportReaderDiagnostics('Card', many)
-  expect(String(warning.mock.calls[1]?.[0])).toContain('2 parts')
+  expect(String(warning.mock.calls[1]?.[0])).toContain('2 components')
   warning.mockRestore()
 })

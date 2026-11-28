@@ -249,12 +249,10 @@ describe('set_font_range', () => {
     await runTool(figma, 'set_text', { id, text: 'Hello' })
 
     expect(await runTool(figma, 'set_font_range', { id, start: 2, end: 2, size: 18 })).toEqual({
-      error: "in setRangeFontSize: Empty range selected. 'end' must be greater than 'start'"
+      error: 'start must be before end'
     })
-    expect(
-      await runTool(figma, 'set_font_range', { id, start: 0, end: 9, size: 18 })
-    ).toMatchObject({
-      error: expect.stringContaining('Range outside of available characters')
+    expect(await runTool(figma, 'set_font_range', { id, start: 0, end: 9, size: 18 })).toEqual({
+      error: "end 9 is past the text's 5 characters"
     })
     expect(await runTool(figma, 'set_font_range', { id, start: 2, end: 2 })).toEqual({
       error:

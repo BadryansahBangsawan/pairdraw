@@ -17,6 +17,7 @@ import {
   nodeNotFound,
   toolFailure
 } from '#core/tools/schema'
+import { textRangeError } from '#core/tools/text-range'
 
 /**
  * A link a text tool sets, as the editor's link field takes it: a web or mail address, with
@@ -264,8 +265,22 @@ export const setFontRange = defineTool({
   execution: { kind: 'sync', mutation: 'properties' },
   input: v.strictObject({
     id: nodeIdInputSchema,
-    start: toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Start character index'))),
-    end: toolNumber(v.pipe(v.number(), v.minValue(0), v.description('End character index'))),
+    start: toolNumber(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description('Start character index, in UTF-16 code units')
+      )
+    ),
+    end: toolNumber(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description('End character index, in UTF-16 code units')
+      )
+    ),
     family: v.optional(v.pipe(v.string(), v.description('Font family name'))),
     size: v.optional(toolNumber(v.pipe(v.number(), v.minValue(1), v.description('Font size')))),
     style: v.optional(v.pipe(v.string(), v.description('Font style'))),
@@ -287,12 +302,15 @@ export const setFontRange = defineTool({
     const node = figma.getNodeById(args.id)
     if (!node) return nodeNotFound(args.id)
     const { start, end } = args
+    if (node.type !== 'TEXT') return { error: `Node "${args.id}" is not a TEXT node` }
     const badTag = badVariationTag(args.variations)
     if (badTag) return badTag
     const badFeature = badFeatureEntry(args.font_features)
     if (badFeature) return badFeature
     const edit = rangeEdit(args, figma.graph.documentColorSpace)
     if ('error' in edit) return edit
+    const rangeError = textRangeError(node.characters, start, end)
+    if (rangeError) return { error: rangeError }
     const { hyperlink, color } = edit
     // The range methods reject an empty range or one past the text, before changing anything.
     try {
@@ -326,10 +344,20 @@ export const setTextRangeStyle = defineTool({
   input: v.strictObject({
     id: nodeIdInputSchema,
     start: toolNumber(
-      v.pipe(v.number(), v.minValue(0), v.description('Start index, in UTF-16 code units'))
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description('Start index, in UTF-16 code units')
+      )
     ),
     end: toolNumber(
-      v.pipe(v.number(), v.minValue(0), v.description('End index, in UTF-16 code units'))
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.description('End index, in UTF-16 code units')
+      )
     ),
     line_height: v.optional(
       toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Line height in pixels')))
@@ -366,11 +394,9 @@ export const setTextRangeStyle = defineTool({
           'set_text_range_style needs at least one of line_height, letter_spacing, text_case, or text_decoration'
       }
     }
-    if (args.start >= args.end) return { error: 'start must be before end' }
-    if (args.end > node.characters.length) {
-      return { error: `end ${args.end} is past the text's ${node.characters.length} characters` }
-    }
-    // The range setters reject a bad range, but the bounds above name what went wrong.
+    const rangeError = textRangeError(node.characters, args.start, args.end)
+    if (rangeError) return { error: rangeError }
+    // The range setters reject a bad range, but the guard above names what went wrong.
     try {
       if (args.line_height !== undefined) {
         node.setRangeLineHeight(args.start, args.end, { unit: 'PIXELS', value: args.line_height })

@@ -58,3 +58,74 @@ describe('set_text_range_style', () => {
     ).toEqual({ error: expect.stringContaining('at least one of') })
   })
 })
+
+describe('range guard shared with set_font_range', () => {
+  function emoji() {
+    const { graph, figma } = setupToolTest()
+    const page = expectDefined(graph.getPages()[0], 'page')
+    const text = graph.createNode('TEXT', page.id, {
+      name: 'Emoji',
+      width: 300,
+      height: 20,
+      text: '👍ab',
+      fontSize: 16
+    })
+    return { graph, figma, text }
+  }
+
+  test('refuses a fractional index instead of reporting a no-op as done', async () => {
+    const { graph, figma, text } = emoji()
+    for (const tool of ['set_text_range_style', 'set_font_range'] as const) {
+      const args =
+        tool === 'set_text_range_style'
+          ? { id: text.id, start: 0.5, end: 3.5, line_height: 20 }
+          : { id: text.id, start: 0.5, end: 3.5, size: 18 }
+      await expect(runTool(figma, tool, args)).rejects.toThrow(/integer/i)
+    }
+    expect(getNodeOrThrow(graph, text.id).styleRuns).toEqual([])
+  })
+
+  test('refuses an edge inside a surrogate pair and names the nearest edges', async () => {
+    const { graph, figma, text } = emoji()
+    for (const [start, end] of [
+      [0, 1],
+      [1, 2]
+    ] as const) {
+      expect(
+        await runTool(figma, 'set_text_range_style', { id: text.id, start, end, line_height: 20 })
+      ).toMatchObject({ error: expect.stringContaining(`inside the character from 0 to 2`) })
+      expect(
+        await runTool(figma, 'set_font_range', { id: text.id, start, end, size: 18 })
+      ).toMatchObject({ error: expect.stringContaining(`inside the character from 0 to 2`) })
+    }
+    expect(getNodeOrThrow(graph, text.id).styleRuns).toEqual([])
+  })
+
+  test('refuses a join emoji split and accepts the whole cluster', async () => {
+    const { graph, figma } = setupToolTest()
+    const page = expectDefined(graph.getPages()[0], 'page')
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'
+    const text = graph.createNode('TEXT', page.id, {
+      name: 'Family',
+      width: 300,
+      height: 20,
+      text: `${family}x`,
+      fontSize: 16
+    })
+    const length = family.length
+    expect(
+      await runTool(figma, 'set_text_range_style', { id: text.id, start: 0, end: 2, line_height: 20 })
+    ).toMatchObject({ error: expect.stringContaining(`inside the character from 0 to ${length}`) })
+    expect(getNodeOrThrow(graph, text.id).styleRuns).toEqual([])
+
+    expect(
+      await runTool(figma, 'set_text_range_style', {
+        id: text.id,
+        start: 0,
+        end: length,
+        line_height: 20
+      })
+    ).toMatchObject({ range: { start: 0, end: length } })
+    expect(getNodeOrThrow(graph, text.id).styleRuns?.[0]).toMatchObject({ start: 0, length })
+  })
+})

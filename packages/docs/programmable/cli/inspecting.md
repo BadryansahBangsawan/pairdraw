@@ -25,6 +25,8 @@ Get a quick overview — page count, total nodes, fonts used, file size:
 pairdraw info design.fig
 ```
 
+`--json` adds `diagnostics`, an array of `{ kind, count }` for what the Figma reader could not use. The text view shows the same counts as a `Reader notes` line when the file has any. Warnings never fail the command; they tell you a component, slot, or variable may look different.
+
 ## Font Diagnostics
 
 Report requested font faces, available sources, substitutions, and affected layers:

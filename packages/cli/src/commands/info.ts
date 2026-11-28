@@ -7,7 +7,10 @@ import { bold, fmtHistogram, fmtSummary, kv, printJSON } from '#cli/format'
 import { loadRPCData } from '#cli/rpc-data'
 
 export default defineCommand({
-  meta: { name: 'info', description: 'Show document info (pages, node counts, fonts)' },
+  meta: {
+    name: 'info',
+    description: 'Show document info (pages, node counts, fonts, reader diagnostics)'
+  },
   args: {
     file: {
       type: 'positional',

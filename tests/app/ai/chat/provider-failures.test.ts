@@ -107,6 +107,26 @@ describe('a quota refusal that arrives under a rate-limit status', () => {
     ).toBe('insufficient-credit')
   })
 
+  test('Gemini reports a per-minute rate limit as 429 RESOURCE_EXHAUSTED', () => {
+    // Recorded body: waiting a minute is the fix, so Retry must stay.
+    expect(
+      classifyAIChatError(
+        refused(
+          429,
+          '{"error":{"code":429,"message":"Quota exceeded for quota metric \'Generate Content API requests per minute\' and limit \'Generate content requests per minute per user\'.","status":"RESOURCE_EXHAUSTED"}}'
+        )
+      ).reason
+    ).toBe('rate-limit')
+  })
+
+  test('a provider rate-limit code stays a rate limit even when the word quota appears', () => {
+    expect(
+      classifyAIChatError(
+        refused(429, '{"error":{"code":"rateLimitExceeded","message":"Quota exceeded"}}')
+      ).reason
+    ).toBe('rate-limit')
+  })
+
   test('a plain 429 stays a rate limit', () => {
     expect(
       classifyAIChatError(refused(429, '{"error":{"message":"Too many requests"}}')).reason

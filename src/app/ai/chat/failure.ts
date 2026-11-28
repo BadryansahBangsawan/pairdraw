@@ -145,16 +145,37 @@ function transportFailureReason(error: unknown): AIChatFailureReason | null {
   return null
 }
 
+/** A body that names a time window: the provider is limiting this period, not the account. */
+const RATE_WINDOW =
+  /per (?:second|minute|hour|day)|rate.?limit|resource_exhausted|quota metric|requests per/i
+
+/** A body that talks about the account's balance or plan, which retrying cannot fix. */
+const ACCOUNT_CREDIT =
+  /insufficient_quota|credit balance|billing|payment required|exceeded your current quota/i
+
+/** Whether a 429 talks about the account's balance rather than a window that waiting clears. */
+function rateLimitIsCredit(error: unknown): boolean {
+  const text = providerEvidenceText(error)
+  return ACCOUNT_CREDIT.test(text) && !RATE_WINDOW.test(text)
+}
+
 function failureReason(error: unknown): AIChatFailureReason {
   if (isContextLimitError(error)) return 'context-limit'
   const transportReason = transportFailureReason(error)
   if (transportReason) return transportReason
-  // A provider can send an exhausted quota as 429, the same status as a rate limit; its wording
-  // or code says which it is, so credit wins before the status map reads it as "ask again".
-  if (isInsufficientCreditError(error)) return 'insufficient-credit'
-  const statusReason = statusFailureReason(providerErrorStatus(error))
+  // A provider can send an exhausted quota as 429, the same status as a rate limit. Only evidence
+  // about the account overrides the status; a body naming a time window or a rate-limit code is a
+  // limit that waiting clears, even when the sentence says "quota".
+  const status = providerErrorStatus(error)
+  if (status === 429) return rateLimitIsCredit(error) ? 'insufficient-credit' : 'rate-limit'
+  const statusReason = statusFailureReason(status)
   if (statusReason) return statusReason
-  const text = normalizedErrorText(error)
+  if (isInsufficientCreditError(error)) return 'insufficient-credit'
+  return messageFailureReason(normalizedErrorText(error))
+}
+
+/** The reason an error's own wording names, once status and transport said nothing. */
+function messageFailureReason(text: string): AIChatFailureReason {
   if (
     (text.includes('expired') || text.includes('invalid') || text.includes('authentication')) &&
     (text.includes('key') || text.includes('token') || text.includes('credential'))

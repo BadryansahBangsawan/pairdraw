@@ -419,3 +419,37 @@ describe('flattenSelected', () => {
     expect(editor.graph.getNode(vectorId)?.type).toBe('VECTOR')
   })
 })
+
+describe('flattening a boolean operation', () => {
+  test('outlines its result, keeping one undo step back to the operands', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const first = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    const second = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 20,
+      y: 20,
+      width: 40,
+      height: 40
+    })
+    editor.select([first.id, second.id])
+    const booleanId = editor.booleanOperationSelected('UNION')
+    if (!booleanId) throw new Error('Expected a boolean')
+    const boolean = editor.graph.getNode(booleanId)
+    if (!boolean) throw new Error('Missing boolean')
+
+    const vectorId = editor.flattenSelected([boolean])
+    const vector = vectorId ? editor.graph.getNode(vectorId) : undefined
+    expect(vector?.type).toBe('VECTOR')
+    expect(vector?.vectorNetwork?.vertices.length).toBeGreaterThan(0)
+    expect(editor.graph.getNode(booleanId)).toBeUndefined()
+
+    editor.undo.undo()
+    expect(editor.graph.getNode(booleanId)?.type).toBe('BOOLEAN_OPERATION')
+    expect(editor.graph.getNode(vectorId ?? '')).toBeUndefined()
+  })
+})

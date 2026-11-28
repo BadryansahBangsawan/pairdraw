@@ -15,6 +15,16 @@ type FlattenOptions = {
   vectorPropsFactory?: VectorPropsFactory
 }
 
+/** A boolean can flatten when every visible operand it draws can; unsupported operands (text, an
+ * unresolved image fill) refuse the whole command instead of dropping them from the outline. */
+function booleanFlattens(node: SceneNode, graph: SceneGraph): boolean {
+  if (node.type !== 'BOOLEAN_OPERATION') return canMakeBooleanSourceNode(node, graph)
+  return node.childIds.every((childId) => {
+    const child = graph.getNode(childId)
+    return !child || !child.visible || booleanFlattens(child, graph)
+  })
+}
+
 export function flattenSelected(
   ctx: EditorContext,
   selectedNodes: SceneNode[],
@@ -22,7 +32,7 @@ export function flattenSelected(
 ) {
   const label = options.label ?? 'Flatten'
   const canFlattenNode =
-    options.canFlattenNode ?? ((node: SceneNode) => canMakeBooleanSourceNode(node, ctx.graph))
+    options.canFlattenNode ?? ((node: SceneNode) => booleanFlattens(node, ctx.graph))
   const vectorPropsFactory = options.vectorPropsFactory ?? flattenNodesToVectorProps
   const renderer = ctx.getRenderer()
   if (!renderer) return null

@@ -1,0 +1,1 @@
+- Flattening a Boolean operation now outlines its result into a vector instead of leaving the Boolean unchanged.

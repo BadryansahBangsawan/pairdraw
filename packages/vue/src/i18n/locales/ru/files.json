@@ -101,5 +101,15 @@
   "pasteImportChoiceLabel": "{name}: использовать имеющийся или добавить с новым именем",
   "pasteImportAsIs": "Вставить как есть",
   "pasteImportConfirm": "Да, импортировать",
+  "loading": "Загрузка…",
+  "preparationReading": "Чтение документа",
+  "preparationDecoding": "Декодирование документа Figma",
+  "preparationMaterializing": "Подготовка слоёв",
+  "preparationPopulatingPage": "Подготовка страницы",
+  "preparationResolvingFonts": "Разрешение шрифтов",
+  "preparationResolvingFallbacks": "Завершение типографики",
+  "preparationLayout": "Вычисление макета",
+  "preparationDrawingShaders": "Отрисовка шейдеров",
+  "preparationPreparingRender": "Подготовка холста",
   "preparingDocument": "Подготовка документа"
 }

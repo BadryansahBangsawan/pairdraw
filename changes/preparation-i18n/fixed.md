@@ -1,0 +1,1 @@
+- The loading screen says what it is preparing in the app's language, instead of always in English.

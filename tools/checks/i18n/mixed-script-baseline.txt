@@ -173,6 +173,7 @@ ja:files.browserFileAPINotSupported
 ja:files.clipboardImageFetchFailed
 ja:files.clipboardImagesFetchFailed
 ja:files.mermaidPasteFailed
+ja:files.preparationDecoding
 ja:files.webCaptureNewer
 ja:fonts.downloadFallbackPacksDescription
 ja:fonts.unsupportedFormat
@@ -406,6 +407,7 @@ zh-cn:files.browserFileAPINotSupported
 zh-cn:files.clipboardImageFetchFailed
 zh-cn:files.clipboardImagesFetchFailed
 zh-cn:files.mermaidPasteFailed
+zh-cn:files.preparationDecoding
 zh-cn:files.webCaptureNewer
 zh-cn:fonts.downloadFallbackPacksDescription
 zh-cn:fonts.unsupportedFormat

@@ -1,19 +1,36 @@
 import type { EditorPreparation, EditorPreparationProgress } from '@/app/editor/preparation/types'
 
-const preparationPhaseLabels = {
-  reading: 'Reading document',
-  decoding: 'Decoding Figma document',
-  materializing: 'Preparing layers',
-  'populating-page': 'Preparing page',
-  'resolving-fonts': 'Resolving fonts',
-  'resolving-fallbacks': 'Finalizing typography',
-  layout: 'Computing layout',
-  'drawing-shaders': 'Drawing shaders',
-  'preparing-render': 'Preparing canvas'
-} satisfies Record<EditorPreparation['phase'], string>
+/** The overlay's words, as the app's `files` messages carry them in every locale. */
+export interface PreparationMessages {
+  loading: string
+  preparationReading: string
+  preparationDecoding: string
+  preparationMaterializing: string
+  preparationPopulatingPage: string
+  preparationResolvingFonts: string
+  preparationResolvingFallbacks: string
+  preparationLayout: string
+  preparationDrawingShaders: string
+  preparationPreparingRender: string
+}
 
-export function preparationLabel(preparation: EditorPreparation | null): string {
-  return preparation ? preparationPhaseLabels[preparation.phase] : 'Loading…'
+const preparationPhaseLabels = {
+  reading: 'preparationReading',
+  decoding: 'preparationDecoding',
+  materializing: 'preparationMaterializing',
+  'populating-page': 'preparationPopulatingPage',
+  'resolving-fonts': 'preparationResolvingFonts',
+  'resolving-fallbacks': 'preparationResolvingFallbacks',
+  layout: 'preparationLayout',
+  'drawing-shaders': 'preparationDrawingShaders',
+  'preparing-render': 'preparationPreparingRender'
+} satisfies Record<EditorPreparation['phase'], keyof PreparationMessages>
+
+export function preparationLabel(
+  preparation: EditorPreparation | null,
+  messages: PreparationMessages
+): string {
+  return preparation ? messages[preparationPhaseLabels[preparation.phase]] : messages.loading
 }
 
 export function preparationPercent(progress: EditorPreparationProgress | null): number | null {

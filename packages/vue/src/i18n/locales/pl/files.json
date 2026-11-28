@@ -101,5 +101,15 @@
   "pasteImportChoiceLabel": "{name}: użyj istniejącego lub dodaj pod nową nazwą",
   "pasteImportAsIs": "Wklej bez zmian",
   "pasteImportConfirm": "Tak, zaimportuj",
+  "loading": "Ładowanie…",
+  "preparationReading": "Odczytywanie dokumentu",
+  "preparationDecoding": "Dekodowanie dokumentu Figma",
+  "preparationMaterializing": "Przygotowywanie warstw",
+  "preparationPopulatingPage": "Przygotowywanie strony",
+  "preparationResolvingFonts": "Rozwiązywanie czcionek",
+  "preparationResolvingFallbacks": "Finalizowanie typografii",
+  "preparationLayout": "Obliczanie układu",
+  "preparationDrawingShaders": "Rysowanie shaderów",
+  "preparationPreparingRender": "Przygotowywanie płótna",
   "preparingDocument": "Przygotowywanie dokumentu"
 }

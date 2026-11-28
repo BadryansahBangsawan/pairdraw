@@ -93,5 +93,15 @@
   "pasteImportChoiceLabel": "{name}：使用现有或重命名后添加",
   "pasteImportAsIs": "按原样粘贴",
   "pasteImportConfirm": "是，导入",
+  "loading": "加载中…",
+  "preparationReading": "正在读取文档",
+  "preparationDecoding": "正在解码 Figma 文档",
+  "preparationMaterializing": "正在准备图层",
+  "preparationPopulatingPage": "正在准备页面",
+  "preparationResolvingFonts": "正在解析字体",
+  "preparationResolvingFallbacks": "正在完成排版",
+  "preparationLayout": "正在计算布局",
+  "preparationDrawingShaders": "正在绘制着色器",
+  "preparationPreparingRender": "正在准备画布",
   "preparingDocument": "正在准备文档"
 }

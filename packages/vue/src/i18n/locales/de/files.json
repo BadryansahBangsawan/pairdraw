@@ -97,5 +97,15 @@
   "pasteImportChoiceLabel": "{name}: vorhandene verwenden oder umbenannt hinzufügen",
   "pasteImportAsIs": "Unverändert einfügen",
   "pasteImportConfirm": "Ja, importieren",
+  "loading": "Wird geladen…",
+  "preparationReading": "Dokument wird gelesen",
+  "preparationDecoding": "Figma-Dokument wird dekodiert",
+  "preparationMaterializing": "Ebenen werden vorbereitet",
+  "preparationPopulatingPage": "Seite wird vorbereitet",
+  "preparationResolvingFonts": "Schriften werden aufgelöst",
+  "preparationResolvingFallbacks": "Typografie wird abgeschlossen",
+  "preparationLayout": "Layout wird berechnet",
+  "preparationDrawingShaders": "Shader werden gezeichnet",
+  "preparationPreparingRender": "Zeichenfläche wird vorbereitet",
   "preparingDocument": "Dokument wird vorbereitet"
 }

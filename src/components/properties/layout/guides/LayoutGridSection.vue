@@ -11,6 +11,9 @@ import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
 import ColorInput from '@/components/ColorPicker/ColorInput.vue'
 import NumberField from '@/components/inputs/NumberField.vue'
 import SharedStyleField from '@/components/properties/shared-style/SharedStyleField.vue'
+import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
+import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
+import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import PanelFieldGroup from '@/components/ui/panel/PanelFieldGroup.vue'
@@ -20,7 +23,26 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
 
 const editor = useEditor()
-const { panels } = useI18n()
+const { panels, common } = useI18n()
+
+// Saving the selected frames' guides as a shared grid style, the way fills, strokes and effects do.
+const {
+  defaultName: styleDefaultName,
+  create: createStyle,
+  canCreate: canCreateStyle
+} = useSharedStylePicker('grid')
+const {
+  creating: creatingStyle,
+  name: styleName,
+  start: startCreateStyle,
+  confirm: confirmCreateStyle,
+  cancel: cancelCreateStyle
+} = useStyleCreation({
+  defaultName: styleDefaultName,
+  create: createStyle,
+  returnFocus: () => createButton.value?.focus()
+})
+const createButton = ref<InstanceType<typeof IconButton> | null>(null)
 
 // Every selected frame's guides, as Figma edits several frames at once: the panel lists them
 // while the frames' guides match, and offers only Add, which replaces them, while they differ.
@@ -189,9 +211,29 @@ function gridPattern(grid: LayoutGrid): GridPattern {
   <PanelSection :label="panels.layoutGrids" :empty="grids.length === 0">
     <SharedStyleField v-if="targets.length === 1" kind="grid" :label="panels.gridStyle" />
     <template #actions>
+      <IconButton
+        ref="createButton"
+        :label="panels.createStyle"
+        data-test-id="grid-style-create"
+        :disabled="!canCreateStyle"
+        @click="startCreateStyle"
+      >
+        <icon-lucide-bookmark-plus class="size-3.5" />
+      </IconButton>
       <IconButton :label="panels.addLayoutGrid" @click="add">
         <icon-lucide-plus class="size-3.5" />
       </IconButton>
+      <StyleNameRow
+        v-if="creatingStyle"
+        v-model="styleName"
+        :label="panels.createStyleName"
+        :placeholder="panels.createStyleName"
+        :confirm-label="panels.createStyleConfirm"
+        :cancel-label="common.cancel"
+        class="w-56"
+        @confirm="confirmCreateStyle"
+        @cancel="cancelCreateStyle"
+      />
     </template>
 
     <div v-for="{ grid, index } in rows" :key="index" data-layout-guide>

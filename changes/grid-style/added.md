@@ -1,0 +1,1 @@
+- A frame's layout grids can be saved as a shared grid style from the Layout grids section, and every selected frame binds it.

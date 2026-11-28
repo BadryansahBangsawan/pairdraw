@@ -5,6 +5,7 @@ import { describeEnvironment, type DesktopFacts, type SupportEnvironment } from 
 import { bootFailureNotice, unsupportedNotice } from './guidance'
 import { classifyLoadFailure, noticeLanguage } from './load-failure'
 import { renderSupportNotice } from './render'
+import { hideSlowLoadNotice } from './slow-notice'
 
 async function desktopFacts(): Promise<DesktopFacts> {
   try {
@@ -49,6 +50,7 @@ export async function reportBootFailure(error: unknown): Promise<void> {
   // A timeout and the rejection that follows it can both arrive; the first notice wins.
   if (reported) return
   reported = true
+  hideSlowLoadNotice()
   console.error('[support] boot failed', error)
   const reason = classifyLoadFailure(
     error instanceof Error ? error.message : String(error),

@@ -16,6 +16,7 @@ import PaddingControls from '@/components/properties/layout/padding/PaddingContr
 import SizeControls from '@/components/properties/layout/size/SizeControls.vue'
 import StrokesInLayoutControl from '@/components/properties/layout/StrokesInLayoutControl.vue'
 import TextResizingControl from '@/components/properties/layout/TextResizingControl.vue'
+import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
 
@@ -42,7 +43,30 @@ function parentNode(ctx: {
             : panels.autoLayout
         "
       >
-        <template v-if="LAYOUT_CONTAINER_TYPES.has(ctx.node.type)" #actions>
+        <template #actions>
+          <OverriddenMarker
+            v-if="LAYOUT_CONTAINER_TYPES.has(ctx.node.type)"
+            :node-id="ctx.node.id"
+            :fields="[
+              'layoutMode',
+              'layoutWrap',
+              'primaryAxisSizingMode',
+              'counterAxisSizingMode',
+              'primaryAxisAlignItems',
+              'counterAxisAlignItems',
+              'paddingTop',
+              'paddingRight',
+              'paddingBottom',
+              'paddingLeft',
+              'itemSpacing',
+              'counterAxisSpacing',
+              'strokesIncludedInLayout',
+              'itemReverseZIndex',
+              'layoutAlignSelf',
+              'layoutGrow',
+              'counterAxisAlignContent'
+            ]"
+          />
           <IconButton
             :label="ctx.node.layoutMode === 'NONE' ? panels.addAutoLayout : panels.removeAutoLayout"
             size="xs"

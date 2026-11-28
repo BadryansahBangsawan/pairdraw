@@ -218,6 +218,17 @@ function blendModeGroups(value: BlendMode | typeof MIXED) {
           @commit="(v: number, p: number) => actions.commitCornerProp('bottomRightRadius', v, p)"
         />
         <template #actions>
+          <OverriddenMarker
+            :node-id="node?.id"
+            :fields="[
+              'cornerRadius',
+              'topLeftRadius',
+              'topRightRadius',
+              'bottomLeftRadius',
+              'bottomRightRadius',
+              'cornerSmoothing'
+            ]"
+          />
           <IconButton
             :label="panels.independentCornerRadii"
             size="xs"

@@ -237,6 +237,23 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     return fields
   }
 
+  /**
+   * The recorded keys a panel row's fields stand for: the names themselves plus every field the
+   * table says belongs to one of them, so resetting the typography row also clears a styled range.
+   */
+  function recordedOverrideKeys(fields: readonly string[]): string[] {
+    const keys = new Set<string>(fields)
+    for (const [recorded, owner] of Object.entries(INSTANCE_SYNC_FIELD_OWNERS)) {
+      if (owner && fields.includes(owner)) keys.add(recorded)
+    }
+    return [...keys]
+  }
+
+  /** Whether this layer can differ from a component at all, so a row may reserve a marker slot. */
+  function canOverrideFields(id: string): boolean {
+    return !!ctx.graph.getNode(id) && !isSlotContent(ctx.graph, id) && !!overrideOwner(id)
+  }
+
   /** The outermost instance holding `instance`, which is the one that syncs its whole tree. */
   function outermostInstance(instance: SceneNode): SceneNode {
     let outermost = instance
@@ -261,9 +278,11 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     const node = ctx.graph.getNode(id)
     const owner = node ? overrideOwner(id) : undefined
     if (!node || !owner) return
+    // A row's names stand for the keys they are mapped from, such as `text` for a styled range.
+    const keys = fields ? recordedOverrideKeys(fields) : undefined
     recordSubtreeEdit(
       ctx,
-      fields ? 'Reset property changes' : 'Reset layer changes',
+      keys ? 'Reset property changes' : 'Reset layer changes',
       owner.id,
       () => {
         const without = (
@@ -282,22 +301,22 @@ export function createComponentInstanceActions(ctx: EditorContext) {
         }
         if (node.type === 'INSTANCE') {
           const state = cloneInstanceOverrideState(node.instanceOverrides)
-          if (fields) {
-            for (const field of fields) state.self.delete(field)
+          if (keys) {
+            for (const field of keys) state.self.delete(field)
             // Deletions below need the keys taken before the loop.
-            for (const key of Array.from(state.descendants.keys())) without(state, key, fields)
+            for (const key of Array.from(state.descendants.keys())) without(state, key, keys)
           } else {
             clearInstanceOverrides(state)
           }
           ctx.graph.updateNode(node.id, { instanceOverrides: state })
           if (node.id !== owner.id) {
             const holding = cloneInstanceOverrideState(owner.instanceOverrides)
-            without(holding, node.id, fields)
+            without(holding, node.id, keys)
             ctx.graph.updateNode(owner.id, { instanceOverrides: holding })
           }
         } else {
           const state = cloneInstanceOverrideState(owner.instanceOverrides)
-          without(state, node.id, fields)
+          without(state, node.id, keys)
           ctx.graph.updateNode(owner.id, { instanceOverrides: state })
         }
         ctx.graph.syncInstance(outermostInstance(owner).id)
@@ -335,6 +354,7 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     detachInstance,
     instanceHasOverrides,
     layerHasOverrides,
+    canOverrideFields,
     overriddenFields,
     resetLayerOverrides: resetLayerOverridesFromSelection,
     resetLayerOverrideFields: (id: string, fields: readonly string[]) =>

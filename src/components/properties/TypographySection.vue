@@ -121,8 +121,31 @@ function picked<T>(value: MixedValue<T>): T | '' {
             'fontFamily',
             'fontSize',
             'fontWeight',
+<<<<<<< HEAD
             'lineHeight',
             'letterSpacing',
+=======
+            'fontStyle',
+            'lineHeight',
+            'letterSpacing',
+            'italic',
+            'textAlignHorizontal',
+            'textAlignVertical',
+            'textCase',
+            'textDecoration',
+            'fontVariations',
+            'fontFeatures',
+            'textLanguage',
+            'textAutoResize',
+            'textTruncation',
+            'maxLines',
+            'leadingTrim',
+            'listSpacing',
+            'hangingList',
+            'textDirection',
+            'styleRuns',
+            'textParagraphs',
+>>>>>>> 3ee2e3716 (fix(editor): reset a row's mapped keys and mark the rows that record)
             'textStyleId'
           ]"
         />

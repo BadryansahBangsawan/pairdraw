@@ -5,6 +5,8 @@ import { MIXED } from '@pairdraw/vue/controls/node-props'
 import { useSelectionLayout } from '@pairdraw/vue/controls/selection-layout'
 import { useI18n } from '@pairdraw/vue/i18n'
 
+import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
+
 import LayoutCheckboxRow from './LayoutCheckboxRow.vue'
 
 const layout = useSelectionLayout()
@@ -17,10 +19,16 @@ const state = computed(() => {
 </script>
 
 <template>
-  <LayoutCheckboxRow
-    :model-value="state"
-    :label="panels.clipContent"
-    data-test-id="clip-content-checkbox"
-    @toggle="layout.toggleClipsContent()"
-  />
+  <div class="flex items-center gap-1">
+    <LayoutCheckboxRow
+      :model-value="state"
+      :label="panels.clipContent"
+      data-test-id="clip-content-checkbox"
+      @toggle="layout.toggleClipsContent()"
+    />
+    <OverriddenMarker
+      :node-id="layout.nodes.value.at(0)?.id"
+      :fields="['clipsContent', 'overflowDirection', 'scrollBehavior']"
+    />
+  </div>
 </template>

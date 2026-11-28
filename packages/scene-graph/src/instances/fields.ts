@@ -26,6 +26,10 @@ export const INSTANCE_SYNC_TEXT_PROPS = [
 /** Fields that belong to another one: overriding the owner keeps them too. */
 export const INSTANCE_SYNC_FIELD_OWNERS: Readonly<Partial<Record<string, string>>> = {
   fillStyleId: 'fills',
+  strokeStyleId: 'strokes',
+  effectStyleId: 'effects',
+  textStyleId: 'text',
+  gridStyleId: 'layoutGrids',
   styleRuns: 'text',
   textParagraphs: 'text'
 }

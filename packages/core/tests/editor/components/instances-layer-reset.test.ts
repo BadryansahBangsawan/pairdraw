@@ -112,6 +112,7 @@ describe('slot content inside an instance', () => {
     const fill = () => (graph.getNode(content.id)?.fills[0] as { color?: { r: number } })?.color
 
     expect(editor.layerHasOverrides(content.id)).toBe(false)
+    expect(editor.overriddenFields(content.id)).toEqual(new Set())
     expect(editor.instanceHasOverrides(instance.id)).toBe(false)
 
     editor.resetLayerOverrides(content.id)
@@ -131,6 +132,7 @@ describe('slot content inside an instance', () => {
     graph.updateNode(instance.id, { instanceOverrides: state })
 
     expect(editor.layerHasOverrides(content.id)).toBe(false)
+    expect(editor.overriddenFields(content.id)).toEqual(new Set())
     expect(editor.instanceHasOverrides(instance.id)).toBe(false)
   })
 
@@ -309,5 +311,80 @@ describe('reading and resetting one overridden property', () => {
     expect(editor.overriddenFields(copyBox.id)).toEqual(new Set(['fills']))
     expect(fillColor(copyBox)).toEqual({ r: 1, g: 0, b: 0 })
     expect(editor.graph.getNode(copyLabel.id)?.text).toBe('Changed')
+  })
+})
+
+describe('reset fields stand for the keys they are mapped from', () => {
+  test('resets a styled-range override from the typography row', () => {
+    const { editor, instance, copyLabel } = setup()
+    const owner = expectDefined(editor.graph.getNode(instance.id), 'instance')
+    const state = cloneInstanceOverrideState(owner.instanceOverrides)
+    setInstanceOverride(state, instance.id, copyLabel.id, 'styleRuns', [])
+    editor.graph.updateNode(instance.id, { instanceOverrides: state })
+    expect(editor.overriddenFields(copyLabel.id)).toEqual(new Set(['text']))
+
+    editor.resetLayerOverrideFields(copyLabel.id, ['text'])
+
+    expect(editor.overriddenFields(copyLabel.id)).toEqual(new Set())
+    expect(
+      editor.graph.getNode(instance.id)?.instanceOverrides.descendants.get(copyLabel.id)
+    ).toBeUndefined()
+  })
+
+  test('resets a style id through the row that owns it', () => {
+    const { editor, instance, copyBox } = setup()
+    const owner = expectDefined(editor.graph.getNode(instance.id), 'instance')
+    const state = cloneInstanceOverrideState(owner.instanceOverrides)
+    setInstanceOverride(state, instance.id, copyBox.id, 'fillStyleId', 'style:1')
+    editor.graph.updateNode(instance.id, { instanceOverrides: state })
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set(['fills']))
+
+    editor.resetLayerOverrideFields(copyBox.id, ['fills'])
+
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set())
+  })
+})
+
+describe('overrides recorded on a nested instance', () => {
+  test('are read and reset on the instance that owns them', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const inner = graph.createNode('COMPONENT', page.id, { name: 'Inner', width: 100, height: 100 })
+    const innerBox = graph.createNode('RECTANGLE', inner.id, { width: 40, height: 40 })
+    const outer = graph.createNode('COMPONENT', page.id, { name: 'Outer', width: 120, height: 120 })
+    expectDefined(graph.createInstance(inner.id, outer.id), 'nested instance')
+    const instance = expectDefined(graph.createInstance(outer.id, page.id), 'outer instance')
+    const editor = createEditor({ graph, skipInitialGraphSetup: true })
+    const nested = expectDefined(
+      [...graph.nodes.values()].find(
+        (node) => node.type === 'INSTANCE' && node.parentId === instance.id
+      ),
+      'nested copy'
+    )
+    const copy = expectDefined(
+      graph.getChildren(nested.id).find((child) => child.type === 'RECTANGLE'),
+      'nested rectangle'
+    )
+    void innerBox
+
+    editor.updateNode(copy.id, { fills: [solidFill({ r: 1, g: 0, b: 0, a: 1 })] as never })
+
+    expect(editor.overriddenFields(copy.id)).toEqual(new Set(['fills']))
+    editor.resetLayerOverrideFields(copy.id, ['fills'])
+    expect(editor.overriddenFields(copy.id)).toEqual(new Set())
+  })
+})
+
+describe('a property reset', () => {
+  test('returns with redo after an undo', () => {
+    const { editor, copyBox } = setup()
+    copyBox.fills = [solidFill({ r: 1, g: 0, b: 0, a: 1 })]
+    editor.resetLayerOverrideFields(copyBox.id, ['fills'])
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set())
+
+    editor.undoAction()
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set(['fills']))
+    editor.redoAction()
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set())
   })
 })

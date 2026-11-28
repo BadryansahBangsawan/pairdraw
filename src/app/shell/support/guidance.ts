@@ -1,9 +1,11 @@
 import { BROWSER_BASELINE } from './baseline'
 import { baselineBrowserFor, type SupportEnvironment } from './detect'
+import { loadFailureText, type LoadFailureReason } from './load-failure'
 
 /**
  * Copy for the pre-boot notice. It renders before Vue and the i18n catalogs
- * exist, so it is plain English by design.
+ * exist, so its words are written here: English, with the load-failure notice
+ * also in Indonesian.
  */
 export interface SupportNotice {
   readonly heading: string
@@ -11,6 +13,8 @@ export interface SupportNotice {
   /** Technical facts shown behind a disclosure and prefilled into a bug report. */
   readonly details: readonly string[]
   readonly links: readonly SupportLink[]
+  /** Label of a button that reloads the page, when the notice can be retried. */
+  readonly reload?: string
 }
 
 interface SupportLink {
@@ -257,16 +261,22 @@ function bootFailureHint(env: SupportEnvironment): string {
 }
 
 /** Notice for an app that failed while loading and left the window blank. */
-export function bootFailureNotice(env: SupportEnvironment, error: unknown): SupportNotice {
+export function bootFailureNotice(
+  env: SupportEnvironment,
+  error: unknown,
+  options: { reason?: LoadFailureReason; locale?: 'en' | 'id' } = {}
+): SupportNotice {
   const details = [...errorDetails(error), ...environmentDetails(env)]
+  const text = loadFailureText(options.reason ?? 'unknown', options.locale ?? 'en')
   return {
-    heading: "Pairdraw couldn't start",
+    heading: text.heading,
     paragraphs: [
-      'Something failed while the app was loading, so nothing could be shown.',
+      text.body,
       bootFailureHint(env),
       'If it keeps happening, report the problem and include the details below.'
     ],
     details,
-    links: [requirementsLink(), issueLink(env, 'bug: app fails to start', details)]
+    links: [requirementsLink(), issueLink(env, 'bug: app fails to start', details)],
+    reload: text.reload
   }
 }

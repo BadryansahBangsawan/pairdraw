@@ -56,6 +56,15 @@ export function renderSupportNotice(notice: SupportNotice, doc: Document = docum
     container.append(paragraph)
   }
 
+  if (notice.reload) {
+    const reload = doc.createElement('button')
+    reload.type = 'button'
+    reload.className = 'boot-notice-reload'
+    reload.textContent = notice.reload
+    reload.addEventListener('click', () => doc.defaultView?.location.reload())
+    container.append(reload)
+  }
+
   const links = doc.createElement('nav')
   notice.links.forEach((link, index) => {
     if (index > 0) links.append(doc.createTextNode(' · '))

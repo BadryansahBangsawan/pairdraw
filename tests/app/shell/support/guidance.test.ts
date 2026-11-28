@@ -161,7 +161,7 @@ describe('boot failure guidance', () => {
       environment({ host: 'desktop', os: 'macos', browser: 'safari', osVersion: '13.7.8' }),
       error
     )
-    expect(notice.heading).toBe("Pairdraw couldn't start")
+    expect(notice.heading).toBe("Pairdraw could not load")
     expect(notice.paragraphs[1]).toContain('Safari updates')
     expect(notice.details[0]).toBe('TypeError: Promise.withResolvers is not a function')
     expect(reportLink(notice).searchParams.get('logs')).toContain('OS: macos 13.7.8')

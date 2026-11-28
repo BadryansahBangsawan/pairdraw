@@ -13,8 +13,9 @@ export function installCanvasKitBinary(): void {
 
 /**
  * Starts loading CanvasKit as the app starts, so a document the app opens with does not wait for
- * the binary after its own download; the canvas shares this load. A failed one is retried there.
+ * the binary after its own download; the canvas shares this load. The promise lets boot explain a
+ * failed download; the canvas retries when it draws.
  */
-export function preloadCanvasKit(): void {
-  getCanvasKit().catch(() => undefined)
+export function preloadCanvasKit(): Promise<void> {
+  return getCanvasKit().then(() => undefined)
 }

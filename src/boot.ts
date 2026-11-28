@@ -30,7 +30,14 @@ export async function boot(): Promise<void> {
   if (!IS_TAURI) void adoptDevCompanion()
   installBundledFonts()
   installCanvasKitBinary()
-  preloadCanvasKit()
+  // A binary that never arrives leaves the editor's loading state forever, so boot reports it;
+  // one that fails after boot settled reports itself.
+  const preloadFailures: unknown[] = []
+  let bootSettled = false
+  void preloadCanvasKit().catch((error: unknown) => {
+    preloadFailures.push(error)
+    if (bootSettled) void reportBootFailure(error)
+  })
   preloadFonts()
   // Before the UI mounts: every tab and every document id must already know which window it is in.
   await installWindowIdentity()
@@ -44,7 +51,8 @@ export async function boot(): Promise<void> {
   // router has written its first entry, which would otherwise put it back.
   if (!IS_TAURI) void connectCompanionFromLocation()
   await nextTick()
-  const failure = bootErrors.stop()
+  bootSettled = true
+  const failure = bootErrors.stop() ?? preloadFailures.at(0)
   if (failure) {
     await reportBootFailure(failure.error)
     return

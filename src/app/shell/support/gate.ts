@@ -3,6 +3,7 @@ import { IS_TAURI } from '@pairdraw/core/constants'
 import { missingSupportSentinels } from './baseline'
 import { describeEnvironment, type DesktopFacts, type SupportEnvironment } from './detect'
 import { bootFailureNotice, unsupportedNotice } from './guidance'
+import { classifyLoadFailure, noticeLanguage } from './load-failure'
 import { renderSupportNotice } from './render'
 
 async function desktopFacts(): Promise<DesktopFacts> {
@@ -41,8 +42,22 @@ export async function runSupportGate(): Promise<boolean> {
   return false
 }
 
+let reported = false
+
 /** Replace a blank window with an explanation after the app failed to load. */
 export async function reportBootFailure(error: unknown): Promise<void> {
+  // A timeout and the rejection that follows it can both arrive; the first notice wins.
+  if (reported) return
+  reported = true
   console.error('[support] boot failed', error)
-  renderSupportNotice(bootFailureNotice(await detectEnvironment(), error))
+  const reason = classifyLoadFailure(
+    error instanceof Error ? error.message : String(error),
+    missingSupportSentinels().map(String)
+  )
+  renderSupportNotice(
+    bootFailureNotice(await detectEnvironment(), error, {
+      reason,
+      locale: noticeLanguage(navigator.language)
+    })
+  )
 }

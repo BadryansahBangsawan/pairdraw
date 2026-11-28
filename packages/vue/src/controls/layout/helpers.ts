@@ -120,11 +120,7 @@ export function createGridTrackActions(editor: Editor, node: ComputedRef<SceneNo
 
   function removeTrack(prop: GridTrackProp, index: number) {
     if (!node.value) return
-    editor.updateNodeWithUndo(
-      node.value.id,
-      { [prop]: node.value[prop].filter((_: GridTrack, i: number) => i !== index) },
-      'Remove grid track'
-    )
+    editor.removeGridTrack(node.value.id, prop, index)
   }
 
   return { updateGridTrack, addTrack, removeTrack }

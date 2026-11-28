@@ -89,7 +89,7 @@ describe('a grid child span or start placed from the panel', () => {
   })
 
   test('every selected grid child changes in one undo step', () => {
-    const { editor, first, second } = setup()
+    const { editor, frame: setupFrame, first, second } = setup()
     try {
       editor.setGridPlacement([first.id, second.id], { row: 2 })
       expect(position(editor.graph.getNode(first.id)!)).toEqual({
@@ -125,6 +125,32 @@ describe('a grid child span or start placed from the panel', () => {
       editor.setGridPlacement([child.id], { columnSpan: 2 })
       expect(position(editor.graph.getNode(child.id)!)).toBeNull()
       expect(editor.undo.undo()).toBeNull()
+    } finally {
+      editor.dispose()
+    }
+  })
+})
+
+describe('removing a grid track', () => {
+  test('moves a child past the new count to the nearest track and shrinks its span', () => {
+    const { editor, frame: setupFrame, first, second } = setup()
+    try {
+      editor.setGridPlacement([first.id], { column: 4, columnSpan: 3 })
+      editor.graph.updateNode(second.id, {
+        gridPosition: { column: 0, row: 0, columnSpan: 2, rowSpan: 1 }
+      })
+      const placement = () => editor.graph.getNode(first.id)?.gridPosition
+      const auto = () => editor.graph.getNode(second.id)?.gridPosition
+
+      editor.removeGridTrack(setupFrame.id, 'gridTemplateColumns', 1)
+      expect(editor.graph.getNode(setupFrame.id)?.gridTemplateColumns).toHaveLength(1)
+      expect(placement()).toEqual({ column: 1, row: 0, columnSpan: 1, rowSpan: 1 })
+      expect(auto()).toEqual({ column: 0, row: 0, columnSpan: 1, rowSpan: 1 })
+
+      expect(editor.undo.undo()).toBe('Remove grid track')
+      expect(placement()).toEqual({ column: 4, row: 0, columnSpan: 3, rowSpan: 1 })
+      expect(auto()).toEqual({ column: 0, row: 0, columnSpan: 2, rowSpan: 1 })
+      expect(editor.graph.getNode(setupFrame.id)?.gridTemplateColumns).toHaveLength(2)
     } finally {
       editor.dispose()
     }

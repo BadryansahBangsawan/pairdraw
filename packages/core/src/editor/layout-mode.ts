@@ -72,7 +72,44 @@ export function createLayoutModeActions(
     preview.commit()
   }
 
-  return { setLayoutMode, setLayoutPositioning, setGridPlacement }
+  /**
+   * Removes one column or row track and keeps every placed child inside the grid that remains:
+   * a start past the new count moves to the nearest track and a span shrinks to fit. The track and
+   * the placements commit as one undo step.
+   */
+  function removeGridTrack(
+    id: string,
+    prop: 'gridTemplateColumns' | 'gridTemplateRows',
+    index: number
+  ) {
+    const node = ctx.graph.getNode(id)
+    if (!node || node.layoutMode !== 'GRID') return
+    const tracks = node[prop]
+    if (index < 0 || index >= tracks.length) return
+    const remaining = tracks.filter((_, trackIndex) => trackIndex !== index)
+    const count = remaining.length
+    const preview = beginNodePreview('Remove grid track')
+    preview.update(id, { [prop]: remaining })
+    if (count > 0) {
+      for (const childId of node.childIds) {
+        const child = ctx.graph.getNode(childId)
+        const position = child?.gridPosition
+        if (!position) continue
+        const startKey = prop === 'gridTemplateColumns' ? 'column' : 'row'
+        const spanKey = prop === 'gridTemplateColumns' ? 'columnSpan' : 'rowSpan'
+        const span = Math.min(position[spanKey], count)
+        const start =
+          position[startKey] === 0 ? 0 : Math.max(1, Math.min(position[startKey], count - span + 1))
+        if (start === position[startKey] && span === position[spanKey]) continue
+        preview.update(childId, {
+          gridPosition: { ...position, [startKey]: start, [spanKey]: span }
+        })
+      }
+    }
+    preview.commit()
+  }
+
+  return { setLayoutMode, setLayoutPositioning, setGridPlacement, removeGridTrack }
 }
 
 function normalizedGridPosition(position: GridPosition): GridPosition | null {

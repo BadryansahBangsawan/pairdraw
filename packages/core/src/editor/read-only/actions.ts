@@ -43,6 +43,7 @@ export const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'getShownStatus',
   'getTextHyperlink',
   'getTextSelectionStyle',
+  'isTextStyleMixed',
   'getVariable',
   'getVariableCount',
   'getVariablesByType',

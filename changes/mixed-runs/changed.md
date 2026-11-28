@@ -1,0 +1,1 @@
+- A text layer whose characters a range styles differently now shows Mixed in the typography panel instead of the first character's value, and applying a change to the layer still clears that value from every run.

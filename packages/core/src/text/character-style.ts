@@ -278,6 +278,28 @@ export function layerTextStyleChanges(
 }
 
 /**
+ * Text styles some characters carry and the layer does not: what the panel shows as Mixed.
+ * `start`/`end` narrow it to a range, as the characters selected while editing.
+ */
+export function mixedTextStyleKeys(
+  node: SceneNode,
+  start = 0,
+  end = node.text.length
+): TextStyleKey[] {
+  if (node.type !== 'TEXT' || node.styleRuns.length === 0 || end <= start) return []
+  const base = nodeStyle(node)
+  const mixed = new Set<TextStyleKey>()
+  for (const run of node.styleRuns) {
+    if (Math.min(end, run.start + run.length) <= Math.max(start, run.start)) continue
+    for (const key of TEXT_STYLE_KEYS) {
+      const value = run.style[key]
+      if (value !== undefined && !isEqual(value, base[key])) mixed.add(key)
+    }
+  }
+  return TEXT_STYLE_KEYS.filter((key) => mixed.has(key))
+}
+
+/**
  * The style a text layer shows as its own: its first character's, which a range may set; the
  * panel shows it, as it shows the first selected character's while text is edited.
  */

@@ -519,6 +519,7 @@ export function createEditor(options?: EditorOptions) {
         nodes.updateNodeWithUndo(target, next, label)
       ),
     getTextSelectionStyle: textSelectionStyle.selectionStyle,
+    isTextStyleMixed: textSelectionStyle.isTextStyleMixed,
     layerChanges: textSelectionStyle.layerChanges,
 
     // Alignment (align, flip, rotate)

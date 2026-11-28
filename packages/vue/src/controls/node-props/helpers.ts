@@ -66,7 +66,12 @@ export function createNodePropSelectionState(store: Editor) {
     for (let i = 1; i < all.length; i++) {
       if (all[i][key] !== first) return MIXED
     }
-    return first
+    // A text layer's own style is its first character's; characters a range styles differently
+    // make the row Mixed even though the layer's value is one.
+    const mixedInside = all.some(
+      (selected) => selected.type === 'TEXT' && store.isTextStyleMixed(selected.id, key)
+    )
+    return mixedInside ? MIXED : first
   }
 
   function prop<K extends keyof SceneNode>(key: K) {

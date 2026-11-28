@@ -7,6 +7,7 @@ import type { EditorContext } from '#core/editor/types'
 import {
   characterStyles,
   layerTextStyleChanges,
+  mixedTextStyleKeys,
   shownTextStyle,
   styleRunsWithPatch,
   TEXT_STYLE_KEYS,
@@ -133,5 +134,21 @@ export function createTextSelectionStyle(
     return layerTextStyleChanges(node, changes)
   }
 
-  return { updateNode, updateNodeWithUndo, commitNodeUpdate, selectionStyle, layerChanges }
+  /** Whether the characters the panel would edit differ in this style, so the row shows Mixed. */
+  function isTextStyleMixed(id: string, key: string): boolean {
+    const node = ctx.graph.getNode(id)
+    if (!node) return false
+    const range = selectedRange(id)
+    const keys = range ? mixedTextStyleKeys(node, range[0], range[1]) : mixedTextStyleKeys(node)
+    return (keys as readonly string[]).includes(key)
+  }
+
+  return {
+    updateNode,
+    updateNodeWithUndo,
+    commitNodeUpdate,
+    selectionStyle,
+    layerChanges,
+    isTextStyleMixed
+  }
 }

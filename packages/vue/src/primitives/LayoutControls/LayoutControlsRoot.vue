@@ -48,6 +48,7 @@ provideLayoutControls(
     :gap-auto="ctx.gapAuto.value"
     :is-in-auto-layout="ctx.isInAutoLayout.value"
     :is-grid="ctx.isGrid.value"
+    :is-grid-child="ctx.isGridChild.value"
     :is-flex="ctx.isFlex.value"
     :width-sizing="ctx.widthSizing.value"
     :height-sizing="ctx.heightSizing.value"

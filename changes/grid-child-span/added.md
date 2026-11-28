@@ -1,0 +1,1 @@
+- A layer inside a grid auto layout can take a column or row start and a column or row span from the Design panel, in one undo step.

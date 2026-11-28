@@ -421,6 +421,11 @@ function createLayoutSizingState(
   })
 
   const isGrid = computed(() => node.value?.layoutMode === 'GRID')
+  const isGridChild = computed(() => {
+    const n = node.value
+    if (!n?.parentId) return false
+    return editor.getNode(n.parentId)?.layoutMode === 'GRID'
+  })
   const isFlex = computed(
     () => node.value?.layoutMode === 'HORIZONTAL' || node.value?.layoutMode === 'VERTICAL'
   )
@@ -448,6 +453,7 @@ function createLayoutSizingState(
     aspectRatioLocked,
     aspectRatioLockable,
     isGrid,
+    isGridChild,
     isFlex,
     widthSizing,
     heightSizing,

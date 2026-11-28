@@ -6,6 +6,7 @@ import { LayoutControlsRoot } from '@pairdraw/vue/primitives/LayoutControls'
 
 import ClipContentControl from '@/components/properties/layout/ClipContentControl.vue'
 import FlexControls from '@/components/properties/layout/flex/FlexControls.vue'
+import GridChildControls from '@/components/properties/layout/grid/GridChildControls.vue'
 import GridControls from '@/components/properties/layout/grid/GridControls.vue'
 import LayoutFlowControl from '@/components/properties/layout/LayoutFlowControl.vue'
 import LayoutWrapToggle from '@/components/properties/layout/LayoutWrapToggle.vue'
@@ -55,6 +56,7 @@ const { panels } = useI18n()
         </div>
         <TextResizingControl v-if="ctx.node.type === 'TEXT'" />
         <SizeControls />
+        <GridChildControls v-if="ctx.isGridChild" />
         <ClipContentControl
           v-if="LAYOUT_CONTAINER_TYPES.has(ctx.node.type) && ctx.node.layoutMode === 'NONE'"
         />

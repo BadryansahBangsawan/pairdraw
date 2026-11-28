@@ -1,4 +1,4 @@
-import type { LayoutMode, SceneNode } from '@pairdraw/scene-graph'
+import type { GridPosition, LayoutMode, SceneNode } from '@pairdraw/scene-graph'
 
 import type { NodePreview } from './node-preview'
 import type { EditorContext } from './types'
@@ -51,7 +51,50 @@ export function createLayoutModeActions(
     preview.commit()
   }
 
-  return { setLayoutMode, setLayoutPositioning }
+  /**
+   * A grid child's start line or span, from the panel's grid placement fields. `0` starts and a
+   * span of `1` mean auto placement, so a layer back on those defaults carries no position and
+   * `.fig` and JSX leave it out. Every selected grid child changes in one undo step.
+   */
+  function setGridPlacement(ids: readonly string[], patch: Partial<GridPosition>) {
+    const targets = ids.flatMap((id) => {
+      const node = ctx.graph.getNode(id)
+      const parent = node?.parentId ? ctx.graph.getNode(node.parentId) : undefined
+      if (!node || !parent || parent.layoutMode !== 'GRID') return []
+      const current = node.gridPosition ?? { column: 0, row: 0, columnSpan: 1, rowSpan: 1 }
+      const next = normalizedGridPosition({ ...current, ...patch })
+      if (sameGridPosition(node.gridPosition, next)) return []
+      return [{ id, next }]
+    })
+    if (targets.length === 0) return
+    const preview = beginNodePreview('Change grid placement')
+    for (const { id, next } of targets) preview.update(id, { gridPosition: next })
+    preview.commit()
+  }
+
+  return { setLayoutMode, setLayoutPositioning, setGridPlacement }
+}
+
+function normalizedGridPosition(position: GridPosition): GridPosition | null {
+  const whole = (value: number, min: number) => Math.max(min, Math.round(value))
+  const next = {
+    column: whole(position.column, 0),
+    row: whole(position.row, 0),
+    columnSpan: whole(position.columnSpan, 1),
+    rowSpan: whole(position.rowSpan, 1)
+  }
+  const auto = next.column === 0 && next.row === 0 && next.columnSpan === 1 && next.rowSpan === 1
+  return auto ? null : next
+}
+
+function sameGridPosition(current: GridPosition | null, next: GridPosition | null): boolean {
+  if (!current || !next) return current === next
+  return (
+    current.column === next.column &&
+    current.row === next.row &&
+    current.columnSpan === next.columnSpan &&
+    current.rowSpan === next.rowSpan
+  )
 }
 
 function layoutModeUpdates(

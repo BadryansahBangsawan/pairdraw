@@ -48,7 +48,6 @@ function countMessage(warning: CountWarning): string {
         messages.penLibraryDefinitionsMany
       )
     case 'missing-image-fills':
-    case 'missing-image-fills':
       return countSentence(
         warning.count,
         messages.penMissingImageFillsOne,

@@ -1,0 +1,1 @@
+- A healthy `.fig` file no longer warns about slot content the reader only replaced, and files opened by an agent return their reader diagnostics without raising the person-facing notice.

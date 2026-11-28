@@ -13,7 +13,11 @@ import {
 import { getRecoveryStore, resetRecoveryStoreForTests } from '@/app/document/recovery'
 import { createMemoryRecoveryStore } from '@/app/document/recovery/memory'
 
+import { asDouble } from '#tests/helpers/doubles'
+
 function createDownloadOnlyDocument() {
+  const stopWatchingFile = vi.fn()
+  const startWatchingFile = vi.fn(async () => undefined)
   const editor = createEditor()
   const state = reactive({
     ...createDefaultEditorState('page'),
@@ -27,8 +31,8 @@ function createDownloadOnlyDocument() {
     editor,
     state,
     ...source,
-    stopWatchingFile: vi.fn(),
-    startWatchingFile: vi.fn(async () => undefined),
+    stopWatchingFile,
+    startWatchingFile,
     getSavedVersion: () => savedVersion,
     setSavedVersion: (version) => {
       savedVersion = version
@@ -36,7 +40,7 @@ function createDownloadOnlyDocument() {
     setLastWriteTime: vi.fn(),
     getRenderer: () => null
   })
-  return { actions, source }
+  return { actions, source, stopWatchingFile, startWatchingFile }
 }
 
 afterEach(() => {
@@ -84,5 +88,27 @@ describe('saving as Pencil.dev by download', () => {
     expect(name).toBe('Notes.pen')
     const bytes = data as Uint8Array
     expect(new TextDecoder().decode(bytes).trimStart().startsWith('{')).toBe(true)
+  })
+})
+
+describe('saving a Figma document as Pencil.dev', () => {
+  test('stops watching the Figma file it no longer saves to', async () => {
+    resetRecoveryStoreForTests(createMemoryRecoveryStore())
+    const handle = asDouble<FileSystemFileHandle>({
+      kind: 'file',
+      name: 'Drawing.pen',
+      isSameEntry: async () => false,
+      getFile: async () => new File([], 'Drawing.pen'),
+      createWritable: async () => ({ write: async () => undefined, close: async () => undefined })
+    })
+    vi.spyOn(saveTargets, 'chooseBrowserFigSaveHandle').mockResolvedValue(handle)
+    const { actions, stopWatchingFile, startWatchingFile } = createDownloadOnlyDocument()
+    actions.setDocumentSource('Drawing', 'fig', handle, undefined)
+    actions.markDocumentChanged()
+    const startsWatchingBefore = startWatchingFile.mock.calls.length
+
+    expect(await actions.saveFigFileAs()).toBe(true)
+    expect(stopWatchingFile).toHaveBeenCalled()
+    expect(startWatchingFile.mock.calls.length).toBe(startsWatchingBefore)
   })
 })

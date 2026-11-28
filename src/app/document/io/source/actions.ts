@@ -200,6 +200,7 @@ export function createDocumentSourceActions({
     startWatchingFile: () => {
       void startWatchingFile()
     },
+    stopWatchingFile,
     // A download is not confirmed (the person can cancel the browser's prompt), so the draft and
     // recovery's copy stay until a save the app can confirm.
     onWriteSuccess: afterSave

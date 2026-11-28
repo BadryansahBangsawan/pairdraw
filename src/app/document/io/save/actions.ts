@@ -26,6 +26,8 @@ type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   setSaveFormat?: (format: SaveFormat) => void
   reportWarnings?: (warnings: readonly WriteDocumentWarning[]) => void
   startWatchingFile: () => void
+  /** Stops following the file the document used to save to, such as after Save As elsewhere. */
+  stopWatchingFile?: () => void
   onWriteSuccess?: (version: number) => void | Promise<void>
 }
 
@@ -46,6 +48,7 @@ export function createSaveActions({
   setSavedVersion,
   setLastWriteTime,
   startWatchingFile,
+  stopWatchingFile = () => undefined,
   onWriteSuccess,
   buildFile,
   getSaveFormat = () => 'fig',
@@ -66,6 +69,12 @@ export function createSaveActions({
     const version = currentVersion()
     const built = buildFile ? await buildFile(format) : { data: await buildFigFile() }
     return { data: built.data, warnings: built.warnings ?? [], version }
+  }
+
+  /** A save to a real target follows it for disk changes only while it is a Figma file. */
+  function watchSavedTarget(chosen: SaveFormat) {
+    if (chosen === 'fig') startWatchingFile()
+    else stopWatchingFile()
   }
 
   function report(warnings: readonly WriteDocumentWarning[]) {
@@ -111,7 +120,8 @@ export function createSaveActions({
         filePath: getFilePath(),
         fileHandle: getFileHandle(),
         storageBinding: getStorageBinding(),
-        documentName: state.documentName
+        documentName: state.documentName,
+        saveFormat: format
       }
       // A failed write leaves the document on the source it had.
       const restore = () => {
@@ -119,7 +129,9 @@ export function createSaveActions({
         setFileHandle(previous.fileHandle)
         setFilePath(previous.filePath)
         state.documentName = previous.documentName
-        if (previous.filePath || previous.fileHandle) startWatchingFile()
+        // Only a Figma source is watched; a restored Pencil.dev one stays unwatched.
+        if ((previous.filePath || previous.fileHandle) && previous.saveFormat === 'fig')
+          startWatchingFile()
       }
       setStorageBinding(null)
       setFilePath(path)
@@ -139,7 +151,7 @@ export function createSaveActions({
       setSaveFormat(chosen)
       report(warnings)
       setSourceIdentity({ handle: null, path })
-      if (chosen === 'fig') startWatchingFile()
+      watchSavedTarget(chosen)
       return true
     }
 
@@ -161,7 +173,7 @@ export function createSaveActions({
           setSaveFormat(chosen)
           report(warnings)
           setSourceIdentity({ handle, path: null })
-          if (chosen === 'fig') startWatchingFile()
+          watchSavedTarget(chosen)
         }
         return wrote
       } catch (error) {
@@ -172,6 +184,7 @@ export function createSaveActions({
         report(warnings)
         setFileHandle(null)
         setSourceIdentity({ handle: null, path: null })
+        stopWatchingFile()
         return downloadAs(handle.name, data)
       }
     }
@@ -188,6 +201,7 @@ export function createSaveActions({
     const { data, warnings } = await buildVersionedFile(chosen)
     setSaveFormat(chosen)
     report(warnings)
+    watchSavedTarget(chosen)
     return downloadAs(finalName, data)
   }
 

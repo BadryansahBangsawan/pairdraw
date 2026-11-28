@@ -1,0 +1,41 @@
+import { describe, expect, test } from 'bun:test'
+
+import { APICallError } from 'ai'
+
+import { classifyAIChatError } from '@/app/ai/chat/failure'
+
+function apiError(statusCode: number, message = ''): APICallError {
+  return new APICallError({
+    message: message || `HTTP ${statusCode}`,
+    url: 'https://provider.test/v1/chat',
+    requestBodyValues: {},
+    statusCode,
+    isRetryable: statusCode === 429 || statusCode >= 500
+  })
+}
+
+describe('chat failures at the provider seam', () => {
+  test('status codes map to the recovery the notice can offer', () => {
+    const cases: Array<[number, string, boolean]> = [
+      [401, 'authentication', true],
+      [403, 'forbidden', true],
+      [402, 'insufficient-credit', true],
+      [404, 'model-not-found', true],
+      [408, 'network', false],
+      [429, 'rate-limit', false],
+      [500, 'request-failed', false],
+      [503, 'request-failed', false]
+    ]
+    for (const [status, reason, retryable] of cases) {
+      const failure = classifyAIChatError(apiError(status))
+      expect(failure.reason).toBe(reason)
+      expect(failure.statusCode).toBe(status)
+      expect(failure.retryable).toBe(status === 429 || status >= 500)
+    }
+  })
+
+  test('a refused network request is a network failure, not an empty reply', () => {
+    expect(classifyAIChatError(new TypeError('Failed to fetch')).reason).toBe('network')
+    expect(classifyAIChatError(new Error('model not found')).reason).toBe('model-not-found')
+  })
+})

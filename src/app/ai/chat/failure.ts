@@ -197,3 +197,15 @@ export function classifyAIChatError(
         : undefined
   }
 }
+
+/** Reasons whose way forward is the provider's settings, not another ask. */
+export function failureHasProviderSettingsAction(reason: AIChatFailureReason): boolean {
+  return [
+    'authentication',
+    'forbidden',
+    'insufficient-credit',
+    'model-not-found',
+    'sign-in-expired',
+    'plan-forbidden'
+  ].includes(reason)
+}

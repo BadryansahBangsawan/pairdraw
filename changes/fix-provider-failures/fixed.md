@@ -1,0 +1,1 @@
+- A chat reply refused because the provider account has no credit now offers the provider settings, instead of a retry that would fail the same way.

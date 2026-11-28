@@ -5,7 +5,7 @@ import { computed, watch, type ComputedRef, type Ref } from 'vue'
 import { useAIMessages } from '@pairdraw/vue/i18n'
 
 import type { useChatCompaction } from '@/app/ai/chat/compaction/use'
-import type { AIChatFailure } from '@/app/ai/chat/failure'
+import { failureHasProviderSettingsAction, type AIChatFailure } from '@/app/ai/chat/failure'
 import { cloudBillingURL } from '@/app/cloud/integration'
 import { useDateFormat } from '@/app/i18n/date'
 import { openSettingsDialog } from '@/app/settings/dialog'
@@ -79,13 +79,7 @@ export function useFailureNotice(options: FailureNoticeOptions) {
     }
   })
   const failureHasSettingsAction = computed(() =>
-    [
-      'authentication',
-      'forbidden',
-      'model-not-found',
-      'sign-in-expired',
-      'plan-forbidden'
-    ].includes(chatFailure.value?.reason ?? '')
+    failureHasProviderSettingsAction(chatFailure.value?.reason ?? 'request-failed')
   )
 
   // Asking again clears the failure, and its notice goes with it.

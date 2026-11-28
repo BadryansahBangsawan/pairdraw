@@ -101,5 +101,6 @@
   "manyVariables": "{count} zmiennych",
   "oneCollection": "1 kolekcja",
   "manyCollections": "{count} kolekcji",
-  "writeWarningsMore": "a {count} kolejnych nie udało się zapisać."
+  "writeWarningsMore": "a {count} kolejnych nie udało się zapisać.",
+  "readerDiagnostics": "Otwarto „{name}”, ale nie udało się odczytać {count} części; sprawdź komponenty i biblioteki, jeśli czegoś brakuje."
 }

@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 
 import { DOCUMENT_EXTENSIONS } from '@pairdraw/core/io'
+import { readerDiagnosticCounts } from '@pairdraw/core/io/formats/fig'
 import { parseToolArgs } from '@pairdraw/core/tools'
 import type { DocumentKind } from '@pairdraw/scene-graph'
 
@@ -268,7 +269,13 @@ export function createFileHandlers(files?: AutomationFiles) {
     // discard the person's changes; the session still edits it, recovering a closed session.
     if (session && opened)
       rememberSessionDocument(session.session, opened.id, created !== undefined)
-    return responseWithTarget({ ok: true, result: { opened: true } }, target)
+    return responseWithTarget(
+      {
+        ok: true,
+        result: { opened: true, diagnostics: readerDiagnosticCounts(target.store.graph) }
+      },
+      target
+    )
   }
 
   return { handleSaveFile, handleCloseFile, handleNewDocument, handleOpenFile }

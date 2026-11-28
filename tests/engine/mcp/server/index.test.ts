@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- MCP server scenarios share lifecycle and transport fixtures */
 
 import { describe, expect, test, beforeEach, afterEach } from 'bun:test'
-import { mkdir, readFile, stat } from 'node:fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -754,6 +754,25 @@ describe('MCP server with mcpRoot', () => {
       expect(names).not.toContain('open_file')
       expect(names).not.toContain('list_recent_files')
       expect(names).not.toContain('new_document')
+    })
+  })
+
+  test('open_file returns what the reader skipped with the document', async () => {
+    await withMCPRootServer(TEST_MCP_ROOT, async (client, browser) => {
+      const path = join(TEST_MCP_ROOT, 'diagnosed.fig')
+      await writeFile(path, 'fixture')
+      browser.results.set('open_file', {
+        opened: true,
+        diagnostics: [{ kind: 'property', count: 5 }]
+      })
+
+      const result = await client.callTool({ name: 'open_file', arguments: { path } })
+
+      expect(result.isError).not.toBe(true)
+      expect(parseResult(result)).toMatchObject({
+        opened: true,
+        diagnostics: [{ kind: 'property', count: 5 }]
+      })
     })
   })
 })

@@ -39,6 +39,17 @@ export default defineCommand({
       console.log('')
       console.log(kv('Fonts', data.fonts.join(', ')))
     }
+
+    // What the reader could not use, so an agent or a person knows the file opened incomplete.
+    if (data.diagnostics.length > 0) {
+      console.log('')
+      console.log(
+        kv(
+          'Reader notes',
+          data.diagnostics.map((entry) => `${entry.kind} ×${entry.count}`).join(', ')
+        )
+      )
+    }
     console.log('')
   }
 })

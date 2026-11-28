@@ -319,10 +319,19 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
             command: 'open_file',
             args: { ...target, path: safe.realPath }
           })
-          const res = result as { ok?: boolean; result?: unknown; target?: unknown; error?: string }
+          const res = result as {
+            ok?: boolean
+            result?: { diagnostics?: unknown }
+            target?: unknown
+            error?: string
+          }
           if (res.ok === false) return fail(new Error(res.error))
-          const response: { opened: true; target?: unknown } = { opened: true }
+          const response: { opened: true; target?: unknown; diagnostics?: unknown } = {
+            opened: true
+          }
           if (res.target) response.target = res.target
+          // What the read had to skip, so an agent can tell the person before editing farther.
+          if (res.result?.diagnostics !== undefined) response.diagnostics = res.result.diagnostics
           return ok(response)
         } catch (e) {
           return fail(e)

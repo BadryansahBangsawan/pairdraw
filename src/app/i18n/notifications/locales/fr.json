@@ -101,5 +101,6 @@
   "manyVariables": "{count} variables",
   "oneCollection": "1 collection",
   "manyCollections": "{count} collections",
-  "writeWarningsMore": "et {count} autres n’ont pas pu être enregistrés."
+  "writeWarningsMore": "et {count} autres n’ont pas pu être enregistrés.",
+  "readerDiagnostics": "« {name} » s’est ouvert, mais {count} partie(s) n’ont pas pu être lues ; vérifiez ses composants et bibliothèques si quelque chose manque."
 }

@@ -101,5 +101,6 @@
   "manyVariables": "{count} переменных",
   "oneCollection": "1 коллекция",
   "manyCollections": "{count} коллекций",
-  "writeWarningsMore": "а ещё {count} не удалось сохранить."
+  "writeWarningsMore": "а ещё {count} не удалось сохранить.",
+  "readerDiagnostics": "«{name}» открыт, но {count} частей прочитать не удалось; проверьте компоненты и библиотеки, если чего-то не хватает."
 }

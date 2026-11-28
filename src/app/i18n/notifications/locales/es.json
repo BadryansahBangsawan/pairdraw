@@ -101,5 +101,6 @@
   "manyVariables": "{count} variables",
   "oneCollection": "1 colección",
   "manyCollections": "{count} colecciones",
-  "writeWarningsMore": "y {count} más no se pudieron guardar."
+  "writeWarningsMore": "y {count} más no se pudieron guardar.",
+  "readerDiagnostics": "Se abrió «{name}», pero no se pudieron leer {count} parte(s); revisa sus componentes y bibliotecas si falta algo."
 }

@@ -101,5 +101,6 @@
   "manyVariables": "{count} variabel",
   "oneCollection": "1 koleksi",
   "manyCollections": "{count} koleksi",
-  "writeWarningsMore": "dan {count} lainnya tidak bisa disimpan."
+  "writeWarningsMore": "dan {count} lainnya tidak bisa disimpan.",
+  "readerDiagnostics": "“{name}” terbuka, tetapi {count} bagian tidak bisa dibaca; periksa komponen dan library-nya kalau ada yang tampak hilang."
 }

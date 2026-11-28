@@ -3,6 +3,10 @@ import { sumBy } from 'es-toolkit'
 import type { BooleanOperation, MaskType, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 
 import { shapeDetailFields } from '#core/figma-api/shape-details'
+import {
+  readerDiagnosticCounts,
+  type ReaderDiagnosticCount
+} from '#core/kiwi/fig/session/document-state'
 import { ELLIPSIS } from '#core/text/ellipsis'
 import type { FontReadiness } from '#core/text/font/readiness'
 import { resolveFontReadiness } from '#core/text/prepare'
@@ -74,6 +78,8 @@ export interface InfoResult {
   types: Record<string, number>
   fonts: string[]
   pageCounts: Record<string, number>
+  /** What the reader skipped, counted by kind; empty for a graph not read as a Figma file. */
+  diagnostics: ReaderDiagnosticCount[]
 }
 
 export const infoCommand: RPCCommand<void, InfoResult> = {
@@ -100,7 +106,14 @@ export const infoCommand: RPCCommand<void, InfoResult> = {
       pageCounts[page.name] = totalNodes - beforePage
     }
 
-    return { pages: pages.length, totalNodes, types, fonts: [...fonts].sort(), pageCounts }
+    return {
+      pages: pages.length,
+      totalNodes,
+      types,
+      fonts: [...fonts].sort(),
+      pageCounts,
+      diagnostics: readerDiagnosticCounts(graph)
+    }
   }
 }
 

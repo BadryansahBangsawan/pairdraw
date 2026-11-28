@@ -101,5 +101,6 @@
   "manyVariables": "{count} 个变量",
   "oneCollection": "1 个集合",
   "manyCollections": "{count} 个集合",
-  "writeWarningsMore": "另有 {count} 项无法保存。"
+  "writeWarningsMore": "另有 {count} 项无法保存。",
+  "readerDiagnostics": "“{name}”已打开，但有 {count} 个部分无法读取；若有缺失，请检查组件和库。"
 }

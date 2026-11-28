@@ -17,6 +17,7 @@ import { readFigDocument } from '@/app/document/io/fig'
 import { applyImportedDocument } from '@/app/document/io/imported-document'
 import { documentImportOpener, reportReadWarnings } from '@/app/document/io/imports'
 import { isFigArchiveName } from '@/app/document/io/names'
+import { reportReaderDiagnostics } from '@/app/document/io/reader-diagnostics'
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
 import { getRecoveryStore, type RecoverySnapshotMeta } from '@/app/document/recovery'
 import { listedAtStartup } from '@/app/document/recovery/backups'
@@ -617,6 +618,7 @@ export async function openFileInNewTab(
       },
       load
     )
+    if (isFig) reportReaderDiagnostics(file.name, imported)
     if (isFig && path) {
       refreshOpenedFigCover(path, store)
     }

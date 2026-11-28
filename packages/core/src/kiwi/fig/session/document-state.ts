@@ -80,6 +80,22 @@ export function releaseReaderRecords(graph: SceneGraph): void {
 }
 
 /** Records skipped while opening, recovering, or exporting this graph's document. */
+/** One kind of reader diagnostic and how many records it affected. */
+export interface ReaderDiagnosticCount {
+  kind: FigReaderDiagnostic['kind']
+  count: number
+}
+
+/** The reader diagnostics of `graph`, counted by kind and sorted, for reports. */
+export function readerDiagnosticCounts(graph: SceneGraph): ReaderDiagnosticCount[] {
+  const counts = new Map<FigReaderDiagnostic['kind'], number>()
+  for (const entry of readerDiagnostics(graph))
+    counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1)
+  return [...counts]
+    .map(([kind, count]) => ({ kind, count }))
+    .sort((left, right) => left.kind.localeCompare(right.kind))
+}
+
 export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {
   return [...(states.get(graph)?.diagnostics ?? []), ...(outsideDiagnostics.get(graph) ?? [])]
 }

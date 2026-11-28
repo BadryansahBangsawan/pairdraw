@@ -101,5 +101,6 @@
   "manyVariables": "変数 {count} 個",
   "oneCollection": "コレクション 1 個",
   "manyCollections": "コレクション {count} 個",
-  "writeWarningsMore": "ほか {count} 件を保存できませんでした。"
+  "writeWarningsMore": "ほか {count} 件を保存できませんでした。",
+  "readerDiagnostics": "「{name}」を開きましたが、{count} 個の部分を読み取れませんでした。欠けているものがあればコンポーネントとライブラリを確認してください。"
 }

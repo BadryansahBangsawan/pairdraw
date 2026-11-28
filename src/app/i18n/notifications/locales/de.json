@@ -101,5 +101,6 @@
   "manyVariables": "{count} Variablen",
   "oneCollection": "1 Sammlung",
   "manyCollections": "{count} Sammlungen",
-  "writeWarningsMore": "und {count} weitere konnten nicht gespeichert werden."
+  "writeWarningsMore": "und {count} weitere konnten nicht gespeichert werden.",
+  "readerDiagnostics": "„{name}“ wurde geöffnet, aber {count} Teil(e) konnten nicht gelesen werden; prüfe Komponenten und Bibliotheken, falls etwas fehlt."
 }

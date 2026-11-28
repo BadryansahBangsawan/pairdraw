@@ -540,7 +540,7 @@ const pageBackground = computed(() => ({
             <p class="text-sm font-medium text-surface/80">
               {{ notificationMessages.canvasUnavailableTitle }}
             </p>
-            <p class="w-full text-xs text-surface/45">{{ failureReason }}</p>
+            <p class="w-full text-xs text-muted">{{ failureReason }}</p>
             <button
               type="button"
               data-test-id="canvas-failure-retry"

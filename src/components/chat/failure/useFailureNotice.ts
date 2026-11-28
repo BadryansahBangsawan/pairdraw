@@ -1,6 +1,6 @@
 import type { Chat } from '@ai-sdk/vue'
 import type { UIMessage } from 'ai'
-import { computed, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, watch, type ComputedRef, type Ref } from 'vue'
 
 import { useAIMessages } from '@pairdraw/vue/i18n'
 
@@ -84,6 +84,13 @@ export function useFailureNotice(options: FailureNoticeOptions) {
 
   // Asking again clears the failure, and its notice goes with it.
   let failureToast: number | null = null
+  let waitTimer: ReturnType<typeof setTimeout> | null = null
+  function clearWait() {
+    if (waitTimer === null) return
+    clearTimeout(waitTimer)
+    waitTimer = null
+  }
+  onScopeDispose(clearWait)
   /** The message the last failure stopped, which Retry sends again. */
   let failedMessageId: string | undefined
   function retryFailed(messageId: string | undefined): void {
@@ -115,6 +122,7 @@ export function useFailureNotice(options: FailureNoticeOptions) {
   watch(
     () => chatFailure.value?.reason,
     (reason) => {
+      clearWait()
       if (failureToast !== null) toast.remove(failureToast)
       failureToast = null
       if (!reason) return
@@ -122,6 +130,19 @@ export function useFailureNotice(options: FailureNoticeOptions) {
       failedMessageId = failedId
       // The chat column shows where to sign in to the agent itself.
       if (options.signedOutAgent.value) return
+      const wait = chatFailure.value?.retryAfterMs ?? 0
+      if (reason === 'rate-limit' && wait > 0) {
+        // Say when asking again can work, and keep Retry out of reach until then.
+        const seconds = Math.max(1, Math.ceil(wait / 1000))
+        failureToast = toast.error(ai.value.chatRateLimitedWait({ seconds }))
+        waitTimer = setTimeout(() => {
+          waitTimer = null
+          if (chatFailure.value?.reason !== 'rate-limit') return
+          if (failureToast !== null) toast.remove(failureToast)
+          failureToast = toast.error(ai.value.chatRateLimited, failureAction(failedId))
+        }, wait)
+        return
+      }
       failureToast = toast.error(
         failureMessage.value ?? ai.value.chatRequestFailed,
         failureAction(failedId)

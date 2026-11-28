@@ -39,3 +39,38 @@ describe('chat failures at the provider seam', () => {
     expect(classifyAIChatError(new Error('model not found')).reason).toBe('model-not-found')
   })
 })
+
+describe('a rate limit that says when to ask again', () => {
+  test('reads retry-after in seconds and as an HTTP date', () => {
+    const seconds = classifyAIChatError(
+      new APICallError({
+        message: 'rate limited',
+        url: 'https://provider.test/v1/chat',
+        requestBodyValues: {},
+        statusCode: 429,
+        responseHeaders: { 'retry-after': '12' },
+        isRetryable: true
+      })
+    )
+    expect(seconds.reason).toBe('rate-limit')
+    expect(seconds.retryAfterMs).toBe(12_000)
+
+    const date = new Date(Date.now() + 60_000).toUTCString()
+    const byDate = classifyAIChatError(
+      new APICallError({
+        message: 'rate limited',
+        url: 'https://provider.test/v1/chat',
+        requestBodyValues: {},
+        statusCode: 429,
+        responseHeaders: { 'retry-after': date },
+        isRetryable: true
+      })
+    )
+    expect(byDate.retryAfterMs).toBeGreaterThan(55_000)
+    expect(byDate.retryAfterMs).toBeLessThanOrEqual(60_000)
+  })
+
+  test('without the header there is no wait', () => {
+    expect(classifyAIChatError(apiError(429)).retryAfterMs).toBeUndefined()
+  })
+})

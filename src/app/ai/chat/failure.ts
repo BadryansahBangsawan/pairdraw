@@ -29,6 +29,8 @@ export type AIChatFailure = {
   retryable?: boolean
   /** With `cloud-credits-exhausted`: when the workspace's allowance renews, if the service said. */
   resetsAt?: string
+  /** With `rate-limit`: how long the provider asked the caller to wait, when it said. */
+  retryAfterMs?: number
 }
 
 type ProviderErrorShape = {
@@ -181,6 +183,19 @@ function signInFailureReason(reason: AIChatFailureReason): AIChatFailureReason {
   return reason
 }
 
+/** `retry-after` in seconds or as an HTTP date, as `Retry-After` allows; absent when unreadable. */
+function retryAfterMs(error: unknown): number | undefined {
+  if (!APICallError.isInstance(error)) return undefined
+  const headers = error.responseHeaders
+  if (!headers) return undefined
+  const key = Object.keys(headers).find((name) => name.toLowerCase() === 'retry-after')
+  const raw = key ? headers[key]?.trim() : ''
+  if (!raw) return undefined
+  if (/^\d+$/.test(raw)) return Number(raw) * 1000
+  const at = Date.parse(raw)
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined
+}
+
 export function classifyAIChatError(
   error: unknown,
   { signInOnly = false }: { signInOnly?: boolean } = {}
@@ -194,7 +209,8 @@ export function classifyAIChatError(
     retryable:
       APICallError.isInstance(error) || StreamProviderError.isInstance(error)
         ? error.isRetryable
-        : undefined
+        : undefined,
+    retryAfterMs: retryAfterMs(error)
   }
 }
 

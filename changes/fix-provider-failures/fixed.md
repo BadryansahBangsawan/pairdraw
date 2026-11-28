@@ -1,1 +1,2 @@
 - A chat reply refused because the provider account has no credit now offers the provider settings, instead of a retry that would fail the same way.
+- When a provider says how long a chat rate limit lasts, the notice shows the wait and holds Retry until it passes instead of asking straight into the same refusal.

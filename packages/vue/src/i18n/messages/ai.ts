@@ -359,6 +359,9 @@ export const aiMessageDefaults = {
     'The model ran out of output tokens while reasoning. Raise Max output tokens or lower reasoning effort.',
   chatModelNotFound: 'The selected model is unavailable. Choose another model in Settings.',
   chatNetworkFailed: 'Pairdraw could not reach the provider. Check your connection and endpoint.',
+  chatRateLimitedWait: params(
+    'The provider is rate-limiting this account. Try again in {seconds}s.'
+  ),
   chatRateLimited: 'The provider rate limit was reached. Wait a moment and try again.',
   chatRequestFailed: 'The model request failed. Check the provider settings and try again.',
   chatProviderStalled: 'The provider stopped responding. Check your connection and try again.',

@@ -216,6 +216,7 @@
   "chatForbidden": "此API密钥无法使用所选模型。请检查模型访问权限。",
   "chatModelNotFound": "所选模型不可用。请在设置中选择其他模型。",
   "chatNetworkFailed": "Pairdraw无法连接提供商。请检查网络和端点。",
+  "chatRateLimitedWait": "提供商正在限制此账户的请求。请在 {seconds} 秒后重试。",
   "chatRateLimited": "已达到提供商请求限制。请稍候再试。",
   "openProviderSettingsAction": "打开设置",
   "cloudWorkspace": "工作区",

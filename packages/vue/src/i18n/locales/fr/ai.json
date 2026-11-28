@@ -210,6 +210,7 @@
   "chatForbidden": "Cette clé API ne peut pas utiliser le modèle sélectionné. Vérifiez son accès au modèle.",
   "chatModelNotFound": "Le modèle sélectionné est indisponible. Choisissez-en un autre dans les paramètres.",
   "chatNetworkFailed": "Pairdraw n’a pas pu joindre le fournisseur. Vérifiez la connexion et le point de terminaison.",
+  "chatRateLimitedWait": "Le fournisseur limite les requêtes de ce compte. Réessayez dans {seconds} s.",
   "chatRateLimited": "La limite de requêtes du fournisseur a été atteinte. Patientez puis réessayez.",
   "openProviderSettingsAction": "Ouvrir les paramètres",
   "cloudWorkspace": "Espace de travail",

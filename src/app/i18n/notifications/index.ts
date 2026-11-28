@@ -67,6 +67,14 @@ const notificationMessageDefaults = {
     '{service} rejected the saved API key. Update it in Settings → Image services.'
   ),
   imageAIFailed: params('{service} could not finish: {error}'),
+  imageAIFailedReason: params('{service} could not finish: {reason}'),
+  imageAIRetry: 'Retry',
+  imageAIRateLimited: 'the service is rate-limiting requests, so try again shortly',
+  imageAINetworkFailed: 'the service could not be reached; check your connection',
+  imageAITimedOut: 'the service did not answer in time',
+  imageAIInsufficientCredit:
+    'the service account is out of credit or quota; top it up in Settings → Image services',
+  imageAIRequestFailed: 'the request failed',
   imageAITargetChanged: 'The layer changed before the result arrived, so it was left as it is.',
   imageAIPlaceFailed: 'The result arrived but could not be placed on the canvas.',
   imageAIBackgroundRemoved: 'Background removed.',

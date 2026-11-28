@@ -176,7 +176,8 @@ export interface Effect {
   color?: Color
   offset?: Vector
   radius?: number
-  /** Figma's own FLOAT aliases on a shadow, which pair with our plugin-data bindings. */
+  /** Figma's own aliases on a shadow's colour and numbers, pairing with our plugin-data map. */
+  colorVar?: VariableDataEntry
   radiusVar?: VariableDataEntry
   spreadVar?: VariableDataEntry
   xVar?: VariableDataEntry

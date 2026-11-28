@@ -37,6 +37,12 @@ export const NUMERIC_FIELDS = new Set([
   'paragraphIndent'
 ])
 
+/** The effect a colour binding path names, or null for a field that binds anything else. */
+export function effectColorBindingTarget(field: string): { index: number } | null {
+  const match = /^effects\/(\d+)\/color$/.exec(field)
+  return match ? { index: Number(match[1]) } : null
+}
+
 /** The part of a shadow the field of `effects/<n>/<field>` addresses. */
 export type EffectBindingField = 'radius' | 'spread' | 'offsetX' | 'offsetY'
 

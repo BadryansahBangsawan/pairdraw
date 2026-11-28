@@ -16,9 +16,10 @@ import {
   withStrokeLines
 } from '../strokes'
 import type { SceneNode } from '../types'
-import { resolvedNumericBindings } from '../variables/bindings'
+import { resolvedEffectColorBindings, resolvedNumericBindings } from '../variables/bindings'
 import {
   effectBindingTarget,
+  effectColorBindingTarget,
   isNumericVariableBindingField,
   layoutGridBindingTarget,
   paintBindingTarget
@@ -266,7 +267,7 @@ function resolveBoundNumbersInPlace(
   // copies when it writes that list and the resolved value would change.
   const lists = Object.keys(bound).flatMap((field) => {
     let list: 'effects' | 'layoutGrids' | null = null
-    if (effectBindingTarget(field)) list = 'effects'
+    if (effectBindingTarget(field) || effectColorBindingTarget(field)) list = 'effects'
     else if (layoutGridBindingTarget(field)) list = 'layoutGrids'
     return list && list in updates ? [list] : []
   })
@@ -282,8 +283,20 @@ function resolveBoundNumbersInPlace(
   )
   if (synced.length === 0) return
   applySyncedModes(graph, target, updates)
-  const resolved = resolvedNumericBindings(graph, { ...target, ...updates }, 'active', resolver)
+  const merged = { ...target, ...updates }
+  const resolved = resolvedNumericBindings(graph, merged, 'active', resolver)
   Object.assign(updates, pick(resolved, synced as (keyof SceneNode)[]))
+  if (synced.includes('effects')) {
+    const colors = resolvedEffectColorBindings(
+      graph,
+      {
+        ...merged,
+        ...(updates.effects ? { effects: updates.effects } : {})
+      },
+      resolver
+    )
+    if (colors) updates.effects = colors
+  }
 }
 
 /** The modes the copy takes in this sync decide what its bindings resolve to. */

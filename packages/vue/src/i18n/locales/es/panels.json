@@ -871,5 +871,6 @@
   "prototypeScrollBehaviorScrolls": "Desplazar con el padre",
   "prototypeScrollBehaviorFixed": "Fijo",
   "prototypeScrollBehaviorSticky": "Pegajoso",
-  "exportColorSpaceNote": "Exportado en sRGB: los colores de un documento Display P3 se convierten a ese espacio."
+  "exportColorSpaceNote": "Exportado en sRGB: los colores de un documento Display P3 se convierten a ese espacio.",
+  "changeShadowColor": "Cambiar el color de la sombra"
 }

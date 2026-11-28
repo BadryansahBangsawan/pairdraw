@@ -221,6 +221,7 @@ function addNativeEffectBindings(
       yVar?: unknown
     } | null
     const aliases: [unknown, string][] = [
+      [(fields as { colorVar?: unknown } | null)?.colorVar, 'color'],
       [fields?.radiusVar, 'radius'],
       [fields?.spreadVar, 'spread'],
       [fields?.xVar, 'offsetX'],

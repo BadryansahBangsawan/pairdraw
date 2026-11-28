@@ -871,5 +871,6 @@
   "prototypeScrollBehaviorScrolls": "Mit übergeordnetem Frame scrollen",
   "prototypeScrollBehaviorFixed": "Fixiert",
   "prototypeScrollBehaviorSticky": "Haftend",
-  "exportColorSpaceNote": "Als sRGB exportiert: Die Farben eines Display-P3-Dokuments werden darauf abgebildet."
+  "exportColorSpaceNote": "Als sRGB exportiert: Die Farben eines Display-P3-Dokuments werden darauf abgebildet.",
+  "changeShadowColor": "Schattenfarbe ändern"
 }

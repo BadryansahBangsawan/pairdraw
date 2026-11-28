@@ -27,6 +27,7 @@ import {
   assignVariableBindingUnits
 } from './bindings'
 import {
+  effectColorBindingTarget,
   BOOLEAN_BINDING_FIELDS,
   ICON_BINDING_FIELDS,
   NUMERIC_FIELDS,
@@ -365,15 +366,26 @@ const ACCEPTED_BINDING_FIELDS: readonly string[] = [
 /** A blur has no spread, offset or colour to bind; only a shadow effect has those fields. */
 function assertEffectFieldBinding(node: SceneNode, field: string): void {
   const numeric = effectBindingTarget(field)
-  const effectIndex = numeric?.index
-  if (effectIndex === undefined || !numeric) return
+  const color = effectColorBindingTarget(field)
+  const effectIndex = numeric?.index ?? color?.index
+  if (effectIndex === undefined) return
   const effect = node.effects[effectIndex]
-  // A binding can arrive before its effect (numeric paths are inert until then); only a present
-  // effect's shape can reject it.
+  // A binding can arrive before its effect (paths are inert until then); only a present one's
+  // shape can reject it.
   if (!effect) return
-  const bound = numeric.field
+  const bound = numeric?.field ?? 'color'
   if (!effectSupportsBinding(effect, bound))
     throw new Error(`Cannot bind ${bound} on a ${effect.type} effect`)
+}
+
+function isColorBindingField(field: string): boolean {
+  return paintBindingTarget(field) !== null || effectColorBindingTarget(field) !== null
+}
+
+/** A shadow's colour takes only a colour variable; the check lives out of the big filter. */
+function rejectWrongEffectColor(field: string, type: string): void {
+  if (effectColorBindingTarget(field) && type !== 'COLOR')
+    throw new Error(`Cannot bind ${type} variable to shadow colour "${field}"`)
 }
 
 function checkBindingFieldType(field: string, type: VariableType): void {
@@ -398,6 +410,8 @@ function checkBindingFieldType(field: string, type: VariableType): void {
     throw new Error(`Cannot bind ${type} variable to icon field "${field}"`)
   }
 
+  rejectWrongEffectColor(field, type)
+
   // A shader uniform takes a number, a colour, or a boolean; its shader declares which.
   const uniform = uniformBindingTarget(field)
   if (uniform && type !== 'FLOAT' && type !== 'COLOR' && type !== 'BOOLEAN') {
@@ -409,7 +423,7 @@ function checkBindingFieldType(field: string, type: VariableType): void {
     STRING_BINDING_FIELDS.has(field) ||
     BOOLEAN_BINDING_FIELDS.has(field) ||
     ICON_BINDING_FIELDS.has(field) ||
-    paintBindingTarget(field) !== null ||
+    isColorBindingField(field) ||
     uniform !== null
 
   if (!isKnownField) {
@@ -561,6 +575,7 @@ export * from './value'
 
 export {
   effectBindingTarget,
+  effectColorBindingTarget,
   layoutGridBindingTarget,
   type EffectBindingField,
   type LayoutGridBindingField

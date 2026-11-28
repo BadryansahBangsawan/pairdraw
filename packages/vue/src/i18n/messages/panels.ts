@@ -428,6 +428,7 @@ export const panelMessageDefaults = {
   removeStroke: 'Remove stroke',
   changeStrokeColor: 'Change stroke color',
   changeFillColor: 'Change fill color',
+  changeShadowColor: 'Change shadow color',
   removeEffect: 'Remove effect',
   removeExport: 'Remove export',
   expandEffectSettings: 'Expand effect settings',

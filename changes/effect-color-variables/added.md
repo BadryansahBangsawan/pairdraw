@@ -1,0 +1,1 @@
+- A colour variable can now bind a drop or inner shadow's colour; the shadow takes the variable's colour and alpha, and the binding is written as Figma's own alias so it survives reopening.

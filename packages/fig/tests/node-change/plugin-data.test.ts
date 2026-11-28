@@ -57,6 +57,7 @@ describe('Pairdraw plugin data readers', () => {
       effects: [
         {
           type: 'DROP_SHADOW',
+          colorVar: alias(1, 1),
           radiusVar: alias(1, 2),
           spreadVar: alias(1, 3),
           xVar: alias(1, 4),
@@ -73,6 +74,7 @@ describe('Pairdraw plugin data readers', () => {
       ]
     }
     expect(extractBoundVariables(nc)).toEqual({
+      'effects/0/color': '1:1',
       'effects/0/radius': '1:2',
       'effects/0/spread': '1:3',
       'effects/0/offsetX': '1:4',
@@ -85,11 +87,16 @@ describe('Pairdraw plugin data readers', () => {
   })
 
   test("Figma's own alias wins over a plugin-data binding that disagrees", () => {
-    const plugin = JSON.stringify({ 'effects/0/radius': '9:9' })
+    const plugin = JSON.stringify({ 'effects/0/color': '8:8', 'effects/0/radius': '9:9' })
     const nc: NodeChange = {
       effects: [
         {
           type: 'DROP_SHADOW',
+          colorVar: {
+            dataType: 'ALIAS',
+            resolvedDataType: 'COLOR',
+            value: { alias: { guid: { sessionID: 2, localID: 3 } } }
+          },
           radiusVar: {
             dataType: 'ALIAS',
             resolvedDataType: 'FLOAT',
@@ -100,7 +107,7 @@ describe('Pairdraw plugin data readers', () => {
     }
     expect(
       extractBoundVariables(withPluginValue(PAIRDRAW_PLUGIN_DATA.boundVariables.key, plugin, nc))
-    ).toEqual({ 'effects/0/radius': '1:2' })
+    ).toEqual({ 'effects/0/color': '2:3', 'effects/0/radius': '1:2' })
   })
 
   test('export settings clamp scales and fall back to native settings when any entry is invalid', () => {

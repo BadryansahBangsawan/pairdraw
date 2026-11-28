@@ -871,5 +871,6 @@
   "prototypeScrollBehaviorScrolls": "Scorri con il genitore",
   "prototypeScrollBehaviorFixed": "Fisso",
   "prototypeScrollBehaviorSticky": "Appiccicoso",
-  "exportColorSpaceNote": "Esportato in sRGB: i colori di un documento Display P3 vengono convertiti in quello spazio."
+  "exportColorSpaceNote": "Esportato in sRGB: i colori di un documento Display P3 vengono convertiti in quello spazio.",
+  "changeShadowColor": "Cambia il colore dell’ombra"
 }

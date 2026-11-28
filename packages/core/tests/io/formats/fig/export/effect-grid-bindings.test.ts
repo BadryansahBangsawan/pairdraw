@@ -4,6 +4,11 @@ import { createEditor } from '@pairdraw/core'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { parseFigBuffer } from '@pairdraw/fig'
 import { SceneGraph } from '@pairdraw/scene-graph'
+
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`missing ${what}`)
+  return value
+}
 import { PAIRDRAW_PLUGIN_DATA } from '@pairdraw/scene-graph/plugin-data'
 
 function setup() {
@@ -38,7 +43,7 @@ function setup() {
 describe('effect and layout-grid bindings in a .fig file', () => {
   test('writes aliases where Figma keeps them and reads a file that has only those', async () => {
     const { graph, node } = setup()
-    const saved = graph.getNode(node.id)!
+    const saved = required(graph.getNode(node.id), 'saved node')
     saved.pluginData = saved.pluginData.filter(
       (entry) => entry.key !== PAIRDRAW_PLUGIN_DATA.boundVariables.key
     )
@@ -86,7 +91,7 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     const editor = createEditor({ graph, skipInitialGraphSetup: true })
     editor.bindVariable(node.id, 'effects/0/radius', radius.id)
     // Forced past the API, as a crafted file or an old build could.
-    const saved = graph.getNode(node.id)!
+    const saved = required(graph.getNode(node.id), 'saved node')
     saved.boundVariables = { ...saved.boundVariables, 'effects/0/spread': spread.id }
 
     const bytes = await exportFigFile(graph)
@@ -107,6 +112,53 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     expect(record?.effects?.[0]?.yVar).toBeUndefined()
   })
 
+  test('writes a shadow colour alias and reads it back without plugin data', async () => {
+    const graph = new SceneGraph()
+    const collection = graph.createCollection('Tokens')
+    const color = graph.createVariable('Shadow', 'COLOR', collection.id, {
+      r: 1,
+      g: 0,
+      b: 0,
+      a: 0.4
+    })
+    const node = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+      name: 'Shadowed',
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          color: { r: 0, g: 0, b: 0, a: 0.2 },
+          offset: { x: 1, y: 1 },
+          radius: 3,
+          spread: 0,
+          visible: true
+        }
+      ]
+    })
+    createEditor({ graph, skipInitialGraphSetup: true }).bindVariable(
+      node.id,
+      'effects/0/color',
+      color.id
+    )
+    const saved = required(graph.getNode(node.id), 'saved node')
+    saved.pluginData = saved.pluginData.filter(
+      (entry) => entry.key !== PAIRDRAW_PLUGIN_DATA.boundVariables.key
+    )
+    const bytes = await exportFigFile(graph)
+    const record = (
+      parseFigBuffer(new Uint8Array(bytes).slice().buffer as ArrayBuffer).nodeChanges as {
+        name?: string
+        effects?: { colorVar?: { value?: { alias?: { guid?: unknown } } } }[]
+      }[]
+    ).find((entry) => entry.name === 'Shadowed')
+    expect(record?.effects?.[0]?.colorVar?.value?.alias?.guid).toBeDefined()
+
+    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const back = [...reopened.nodes.values()].find((candidate) => candidate.name === 'Shadowed')
+    expect(back?.boundVariables['effects/0/color']).toBeDefined()
+    expect(back?.effects[0]?.color).toMatchObject({ r: 1, g: 0, b: 0 })
+    expect(back?.effects[0]?.color.a).toBeCloseTo(0.4)
+  })
+
   test('round-trip through a fresh reader and follow the variable afterwards', async () => {
     const { graph, node, radius, gutter } = setup()
     expect(graph.getNode(node.id)?.effects[0]).toMatchObject({ radius: 24 })
@@ -120,9 +172,21 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     expect(saved?.layoutGrids[0]).toMatchObject({ gutterSize: 32 })
 
     const editor = createEditor({ graph: reopened, skipInitialGraphSetup: true })
-    editor.updateVariableValue(radius.id, reopened.variableCollections.get(radius.collectionId)!.defaultModeId, 40)
-    editor.updateVariableValue(gutter.id, reopened.variableCollections.get(gutter.collectionId)!.defaultModeId, 60)
-    expect(reopened.getNode(saved!.id)?.effects[0]).toMatchObject({ radius: 40 })
-    expect(reopened.getNode(saved!.id)?.layoutGrids[0]).toMatchObject({ gutterSize: 60 })
+    editor.updateVariableValue(
+      radius.id,
+      required(reopened.variableCollections.get(radius.collectionId), 'radius collection').defaultModeId,
+      40
+    )
+    editor.updateVariableValue(
+      gutter.id,
+      required(reopened.variableCollections.get(gutter.collectionId), 'gutter collection').defaultModeId,
+      60
+    )
+    expect(reopened.getNode(required(saved, 'reopened node').id)?.effects[0]).toMatchObject({
+      radius: 40
+    })
+    expect(reopened.getNode(required(saved, 'reopened node').id)?.layoutGrids[0]).toMatchObject({
+      gutterSize: 60
+    })
   })
 })

@@ -882,5 +882,6 @@
   "prototypeScrollBehaviorScrolls": "Przewijaj z rodzicem",
   "prototypeScrollBehaviorFixed": "Stała",
   "prototypeScrollBehaviorSticky": "Przyklejona",
-  "exportColorSpaceNote": "Eksport w sRGB: kolory dokumentu Display P3 są do niego mapowane."
+  "exportColorSpaceNote": "Eksport w sRGB: kolory dokumentu Display P3 są do niego mapowane.",
+  "changeShadowColor": "Zmień kolor cienia"
 }

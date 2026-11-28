@@ -860,5 +860,6 @@
   "prototypeScrollBehaviorScrolls": "親と一緒にスクロール",
   "prototypeScrollBehaviorFixed": "固定",
   "prototypeScrollBehaviorSticky": "スティッキー",
-  "exportColorSpaceNote": "sRGB で書き出されます。Display P3 ドキュメントの色は sRGB に変換されます。"
+  "exportColorSpaceNote": "sRGB で書き出されます。Display P3 ドキュメントの色は sRGB に変換されます。",
+  "changeShadowColor": "影の色を変更"
 }

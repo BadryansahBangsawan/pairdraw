@@ -11,6 +11,7 @@ import { pixelLength } from '../text/lengths'
 import type { Effect, LayoutGrid, SceneNode, ShadowEffect, StyleRun, TextLength } from '../types'
 import {
   effectBindingTarget,
+  effectColorBindingTarget,
   isNumericVariableBindingField,
   layoutGridBindingTarget,
   NUMERIC_FIELDS
@@ -106,6 +107,31 @@ export function resolvedNumericBindings(
   const layoutGrids = nextLayoutGridsFromBindings(node, reader)
   if (layoutGrids) updates.layoutGrids = layoutGrids
   return updates
+}
+
+/**
+ * A shadow's colour after a colour variable bound to it, or null when none changes. Figma's
+ * shadow colour includes its opacity (`Effect.color`, developer docs), so the variable's own alpha
+ * is the shadow's alpha: there is no separate shadow opacity for it to lose to.
+ */
+export function resolvedEffectColorBindings(
+  graph: SceneGraph,
+  node: SceneNode,
+  resolver?: VariableResolver
+): Effect[] | null {
+  const reader = (resolver ?? createVariableResolver(graph)).forNode(node.id)
+  let next: Effect[] | null = null
+  for (const [field, variableId] of Object.entries(node.boundVariables)) {
+    const target = effectColorBindingTarget(field)
+    if (!target) continue
+    const color = reader.color(variableId)
+    if (!color) continue
+    const effect = (next ?? node.effects)[target.index]
+    if (!effect || !('color' in effect) || isEqual(effect.color, color)) continue
+    next ??= copyEffects(node.effects)
+    next[target.index] = { ...effect, color } as Effect
+  }
+  return next
 }
 
 /** A shadow's numeric list values after the bindings on them, or null when none changes. */
@@ -350,11 +376,14 @@ export function reconcileVariableBindings(graph: SceneGraph, scope?: BindingScop
   const resolver = createVariableResolver(graph)
   for (const node of nodes) refreshBoundPaints(graph, node, resolver)
   for (const node of nodes) {
+    // A colour binding refreshes the effect list the numeric resolver then adds to.
+    const effects = resolvedEffectColorBindings(graph, node, resolver)
     const updates = {
-      ...resolvedNumericBindings(graph, node, 'active', resolver),
+      ...resolvedNumericBindings(graph, effects ? { ...node, effects } : node, 'active', resolver),
       ...resolvedValueBindings(graph, node, 'active', resolver),
       ...resolvedRunBindings(graph, node, 'active', resolver)
     }
+    if (!updates.effects && effects) updates.effects = effects
     if (Object.keys(updates).length === 0) continue
     graph.updateNode(node.id, updates)
     changed.push(node.id)

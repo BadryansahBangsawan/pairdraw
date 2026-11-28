@@ -1,15 +1,22 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import type { Effect, Fill, ShadowEffect, ShaderEffect } from '@pairdraw/scene-graph'
+import type { Color, Effect, Fill, ShadowEffect, ShaderEffect } from '@pairdraw/scene-graph'
+import { colorToHexRaw } from '@pairdraw/scene-graph/color'
+import { useColorBindingProvider } from '@pairdraw/vue/controls/binding-provider'
 import { useEffectsControls } from '@pairdraw/vue/controls/effects'
 import { effectBindingPath } from '@pairdraw/vue/controls/number-variable-binding'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
+import {
+  BindableValueRoot,
+  type BindableValueActions
+} from '@pairdraw/vue/primitives/BindableValue'
 
 import { useEditorStore } from '@/app/editor/active-store'
 import ColorInput from '@/components/ColorPicker/ColorInput.vue'
 import NumberField from '@/components/inputs/NumberField.vue'
+import VariableBindingPicker from '@/components/properties/binding/VariableBindingPicker.vue'
 import {
   commitDiscretePropertyListChange,
   useBlendModeGroups
@@ -31,6 +38,23 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
 
 const effectsCtx = useEffectsControls()
+const colorProvider = useColorBindingProvider()
+
+/** Every selected layer's shadow colour, for the same bind affordance a fill swatch has. */
+function shadowColorTargets(nodeIds: readonly string[], index: number) {
+  return nodeIds.map((nodeId) => ({ nodeId, path: `effects/${index}/color` }))
+}
+
+function updateShadowColor(
+  binding: BindableValueActions<Color>,
+  patch: (index: number, changes: Partial<Effect>) => void,
+  index: number,
+  color: Color
+) {
+  if (!binding.beginMutation('edit')) return
+  effectsCtx.updateColor(patch, index, color)
+  binding.commitMutation()
+}
 const { panels, common } = useI18n()
 const blendModeGroups = useBlendModeGroups()
 const store = useEditorStore()
@@ -73,7 +97,7 @@ function effectPreview(effect: ShadowEffect): Fill {
 
 <template>
   <PropertyListRoot
-    v-slot="{ items, isMixed, activeNode, flush, actions }"
+    v-slot="{ items, isMixed, activeNode, selectedNodeIds, flush, actions }"
     prop-key="effects"
     :label="panels.effects"
   >
@@ -297,12 +321,34 @@ function effectPreview(effect: ShadowEffect): Fill {
             </div>
 
             <div class="flex items-center gap-1.5">
-              <ColorInput
+              <BindableValueRoot
+                v-slot="shadowBinding"
                 class="min-w-0 flex-1"
-                :color="effect.color"
-                editable
-                @update="effectsCtx.updateColor(actions.patch, index, $event)"
-              />
+                :provider="colorProvider"
+                :targets="shadowColorTargets(selectedNodeIds, index)"
+                :value="effect.color"
+                :batch-label="panels.changeShadowColor"
+              >
+                <ColorInput
+                  class="min-w-0 flex-1"
+                  :color="shadowBinding.resolvedValue ?? effect.color"
+                  editable
+                  @update="updateShadowColor(shadowBinding.actions, actions.patch, index, $event)"
+                />
+                <template #binding>
+                  <VariableBindingPicker
+                    :trigger-label="panels.applyVariable"
+                    :search-placeholder="common.search"
+                    :empty-label="panels.noVariablesFound"
+                    :detach-label="panels.detachVariable"
+                    :create-label="
+                      panels.createColorVariable({ value: `#${colorToHexRaw(effect.color)}` })
+                    "
+                    :create-name-placeholder="panels.variableName"
+                    :create-submit-label="panels.create"
+                  />
+                </template>
+              </BindableValueRoot>
               <Tip :label="panels.opacity">
                 <NumberField
                   class="w-14"

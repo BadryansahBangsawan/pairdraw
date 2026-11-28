@@ -822,14 +822,23 @@ function withEffectVariableBindings(
   effect: KiwiEffect,
   index: number
 ): KiwiEffect {
+  const colorVariableId = node.boundVariables[`effects/${index}/color`]
+  const colorAlias = colorVariableId
+    ? {
+        dataType: 'ALIAS',
+        resolvedDataType: 'COLOR',
+        value: { alias: variableAlias(context.graph, colorVariableId, context.varIdToGuid) }
+      }
+    : undefined
   const radiusVar = floatAlias(context, node, `effects/${index}/radius`)
   // Spread, offset and colour belong to a shadow; a blur has none of those fields in Figma.
   const shadow = isShadowEffect(node.effects[index] ?? { type: 'NONE' })
+  const colorVar = shadow ? colorAlias : undefined
   const spreadVar = shadow ? floatAlias(context, node, `effects/${index}/spread`) : undefined
   const xVar = shadow ? floatAlias(context, node, `effects/${index}/offsetX`) : undefined
   const yVar = shadow ? floatAlias(context, node, `effects/${index}/offsetY`) : undefined
-  if (!radiusVar && !spreadVar && !xVar && !yVar) return effect
-  return { ...effect, radiusVar, spreadVar, xVar, yVar }
+  if (!colorVar && !radiusVar && !spreadVar && !xVar && !yVar) return effect
+  return { ...effect, colorVar, radiusVar, spreadVar, xVar, yVar }
 }
 
 interface GridVariableAliases {

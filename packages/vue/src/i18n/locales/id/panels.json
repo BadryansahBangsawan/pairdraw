@@ -858,5 +858,6 @@
   "prototypeScrollBehaviorScrolls": "Gulir bersama parent",
   "prototypeScrollBehaviorFixed": "Tetap",
   "prototypeScrollBehaviorSticky": "Sticky",
-  "exportColorSpaceNote": "Diekspor dalam sRGB: warna dokumen Display P3 dipetakan ke dalamnya."
+  "exportColorSpaceNote": "Diekspor dalam sRGB: warna dokumen Display P3 dipetakan ke dalamnya.",
+  "changeShadowColor": "Ubah warna bayangan"
 }

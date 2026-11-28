@@ -4,10 +4,12 @@ import { LAYOUT_CONTAINER_TYPES } from '@pairdraw/vue/controls/selection-layout'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { LayoutControlsRoot } from '@pairdraw/vue/primitives/LayoutControls'
 
+import { hasAutoLayoutParent } from '@/components/properties/layout/absolute-position'
 import ClipContentControl from '@/components/properties/layout/ClipContentControl.vue'
 import FlexControls from '@/components/properties/layout/flex/FlexControls.vue'
 import GridChildControls from '@/components/properties/layout/grid/GridChildControls.vue'
 import GridControls from '@/components/properties/layout/grid/GridControls.vue'
+import LayoutCheckboxRow from '@/components/properties/layout/LayoutCheckboxRow.vue'
 import LayoutFlowControl from '@/components/properties/layout/LayoutFlowControl.vue'
 import LayoutWrapToggle from '@/components/properties/layout/LayoutWrapToggle.vue'
 import PaddingControls from '@/components/properties/layout/padding/PaddingControls.vue'
@@ -18,6 +20,15 @@ import IconButton from '@/components/ui/button/IconButton.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
 
 const { panels } = useI18n()
+
+/** Figma shows Absolute position on a child of an auto layout frame. */
+function inAutoLayoutParent(ctx: {
+  editor: { graph: { getNode: (id: string) => { layoutMode?: string } | undefined } }
+  node: { parentId?: string }
+}) {
+  const parent = ctx.node.parentId ? ctx.editor.graph.getNode(ctx.node.parentId) : undefined
+  return parent?.layoutMode !== undefined && parent.layoutMode !== 'NONE'
+}
 </script>
 
 <template>
@@ -56,6 +67,18 @@ const { panels } = useI18n()
         </div>
         <TextResizingControl v-if="ctx.node.type === 'TEXT'" />
         <SizeControls />
+        <LayoutCheckboxRow
+          v-if="inAutoLayoutParent(ctx)"
+          :model-value="ctx.node.layoutPositioning === 'ABSOLUTE'"
+          :label="panels.absolutePosition"
+          data-test-id="absolute-position-toggle"
+          @toggle="
+            ctx.editor.setLayoutPositioning(
+              [ctx.node.id],
+              ctx.node.layoutPositioning === 'ABSOLUTE' ? 'AUTO' : 'ABSOLUTE'
+            )
+          "
+        />
         <GridChildControls v-if="ctx.isGridChild" />
         <ClipContentControl
           v-if="LAYOUT_CONTAINER_TYPES.has(ctx.node.type) && ctx.node.layoutMode === 'NONE'"

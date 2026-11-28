@@ -861,5 +861,7 @@
   "prototypeScrollBehaviorFixed": "固定",
   "prototypeScrollBehaviorSticky": "粘性",
   "exportColorSpaceNote": "以 sRGB 导出：Display P3 文档的颜色会转换到 sRGB。",
-  "changeShadowColor": "更改阴影颜色"
+  "changeShadowColor": "更改阴影颜色",
+  "addSizeLimit": "添加尺寸限制",
+  "absolutePosition": "绝对位置"
 }

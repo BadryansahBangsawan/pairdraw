@@ -883,5 +883,7 @@
   "prototypeScrollBehaviorFixed": "Фиксировано",
   "prototypeScrollBehaviorSticky": "Прилипает",
   "exportColorSpaceNote": "Экспорт в sRGB: цвета документа Display P3 преобразуются в это пространство.",
-  "changeShadowColor": "Изменить цвет тени"
+  "changeShadowColor": "Изменить цвет тени",
+  "addSizeLimit": "Добавить предел размера",
+  "absolutePosition": "Абсолютное положение"
 }

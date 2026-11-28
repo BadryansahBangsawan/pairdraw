@@ -883,5 +883,7 @@
   "prototypeScrollBehaviorFixed": "Stała",
   "prototypeScrollBehaviorSticky": "Przyklejona",
   "exportColorSpaceNote": "Eksport w sRGB: kolory dokumentu Display P3 są do niego mapowane.",
-  "changeShadowColor": "Zmień kolor cienia"
+  "changeShadowColor": "Zmień kolor cienia",
+  "addSizeLimit": "Dodaj limit rozmiaru",
+  "absolutePosition": "Pozycja absolutna"
 }

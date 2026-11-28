@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SelectRoot, SelectTrigger } from 'reka-ui'
 import { computed } from 'vue'
 
 import { useI18n } from '@pairdraw/vue/i18n'
@@ -47,6 +48,14 @@ const sizeLimits = computed<SizeLimitItem[]>(() => [
 const visibleSizeLimits = computed(() =>
   sizeLimits.value.filter((item) => ctx.node[item.prop] != null)
 )
+const missingSizeLimits = computed(() =>
+  sizeLimits.value.filter((item) => ctx.node[item.prop] == null)
+)
+
+/** Figma's size dropdown adds a limit at the layer's current size. */
+function addSizeLimit(prop: string) {
+  ctx.setSizeLimitToCurrent(prop as (typeof sizeLimits.value)[number]['prop'])
+}
 </script>
 
 <template>
@@ -70,4 +79,22 @@ const visibleSizeLimits = computed(() =>
   <PanelGrid v-if="visibleSizeLimits.length" :columns="2" class="mt-1.5">
     <SizeLimitField v-for="item in visibleSizeLimits" :key="item.prop" :item="item" />
   </PanelGrid>
+
+  <div v-if="missingSizeLimits.length" class="mt-1.5 flex items-center gap-1">
+    <SelectRoot @update:model-value="(value) => addSizeLimit(String(value))">
+      <SelectTrigger
+        data-test-id="add-size-limit"
+        :aria-label="panels.addSizeLimit"
+        class="flex h-6 cursor-pointer items-center gap-1 rounded-sm bg-surface px-1.5 text-[11px] text-muted outline-none hover:text-surface data-[state=open]:bg-accent/15"
+      >
+        <icon-lucide-plus class="size-3" />
+        {{ panels.addSizeLimit }}
+      </SelectTrigger>
+      <AppSelectContent align="start">
+        <AppSelectItem v-for="item in missingSizeLimits" :key="item.prop" :value="item.prop">
+          {{ item.label }}
+        </AppSelectItem>
+      </AppSelectContent>
+    </SelectRoot>
+  </div>
 </template>

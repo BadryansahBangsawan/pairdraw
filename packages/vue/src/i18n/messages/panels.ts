@@ -520,6 +520,8 @@ export const panelMessageDefaults = {
   alignBottom: 'Align bottom',
   moreAlignmentActions: 'More actions',
   flipHorizontal: 'Flip horizontal',
+  addSizeLimit: 'Add size limit',
+  absolutePosition: 'Absolute position',
   ignoreAutoLayout: 'Ignore auto layout',
   flipVertical: 'Flip vertical',
   rotate90: 'Rotate 90°',

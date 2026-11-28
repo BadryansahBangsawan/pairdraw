@@ -872,5 +872,7 @@
   "prototypeScrollBehaviorFixed": "Fisso",
   "prototypeScrollBehaviorSticky": "Appiccicoso",
   "exportColorSpaceNote": "Esportato in sRGB: i colori di un documento Display P3 vengono convertiti in quello spazio.",
-  "changeShadowColor": "Cambia il colore dell’ombra"
+  "changeShadowColor": "Cambia il colore dell’ombra",
+  "addSizeLimit": "Aggiungi limite di dimensione",
+  "absolutePosition": "Posizione assoluta"
 }

@@ -83,7 +83,7 @@ export interface InfoResult {
   /** What the reader skipped, counted by kind; empty for a graph not read as a Figma file. */
   diagnostics: ReaderDiagnosticCount[]
   /** The same records under the components they belong to, largest first. */
-  diagnosticComponents: ReaderDiagnosticComponent[]
+  diagnosticComponents: readonly ReaderDiagnosticComponent[]
 }
 
 export const infoCommand: RPCCommand<void, InfoResult> = {

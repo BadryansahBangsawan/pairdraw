@@ -51,7 +51,7 @@ test.describe('browser support gate', () => {
     await page.goto('/')
 
     const notice = page.getByRole('alert')
-    await expect(notice.getByRole('heading', { level: 1 })).toHaveText("Pairdraw could not load", {
+    await expect(notice.getByRole('heading', { level: 1 })).toHaveText('Pairdraw could not load', {
       timeout: EDITOR_BOOT_WAIT_MS
     })
     await expect(notice).toContainText('Chrome 111')
@@ -73,7 +73,7 @@ test.describe('browser support gate', () => {
     await page.goto('/')
 
     const notice = page.getByRole('alert')
-    await expect(notice.getByRole('heading', { level: 1 })).toHaveText("Pairdraw could not load", {
+    await expect(notice.getByRole('heading', { level: 1 })).toHaveText('Pairdraw could not load', {
       timeout: EDITOR_BOOT_WAIT_MS
     })
     await notice.getByText('Details', { exact: true }).click()

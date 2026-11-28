@@ -68,6 +68,27 @@ function isStoredEffect(effect: EffectInput): effect is Effect {
  * and texture effects carry no offset and are left alone. An array that is already valid is
  * returned as itself.
  */
+/** The effects with a shadow's paint fields: a colour, a spread and an offset. */
+export function isShadowEffect(effect: { type: string }): effect is ShadowEffect {
+  return effect.type === 'DROP_SHADOW' || effect.type === 'INNER_SHADOW'
+}
+
+/** Whether the effect itself carries the field an effect binding path addresses. */
+export function effectSupportsBinding(
+  effect: { type: string },
+  field: 'radius' | 'spread' | 'offsetX' | 'offsetY' | 'color'
+): boolean {
+  if (field === 'radius')
+    return (
+      effect.type === 'DROP_SHADOW' ||
+      effect.type === 'INNER_SHADOW' ||
+      effect.type === 'LAYER_BLUR' ||
+      effect.type === 'BACKGROUND_BLUR' ||
+      effect.type === 'FOREGROUND_BLUR'
+    )
+  return isShadowEffect(effect)
+}
+
 export function normalizeEffects(effects: EffectInput[]): Effect[] {
   let next: Effect[] | null = null
   for (const [index, effect] of effects.entries()) {

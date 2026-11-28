@@ -2,6 +2,7 @@ import { compact, partition, sortBy, uniq } from 'es-toolkit/array'
 import { omit, omitBy } from 'es-toolkit/object'
 
 import { BLACK } from '../constants'
+import { effectSupportsBinding } from '../effects'
 import type { SceneGraph } from '../graph'
 import { findInstanceAncestor } from '../instances'
 import {
@@ -36,6 +37,7 @@ import {
   VISIBILITY_VARIABLE_TYPES,
   type PaintBindingList
 } from './fields'
+import { effectBindingTarget } from './fields'
 import { applyBoundPaintColor } from './paints'
 import { pinnedRunBindingScales } from './units'
 
@@ -360,6 +362,20 @@ const ACCEPTED_BINDING_FIELDS: readonly string[] = [
  * Throws when a variable of `type` cannot bind to `field`, or for a field no binding takes. A
  * paint target is checked by its caller, which also validates its index.
  */
+/** A blur has no spread, offset or colour to bind; only a shadow effect has those fields. */
+function assertEffectFieldBinding(node: SceneNode, field: string): void {
+  const numeric = effectBindingTarget(field)
+  const effectIndex = numeric?.index
+  if (effectIndex === undefined || !numeric) return
+  const effect = node.effects[effectIndex]
+  // A binding can arrive before its effect (numeric paths are inert until then); only a present
+  // effect's shape can reject it.
+  if (!effect) return
+  const bound = numeric.field
+  if (!effectSupportsBinding(effect, bound))
+    throw new Error(`Cannot bind ${bound} on a ${effect.type} effect`)
+}
+
 function checkBindingFieldType(field: string, type: VariableType): void {
   if (isNumericVariableBindingField(field) && type !== 'FLOAT') {
     throw new Error(`Cannot bind ${type} variable to scalar field "${field}"`)
@@ -437,6 +453,7 @@ export function bindVariable(
   }
 
   checkBindingFieldType(field, variable.type)
+  assertEffectFieldBinding(node, field)
 
   // A shader input belongs to one paint, so its index must exist on the layer.
   const uniform = uniformBindingTarget(field)

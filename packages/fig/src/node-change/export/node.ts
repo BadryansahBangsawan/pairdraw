@@ -18,6 +18,7 @@ import type {
   TextureEffectParams
 } from '@pairdraw/scene-graph'
 import { DEFAULT_STROKE_MITER_LIMIT, DEFAULT_STROKE_WEIGHT } from '@pairdraw/scene-graph/constants'
+import { isShadowEffect } from '@pairdraw/scene-graph/effects'
 import { isGeneratedFrame } from '@pairdraw/scene-graph/generated'
 import { layoutGridCount } from '@pairdraw/scene-graph/layout'
 import { siblingOrderKeys } from '@pairdraw/scene-graph/order-keys'
@@ -822,9 +823,11 @@ function withEffectVariableBindings(
   index: number
 ): KiwiEffect {
   const radiusVar = floatAlias(context, node, `effects/${index}/radius`)
-  const spreadVar = floatAlias(context, node, `effects/${index}/spread`)
-  const xVar = floatAlias(context, node, `effects/${index}/offsetX`)
-  const yVar = floatAlias(context, node, `effects/${index}/offsetY`)
+  // Spread, offset and colour belong to a shadow; a blur has none of those fields in Figma.
+  const shadow = isShadowEffect(node.effects[index] ?? { type: 'NONE' })
+  const spreadVar = shadow ? floatAlias(context, node, `effects/${index}/spread`) : undefined
+  const xVar = shadow ? floatAlias(context, node, `effects/${index}/offsetX`) : undefined
+  const yVar = shadow ? floatAlias(context, node, `effects/${index}/offsetY`) : undefined
   if (!radiusVar && !spreadVar && !xVar && !yVar) return effect
   return { ...effect, radiusVar, spreadVar, xVar, yVar }
 }

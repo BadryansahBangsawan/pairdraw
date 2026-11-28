@@ -32,6 +32,30 @@ function setup(values: { radius?: number; spread?: number; count?: number; gutte
 }
 
 describe('effect and grid binding values', () => {
+  test('rejects a blur-only effect for a spread binding and allows its radius', () => {
+    const graph = new SceneGraph()
+    const collection = graph.createCollection('Tokens')
+    const radius = graph.createVariable('Radius', 'FLOAT', collection.id, 12)
+    const blur = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+      effects: [
+        {
+          type: 'LAYER_BLUR',
+          color: { r: 0, g: 0, b: 0, a: 1 },
+          offset: { x: 0, y: 0 },
+          radius: 4,
+          spread: 0,
+          visible: true
+        }
+      ]
+    })
+
+    expect(() => graph.bindVariable(blur.id, 'effects/0/radius', radius.id)).not.toThrow()
+    expect(() => graph.bindVariable(blur.id, 'effects/0/spread', radius.id)).toThrow(
+      /Cannot bind spread on a LAYER_BLUR effect/
+    )
+    expect(() => graph.bindVariable(blur.id, 'effects/0/offsetX', radius.id)).toThrow()
+  })
+
   test('clamps a negative radius and keeps a signed spread', () => {
     const { graph, editor, node, radius, spread } = setup({ radius: -6, spread: -4 })
     editor.bindVariable(node.id, 'effects/0/radius', radius.id)

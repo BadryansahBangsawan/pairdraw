@@ -65,6 +65,48 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     expect(back?.boundVariables['layoutGrids/0/gutterSize']).toBeDefined()
   })
 
+  test('writes only the radius alias for a blur effect', async () => {
+    const graph = new SceneGraph()
+    const collection = graph.createCollection('Tokens')
+    const radius = graph.createVariable('Radius', 'FLOAT', collection.id, 12)
+    const spread = graph.createVariable('Spread', 'FLOAT', collection.id, 2)
+    const node = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+      name: 'Blurred',
+      effects: [
+        {
+          type: 'LAYER_BLUR',
+          color: { r: 0, g: 0, b: 0, a: 1 },
+          offset: { x: 0, y: 0 },
+          radius: 4,
+          spread: 0,
+          visible: true
+        }
+      ]
+    })
+    const editor = createEditor({ graph, skipInitialGraphSetup: true })
+    editor.bindVariable(node.id, 'effects/0/radius', radius.id)
+    // Forced past the API, as a crafted file or an old build could.
+    const saved = graph.getNode(node.id)!
+    saved.boundVariables = { ...saved.boundVariables, 'effects/0/spread': spread.id }
+
+    const bytes = await exportFigFile(graph)
+    const record = (
+      parseFigBuffer(new Uint8Array(bytes).slice().buffer as ArrayBuffer).nodeChanges as {
+        name?: string
+        effects?: {
+          radiusVar?: { value?: { alias?: { guid?: unknown } } }
+          spreadVar?: unknown
+          xVar?: unknown
+          yVar?: unknown
+        }[]
+      }[]
+    ).find((entry) => entry.name === 'Blurred')
+    expect(record?.effects?.[0]?.radiusVar?.value?.alias?.guid).toBeDefined()
+    expect(record?.effects?.[0]?.spreadVar).toBeUndefined()
+    expect(record?.effects?.[0]?.xVar).toBeUndefined()
+    expect(record?.effects?.[0]?.yVar).toBeUndefined()
+  })
+
   test('round-trip through a fresh reader and follow the variable afterwards', async () => {
     const { graph, node, radius, gutter } = setup()
     expect(graph.getNode(node.id)?.effects[0]).toMatchObject({ radius: 24 })

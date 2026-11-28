@@ -2,6 +2,7 @@ import { isEqual } from 'es-toolkit/predicate'
 
 import type { VariableModeFallback } from '.'
 import { copyEffects, copyLayoutGrids } from '../copy'
+import { isShadowEffect } from '../effects'
 import type { SceneGraph } from '../graph'
 import { readIcon } from '../icons/model'
 import { ICON_NAME } from '../icons/schema'
@@ -105,10 +106,6 @@ export function resolvedNumericBindings(
   const layoutGrids = nextLayoutGridsFromBindings(node, reader)
   if (layoutGrids) updates.layoutGrids = layoutGrids
   return updates
-}
-
-function isShadowEffect(effect: Effect): effect is ShadowEffect {
-  return 'offset' in effect && 'spread' in effect
 }
 
 /** A shadow's numeric list values after the bindings on them, or null when none changes. */

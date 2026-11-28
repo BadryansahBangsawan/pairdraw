@@ -52,9 +52,11 @@ export async function boot(): Promise<void> {
   if (!IS_TAURI) void connectCompanionFromLocation()
   await nextTick()
   bootSettled = true
-  const failure = bootErrors.stop() ?? preloadFailures.at(0)
-  if (failure) {
-    await reportBootFailure(failure.error)
+  const failure = bootErrors.stop()
+  const preloadFailure = preloadFailures.length > 0 ? { error: preloadFailures[0] } : undefined
+  const reported = failure ?? preloadFailure
+  if (reported) {
+    await reportBootFailure(reported.error)
     return
   }
   // Component errors after boot reach only this handler, not the window; keep them diagnosable.

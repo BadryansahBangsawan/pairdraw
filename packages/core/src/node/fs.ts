@@ -80,6 +80,8 @@ export async function writeFileAtomic(
     handle = await open(temporary, 'wx', mode ?? 0o666)
   } catch (error) {
     if (existing === undefined || !hasCode(error, 'EACCES', 'EPERM')) throw error
+    // As `writeFile` would: this branch keeps its old behaviour for a directory that takes no new
+    // files, so unlike the rename above it follows a link swapped in since the resolve.
     await writeFile(target, data)
     return
   }

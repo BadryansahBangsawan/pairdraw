@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { chmod, lstat, mkdtemp, readdir, readFile, stat, symlink, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  lstat,
+  mkdtemp,
+  readdir,
+  readFile,
+  stat,
+  symlink,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -67,6 +76,18 @@ describe('writeFileAtomic', () => {
 
     expect((await lstat(link)).isSymbolicLink()).toBe(true)
     expect(await readFile(target, 'utf8')).toBe('new')
+  })
+
+  test('follows a chain of links that ends dangling', async () => {
+    const dir = await scratch()
+    await symlink('second.json', join(dir, 'first.json'))
+    await symlink('third.json', join(dir, 'second.json'))
+
+    await writeFileAtomic(join(dir, 'first.json'), 'new', { symlink: 'follow' })
+
+    expect((await lstat(join(dir, 'first.json'))).isSymbolicLink()).toBe(true)
+    expect((await lstat(join(dir, 'second.json'))).isSymbolicLink()).toBe(true)
+    expect(await readFile(join(dir, 'third.json'), 'utf8')).toBe('new')
   })
 
   test('reports a symlink loop instead of writing through it', async () => {

@@ -95,12 +95,12 @@ function resizeChanges(
   cy: number,
   shiftKey: boolean,
   editor: Editor,
-  ctrlKey: boolean
+  primaryModifier: boolean
 ) {
   const { origRect } = d
-  const aspect = keptAspectRatio(d, shiftKey, ctrlKey)
+  const aspect = keptAspectRatio(d, shiftKey, primaryModifier)
   // Control sets a lock aside even when Shift keeps the same ratio; the commit stores the size.
-  d.freesLock = d.lockedAspectRatio !== null && ctrlKey
+  d.freesLock = d.lockedAspectRatio !== null && primaryModifier
   const calculatedRect = calculateResizeRect(
     d.handle,
     origRect,
@@ -109,7 +109,7 @@ function resizeChanges(
     aspect
   )
   const newRect =
-    aspect !== null ? calculatedRect : applyResizeSnap(d, calculatedRect, editor, ctrlKey)
+    aspect !== null ? calculatedRect : applyResizeSnap(d, calculatedRect, editor, primaryModifier)
 
   const changes: Partial<SceneNode> = {
     ...newRect,
@@ -172,14 +172,21 @@ function applyConstrainedChildren(
   }
 }
 
-/** Control both frees a locked ratio and turns snapping off, as in Figma. */
+/**
+ * The primary modifier: Control on Windows, Command on macOS, as Figma ignores constraints.
+ */
+export function ignoresConstraints(event: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>): boolean {
+  return event.ctrlKey || event.metaKey
+}
+
+/** The modifier both frees a locked ratio and turns snapping off, as in Figma. */
 export function applyResize(
   dragState: DragResize,
   cx: number,
   cy: number,
   shiftKey: boolean,
   editor: Editor,
-  ctrlKey = false,
+  primaryModifier = false,
   altKey = false
 ) {
   // Drag state lives in Vue-reactive input state; nested arrays read through
@@ -196,7 +203,7 @@ export function applyResize(
     cy,
     shiftKey,
     editor,
-    ctrlKey
+    primaryModifier
   )
   // Alt drags the opposite edge along, around the layer's centre, as Figma's modifier does.
   const newRect = altKey
@@ -235,9 +242,9 @@ export function applyResize(
   // Two passes around the layout run: the first sizes children so Yoga can
   // resolve HUG/FILL, the second re-applies against the settled boxes.
   // Control sets constraints aside while the drag runs, as Figma's modifier does.
-  applyConstrainedChildren(d, newRect, editor, ctrlKey)
+  applyConstrainedChildren(d, newRect, editor, primaryModifier)
   editor.graph.runPreviewUpdates(() => computeAllLayouts(editor.graph, d.nodeId))
-  applyConstrainedChildren(d, newRect, editor, ctrlKey)
+  applyConstrainedChildren(d, newRect, editor, primaryModifier)
   editor.graph.runPreviewUpdates(() => computeAllLayouts(editor.graph, d.nodeId))
   editor.requestRepaint()
 }

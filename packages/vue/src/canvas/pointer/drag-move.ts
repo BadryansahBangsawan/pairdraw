@@ -8,7 +8,7 @@ import { handleBendHandleMove } from '#vue/canvas/vector-input/input'
 import { attachModifiers, handleConnectorDrawMove } from '#vue/shared/input/connector/draw'
 import { handleDrawMove } from '#vue/shared/input/draw'
 import { handleMoveMove } from '#vue/shared/input/move/drag'
-import { applyResize } from '#vue/shared/input/resize'
+import { applyResize, ignoresConstraints } from '#vue/shared/input/resize'
 import { applyStickyScale } from '#vue/shared/input/sticky/scale'
 import type { DragState } from '#vue/shared/input/types'
 import { handleNodeEditMarqueeMove, handleNodeEditMove } from '#vue/shared/input/vector'
@@ -91,7 +91,7 @@ export function moveDrag(
     return
   }
   if (d.type === 'resize') {
-    applyResize(d, cx, cy, e.shiftKey, editor, e.ctrlKey, e.altKey)
+    applyResize(d, cx, cy, e.shiftKey, editor, ignoresConstraints(e), e.altKey)
     return
   }
 

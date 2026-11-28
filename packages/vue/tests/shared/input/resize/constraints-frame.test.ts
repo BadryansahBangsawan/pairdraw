@@ -5,7 +5,7 @@ import type { Editor } from '@pairdraw/core'
 import type { ConstraintType } from '@pairdraw/scene-graph'
 import { collectResizeDescendants } from '@pairdraw/scene-graph/resize'
 
-import { applyResize, commitResizePreview } from '#vue/shared/input/resize'
+import { applyResize, commitResizePreview, ignoresConstraints } from '#vue/shared/input/resize'
 import type { DragResize } from '#vue/shared/input/types'
 
 /** A frame at (650,380) 400×300 with one child at local (100,60) 100×50. */
@@ -29,7 +29,13 @@ function setup(constraint: [ConstraintType, ConstraintType]) {
   return { editor, frame, child }
 }
 
-function drag(state: { editor: Editor; frame: { id: string; x: number; y: number; width: number; height: number } }, handle: DragResize['handle']): DragResize {
+function drag(
+  state: {
+    editor: Editor
+    frame: { id: string; x: number; y: number; width: number; height: number }
+  },
+  handle: DragResize['handle']
+): DragResize {
   const frame = required(state.editor.graph.getNode(state.frame.id), 'node')
   return {
     type: 'resize',
@@ -54,7 +60,10 @@ function drag(state: { editor: Editor; frame: { id: string; x: number; y: number
 function boxes(state: { editor: Editor; frame: { id: string }; child: { id: string } }) {
   const frame = required(state.editor.graph.getNode(state.frame.id), 'node')
   const child = required(state.editor.graph.getNode(state.child.id), 'node')
-  return { frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height }, child: { x: child.x, y: child.y, width: child.width, height: child.height } }
+  return {
+    frame: { x: frame.x, y: frame.y, width: frame.width, height: frame.height },
+    child: { x: child.x, y: child.y, width: child.width, height: child.height }
+  }
 }
 
 function required<T>(value: T | undefined, what: string): T {
@@ -189,5 +198,13 @@ describe('a frame resized by hand places its children by their constraints', () 
     } finally {
       editor.dispose()
     }
+  })
+})
+
+describe('the modifier that ignores constraints', () => {
+  test('Control on Windows and Command on macOS both ignore them', () => {
+    expect(ignoresConstraints({ ctrlKey: true, metaKey: false })).toBe(true)
+    expect(ignoresConstraints({ ctrlKey: false, metaKey: true })).toBe(true)
+    expect(ignoresConstraints({ ctrlKey: false, metaKey: false })).toBe(false)
   })
 })

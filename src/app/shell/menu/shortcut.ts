@@ -11,7 +11,7 @@ function isActionItem(entry: AppMenuEntry): entry is AppMenuActionItem {
   return !('type' in entry && entry.type === 'separator')
 }
 
-function platformShortcut(entry: AppMenuActionItem): string | undefined {
+export function platformShortcut(entry: AppMenuActionItem): string | undefined {
   return shortcutPlatform() === 'mac' ? (entry.shortcutMac ?? entry.shortcut) : entry.shortcut
 }
 

@@ -42,6 +42,7 @@ import type {
 } from '@/app/shell/menu/schema'
 import { APP_MENU_SCHEMA } from '@/app/shell/menu/schema'
 import { MENU_ITEMS_NEEDING_SELECTION } from '@/app/shell/menu/selection-gate'
+import { platformShortcut } from '@/app/shell/menu/shortcut'
 import { appMenuShortcutLabel } from '@/app/shell/menu/shortcut'
 import { openFileDialog } from '@/app/shell/menu/use'
 import {
@@ -86,10 +87,6 @@ function shortcutKeys(shortcut: string | undefined): string[] | undefined {
     if (key === 'ALT') return platform === 'mac' ? '⌥' : 'Alt'
     return key
   })
-}
-
-function shortcutForEntry(entry: AppMenuActionItem): string | undefined {
-  return shortcutPlatform() === 'mac' ? (entry.shortcutMac ?? entry.shortcut) : entry.shortcut
 }
 
 function isVisible(entry: { target?: string; feature?: AppMenuFeature }): boolean {
@@ -414,7 +411,7 @@ export function useAppMenu() {
         ...commandMenuItem(entry.command, appMenuShortcutLabel(entry.id)),
         menuId: entry.id,
         palette: resolvePalette(entry),
-        paletteShortcut: shortcutForEntry(entry)
+        paletteShortcut: platformShortcut(entry)
       }
     }
 
@@ -422,7 +419,7 @@ export function useAppMenu() {
       menuId: entry.id,
       label: menuLabel(entry),
       palette: resolvePalette(entry),
-      paletteShortcut: shortcutForEntry(entry),
+      paletteShortcut: platformShortcut(entry),
       shortcut: appMenuShortcutLabel(entry.id),
       action: itemAction(entry),
       disabled: disabled(entry),

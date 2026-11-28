@@ -182,6 +182,10 @@ export function createEditor(options?: EditorOptions) {
     const previous = [...state.selectedIds]
     state.selectedIds = ids
     if (ids.size === 0) state.measurementMode = 'off'
+    // The spacing bands belong to the layer whose field asked for them; a selection that no
+    // longer holds it must not keep showing them.
+    if (state.layoutSpacingNodeId && !ids.has(state.layoutSpacingNodeId))
+      state.layoutSpacingNodeId = null
     const selected = [...ids]
     if (
       previous.length !== selected.length ||
@@ -195,7 +199,10 @@ export function createEditor(options?: EditorOptions) {
     if (offeredTool(state, tool) !== tool) return
     const previous = state.activeTool
     state.activeTool = tool
-    if (tool !== 'SELECT') state.measurementMode = 'off'
+    if (tool !== 'SELECT') {
+      state.measurementMode = 'off'
+      state.layoutSpacingNodeId = null
+    }
     if (previous === tool) return
     // Guides the pen showed for its next point do not belong to the next tool.
     if (previous === 'PEN') state.snapGuides = []
@@ -416,6 +423,7 @@ export function createEditor(options?: EditorOptions) {
     state.hoveredNodeId = null
     state.transforming = false
     state.measurementMode = 'off'
+    state.layoutSpacingNodeId = null
     state.snapGuides = []
     state.guides = { preview: null, hovered: null, selected: null, redline: null }
     state.layoutInsertIndicator = null

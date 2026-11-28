@@ -328,6 +328,7 @@ export class SkiaRenderer {
 
   declare drawHoverHighlight: RendererDomainMethods['drawHoverHighlight']
   declare drawMeasurements: RendererDomainMethods['drawMeasurements']
+  declare drawAutoLayoutSpacing: RendererDomainMethods['drawAutoLayoutSpacing']
   declare drawSelection: RendererDomainMethods['drawSelection']
   declare drawNodeSelection: RendererDomainMethods['drawNodeSelection']
   declare drawSelectionLabels: RendererDomainMethods['drawSelectionLabels']

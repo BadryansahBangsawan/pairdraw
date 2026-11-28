@@ -1,0 +1,1 @@
+- The padding and gap bands a spacing field shows leave with the selection or the tool, instead of staying on a layer that is no longer selected.

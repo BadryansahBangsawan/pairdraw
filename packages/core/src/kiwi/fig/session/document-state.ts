@@ -97,7 +97,22 @@ export function readerDiagnosticCounts(graph: SceneGraph): ReaderDiagnosticCount
     .sort((left, right) => left.kind.localeCompare(right.kind))
 }
 
-export type ReaderDiagnosticReason = 'missing-target' | 'ambiguous-target' | 'library-not-loaded'
+export type ReaderDiagnosticReason =
+  | 'missing-target'
+  | 'ambiguous-target'
+  | 'library-not-loaded'
+  | 'stale-target'
+
+/** A reader record as reported: a skipped part, or a saved path that names other content. */
+export type ReaderDiagnostic =
+  | Exclude<FigReaderDiagnostic, { kind: 'property' }>
+  | {
+      kind: 'property'
+      diagnostic: Omit<
+        Extract<FigReaderDiagnostic, { kind: 'property' }>['diagnostic'],
+        'reason'
+      > & { reason: ReaderDiagnosticReason }
+    }
 
 /** What the reader could not use, gathered under the component the records belong to. */
 export interface ReaderDiagnosticComponent {
@@ -108,7 +123,7 @@ export interface ReaderDiagnosticComponent {
 }
 
 /** The main component a diagnostic belongs to, where the record names one. */
-function diagnosticComponentId(entry: FigReaderDiagnostic): string | null {
+function diagnosticComponentId(entry: ReaderDiagnostic): string | null {
   const diagnostic = entry.diagnostic as {
     mainComponentId?: string | null
     componentId?: string
@@ -128,6 +143,8 @@ export function readerDiagnosticComponents(
   const components = new Map<string, ReaderDiagnosticComponent>()
   for (const entry of readerDiagnostics(graph)) {
     if (kinds && !kinds.has(entry.kind)) continue
+    if ((entry.diagnostic as { reason?: ReaderDiagnosticReason }).reason === 'stale-target')
+      continue
     const owner = componentOwnerOf(graph, diagnosticComponentId(entry))
     const diagnostic = entry.diagnostic as {
       path?: readonly GUID[]
@@ -187,25 +204,23 @@ function diagnosticReason(
   return diagnostic.reason === 'ambiguous-target' ? 'ambiguous-target' : 'missing-target'
 }
 
-export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {
-  return [
-    ...(states.get(graph)?.diagnostics ?? []),
-    ...(outsideDiagnostics.get(graph) ?? [])
-  ].filter((entry) => !(entry.kind === 'property' && namesOnlyReadLayers(graph, entry.diagnostic)))
-}
-
-/**
- * Whether every layer a saved property path names exists in the graph. The override may still not
- * apply because assigned slot content replaced the default it was written for; that is stale saved
- * state, not a part the reader lost.
- */
-function namesOnlyReadLayers(
-  graph: SceneGraph,
-  diagnostic: Extract<FigReaderDiagnostic, { kind: 'property' }>['diagnostic']
-): boolean {
-  if (diagnostic.reason !== 'missing-target' || diagnostic.path.length === 0) return false
-  return diagnostic.path.every(
-    (guid) => graph.getNode(`${guid.sessionID}:${guid.localID}`) !== undefined
+export function readerDiagnostics(graph: SceneGraph): readonly ReaderDiagnostic[] {
+  return [...(states.get(graph)?.diagnostics ?? []), ...(outsideDiagnostics.get(graph) ?? [])].map(
+    (entry) => {
+      if (entry.kind !== 'property') return entry
+      const diagnostic = entry.diagnostic
+      if (
+        diagnostic.reason !== 'missing-target' ||
+        diagnostic.path.length === 0 ||
+        !diagnostic.path.every(
+          (guid) => graph.getNode(`${guid.sessionID}:${guid.localID}`) !== undefined
+        )
+      )
+        return entry
+      // The path names layers the file holds, just not under the instance that saved it: stale
+      // saved state, not a part the reader lost. It stays in the raw report and out of the notice.
+      return { ...entry, diagnostic: { ...diagnostic, reason: 'stale-target' as const } }
+    }
   )
 }
 

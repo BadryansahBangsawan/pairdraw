@@ -51,7 +51,11 @@ export interface InstancePathDiagnostic {
   ownerId: string
   mainComponentId?: string | null
   path: readonly GUID[]
-  reason: 'missing-target' | 'ambiguous-target'
+  /**
+   * `stale-target` is a reader report, not a read error: every layer the path names exists in the
+   * file, but not under this instance's expansion, so the saved override belongs to other content.
+   */
+  reason: 'missing-target' | 'ambiguous-target' | 'stale-target'
   /** The segment that failed, when the path did not resolve. */
   missingGuid?: GUID
   /** Whether that segment names no record in the file (external library or deleted layer). */

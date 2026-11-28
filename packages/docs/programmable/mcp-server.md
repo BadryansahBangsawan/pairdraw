@@ -286,7 +286,7 @@ Pairdraw currently registers 143 shared design tools, plus MCP-only document and
 
 | Tool                | Description                                                                                          |
 | ------------------- | ---------------------------------------------------------------------------------------------------- |
-| `open_file`         | Open a `.fig` file for editing                                                                       |
+| `open_file`         | Open a `.fig` file for editing; the result carries `diagnosticComponents`, the components whose records the reader could not fully use (`{ id, name, count, reasons }`, as `info --json`) |
 | `close_file`        | Close an open document tab; `unsaved: "save"` or `"discard"` decides what happens to unsaved changes |
 | `save_file`         | Save the current document to a `.fig` file                                                           |
 | `new_document`      | Create a new empty document                                                                          |

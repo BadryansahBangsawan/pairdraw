@@ -130,7 +130,7 @@ export function penWriteWarningText(warning: PenWriteWarning): string {
     case 'flattened-image-tiles':
       return `Tiled image fills were written as filled images (${warning.count}); Pencil.dev files cannot hold tiling.`
     case 'dropped-constraints':
-      return `Resize constraints were left out of ${warning.count} layers; Pencil.dev files do not hold them.`
+      return `Resize constraints were left out of ${warning.count} ${warning.count === 1 ? 'layer' : 'layers'}; Pencil.dev files do not hold them.`
     case 'dropped-effects':
       return `Noise and texture effects were left out (${warning.count}); Pencil.dev files have no form for them.`
     case 'dropped-filters':

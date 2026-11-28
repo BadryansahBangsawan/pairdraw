@@ -544,6 +544,9 @@ export type AxisSizingMode = 'FIXED' | 'HUG'
 
 export type GridTrackSizing = 'FIXED' | 'FR' | 'AUTO'
 
+/** Where a grid child sits inside its cell, as Figma's `GridChildAlign` names it. */
+export type GridChildAlign = 'AUTO' | 'MIN' | 'CENTER' | 'MAX'
+
 export interface GridTrack {
   sizing: GridTrackSizing
   value: number
@@ -1036,6 +1039,10 @@ export interface SceneNode {
   gridColumnGap: number
   gridRowGap: number
   gridPosition: GridPosition | null
+  /** Horizontal alignment inside the cell; `AUTO` leaves it to the layer's size. */
+  gridChildHorizontalAlign: GridChildAlign
+  /** Vertical alignment inside the cell; `AUTO` leaves it to the layer's size. */
+  gridChildVerticalAlign: GridChildAlign
 
   counterAxisAlignContent: 'AUTO' | 'SPACE_BETWEEN'
   itemReverseZIndex: boolean

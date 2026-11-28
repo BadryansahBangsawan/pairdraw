@@ -71,6 +71,36 @@ describe('grids in a Figma file', () => {
     expect(placement(reopened, saved)).toEqual(prepared.expected.placement)
   })
 
+  test('write and reopen a cell alignment authored in Pairdraw', async () => {
+    const editor = createEditor()
+    const frame = editor.graph.createNode('FRAME', editor.state.currentPageId, {
+      name: 'Aligned',
+      width: 200,
+      height: 100,
+      layoutMode: 'GRID',
+      gridTemplateColumns: [{ sizing: 'FIXED', value: 200 }],
+      gridTemplateRows: [{ sizing: 'FIXED', value: 100 }]
+    })
+    editor.graph.createNode('RECTANGLE', frame.id, {
+      name: 'Centred cell',
+      gridChildHorizontalAlign: 'CENTER',
+      gridChildVerticalAlign: 'MAX'
+    })
+    editor.graph.createNode('RECTANGLE', frame.id, { name: 'Untouched cell' })
+
+    const reopened = await parseFigFile((await exportFigFile(editor.graph)).slice().buffer)
+    const centred = nodeNamed(reopened, 'Centred cell')
+    expect([centred.gridChildHorizontalAlign, centred.gridChildVerticalAlign]).toEqual([
+      'CENTER',
+      'MAX'
+    ])
+    const untouched = nodeNamed(reopened, 'Untouched cell')
+    expect([untouched.gridChildHorizontalAlign, untouched.gridChildVerticalAlign]).toEqual([
+      'AUTO',
+      'AUTO'
+    ])
+  })
+
   test('write and reopen tracks, gaps, spans, and placement authored in Pairdraw', async () => {
     const editor = createEditor()
     const page = editor.state.currentPageId

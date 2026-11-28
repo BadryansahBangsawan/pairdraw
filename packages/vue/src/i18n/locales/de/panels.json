@@ -879,5 +879,10 @@
   "wrapAlignment": "Umbruchausrichtung",
   "wrapAlignAuto": "Automatisch",
   "wrapAlignSpaceBetween": "Zwischenraum",
-  "resetOverride": "Überschreibung zurücksetzen"
+  "resetOverride": "Überschreibung zurücksetzen",
+  "gridHorizontalAlign": "Horizontale Ausrichtung",
+  "gridVerticalAlign": "Vertikale Ausrichtung",
+  "alignStart": "Anfang",
+  "alignCenter": "Zentriert",
+  "alignEnd": "Ende"
 }

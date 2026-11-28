@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
+import type { GridChildAlign } from '@pairdraw/scene-graph'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useLayoutControlsContext } from '@pairdraw/vue/primitives/LayoutControls'
 
 import NumberField from '@/components/inputs/NumberField.vue'
+import AppSelect from '@/components/ui/select/AppSelect.vue'
 
 const ctx = useLayoutControlsContext()
 const { panels } = useI18n()
@@ -15,6 +19,21 @@ function setPlacement(patch: {
   rowSpan?: number
 }) {
   ctx.editor.setGridPlacement([ctx.node.id], patch)
+}
+
+const alignOptions = computed(() => [
+  { value: 'AUTO', label: panels.value.auto },
+  { value: 'MIN', label: panels.value.alignStart },
+  { value: 'CENTER', label: panels.value.alignCenter },
+  { value: 'MAX', label: panels.value.alignEnd }
+])
+
+function setAlign(field: 'gridChildHorizontalAlign' | 'gridChildVerticalAlign', value: string) {
+  ctx.editor.updateNodeWithUndo(
+    ctx.node.id,
+    { [field]: value as GridChildAlign },
+    'Align grid child'
+  )
 }
 
 function placed(key: 'column' | 'row' | 'columnSpan' | 'rowSpan'): number {
@@ -61,6 +80,28 @@ function placed(key: 'column' | 'row' | 'columnSpan' | 'rowSpan'): number {
         :label="panels.gridRowSpan"
         data-test-id="grid-row-span"
         @commit="setPlacement({ rowSpan: $event })"
+      />
+    </div>
+  </div>
+  <div class="mt-2 grid grid-cols-2 gap-1.5">
+    <div class="flex min-w-0 flex-col gap-1">
+      <label class="text-[11px] text-muted">{{ panels.gridHorizontalAlign }}</label>
+      <AppSelect
+        :label="panels.gridHorizontalAlign"
+        :model-value="ctx.node.gridChildHorizontalAlign"
+        :options="alignOptions"
+        data-test-id="grid-child-align-horizontal"
+        @update:model-value="setAlign('gridChildHorizontalAlign', $event)"
+      />
+    </div>
+    <div class="flex min-w-0 flex-col gap-1">
+      <label class="text-[11px] text-muted">{{ panels.gridVerticalAlign }}</label>
+      <AppSelect
+        :label="panels.gridVerticalAlign"
+        :model-value="ctx.node.gridChildVerticalAlign"
+        :options="alignOptions"
+        data-test-id="grid-child-align-vertical"
+        @update:model-value="setAlign('gridChildVerticalAlign', $event)"
       />
     </div>
   </div>

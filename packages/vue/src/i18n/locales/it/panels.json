@@ -879,5 +879,10 @@
   "wrapAlignment": "Allineamento a capo",
   "wrapAlignAuto": "Automatico",
   "wrapAlignSpaceBetween": "Spazio tra",
-  "resetOverride": "Ripristina la modifica"
+  "resetOverride": "Ripristina la modifica",
+  "gridHorizontalAlign": "Allineamento orizzontale",
+  "gridVerticalAlign": "Allineamento verticale",
+  "alignStart": "Inizio",
+  "alignCenter": "Centro",
+  "alignEnd": "Fine"
 }

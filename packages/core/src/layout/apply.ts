@@ -7,6 +7,7 @@ import { layoutConstrainedChildRect, shapeGeometryChanges } from '@pairdraw/scen
 
 import { keepsSavedFrameSize, keepsSavedLayout, usesDetachedDerivedLayout } from './derived'
 import { laidOutFlowBox } from './flow-edges'
+import { gridChildBox } from './grid'
 import { contentInsetsSize } from './strokes'
 
 export type ComputeLayoutFn = (graph: SceneGraph, frameId: string) => void
@@ -260,8 +261,12 @@ function computedChildPosition(
   keepsSaved: boolean
 ): number {
   if (preservesImportedGeometry) return child[axis]
+  const layer = gridChildBox(yogaChild) ?? yogaChild
   const computed =
-    origin + (axis === 'x' ? yogaChild.getComputedLeft() : yogaChild.getComputedTop())
+    origin +
+    (axis === 'x'
+      ? yogaChild.getComputedLeft() + (layer === yogaChild ? 0 : layer.getComputedLeft())
+      : yogaChild.getComputedTop() + (layer === yogaChild ? 0 : layer.getComputedTop()))
   if (child.type === 'INSTANCE' || !keepsSaved) return computed
   return child.derivedLayout?.[axis] ?? computed
 }
@@ -289,7 +294,8 @@ function computedChildSize(
   ) {
     return child[axis]
   }
-  const computed = axis === 'width' ? yogaChild.getComputedWidth() : yogaChild.getComputedHeight()
+  const layer = gridChildBox(yogaChild) ?? yogaChild
+  const computed = axis === 'width' ? layer.getComputedWidth() : layer.getComputedHeight()
   if (child.type === 'TEXT' && child.source.format === 'fig') {
     return computed > 0 ? computed : child[axis]
   }

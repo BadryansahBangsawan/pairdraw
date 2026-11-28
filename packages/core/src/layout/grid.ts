@@ -1,6 +1,14 @@
-import { Direction, Display, Gutter, type Node as YogaNode } from 'yoga-layout'
+import {
+  Align,
+  Direction,
+  Display,
+  FlexDirection,
+  Gutter,
+  Justify,
+  type Node as YogaNode
+} from 'yoga-layout'
 
-import type { GridTrack, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import type { GridChildAlign, GridTrack, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { layoutSizing } from '@pairdraw/scene-graph/layout'
 import { resolveNodeLayoutDirection } from '@pairdraw/scene-graph/text/direction'
 
@@ -87,6 +95,54 @@ export function createGridChildNode(graph: SceneGraph, child: SceneNode): YogaNo
   return yogaChild
 }
 
+/**
+ * Yoga's grid ignores `justifySelf`/`alignSelf`, so an aligned child gets a wrapper that fills its
+ * cell and lays the child out inside it. The wrapper's box is the cell, and this map reaches the
+ * child's own box inside.
+ */
+const gridChildBoxes = new WeakMap<YogaNode, YogaNode>()
+
+/** The box of the layer inside an aligned child's cell wrapper, if it has one. */
+export function gridChildBox(wrapper: YogaNode): YogaNode | undefined {
+  return gridChildBoxes.get(wrapper)
+}
+
+function needsCellWrapper(child: SceneNode): boolean {
+  // A node built before the field existed has no value: that is AUTO, and it keeps no wrapper.
+  return (
+    child.visible &&
+    child.layoutPositioning !== 'ABSOLUTE' &&
+    ((child.gridChildHorizontalAlign ?? 'AUTO') !== 'AUTO' ||
+      (child.gridChildVerticalAlign ?? 'AUTO') !== 'AUTO')
+  )
+}
+
+function justifyContent(value: GridChildAlign): Justify {
+  if (value === 'CENTER') return Justify.Center
+  if (value === 'MAX') return Justify.FlexEnd
+  return Justify.FlexStart
+}
+
+function alignItems(value: GridChildAlign): Align {
+  if (value === 'CENTER') return Align.Center
+  if (value === 'MAX') return Align.FlexEnd
+  return Align.FlexStart
+}
+
+/** The child inside a wrapper that fills its cell and aligns the child in it. */
+function wrapGridChild(child: SceneNode, yogaChild: YogaNode): YogaNode {
+  const wrapper = createYogaNode()
+  wrapper.setDisplay(Display.Flex)
+  wrapper.setFlexDirection(FlexDirection.Row)
+  wrapper.setWidthStretch()
+  wrapper.setHeightStretch()
+  wrapper.setJustifyContent(justifyContent(child.gridChildHorizontalAlign))
+  wrapper.setAlignItems(alignItems(child.gridChildVerticalAlign))
+  wrapper.insertChild(yogaChild, 0)
+  gridChildBoxes.set(wrapper, yogaChild)
+  return wrapper
+}
+
 export function buildGridTree(
   graph: SceneGraph,
   frame: SceneNode,
@@ -103,7 +159,8 @@ export function buildGridTree(
       configureAbsoluteChild(yogaChild, child)
       root.insertChild(yogaChild, root.getChildCount())
     } else {
-      const yogaChild = createGridChildNode(graph, child)
+      let yogaChild = createGridChildNode(graph, child)
+      if (needsCellWrapper(child)) yogaChild = wrapGridChild(child, yogaChild)
       applyStrokeMargins(yogaChild, child, frame)
       if (
         child.layoutMode === 'GRID' ||

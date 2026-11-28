@@ -31,7 +31,9 @@ export const PARENT_LAYOUT_FIELDS = [
   'layoutPositioning',
   'layoutGrow',
   'layoutAlignSelf',
-  'gridPosition'
+  'gridPosition',
+  'gridChildHorizontalAlign',
+  'gridChildVerticalAlign'
 ] as const satisfies readonly (keyof SceneNode)[]
 
 /** Size limits a layer keeps however it is resized. */

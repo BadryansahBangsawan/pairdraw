@@ -890,5 +890,10 @@
   "wrapAlignment": "Wyrównanie zawijania",
   "wrapAlignAuto": "Automatycznie",
   "wrapAlignSpaceBetween": "Odstęp między",
-  "resetOverride": "Przywróć nadpisanie"
+  "resetOverride": "Przywróć nadpisanie",
+  "gridHorizontalAlign": "Wyrównanie poziome",
+  "gridVerticalAlign": "Wyrównanie pionowe",
+  "alignStart": "Początek",
+  "alignCenter": "Środek",
+  "alignEnd": "Koniec"
 }

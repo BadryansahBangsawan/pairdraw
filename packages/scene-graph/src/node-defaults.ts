@@ -216,6 +216,8 @@ export function createDefaultNode(
     maskType: 'ALPHA',
     maskIsOutline: false,
     gridTemplateColumns: EMPTY_LIST,
+    gridChildHorizontalAlign: 'AUTO',
+    gridChildVerticalAlign: 'AUTO',
     gridTemplateRows: EMPTY_LIST,
     gridColumnGap: 0,
     gridRowGap: 0,

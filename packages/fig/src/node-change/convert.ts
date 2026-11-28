@@ -71,6 +71,7 @@ export { resolveGeometryPaths } from './vector/geometry'
 
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
 import type {
+  GridChildAlign,
   SceneNode,
   TextLength,
   NodeType,
@@ -254,6 +255,16 @@ interface GridChildRecord {
   gridColumnAnchor?: GUID
   gridRowSpan?: number
   gridColumnSpan?: number
+}
+
+const GRID_CHILD_ALIGNS: readonly GridChildAlign[] = ['AUTO', 'MIN', 'CENTER', 'MAX']
+
+/** A cell alignment from the Kiwi `GridChildAlign`, which decodes as a number or its name. */
+export function mapGridChildAlign(value: number | string | undefined): GridChildAlign {
+  if (typeof value === 'string') {
+    return GRID_CHILD_ALIGNS.find((align) => align === value) ?? 'AUTO'
+  }
+  return GRID_CHILD_ALIGNS[value ?? 0] ?? 'AUTO'
 }
 
 /** Where a grid child sits, from the track GUIDs its record anchors it to. */
@@ -717,7 +728,9 @@ function convertLayoutProps(
   | 'strokesIncludedInLayout'
   | 'layoutDirection'
 > &
-  Partial<Pick<SceneNode, 'derivedLayout'>> {
+  Partial<
+    Pick<SceneNode, 'derivedLayout' | 'gridChildHorizontalAlign' | 'gridChildVerticalAlign'>
+  > {
   const layoutMode = mapStackMode(nc.stackMode)
   const primaryAxisSizing =
     nc.stackPrimarySizing === undefined &&
@@ -732,8 +745,19 @@ function convertLayoutProps(
     counterAxisSizing
   )
 
+  const gridChildAligns: Partial<
+    Pick<SceneNode, 'gridChildHorizontalAlign' | 'gridChildVerticalAlign'>
+  > = {}
+  if (nc.gridChildHorizontalAlign !== undefined) {
+    gridChildAligns.gridChildHorizontalAlign = mapGridChildAlign(nc.gridChildHorizontalAlign)
+  }
+  if (nc.gridChildVerticalAlign !== undefined) {
+    gridChildAligns.gridChildVerticalAlign = mapGridChildAlign(nc.gridChildVerticalAlign)
+  }
+
   return {
     layoutMode,
+    ...gridChildAligns,
     itemSpacing: nc.stackSpacing ?? 0,
     ...convertLayoutPadding(nc),
     primaryAxisSizing,

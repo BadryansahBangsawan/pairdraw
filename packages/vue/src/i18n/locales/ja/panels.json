@@ -868,5 +868,10 @@
   "wrapAlignment": "折り返しの配置",
   "wrapAlignAuto": "自動",
   "wrapAlignSpaceBetween": "両端揃え",
-  "resetOverride": "上書きをリセット"
+  "resetOverride": "上書きをリセット",
+  "gridHorizontalAlign": "水平方向の配置",
+  "gridVerticalAlign": "垂直方向の配置",
+  "alignStart": "開始",
+  "alignCenter": "中央",
+  "alignEnd": "終了"
 }

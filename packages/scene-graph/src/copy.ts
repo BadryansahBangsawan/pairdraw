@@ -333,6 +333,8 @@ export function cloneNodeProps(
     fillGeometry: copyOpt(src.fillGeometry, copyGeometryPaths),
     strokeGeometry: copyOpt(src.strokeGeometry, copyGeometryPaths),
     gridTemplateColumns: copySpread(src.gridTemplateColumns),
+    gridChildHorizontalAlign: src.gridChildHorizontalAlign,
+    gridChildVerticalAlign: src.gridChildVerticalAlign,
     gridTemplateRows: copySpread(src.gridTemplateRows),
     componentPropertyDefinitions: copyPropertyDefs(src.componentPropertyDefinitions),
     componentPropertyReferences: copySpread(src.componentPropertyReferences),

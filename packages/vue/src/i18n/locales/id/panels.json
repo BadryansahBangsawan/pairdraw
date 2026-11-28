@@ -866,5 +866,10 @@
   "wrapAlignment": "Perataan bungkus",
   "wrapAlignAuto": "Otomatis",
   "wrapAlignSpaceBetween": "Ruang antar",
-  "resetOverride": "Atur ulang penggantian"
+  "resetOverride": "Atur ulang penggantian",
+  "gridHorizontalAlign": "Perataan horizontal",
+  "gridVerticalAlign": "Perataan vertikal",
+  "alignStart": "Awal",
+  "alignCenter": "Tengah",
+  "alignEnd": "Akhir"
 }

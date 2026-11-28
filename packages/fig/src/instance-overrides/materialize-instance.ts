@@ -11,7 +11,7 @@ import {
 import { createDefaultSourceMetadata } from '@pairdraw/scene-graph/node-defaults'
 
 import { nodeChangeToProps } from '../node-change'
-import { gridPositionFromAnchors } from '../node-change/convert'
+import { gridPositionFromAnchors, mapGridChildAlign } from '../node-change/convert'
 import { numericVariableBindingScales } from '../node-change/variable/bindings'
 import {
   recordVariableBindingClaims,
@@ -45,10 +45,21 @@ const OWN_FIELDS = new Set(['childIds', 'source', 'instanceOverrides'])
 function gridCell(
   occurrence: InstanceOccurrence,
   parent: InstanceOccurrence['properties'] | undefined
-): Pick<SceneNode, 'gridPosition'> | Record<string, never> {
+):
+  | Pick<SceneNode, 'gridPosition' | 'gridChildHorizontalAlign' | 'gridChildVerticalAlign'>
+  | Record<string, never> {
   if (!parent) return {}
   const gridPosition = gridPositionFromAnchors(occurrence.properties, parent)
-  return gridPosition ? { gridPosition } : {}
+  const aligns: Partial<SceneNode> = {}
+  if (occurrence.properties.gridChildHorizontalAlign !== undefined) {
+    aligns.gridChildHorizontalAlign = mapGridChildAlign(
+      occurrence.properties.gridChildHorizontalAlign
+    )
+  }
+  if (occurrence.properties.gridChildVerticalAlign !== undefined) {
+    aligns.gridChildVerticalAlign = mapGridChildAlign(occurrence.properties.gridChildVerticalAlign)
+  }
+  return gridPosition ? { gridPosition, ...aligns } : aligns
 }
 
 /** Maps and sets are written in place, so values holding them are never shared. */

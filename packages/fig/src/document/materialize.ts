@@ -28,7 +28,7 @@ import {
   type MaterializedComponentOccurrence
 } from '../instance-overrides/source-children'
 import { nodeChangeToProps } from '../node-change'
-import { gridPositionFromAnchors } from '../node-change/convert'
+import { gridPositionFromAnchors, mapGridChildAlign } from '../node-change/convert'
 import { generatedFrameCodec } from '../node-change/generated/codecs'
 import { readNodeChangePluginData } from '../node-change/plugin-data'
 import { overlayPositionFromFigma } from '../node-change/prototype'
@@ -571,6 +571,15 @@ function materializeReaderInto(
       ? gridPositionFromAnchors(occurrence.properties, parentRecord)
       : null
     if (gridPosition) props.gridPosition = gridPosition
+    // Only a record that carries an alignment adds the field, so an untouched file keeps its shape.
+    if (occurrence.properties.gridChildHorizontalAlign !== undefined) {
+      props.gridChildHorizontalAlign = mapGridChildAlign(
+        occurrence.properties.gridChildHorizontalAlign
+      )
+    }
+    if (occurrence.properties.gridChildVerticalAlign !== undefined) {
+      props.gridChildVerticalAlign = mapGridChildAlign(occurrence.properties.gridChildVerticalAlign)
+    }
     const id = recordId(occurrence)
     const node = id
       ? graph.createNodeWithId(id, nodeType, parentId, props)

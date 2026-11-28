@@ -890,5 +890,10 @@
   "wrapAlignment": "Выравнивание переноса",
   "wrapAlignAuto": "Авто",
   "wrapAlignSpaceBetween": "Промежуток",
-  "resetOverride": "Сбросить переопределение"
+  "resetOverride": "Сбросить переопределение",
+  "gridHorizontalAlign": "Горизонтальное выравнивание",
+  "gridVerticalAlign": "Вертикальное выравнивание",
+  "alignStart": "Начало",
+  "alignCenter": "Центр",
+  "alignEnd": "Конец"
 }

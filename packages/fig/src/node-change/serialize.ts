@@ -281,6 +281,8 @@ function serializeGridLayout(
   const parentGridEdited = !!parent && gridFieldsEdited(parent)
 
   if (parentInGrid) {
+    nc.gridChildHorizontalAlign = node.gridChildHorizontalAlign
+    nc.gridChildVerticalAlign = node.gridChildVerticalAlign
     if (parentGridEdited) {
       if (node.gridPosition) {
         nc.gridColumnAnchor = gridTrackGuid(parentGuid, 'columns', node.gridPosition.column)

@@ -26,19 +26,23 @@ function gridFrame(rawNodeFields: Record<string, unknown>) {
       fig: { ...node.source.fig, rawNodeFields }
     }
   })
-  return { graph, node: graph.getNode(node.id)! }
+  const created = graph.getNode(node.id)
+  if (!created) throw new Error('grid frame vanished')
+  return { graph, node: created }
 }
 
 describe('a grid frame that keeps its tracks in the archive', () => {
   test('writes the archive auto tracks back instead of NONE', () => {
     const { graph, node } = gridFrame({
-      gridAutoTracks: 'ROW',
-      // A child alignment the model does not carry: writing the tracks must not drop it either.
+      gridAutoTracks: 'ROWS',
+      // Child alignment the model now writes too; the archive's own value must not be lost.
       gridChildVerticalAlign: 2
     })
     const [record] = sceneNodeToKiwi(node, { sessionID: 1, localID: 1 }, 0, { value: 2 }, graph, [])
-    expect(record?.gridAutoTracks).toBe('ROW')
-    expect((record as { gridChildVerticalAlign?: number } | undefined)?.gridChildVerticalAlign).toBe(2)
+    expect(record?.gridAutoTracks).toBe('ROWS')
+    expect(
+      (record as { gridChildVerticalAlign?: number } | undefined)?.gridChildVerticalAlign
+    ).toBe(2)
   })
 
   test('writes NONE for a frame the archive gave no auto tracks', () => {

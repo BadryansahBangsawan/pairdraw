@@ -59,14 +59,20 @@
   "tokensLeftOut": "未写入样式表：{names}",
   "designTokensLeftOut": "未写入设计令牌：{names}",
   "designTokensAmbiguous": "这些样式引用的变量路径在另一个集合中也存在，其他工具可能会读取错误的变量：{names}",
-  "designTokensImported": "已导入 {count} 个设计令牌。",
-  "designTokensNeedReview": "{count} 个令牌在画布上或两处都已更改。请在“变量”中查看。",
+  "designTokensImported": {
+    "one": "已导入 {count} 个设计令牌。",
+    "many": "已导入 {count} 个设计令牌。"
+  },
+  "designTokensNeedReview": {
+    "one": "{count} 个令牌在画布上或两处都已更改。请在“变量”中查看。",
+    "many": "{count} 个令牌在画布上或两处都已更改。请在“变量”中查看。"
+  },
   "unsupportedVariableExpressions": "Pairdraw 暂不能计算这些变量，图层保留文件中保存的值：{names}",
   "placeImageUnsupported": "请选择要置入的 PNG、JPEG、WebP、GIF、AVIF 或 SVG 文件。",
   "placeImageFailed": "无法置入文件：{error}",
   "exportPDFEmpty": "此页面没有可导出的画框。",
   "exportPDFFailed": "无法导出 PDF：{error}",
-  "penMergedPages": "Pencil.dev 文件只保留一页；{pages} 页已合并到“{name}”。",
+  "penMergedPages": "Pencil.dev 文件只保留一页；{pages} 已合并到“{name}”。",
   "penColorsToSRGB": "颜色以 sRGB 十六进制写入，这是 Pencil.dev 文件唯一能保留的形式；超出 sRGB 的 Display P3 颜色会写为最接近的 sRGB 颜色。",
   "penMissingImageFillsOne": "由于缺少图像数据，一个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。",
   "penMissingImageFillsMany": "由于缺少图像数据，{count} 个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。",
@@ -96,7 +102,7 @@
   "penLibraryDefinitionsMany": "库组件来自 {count} 个启用的库，其定义不由 Pencil.dev 文件保留；重新打开后重新启用这些库即可恢复。",
   "drawioUnboundVariablesNoLayers": "draw.io 没有变量：{variables}（位于 {collections}，{names}）未写入。",
   "drawioUnboundVariablesOneLayer": "draw.io 没有变量：{variables}（位于 {collections}，{names}）未写入，使用它们的图层失去了绑定。",
-  "drawioUnboundVariablesManyLayers": "draw.io 没有变量：{variables}（位于 {collections}，{names}）未写入，使用它们的 {layers} 个图层失去了绑定。",
+  "drawioUnboundVariablesManyLayers": "draw.io 没有变量：{variables}（位于 {collections}，{names}）未写入，使用它们的 {layers} 失去了绑定。",
   "oneVariable": "1 个变量",
   "manyVariables": "{count} 个变量",
   "oneCollection": "1 个集合",
@@ -105,5 +111,65 @@
   "readerDiagnosticsOne": "“{name}”已打开，但有 1 个组件无法完整读取：{components}。",
   "readerDiagnosticsMany": "“{name}”已打开，但有 {count} 个组件无法完整读取：{components}。",
   "readerDiagnosticsMore": "以及另外 {count} 个",
-  "readerDiagnosticsLibrary": "它们来自未加载的库。"
+  "readerDiagnosticsLibrary": "它们来自未加载的库。",
+  "penMissingImageFills": {
+    "one": "由于缺少图像数据，一个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。",
+    "many": "由于缺少图像数据，{count} 个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。"
+  },
+  "penFlattenedImageTiles": {
+    "one": "平铺的图片填充已写为填充图片；Pencil.dev 文件不支持平铺。",
+    "many": "{count} 个平铺的图片填充已写为填充图片；Pencil.dev 文件不支持平铺。"
+  },
+  "penDroppedConstraints": {
+    "one": "一个图层的尺寸调整约束已被省略；Pencil.dev 文件不保存这些约束。",
+    "many": "{count} 个图层的尺寸调整约束已被省略；Pencil.dev 文件不保存这些约束。"
+  },
+  "penDroppedEffects": {
+    "one": "一个噪点或纹理效果被省略；Pencil.dev 文件没有它的形式。",
+    "many": "{count} 个噪点和纹理效果被省略；Pencil.dev 文件没有它们的形式。"
+  },
+  "penDroppedFilters": {
+    "one": "一个图像调整滤镜被省略；Pencil.dev 文件没有它的形式。",
+    "many": "{count} 个图像调整滤镜被省略；Pencil.dev 文件没有它们的形式。"
+  },
+  "penDroppedScroll": {
+    "one": "一个图层的滚动溢出被省略；Pencil.dev 文件没有它的形式。",
+    "many": "{count} 个图层的滚动溢出被省略；Pencil.dev 文件没有它的形式。"
+  },
+  "penDroppedFontFeatures": {
+    "one": "一个图层的 OpenType 字体特性被省略；Pencil.dev 文件没有它们的形式。",
+    "many": "{count} 个图层的 OpenType 字体特性被省略；Pencil.dev 文件没有它们的形式。"
+  },
+  "penDroppedLayoutGrids": {
+    "one": "一个画框的布局网格已省略；Pencil.dev 文件没有对应的格式。",
+    "many": "已省略 {count} 个画框的布局网格；Pencil.dev 文件没有对应的格式。"
+  },
+  "penDroppedOverrides": {
+    "one": "省略了 Pencil.dev 文件无法命名的 1 处实例覆盖；实例仍链接到其组件。",
+    "many": "省略了 Pencil.dev 文件无法命名的 {count} 处实例覆盖；实例仍链接到其组件。"
+  },
+  "penFlattenedSwaps": {
+    "one": "Pencil.dev 文件无法命名的 1 处实例替换已写成它显示的图层；重新打开时会与原组件脱离。",
+    "many": "Pencil.dev 文件无法命名的 {count} 处实例替换已写成它们显示的图层；重新打开时会与原组件脱离。"
+  },
+  "penLibraryDefinitions": {
+    "one": "库组件来自一个启用的库，其定义不由 Pencil.dev 文件保留；重新打开后重新启用该库即可恢复。",
+    "many": "库组件来自 {count} 个启用的库，其定义不由 Pencil.dev 文件保留；重新打开后重新启用这些库即可恢复。"
+  },
+  "variablesCount": {
+    "one": "1 个变量",
+    "many": "{count} 个变量"
+  },
+  "collectionsCount": {
+    "one": "1 个集合",
+    "many": "{count} 个集合"
+  },
+  "pagesCount": {
+    "one": "{count} 页",
+    "many": "{count} 页"
+  },
+  "layersCount": {
+    "one": "{count} 个图层",
+    "many": "{count} 个图层"
+  }
 }

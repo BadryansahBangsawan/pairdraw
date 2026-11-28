@@ -23,7 +23,10 @@ test('every notification locale has exactly the keys the defaults have', () => {
 test('every translated notification says something', () => {
   for (const [locale, messages] of Object.entries(locales)) {
     const empty = Object.entries(messages)
-      .filter(([, value]) => typeof value !== 'string' || value.trim().length === 0)
+      .filter(([, value]) => {
+        const forms = typeof value === 'string' ? [value] : Object.values(value)
+        return forms.length === 0 || forms.some((form) => form.trim().length === 0)
+      })
       .map(([key]) => key)
     expect({ locale, empty }).toEqual({ locale, empty: [] })
   }

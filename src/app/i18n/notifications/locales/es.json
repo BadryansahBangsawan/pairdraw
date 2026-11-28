@@ -59,14 +59,20 @@
   "tokensLeftOut": "No incluido en la hoja de estilos: {names}.",
   "designTokensLeftOut": "No incluidos en los design tokens: {names}.",
   "designTokensAmbiguous": "Estos estilos remiten a una variable cuya ruta también tiene otra colección, así que otras herramientas pueden leer la equivocada: {names}.",
-  "designTokensImported": "Se importaron {count} design tokens.",
-  "designTokensNeedReview": "{count} tokens cambiaron en el lienzo o en ambos lados. Revísalos en Variables.",
+  "designTokensImported": {
+    "one": "Se importó {count} design token.",
+    "many": "Se importaron {count} design tokens."
+  },
+  "designTokensNeedReview": {
+    "one": "{count} token cambió en el lienzo o en ambos lados. Revísalo en Variables.",
+    "many": "{count} tokens cambiaron en el lienzo o en ambos lados. Revísalos en Variables."
+  },
   "unsupportedVariableExpressions": "Pairdraw aún no puede evaluar estas variables, así que las capas conservan los valores guardados en el archivo: {names}.",
   "placeImageUnsupported": "Elige un archivo PNG, JPEG, WebP, GIF, AVIF o SVG para colocarlo.",
   "placeImageFailed": "No se pudieron colocar los archivos: {error}",
   "exportPDFEmpty": "Esta página no tiene marcos para exportar.",
   "exportPDFFailed": "No se pudo exportar el PDF: {error}",
-  "penMergedPages": "Los archivos de Pencil.dev contienen una página; {pages} páginas se fusionaron en «{name}».",
+  "penMergedPages": "Los archivos de Pencil.dev contienen una página; {pages} se fusionaron en «{name}».",
   "penColorsToSRGB": "Los colores se escriben como hex sRGB, la única forma que admite un archivo de Pencil.dev; un color Display P3 fuera de sRGB se escribe como el color sRGB más cercano.",
   "penMissingImageFillsOne": "Se omitió un relleno de imagen porque faltan sus datos de imagen; los archivos de Pencil.dev no pueden contener un relleno sin su imagen.",
   "penMissingImageFillsMany": "Se omitieron {count} rellenos de imagen porque faltan sus datos de imagen; los archivos de Pencil.dev no pueden contener un relleno sin su imagen.",
@@ -96,7 +102,7 @@
   "penLibraryDefinitionsMany": "Los componentes de biblioteca procedían de {count} bibliotecas activadas, cuyas definiciones no contienen los archivos de Pencil.dev; vuelve a activar esas bibliotecas tras abrir para restaurarlos.",
   "drawioUnboundVariablesNoLayers": "draw.io no tiene variables: {variables} en {collections} ({names}) no se escribieron.",
   "drawioUnboundVariablesOneLayer": "draw.io no tiene variables: {variables} en {collections} ({names}) no se escribieron, y la capa que las usa perdió su vinculación.",
-  "drawioUnboundVariablesManyLayers": "draw.io no tiene variables: {variables} en {collections} ({names}) no se escribieron, y {layers} capas que las usan perdieron sus vinculaciones.",
+  "drawioUnboundVariablesManyLayers": "draw.io no tiene variables: {variables} en {collections} ({names}) no se escribieron, y {layers} que las usan perdieron sus vinculaciones.",
   "oneVariable": "1 variable",
   "manyVariables": "{count} variables",
   "oneCollection": "1 colección",
@@ -105,5 +111,65 @@
   "readerDiagnosticsOne": "Se abrió «{name}», pero un componente no se pudo leer por completo: {components}.",
   "readerDiagnosticsMany": "Se abrió «{name}», pero {count} componentes no se pudieron leer por completo: {components}.",
   "readerDiagnosticsMore": "y {count} más",
-  "readerDiagnosticsLibrary": "Provienen de una biblioteca que no está cargada."
+  "readerDiagnosticsLibrary": "Provienen de una biblioteca que no está cargada.",
+  "penMissingImageFills": {
+    "one": "Se omitió un relleno de imagen porque faltan sus datos de imagen; los archivos de Pencil.dev no pueden contener un relleno sin su imagen.",
+    "many": "Se omitieron {count} rellenos de imagen porque faltan sus datos de imagen; los archivos de Pencil.dev no pueden contener un relleno sin su imagen."
+  },
+  "penFlattenedImageTiles": {
+    "one": "Una füll de imagen en mosaico se escribió como imagen rellenada; los archivos de Pencil.dev no admiten mosaicos.",
+    "many": "{count} fülls de imagen en mosaico se escribieron como imágenes rellenadas; los archivos de Pencil.dev no admiten mosaicos."
+  },
+  "penDroppedConstraints": {
+    "one": "Se omitieron las restricciones de tamaño de una capa; los archivos de Pencil.dev no las guardan.",
+    "many": "Se omitieron las restricciones de tamaño de {count} capas; los archivos de Pencil.dev no las guardan."
+  },
+  "penDroppedEffects": {
+    "one": "Se omitió un efecto de ruido o textura; los archivos de Pencil.dev no tienen forma para él.",
+    "many": "Se omitieron {count} efectos de ruido y textura; los archivos de Pencil.dev no tienen forma para ellos."
+  },
+  "penDroppedFilters": {
+    "one": "Se omitió un filtro de ajuste de imagen; los archivos de Pencil.dev no tienen forma para él.",
+    "many": "Se omitieron {count} filtros de ajuste de imagen; los archivos de Pencil.dev no tienen forma para ellos."
+  },
+  "penDroppedScroll": {
+    "one": "Se omitió el desbordamiento de desplazamiento de una capa; los archivos de Pencil.dev no tienen forma para él.",
+    "many": "Se omitió el desbordamiento de desplazamiento de {count} capas; los archivos de Pencil.dev no tienen forma para él."
+  },
+  "penDroppedFontFeatures": {
+    "one": "Se omitieron las funciones tipográficas OpenType de una capa; los archivos de Pencil.dev no tienen forma para ellas.",
+    "many": "Se omitieron las funciones tipográficas OpenType de {count} capas; los archivos de Pencil.dev no tienen forma para ellas."
+  },
+  "penDroppedLayoutGrids": {
+    "one": "Se omitieron las cuadrículas de diseño de un marco; los archivos de Pencil.dev no tienen forma para ellas.",
+    "many": "Se omitieron las cuadrículas de diseño de {count} marcos; los archivos de Pencil.dev no tienen forma para ellas."
+  },
+  "penDroppedOverrides": {
+    "one": "Se omitió una sustitución de instancia que un archivo de Pencil.dev no puede nombrar; la instancia sigue vinculada a su componente.",
+    "many": "Se omitieron {count} sustituciones de instancia que un archivo de Pencil.dev no puede nombrar; las instancias siguen vinculadas a sus componentes."
+  },
+  "penFlattenedSwaps": {
+    "one": "Un intercambio de instancia que un archivo de Pencil.dev no puede nombrar se escribió como la capa que muestra; se reabre separado de su componente.",
+    "many": "{count} intercambios de instancia que un archivo de Pencil.dev no puede nombrar se escribieron como las capas que muestran; se reabren separados de sus componentes."
+  },
+  "penLibraryDefinitions": {
+    "one": "Los componentes de biblioteca procedían de una biblioteca activada, cuyas definiciones no contienen los archivos de Pencil.dev; vuelve a activar esa biblioteca tras abrir para restaurarlos.",
+    "many": "Los componentes de biblioteca procedían de {count} bibliotecas activadas, cuyas definiciones no contienen los archivos de Pencil.dev; vuelve a activar esas bibliotecas tras abrir para restaurarlos."
+  },
+  "variablesCount": {
+    "one": "1 variable",
+    "many": "{count} variables"
+  },
+  "collectionsCount": {
+    "one": "1 colección",
+    "many": "{count} colecciones"
+  },
+  "pagesCount": {
+    "one": "{count} página",
+    "many": "{count} páginas"
+  },
+  "layersCount": {
+    "one": "{count} capa",
+    "many": "{count} capas"
+  }
 }

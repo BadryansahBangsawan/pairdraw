@@ -59,14 +59,22 @@
   "tokensLeftOut": "Pominięte w arkuszu stylów: {names}.",
   "designTokensLeftOut": "Pominięte w tokenach projektowych: {names}.",
   "designTokensAmbiguous": "Te style odwołują się do zmiennej, której ścieżkę ma też inna kolekcja, więc inne narzędzia mogą odczytać niewłaściwą: {names}.",
-  "designTokensImported": "Zaimportowano tokeny projektowe: {count}.",
-  "designTokensNeedReview": "Tokeny zmienione na płótnie lub w obu miejscach: {count}. Przejrzyj je w Zmiennych.",
+  "designTokensImported": {
+    "one": "Zaimportowano tokeny projektowe: {count}.",
+    "many": "Zaimportowano tokeny projektowe: {count}.",
+    "few": "Zaimportowano tokeny projektowe: {count}."
+  },
+  "designTokensNeedReview": {
+    "one": "Tokeny zmienione na płótnie lub w obu miejscach: {count}. Przejrzyj je w Zmiennych.",
+    "many": "Tokeny zmienione na płótnie lub w obu miejscach: {count}. Przejrzyj je w Zmiennych.",
+    "few": "Tokeny zmienione na płótnie lub w obu miejscach: {count}. Przejrzyj je w Zmiennych."
+  },
   "unsupportedVariableExpressions": "Pairdraw nie potrafi jeszcze obliczyć tych zmiennych, więc warstwy zachowują wartości zapisane w pliku: {names}.",
   "placeImageUnsupported": "Wybierz plik PNG, JPEG, WebP, GIF, AVIF lub SVG do umieszczenia.",
   "placeImageFailed": "Nie udało się umieścić plików: {error}",
   "exportPDFEmpty": "Na tej stronie nie ma ramek do wyeksportowania.",
   "exportPDFFailed": "Nie udało się wyeksportować pliku PDF: {error}",
-  "penMergedPages": "Pliki Pencil.dev mieszczą jedną stronę; scalono {pages} stron w „{name}”.",
+  "penMergedPages": "Pliki Pencil.dev mieszczą jedną stronę; scalono {pages} w „{name}”.",
   "penColorsToSRGB": "Kolory są zapisywane jako hex sRGB, jedyna forma, jaką mieści plik Pencil.dev; kolor Display P3 poza sRGB jest zapisywany jako najbliższy kolor sRGB.",
   "penMissingImageFillsOne": "Pominięto jedno wypełnienie obrazu, bo brakuje jego danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
   "penMissingImageFillsMany": "Pominięto {count} wypełnień obrazu, bo brakuje ich danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
@@ -96,7 +104,7 @@
   "penLibraryDefinitionsMany": "Komponenty biblioteki pochodziły z {count} włączonych bibliotek, których definicji pliki Pencil.dev nie mieszczą; włącz te biblioteki ponownie po otwarciu, aby je przywrócić.",
   "drawioUnboundVariablesNoLayers": "draw.io nie ma zmiennych: {variables} w {collections} ({names}) nie zapisano.",
   "drawioUnboundVariablesOneLayer": "draw.io nie ma zmiennych: {variables} w {collections} ({names}) nie zapisano, a warstwa, która ich używa, utraciła powiązanie.",
-  "drawioUnboundVariablesManyLayers": "draw.io nie ma zmiennych: {variables} w {collections} ({names}) nie zapisano, a {layers} warstw, które ich używają, utraciło powiązania.",
+  "drawioUnboundVariablesManyLayers": "draw.io nie ma zmiennych: {variables} w {collections} ({names}) nie zapisano, a {layers}, które ich używają, utraciły powiązania.",
   "oneVariable": "1 zmienna",
   "manyVariables": "{count} zmiennych",
   "oneCollection": "1 kolekcja",
@@ -105,5 +113,80 @@
   "readerDiagnosticsOne": "Otwarto „{name}”, ale nie udało się w pełni odczytać jednego komponentu: {components}.",
   "readerDiagnosticsMany": "Otwarto „{name}”, ale nie udało się w pełni odczytać {count} komponentów: {components}.",
   "readerDiagnosticsMore": "i {count} więcej",
-  "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana."
+  "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana.",
+  "penMissingImageFills": {
+    "one": "Pominięto jedno wypełnienie obrazu, bo brakuje jego danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
+    "many": "Pominięto {count} wypełnień obrazu, bo brakuje ich danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
+    "few": "Pominięto {count} wypełnienia obrazu, bo brakuje ich danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu."
+  },
+  "penFlattenedImageTiles": {
+    "one": "Kafelkowa wypełnienie obrazem zostało zapisane jako wypełnienie obrazem; pliki Pencil.dev nie obsługują kafelkowania.",
+    "many": "{count} kafelkowych wypełnień obrazem zapisano jako wypełnienia obrazem; pliki Pencil.dev nie obsługują kafelkowania.",
+    "few": "{count} kafelkowe wypełnienia obrazem zapisano jako wypełnienia obrazem; pliki Pencil.dev nie obsługują kafelkowania."
+  },
+  "penDroppedConstraints": {
+    "one": "Ograniczenia zmiany rozmiaru jednej warstwy pominięto; pliki Pencil.dev ich nie przechowują.",
+    "many": "Ograniczenia zmiany rozmiaru {count} warstw pominięto; pliki Pencil.dev ich nie przechowują.",
+    "few": "Ograniczenia zmiany rozmiaru {count} warstwy pominięto; pliki Pencil.dev ich nie przechowują."
+  },
+  "penDroppedEffects": {
+    "one": "Pominięto jeden efekt szumu lub tekstury; pliki Pencil.dev nie mają dla niego formy.",
+    "many": "Pominięto {count} efektów szumu i tekstury; pliki Pencil.dev nie mają dla nich formy.",
+    "few": "Pominięto {count} efekty szumu i tekstury; pliki Pencil.dev nie mają dla nich formy."
+  },
+  "penDroppedFilters": {
+    "one": "Pominięto jeden filtr korekcji obrazu; pliki Pencil.dev nie mają dla niego formy.",
+    "many": "Pominięto {count} filtrów korekcji obrazu; pliki Pencil.dev nie mają dla nich formy.",
+    "few": "Pominięto {count} filtry korekcji obrazu; pliki Pencil.dev nie mają dla nich formy."
+  },
+  "penDroppedScroll": {
+    "one": "Pominięto przepełnienie przewijania jednej warstwy; pliki Pencil.dev nie mają dla niego formy.",
+    "many": "Pominięto przepełnienie przewijania {count} warstw; pliki Pencil.dev nie mają dla niego formy.",
+    "few": "Pominięto przepełnienie przewijania {count} warstw; pliki Pencil.dev nie mają dla niego formy."
+  },
+  "penDroppedFontFeatures": {
+    "one": "Pominięto funkcje typograficzne OpenType jednej warstwy; pliki Pencil.dev nie mają dla nich formy.",
+    "many": "Pominięto funkcje typograficzne OpenType {count} warstw; pliki Pencil.dev nie mają dla nich formy.",
+    "few": "Pominięto funkcje typograficzne OpenType {count} warstw; pliki Pencil.dev nie mają dla nich formy."
+  },
+  "penDroppedLayoutGrids": {
+    "one": "Siatki układu ramki zostały pominięte; pliki Pencil.dev nie mają dla nich postaci.",
+    "many": "Siatki układu {count} ramek zostały pominięte; pliki Pencil.dev nie mają dla nich postaci.",
+    "few": "Siatki układu {count} ramek zostały pominięte; pliki Pencil.dev nie mają dla nich postaci."
+  },
+  "penDroppedOverrides": {
+    "one": "Pominięto nadpisanie instancji, którego plik Pencil.dev nie potrafi nazwać; instancja nadal jest połączona ze swoim komponentem.",
+    "many": "Pominięto nadpisania instancji ({count}), których plik Pencil.dev nie potrafi nazwać; instancje nadal są połączone ze swoimi komponentami.",
+    "few": "Pominięto nadpisania instancji ({count}), których plik Pencil.dev nie potrafi nazwać; instancje nadal są połączone ze swoimi komponentami."
+  },
+  "penFlattenedSwaps": {
+    "one": "Zamiana instancji, której plik Pencil.dev nie potrafi nazwać, została zapisana jako wyświetlana warstwa; otwiera się ponownie odłączona od swojego komponentu.",
+    "many": "Zamiany instancji ({count}), których plik Pencil.dev nie potrafi nazwać, zostały zapisane jako wyświetlane warstwy; otwierają się ponownie odłączone od swoich komponentów.",
+    "few": "Zamiany instancji ({count}), których plik Pencil.dev nie potrafi nazwać, zostały zapisane jako wyświetlane warstwy; otwierają się ponownie odłączone od swoich komponentów."
+  },
+  "penLibraryDefinitions": {
+    "one": "Komponenty biblioteki pochodziły z jednej włączonej biblioteki, której definicji pliki Pencil.dev nie mieszczą; włącz tę bibliotekę ponownie po otwarciu, aby je przywrócić.",
+    "many": "Komponenty biblioteki pochodziły z {count} włączonych bibliotek, których definicji pliki Pencil.dev nie mieszczą; włącz te biblioteki ponownie po otwarciu, aby je przywrócić.",
+    "few": "Komponenty biblioteki pochodziły z {count} włączonych bibliotek, których definicji pliki Pencil.dev nie mieszczą; włącz te biblioteki ponownie po otwarciu, aby je przywrócić."
+  },
+  "variablesCount": {
+    "one": "1 zmienna",
+    "many": "{count} zmiennych",
+    "few": "{count} zmienne"
+  },
+  "collectionsCount": {
+    "one": "1 kolekcja",
+    "many": "{count} kolekcji",
+    "few": "{count} kolekcje"
+  },
+  "pagesCount": {
+    "one": "{count} strona",
+    "few": "{count} strony",
+    "many": "{count} stron"
+  },
+  "layersCount": {
+    "one": "{count} warstwa",
+    "few": "{count} warstwy",
+    "many": "{count} warstw"
+  }
 }

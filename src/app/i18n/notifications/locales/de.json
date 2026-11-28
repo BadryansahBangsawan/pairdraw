@@ -59,14 +59,20 @@
   "tokensLeftOut": "Nicht im Stylesheet enthalten: {names}.",
   "designTokensLeftOut": "Nicht in den Design-Tokens enthalten: {names}.",
   "designTokensAmbiguous": "Diese Stile verweisen auf eine Variable, deren Pfad auch eine andere Sammlung hat, daher lesen andere Tools womöglich die falsche: {names}.",
-  "designTokensImported": "{count} Design-Tokens importiert.",
-  "designTokensNeedReview": "{count} Tokens wurden auf der Arbeitsfläche oder an beiden Stellen geändert. Prüfe sie unter Variablen.",
+  "designTokensImported": {
+    "one": "{count} Design-Token importiert.",
+    "many": "{count} Design-Tokens importiert."
+  },
+  "designTokensNeedReview": {
+    "one": "{count} Token wurde auf der Arbeitsfläche oder an beiden Stellen geändert. Prüfe ihn unter Variablen.",
+    "many": "{count} Tokens wurden auf der Arbeitsfläche oder an beiden Stellen geändert. Prüfe sie unter Variablen."
+  },
   "unsupportedVariableExpressions": "Pairdraw kann diese Variablen noch nicht auswerten, daher behalten Ebenen die in der Datei gespeicherten Werte: {names}.",
   "placeImageUnsupported": "Wähle eine PNG-, JPEG-, WebP-, GIF-, AVIF- oder SVG-Datei zum Platzieren.",
   "placeImageFailed": "Die Dateien konnten nicht platziert werden: {error}",
   "exportPDFEmpty": "Diese Seite hat keine Rahmen zum Exportieren.",
   "exportPDFFailed": "Das PDF konnte nicht exportiert werden: {error}",
-  "penMergedPages": "Pencil.dev-Dateien halten eine Seite; {pages} Seiten wurden in „{name}“ zusammengeführt.",
+  "penMergedPages": "Pencil.dev-Dateien halten eine Seite; {pages} wurden in „{name}“ zusammengeführt.",
   "penColorsToSRGB": "Farben werden als sRGB-Hex geschrieben, die einzige Form, die eine Pencil.dev-Datei hält; eine Display-P3-Farbe außerhalb von sRGB wird als nächste sRGB-Farbe geschrieben.",
   "penMissingImageFillsOne": "Eine Bildfüllung wurde weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten.",
   "penMissingImageFillsMany": "{count} Bildfüllungen wurden weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten.",
@@ -96,7 +102,7 @@
   "penLibraryDefinitionsMany": "Bibliothekskomponenten stammten aus {count} aktivierten Bibliotheken, deren Definitionen Pencil.dev-Dateien nicht halten; aktiviere diese Bibliotheken nach dem Öffnen erneut, um sie wiederherzustellen.",
   "drawioUnboundVariablesNoLayers": "draw.io kennt keine Variablen: {variables} in {collections} ({names}) wurden nicht geschrieben.",
   "drawioUnboundVariablesOneLayer": "draw.io kennt keine Variablen: {variables} in {collections} ({names}) wurden nicht geschrieben, und die Ebene, die sie verwendet, verlor ihre Bindung.",
-  "drawioUnboundVariablesManyLayers": "draw.io kennt keine Variablen: {variables} in {collections} ({names}) wurden nicht geschrieben, und {layers} Ebenen, die sie verwenden, verloren ihre Bindungen.",
+  "drawioUnboundVariablesManyLayers": "draw.io kennt keine Variablen: {variables} in {collections} ({names}) wurden nicht geschrieben, und {layers}, die sie verwenden, verloren ihre Bindungen.",
   "oneVariable": "1 Variable",
   "manyVariables": "{count} Variablen",
   "oneCollection": "1 Sammlung",
@@ -105,5 +111,65 @@
   "readerDiagnosticsOne": "„{name}“ wurde geöffnet, aber eine Komponente konnte nicht vollständig gelesen werden: {components}.",
   "readerDiagnosticsMany": "„{name}“ wurde geöffnet, aber {count} Komponenten konnten nicht vollständig gelesen werden: {components}.",
   "readerDiagnosticsMore": "und {count} weitere",
-  "readerDiagnosticsLibrary": "Sie stammen aus einer Bibliothek, die nicht geladen ist."
+  "readerDiagnosticsLibrary": "Sie stammen aus einer Bibliothek, die nicht geladen ist.",
+  "penMissingImageFills": {
+    "one": "Eine Bildfüllung wurde weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten.",
+    "many": "{count} Bildfüllungen wurden weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten."
+  },
+  "penFlattenedImageTiles": {
+    "one": "Eine gekachelte Bildfüllung wurde als gefülltes Bild geschrieben; Pencil.dev-Dateien können keine Kachelung halten.",
+    "many": "{count} gekachelte Bildfüllungen wurden als gefüllte Bilder geschrieben; Pencil.dev-Dateien können keine Kachelung halten."
+  },
+  "penDroppedConstraints": {
+    "one": "Die Größenänderungs-Bedingungen einer Ebene wurden weggelassen; Pencil.dev-Dateien speichern sie nicht.",
+    "many": "Die Größenänderungs-Bedingungen von {count} Ebenen wurden weggelassen; Pencil.dev-Dateien speichern sie nicht."
+  },
+  "penDroppedEffects": {
+    "one": "Ein Rausch- oder Textur-Effekt wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
+    "many": "{count} Rausch- und Textur-Effekte wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür."
+  },
+  "penDroppedFilters": {
+    "one": "Ein Bildanpassungsfilter wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
+    "many": "{count} Bildanpassungsfilter wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür."
+  },
+  "penDroppedScroll": {
+    "one": "Der Scroll-Überlauf einer Ebene wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
+    "many": "Der Scroll-Überlauf von {count} Ebenen wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür."
+  },
+  "penDroppedFontFeatures": {
+    "one": "Die OpenType-Schriftfunktionen einer Ebene wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
+    "many": "Die OpenType-Schriftfunktionen von {count} Ebenen wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür."
+  },
+  "penDroppedLayoutGrids": {
+    "one": "Die Layout-Raster eines Frames wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
+    "many": "Die Layout-Raster von {count} Frames wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür."
+  },
+  "penDroppedOverrides": {
+    "one": "Ein Instanz-Override, den eine Pencil.dev-Datei nicht benennen kann, wurde weggelassen; die Instanz bleibt mit ihrer Komponente verknüpft.",
+    "many": "{count} Instanz-Overrides, die eine Pencil.dev-Datei nicht benennen kann, wurden weggelassen; die Instanzen bleiben mit ihren Komponenten verknüpft."
+  },
+  "penFlattenedSwaps": {
+    "one": "Ein Instanz-Austausch, den eine Pencil.dev-Datei nicht benennen kann, wurde als die angezeigte Ebene geschrieben; er öffnet sich wieder von seiner Komponente getrennt.",
+    "many": "{count} Instanz-Austausche, die eine Pencil.dev-Datei nicht benennen kann, wurden als die angezeigten Ebenen geschrieben; sie öffnen sich wieder von ihren Komponenten getrennt."
+  },
+  "penLibraryDefinitions": {
+    "one": "Bibliothekskomponenten stammten aus einer aktivierten Bibliothek, deren Definitionen Pencil.dev-Dateien nicht halten; aktiviere diese Bibliothek nach dem Öffnen erneut, um sie wiederherzustellen.",
+    "many": "Bibliothekskomponenten stammten aus {count} aktivierten Bibliotheken, deren Definitionen Pencil.dev-Dateien nicht halten; aktiviere diese Bibliotheken nach dem Öffnen erneut, um sie wiederherzustellen."
+  },
+  "variablesCount": {
+    "one": "1 Variable",
+    "many": "{count} Variablen"
+  },
+  "collectionsCount": {
+    "one": "1 Sammlung",
+    "many": "{count} Sammlungen"
+  },
+  "pagesCount": {
+    "one": "{count} Seite",
+    "many": "{count} Seiten"
+  },
+  "layersCount": {
+    "one": "{count} Ebene",
+    "many": "{count} Ebenen"
+  }
 }

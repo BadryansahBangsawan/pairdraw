@@ -1,4 +1,4 @@
-import { createI18n, params } from '@nanostores/i18n'
+import { count, createI18n, params } from '@nanostores/i18n'
 import type { ComponentsJSON } from '@nanostores/i18n'
 import { useStore } from '@nanostores/vue'
 
@@ -15,10 +15,14 @@ const notificationMessageDefaults = {
   designTokensAmbiguous: params(
     'These styles refer to a variable whose path another collection also has, so other tools may read the wrong one: {names}.'
   ),
-  designTokensImported: params('Imported {count} design tokens.'),
-  designTokensNeedReview: params(
-    '{count} tokens changed on the canvas or in both places. Review them in Variables.'
-  ),
+  designTokensImported: count({
+    one: 'Imported {count} design token.',
+    many: 'Imported {count} design tokens.'
+  }),
+  designTokensNeedReview: count({
+    one: '{count} token changed on the canvas or in both places. Review it in Variables.',
+    many: '{count} tokens changed on the canvas or in both places. Review them in Variables.'
+  }),
   unsupportedVariableExpressions: params(
     'Pairdraw can’t evaluate these variables yet, so layers keep the values saved in the file: {names}.'
   ),
@@ -93,78 +97,62 @@ const notificationMessageDefaults = {
   placeImageFailed: params('Could not place the files: {error}'),
   exportPDFEmpty: 'This page has no frames to export.',
   exportPDFFailed: params('Could not export the PDF: {error}'),
-  penMergedPages: params(
-    'Pencil.dev files hold one page; {pages} pages were merged into “{name}”.'
-  ),
+  penMergedPages: params('Pencil.dev files hold one page; {pages} were merged into “{name}”.'),
+  pagesCount: count({ one: '{count} page', many: '{count} pages' }),
   penColorsToSRGB:
     'Colours are written as sRGB hex, the only form a Pencil.dev file holds; a Display P3 colour outside sRGB is written as the nearest sRGB colour.',
-  penMissingImageFillsOne:
-    'An image fill was left out because its image data is missing; Pencil.dev files cannot hold a paint without its image.',
-  penMissingImageFillsMany: params(
-    '{count} image fills were left out because their image data is missing; Pencil.dev files cannot hold a paint without its image.'
-  ),
-  penFlattenedImageTilesOne:
-    'A tiled image fill was written as a filled image; Pencil.dev files cannot hold tiling.',
-  penFlattenedImageTilesMany: params(
-    '{count} tiled image fills were written as filled images; Pencil.dev files cannot hold tiling.'
-  ),
-  penDroppedConstraintsOne:
-    'A layer’s resize constraints were left out; Pencil.dev files do not hold them.',
-  penDroppedConstraintsMany: params(
-    '{count} layers’ resize constraints were left out; Pencil.dev files do not hold them.'
-  ),
-  penDroppedEffectsOne:
-    'A noise or texture effect was left out; Pencil.dev files have no form for it.',
-  penDroppedEffectsMany: params(
-    '{count} noise and texture effects were left out; Pencil.dev files have no form for them.'
-  ),
-  penDroppedFiltersOne:
-    'An image adjustment filter was left out; Pencil.dev files have no form for it.',
-  penDroppedFiltersMany: params(
-    '{count} image adjustment filters were left out; Pencil.dev files have no form for them.'
-  ),
-  penDroppedScrollOne:
-    'A layer’s scroll overflow was left out; Pencil.dev files have no form for it.',
-  penDroppedScrollMany: params(
-    'Scroll overflow was left out on {count} layers; Pencil.dev files have no form for it.'
-  ),
-  penDroppedFontFeaturesOne:
-    'A layer’s OpenType font features were left out; Pencil.dev files have no form for them.',
-  penDroppedFontFeaturesMany: params(
-    'OpenType font features were left out on {count} layers; Pencil.dev files have no form for them.'
-  ),
-  penDroppedLayoutGridsOne:
-    'A frame’s layout grids were left out; Pencil.dev files have no form for them.',
-  penDroppedLayoutGridsMany: params(
-    'Layout grids were left out on {count} frames; Pencil.dev files have no form for them.'
-  ),
+  penMissingImageFills: count({
+    one: 'An image fill was left out because its image data is missing; Pencil.dev files cannot hold a paint without its image.',
+    many: '{count} image fills were left out because their image data is missing; Pencil.dev files cannot hold a paint without its image.'
+  }),
+  penFlattenedImageTiles: count({
+    one: 'A tiled image fill was written as a filled image; Pencil.dev files cannot hold tiling.',
+    many: '{count} tiled image fills were written as filled images; Pencil.dev files cannot hold tiling.'
+  }),
+  penDroppedConstraints: count({
+    one: 'A layer’s resize constraints were left out; Pencil.dev files do not hold them.',
+    many: '{count} layers’ resize constraints were left out; Pencil.dev files do not hold them.'
+  }),
+  penDroppedEffects: count({
+    one: 'A noise or texture effect was left out; Pencil.dev files have no form for it.',
+    many: '{count} noise and texture effects were left out; Pencil.dev files have no form for them.'
+  }),
+  penDroppedFilters: count({
+    one: 'An image adjustment filter was left out; Pencil.dev files have no form for it.',
+    many: '{count} image adjustment filters were left out; Pencil.dev files have no form for them.'
+  }),
+  penDroppedScroll: count({
+    one: 'A layer’s scroll overflow was left out; Pencil.dev files have no form for it.',
+    many: 'Scroll overflow was left out on {count} layers; Pencil.dev files have no form for it.'
+  }),
+  penDroppedFontFeatures: count({
+    one: 'A layer’s OpenType font features were left out; Pencil.dev files have no form for them.',
+    many: 'OpenType font features were left out on {count} layers; Pencil.dev files have no form for them.'
+  }),
+  penDroppedLayoutGrids: count({
+    one: 'A frame’s layout grids were left out; Pencil.dev files have no form for them.',
+    many: 'Layout grids were left out on {count} frames; Pencil.dev files have no form for them.'
+  }),
   canvasUnavailableTitle: 'The canvas could not start.',
   canvasUnavailableWebgl: 'WebGL is unavailable, so the canvas cannot draw.',
   canvasUnavailableUnknown: 'Something in the drawing surface stopped working.',
   canvasTryAgain: 'Try again',
   readerDiagnosticsOne: params(
-    '“{name}” opened, but one component could not be fully read: {components}.'
-  ),
   readerDiagnosticsMany: params(
-    '“{name}” opened, but {count} components could not be fully read: {components}.'
-  ),
   readerDiagnosticsMore: params('and {count} more'),
   readerDiagnosticsLibrary: 'They come from a library that is not loaded.',
-  penDroppedOverridesOne:
-    'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.',
-  penDroppedOverridesMany: params(
-    '{count} instance overrides a Pencil.dev file cannot name were left out; the instances still link to their components.'
-  ),
-  penFlattenedSwapsOne:
-    'An instance swap a Pencil.dev file cannot name was written as the layer it shows; it reopens detached from its component.',
-  penFlattenedSwapsMany: params(
-    '{count} instance swaps a Pencil.dev file cannot name were written as the layers they show; they reopen detached from their components.'
-  ),
-  penLibraryDefinitionsOne:
-    'Library components came from one enabled library, whose definitions Pencil.dev files do not hold; re-enable that library after reopening to restore them.',
-  penLibraryDefinitionsMany: params(
-    'Library components came from {count} enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.'
-  ),
+  penDroppedOverrides: count({
+    one: 'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.',
+    many: '{count} instance overrides a Pencil.dev file cannot name were left out; the instances still link to their components.'
+  }),
+  penFlattenedSwaps: count({
+    one: 'An instance swap a Pencil.dev file cannot name was written as the layer it shows; it reopens detached from its component.',
+    many: '{count} instance swaps a Pencil.dev file cannot name were written as the layers they show; they reopen detached from their components.'
+  }),
+  penLibraryDefinitions: count({
+    one: 'Library components came from one enabled library, whose definitions Pencil.dev files do not hold; re-enable that library after reopening to restore them.',
+    many: 'Library components came from {count} enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.'
+  }),
   drawioUnboundVariablesNoLayers: params(
     'draw.io has no variables: {variables} in {collections} ({names}) not written.'
   ),
@@ -172,12 +160,11 @@ const notificationMessageDefaults = {
     'draw.io has no variables: {variables} in {collections} ({names}) not written, and the layer that uses them lost its binding.'
   ),
   drawioUnboundVariablesManyLayers: params(
-    'draw.io has no variables: {variables} in {collections} ({names}) not written, and {layers} layers that use them lost their bindings.'
+    'draw.io has no variables: {variables} in {collections} ({names}) not written, and {layers} that use them lost their bindings.'
   ),
-  oneVariable: '1 variable',
-  manyVariables: params('{count} variables'),
-  oneCollection: '1 collection',
-  manyCollections: params('{count} collections'),
+  layersCount: count({ one: '{count} layer', many: '{count} layers' }),
+  variablesCount: count({ one: '1 variable', many: '{count} variables' }),
+  collectionsCount: count({ one: '1 collection', many: '{count} collections' }),
   writeWarningsMore: params('and {count} more could not be saved.')
 } as const
 

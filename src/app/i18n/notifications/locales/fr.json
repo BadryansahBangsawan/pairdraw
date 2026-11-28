@@ -59,14 +59,20 @@
   "tokensLeftOut": "Non inclus dans la feuille de style : {names}.",
   "designTokensLeftOut": "Exclus des design tokens : {names}.",
   "designTokensAmbiguous": "Ces styles renvoient à une variable dont une autre collection a aussi le chemin ; d’autres outils risquent de lire la mauvaise : {names}.",
-  "designTokensImported": "{count} design tokens importés.",
-  "designTokensNeedReview": "{count} tokens ont changé sur le canevas ou des deux côtés. Vérifiez-les dans Variables.",
+  "designTokensImported": {
+    "one": "{count} design token importé.",
+    "many": "{count} design tokens importés."
+  },
+  "designTokensNeedReview": {
+    "one": "{count} token a changé sur le canevas ou des deux côtés. Vérifiez-le dans Variables.",
+    "many": "{count} tokens ont changé sur le canevas ou des deux côtés. Vérifiez-les dans Variables."
+  },
   "unsupportedVariableExpressions": "Pairdraw ne sait pas encore évaluer ces variables ; les calques gardent les valeurs enregistrées dans le fichier : {names}.",
   "placeImageUnsupported": "Choisissez un fichier PNG, JPEG, WebP, GIF, AVIF ou SVG à placer.",
   "placeImageFailed": "Impossible de placer les fichiers : {error}",
   "exportPDFEmpty": "Cette page n’a aucun cadre à exporter.",
   "exportPDFFailed": "Impossible d’exporter le PDF : {error}",
-  "penMergedPages": "Les fichiers Pencil.dev ne contiennent qu’une page ; {pages} pages ont été fusionnées dans « {name} ».",
+  "penMergedPages": "Les fichiers Pencil.dev ne contiennent qu’une page ; {pages} ont été fusionnées dans « {name} ».",
   "penColorsToSRGB": "Les couleurs sont écrites en hex sRGB, la seule forme qu’un fichier Pencil.dev contient ; une couleur Display P3 hors sRGB est écrite comme la couleur sRGB la plus proche.",
   "penMissingImageFillsOne": "Un remplissage d’image a été omis car ses données d’image manquent ; les fichiers Pencil.dev ne peuvent pas contenir un remplissage sans son image.",
   "penMissingImageFillsMany": "{count} remplissages d’image ont été omis car leurs données d’image manquent ; les fichiers Pencil.dev ne peuvent pas contenir un remplissage sans son image.",
@@ -96,7 +102,7 @@
   "penLibraryDefinitionsMany": "Les composants de bibliothèque venaient de {count} bibliothèques activées, dont les définitions ne sont pas contenues dans les fichiers Pencil.dev ; réactivez ces bibliothèques après l’ouverture pour les restaurer.",
   "drawioUnboundVariablesNoLayers": "draw.io n’a pas de variables : {variables} dans {collections} ({names}) n’ont pas été écrites.",
   "drawioUnboundVariablesOneLayer": "draw.io n’a pas de variables : {variables} dans {collections} ({names}) n’ont pas été écrites, et le calque qui les utilise a perdu sa liaison.",
-  "drawioUnboundVariablesManyLayers": "draw.io n’a pas de variables : {variables} dans {collections} ({names}) n’ont pas été écrites, et {layers} calques qui les utilisent ont perdu leurs liaisons.",
+  "drawioUnboundVariablesManyLayers": "draw.io n’a pas de variables : {variables} dans {collections} ({names}) n’ont pas été écrites, et {layers} qui les utilisent ont perdu leurs liaisons.",
   "oneVariable": "1 variable",
   "manyVariables": "{count} variables",
   "oneCollection": "1 collection",
@@ -105,5 +111,65 @@
   "readerDiagnosticsOne": "« {name} » s’est ouvert, mais un composant n’a pas pu être lu entièrement : {components}.",
   "readerDiagnosticsMany": "« {name} » s’est ouvert, mais {count} composants n’ont pas pu être lus entièrement : {components}.",
   "readerDiagnosticsMore": "et {count} autres",
-  "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée."
+  "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée.",
+  "penMissingImageFills": {
+    "one": "Un remplissage d’image a été omis car ses données d’image manquent ; les fichiers Pencil.dev ne peuvent pas contenir un remplissage sans son image.",
+    "many": "{count} remplissages d’image ont été omis car leurs données d’image manquent ; les fichiers Pencil.dev ne peuvent pas contenir un remplissage sans son image."
+  },
+  "penFlattenedImageTiles": {
+    "one": "Un remplissage d’image en mosaïque a été écrit comme une image remplie ; les fichiers Pencil.dev ne peuvent pas contenir de mosaïque.",
+    "many": "{count} remplissages d’image en mosaïque ont été écrits comme des images remplies ; les fichiers Pencil.dev ne peuvent pas contenir de mosaïque."
+  },
+  "penDroppedConstraints": {
+    "one": "Les contraintes de redimensionnement d’un calque ont été omises ; les fichiers Pencil.dev ne les conservent pas.",
+    "many": "Les contraintes de redimensionnement de {count} calques ont été omises ; les fichiers Pencil.dev ne les conservent pas."
+  },
+  "penDroppedEffects": {
+    "one": "Un effet de bruit ou de texture a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui.",
+    "many": "{count} effets de bruit et de texture ont été omis ; les fichiers Pencil.dev n’ont pas de forme pour eux."
+  },
+  "penDroppedFilters": {
+    "one": "Un filtre de réglage d’image a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui.",
+    "many": "{count} filtres de réglage d’image ont été omis ; les fichiers Pencil.dev n’ont pas de forme pour eux."
+  },
+  "penDroppedScroll": {
+    "one": "Le débordement de défilement d’un calque a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui.",
+    "many": "Le débordement de défilement de {count} calques a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui."
+  },
+  "penDroppedFontFeatures": {
+    "one": "Les fonctions typographiques OpenType d’un calque ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles.",
+    "many": "Les fonctions typographiques OpenType de {count} calques ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles."
+  },
+  "penDroppedLayoutGrids": {
+    "one": "Les grilles de mise en page d’un cadre ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles.",
+    "many": "Les grilles de mise en page de {count} cadres ont été omises ; les fichiers Pencil.dev n’ont pas de forme pour elles."
+  },
+  "penDroppedOverrides": {
+    "one": "Une substitution d’instance qu’un fichier Pencil.dev ne peut pas nommer a été omise ; l’instance reste liée à son composant.",
+    "many": "{count} substitutions d’instance qu’un fichier Pencil.dev ne peut pas nommer ont été omises ; les instances restent liées à leurs composants."
+  },
+  "penFlattenedSwaps": {
+    "one": "Un échange d’instance qu’un fichier Pencil.dev ne peut pas nommer a été écrit comme le calque qu’il affiche ; il se rouvre détaché de son composant.",
+    "many": "{count} échanges d’instance qu’un fichier Pencil.dev ne peut pas nommer ont été écrits comme les calques qu’ils affichent ; ils se rouvrent détachés de leurs composants."
+  },
+  "penLibraryDefinitions": {
+    "one": "Les composants de bibliothèque venaient d’une bibliothèque activée, dont les définitions ne sont pas contenues dans les fichiers Pencil.dev ; réactivez cette bibliothèque après l’ouverture pour les restaurer.",
+    "many": "Les composants de bibliothèque venaient de {count} bibliothèques activées, dont les définitions ne sont pas contenues dans les fichiers Pencil.dev ; réactivez ces bibliothèques après l’ouverture pour les restaurer."
+  },
+  "variablesCount": {
+    "one": "1 variable",
+    "many": "{count} variables"
+  },
+  "collectionsCount": {
+    "one": "1 collection",
+    "many": "{count} collections"
+  },
+  "pagesCount": {
+    "one": "{count} page",
+    "many": "{count} pages"
+  },
+  "layersCount": {
+    "one": "{count} calque",
+    "many": "{count} calques"
+  }
 }

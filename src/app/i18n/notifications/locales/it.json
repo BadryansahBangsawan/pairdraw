@@ -59,14 +59,20 @@
   "tokensLeftOut": "Esclusi dal foglio di stile: {names}.",
   "designTokensLeftOut": "Esclusi dai design token: {names}.",
   "designTokensAmbiguous": "Questi stili rimandano a una variabile il cui percorso esiste anche in un’altra collezione, quindi altri strumenti potrebbero leggere quella sbagliata: {names}.",
-  "designTokensImported": "Importati {count} design token.",
-  "designTokensNeedReview": "{count} token sono cambiati sulla tela o in entrambi i punti. Controllali in Variabili.",
+  "designTokensImported": {
+    "one": "Importato {count} design token.",
+    "many": "Importati {count} design token."
+  },
+  "designTokensNeedReview": {
+    "one": "{count} token è cambiato sulla tela o in entrambi i punti. Controllalo in Variabili.",
+    "many": "{count} token sono cambiati sulla tela o in entrambi i punti. Controllali in Variabili."
+  },
   "unsupportedVariableExpressions": "Pairdraw non sa ancora valutare queste variabili, quindi i livelli mantengono i valori salvati nel file: {names}.",
   "placeImageUnsupported": "Scegli un file PNG, JPEG, WebP, GIF, AVIF o SVG da inserire.",
   "placeImageFailed": "Impossibile inserire i file: {error}",
   "exportPDFEmpty": "Questa pagina non ha cornici da esportare.",
   "exportPDFFailed": "Impossibile esportare il PDF: {error}",
-  "penMergedPages": "I file Pencil.dev contengono una sola pagina; {pages} pagine sono state unite in «{name}».",
+  "penMergedPages": "I file Pencil.dev contengono una sola pagina; {pages} sono state unite in «{name}».",
   "penColorsToSRGB": "I colori sono scritti come hex sRGB, l’unica forma che un file Pencil.dev contiene; un colore Display P3 fuori da sRGB viene scritto come il colore sRGB più vicino.",
   "penMissingImageFillsOne": "Un riempimento immagine è stato omesso perché mancano i suoi dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
   "penMissingImageFillsMany": "{count} riempimenti immagine sono stati omessi perché mancano i loro dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
@@ -96,7 +102,7 @@
   "penLibraryDefinitionsMany": "I componenti di libreria provenivano da {count} librerie attive, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quelle librerie dopo l’apertura per ripristinarli.",
   "drawioUnboundVariablesNoLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte.",
   "drawioUnboundVariablesOneLayer": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e il livello che le usa ha perso il collegamento.",
-  "drawioUnboundVariablesManyLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e {layers} livelli che le usano hanno perso i collegamenti.",
+  "drawioUnboundVariablesManyLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e {layers} che le usano hanno perso i collegamenti.",
   "oneVariable": "1 variabile",
   "manyVariables": "{count} variabili",
   "oneCollection": "1 raccolta",
@@ -105,5 +111,65 @@
   "readerDiagnosticsOne": "“{name}” è stato aperto, ma un componente non è stato letto per intero: {components}.",
   "readerDiagnosticsMany": "“{name}” è stato aperto, ma {count} componenti non sono stati letti per intero: {components}.",
   "readerDiagnosticsMore": "e altri {count}",
-  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata."
+  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata.",
+  "penMissingImageFills": {
+    "one": "Un riempimento immagine è stato omesso perché mancano i suoi dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
+    "many": "{count} riempimenti immagine sono stati omessi perché mancano i loro dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine."
+  },
+  "penFlattenedImageTiles": {
+    "one": "Un riempimento immagine a mosaico è stato scritto come immagine riempita; i file Pencil.dev non possono contenere mosaici.",
+    "many": "{count} riempimenti immagine a mosaico sono stati scritti come immagini riempite; i file Pencil.dev non possono contenere mosaici."
+  },
+  "penDroppedConstraints": {
+    "one": "I vincoli di ridimensionamento di un livello sono stati omessi; i file Pencil.dev non li conservano.",
+    "many": "I vincoli di ridimensionamento di {count} livelli sono stati omessi; i file Pencil.dev non li conservano."
+  },
+  "penDroppedEffects": {
+    "one": "Un effetto rumore o texture è stato omesso; i file Pencil.dev non hanno una forma per esso.",
+    "many": "{count} effetti rumore e texture sono stati omessi; i file Pencil.dev non hanno una forma per essi."
+  },
+  "penDroppedFilters": {
+    "one": "Un filtro di regolazione immagine è stato omesso; i file Pencil.dev non hanno una forma per esso.",
+    "many": "{count} filtri di regolazione immagine sono stati omessi; i file Pencil.dev non hanno una forma per essi."
+  },
+  "penDroppedScroll": {
+    "one": "L’overflow di scorrimento di un livello è stato omesso; i file Pencil.dev non hanno una forma per esso.",
+    "many": "L’overflow di scorrimento di {count} livelli è stato omesso; i file Pencil.dev non hanno una forma per esso."
+  },
+  "penDroppedFontFeatures": {
+    "one": "Le funzioni tipografiche OpenType di un livello sono state omesse; i file Pencil.dev non hanno una forma per esse.",
+    "many": "Le funzioni tipografiche OpenType di {count} livelli sono state omesse; i file Pencil.dev non hanno una forma per esse."
+  },
+  "penDroppedLayoutGrids": {
+    "one": "Le griglie di layout di un frame sono state omesse; i file Pencil.dev non hanno una forma per esse.",
+    "many": "Le griglie di layout di {count} frame sono state omesse; i file Pencil.dev non hanno una forma per esse."
+  },
+  "penDroppedOverrides": {
+    "one": "Una sostituzione di istanza che un file Pencil.dev non può nominare è stata omessa; l’istanza resta collegata al suo componente.",
+    "many": "{count} sostituzioni di istanza che un file Pencil.dev non può nominare sono state omesse; le istanze restano collegate ai loro componenti."
+  },
+  "penFlattenedSwaps": {
+    "one": "Uno scambio di istanza che un file Pencil.dev non può nominare è stato scritto come il livello che mostra; si riapre staccato dal suo componente.",
+    "many": "{count} scambi di istanza che un file Pencil.dev non può nominare sono stati scritti come i livelli che mostrano; si riaprono staccati dai loro componenti."
+  },
+  "penLibraryDefinitions": {
+    "one": "I componenti di libreria provenivano da una libreria attiva, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quella libreria dopo l’apertura per ripristinarli.",
+    "many": "I componenti di libreria provenivano da {count} librerie attive, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quelle librerie dopo l’apertura per ripristinarli."
+  },
+  "variablesCount": {
+    "one": "1 variabile",
+    "many": "{count} variabili"
+  },
+  "collectionsCount": {
+    "one": "1 raccolta",
+    "many": "{count} raccolte"
+  },
+  "pagesCount": {
+    "one": "{count} pagina",
+    "many": "{count} pagine"
+  },
+  "layersCount": {
+    "one": "{count} livello",
+    "many": "{count} livelli"
+  }
 }

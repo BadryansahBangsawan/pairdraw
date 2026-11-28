@@ -32,81 +32,32 @@ const KIND_ORDER: readonly WriteDocumentWarning['kind'][] = [
 
 type CountWarning = Extract<WriteDocumentWarning, { count: number }>
 
-/** The one-or-many sentence a count warning reads in. */
-function countSentence(count: number, one: string, many: (args: { count: number }) => string) {
-  return count === 1 ? one : many({ count })
-}
-
 /** One sentence for the kinds that only carry how many of something were left out. */
 function countMessage(warning: CountWarning): string {
   const messages = notificationMessages.get()
   switch (warning.kind) {
     case 'library-definitions':
-      return countSentence(
-        warning.count,
-        messages.penLibraryDefinitionsOne,
-        messages.penLibraryDefinitionsMany
-      )
+      return messages.penLibraryDefinitions(warning.count)
     case 'missing-image-fills':
-      return countSentence(
-        warning.count,
-        messages.penMissingImageFillsOne,
-        messages.penMissingImageFillsMany
-      )
+      return messages.penMissingImageFills(warning.count)
     case 'flattened-image-tiles':
-      return countSentence(
-        warning.count,
-        messages.penFlattenedImageTilesOne,
-        messages.penFlattenedImageTilesMany
-      )
+      return messages.penFlattenedImageTiles(warning.count)
     case 'dropped-constraints':
-      return countSentence(
-        warning.count,
-        messages.penDroppedConstraintsOne,
-        messages.penDroppedConstraintsMany
-      )
+      return messages.penDroppedConstraints(warning.count)
     case 'dropped-effects':
-      return countSentence(
-        warning.count,
-        messages.penDroppedEffectsOne,
-        messages.penDroppedEffectsMany
-      )
+      return messages.penDroppedEffects(warning.count)
     case 'dropped-filters':
-      return countSentence(
-        warning.count,
-        messages.penDroppedFiltersOne,
-        messages.penDroppedFiltersMany
-      )
+      return messages.penDroppedFilters(warning.count)
     case 'dropped-scroll':
-      return countSentence(
-        warning.count,
-        messages.penDroppedScrollOne,
-        messages.penDroppedScrollMany
-      )
+      return messages.penDroppedScroll(warning.count)
     case 'dropped-font-features':
-      return countSentence(
-        warning.count,
-        messages.penDroppedFontFeaturesOne,
-        messages.penDroppedFontFeaturesMany
-      )
+      return messages.penDroppedFontFeatures(warning.count)
     case 'dropped-layout-grids':
-      return countSentence(
-        warning.count,
-        messages.penDroppedLayoutGridsOne,
-        messages.penDroppedLayoutGridsMany
-      )
+      return messages.penDroppedLayoutGrids(warning.count)
     case 'dropped-overrides':
-      return countSentence(
-        warning.count,
-        messages.penDroppedOverridesOne,
-        messages.penDroppedOverridesMany
-      )
+      return messages.penDroppedOverrides(warning.count)
     case 'flattened-swaps':
-      return countSentence(
-        warning.count,
-        messages.penFlattenedSwapsOne,
-        messages.penFlattenedSwapsMany
-      )
+      return messages.penFlattenedSwaps(warning.count)
     default: {
       const unhandled: never = warning
       throw new Error(`Unhandled write warning: ${String(unhandled)}`)
@@ -120,26 +71,26 @@ function unboundVariablesMessage(
 ): string {
   const messages = notificationMessages.get()
   const params = {
-    variables:
-      warning.variables === 1
-        ? messages.oneVariable
-        : messages.manyVariables({ count: warning.variables }),
-    collections:
-      warning.collections.length === 1
-        ? messages.oneCollection
-        : messages.manyCollections({ count: warning.collections.length }),
+    variables: messages.variablesCount(warning.variables),
+    collections: messages.collectionsCount(warning.collections.length),
     names: warning.collections.join(', ')
   }
   if (warning.layers === 0) return messages.drawioUnboundVariablesNoLayers(params)
   if (warning.layers === 1) return messages.drawioUnboundVariablesOneLayer(params)
-  return messages.drawioUnboundVariablesManyLayers({ ...params, layers: warning.layers })
+  return messages.drawioUnboundVariablesManyLayers({
+    ...params,
+    layers: messages.layersCount(warning.layers)
+  })
 }
 
 function messageOf(warning: WriteDocumentWarning): string {
   const messages = notificationMessages.get()
   switch (warning.kind) {
     case 'merged-pages':
-      return messages.penMergedPages({ pages: warning.pages, name: warning.name })
+      return messages.penMergedPages({
+        pages: messages.pagesCount(warning.pages),
+        name: warning.name
+      })
     case 'display-p3-colors':
       return messages.penColorsToSRGB
     case 'unbound-variables':

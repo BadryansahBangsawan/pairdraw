@@ -37,6 +37,8 @@ import { segmentedTrack } from '@/theme/select/segmented-control'
 const { panels, menu, fonts } = useI18n()
 const editorMessages = useEditorMessages()
 const store = useEditorStore()
+const nodeIds = computed(() => [...store.state.selectedIds])
+const firstNodeId = computed(() => nodeIds.value.at(0) ?? '')
 /** Whether the texts, or the characters being edited, link anywhere. */
 const hasLink = computed(() => textLinkValue(store, textLinkTargets(store)) !== null)
 /** A read-only document opens links from the canvas but cannot change them. */
@@ -398,11 +400,36 @@ function picked<T>(value: MixedValue<T>): T | '' {
             </div>
             <PanelGrid :columns="3">
               <Tip v-for="field in paragraphFields" :key="field.key" :label="field.label">
-                <NumberField
+                <VariableNumberField
+                  v-if="field.key !== 'listSpacing'"
                   :model-value="ctx.paragraphSpacing(field.key)"
                   :aria-label="field.label"
                   :min="0"
-                  :disabled="field.key === 'listSpacing' && ctx.listType.value === 'NONE'"
+                  :node-id="firstNodeId"
+                  :node-ids="nodeIds"
+                  :binding-path="
+                    field.key === 'paragraphSpacing' ? 'paragraphSpacing' : 'paragraphIndent'
+                  "
+                  :data-property="field.property"
+                  @update:model-value="
+                    ctx.actions.previewParagraphSpacing(field.key, Math.max(0, $event))
+                  "
+                  @commit="
+                    (value: number) =>
+                      ctx.actions.setParagraphSpacing(field.key, Math.max(0, value))
+                  "
+                >
+                  <template #icon>
+                    <icon-lucide-pilcrow v-if="field.key === 'paragraphSpacing'" class="size-3" />
+                    <icon-lucide-arrow-right-to-line v-else class="size-3" />
+                  </template>
+                </VariableNumberField>
+                <NumberField
+                  v-else
+                  :model-value="ctx.paragraphSpacing(field.key)"
+                  :aria-label="field.label"
+                  :min="0"
+                  :disabled="ctx.listType.value === 'NONE'"
                   :data-property="field.property"
                   @update:model-value="
                     ctx.actions.previewParagraphSpacing(field.key, Math.max(0, $event))

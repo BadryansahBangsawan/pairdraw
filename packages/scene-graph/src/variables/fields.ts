@@ -32,7 +32,9 @@ export const NUMERIC_FIELDS = new Set([
   'itemSpacing',
   'counterAxisSpacing',
   'gridRowGap',
-  'gridColumnGap'
+  'gridColumnGap',
+  'paragraphSpacing',
+  'paragraphIndent'
 ])
 
 export function isNumericVariableBindingField(field: string): boolean {

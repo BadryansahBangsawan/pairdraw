@@ -194,7 +194,10 @@ export function createComponentInstanceActions(ctx: EditorContext) {
       : undefined
   }
 
-  /** Whether this layer differs from its component on its own, without resetting the instance. */
+  /**
+   * Whether this layer differs from its component: its own fields, or for an instance, the state
+   * of the layers it holds (resetting it clears all of them, as the review found).
+   */
   function layerHasOverrides(id: string): boolean {
     const node = ctx.graph.getNode(id)
     if (!node) return false

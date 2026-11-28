@@ -560,6 +560,11 @@ export function recordInstanceOverride(
 ): void {
   const instance = findInstanceAncestor(graph, nodeId)
   if (!instance) return
+  // Content inside a slot is the instance's own, not an override of the component: a sync leaves
+  // it and the writer saves it as a layer, so claiming its fields would only invent a change the
+  // instance cannot reset (reset all changes and Figma's reset skip slot content too).
+  const parentId = graph.nodes.get(nodeId)?.parentId
+  if (parentId && slotScope(graph, parentId).kind === 'slot') return
 
   const relevant = overrideFieldsOf(
     graph,

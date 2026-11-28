@@ -5,7 +5,11 @@ import { registerTestFont, solidFill } from '#core-tests/helpers/figma-api'
 
 import { createEditor } from '@pairdraw/core'
 import { FigmaAPI, type FigmaNodeProxy } from '@pairdraw/core/figma-api'
+import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
+import { parseFigBuffer } from '@pairdraw/fig'
+import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { recordInstanceOverride } from '@pairdraw/scene-graph/instances'
 
 beforeAll(() => registerTestFont())
 
@@ -60,5 +64,200 @@ describe('resetting the changes on one layer of an instance', () => {
 
     editor.undoAction()
     expect(copyLabel.characters).toBe('Changed')
+  })
+})
+
+/** A card whose Content slot the instance fills with a rectangle of its own. */
+function slotSetup() {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  const component = graph.createNode('COMPONENT', page.id, {
+    name: 'Card',
+    componentPropertyDefinitions: [
+      { id: 'slot:content', name: 'Content', type: 'SLOT', defaultValue: '' }
+    ]
+  })
+  const placeholder = graph.createNode('FRAME', component.id, {
+    name: 'Slot',
+    width: 100,
+    height: 100,
+    componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: 'slot:content' }]
+  })
+  const instance = expectDefined(graph.createInstance(component.id, page.id), 'instance')
+  const instanceSlot = expectDefined(
+    [...graph.nodes.values()].find(
+      (node) => node.name === 'Slot' && node.id !== placeholder.id && node.parentId === instance.id
+    ),
+    'slot on the instance'
+  )
+  const editor = createEditor({ graph, skipInitialGraphSetup: true })
+  const content = graph.createNode('RECTANGLE', instanceSlot.id, {
+    name: 'Content',
+    width: 30,
+    height: 30
+  })
+  return { editor, graph, instance, instanceSlot, content, placeholder }
+}
+
+describe('slot content inside an instance', () => {
+  test('does not read as an override of its own, and neither reset changes it', () => {
+    const { editor, graph, instance, content } = slotSetup()
+    editor.updateNode(content.id, {
+      fills: [solidFill({ r: 1, g: 0, b: 0, a: 1 })] as never
+    })
+    const fill = () => (graph.getNode(content.id)?.fills[0] as { color?: { r: number } })?.color
+
+    expect(editor.layerHasOverrides(content.id)).toBe(false)
+    expect(editor.instanceHasOverrides(instance.id)).toBe(false)
+
+    editor.resetLayerOverrides(content.id)
+    expect(fill()).toMatchObject({ r: 1, g: 0, b: 0 })
+    editor.resetInstanceOverrides(instance.id)
+    expect(fill()).toMatchObject({ r: 1, g: 0, b: 0 })
+    expect(graph.getNode(content.id)).toBeDefined()
+  })
+
+  test('keeps the slot frame itself an override the layer reset can restore', () => {
+    const { editor, graph, instanceSlot } = slotSetup()
+    editor.updateNode(instanceSlot.id, {
+      fills: [solidFill({ r: 0, g: 1, b: 0, a: 1 })] as never
+    })
+    expect(editor.layerHasOverrides(instanceSlot.id)).toBe(true)
+    editor.resetLayerOverrides(instanceSlot.id)
+    expect((graph.getNode(instanceSlot.id)?.fills[0] as { color?: { r: number } })?.color?.r).not.toBe(
+      0
+    )
+  })
+})
+
+/** An inner component shown inside an outer one, whose instance holds both layers. */
+function nestedSetup() {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  const inner = graph.createNode('COMPONENT', page.id, { name: 'Inner' })
+  graph.createNode('TEXT', inner.id, { name: 'Label', text: 'Inner' })
+  const outer = graph.createNode('COMPONENT', page.id, { name: 'Outer' })
+  const box = graph.createNode('RECTANGLE', outer.id, {
+    name: 'Box',
+    width: 20,
+    height: 20,
+    fills: [solidFill({ r: 0, g: 1, b: 0, a: 1 })] as never
+  })
+  graph.createInstance(inner.id, outer.id)
+  const instance = expectDefined(graph.createInstance(outer.id, page.id), 'outer instance')
+  const editor = createEditor({ graph, skipInitialGraphSetup: true })
+  const nested = expectDefined(
+    [...graph.nodes.values()].find(
+      (node) => node.type === 'INSTANCE' && node.id !== instance.id && node.parentId === instance.id
+    ),
+    'nested instance'
+  )
+  const text = expectDefined(
+    [...graph.nodes.values()].find(
+      (node) => node.type === 'TEXT' && node.parentId && graph.isDescendant(node.parentId, nested.id)
+    ),
+    'nested text'
+  )
+  const copyBox = expectDefined(
+    [...graph.nodes.values()].find(
+      (node) => node.name === 'Box' && node.id !== box.id && node.parentId === instance.id
+    ),
+    'box copy'
+  )
+  return { editor, graph, instance, nested, text, copyBox }
+}
+
+describe('layers inside a nested instance', () => {
+  test('resets the layer without touching the sibling or the outer instance', () => {
+    const { editor, graph, nested, text, copyBox } = nestedSetup()
+    graph.updateNode(text.id, { text: 'Edited' })
+    recordInstanceOverride(graph, text.id, ['text'])
+    graph.updateNode(copyBox.id, { fills: [solidFill({ r: 1, g: 0, b: 0, a: 1 })] as never })
+    recordInstanceOverride(graph, copyBox.id, ['fills'])
+
+    expect(editor.layerHasOverrides(text.id)).toBe(true)
+    editor.resetLayerOverrides(text.id)
+
+    expect(graph.getNode(text.id)?.text).toBe('Inner')
+    expect((graph.getNode(copyBox.id)?.fills[0] as { color?: { r: number } })?.color).toMatchObject({
+      r: 1,
+      g: 0,
+      b: 0
+    })
+    expect(editor.layerHasOverrides(text.id)).toBe(false)
+    void nested
+  })
+
+  test('resets the nested instance itself, keeping its link and layers', () => {
+    const { editor, graph, nested, text } = nestedSetup()
+    graph.updateNode(text.id, { text: 'Edited' })
+    recordInstanceOverride(graph, text.id, ['text'])
+    const componentId = graph.getNode(nested.id)?.componentId
+    expect(editor.layerHasOverrides(nested.id)).toBe(true)
+
+    editor.resetLayerOverrides(nested.id)
+
+    expect(graph.getNode(text.id)?.text).toBe('Inner')
+    expect(graph.getNode(nested.id)?.componentId).toBe(componentId)
+    expect(graph.getNode(nested.id)?.childIds).toHaveLength(1)
+    expect(editor.layerHasOverrides(nested.id)).toBe(false)
+  })
+})
+
+describe('saving after a per-layer reset', () => {
+  test('drops exactly that layer from the instance record and keeps its sibling', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const component = graph.createNode('COMPONENT', page.id, { name: 'Card' })
+    const box = graph.createNode('RECTANGLE', component.id, {
+      name: 'Box',
+      width: 20,
+      height: 20,
+      fills: [solidFill({ r: 0, g: 1, b: 0, a: 1 })] as never
+    })
+    graph.createNode('TEXT', component.id, { name: 'Label', text: 'Main' })
+    const instance = expectDefined(graph.createInstance(component.id, page.id), 'instance')
+    const copyBox = expectDefined(
+      [...graph.nodes.values()].find((node) => node.name === 'Box' && node.id !== box.id),
+      'box copy'
+    )
+    const copyText = expectDefined(
+      [...graph.nodes.values()].find(
+        (node) => node.type === 'TEXT' && node.parentId === instance.id
+      ),
+      'text copy'
+    )
+    graph.updateNode(copyBox.id, { fills: [solidFill({ r: 1, g: 0, b: 0, a: 1 })] as never })
+    recordInstanceOverride(graph, copyBox.id, ['fills'])
+    graph.updateNode(copyText.id, { text: 'Edited' })
+    recordInstanceOverride(graph, copyText.id, ['text'])
+
+    const saved = await exportFigFile(graph)
+    const reopened = await parseFigFile(new Uint8Array(saved))
+    const editor = createEditor({ graph: reopened, skipInitialGraphSetup: true })
+    const reopenedText = expectDefined(
+      [...reopened.nodes.values()].find((node) => node.type === 'TEXT' && node.text === 'Edited'),
+      'edited text'
+    )
+    editor.resetLayerOverrides(reopenedText.id)
+    const patched = await exportFigFile(reopened)
+
+    const records = parseFigBuffer(new Uint8Array(patched).slice().buffer as ArrayBuffer)
+      .nodeChanges as NodeChange[]
+    const instanceRecord = expectDefined(
+      records.find((record) => record.type === 'INSTANCE'),
+      'instance record'
+    )
+    expect(instanceRecord.symbolData?.symbolOverrides).toHaveLength(1)
+
+    const back = await parseFigFile(new Uint8Array(patched))
+    expect(
+      [...back.nodes.values()].filter((node) => node.type === 'TEXT').map((node) => node.text)
+    ).toEqual(['Main', 'Main'])
+    expect(
+      [...back.nodes.values()]
+        .filter((node) => node.name === 'Box')
+        .map((node) => (node.fills[0] as { color?: { r: number } })?.color?.r)
+    ).toEqual([0, 1])
   })
 })

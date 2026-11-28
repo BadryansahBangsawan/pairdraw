@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 import type { Effect, Fill, ShadowEffect, ShaderEffect } from '@pairdraw/scene-graph'
 import { useEffectsControls } from '@pairdraw/vue/controls/effects'
+import { effectBindingPath } from '@pairdraw/vue/controls/number-variable-binding'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
 
@@ -21,6 +22,7 @@ import ShaderEffectEditor from '@/components/properties/shader-effect/ShaderEffe
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
 import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
+import VariableNumberField from '@/components/properties/VariableNumberField.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import FillSwatch from '@/components/ui/paint/FillSwatch.vue'
@@ -229,9 +231,11 @@ function effectPreview(effect: ShadowEffect): Fill {
           <template v-else-if="effect.type === 'DROP_SHADOW' || effect.type === 'INNER_SHADOW'">
             <div class="flex items-center gap-1.5">
               <Tip :label="panels.xAxis">
-                <NumberField
+                <VariableNumberField
                   icon="X"
                   :model-value="effect.offset.x"
+                  :node-id="activeNode.id"
+                  :binding-path="effectBindingPath(index, 'offsetX')"
                   data-property="effect-offset-x"
                   @update:model-value="
                     effectsCtx.scrubEffect(index, {
@@ -246,9 +250,11 @@ function effectPreview(effect: ShadowEffect): Fill {
                 />
               </Tip>
               <Tip :label="panels.yAxis">
-                <NumberField
+                <VariableNumberField
                   icon="Y"
                   :model-value="effect.offset.y"
+                  :node-id="activeNode.id"
+                  :binding-path="effectBindingPath(index, 'offsetY')"
                   data-property="effect-offset-y"
                   @update:model-value="
                     effectsCtx.scrubEffect(index, {
@@ -266,19 +272,23 @@ function effectPreview(effect: ShadowEffect): Fill {
 
             <div class="flex items-center gap-1.5">
               <Tip :label="panels.radius">
-                <NumberField
+                <VariableNumberField
                   icon="B"
                   :model-value="effect.radius"
                   :min="0"
+                  :node-id="activeNode.id"
+                  :binding-path="effectBindingPath(index, 'radius')"
                   data-property="effect-radius"
                   @update:model-value="effectsCtx.scrubEffect(index, { radius: $event })"
                   @commit="effectsCtx.commitEffect(index, { radius: $event })"
                 />
               </Tip>
               <Tip :label="panels.spread">
-                <NumberField
+                <VariableNumberField
                   icon="S"
                   :model-value="effect.spread"
+                  :node-id="activeNode.id"
+                  :binding-path="effectBindingPath(index, 'spread')"
                   data-property="effect-spread"
                   @update:model-value="effectsCtx.scrubEffect(index, { spread: $event })"
                   @commit="effectsCtx.commitEffect(index, { spread: $event })"

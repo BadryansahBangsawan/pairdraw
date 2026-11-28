@@ -3,8 +3,10 @@ import { copyFills, copyStrokes } from '@pairdraw/scene-graph/copy'
 import { findInstanceAncestor, recordInstanceOverride } from '@pairdraw/scene-graph/instances'
 import { cloneInstanceOverrideState } from '@pairdraw/scene-graph/instances/overrides'
 import {
+  effectBindingTarget,
   variableBindingOwner,
   isNumericVariableBindingField,
+  layoutGridBindingTarget,
   paintBindingTarget
 } from '@pairdraw/scene-graph/variables'
 
@@ -51,6 +53,14 @@ export function createVariableBindingActions(ctx: EditorContext) {
       target && targetPaint
         ? { ...target, color: { ...targetPaint.color }, opacity: targetPaint.opacity }
         : null
+    // An effect or grid field lives in a list, so undoing has to put that list back, as a paint's
+    // colour does.
+    let listField: 'effects' | 'layoutGrids' | null = null
+    if (effectBindingTarget(path)) listField = 'effects'
+    else if (layoutGridBindingTarget(path)) listField = 'layoutGrids'
+    const previousList = listField
+      ? structuredClone(listField === 'effects' ? node.effects : node.layoutGrids)
+      : null
     const owner = variableBindingOwner(ctx.graph, node)
     const nearest = findInstanceAncestor(ctx.graph, nodeId)
     const owners = new Map(
@@ -100,6 +110,7 @@ export function createVariableBindingActions(ctx: EditorContext) {
           Object.assign(paints[index], { color: { ...color }, opacity })
           Object.assign(restored, { [list]: paints })
         }
+        if (listField && previousList) Object.assign(restored, { [listField]: previousList })
         ctx.graph.updateNode(nodeId, restored)
         refreshBindings(nodeId)
       }

@@ -1,13 +1,19 @@
 import { isEqual } from 'es-toolkit/predicate'
 
 import type { VariableModeFallback } from '.'
+import { copyEffects, copyLayoutGrids } from '../copy'
 import type { SceneGraph } from '../graph'
 import { readIcon } from '../icons/model'
 import { ICON_NAME } from '../icons/schema'
 import { hasInstanceOverride } from '../instances/overrides'
 import { pixelLength } from '../text/lengths'
-import type { SceneNode, StyleRun, TextLength } from '../types'
-import { NUMERIC_FIELDS, isNumericVariableBindingField } from './fields'
+import type { Effect, LayoutGrid, SceneNode, ShadowEffect, StyleRun, TextLength } from '../types'
+import {
+  effectBindingTarget,
+  isNumericVariableBindingField,
+  layoutGridBindingTarget,
+  NUMERIC_FIELDS
+} from './fields'
 import { refreshBoundPaints } from './paints'
 import { createVariableResolver, type VariableResolver } from './resolver'
 import { subtreeNodes } from './subtree'
@@ -94,7 +100,86 @@ export function resolvedNumericBindings(
     )
     if (!isEqual(node[field as keyof SceneNode], next)) Object.assign(updates, { [field]: next })
   }
+  const effects = nextEffectsFromBindings(node, reader)
+  if (effects) updates.effects = effects
+  const layoutGrids = nextLayoutGridsFromBindings(node, reader)
+  if (layoutGrids) updates.layoutGrids = layoutGrids
   return updates
+}
+
+function isShadowEffect(effect: Effect): effect is ShadowEffect {
+  return 'offset' in effect && 'spread' in effect
+}
+
+/** A shadow's numeric list values after the bindings on them, or null when none changes. */
+function nextEffectsFromBindings(
+  node: SceneNode,
+  reader: ReturnType<VariableResolver['forNode']>
+): Effect[] | null {
+  let next: Effect[] | null = null
+  for (const [field, variableId] of Object.entries(node.boundVariables)) {
+    const target = effectBindingTarget(field)
+    if (!target) continue
+    const current = (next ?? node.effects)[target.index]
+    if (!current || !isShadowEffect(current)) continue
+    const value = reader.number(variableId)
+    if (value === undefined || !Number.isFinite(value)) continue
+    const shadow = current
+    const changed: ShadowEffect = { ...shadow }
+    switch (target.field) {
+      case 'radius':
+        changed.radius = Math.max(0, value)
+        break
+      case 'spread':
+        changed.spread = value
+        break
+      case 'offsetX':
+        changed.offset = { ...shadow.offset, x: value }
+        break
+      case 'offsetY':
+        changed.offset = { ...shadow.offset, y: value }
+        break
+    }
+    if (isEqual(shadow, changed)) continue
+    next ??= copyEffects(node.effects)
+    next[target.index] = changed
+  }
+  return next
+}
+
+/** A layout grid's numeric values after the bindings on them, or null when none changes. */
+function nextLayoutGridsFromBindings(
+  node: SceneNode,
+  reader: ReturnType<VariableResolver['forNode']>
+): LayoutGrid[] | null {
+  let next: LayoutGrid[] | null = null
+  for (const [field, variableId] of Object.entries(node.boundVariables)) {
+    const target = layoutGridBindingTarget(field)
+    if (!target) continue
+    const current = (next ?? node.layoutGrids)[target.index]
+    if (!current) continue
+    const value = reader.number(variableId)
+    if (value === undefined || !Number.isFinite(value)) continue
+    const changed: LayoutGrid = { ...current }
+    switch (target.field) {
+      case 'count':
+        changed.count = Math.max(1, Math.round(value))
+        break
+      case 'gutterSize':
+        changed.gutterSize = Math.max(0, value)
+        break
+      case 'offset':
+        changed.offset = Math.max(0, value)
+        break
+      case 'sectionSize':
+        changed.sectionSize = Math.max(0, value)
+        break
+    }
+    if (isEqual(current, changed)) continue
+    next ??= copyLayoutGrids(node.layoutGrids)
+    next[target.index] = changed
+  }
+  return next
 }
 
 /**
@@ -281,7 +366,7 @@ export function reconcileVariableBindings(graph: SceneGraph, scope?: BindingScop
 }
 
 /** A layer list whose items carry their own bindings, keyed by position such as `fills/1/color`. */
-export type BoundLayerList = 'fills' | 'strokes' | 'effects'
+export type BoundLayerList = 'fills' | 'strokes' | 'effects' | 'layoutGrids'
 
 /**
  * `boundVariables` once the `list` items are rebuilt from `sources`, where `sources[i]` is the

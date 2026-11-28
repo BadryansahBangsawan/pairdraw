@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createEditor } from '@pairdraw/core'
+import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
+import { SceneGraph } from '@pairdraw/scene-graph'
+
+function setup() {
+  const graph = new SceneGraph()
+  const collection = graph.createCollection('Tokens')
+  const radius = graph.createVariable('Radius', 'FLOAT', collection.id, 24)
+  const gutter = graph.createVariable('Gutter', 'FLOAT', collection.id, 32)
+  const node = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+    name: 'Bound',
+    width: 40,
+    height: 40,
+    effects: [
+      {
+        type: 'DROP_SHADOW',
+        color: { r: 0, g: 0, b: 0, a: 0.5 },
+        offset: { x: 1, y: 2 },
+        radius: 3,
+        spread: 0,
+        visible: true
+      }
+    ],
+    layoutGrids: [
+      { pattern: 'GRID', alignment: 'STRETCH', count: 2, gutterSize: 10, offset: 0, sectionSize: 10 }
+    ]
+  })
+  const editor = createEditor({ graph, skipInitialGraphSetup: true })
+  editor.bindVariable(node.id, 'effects/0/radius', radius.id)
+  editor.bindVariable(node.id, 'layoutGrids/0/gutterSize', gutter.id)
+  return { graph, node, radius, gutter }
+}
+
+describe('effect and layout-grid bindings in a .fig file', () => {
+  test('round-trip through a fresh reader and follow the variable afterwards', async () => {
+    const { graph, node, radius, gutter } = setup()
+    expect(graph.getNode(node.id)?.effects[0]).toMatchObject({ radius: 24 })
+
+    const bytes = await exportFigFile(graph)
+    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const saved = [...reopened.nodes.values()].find((candidate) => candidate.name === 'Bound')
+    expect(saved?.boundVariables['effects/0/radius']).toBe(radius.id)
+    expect(saved?.boundVariables['layoutGrids/0/gutterSize']).toBe(gutter.id)
+    expect(saved?.effects[0]).toMatchObject({ radius: 24 })
+    expect(saved?.layoutGrids[0]).toMatchObject({ gutterSize: 32 })
+
+    const editor = createEditor({ graph: reopened, skipInitialGraphSetup: true })
+    editor.updateVariableValue(radius.id, reopened.variableCollections.get(radius.collectionId)!.defaultModeId, 40)
+    editor.updateVariableValue(gutter.id, reopened.variableCollections.get(gutter.collectionId)!.defaultModeId, 60)
+    expect(reopened.getNode(saved!.id)?.effects[0]).toMatchObject({ radius: 40 })
+    expect(reopened.getNode(saved!.id)?.layoutGrids[0]).toMatchObject({ gutterSize: 60 })
+  })
+})

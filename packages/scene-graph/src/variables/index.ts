@@ -541,3 +541,10 @@ export * from './text'
 export * from './token'
 export * from './units'
 export * from './value'
+
+export {
+  effectBindingTarget,
+  layoutGridBindingTarget,
+  type EffectBindingField,
+  type LayoutGridBindingField
+} from './fields'

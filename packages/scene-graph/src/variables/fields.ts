@@ -37,8 +37,39 @@ export const NUMERIC_FIELDS = new Set([
   'paragraphIndent'
 ])
 
+/** The part of a shadow the field of `effects/<n>/<field>` addresses. */
+export type EffectBindingField = 'radius' | 'spread' | 'offsetX' | 'offsetY'
+
+const EFFECT_BINDING_FIELD = /^effects\/(\d+)\/(radius|spread|offsetX|offsetY)$/
+
+/** The effect and shadow part a binding path names, or null for a field that binds anything else. */
+export function effectBindingTarget(
+  field: string
+): { index: number; field: EffectBindingField } | null {
+  const match = EFFECT_BINDING_FIELD.exec(field)
+  return match ? { index: Number(match[1]), field: match[2] as EffectBindingField } : null
+}
+
+/** The part of a layout grid the field of `layoutGrids/<n>/<field>` addresses. */
+export type LayoutGridBindingField = 'count' | 'gutterSize' | 'offset' | 'sectionSize'
+
+const LAYOUT_GRID_BINDING_FIELD = /^layoutGrids\/(\d+)\/(count|gutterSize|offset|sectionSize)$/
+
+/** The grid and field a binding path names, or null for a field that binds anything else. */
+export function layoutGridBindingTarget(
+  field: string
+): { index: number; field: LayoutGridBindingField } | null {
+  const match = LAYOUT_GRID_BINDING_FIELD.exec(field)
+  return match ? { index: Number(match[1]), field: match[2] as LayoutGridBindingField } : null
+}
+
+/** A scalar field or an effect/grid list field a number variable can bind. */
 export function isNumericVariableBindingField(field: string): boolean {
-  return NUMERIC_FIELDS.has(field)
+  return (
+    NUMERIC_FIELDS.has(field) ||
+    effectBindingTarget(field) !== null ||
+    layoutGridBindingTarget(field) !== null
+  )
 }
 
 /** Text content and font family are the string-valued bindings a node accepts. */

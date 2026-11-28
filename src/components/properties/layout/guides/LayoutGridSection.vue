@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import type { LayoutGrid, SceneNode } from '@pairdraw/scene-graph'
 import { AUTO_LAYOUT_GRID_COUNT, layoutGridCount } from '@pairdraw/scene-graph/layout'
 import { useEditor } from '@pairdraw/vue'
+import { layoutGridBindingPath } from '@pairdraw/vue/controls/number-variable-binding'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
 
@@ -14,6 +15,7 @@ import SharedStyleField from '@/components/properties/shared-style/SharedStyleFi
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
 import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
+import VariableNumberField from '@/components/properties/VariableNumberField.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import PanelFieldGroup from '@/components/ui/panel/PanelFieldGroup.vue'
@@ -155,21 +157,31 @@ function eachTarget(label: string, edit: (node: SceneNode) => void) {
   else if (nodes[0]) edit(nodes[0])
 }
 
-function commit(next: LayoutGrid[], label: string) {
-  eachTarget(label, (node) =>
-    editor.updateNodeWithUndo(node.id, { layoutGrids: structuredClone(next) }, label)
-  )
+function commit(next: LayoutGrid[], label: string, sources?: readonly (number | null)[]) {
+  eachTarget(label, (node) => {
+    const changes: Partial<SceneNode> = { layoutGrids: structuredClone(next) }
+    if (sources)
+      changes.boundVariables = listBindingsAfterEdit(node.boundVariables, 'layoutGrids', sources)
+    editor.updateNodeWithUndo(node.id, changes, label)
+  })
 }
 
 function add() {
-  commit(mixed.value ? [defaultGrid()] : [...grids.value, defaultGrid()], 'Add layout guide')
+  const sources = [...grids.value.map((_, index) => index), null]
+  commit(
+    mixed.value ? [defaultGrid()] : [...grids.value, defaultGrid()],
+    'Add layout guide',
+    sources
+  )
 }
 
 function remove(index: number) {
   expanded.value = null
+  const sources = grids.value.flatMap((_, i) => (i === index ? [] : [i]))
   commit(
     grids.value.filter((_, i) => i !== index),
-    'Remove layout guide'
+    'Remove layout guide',
+    sources
   )
 }
 
@@ -284,16 +296,19 @@ function gridPattern(grid: LayoutGrid): GridPattern {
       >
         <PanelGrid v-if="gridPattern(grid) !== 'GRID'" :columns="2">
           <PanelFieldGroup :label="panels.gridCount">
-            <NumberField
+            <VariableNumberField
               :model-value="isAutoCount(grid) ? AUTO_SIZE : layoutGridCount(grid)"
               :placeholder="panels.gridAuto"
               :min="1"
               :aria-label="panels.gridCount"
+              :node-id="targets[0]?.id ?? ''"
+              :node-ids="targets.map((node) => node.id)"
+              :binding-path="layoutGridBindingPath(index, 'count')"
               @update:model-value="updateNumber(index, 'count', $event)"
               @commit="(_value, previous) => commitNumber(index, 'count', previous)"
             >
               <template #icon><icon-lucide-hash class="size-3" /></template>
-            </NumberField>
+            </VariableNumberField>
           </PanelFieldGroup>
           <PanelFieldGroup :label="panels.gridType">
             <AppSelect
@@ -307,12 +322,15 @@ function gridPattern(grid: LayoutGrid): GridPattern {
           <PanelFieldGroup
             :label="gridPattern(grid) === 'ROWS' ? panels.gridHeight : panels.gridWidth"
           >
-            <NumberField
+            <VariableNumberField
               :model-value="gridAlignment(grid) === 'STRETCH' ? AUTO_SIZE : (grid.sectionSize ?? 0)"
               :placeholder="panels.gridAuto"
               :disabled="gridAlignment(grid) === 'STRETCH'"
               :min="1"
               :aria-label="gridPattern(grid) === 'ROWS' ? panels.gridHeight : panels.gridWidth"
+              :node-id="targets[0]?.id ?? ''"
+              :node-ids="targets.map((node) => node.id)"
+              :binding-path="layoutGridBindingPath(index, 'sectionSize')"
               @update:model-value="updateNumber(index, 'sectionSize', $event)"
               @commit="(_value, previous) => commitNumber(index, 'sectionSize', previous)"
             >
@@ -320,14 +338,17 @@ function gridPattern(grid: LayoutGrid): GridPattern {
                 <icon-lucide-move-vertical v-if="gridPattern(grid) === 'ROWS'" class="size-3" />
                 <icon-lucide-move-horizontal v-else class="size-3" />
               </template>
-            </NumberField>
+            </VariableNumberField>
           </PanelFieldGroup>
           <PanelFieldGroup
             :label="gridPattern(grid) === 'ROWS' ? panels.gridOffset : panels.gridMargin"
           >
-            <NumberField
+            <VariableNumberField
               :model-value="grid.offset ?? 0"
               :aria-label="gridPattern(grid) === 'ROWS' ? panels.gridOffset : panels.gridMargin"
+              :node-id="targets[0]?.id ?? ''"
+              :node-ids="targets.map((node) => node.id)"
+              :binding-path="layoutGridBindingPath(index, 'offset')"
               @update:model-value="updateNumber(index, 'offset', $event)"
               @commit="(_value, previous) => commitNumber(index, 'offset', previous)"
             >
@@ -338,13 +359,16 @@ function gridPattern(grid: LayoutGrid): GridPattern {
                 />
                 <icon-lucide-arrow-right-to-line v-else class="size-3" />
               </template>
-            </NumberField>
+            </VariableNumberField>
           </PanelFieldGroup>
           <PanelFieldGroup :label="panels.gridGutter">
-            <NumberField
+            <VariableNumberField
               :model-value="grid.gutterSize ?? 0"
               :min="0"
               :aria-label="panels.gridGutter"
+              :node-id="targets[0]?.id ?? ''"
+              :node-ids="targets.map((node) => node.id)"
+              :binding-path="layoutGridBindingPath(index, 'gutterSize')"
               @update:model-value="updateNumber(index, 'gutterSize', $event)"
               @commit="(_value, previous) => commitNumber(index, 'gutterSize', previous)"
             >
@@ -355,20 +379,23 @@ function gridPattern(grid: LayoutGrid): GridPattern {
                 />
                 <icon-lucide-separator-vertical v-else class="size-3" />
               </template>
-            </NumberField>
+            </VariableNumberField>
           </PanelFieldGroup>
         </PanelGrid>
         <PanelGrid v-else :columns="2">
           <PanelFieldGroup :label="panels.gridSize">
-            <NumberField
+            <VariableNumberField
               :model-value="grid.sectionSize ?? 10"
               :min="1"
               :aria-label="panels.gridSize"
+              :node-id="targets[0]?.id ?? ''"
+              :node-ids="targets.map((node) => node.id)"
+              :binding-path="layoutGridBindingPath(index, 'sectionSize')"
               @update:model-value="updateNumber(index, 'sectionSize', $event)"
               @commit="(_value, previous) => commitNumber(index, 'sectionSize', previous)"
             >
               <template #icon><icon-lucide-layout-grid class="size-3" /></template>
-            </NumberField>
+            </VariableNumberField>
           </PanelFieldGroup>
         </PanelGrid>
         <PanelFieldGroup :label="panels.gridColor">

@@ -1,0 +1,1 @@
+- Number variables can now bind a shadow effect's radius, spread or offset, and a layout grid's count, gutter, offset or section size, from the effect and layout grid panels, through saving and reopening a `.fig` file.

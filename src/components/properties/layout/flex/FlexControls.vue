@@ -12,6 +12,8 @@ import ClipContentControl from '../ClipContentControl.vue'
 import PaddingControls from '../padding/PaddingControls.vue'
 import StrokesInLayoutControl from '../StrokesInLayoutControl.vue'
 import FlexGapField from './FlexGapField.vue'
+import FlexStackingControl from './FlexStackingControl.vue'
+import WrapAlignContentControl from './WrapAlignContentControl.vue'
 
 const ctx = useLayoutControlsContext()
 const { panels } = useI18n()
@@ -67,6 +69,8 @@ const alignmentCells = computed(() => {
       <FlexGapField v-if="ctx.node.layoutWrap === 'WRAP'" axis="counter" />
     </div>
   </div>
+  <FlexStackingControl />
+  <WrapAlignContentControl v-if="ctx.node.layoutWrap === 'WRAP'" />
   <PaddingControls />
   <ClipContentControl />
   <StrokesInLayoutControl />

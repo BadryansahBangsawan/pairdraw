@@ -863,5 +863,9 @@
   "exportColorSpaceNote": "sRGB で書き出されます。Display P3 ドキュメントの色は sRGB に変換されます。",
   "changeShadowColor": "影の色を変更",
   "addSizeLimit": "サイズ制限を追加",
-  "absolutePosition": "絶対位置"
+  "absolutePosition": "絶対位置",
+  "firstOnTop": "最初を前面に",
+  "wrapAlignment": "折り返しの配置",
+  "wrapAlignAuto": "自動",
+  "wrapAlignSpaceBetween": "両端揃え"
 }

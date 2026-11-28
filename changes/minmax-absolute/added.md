@@ -1,1 +1,2 @@
 - The size controls add a minimum or maximum width or height at the layer's current size, and a child of an auto layout frame has an Absolute position toggle beside its size.
+- An auto layout frame also offers canvas stacking (First on top) and, when wrapped, its wrap alignment.

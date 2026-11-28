@@ -874,5 +874,9 @@
   "exportColorSpaceNote": "Exportado en sRGB: los colores de un documento Display P3 se convierten a ese espacio.",
   "changeShadowColor": "Cambiar el color de la sombra",
   "addSizeLimit": "Añadir límite de tamaño",
-  "absolutePosition": "Posición absoluta"
+  "absolutePosition": "Posición absoluta",
+  "firstOnTop": "Primero arriba",
+  "wrapAlignment": "Alineación del ajuste",
+  "wrapAlignAuto": "Automática",
+  "wrapAlignSpaceBetween": "Espacio entre"
 }

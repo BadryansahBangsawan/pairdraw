@@ -885,5 +885,9 @@
   "exportColorSpaceNote": "Eksport w sRGB: kolory dokumentu Display P3 są do niego mapowane.",
   "changeShadowColor": "Zmień kolor cienia",
   "addSizeLimit": "Dodaj limit rozmiaru",
-  "absolutePosition": "Pozycja absolutna"
+  "absolutePosition": "Pozycja absolutna",
+  "firstOnTop": "Pierwszy na wierzchu",
+  "wrapAlignment": "Wyrównanie zawijania",
+  "wrapAlignAuto": "Automatycznie",
+  "wrapAlignSpaceBetween": "Odstęp między"
 }

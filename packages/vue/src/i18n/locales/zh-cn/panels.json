@@ -863,5 +863,9 @@
   "exportColorSpaceNote": "以 sRGB 导出：Display P3 文档的颜色会转换到 sRGB。",
   "changeShadowColor": "更改阴影颜色",
   "addSizeLimit": "添加尺寸限制",
-  "absolutePosition": "绝对位置"
+  "absolutePosition": "绝对位置",
+  "firstOnTop": "第一个置顶",
+  "wrapAlignment": "换行对齐",
+  "wrapAlignAuto": "自动",
+  "wrapAlignSpaceBetween": "两端对齐"
 }

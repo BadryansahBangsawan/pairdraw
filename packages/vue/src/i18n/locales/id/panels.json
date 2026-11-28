@@ -861,5 +861,9 @@
   "exportColorSpaceNote": "Diekspor dalam sRGB: warna dokumen Display P3 dipetakan ke dalamnya.",
   "changeShadowColor": "Ubah warna bayangan",
   "addSizeLimit": "Tambah batas ukuran",
-  "absolutePosition": "Posisi absolut"
+  "absolutePosition": "Posisi absolut",
+  "firstOnTop": "Pertama di atas",
+  "wrapAlignment": "Perataan bungkus",
+  "wrapAlignAuto": "Otomatis",
+  "wrapAlignSpaceBetween": "Ruang antar"
 }

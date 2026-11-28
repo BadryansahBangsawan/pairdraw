@@ -885,5 +885,9 @@
   "exportColorSpaceNote": "Экспорт в sRGB: цвета документа Display P3 преобразуются в это пространство.",
   "changeShadowColor": "Изменить цвет тени",
   "addSizeLimit": "Добавить предел размера",
-  "absolutePosition": "Абсолютное положение"
+  "absolutePosition": "Абсолютное положение",
+  "firstOnTop": "Первый сверху",
+  "wrapAlignment": "Выравнивание переноса",
+  "wrapAlignAuto": "Авто",
+  "wrapAlignSpaceBetween": "Промежуток"
 }

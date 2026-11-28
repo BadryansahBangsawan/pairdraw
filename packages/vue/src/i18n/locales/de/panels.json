@@ -874,5 +874,9 @@
   "exportColorSpaceNote": "Als sRGB exportiert: Die Farben eines Display-P3-Dokuments werden darauf abgebildet.",
   "changeShadowColor": "Schattenfarbe ändern",
   "addSizeLimit": "Größenlimit hinzufügen",
-  "absolutePosition": "Absolute Position"
+  "absolutePosition": "Absolute Position",
+  "firstOnTop": "Erstes oben",
+  "wrapAlignment": "Umbruchausrichtung",
+  "wrapAlignAuto": "Automatisch",
+  "wrapAlignSpaceBetween": "Zwischenraum"
 }

@@ -1,1 +1,1 @@
-- A large `.fig` document uses about 340 MB less memory while it is open: the reader's decoded records are released once its pages are in the graph and rebuilt only when a save needs them.
+- Opening a large `.fig` file with the CLI uses about 340 MB less memory: the reader's decoded records are released once its visible pages are in the graph and rebuilt only when a save needs them.

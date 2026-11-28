@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import { defineCommand } from 'citty'
@@ -13,6 +13,7 @@ import {
   type DesignSystemIssue
 } from '@pairdraw/core/io/formats/design-tokens'
 import { importDesignSystemFolder } from '@pairdraw/core/node/design-system'
+import { writeFileAtomic } from '@pairdraw/core/node/fs'
 import type { TokensResult } from '@pairdraw/core/rpc'
 
 import { requireFile } from '#cli/app/client'
@@ -114,7 +115,7 @@ export default defineCommand({
       for (const file of data.files) {
         const path = join(args.out, file.path)
         await mkdir(dirname(path), { recursive: true })
-        await writeFile(path, `${JSON.stringify(file.content, null, 2)}\n`)
+        await writeFileAtomic(path, `${JSON.stringify(file.content, null, 2)}\n`)
       }
       console.error(`Wrote ${data.files.length} files to ${args.out}`)
     } else if (data.tokenCount === 0) {

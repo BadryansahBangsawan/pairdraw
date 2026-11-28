@@ -1,10 +1,11 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { basename, dirname, extname, resolve } from 'node:path'
 
 import { defineCommand } from 'citty'
 
 import { readCodeDocument } from '@pairdraw/core/io/formats/code'
 import { readHTMLDocument, type ReadHTMLResult } from '@pairdraw/core/io/formats/html/import'
+import { writeFileAtomic } from '@pairdraw/core/node/fs'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { requireFile } from '#cli/app/client'
@@ -91,7 +92,7 @@ async function writeOutput(args: ImportArgs, imported: Imported) {
 
   if (format === 'json') {
     const payload = imported.styled ?? imported.report
-    await writeFile(output, `${JSON.stringify(payload, null, 2)}\n`)
+    await writeFileAtomic(output, `${JSON.stringify(payload, null, 2)}\n`)
     return output
   }
 

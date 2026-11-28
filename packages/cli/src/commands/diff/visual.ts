@@ -1,9 +1,8 @@
-import { writeFile } from 'node:fs/promises'
-
 import { defineCommand } from 'citty'
 import { isUndefined, omitBy } from 'es-toolkit'
 import { toUint8Array } from 'js-base64'
 
+import { writeFileAtomic } from '@pairdraw/core/node/fs'
 import type { Rect } from '@pairdraw/scene-graph/primitives'
 
 import { dim, fmtSummary, kv, ok, printError, printJSON } from '#cli/format'
@@ -57,7 +56,7 @@ export default defineCommand({
       printError(result.error ?? 'Visual diff produced no image')
       process.exit(1)
     }
-    await writeFile(args.output, toUint8Array(result.base64))
+    await writeFileAtomic(args.output, toUint8Array(result.base64))
 
     // The image went to the file; keep the base64 payload out of the report.
     const summary = { ...result, base64: undefined }

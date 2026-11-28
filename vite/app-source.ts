@@ -64,7 +64,7 @@ export function appSourceConfig(): AppSourceConfig {
       // Files the app serves from its root, such as the prebuilt demo document.
       {
         find: /^#app-public\//,
-        replacement: `${fileURLToPath(new URL('../public/', import.meta.url))}`
+        replacement: fileURLToPath(new URL('../public/', import.meta.url))
       },
       ...createPairdrawAliases(REPO_ROOT)
     ],

@@ -55,7 +55,7 @@ export function supportsStyleKind(node: SceneNode, kind: SharedStyleKind): boole
 function carriesStyleKind(node: SceneNode, kind: SharedStyleKind): boolean {
   return SHARED_STYLE_FIELDS[kind].some((field) => {
     const value = node[field]
-    return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null
+    return Array.isArray(value) ? value.length > 0 : value !== null
   })
 }
 

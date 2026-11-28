@@ -28,9 +28,14 @@ function widths(props: Partial<SceneNode>, width: number): number[] {
     textAutoResize: 'HEIGHT',
     ...props
   })
-  const layout = buildParagraph({ ck, fontProvider: provider, fontsLoaded: true }, node, undefined, {
-    halfLeading: true
-  })
+  const layout = buildParagraph(
+    { ck, fontProvider: provider, fontsLoaded: true },
+    node,
+    undefined,
+    {
+      halfLeading: true
+    }
+  )
   try {
     layout.layout(width)
     return layout.getLineMetrics().map((line) => line.width)
@@ -49,7 +54,6 @@ beforeAll(async () => {
   // Registered for layout only: registering the face with the manager would also make its glyph
   // outlines available, which the derived-text export test next door relies on not happening.
   provider.registerFont(arabic, 'Noto Naskh Arabic')
-  fontManager.setLetterFallbackFamily('arabic', 'Noto Naskh Arabic')
 })
 
 afterAll(() => {
@@ -57,7 +61,10 @@ afterAll(() => {
 })
 
 test('fills every line of a wrapped paragraph except its last', () => {
-  const lines = widths({ text: 'one two three four five six seven', textAlignHorizontal: 'JUSTIFIED' }, 160)
+  const lines = widths(
+    { text: 'one two three four five six seven', textAlignHorizontal: 'JUSTIFIED' },
+    160
+  )
   expect(lines).toHaveLength(3)
   expect(lines[0]).toBeCloseTo(160, 0)
   expect(lines[1]).toBeCloseTo(160, 0)
@@ -66,19 +73,31 @@ test('fills every line of a wrapped paragraph except its last', () => {
 })
 
 test('leaves the line before a hard break at the start, as a paragraph end', () => {
-  const justified = widths({ text: 'one two three\nfour five six\nseven', textAlignHorizontal: 'JUSTIFIED' }, 160)
-  const left = widths({ text: 'one two three\nfour five six\nseven', textAlignHorizontal: 'LEFT' }, 160)
+  const justified = widths(
+    { text: 'one two three\nfour five six\nseven', textAlignHorizontal: 'JUSTIFIED' },
+    160
+  )
+  const left = widths(
+    { text: 'one two three\nfour five six\nseven', textAlignHorizontal: 'LEFT' },
+    160
+  )
   expect(justified).toEqual(left)
   expect(justified[0]).toBeLessThan(160)
 })
 
 test('does not stretch a line holding one word', () => {
-  const lines = widths({ text: 'aaa bbb\nccc\nddd eee fff ggg', textAlignHorizontal: 'JUSTIFIED' }, 120)
+  const lines = widths(
+    { text: 'aaa bbb\nccc\nddd eee fff ggg', textAlignHorizontal: 'JUSTIFIED' },
+    120
+  )
   expect(lines[1]).toBeLessThan(60)
 })
 
 test('justifies past trailing spaces and keeps the last line short', () => {
-  const lines = widths({ text: 'alpha beta gamma   delta epsilon', textAlignHorizontal: 'JUSTIFIED' }, 140)
+  const lines = widths(
+    { text: 'alpha beta gamma   delta epsilon', textAlignHorizontal: 'JUSTIFIED' },
+    140
+  )
   expect(lines[0]).toBeCloseTo(140, 0)
   expect(lines.at(-1)).toBeLessThan(100)
 })
@@ -86,7 +105,7 @@ test('justifies past trailing spaces and keeps the last line short', () => {
 test('justifies RTL lines to the right edge and starts the last line there', () => {
   const graph = new SceneGraph()
   const node = graph.createNode('TEXT', graph.getPages()[0].id, {
-    fontFamily: 'Inter',
+    fontFamily: 'Noto Naskh Arabic',
     fontSize: 20,
     width: 150,
     height: 200,
@@ -109,7 +128,10 @@ test('justifies RTL lines to the right edge and starts the last line there', () 
 })
 
 test('keeps justification with letter spacing and mixed runs', () => {
-  const spaced = widths({ text: 'one two three four five', textAlignHorizontal: 'JUSTIFIED', letterSpacing: 3 }, 220)
+  const spaced = widths(
+    { text: 'one two three four five', textAlignHorizontal: 'JUSTIFIED', letterSpacing: 3 },
+    220
+  )
   // Skia excludes the trailing letter spacing from the line, so it lands a few pixels short.
   expect(spaced[0]).toBeGreaterThan(200)
   expect(spaced[0]).toBeLessThanOrEqual(220.5)

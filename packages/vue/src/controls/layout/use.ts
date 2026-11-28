@@ -56,12 +56,16 @@ export function useLayout() {
 
   const { updateGridTrack, addTrack, removeTrack } = createGridTrackActions(editor, node)
 
+  /** Whether more than one layer is selected, so the panel edits all of them. */
+  const isMulti = computed(() => editor.state.selectedIds.size > 1)
+
   /** Whether Figma lets the selected layer take a size of its own; see `takesOwnSize`. */
   const resizes = computed(() => (node.value ? takesOwnSize(editor.graph, node.value) : false))
 
   return {
     editor,
     node,
+    isMulti,
     resizes,
     layoutDirection,
     gapAuto,

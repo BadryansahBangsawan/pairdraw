@@ -21,13 +21,13 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 
 const { panels } = useI18n()
 
-/** Figma shows Absolute position on a child of an auto layout frame. */
-function inAutoLayoutParent(ctx: {
-  editor: { graph: { getNode: (id: string) => { layoutMode?: string } | undefined } }
+/** The parent whose layout decides whether Absolute position applies to this layer. */
+function parentNode(ctx: {
+  editor: { graph: { getNode: (id: string) => unknown } }
   node: { parentId?: string }
 }) {
   const parent = ctx.node.parentId ? ctx.editor.graph.getNode(ctx.node.parentId) : undefined
-  return parent?.layoutMode !== undefined && parent.layoutMode !== 'NONE'
+  return parent as { layoutMode?: string } | undefined
 }
 </script>
 
@@ -68,7 +68,7 @@ function inAutoLayoutParent(ctx: {
         <TextResizingControl v-if="ctx.node.type === 'TEXT'" />
         <SizeControls />
         <LayoutCheckboxRow
-          v-if="inAutoLayoutParent(ctx)"
+          v-if="!ctx.isMulti && hasAutoLayoutParent(parentNode(ctx))"
           :model-value="ctx.node.layoutPositioning === 'ABSOLUTE'"
           :label="panels.absolutePosition"
           data-test-id="absolute-position-toggle"

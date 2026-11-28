@@ -216,11 +216,28 @@ export function createLayoutActions({
     preview.update([node.value.id], { [prop]: value }, `Change ${prop}`)
   }
 
+  /**
+   * The layers a size-limit action applies to: every selected layer, so a panel edit keeps the
+   * selection wide behaviour, each limit taken from that layer's own size.
+   */
+  function sizeLimitTargets(): SceneNode[] {
+    const selected = editor.getSelectedNodes()
+    return selected.length > 0 ? selected : node.value ? [node.value] : []
+  }
+
+  function setSizeLimitFor(prop: SizeLimitProp, label: string) {
+    const targets = sizeLimitTargets()
+    if (targets.length === 0) return
+    const set = (target: SceneNode) => {
+      const value = prop === 'minWidth' || prop === 'maxWidth' ? target.width : target.height
+      editor.updateNodeWithUndo(target.id, { [prop]: Math.round(value) }, label)
+    }
+    if (targets.length > 1) editor.undo.runBatch(label, () => targets.forEach(set))
+    else set(targets[0] as SceneNode)
+  }
+
   function setSizeLimitToCurrent(prop: SizeLimitProp) {
-    const n = node.value
-    if (!n) return
-    const value = prop === 'minWidth' || prop === 'maxWidth' ? n.width : n.height
-    editor.updateNodeWithUndo(n.id, { [prop]: Math.round(value) }, `Set ${prop}`)
+    setSizeLimitFor(prop, `Set ${prop}`)
   }
 
   function commitSizeLimit(_prop: SizeLimitProp, _value: number, _previous: number) {
@@ -228,10 +245,7 @@ export function createLayoutActions({
   }
 
   function addSizeLimit(prop: SizeLimitProp) {
-    const n = node.value
-    if (!n) return
-    const fallback = prop === 'minWidth' || prop === 'maxWidth' ? n.width : n.height
-    editor.updateNodeWithUndo(n.id, { [prop]: Math.round(fallback) }, `Add ${prop}`)
+    setSizeLimitFor(prop, `Add ${prop}`)
   }
 
   function removeSizeLimit(prop: SizeLimitProp) {

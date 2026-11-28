@@ -3,7 +3,11 @@ import { randomHex } from '@pairdraw/scene-graph/random'
 
 import { releaseFigArchive } from '#core/kiwi/fig/session/archive/access'
 import { archiveChanges, trackArchiveChanges } from '#core/kiwi/fig/session/archive/changes'
-import { updateReaderRecovery, releaseReaderRecovery } from '#core/kiwi/fig/session/document-state'
+import {
+  normalizeSlotContentOwners,
+  releaseReaderRecovery,
+  updateReaderRecovery
+} from '#core/kiwi/fig/session/document-state'
 import type { FigSessionRequest, FigSessionResponse } from '#core/kiwi/fig/session/protocol'
 
 import { beginFigPopulation, type FigPopulation, type FigPopulationRebase } from './delta'
@@ -279,6 +283,7 @@ export function createPopulationWorkerClient(
       return request.resolve(null)
     }
 
+    normalizeSlotContentOwners(graph)
     forgetSettledEdits(edits.revision)
     // The worker built what it sent without the edits made meanwhile; it takes this thread's
     // state where they met, and the instances it built from components edited since.

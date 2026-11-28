@@ -15,6 +15,7 @@ import {
 } from '#core/kiwi/fig/session/archive/access'
 import { createFigSessionWorker } from '#core/kiwi/fig/session/client'
 import {
+  normalizeSlotContentOwners,
   registerReaderRecovery,
   registerReaderSession,
   releaseReaderRecords
@@ -50,6 +51,7 @@ async function parseFigFileMainThread(
   registerFigArchive(reader.graph, archive)
   registerOriginalArchiveRequest(reader.graph, () => archive.original())
   registerReaderSession(bytes, reader.session, reader.diagnostics)
+  normalizeSlotContentOwners(reader.graph)
   if ((options.populate ?? 'all') === 'all') {
     // Every visible page is in the graph. Keep the compressed bytes and the checkpoint, and drop
     // the decoded records: a save or an explicit page population opens a fresh session from them.
@@ -96,6 +98,7 @@ export async function parseFigFileViaWorker(
         const graph = deserializeSceneGraph(e.data.graph)
         const fonts = e.data.graph.documentFonts ?? []
         const register = fonts.length > 0 ? registerDocumentFonts(graph, fonts) : null
+        normalizeSlotContentOwners(graph)
         if (options.populate === 'first-page' || options.populate === 'none') {
           cleanupAbort()
           const { checkpoint, archiveInfo, archive: bytes } = e.data

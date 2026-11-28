@@ -1,4 +1,5 @@
 import type { DocumentAssemblyOptions } from '@pairdraw/fig'
+import type { DuplicateSlotContentAssignment } from '@pairdraw/scene-graph/slots'
 
 type Handler<K extends keyof DocumentAssemblyOptions> = NonNullable<DocumentAssemblyOptions[K]>
 
@@ -13,6 +14,7 @@ export type FigReaderDiagnostic =
     }
   | { kind: 'component'; diagnostic: Parameters<Handler<'onMissingComponent'>>[0] }
   | { kind: 'slot-content'; diagnostic: Parameters<Handler<'onMissingSlotContent'>>[0] }
+  | { kind: 'duplicate-slot-content'; diagnostic: DuplicateSlotContentAssignment }
   | { kind: 'variable-type'; diagnostic: Parameters<Handler<'onUnsupportedVariableType'>>[0] }
 
 /** Each sink's entries, so a record reported again is not listed twice. */

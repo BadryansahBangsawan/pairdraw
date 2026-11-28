@@ -3,6 +3,7 @@ import {
   figCheckpointRecords,
   type FigSessionCheckpoint
 } from '@pairdraw/fig'
+import { dropDuplicateSlotContentAssignments } from '@pairdraw/scene-graph/slots'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { figArchive } from '#core/kiwi/fig/session/archive/access'
@@ -30,6 +31,22 @@ export function registerReaderRecovery(
   checkpoint: FigSessionCheckpoint
 ): void {
   states.set(graph, { bytes, checkpoint, diagnostics: [] })
+}
+
+const outsideDiagnostics = new WeakMap<SceneGraph, FigReaderDiagnostic[]>()
+
+/** Records a diagnostic on a graph whose reader state is gone or was never kept. */
+export function recordReaderDiagnostic(graph: SceneGraph, diagnostic: FigReaderDiagnostic): void {
+  const log = outsideDiagnostics.get(graph)
+  if (log) log.push(diagnostic)
+  else outsideDiagnostics.set(graph, [diagnostic])
+}
+
+/** Keeps one owner per slot-content frame on a graph read from outside Pairdraw. */
+export function normalizeSlotContentOwners(graph: SceneGraph): void {
+  for (const conflict of dropDuplicateSlotContentAssignments(graph)) {
+    recordReaderDiagnostic(graph, { kind: 'duplicate-slot-content', diagnostic: conflict })
+  }
 }
 
 export function registerReaderSession(
@@ -64,7 +81,7 @@ export function releaseReaderRecords(graph: SceneGraph): void {
 
 /** Records skipped while opening, recovering, or exporting this graph's document. */
 export function readerDiagnostics(graph: SceneGraph): readonly FigReaderDiagnostic[] {
-  return states.get(graph)?.diagnostics ?? []
+  return [...(states.get(graph)?.diagnostics ?? []), ...(outsideDiagnostics.get(graph) ?? [])]
 }
 
 export function isReaderPagePending(graph: SceneGraph, pageId: string): boolean {
@@ -218,6 +235,7 @@ export function recoverReaderPage(graph: SceneGraph, pageId: string): boolean {
   const populated = !session.loadedPageIds.has(page.id)
   // The layers come from the opened file, as they do through the population worker's delta.
   graph.applyImportedStateDuring(() => session.loadPage(page.id))
+  normalizeSlotContentOwners(graph)
   releaseLoadedReader(state)
   return populated
 }

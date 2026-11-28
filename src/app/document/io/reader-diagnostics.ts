@@ -1,5 +1,6 @@
 import {
   readerDiagnosticComponents,
+  type FigReaderDiagnostic,
   type ReaderDiagnosticComponent
 } from '@pairdraw/core/io/formats/fig'
 import type { SceneGraph } from '@pairdraw/scene-graph'
@@ -12,7 +13,13 @@ import { toast } from '@/app/shell/ui'
  * the file no longer names. Unsupported variable types or expressions, and the slot ownership the
  * reader repaires, are feature gaps or already fixed, so the app stays quiet about them.
  */
-const ACTIONABLE = new Set(['component', 'slot-content', 'property', 'assignment', 'binding'])
+const ACTIONABLE: ReadonlySet<FigReaderDiagnostic['kind']> = new Set([
+  'component',
+  'slot-content',
+  'property',
+  'assignment',
+  'binding'
+])
 
 /** The components whose records a person can act on, largest first. */
 export function actionableReaderDiagnosticComponents(

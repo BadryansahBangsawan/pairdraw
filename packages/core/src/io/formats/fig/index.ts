@@ -13,4 +13,5 @@ export {
   type ReaderDiagnosticReason,
   readerDiagnostics
 } from '#core/kiwi/fig/session/document-state'
+export type { FigReaderDiagnostic } from '#core/kiwi/fig/session/options'
 export { buildFontDigestMap } from '#core/kiwi/fig/node-change/font/digests'

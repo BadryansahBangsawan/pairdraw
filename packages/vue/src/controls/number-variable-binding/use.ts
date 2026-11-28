@@ -2,9 +2,6 @@ import { createAndBindNumberVariable } from '#vue/controls/binding-provider/numb
 import { useVariableBinding } from '#vue/controls/variable-binding/use'
 
 export type NumberBindingPath =
-  | 'x'
-  | 'y'
-  | 'rotation'
   | 'width'
   | 'height'
   | 'minWidth'

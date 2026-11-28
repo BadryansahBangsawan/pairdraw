@@ -1,1 +1,1 @@
-- Position (X and Y), rotation, and the grid column and row gap fields bind a variable from the properties panel, as the size, padding, radius, opacity, typography, and paint fields already did.
+- The grid column and row gap fields, and paragraph spacing and indent, bind a variable from the properties panel, as the size, padding, radius, opacity, typography and paint fields already did.

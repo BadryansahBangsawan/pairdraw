@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-
-import { layoutPlacesPosition } from '@pairdraw/vue/controls/position'
 import { useEditorCommands } from '@pairdraw/vue/editor/commands'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { PositionControlsRoot } from '@pairdraw/vue/primitives/PositionControls'
 
 import { useEditorStore } from '@/app/editor/active-store'
+import NumberField from '@/components/inputs/NumberField.vue'
 import AlignmentActionsMenu from '@/components/properties/AlignmentActionsMenu.vue'
-import VariableNumberField from '@/components/properties/VariableNumberField.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import PanelGrid from '@/components/ui/panel/PanelGrid.vue'
@@ -16,9 +13,6 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 
 const { panels } = useI18n()
 const store = useEditorStore()
-/** Every selected layer a position binding applies to. */
-const nodeIds = computed(() => [...store.state.selectedIds])
-const firstNodeId = computed(() => nodeIds.value.at(0) ?? '')
 const { getCommand } = useEditorCommands()
 const canTidy = getCommand('selection.tidyUp').enabled
 
@@ -111,30 +105,22 @@ function handleAlign(
 
       <PanelGrid :columns="2">
         <Tip :label="panels.xAxis">
-          <VariableNumberField
+          <NumberField
             icon="X"
             data-property="x"
             :aria-label="panels.xAxis"
             :model-value="xValue"
-            :node-id="firstNodeId"
-            :node-ids="nodeIds"
-            binding-path="x"
-            :bindable="!layoutPlacesPosition(inAutoLayout, ignoresAutoLayout)"
             @update:model-value="actions.updateProp('x', $event)"
             @commit="(v: number, p: number) => actions.commitProp('x', v, p)"
             @cancel="actions.cancelProp('x')"
           />
         </Tip>
         <Tip :label="panels.yAxis">
-          <VariableNumberField
+          <NumberField
             icon="Y"
             data-property="y"
             :aria-label="panels.yAxis"
             :model-value="yValue"
-            :node-id="firstNodeId"
-            :node-ids="nodeIds"
-            binding-path="y"
-            :bindable="!layoutPlacesPosition(inAutoLayout, ignoresAutoLayout)"
             @update:model-value="actions.updateProp('y', $event)"
             @commit="(v: number, p: number) => actions.commitProp('y', v, p)"
             @cancel="actions.cancelProp('y')"
@@ -144,16 +130,13 @@ function handleAlign(
 
       <PanelGrid v-if="rotates" :columns="2" class="mt-1.5">
         <Tip :label="panels.rotation">
-          <VariableNumberField
+          <NumberField
             suffix="°"
             data-property="rotation"
             :aria-label="panels.rotation"
             :model-value="rotationValue"
             :min="-360"
             :max="360"
-            :node-id="firstNodeId"
-            :node-ids="nodeIds"
-            binding-path="rotation"
             @update:model-value="actions.updateProp('rotation', $event)"
             @commit="(v: number, p: number) => actions.commitProp('rotation', v, p)"
             @cancel="actions.cancelProp('rotation')"
@@ -161,7 +144,7 @@ function handleAlign(
             <template #icon>
               <icon-lucide-rotate-cw class="size-3" />
             </template>
-          </VariableNumberField>
+          </NumberField>
         </Tip>
         <div class="flex h-7 items-center justify-end gap-0.5">
           <IconButton :label="panels.flipHorizontal" size="xs" @click="actions.flip('horizontal')">

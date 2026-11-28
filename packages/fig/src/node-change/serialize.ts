@@ -342,7 +342,12 @@ function serializeGridLayout(
   nc.gridColumnsSizing = columns.sizing
   nc.gridRowGap = node.gridRowGap
   nc.gridColumnGap = node.gridColumnGap
-  nc.gridAutoTracks = 'NONE'
+  // Auto tracks are a Figma value the model does not carry: keep the archive's own setting for a
+  // file that has one instead of overwriting it, and only write NONE where there was nothing.
+  // Auto tracks are a Figma value the model does not carry: keep the archive's own setting for a
+  // file that has one instead of overwriting it, and only write NONE where there was nothing.
+  const rawAutoTracks = node.source.fig.rawNodeFields.gridAutoTracks
+  nc.gridAutoTracks = typeof rawAutoTracks === 'string' ? rawAutoTracks : 'NONE'
 }
 
 function normalizeStackSizing(value: string | undefined): KiwiNodeChange['stackPrimarySizing'] {

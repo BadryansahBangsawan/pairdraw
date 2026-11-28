@@ -72,6 +72,8 @@
   "penMissingImageFillsMany": "{count} remplissages d’image ont été omis car leurs données d’image manquent ; les fichiers Pencil.dev ne peuvent pas contenir un remplissage sans son image.",
   "penFlattenedImageTilesOne": "Un remplissage d’image en mosaïque a été écrit comme une image remplie ; les fichiers Pencil.dev ne peuvent pas contenir de mosaïque.",
   "penFlattenedImageTilesMany": "{count} remplissages d’image en mosaïque ont été écrits comme des images remplies ; les fichiers Pencil.dev ne peuvent pas contenir de mosaïque.",
+  "penDroppedConstraintsOne": "Les contraintes de redimensionnement d’un calque ont été omises ; les fichiers Pencil.dev ne les conservent pas.",
+  "penDroppedConstraintsMany": "Les contraintes de redimensionnement de {count} calques ont été omises ; les fichiers Pencil.dev ne les conservent pas.",
   "penDroppedEffectsOne": "Un effet de bruit ou de texture a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui.",
   "penDroppedEffectsMany": "{count} effets de bruit et de texture ont été omis ; les fichiers Pencil.dev n’ont pas de forme pour eux.",
   "penDroppedFiltersOne": "Un filtre de réglage d’image a été omis ; les fichiers Pencil.dev n’ont pas de forme pour lui.",

@@ -19,6 +19,7 @@ const KIND_ORDER: readonly WriteDocumentWarning['kind'][] = [
   'library-definitions',
   'missing-image-fills',
   'flattened-image-tiles',
+  'dropped-constraints',
   'dropped-effects',
   'dropped-filters',
   'dropped-scroll',
@@ -47,6 +48,7 @@ function countMessage(warning: CountWarning): string {
         messages.penLibraryDefinitionsMany
       )
     case 'missing-image-fills':
+    case 'missing-image-fills':
       return countSentence(
         warning.count,
         messages.penMissingImageFillsOne,
@@ -57,6 +59,12 @@ function countMessage(warning: CountWarning): string {
         warning.count,
         messages.penFlattenedImageTilesOne,
         messages.penFlattenedImageTilesMany
+      )
+    case 'dropped-constraints':
+      return countSentence(
+        warning.count,
+        messages.penDroppedConstraintsOne,
+        messages.penDroppedConstraintsMany
       )
     case 'dropped-effects':
       return countSentence(
@@ -140,6 +148,7 @@ function messageOf(warning: WriteDocumentWarning): string {
     case 'library-definitions':
     case 'missing-image-fills':
     case 'flattened-image-tiles':
+    case 'dropped-constraints':
     case 'dropped-effects':
     case 'dropped-filters':
     case 'dropped-scroll':

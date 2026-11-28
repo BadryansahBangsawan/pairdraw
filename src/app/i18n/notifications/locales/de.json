@@ -72,6 +72,8 @@
   "penMissingImageFillsMany": "{count} Bildfüllungen wurden weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten.",
   "penFlattenedImageTilesOne": "Eine gekachelte Bildfüllung wurde als gefülltes Bild geschrieben; Pencil.dev-Dateien können keine Kachelung halten.",
   "penFlattenedImageTilesMany": "{count} gekachelte Bildfüllungen wurden als gefüllte Bilder geschrieben; Pencil.dev-Dateien können keine Kachelung halten.",
+  "penDroppedConstraintsOne": "Die Größenänderungs-Bedingungen einer Ebene wurden weggelassen; Pencil.dev-Dateien speichern sie nicht.",
+  "penDroppedConstraintsMany": "Die Größenänderungs-Bedingungen von {count} Ebenen wurden weggelassen; Pencil.dev-Dateien speichern sie nicht.",
   "penDroppedEffectsOne": "Ein Rausch- oder Textur-Effekt wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
   "penDroppedEffectsMany": "{count} Rausch- und Textur-Effekte wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
   "penDroppedFiltersOne": "Ein Bildanpassungsfilter wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",

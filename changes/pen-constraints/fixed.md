@@ -1,0 +1,1 @@
+- Saving to `.pen` now reports the layers whose resize constraints the format cannot hold, instead of silently returning them to their default constraints on reopen.

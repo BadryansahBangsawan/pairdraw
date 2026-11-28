@@ -72,6 +72,8 @@
   "penMissingImageFillsMany": "由于缺少图像数据，{count} 个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。",
   "penFlattenedImageTilesOne": "平铺的图片填充已写为填充图片；Pencil.dev 文件不支持平铺。",
   "penFlattenedImageTilesMany": "{count} 个平铺的图片填充已写为填充图片；Pencil.dev 文件不支持平铺。",
+  "penDroppedConstraintsOne": "一个图层的尺寸调整约束已被省略；Pencil.dev 文件不保存这些约束。",
+  "penDroppedConstraintsMany": "{count} 个图层的尺寸调整约束已被省略；Pencil.dev 文件不保存这些约束。",
   "penDroppedEffectsOne": "一个噪点或纹理效果被省略；Pencil.dev 文件没有它的形式。",
   "penDroppedEffectsMany": "{count} 个噪点和纹理效果被省略；Pencil.dev 文件没有它们的形式。",
   "penDroppedFiltersOne": "一个图像调整滤镜被省略；Pencil.dev 文件没有它的形式。",

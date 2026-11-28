@@ -11,6 +11,7 @@ import {
   type PenNode,
   type PenWriteWarning
 } from '@pairdraw/pen'
+import { SceneGraph } from '@pairdraw/scene-graph'
 import { computeImageHash } from '@pairdraw/scene-graph/images'
 
 import { parseDocument } from './helpers/document'
@@ -357,6 +358,8 @@ describe('write warning details', () => {
 
 describe('an image fill the Pencil.dev model cannot hold', () => {
   test('a tiled fill warns instead of silently becoming filled', () => {
+describe('an image fill the Pencil.dev model cannot hold', () => {
+  test('a tiled fill warns instead of silently becoming filled', () => {
     const { graph } = imageGraph()
     const node = graph.getNode('pic')
     if (!node?.fills[0]) throw new Error('missing image fill')
@@ -375,5 +378,33 @@ describe('an image fill the Pencil.dev model cannot hold', () => {
     const url = paintURL(parsePenDocument(saved).children[0])
     const reopened = parsePenFile(saved, { images: new Map(url ? [[url, PNG]] : []) })
     expect(reopened.getNode('pic')?.fills[0]?.imageScaleMode).toBe('FILL')
+  })
+})
+
+describe('a field the Pencil.dev model cannot hold', () => {
+  test('resize constraints warn instead of silently returning to MIN', () => {
+describe('a field the Pencil.dev model cannot hold', () => {
+  test('resize constraints warn instead of silently returning to MIN', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const frame = graph.createNode('FRAME', page.id, { name: 'Card', width: 200, height: 120 })
+    const child = graph.createNode('RECTANGLE', frame.id, {
+      name: 'Pinned',
+      width: 40,
+      height: 40,
+      horizontalConstraint: 'MAX',
+      verticalConstraint: 'CENTER'
+    })
+    const warnings: string[] = []
+    const warningDetails: PenWriteWarning[] = []
+
+    const saved = writePenDocument(graph, { warnings, warningDetails })
+
+    expect(warningDetails).toEqual([{ kind: 'dropped-constraints', count: 1 }])
+    expect(warnings).toEqual([
+      'Resize constraints were left out of 1 layer; Pencil.dev files do not hold them.'
+    ])
+    const reopened = parsePenFile(saved)
+    expect(reopened.getNode(child.id)?.horizontalConstraint).toBe('MIN')
   })
 })

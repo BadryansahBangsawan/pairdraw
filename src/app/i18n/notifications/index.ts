@@ -108,6 +108,11 @@ const notificationMessageDefaults = {
   penFlattenedImageTilesMany: params(
     '{count} tiled image fills were written as filled images; Pencil.dev files cannot hold tiling.'
   ),
+  penDroppedConstraintsOne:
+    'A layer’s resize constraints were left out; Pencil.dev files do not hold them.',
+  penDroppedConstraintsMany: params(
+    '{count} layers’ resize constraints were left out; Pencil.dev files do not hold them.'
+  ),
   penDroppedEffectsOne:
     'A noise or texture effect was left out; Pencil.dev files have no form for it.',
   penDroppedEffectsMany: params(

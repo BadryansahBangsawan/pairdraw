@@ -72,6 +72,8 @@
   "penMissingImageFillsMany": "Pominięto {count} wypełnień obrazu, bo brakuje ich danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
   "penFlattenedImageTilesOne": "Kafelkowa wypełnienie obrazem zostało zapisane jako wypełnienie obrazem; pliki Pencil.dev nie obsługują kafelkowania.",
   "penFlattenedImageTilesMany": "{count} kafelkowych wypełnień obrazem zapisano jako wypełnienia obrazem; pliki Pencil.dev nie obsługują kafelkowania.",
+  "penDroppedConstraintsOne": "Ograniczenia zmiany rozmiaru jednej warstwy pominięto; pliki Pencil.dev ich nie przechowują.",
+  "penDroppedConstraintsMany": "Ograniczenia zmiany rozmiaru {count} warstw pominięto; pliki Pencil.dev ich nie przechowują.",
   "penDroppedEffectsOne": "Pominięto jeden efekt szumu lub tekstury; pliki Pencil.dev nie mają dla niego formy.",
   "penDroppedEffectsMany": "Pominięto {count} efektów szumu i tekstury; pliki Pencil.dev nie mają dla nich formy.",
   "penDroppedFiltersOne": "Pominięto jeden filtr korekcji obrazu; pliki Pencil.dev nie mają dla niego formy.",

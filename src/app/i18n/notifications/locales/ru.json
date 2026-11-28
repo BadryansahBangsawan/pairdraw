@@ -72,6 +72,8 @@
   "penMissingImageFillsMany": "Пропущено {count} заливок изображения, потому что нет их данных; файлы Pencil.dev не вмещают заливку без изображения.",
   "penFlattenedImageTilesOne": "Мозаичная заливка изображением записана как заливка изображением; файлы Pencil.dev не поддерживают мозаику.",
   "penFlattenedImageTilesMany": "{count} мозаичных заливок изображением записаны как заливки изображением; файлы Pencil.dev не поддерживают мозаику.",
+  "penDroppedConstraintsOne": "Ограничения изменения размера одного слоя не сохранены; файлы Pencil.dev их не хранят.",
+  "penDroppedConstraintsMany": "Ограничения изменения размера {count} слоёв не сохранены; файлы Pencil.dev их не хранят.",
   "penDroppedEffectsOne": "Эффект шума или текстуры пропущен; файлы Pencil.dev не имеют для него формы.",
   "penDroppedEffectsMany": "Пропущено {count} эффектов шума и текстуры; файлы Pencil.dev не имеют для них формы.",
   "penDroppedFiltersOne": "Фильтр настройки изображения пропущен; файлы Pencil.dev не имеют для него формы.",

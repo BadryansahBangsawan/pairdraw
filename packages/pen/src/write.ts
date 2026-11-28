@@ -1,5 +1,6 @@
 import { fromUint8Array } from 'js-base64'
 
+import { SceneGraph as SceneGraphValue } from '@pairdraw/scene-graph'
 import type {
   BlendMode,
   EnabledLibraryBinding,
@@ -15,7 +16,6 @@ import type {
   VariableCollection,
   VariableValue
 } from '@pairdraw/scene-graph'
-import { SceneGraph as SceneGraphValue } from '@pairdraw/scene-graph'
 import { colorToHex, colorToHex8 } from '@pairdraw/scene-graph/color'
 import { getNodeLocalMatrix } from '@pairdraw/scene-graph/coordinate'
 import { readDesignMemory } from '@pairdraw/scene-graph/design-memory'
@@ -82,6 +82,8 @@ type PenWriteState = {
     images: number
     /** Image fills whose TILE mode the file cannot hold; they are written as filled images. */
     tileImages: number
+    /** Layers whose resize constraints the file cannot hold. */
+    constraints: number
     effects: number
     filters: number
     scroll: number
@@ -105,6 +107,7 @@ export type PenWriteWarning =
   | { kind: 'library-definitions'; count: number }
   | { kind: 'missing-image-fills'; count: number }
   | { kind: 'flattened-image-tiles'; count: number }
+  | { kind: 'dropped-constraints'; count: number }
   | { kind: 'dropped-effects'; count: number }
   | { kind: 'dropped-filters'; count: number }
   | { kind: 'dropped-scroll'; count: number }
@@ -126,6 +129,8 @@ export function penWriteWarningText(warning: PenWriteWarning): string {
       return `Image fills with missing image data were left out (${warning.count}); Pencil.dev files cannot hold a paint without its image.`
     case 'flattened-image-tiles':
       return `Tiled image fills were written as filled images (${warning.count}); Pencil.dev files cannot hold tiling.`
+    case 'dropped-constraints':
+      return `Resize constraints were left out of ${warning.count} layers; Pencil.dev files do not hold them.`
     case 'dropped-effects':
       return `Noise and texture effects were left out (${warning.count}); Pencil.dev files have no form for them.`
     case 'dropped-filters':
@@ -764,6 +769,7 @@ function overrideFieldsFor(
     drops: {
       images: 0,
       tileImages: 0,
+      constraints: 0,
       effects: 0,
       filters: 0,
       scroll: 0,
@@ -975,6 +981,8 @@ function semanticNodeFields(state: PenWriteState, node: SceneNode, result: PenNo
   return false
 }
 function writeNode(state: PenWriteState, node: SceneNode): PenNode {
+  if (node.horizontalConstraint !== 'MIN' || node.verticalConstraint !== 'MIN')
+    state.drops.constraints++
   if (node.overflowDirection !== 'NONE') state.drops.scroll++
   if (node.layoutGrids.length > 0) state.drops.layoutGrids++
   if (node.fontFeatures.length > 0) state.drops.fontFeatures++
@@ -1046,6 +1054,7 @@ export function penDocumentFromGraph(
     drops: {
       images: 0,
       tileImages: 0,
+      constraints: 0,
       effects: 0,
       filters: 0,
       scroll: 0,
@@ -1134,9 +1143,11 @@ function enabledLibrariesOf(
 
 /** Adds one sentence for each kind of content the written file had to leave out. */
 function reportDrops(state: PenWriteState): void {
-  const { images, tileImages, effects, filters, scroll, fontFeatures, layoutGrids } = state.drops
+  const { images, tileImages, constraints, effects, filters, scroll, fontFeatures, layoutGrids } =
+    state.drops
   if (images > 0) emit(state, { kind: 'missing-image-fills', count: images })
   if (tileImages > 0) emit(state, { kind: 'flattened-image-tiles', count: tileImages })
+  if (constraints > 0) emit(state, { kind: 'dropped-constraints', count: constraints })
   if (effects > 0) emit(state, { kind: 'dropped-effects', count: effects })
   if (filters > 0) emit(state, { kind: 'dropped-filters', count: filters })
   if (scroll > 0) emit(state, { kind: 'dropped-scroll', count: scroll })

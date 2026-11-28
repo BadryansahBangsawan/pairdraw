@@ -354,3 +354,26 @@ describe('write warning details', () => {
     expect(warningDetails).toEqual([])
   })
 })
+
+describe('an image fill the Pencil.dev model cannot hold', () => {
+  test('a tiled fill warns instead of silently becoming filled', () => {
+    const { graph } = imageGraph()
+    const node = graph.getNode('pic')
+    if (!node?.fills[0]) throw new Error('missing image fill')
+    graph.updateNode('pic', {
+      fills: [{ ...node.fills[0], imageScaleMode: 'TILE' }]
+    })
+    const warnings: string[] = []
+    const warningDetails: PenWriteWarning[] = []
+
+    const saved = writePenDocument(graph, { warnings, warningDetails })
+
+    expect(warningDetails).toEqual([{ kind: 'flattened-image-tiles', count: 1 }])
+    expect(warnings).toEqual([
+      'Tiled image fills were written as filled images (1); Pencil.dev files cannot hold tiling.'
+    ])
+    const url = paintURL(parsePenDocument(saved).children[0])
+    const reopened = parsePenFile(saved, { images: new Map(url ? [[url, PNG]] : []) })
+    expect(reopened.getNode('pic')?.fills[0]?.imageScaleMode).toBe('FILL')
+  })
+})

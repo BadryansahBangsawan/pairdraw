@@ -63,6 +63,8 @@
   "penColorsToSRGB": "颜色以 sRGB 十六进制写入，这是 Pencil.dev 文件唯一能保留的形式；超出 sRGB 的 Display P3 颜色会写为最接近的 sRGB 颜色。",
   "penMissingImageFillsOne": "由于缺少图像数据，一个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。",
   "penMissingImageFillsMany": "由于缺少图像数据，{count} 个图像填充被省略；Pencil.dev 文件无法保留没有图像的填充。",
+  "penFlattenedImageTilesOne": "平铺的图片填充已写为填充图片；Pencil.dev 文件不支持平铺。",
+  "penFlattenedImageTilesMany": "{count} 个平铺的图片填充已写为填充图片；Pencil.dev 文件不支持平铺。",
   "penDroppedEffectsOne": "一个噪点或纹理效果被省略；Pencil.dev 文件没有它的形式。",
   "penDroppedEffectsMany": "{count} 个噪点和纹理效果被省略；Pencil.dev 文件没有它们的形式。",
   "penDroppedFiltersOne": "一个图像调整滤镜被省略；Pencil.dev 文件没有它的形式。",

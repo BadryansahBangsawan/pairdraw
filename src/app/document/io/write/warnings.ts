@@ -42,6 +42,10 @@ function countMessage(warning: CountWarning): string {
       return warning.count === 1
         ? messages.penMissingImageFillsOne
         : messages.penMissingImageFillsMany({ count: warning.count })
+    case 'flattened-image-tiles':
+      return warning.count === 1
+        ? messages.penFlattenedImageTilesOne
+        : messages.penFlattenedImageTilesMany({ count: warning.count })
     case 'dropped-effects':
       return warning.count === 1
         ? messages.penDroppedEffectsOne
@@ -109,6 +113,7 @@ function messageOf(warning: WriteDocumentWarning): string {
       return unboundVariablesMessage(warning)
     case 'library-definitions':
     case 'missing-image-fills':
+    case 'flattened-image-tiles':
     case 'dropped-effects':
     case 'dropped-filters':
     case 'dropped-scroll':

@@ -95,6 +95,11 @@ const notificationMessageDefaults = {
   penMissingImageFillsMany: params(
     '{count} image fills were left out because their image data is missing; Pencil.dev files cannot hold a paint without its image.'
   ),
+  penFlattenedImageTilesOne:
+    'A tiled image fill was written as a filled image; Pencil.dev files cannot hold tiling.',
+  penFlattenedImageTilesMany: params(
+    '{count} tiled image fills were written as filled images; Pencil.dev files cannot hold tiling.'
+  ),
   penDroppedEffectsOne:
     'A noise or texture effect was left out; Pencil.dev files have no form for it.',
   penDroppedEffectsMany: params(

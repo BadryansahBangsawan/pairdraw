@@ -63,6 +63,8 @@
   "penColorsToSRGB": "Farben werden als sRGB-Hex geschrieben, die einzige Form, die eine Pencil.dev-Datei hält; eine Display-P3-Farbe außerhalb von sRGB wird als nächste sRGB-Farbe geschrieben.",
   "penMissingImageFillsOne": "Eine Bildfüllung wurde weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten.",
   "penMissingImageFillsMany": "{count} Bildfüllungen wurden weggelassen, weil ihre Bilddaten fehlen; Pencil.dev-Dateien können keine Füllung ohne ihr Bild halten.",
+  "penFlattenedImageTilesOne": "Eine gekachelte Bildfüllung wurde als gefülltes Bild geschrieben; Pencil.dev-Dateien können keine Kachelung halten.",
+  "penFlattenedImageTilesMany": "{count} gekachelte Bildfüllungen wurden als gefüllte Bilder geschrieben; Pencil.dev-Dateien können keine Kachelung halten.",
   "penDroppedEffectsOne": "Ein Rausch- oder Textur-Effekt wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
   "penDroppedEffectsMany": "{count} Rausch- und Textur-Effekte wurden weggelassen; Pencil.dev-Dateien haben keine Form dafür.",
   "penDroppedFiltersOne": "Ein Bildanpassungsfilter wurde weggelassen; Pencil.dev-Dateien haben keine Form dafür.",

@@ -63,6 +63,8 @@
   "penColorsToSRGB": "色は sRGB の hex で書き込まれます。Pencil.dev ファイルが保持できる唯一の形式です。sRGB の範囲外の Display P3 の色は、最も近い sRGB の色として書き込まれます。",
   "penMissingImageFillsOne": "画像データがないため、画像の塗りを 1 つ省略しました。Pencil.dev ファイルは画像のない塗りを保持できません。",
   "penMissingImageFillsMany": "画像データがないため、画像の塗りを {count} 個省略しました。Pencil.dev ファイルは画像のない塗りを保持できません。",
+  "penFlattenedImageTilesOne": "タイル状の画像塗りは塗りつぶし画像として書き込まれました。Pencil.dev ファイルはタイルを保持できません。",
+  "penFlattenedImageTilesMany": "{count} 個のタイル状の画像塗りは塗りつぶし画像として書き込まれました。Pencil.dev ファイルはタイルを保持できません。",
   "penDroppedEffectsOne": "ノイズまたはテクスチャのエフェクトを 1 つ省略しました。Pencil.dev ファイルにはその形式がありません。",
   "penDroppedEffectsMany": "ノイズとテクスチャのエフェクトを {count} 個省略しました。Pencil.dev ファイルにはその形式がありません。",
   "penDroppedFiltersOne": "画像調整フィルターを 1 つ省略しました。Pencil.dev ファイルにはその形式がありません。",

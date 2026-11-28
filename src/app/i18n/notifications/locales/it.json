@@ -63,6 +63,8 @@
   "penColorsToSRGB": "I colori sono scritti come hex sRGB, l’unica forma che un file Pencil.dev contiene; un colore Display P3 fuori da sRGB viene scritto come il colore sRGB più vicino.",
   "penMissingImageFillsOne": "Un riempimento immagine è stato omesso perché mancano i suoi dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
   "penMissingImageFillsMany": "{count} riempimenti immagine sono stati omessi perché mancano i loro dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
+  "penFlattenedImageTilesOne": "Un riempimento immagine a mosaico è stato scritto come immagine riempita; i file Pencil.dev non possono contenere mosaici.",
+  "penFlattenedImageTilesMany": "{count} riempimenti immagine a mosaico sono stati scritti come immagini riempite; i file Pencil.dev non possono contenere mosaici.",
   "penDroppedEffectsOne": "Un effetto rumore o texture è stato omesso; i file Pencil.dev non hanno una forma per esso.",
   "penDroppedEffectsMany": "{count} effetti rumore e texture sono stati omessi; i file Pencil.dev non hanno una forma per essi.",
   "penDroppedFiltersOne": "Un filtro di regolazione immagine è stato omesso; i file Pencil.dev non hanno una forma per esso.",

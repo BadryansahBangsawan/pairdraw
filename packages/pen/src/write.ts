@@ -80,6 +80,8 @@ type PenWriteState = {
   details: PenWriteWarning[]
   drops: {
     images: number
+    /** Image fills whose TILE mode the file cannot hold; they are written as filled images. */
+    tileImages: number
     effects: number
     filters: number
     scroll: number
@@ -102,6 +104,7 @@ export type PenWriteWarning =
   | { kind: 'display-p3-colors' }
   | { kind: 'library-definitions'; count: number }
   | { kind: 'missing-image-fills'; count: number }
+  | { kind: 'flattened-image-tiles'; count: number }
   | { kind: 'dropped-effects'; count: number }
   | { kind: 'dropped-filters'; count: number }
   | { kind: 'dropped-scroll'; count: number }
@@ -121,6 +124,8 @@ export function penWriteWarningText(warning: PenWriteWarning): string {
       return `Library components came from ${warning.count} enabled ${warning.count === 1 ? 'library' : 'libraries'}, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.`
     case 'missing-image-fills':
       return `Image fills with missing image data were left out (${warning.count}); Pencil.dev files cannot hold a paint without its image.`
+    case 'flattened-image-tiles':
+      return `Tiled image fills were written as filled images (${warning.count}); Pencil.dev files cannot hold tiling.`
     case 'dropped-effects':
       return `Noise and texture effects were left out (${warning.count}); Pencil.dev files have no form for them.`
     case 'dropped-filters':
@@ -287,6 +292,7 @@ function imagePaint(state: PenWriteState, fill: Fill): PenPaint | null {
     ...paintBase(fill),
     url: `data:${imageMimeType(bytes)};base64,${fromUint8Array(bytes)}`
   }
+  if (fill.imageScaleMode === 'TILE') state.drops.tileImages++
   if (fill.imageScaleMode === 'FIT') paint.mode = 'contain'
   if (fill.imageScaleMode === 'CROP') {
     paint.mode = 'stretch'
@@ -757,6 +763,7 @@ function overrideFieldsFor(
     ...state,
     drops: {
       images: 0,
+      tileImages: 0,
       effects: 0,
       filters: 0,
       scroll: 0,
@@ -1038,6 +1045,7 @@ export function penDocumentFromGraph(
     details: [],
     drops: {
       images: 0,
+      tileImages: 0,
       effects: 0,
       filters: 0,
       scroll: 0,
@@ -1126,8 +1134,9 @@ function enabledLibrariesOf(
 
 /** Adds one sentence for each kind of content the written file had to leave out. */
 function reportDrops(state: PenWriteState): void {
-  const { images, effects, filters, scroll, fontFeatures, layoutGrids } = state.drops
+  const { images, tileImages, effects, filters, scroll, fontFeatures, layoutGrids } = state.drops
   if (images > 0) emit(state, { kind: 'missing-image-fills', count: images })
+  if (tileImages > 0) emit(state, { kind: 'flattened-image-tiles', count: tileImages })
   if (effects > 0) emit(state, { kind: 'dropped-effects', count: effects })
   if (filters > 0) emit(state, { kind: 'dropped-filters', count: filters })
   if (scroll > 0) emit(state, { kind: 'dropped-scroll', count: scroll })

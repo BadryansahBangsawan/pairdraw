@@ -63,6 +63,8 @@
   "penColorsToSRGB": "Warna ditulis sebagai hex sRGB, satu-satunya bentuk yang bisa dimuat file Pencil.dev; warna Display P3 di luar sRGB ditulis sebagai warna sRGB terdekat.",
   "penMissingImageFillsOne": "Satu isian gambar dilewati karena data gambarnya hilang; file Pencil.dev tidak bisa memuat isian tanpa gambarnya.",
   "penMissingImageFillsMany": "{count} isian gambar dilewati karena data gambarnya hilang; file Pencil.dev tidak bisa memuat isian tanpa gambarnya.",
+  "penFlattenedImageTilesOne": "Isi gambar berubin ditulis sebagai gambar terisi; berkas Pencil.dev tidak dapat menyimpan ubin.",
+  "penFlattenedImageTilesMany": "{count} isi gambar berubin ditulis sebagai gambar terisi; berkas Pencil.dev tidak dapat menyimpan ubin.",
   "penDroppedEffectsOne": "Satu efek noise atau tekstur dilewati; file Pencil.dev tidak punya bentuk untuknya.",
   "penDroppedEffectsMany": "{count} efek noise dan tekstur dilewati; file Pencil.dev tidak punya bentuk untuknya.",
   "penDroppedFiltersOne": "Satu filter penyesuaian gambar dilewati; file Pencil.dev tidak punya bentuk untuknya.",

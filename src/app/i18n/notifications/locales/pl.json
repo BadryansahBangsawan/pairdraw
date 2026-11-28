@@ -63,6 +63,8 @@
   "penColorsToSRGB": "Kolory są zapisywane jako hex sRGB, jedyna forma, jaką mieści plik Pencil.dev; kolor Display P3 poza sRGB jest zapisywany jako najbliższy kolor sRGB.",
   "penMissingImageFillsOne": "Pominięto jedno wypełnienie obrazu, bo brakuje jego danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
   "penMissingImageFillsMany": "Pominięto {count} wypełnień obrazu, bo brakuje ich danych; pliki Pencil.dev nie mieszczą wypełnienia bez obrazu.",
+  "penFlattenedImageTilesOne": "Kafelkowa wypełnienie obrazem zostało zapisane jako wypełnienie obrazem; pliki Pencil.dev nie obsługują kafelkowania.",
+  "penFlattenedImageTilesMany": "{count} kafelkowych wypełnień obrazem zapisano jako wypełnienia obrazem; pliki Pencil.dev nie obsługują kafelkowania.",
   "penDroppedEffectsOne": "Pominięto jeden efekt szumu lub tekstury; pliki Pencil.dev nie mają dla niego formy.",
   "penDroppedEffectsMany": "Pominięto {count} efektów szumu i tekstury; pliki Pencil.dev nie mają dla nich formy.",
   "penDroppedFiltersOne": "Pominięto jeden filtr korekcji obrazu; pliki Pencil.dev nie mają dla niego formy.",

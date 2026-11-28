@@ -75,13 +75,14 @@ function nodesToVectorProps(
 
 /**
  * The layer whose paint a silhouette keeps: the topmost visible layer, entering a container to
- * the topmost layer it draws. A container paints no area of its own.
+ * the topmost layer it draws. A container paints no area of its own, and a mask shapes what is
+ * drawn rather than painting it, so it does not supply the paint either.
  */
 function topmostPaintNode(node: SceneNode, graph: SceneGraph): SceneNode {
   if (!canContainFlattenableChildren(node)) return node
   for (let index = node.childIds.length - 1; index >= 0; index--) {
     const child = graph.getNode(node.childIds[index] as string)
-    if (child?.visible) return topmostPaintNode(child, graph)
+    if (child?.visible && !child.isMask) return topmostPaintNode(child, graph)
   }
   return node
 }

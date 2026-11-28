@@ -639,6 +639,34 @@ describe('flattening one container', () => {
     expect([vector.width, vector.height]).toEqual([80, 50])
   })
 
+  test('takes the paint from content, not from the mask above it', async () => {
+    const { editor } = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const frame = editor.graph.createNode('FRAME', pageId, {
+      name: 'Masked',
+      width: 100,
+      height: 100
+    })
+    editor.graph.createNode('RECTANGLE', frame.id, {
+      width: 100,
+      height: 100,
+      fills: [solid(0, 0, 1)]
+    })
+    editor.graph.createNode('RECTANGLE', frame.id, {
+      width: 100,
+      height: 100,
+      fills: [solid(1, 0, 0)],
+      isMask: true
+    })
+
+    editor.select([frame.id])
+    const vectorId = editor.flattenSelected()
+    const vector = expectDefined(editor.graph.getNode(vectorId ?? ''))
+
+    // A mask shapes what is drawn; the layer it masks is the one that paints.
+    expect(vector.fills[0]).toMatchObject({ color: { r: 0, g: 0, b: 1 } })
+  })
+
   test('gives a flattened instance its visible content paint instead of a blank vector', async () => {
     const { editor } = await createEditorWithRenderer()
     const pageId = editor.state.currentPageId

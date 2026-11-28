@@ -107,5 +107,7 @@
   "preparationLayout": "Calcul de la mise en page",
   "preparationDrawingShaders": "Dessin des shaders",
   "preparationPreparingRender": "Préparation du canevas",
-  "preparingDocument": "Préparation du document"
+  "preparingDocument": "Préparation du document",
+  "clipboardPatternSourceMissing": "Le design collé contient un motif dont le calque source n’est pas dans ce fichier ; il dessine donc sa couleur.",
+  "clipboardPatternSourcesMissing": "Le design collé contient {count} motifs dont les calques source ne sont pas dans ce fichier ; ils dessinent donc leur couleur."
 }

@@ -224,6 +224,7 @@ export function createClipboardActions(ctx: EditorContext) {
         }
       )
     })
+    reportMissingPatternSources(created)
     await fontActions.loadFontsForNodes(created)
   }
 
@@ -242,6 +243,7 @@ export function createClipboardActions(ctx: EditorContext) {
           options
         )
       )
+      reportMissingPatternSources(created)
       await fontActions.loadFontsForNodes(created)
       return
     }
@@ -287,6 +289,7 @@ export function createClipboardActions(ctx: EditorContext) {
       })
       if (!pasted) return
       const { created, deliveryError } = pasted
+      reportMissingPatternSources(created)
 
       if (deliveryError) throw deliveryError
       await Promise.all([
@@ -470,6 +473,34 @@ export function createClipboardActions(ctx: EditorContext) {
     pushCreatedNodesUndo(created, prevSelection)
     replaceInstanceLayersWith(ctx, instanceTargets, created)
     return created
+  }
+
+  /**
+   * The pattern fills among `nodeIds` whose source layer is not in the document. A `.fig` names
+   * its pattern source by Figma GUID, and a copy carries that name even when the layer it means
+   * stayed behind, so the paste draws the fallback colour instead of the pattern.
+   */
+  function patternSourceReport(nodeIds: string[]) {
+    const sources = new Set<string>()
+    const missing = new Set<string>()
+    for (const node of collectSubtrees(ctx.graph, nodeIds)) {
+      for (const fill of node.fills) {
+        if (fill.type !== 'PATTERN' || !fill.sourceNodeId) continue
+        sources.add(fill.sourceNodeId)
+        const found =
+          ctx.graph.getNode(fill.sourceNodeId) ??
+          [...ctx.graph.nodes.values()].find(
+            (candidate) => candidate.source.id === fill.sourceNodeId
+          )
+        if (!found) missing.add(fill.sourceNodeId)
+      }
+    }
+    return { total: sources.size, missing: missing.size }
+  }
+
+  function reportMissingPatternSources(nodeIds: string[]) {
+    const report = patternSourceReport(nodeIds)
+    if (report.missing > 0) ctx.emitEditorEvent('clipboard:pattern-sources-missing', report)
   }
 
   function missingImageHashes(nodeIds: string[]) {

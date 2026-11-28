@@ -107,5 +107,7 @@
   "preparationLayout": "Calculando diseño",
   "preparationDrawingShaders": "Dibujando sombreadores",
   "preparationPreparingRender": "Preparando lienzo",
-  "preparingDocument": "Preparando documento"
+  "preparingDocument": "Preparando documento",
+  "clipboardPatternSourceMissing": "El diseño pegado incluye un relleno de patrón cuya capa de origen no está en este archivo, así que dibuja su color.",
+  "clipboardPatternSourcesMissing": "El diseño pegado incluye {count} rellenos de patrón cuyas capas de origen no están en este archivo, así que dibujan su color."
 }

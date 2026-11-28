@@ -231,6 +231,12 @@ export interface ClipboardImageResolution {
   fetchAttempted: boolean
 }
 
+/** The pattern fills a paste received whose source layer is not in the document. */
+export interface ClipboardPatternSources {
+  total: number
+  missing: number
+}
+
 export type FigmaClipboardImageResolver = (
   fileKey: string,
   hashes: string[]
@@ -253,6 +259,7 @@ export interface EditorEvents extends SceneGraphEvents {
   'page:leaving': (pageId: string, nextPageId: string) => void
   'guides:changed': (ownerId: string, guides: readonly CanvasGuide[]) => void
   'clipboard:images-missing': (resolution: ClipboardImageResolution) => void
+  'clipboard:pattern-sources-missing': (resolution: ClipboardPatternSources) => void
   /** Turning a main component back into a frame was asked for; the front end confirms it. */
   'component:to-frame-requested': (componentId: string) => void
   /** A text link to a web or mail address was followed; the front end opens it outside. */

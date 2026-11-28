@@ -111,5 +111,7 @@
   "preparationLayout": "Вычисление макета",
   "preparationDrawingShaders": "Отрисовка шейдеров",
   "preparationPreparingRender": "Подготовка холста",
-  "preparingDocument": "Подготовка документа"
+  "preparingDocument": "Подготовка документа",
+  "clipboardPatternSourceMissing": "Во вставленном макете нет исходного слоя для заливки узором, поэтому она рисуется только своим цветом.",
+  "clipboardPatternSourcesMissing": "Во вставленном макете нет исходных слоёв для заливок узором ({count}), поэтому они рисуются только своим цветом."
 }

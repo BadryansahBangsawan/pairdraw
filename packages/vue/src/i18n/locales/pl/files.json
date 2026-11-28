@@ -111,5 +111,7 @@
   "preparationLayout": "Obliczanie układu",
   "preparationDrawingShaders": "Rysowanie shaderów",
   "preparationPreparingRender": "Przygotowywanie płótna",
-  "preparingDocument": "Przygotowywanie dokumentu"
+  "preparingDocument": "Przygotowywanie dokumentu",
+  "clipboardPatternSourceMissing": "Wklejony projekt zawiera wypełnienie wzorem, którego warstwy źródłowej nie ma w tym pliku, więc rysuje tylko swój kolor.",
+  "clipboardPatternSourcesMissing": "Wklejony projekt zawiera wypełnienia wzorem ({count}), których warstw źródłowych nie ma w tym pliku, więc rysują tylko swój kolor."
 }

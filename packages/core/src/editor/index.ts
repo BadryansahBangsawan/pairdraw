@@ -122,6 +122,7 @@ export type {
 } from './components/variants'
 export type {
   ClipboardImageResolution,
+  ClipboardPatternSources,
   EditorContext,
   EditorEventName,
   EditorEvents,

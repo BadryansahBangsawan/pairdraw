@@ -107,5 +107,7 @@
   "preparationLayout": "Layout wird berechnet",
   "preparationDrawingShaders": "Shader werden gezeichnet",
   "preparationPreparingRender": "Zeichenfläche wird vorbereitet",
-  "preparingDocument": "Dokument wird vorbereitet"
+  "preparingDocument": "Dokument wird vorbereitet",
+  "clipboardPatternSourceMissing": "Dem eingefügten Entwurf fehlt die Quell-Ebene einer Musterfüllung, deshalb zeichnet sie nur ihre Farbe.",
+  "clipboardPatternSourcesMissing": "Dem eingefügten Entwurf fehlen die Quell-Ebenen von {count} Musterfüllungen, deshalb zeichnen sie nur ihre Farbe."
 }

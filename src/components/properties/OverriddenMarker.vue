@@ -24,8 +24,8 @@ const canOverride = computed(() => (nodeId ? store.canOverrideFields(nodeId) : f
 const overridden = computed(() => {
   const id = nodeId
   if (!id) return false
-  const fields = store.overriddenFields(id)
-  return fields.some((field) => fields.has(field))
+  const recorded = store.overriddenFields(id)
+  return fields.some((field) => recorded.has(field))
 })
 
 function reset() {

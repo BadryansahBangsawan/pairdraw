@@ -15,11 +15,12 @@ function shown(): string[] {
 
 function pen(
   counts: Partial<
-    Record<'images' | 'effects' | 'filters' | 'scroll' | 'overrides' | 'swaps', number>
+    Record<'images' | 'tiles' | 'effects' | 'filters' | 'scroll' | 'overrides' | 'swaps', number>
   > = {}
 ) {
   const warnings: WriteDocumentWarning[] = []
   if (counts.images) warnings.push({ kind: 'missing-image-fills', count: counts.images })
+  if (counts.tiles) warnings.push({ kind: 'flattened-image-tiles', count: counts.tiles })
   if (counts.effects) warnings.push({ kind: 'dropped-effects', count: counts.effects })
   if (counts.filters) warnings.push({ kind: 'dropped-filters', count: counts.filters })
   if (counts.scroll) warnings.push({ kind: 'dropped-scroll', count: counts.scroll })
@@ -142,4 +143,14 @@ describe('reportWriteWarnings', () => {
       'An instance swap a Pencil.dev file cannot name was written as the layer it shows; it reopens detached from its component.'
     )
   })
+})
+
+test('a page merge reads before a tiled-fill notice', () => {
+  reportWriteWarnings([
+    ...pen({ tiles: 1, effects: 1, filters: 1 }),
+    { kind: 'merged-pages', pages: 2, name: 'Plan' }
+  ])
+
+  const [message = ''] = shown()
+  expect(message.indexOf('2 pages were merged')).toBeLessThan(message.indexOf('tiled image fill'))
 })

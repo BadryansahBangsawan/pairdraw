@@ -18,6 +18,7 @@ const KIND_ORDER: readonly WriteDocumentWarning['kind'][] = [
   'display-p3-colors',
   'library-definitions',
   'missing-image-fills',
+  'flattened-image-tiles',
   'dropped-effects',
   'dropped-filters',
   'dropped-scroll',

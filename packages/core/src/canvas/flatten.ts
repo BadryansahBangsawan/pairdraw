@@ -81,7 +81,7 @@ function nodesToVectorProps(
 function topmostPaintNode(node: SceneNode, graph: SceneGraph): SceneNode {
   if (!canContainFlattenableChildren(node)) return node
   for (let index = node.childIds.length - 1; index >= 0; index--) {
-    const child = graph.getNode(node.childIds[index] as string)
+    const child = graph.getNode(node.childIds[index])
     if (child?.visible && !child.isMask) return topmostPaintNode(child, graph)
   }
   return node

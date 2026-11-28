@@ -157,7 +157,7 @@ export function measurementParentId(graph: SceneGraph, selectedIds: Set<string>)
     let candidate: string | null = null
     while (node?.parentId) {
       const parent = graph.getNode(node.parentId)
-      if (!parent || parent.type === 'PAGE' || parent.type === 'CANVAS') break
+      if (!parent || parent.type === 'CANVAS') break
       if (MEASUREMENT_PARENT_TYPES.has(parent.type)) {
         candidate = parent.id
         break
@@ -290,7 +290,7 @@ export function drawMeasurements(
   // Alt over empty space measures the selection against the frame's edges, as Figma does; the
   // page is not a frame, so nothing is measured there.
   let target = targetId ? graph.getNode(targetId) : undefined
-  if (!target || target.type === 'PAGE') {
+  if (!target) {
     const parentId = measurementParentId(graph, selectedIds)
     target = parentId ? graph.getNode(parentId) : undefined
   }

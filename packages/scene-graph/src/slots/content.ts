@@ -1,9 +1,11 @@
 import { isGeneratedFrame } from '../generated'
 import type { SceneGraph } from '../graph'
 import {
+  cloneInstanceOverrideState,
   getInstanceOverride,
   ownInstanceOverrides,
-  setInstanceOverride
+  setInstanceOverride,
+  type InstanceOverrideState
 } from '../instances/overrides'
 import { cloneChildrenWithMapping } from '../instances/sync'
 import type { SceneNode } from '../types'
@@ -100,6 +102,85 @@ export function claimSlotContent(
   })
   const claimed = graph.getNode(instance.id)
   if (claimed) markAssignmentEdited(claimed)
+}
+
+/**
+ * What claiming a slot changes besides the edited layer, so one undo step can put it all back:
+ * the instance's assignment and override state, and the copies' component addresses.
+ */
+export interface SlotClaimSnapshot {
+  instanceId: string
+  assignments: SceneNode['componentPropertyAssignments']
+  editedFields: string[]
+  overrides: InstanceOverrideState
+  componentIds: Map<string, string | null>
+  nestedOverrides: Map<string, InstanceOverrideState>
+}
+
+/** The state `claimSlotContent` would replace, or null when the instance already owns the slot. */
+export function snapshotSlotClaim(
+  graph: SceneGraph,
+  scope: Extract<SlotScope, { kind: 'slot' }>
+): SlotClaimSnapshot | null {
+  if (ownsSlotContent(graph, scope.frame, scope.propertyId)) return null
+  const instance = graph.getNode(scope.instance.id)
+  if (!instance) return null
+  const componentIds = new Map<string, string | null>()
+  const nestedOverrides = new Map<string, InstanceOverrideState>()
+  for (const node of descendants(graph, scope.frame, false)) {
+    componentIds.set(node.id, node.componentId)
+    if (node.type === 'INSTANCE') {
+      nestedOverrides.set(node.id, cloneInstanceOverrideState(node.instanceOverrides))
+    }
+  }
+  return {
+    instanceId: instance.id,
+    assignments: { ...instance.componentPropertyAssignments },
+    editedFields: [...instance.source.editedFields],
+    overrides: cloneInstanceOverrideState(instance.instanceOverrides),
+    componentIds,
+    nestedOverrides
+  }
+}
+
+/** Undo a claim: the instance stops owning the slot and its copies follow the component again. */
+export function restoreSlotClaim(graph: SceneGraph, snapshot: SlotClaimSnapshot): void {
+  for (const [id, componentId] of snapshot.componentIds) {
+    if (graph.nodes.has(id)) graph.updateNode(id, { componentId })
+  }
+  for (const [id, overrides] of snapshot.nestedOverrides) {
+    if (graph.nodes.has(id)) {
+      graph.updateNode(id, { instanceOverrides: cloneInstanceOverrideState(overrides) })
+    }
+  }
+  const instance = graph.getNode(snapshot.instanceId)
+  if (!instance) return
+  graph.updateNode(snapshot.instanceId, {
+    componentPropertyAssignments: { ...snapshot.assignments },
+    instanceOverrides: cloneInstanceOverrideState(snapshot.overrides),
+    source: { ...instance.source, editedFields: [...snapshot.editedFields] }
+  })
+}
+
+/**
+ * The slot scope a layer sits inside, walking out past a locked frame such as a nested instance:
+ * an edit anywhere below the slot is still content the instance put there.
+ */
+export function enclosingSlotScope(
+  graph: SceneGraph,
+  fromId: string
+): Extract<SlotScope, { kind: 'slot' }> | null {
+  let currentId: string | undefined = fromId
+  while (currentId) {
+    const scope = slotScope(graph, currentId)
+    if (scope.kind === 'slot') return scope
+    if (scope.kind === 'free') return null
+    const node = graph.getNode(currentId)
+    // A locked frame of unknown kind (a generated frame) has no enclosing slot to claim.
+    if (node?.type !== 'INSTANCE') return null
+    currentId = node.parentId ?? undefined
+  }
+  return null
 }
 
 /** The component layer an instance layer was cloned from. */

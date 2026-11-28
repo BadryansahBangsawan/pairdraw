@@ -1,7 +1,7 @@
 import type { NodeCloneMode } from '../copy'
 import type { SceneGraph } from '../graph'
 import { shapeGeometryChanges } from '../resize'
-import { claimSlotContent, slotScope } from '../slots/content'
+import { claimSlotContent, enclosingSlotScope, slotScope } from '../slots/content'
 import { detachOwnedSlotContent, restoreOwnedSlotContent } from '../slots/frames'
 import { changesMoreThanStrokeLines } from '../strokes'
 import type { SceneNode } from '../types'
@@ -566,8 +566,8 @@ export function recordInstanceOverride(
   // dropping an override with no component layer to address.
   const parentId = graph.nodes.get(nodeId)?.parentId
   if (parentId) {
-    const scope = slotScope(graph, parentId)
-    if (scope.kind === 'slot') claimSlotContent(graph, scope)
+    const scope = enclosingSlotScope(graph, parentId)
+    if (scope) claimSlotContent(graph, scope)
   }
 
   const relevant = overrideFieldsOf(

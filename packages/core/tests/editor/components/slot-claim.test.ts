@@ -1,0 +1,88 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createEditor } from '@pairdraw/core'
+import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
+
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`missing ${what}`)
+  return value
+}
+
+const red = [
+  {
+    type: 'SOLID' as const,
+    color: { r: 1, g: 0, b: 0, a: 1 },
+    opacity: 1,
+    visible: true,
+    blendMode: 'NORMAL' as const
+  }
+]
+
+/** A component with one slot, an instance of it, and a placeholder layer inside that slot. */
+function slotDocument() {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  const component = graph.createNode('COMPONENT', page.id, {
+    name: 'Card',
+    componentPropertyDefinitions: [
+      { id: 'slot:content', name: 'Content', type: 'SLOT', defaultValue: '' }
+    ]
+  })
+  graph.createNode('FRAME', component.id, {
+    name: 'Content',
+    width: 100,
+    height: 100,
+    componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: 'slot:content' }]
+  })
+  const instance = required(graph.createInstance(component.id, page.id), 'instance')
+  const slot = required(
+    [...graph.nodes.values()].find((node) => node.name === 'Content' && node.parentId === instance.id),
+    'slot frame'
+  )
+  const body = graph.createNode('RECTANGLE', slot.id, { name: 'Body', width: 40, height: 20 })
+  const editor = createEditor({ graph, skipInitialGraphSetup: true })
+  return { graph, editor, instance, body }
+}
+
+function assignment(instance: SceneNode): SceneNode['componentPropertyAssignments'] {
+  return instance.componentPropertyAssignments
+}
+
+describe('the first edit inside a slot', () => {
+  test('undo puts the slot back under the component', () => {
+    const { graph, editor, instance, body } = slotDocument()
+    editor.updateNodeWithUndo(body.id, { fills: red }, 'Fill')
+    expect(assignment(required(graph.getNode(instance.id), 'instance'))).toHaveProperty(
+      'slot:content'
+    )
+
+    editor.undo.undo()
+
+    const afterUndo = required(graph.getNode(instance.id), 'instance')
+    expect(afterUndo.componentPropertyAssignments).not.toHaveProperty('slot:content')
+    const bodyAfterUndo = required(graph.getNode(body.id), 'body')
+    expect(bodyAfterUndo.fills).toEqual([])
+  })
+
+  test('redo claims the slot again', () => {
+    const { graph, editor, instance, body } = slotDocument()
+    editor.updateNodeWithUndo(body.id, { fills: red }, 'Fill')
+    editor.undo.undo()
+    editor.undo.redo()
+
+    expect(assignment(required(graph.getNode(instance.id), 'instance'))).toHaveProperty(
+      'slot:content'
+    )
+    expect(required(graph.getNode(body.id), 'body').fills).toEqual(red as never)
+  })
+
+  test('a write that changes nothing neither records nor claims', () => {
+    const { graph, editor, instance, body } = slotDocument()
+    const current = required(graph.getNode(body.id), 'body').fills
+    editor.updateNode(body.id, { fills: current })
+
+    expect(assignment(required(graph.getNode(instance.id), 'instance'))).not.toHaveProperty(
+      'slot:content'
+    )
+  })
+})

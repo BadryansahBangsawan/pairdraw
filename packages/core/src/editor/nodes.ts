@@ -1,3 +1,4 @@
+import { isEqual } from 'es-toolkit'
 import { pick } from 'es-toolkit/object'
 
 import type { SceneNode } from '@pairdraw/scene-graph'
@@ -9,6 +10,12 @@ import {
 } from '@pairdraw/scene-graph/instances'
 import { cloneInstanceOverrideState } from '@pairdraw/scene-graph/instances/overrides'
 import { styleDetachmentChanges } from '@pairdraw/scene-graph/shared-styles'
+import {
+  enclosingSlotScope,
+  restoreSlotClaim,
+  snapshotSlotClaim,
+  type SlotClaimSnapshot
+} from '@pairdraw/scene-graph/slots'
 import { strokeLineChanges } from '@pairdraw/scene-graph/strokes'
 
 import { groupFitOptions } from '#core/canvas/boolean'
@@ -43,6 +50,21 @@ function layOutByParent(ctx: EditorContext, id: string): boolean {
   return parent !== undefined && parent.layoutMode !== 'NONE'
 }
 
+/** The fields whose value the edit really changes, so a no-op write neither records nor claims. */
+function changedOverrideFields(node: SceneNode, changes: Partial<SceneNode>): string[] {
+  return instanceOverrideFields(node, changes).filter(
+    (field) => !isEqual(node[field as keyof SceneNode], changes[field as keyof SceneNode])
+  )
+}
+
+/** The slot claim this edit would make, captured before the write for the undo step. */
+function slotClaimBeforeEdit(graph: EditorContext['graph'], id: string): SlotClaimSnapshot | null {
+  const parentId = graph.getNode(id)?.parentId
+  if (!parentId) return null
+  const scope = enclosingSlotScope(graph, parentId)
+  return scope ? snapshotSlotClaim(graph, scope) : null
+}
+
 export function createNodeActions(ctx: EditorContext) {
   // Function declarations below are hoisted, so the preview can wrap updateNode here.
   const previewActions = createNodePreviewActions(ctx, updateNode)
@@ -72,9 +94,9 @@ export function createNodeActions(ctx: EditorContext) {
       ...textAutoResizeChanges(node, changes),
       ...pathTextEditChanges(node, changes)
     })
-    const overridden = instanceOverrideFields(node, nextChanges)
+    const overridden = changedOverrideFields(node, nextChanges)
     ctx.graph.updateNode(id, nextChanges)
-    recordInstanceOverride(ctx.graph, id, overridden)
+    if (overridden.length > 0) recordInstanceOverride(ctx.graph, id, overridden)
     // The groups around the layer fit in the step that records the edit, so undo takes the box
     // back with the layer. This call changes no step: a drag writes here between its own steps.
     runChangedLayout(id, nextChanges)
@@ -116,9 +138,11 @@ export function createNodeActions(ctx: EditorContext) {
       ...(Object.keys(nextChanges) as (keyof SceneNode)[]),
       ...(restoreSize ? (['width', 'height'] as const) : [])
     ]) as Partial<SceneNode>
-    const overridden = instanceOverrideFields(node, nextChanges)
+    // Claiming the slot is part of this step, so undo has to release it again.
+    const slotClaim = slotClaimBeforeEdit(ctx.graph, id)
+    const overridden = changedOverrideFields(node, nextChanges)
     ctx.graph.updateNode(id, nextChanges)
-    recordInstanceOverride(ctx.graph, id, overridden)
+    if (overridden.length > 0) recordInstanceOverride(ctx.graph, id, overridden)
     runChangedLayout(id, nextChanges, false)
     // A group's box follows its children, so the fit goes in this step: it moves the layer's own
     // coordinates too, and undo has to put both back. A layer an auto layout frame places is
@@ -134,7 +158,7 @@ export function createNodeActions(ctx: EditorContext) {
       label,
       forward: () => {
         ctx.graph.updateNode(id, nextChanges)
-        recordInstanceOverride(ctx.graph, id, overridden)
+        if (overridden.length > 0) recordInstanceOverride(ctx.graph, id, overridden)
         runChangedLayout(id, nextChanges, false)
         if (fit) redoGroupFit(ctx.graph, fit)
       },
@@ -145,6 +169,7 @@ export function createNodeActions(ctx: EditorContext) {
           ctx.graph.updateNode(owner.id, {
             instanceOverrides: cloneInstanceOverrideState(previousOverrides)
           })
+        if (slotClaim) restoreSlotClaim(ctx.graph, slotClaim)
         runChangedLayout(id, nextChanges, false)
       }
     })

@@ -37,7 +37,9 @@ describe('adding and removing a layout grid with bindings', () => {
 
   test('moves a binding with its grid when one before it is removed', () => {
     const { node, grids } = boundNode()
-    const edit = gridListEdit(node, [grids[1]!], [1])
+    const second = grids[1]
+    if (!second) throw new Error('fixture has fewer than two grids')
+    const edit = gridListEdit(node, [second], [1])
     expect(edit.layoutGrids).toHaveLength(1)
     expect(Object.keys(edit.boundVariables)).toEqual(['layoutGrids/0/count'])
   })

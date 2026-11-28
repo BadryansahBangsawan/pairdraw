@@ -133,11 +133,14 @@ describe('effect and grid binding values', () => {
       ]
     })
     graph.bindVariable(component.id, 'effects/0/radius', radius.id)
-    const instance = graph.createInstance(component.id, page.id)!
+    const instance = graph.createInstance(component.id, page.id)
+    if (!instance) throw new Error('component made no instance')
     graph.syncInstance(instance.id)
     expect(graph.getNode(instance.id)?.effects[0]).toMatchObject({ radius: 10 })
 
-    const mode = graph.variableCollections.get(collection.id)!.defaultModeId
+    const loaded = graph.variableCollections.get(collection.id)
+    if (!loaded) throw new Error('variable lost its collection')
+    const mode = loaded.defaultModeId
     createEditor({ graph, skipInitialGraphSetup: true }).updateVariableValue(radius.id, mode, 30)
     graph.syncInstance(instance.id)
     expect(graph.getNode(instance.id)?.effects[0]).toMatchObject({ radius: 30 })

@@ -40,7 +40,9 @@ describe('a colour variable on a shadow', () => {
   test('follows a variable value change', () => {
     const { graph, editor, node, color } = setup(0.4)
     editor.bindVariable(node.id, 'effects/0/color', color.id)
-    const mode = graph.variableCollections.get(color.collectionId)!.defaultModeId
+    const collection = graph.variableCollections.get(color.collectionId)
+    if (!collection) throw new Error('colour variable lost its collection')
+    const mode = collection.defaultModeId
     editor.updateVariableValue(color.id, mode, { r: 0, g: 0, b: 1, a: 0.8 })
 
     expect(graph.getNode(node.id)?.effects[0]).toMatchObject({
@@ -60,13 +62,16 @@ describe('a colour variable on a shadow', () => {
     })
     const component = graph.createNode('COMPONENT', page.id, { effects: [shadow()] })
     graph.bindVariable(component.id, 'effects/0/color', color.id)
-    const instance = graph.createInstance(component.id, page.id)!
+    const instance = graph.createInstance(component.id, page.id)
+    if (!instance) throw new Error('component made no instance')
     graph.syncInstance(instance.id)
     expect(graph.getNode(instance.id)?.effects[0]).toMatchObject({
       color: { r: 1, g: 0, b: 0, a: 0.4 }
     })
 
-    const mode = graph.variableCollections.get(collection.id)!.defaultModeId
+    const loaded = graph.variableCollections.get(collection.id)
+    if (!loaded) throw new Error('colour variable lost its collection')
+    const mode = loaded.defaultModeId
     createEditor({ graph, skipInitialGraphSetup: true }).updateVariableValue(color.id, mode, {
       r: 0,
       g: 0,

@@ -27,6 +27,7 @@ import {
   assignVariableBindingUnits
 } from './bindings'
 import {
+  effectBindingTarget,
   effectColorBindingTarget,
   BOOLEAN_BINDING_FIELDS,
   ICON_BINDING_FIELDS,
@@ -38,7 +39,6 @@ import {
   VISIBILITY_VARIABLE_TYPES,
   type PaintBindingList
 } from './fields'
-import { effectBindingTarget } from './fields'
 import { applyBoundPaintColor } from './paints'
 import { pinnedRunBindingScales } from './units'
 

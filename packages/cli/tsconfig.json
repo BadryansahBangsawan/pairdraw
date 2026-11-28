@@ -1,14 +1,18 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
     "skipLibCheck": true,
     "types": ["node"],
     "paths": {
-      "#cli/*": ["./src/*"]
+      "#cli/*": ["./src/*"],
+      "@pairdraw/core": ["../core/src/index.ts"],
+      "@pairdraw/core/*": ["../core/src/*"],
+      "#core/*": ["../core/src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "../core/src/global.d.ts"]
 }

@@ -115,7 +115,9 @@ export default defineCommand({
       for (const file of data.files) {
         const path = join(args.out, file.path)
         await mkdir(dirname(path), { recursive: true })
-        await writeFileAtomic(path, `${JSON.stringify(file.content, null, 2)}\n`)
+        await writeFileAtomic(path, `${JSON.stringify(file.content, null, 2)}\n`, {
+          symlink: 'follow'
+        })
       }
       console.error(`Wrote ${data.files.length} files to ${args.out}`)
     } else if (data.tokenCount === 0) {

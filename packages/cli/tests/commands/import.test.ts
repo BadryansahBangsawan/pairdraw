@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -76,4 +76,22 @@ describe('import CLI', () => {
     const { width, height } = figThumbnailSize(await readFile(figPath))
     expect(width / height).toBeCloseTo(100 / 400, 2)
   })
+})
+
+test('writes through a symlinked output instead of replacing the link', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'pairdraw-import-link-'))
+  const htmlPath = join(dir, 'box.html')
+  const targetPath = join(dir, 'target.json')
+  const linkPath = join(dir, 'out.json')
+  await writeFile(htmlPath, '<div style="width:10px;height:10px"></div>')
+  await writeFile(targetPath, '{"old":true}')
+  await symlink(targetPath, linkPath)
+
+  const result = await cli(['import', htmlPath, '--format', 'json', '-o', linkPath])
+  expect(result.exitCode).toBe(0)
+
+  // A document output the user named follows its link, as the export command does.
+  expect((await lstat(linkPath)).isSymbolicLink()).toBe(true)
+  const written = JSON.parse(await readFile(targetPath, 'utf8')) as { old?: boolean }
+  expect(written.old).toBeUndefined()
 })

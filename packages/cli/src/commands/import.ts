@@ -92,7 +92,7 @@ async function writeOutput(args: ImportArgs, imported: Imported) {
 
   if (format === 'json') {
     const payload = imported.styled ?? imported.report
-    await writeFileAtomic(output, `${JSON.stringify(payload, null, 2)}\n`)
+    await writeFileAtomic(output, `${JSON.stringify(payload, null, 2)}\n`, { symlink: 'follow' })
     return output
   }
 

@@ -56,7 +56,7 @@ export default defineCommand({
       printError(result.error ?? 'Visual diff produced no image')
       process.exit(1)
     }
-    await writeFileAtomic(args.output, toUint8Array(result.base64))
+    await writeFileAtomic(args.output, toUint8Array(result.base64), { symlink: 'follow' })
 
     // The image went to the file; keep the base64 payload out of the report.
     const summary = { ...result, base64: undefined }

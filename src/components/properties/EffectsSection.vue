@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 import type { Effect, Fill, ShadowEffect, ShaderEffect } from '@pairdraw/scene-graph'
 import { useEffectsControls } from '@pairdraw/vue/controls/effects'
 import { useI18n } from '@pairdraw/vue/i18n'
@@ -39,7 +41,8 @@ const {
   options: styleOptions,
   update: updateStyle,
   defaultName: styleDefaultName,
-  create: createStyle
+  create: createStyle,
+  canCreate: canCreateStyle
 } = useSharedStylePicker('effect')
 
 const {
@@ -48,7 +51,13 @@ const {
   start: startCreateStyle,
   confirm: confirmCreateStyle,
   cancel: cancelCreateStyle
-} = useStyleCreation({ defaultName: styleDefaultName, create: createStyle })
+} = useStyleCreation({
+  defaultName: styleDefaultName,
+  create: createStyle,
+  returnFocus: () => createButton.value?.focus()
+})
+
+const createButton = ref<InstanceType<typeof IconButton> | null>(null)
 
 function effectPreview(effect: ShadowEffect): Fill {
   return {
@@ -80,8 +89,10 @@ function effectPreview(effect: ShadowEffect): Fill {
           ></template>
         </AppSelect>
         <IconButton
+          ref="createButton"
           :label="panels.createStyle"
           data-test-id="effect-style-create"
+          :disabled="!canCreateStyle"
           @click="startCreateStyle"
         >
           <icon-lucide-bookmark-plus class="size-3.5" />

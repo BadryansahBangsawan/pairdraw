@@ -11,6 +11,10 @@ export function useSharedStylePicker(kind: SharedStyleKind) {
   const { panels } = useI18n()
   const store = useEditorStore()
   const defaultName = computed(() => store.selectedNode.value?.name ?? '')
+  const canCreate = computed(() => {
+    void store.state.sceneVersion
+    return store.canCreateStyle(kind)
+  })
   const binding = useSharedStyleBinding(kind)
   const { active, styleId, styles } = binding
   const visible = computed(
@@ -41,5 +45,5 @@ export function useSharedStylePicker(kind: SharedStyleKind) {
   function create(name: string) {
     return store.createStyleFromSelection(kind, name)
   }
-  return { visible, hasStyle, value, options, update, defaultName, create }
+  return { visible, hasStyle, value, options, update, defaultName, create, canCreate }
 }

@@ -97,6 +97,9 @@ test('a style created from a layer survives a patched save and stays bound', asy
   const graph = await open(bytes)
   const editor = createEditor({ graph })
   const layer = layerNamed(graph, 'A')
+  graph.updateNode(layer.id, {
+    fills: [{ type: 'SOLID', color: { r: 0.2, g: 0.4, b: 1, a: 1 }, visible: true }]
+  })
   editor.select([layer.id])
 
   const created = editor.createStyleFromSelection('fill', 'Brand/Patched')
@@ -109,10 +112,9 @@ test('a style created from a layer survives a patched save and stays bound', asy
 
   const reopened = await open(saved)
   const styled = layerNamed(reopened, 'A')
-  expect(getSharedStyles(reopened, 'fill').find((s) => s.id === styled.fillStyleId)?.name).toBe(
-    'Brand/Patched'
-  )
-  expect(styled.fills).toEqual(layer.fills)
+  const style = getSharedStyles(reopened, 'fill').find((entry) => entry.id === styled.fillStyleId)
+  expect(style?.name).toBe('Brand/Patched')
+  expect(reopened.getNode(style?.nodeId ?? '')?.fills).toEqual(styled.fills)
 })
 
 /** A document over three pages: a frame of layers, a component, and a page of its instances. */

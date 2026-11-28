@@ -140,3 +140,61 @@ describe('creating other kinds from the layer', () => {
     expect(style?.effects).toEqual(editor.graph.getNode(rect.id)?.effects)
   })
 })
+
+describe('which layers a created style takes and binds', () => {
+  test('the style takes the first layer that shows the kind, skipping a group first in the selection', () => {
+    const editor = createEditor()
+    const pageId = editor.graph.getPages()[0].id
+    const group = editor.graph.createNode('GROUP', pageId, { name: 'Group' })
+    const rect = editor.graph.createNode('RECTANGLE', pageId, {
+      name: 'Card',
+      x: 0,
+      y: 0,
+      width: 80,
+      height: 80,
+      fills: [{ type: 'SOLID', color: blue, visible: true }]
+    })
+    editor.select([group.id, rect.id])
+
+    const style = editor.createStyleFromSelection('fill', 'Brand/Grouped')
+
+    expect(style?.fills).toEqual(editor.graph.getNode(rect.id)?.fills)
+    expect((style?.fills ?? []).length).toBe(1)
+    expect(editor.graph.getNode(rect.id)?.fillStyleId).toBe(style?.source.id)
+  })
+
+  test('nothing is created when no selected layer shows the kind', () => {
+    const editor = createEditor()
+    const pageId = editor.graph.getPages()[0].id
+    const bare = editor.graph.createNode('RECTANGLE', pageId, { name: 'Bare', width: 40, height: 40 })
+    editor.select([bare.id])
+
+    expect(editor.canCreateStyle('fill')).toBe(false)
+    expect(editor.createStyleFromSelection('fill', 'Empty')).toBeNull()
+    expect(getSharedStyles(editor.graph, 'fill')).toHaveLength(0)
+
+    const text = editor.graph.createNode('TEXT', pageId, { name: 'Label', text: 'Hi' })
+    editor.select([text.id])
+    expect(editor.canCreateStyle('text')).toBe(true)
+    editor.select([bare.id])
+    expect(editor.canCreateStyle('text')).toBe(false)
+  })
+
+  test('a mixed selection binds only the layers that support the kind', () => {
+    const editor = createEditor()
+    const pageId = editor.graph.getPages()[0].id
+    const rect = editor.graph.createNode('RECTANGLE', pageId, {
+      name: 'Painted',
+      width: 40,
+      height: 40,
+      fills: [{ type: 'SOLID', color: blue, visible: true }]
+    })
+    const text = editor.graph.createNode('TEXT', pageId, { name: 'Label', text: 'Hi' })
+    editor.select([rect.id, text.id])
+
+    const style = editor.createStyleFromSelection('text', 'Body/Small')
+    expect(style).not.toBeNull()
+    expect(editor.graph.getNode(text.id)?.textStyleId).toBe(style?.source.id)
+    expect(editor.graph.getNode(rect.id)?.textStyleId).toBeNull()
+  })
+})

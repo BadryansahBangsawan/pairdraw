@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 import type { SharedStyleKind } from '@pairdraw/scene-graph'
 import { useI18n } from '@pairdraw/vue/i18n'
+import { vTestId } from '@pairdraw/vue/testing'
 
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
@@ -11,7 +14,8 @@ import PanelGrid from '@/components/ui/panel/PanelGrid.vue'
 import AppPickerField from '@/components/ui/select/AppPickerField.vue'
 
 const { kind, label } = defineProps<{ kind: SharedStyleKind; label: string }>()
-const { visible, value, options, update, defaultName, create } = useSharedStylePicker(kind)
+const { visible, value, options, update, defaultName, create, canCreate } =
+  useSharedStylePicker(kind)
 const { panels, common } = useI18n()
 
 const {
@@ -20,7 +24,13 @@ const {
   start: startCreate,
   confirm: confirmCreate,
   cancel: cancelCreate
-} = useStyleCreation({ defaultName, create })
+} = useStyleCreation({
+  defaultName,
+  create,
+  returnFocus: () => createButton.value?.focus()
+})
+
+const createButton = ref<InstanceType<typeof IconButton> | null>(null)
 </script>
 
 <template>
@@ -40,8 +50,10 @@ const {
           />
         </div>
         <IconButton
+          ref="createButton"
           :label="panels.createStyle"
           v-test-id="`${kind}-style-create`"
+          :disabled="!canCreate"
           @click="startCreate"
         >
           <icon-lucide-plus class="size-3.5" />

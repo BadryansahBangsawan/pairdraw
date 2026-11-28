@@ -45,7 +45,8 @@ const {
   options: styleOptions,
   update: updateStyle,
   defaultName: styleDefaultName,
-  create: createStyle
+  create: createStyle,
+  canCreate: canCreateStyle
 } = useSharedStylePicker('stroke')
 
 const {
@@ -54,7 +55,13 @@ const {
   start: startCreateStyle,
   confirm: confirmCreateStyle,
   cancel: cancelCreateStyle
-} = useStyleCreation({ defaultName: styleDefaultName, create: createStyle })
+} = useStyleCreation({
+  defaultName: styleDefaultName,
+  create: createStyle,
+  returnFocus: () => createButton.value?.focus()
+})
+
+const createButton = ref<InstanceType<typeof IconButton> | null>(null)
 
 import StrokeSettingsPopover from './StrokeSettingsPopover.vue'
 
@@ -146,8 +153,10 @@ function onToggleSides(nodes: readonly SceneNode[]) {
           </template>
         </AppSelect>
         <IconButton
+          ref="createButton"
           :label="panels.createStyle"
           data-test-id="stroke-style-create"
+          :disabled="!canCreateStyle"
           @click="startCreateStyle"
         >
           <icon-lucide-bookmark-plus class="size-3.5" />

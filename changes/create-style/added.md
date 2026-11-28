@@ -1,1 +1,1 @@
-- A layer's current fill can be saved as a shared color style from the properties panel's style picker, and the layer binds to it as one undo step.
+- A layer's fill, stroke or effect can be saved as a shared style from its section's create action, and every selected layer that supports it binds to the new style as one undo step. Created styles live in the document, so other layers can apply them; they carry no Figma style key yet.

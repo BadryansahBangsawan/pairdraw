@@ -41,10 +41,34 @@ export function createStyleNode(
   return node
 }
 
+const GRID_KINDS = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
+
+/** Whether a layer can carry this kind of style at all, as the picker's own fields say. */
+export function supportsStyleKind(node: SceneNode, kind: SharedStyleKind): boolean {
+  if (node.type === 'CANVAS') return false
+  if (kind === 'text') return node.type === 'TEXT'
+  if (kind === 'grid') return GRID_KINDS.has(node.type)
+  return true
+}
+
+/** Whether the layer shows something of this kind, such as a fill or an effect to save. */
+function carriesStyleKind(node: SceneNode, kind: SharedStyleKind): boolean {
+  return SHARED_STYLE_FIELDS[kind].some((field) => {
+    const value = node[field]
+    return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null
+  })
+}
+
+/** The layer a created style takes its fields from: the first selected one that shows the kind. */
+function styleSource(layers: readonly SceneNode[], kind: SharedStyleKind): SceneNode | undefined {
+  return layers.find((layer) => supportsStyleKind(layer, kind) && carriesStyleKind(layer, kind))
+}
+
 /**
  * Turns what the selected layers show into one shared style and binds every layer that supports
- * it, as one undo step. The style takes the first layer's own fields, so binding changes nothing
- * the person can see; a name may carry `/` groups.
+ * it, as one undo step. The style takes the first layer that shows the kind, so binding changes
+ * nothing the person can see; a name may carry `/` groups. Without such a layer nothing is made,
+ * as Figma hides creation without paints.
  */
 function createStyleFromSelection(
   ctx: EditorContext,
@@ -55,7 +79,7 @@ function createStyleFromSelection(
   const layers = [...ctx.state.selectedIds]
     .map((id) => ctx.graph.getNode(id))
     .filter((node): node is SceneNode => node !== undefined)
-  const first = layers.at(0)
+  const first = styleSource(layers, kind)
   if (!first) return null
 
   const fields: Partial<SceneNode> = {}
@@ -71,7 +95,7 @@ function createStyleFromSelection(
     const styleId = style.source.id
     const refKey = sharedStyleRefKey(kind)
     for (const layer of layers) {
-      if (layer.type === 'CANVAS') continue
+      if (!supportsStyleKind(layer, kind)) continue
       nodes.updateNodeWithUndo(layer.id, { [refKey]: styleId }, `Apply ${kind} style`)
     }
     ctx.requestRender()
@@ -83,6 +107,13 @@ function createStyleFromSelection(
 export function createStyleActions(ctx: EditorContext, nodes: NodeActions) {
   return {
     createStyleFromSelection: (kind: SharedStyleKind, name: string) =>
-      createStyleFromSelection(ctx, nodes, kind, name)
+      createStyleFromSelection(ctx, nodes, kind, name),
+    /** Whether the selection holds something to save for this kind, so the picker can offer it. */
+    canCreateStyle: (kind: SharedStyleKind) => {
+      const layers = [...ctx.state.selectedIds]
+        .map((id) => ctx.graph.getNode(id))
+        .filter((node): node is SceneNode => node !== undefined)
+      return styleSource(layers, kind) !== undefined
+    }
   }
 }

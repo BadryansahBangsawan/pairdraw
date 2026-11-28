@@ -4,6 +4,8 @@ import { ref, type Ref } from 'vue'
 export function useStyleCreation(style: {
   defaultName: Ref<string>
   create: (name: string) => unknown
+  /** Where focus goes once the row closes: the button that opened it. */
+  returnFocus?: () => void
 }) {
   const creating = ref(false)
   const name = ref('')
@@ -17,10 +19,12 @@ export function useStyleCreation(style: {
     if (!creating.value) return
     style.create(name.value)
     creating.value = false
+    style.returnFocus?.()
   }
 
   function cancel() {
     creating.value = false
+    style.returnFocus?.()
   }
 
   return { creating, name, start, confirm, cancel }

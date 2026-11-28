@@ -43,13 +43,30 @@ const cls = computed(() =>
 </script>
 
 <template>
-  <Tip as-child :label="label" :side="side" :disabled="disabled">
+  <Tip v-if="disabled" as-child :label="label" :side="side">
+    <!-- A disabled button takes no pointer events of its own, so the tooltip anchors to a wrapper. -->
+    <span data-slot="icon-button-disabled" class="inline-flex">
+      <button
+        ref="button"
+        v-bind="buttonAttrs"
+        data-slot="icon-button"
+        :type="type"
+        disabled
+        :aria-label="label"
+        :aria-pressed="active ? 'true' : toggle ? 'false' : undefined"
+        :data-state="active ? 'on' : 'off'"
+        :class="cls"
+      >
+        <slot />
+      </button>
+    </span>
+  </Tip>
+  <Tip v-else as-child :label="label" :side="side">
     <button
       ref="button"
       v-bind="buttonAttrs"
       data-slot="icon-button"
       :type="type"
-      :disabled="disabled"
       :aria-label="label"
       :aria-pressed="active ? 'true' : toggle ? 'false' : undefined"
       :data-state="active ? 'on' : 'off'"

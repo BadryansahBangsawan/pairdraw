@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { layoutPlacesPosition } from '@pairdraw/vue/controls/position'
 import { useEditorCommands } from '@pairdraw/vue/editor/commands'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { PositionControlsRoot } from '@pairdraw/vue/primitives/PositionControls'
@@ -118,6 +119,7 @@ function handleAlign(
             :node-id="firstNodeId"
             :node-ids="nodeIds"
             binding-path="x"
+            :bindable="!layoutPlacesPosition(inAutoLayout, ignoresAutoLayout)"
             @update:model-value="actions.updateProp('x', $event)"
             @commit="(v: number, p: number) => actions.commitProp('x', v, p)"
             @cancel="actions.cancelProp('x')"
@@ -132,6 +134,7 @@ function handleAlign(
             :node-id="firstNodeId"
             :node-ids="nodeIds"
             binding-path="y"
+            :bindable="!layoutPlacesPosition(inAutoLayout, ignoresAutoLayout)"
             @update:model-value="actions.updateProp('y', $event)"
             @commit="(v: number, p: number) => actions.commitProp('y', v, p)"
             @cancel="actions.cancelProp('y')"

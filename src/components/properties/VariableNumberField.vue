@@ -34,7 +34,9 @@ const {
   bindingPaths,
   units,
   displayScale = 1,
-  variableValue
+  variableValue,
+  /** Off where a variable cannot apply, such as X and Y on a layer layout places. */
+  bindable = true
 } = defineProps<{
   modelValue: number | symbol
   min?: number
@@ -59,6 +61,7 @@ const {
    * unit than the field shows, such as the pixels of a line height shown in percent.
    */
   variableValue?: number
+  bindable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -135,7 +138,7 @@ defineOptions({ inheritAttrs: false })
           :label="panels.variableDeleted({ name: binding.variable.name })"
         />
         <slot name="after-variable" />
-        <span class="flex items-center pr-1">
+        <span v-if="bindable" class="flex items-center pr-1">
           <VariableBindingPicker
             :trigger-label="panels.applyVariable"
             :search-placeholder="common.search"

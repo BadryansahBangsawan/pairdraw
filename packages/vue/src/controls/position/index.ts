@@ -1,1 +1,1 @@
-export { usePosition } from './use'
+export { layoutPlacesPosition, usePosition } from './use'

@@ -21,6 +21,11 @@ import { useEditor } from '#vue/editor/context'
  * This composable is designed for property panels that edit x/y, size,
  * rotation, alignment, flipping, and multi-node transforms.
  */
+/** Whether layout places the selected layers, so X and Y cannot take a variable there. */
+export function layoutPlacesPosition(inAutoLayout: boolean, ignoresAutoLayout: boolean): boolean {
+  return inAutoLayout && !ignoresAutoLayout
+}
+
 export function usePosition() {
   const editor = useEditor()
 

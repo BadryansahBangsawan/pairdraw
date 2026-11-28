@@ -190,7 +190,7 @@ function importTokens() {
   const count = fresh.counts.added + fresh.counts.updated
   if (count === 0) return
   const result = store.importDesignTokens(fresh)
-  toast.info(notificationMessages.get().designTokensImported({ count }))
+  toast.info(notificationMessages.get().designTokensImported(count))
   open.value = false
   emit('imported', result)
 }

@@ -173,7 +173,7 @@ async function apply() {
   try {
     const result = await applyTokenCSSReview(store, pickedSides())
     if (result && result.applied > 0)
-      toast.info(notificationMessages.get().designTokensImported({ count: result.applied }))
+      toast.info(notificationMessages.get().designTokensImported(result.applied))
     open.value = false
   } catch (error) {
     toast.error(

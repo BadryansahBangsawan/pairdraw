@@ -1,5 +1,5 @@
 import { count, createI18n, params } from '@nanostores/i18n'
-import type { ComponentsJSON } from '@nanostores/i18n'
+import type { ComponentsJSON, TranslationsJSON } from '@nanostores/i18n'
 import { useStore } from '@nanostores/vue'
 
 import { locale, type Locale, type TranslatedLocale } from '@pairdraw/vue/i18n'
@@ -180,7 +180,7 @@ const localeLoaders = {
   pl: () => import('./locales/pl.json'),
   ru: () => import('./locales/ru.json'),
   'zh-CN': () => import('./locales/zh-cn.json')
-} satisfies Record<TranslatedLocale, () => Promise<{ default: Record<string, string> }>>
+} satisfies Record<TranslatedLocale, () => Promise<{ default: TranslationsJSON }>>
 
 const appI18n = createI18n<Locale, 'en'>(locale, {
   baseLocale: 'en',

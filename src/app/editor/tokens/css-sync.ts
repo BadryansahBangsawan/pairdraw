@@ -505,8 +505,8 @@ async function pullChanged(store: EditorStore, link: TokenCSSLink): Promise<void
     triggerRef(state.link)
     const { applied, review } = await syncLink(store, link)
     const messages = notificationMessages.get()
-    if (applied > 0) toast.info(messages.designTokensImported({ count: applied }))
-    if (review.length > 0) toast.warning(messages.designTokensNeedReview({ count: review.length }))
+    if (applied > 0) toast.info(messages.designTokensImported(applied))
+    if (review.length > 0) toast.warning(messages.designTokensNeedReview(review.length))
   } catch (error) {
     reportFailure(error)
   }

@@ -88,7 +88,7 @@ function pull() {
     const result = await resyncTokenCSS(store)
     if (!result) return
     const messages = notificationMessages.get()
-    if (result.applied > 0) toast.info(messages.designTokensImported({ count: result.applied }))
+    if (result.applied > 0) toast.info(messages.designTokensImported(result.applied))
     else if (result.review.length === 0)
       toast.info(variables.value.cssPushNothing({ file: file.value }))
     // What only a person can decide opens for review.

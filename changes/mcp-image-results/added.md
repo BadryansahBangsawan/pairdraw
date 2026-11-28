@@ -1,0 +1,1 @@
+- `export_image` and browser screenshots return an MCP image content block with a text summary, so vision-capable MCP clients can see the picture; a `path` argument still writes the file instead.

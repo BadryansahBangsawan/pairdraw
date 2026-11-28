@@ -27,7 +27,12 @@ function request(body: unknown, sessionId?: string) {
 
 interface ToolResult {
   isError?: boolean
-  content: { type: string; text?: string }[]
+  content: {
+    type: string
+    text?: string
+    data?: string
+    mimeType?: string
+  }[]
 }
 
 /** An MCP server over a fresh root whose app answers each tool with `results[name]`. */
@@ -42,8 +47,12 @@ async function server(results: Record<string, unknown>) {
         onToolSettled,
         mcpRoot: root,
         sendRPC: async (body) => {
-          const { args } = body as { args: { name: string } }
-          return { ok: true, result: results[args.name] }
+          const { command, args } = body as {
+            command?: string
+            args: { name?: string }
+          }
+          const name = command === 'tool' ? args.name : command
+          return { ok: true, result: name === undefined ? undefined : results[name] }
         }
       })
   })
@@ -111,6 +120,57 @@ describe('MCP tool file output', () => {
     const inline = await call('export_pdf', {})
     expect(inline.content[0].type).toBe('text')
     expect(inline.content[0].text).toContain(result.base64)
+  })
+
+  test('export_image returns the image with a text summary', async () => {
+    const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4])
+    const result = {
+      mimeType: 'image/png',
+      base64: fromUint8Array(png),
+      byteLength: png.length,
+      width: 60,
+      height: 40
+    }
+    const { call } = await server({ export_image: result })
+
+    const inline = await call('export_image', {})
+    expect(inline.isError).toBeFalsy()
+    expect(inline.content.map((part) => part.type)).toEqual(['text', 'image'])
+    expect(inline.content[0]?.text).toContain('export_image')
+    expect(inline.content[0]?.text).toContain('"width":60')
+    expect(inline.content[0]?.text).not.toContain(result.base64)
+    expect(inline.content[1]?.mimeType).toBe('image/png')
+    expect(inline.content[1]?.data).toBe(result.base64)
+  })
+
+  test('export_image still writes a file when a path is given', async () => {
+    const png = new Uint8Array([137, 80, 78, 71, 5, 6, 7, 8])
+    const result = {
+      mimeType: 'image/png',
+      base64: fromUint8Array(png),
+      byteLength: png.length,
+      width: 10,
+      height: 10
+    }
+    const { root, call } = await server({ export_image: result })
+
+    const written = await call('export_image', { path: 'out/card.png' })
+    expect(written.isError).toBeFalsy()
+    expect(written.content.map((part) => part.type)).toEqual(['text'])
+    expect(new Uint8Array(await readFile(join(root, 'out/card.png')))).toEqual(png)
+  })
+
+  test('browser_screenshot returns the picture with a text summary', async () => {
+    const png = new Uint8Array([137, 80, 78, 71, 9, 10])
+    const result = { mimeType: 'image/png', base64: fromUint8Array(png) }
+    const { call } = await server({ browser_screenshot: result })
+
+    const shot = await call('browser_screenshot', { kind: 'visible' })
+    expect(shot.isError).toBeFalsy()
+    expect(shot.content.map((part) => part.type)).toEqual(['text', 'image'])
+    expect(shot.content[0]?.text).toContain('visible')
+    expect(shot.content[1]?.mimeType).toBe('image/png')
+    expect(shot.content[1]?.data).toBe(result.base64)
   })
 
   test('export_video writes its file', async () => {

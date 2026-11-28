@@ -2,7 +2,14 @@ import { Buffer } from 'node:buffer'
 
 import * as v from 'valibot'
 
-import { MAX_RESULT_BYTES, fail, ok, resultTooLargeMessage, type MCPResult } from '#mcp/result'
+import {
+  MAX_RESULT_BYTES,
+  fail,
+  imageResult,
+  ok,
+  resultTooLargeMessage,
+  type MCPResult
+} from '#mcp/result'
 import {
   automationTargetSchema,
   sendCommand,
@@ -54,7 +61,7 @@ export function registerBrowserTools(register: RegisterBrowserTool, sendRPC: RPC
     async (args: { kind: string }) => {
       try {
         const res = await sendCommand(sendRPC, 'browser_screenshot', { kind: args.kind })
-        return pngResult(res.result)
+        return pngResult(res.result, args.kind)
       } catch (e) {
         return fail(e)
       }
@@ -159,7 +166,7 @@ function snapshotLayer(result: unknown): { id?: string } {
 }
 
 /** A browser screenshot is an image. Anything else is the same failure the window reports. */
-function pngResult(result: unknown): MCPResult {
+function pngResult(result: unknown, kind: string): MCPResult {
   if (!isPNGResult(result)) return fail(new Error('The page returned no picture'))
   const bytes = Buffer.byteLength(result.base64, 'utf8')
   if (bytes > MAX_RESULT_BYTES) {
@@ -173,7 +180,11 @@ function pngResult(result: unknown): MCPResult {
       )
     )
   }
-  return { content: [{ type: 'image', data: result.base64, mimeType: 'image/png' }] }
+  return imageResult(
+    result.base64,
+    'image/png',
+    `Screenshot of the ${kind} page from "browser_screenshot" (${Math.ceil(bytes / 1024)} KB, image/png).`
+  )
 }
 
 function isPNGResult(result: unknown): result is { base64: string; mimeType: 'image/png' } {

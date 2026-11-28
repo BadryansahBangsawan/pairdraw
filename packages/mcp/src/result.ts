@@ -31,6 +31,16 @@ export function ok(data: unknown, toolName?: string): MCPResult {
   return { content: [{ type: 'text', text }] }
 }
 
+/** A picture a client can see, with the text a client that ignores images assigns to it. */
+export function imageResult(data: string, mimeType: string, summary: string): MCPResult {
+  return {
+    content: [
+      { type: 'text', text: summary },
+      { type: 'image', data, mimeType }
+    ]
+  }
+}
+
 export function fail(e: unknown): MCPResult {
   const msg = e instanceof Error ? e.message : String(e)
   return { content: [{ type: 'text', text: JSON.stringify({ error: msg }) }], isError: true }

@@ -15,7 +15,7 @@ import * as v from 'valibot'
 import { CODEGEN_PROMPT, parseToolArgs } from '@pairdraw/core/tools'
 
 import type { RPCJSONObject } from '#mcp/json'
-import { MAX_RESULT_BYTES, fail, ok, resultTooLargeMessage } from '#mcp/result'
+import { MAX_RESULT_BYTES, fail, imageResult, ok, resultTooLargeMessage } from '#mcp/result'
 import { SKILL_FILE_PATHS, SKILL_FILES, type SkillFilePath } from '#mcp/skill/content'
 import { registerBrowserTools } from '#mcp/tool/browser'
 import { createToolDescriptors, getMCPToolDefinitions } from '#mcp/tool/manifest'
@@ -221,15 +221,12 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
                 )
               )
             }
-            return {
-              content: [
-                {
-                  type: 'image' as const,
-                  data: base64,
-                  mimeType: r.mimeType
-                }
-              ]
-            }
+            const facts = Object.fromEntries(Object.entries(r).filter(([key]) => key !== 'base64'))
+            return imageResult(
+              base64,
+              r.mimeType,
+              `Image from "${def.name}": ${JSON.stringify(facts)}`
+            )
           }
           return ok(r, def.name)
         } catch (e) {

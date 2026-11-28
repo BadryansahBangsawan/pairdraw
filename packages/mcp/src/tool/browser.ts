@@ -4,6 +4,7 @@ import * as v from 'valibot'
 
 import {
   MAX_RESULT_BYTES,
+  decodedBase64Bytes,
   fail,
   imageResult,
   ok,
@@ -183,7 +184,7 @@ function pngResult(result: unknown, kind: string): MCPResult {
   return imageResult(
     result.base64,
     'image/png',
-    `Screenshot of the ${kind} page from "browser_screenshot" (${Math.ceil(bytes / 1024)} KB, image/png).`
+    `Screenshot of the ${kind} page from "browser_screenshot" (${Math.ceil(decodedBase64Bytes(result.base64) / 1024)} KB, image/png).`
   )
 }
 

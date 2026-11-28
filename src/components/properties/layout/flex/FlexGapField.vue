@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SelectRoot, SelectTrigger } from 'reka-ui'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 import { panelNumber } from '@pairdraw/core/geometry'
 import { useI18n } from '@pairdraw/vue/i18n'
@@ -18,6 +18,18 @@ const { open: popupOpen, portalActive } = useRetainedPopup()
 const { panels } = useI18n()
 const anchor = ref<HTMLElement | null>(null)
 const prop = computed(() => (axis === 'primary' ? 'itemSpacing' : 'counterAxisSpacing'))
+function showSpacing() {
+  ctx.editor.setLayoutSpacingPreview(ctx.node.id)
+}
+function hideSpacing() {
+  ctx.editor.setLayoutSpacingPreview(null)
+}
+function focusLeft(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && (event.currentTarget as HTMLElement).contains(next)) return
+  hideSpacing()
+}
+onBeforeUnmount(hideSpacing)
 const horizontal = computed(() => (ctx.node.layoutMode === 'HORIZONTAL') === (axis === 'primary'))
 const label = computed(() =>
   horizontal.value ? panels.value.horizontalGap : panels.value.verticalGap
@@ -49,7 +61,14 @@ function setMode(value: string) {
 
 <template>
   <SelectRoot v-model:open="popupOpen" :model-value="mode" @update:model-value="setMode">
-    <div ref="anchor" class="min-w-0">
+    <div
+      ref="anchor"
+      class="min-w-0"
+      @pointerenter="showSpacing"
+      @pointerleave="hideSpacing"
+      @focusin="showSpacing"
+      @focusout="focusLeft"
+    >
       <div
         v-if="auto"
         data-test-id="layout-gap-input"

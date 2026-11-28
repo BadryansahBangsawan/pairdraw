@@ -20,7 +20,9 @@ import {
 } from '#core/constants'
 import {
   measureAutoLayoutHandles,
-  type AutoLayoutHandleLayout
+  type AutoLayoutGapHandle,
+  type AutoLayoutHandleLayout,
+  type AutoLayoutPaddingHandle
 } from '#core/layout/auto-layout-handles'
 
 type Hover = NonNullable<RenderOverlays['autoLayoutHover']>
@@ -249,6 +251,44 @@ function drawPaddingHover(
     (y + height / 2) * r.zoom + r.panY - AUTO_LAYOUT_HOVER_VALUE_OFFSET,
     AUTO_LAYOUT_HOVER_GAP_PILL
   )
+}
+
+export function autoLayoutSpacingBands(
+  graph: SceneGraph,
+  nodeId: string
+): { padding: AutoLayoutPaddingHandle[]; gaps: AutoLayoutGapHandle[] } | null {
+  const node = graph.getNode(nodeId)
+  if (!node || (node.layoutMode !== 'HORIZONTAL' && node.layoutMode !== 'VERTICAL')) return null
+  const layout = measureAutoLayoutHandles(node, visibleLayoutChildren(node, graph))
+  return layout ? { padding: layout.padding, gaps: layout.gaps } : null
+}
+
+/**
+ * The flow's padding areas and the gaps between its children, all at once, as Figma shows them
+ * while a spacing field is in use.
+ */
+export function drawAutoLayoutSpacing(
+  r: SkiaRenderer,
+  canvas: Canvas,
+  graph: SceneGraph,
+  nodeId: string
+): void {
+  const bands = autoLayoutSpacingBands(graph, nodeId)
+  const node = graph.getNode(nodeId)
+  if (!bands || !node) return
+  for (const band of [...bands.padding, ...bands.gaps]) {
+    const rect = absoluteRect(graph, node, band.rect)
+    drawStripedRect(r, canvas, rect, AUTO_LAYOUT_HOVER_MAGENTA, AUTO_LAYOUT_HOVER_MAGENTA_FILL)
+    const [x, y, width, height] = rect
+    drawValuePill(
+      r,
+      canvas,
+      String(Math.round(band.value)),
+      (x + width / 2) * r.zoom + r.panX + AUTO_LAYOUT_HOVER_VALUE_OFFSET,
+      (y + height / 2) * r.zoom + r.panY - AUTO_LAYOUT_HOVER_VALUE_OFFSET,
+      AUTO_LAYOUT_HOVER_GAP_PILL
+    )
+  }
 }
 
 export function drawAutoLayoutHover(

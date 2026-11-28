@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onBeforeUnmount } from 'vue'
+
 import { panelNumber } from '@pairdraw/core/geometry'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useLayoutControlsContext } from '@pairdraw/vue/primitives/LayoutControls'
@@ -10,6 +12,19 @@ import IconButton from '@/components/ui/button/IconButton.vue'
 const ctx = useLayoutControlsContext()
 const { panels } = useI18n()
 
+function showSpacing() {
+  ctx.editor.setLayoutSpacingPreview(ctx.node.id)
+}
+function hideSpacing() {
+  ctx.editor.setLayoutSpacingPreview(null)
+}
+function focusLeft(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && (event.currentTarget as HTMLElement).contains(next)) return
+  hideSpacing()
+}
+onBeforeUnmount(hideSpacing)
+
 const paddingSides: Array<{ prop: PaddingProp; icon: string }> = [
   { prop: 'paddingTop', icon: 'top' },
   { prop: 'paddingRight', icon: 'right' },
@@ -19,7 +34,13 @@ const paddingSides: Array<{ prop: PaddingProp; icon: string }> = [
 </script>
 
 <template>
-  <div class="flex items-start gap-1.5">
+  <div
+    class="flex items-start gap-1.5"
+    @pointerenter="showSpacing"
+    @pointerleave="hideSpacing"
+    @focusin="showSpacing"
+    @focusout="focusLeft"
+  >
     <div class="min-w-0 flex-1">
       <div
         v-if="!ctx.showIndividualPadding && ctx.hasSymmetricPadding"

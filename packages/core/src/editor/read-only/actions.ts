@@ -88,6 +88,7 @@ export const READ_ONLY_ACTIONS: ReadonlySet<string> = new Set([
   'setHoveredNode',
   'setMarquee',
   'setMeasurementMode',
+  'setLayoutSpacingPreview',
   'setTool',
   'validateEnteredContainer',
 

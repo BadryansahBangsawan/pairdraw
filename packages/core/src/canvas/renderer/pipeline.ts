@@ -146,6 +146,7 @@ export function renderFromEditorState(
       designIssueHighlight: state.designIssueHighlight,
       codeFocusNodeId: state.codeFocusNodeId,
       autoLayoutHover: state.autoLayoutHover,
+      layoutSpacing: state.layoutSpacingNodeId ? { nodeId: state.layoutSpacingNodeId } : null,
       shapeHandleHover: state.shapeHandleHover,
       connectorTarget: state.connectorTarget
     },

@@ -31,6 +31,10 @@ const rendererMethods = {
     Overlays.drawHoverHighlight(this, canvas, graph, hoveredNodeId, preview)
   },
 
+  drawAutoLayoutSpacing(canvas: Canvas, graph: SceneGraph, nodeId: string): void {
+    Overlays.drawAutoLayoutSpacing(this, canvas, graph, nodeId)
+  },
+
   drawMeasurements(
     canvas: Canvas,
     graph: SceneGraph,

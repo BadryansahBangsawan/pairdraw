@@ -107,6 +107,13 @@ export function createSelectionOverlayActions(ctx: EditorContext) {
     ctx.requestRepaint()
   }
 
+  /** Shows a flow layer's padding and gap bands while its spacing control is in use. */
+  function setLayoutSpacingPreview(nodeId: string | null) {
+    if (ctx.state.layoutSpacingNodeId === nodeId) return
+    ctx.state.layoutSpacingNodeId = nodeId
+    ctx.requestRepaint()
+  }
+
   function setConnectorTarget(target: ConnectorTarget | null) {
     if (isEqual(ctx.state.connectorTarget, target)) return
     ctx.state.connectorTarget = target
@@ -136,6 +143,7 @@ export function createSelectionOverlayActions(ctx: EditorContext) {
     setRenamingLabel,
     setLayoutInsertIndicator,
     setAutoLayoutHover,
+    setLayoutSpacingPreview,
     setShapeHandleHover
   }
 }

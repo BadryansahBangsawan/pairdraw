@@ -7,7 +7,7 @@ export {
   drawSelection,
   getRotatedCorners
 } from './selection'
-export { drawAutoLayoutHover } from './auto-layout-hover'
+export { drawAutoLayoutHover, drawAutoLayoutSpacing } from './auto-layout-hover'
 export {
   drawFlashes,
   drawLayoutInsertIndicator,

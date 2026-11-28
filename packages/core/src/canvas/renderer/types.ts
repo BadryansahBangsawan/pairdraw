@@ -92,6 +92,8 @@ export interface RenderOverlays {
     index?: number
     side?: 'top' | 'right' | 'bottom' | 'left'
   } | null
+  /** The flow layer whose padding and gap bands a spacing control shows. */
+  layoutSpacing?: { nodeId: string } | null
   /** The selected shape's handles and the label of the one in use. */
   shapeHandleHover?: ShapeHandleHover | null
   /** The layer a connector end would attach to, outlined with its magnets. */

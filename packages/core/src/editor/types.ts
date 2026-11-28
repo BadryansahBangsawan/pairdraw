@@ -196,6 +196,8 @@ export interface EditorViewState {
     index?: number
     side?: 'top' | 'right' | 'bottom' | 'left'
   } | null
+  /** The flow layer a panel spacing control is showing the padding and gap bands of. */
+  layoutSpacingNodeId: string | null
   shapeHandleHover: ShapeHandleHover | null
   /** The layer a connector end being drawn or dragged would attach to, and by which magnet. */
   connectorTarget: ConnectorTarget | null

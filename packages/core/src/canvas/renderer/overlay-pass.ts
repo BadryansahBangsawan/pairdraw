@@ -120,6 +120,8 @@ export function drawOverlayPass(
   r.drawLayoutInsertIndicator(canvas, overlays.layoutInsertIndicator)
   if (!measuring && !overlays.transforming && r.editHandles) {
     r.drawAutoLayoutHover(canvas, graph, overlays.autoLayoutHover)
+    if (overlays.layoutSpacing)
+      r.drawAutoLayoutSpacing(canvas, graph, overlays.layoutSpacing.nodeId)
   }
   r.drawNodeEditOverlay(canvas, graph, overlays.nodeEditState)
   r.drawPenOverlay(canvas, overlays.penState)

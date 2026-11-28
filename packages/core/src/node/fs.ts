@@ -1,5 +1,5 @@
-import { chmod, lstat, open, realpath, rename, unlink, writeFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { chmod, lstat, open, readlink, realpath, rename, unlink, writeFile } from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 
 import { randomHex } from '@pairdraw/scene-graph/random'
 
@@ -18,13 +18,36 @@ function hasCode(error: unknown, ...codes: string[]): boolean {
   return error instanceof Error && 'code' in error && codes.includes(String(error.code))
 }
 
+/** How many links one path may cross; the system limit is 40 on Linux. */
+const MAX_LINK_HOPS = 40
+
+/**
+ * The file `follow` writes: the link's final target. `realpath` resolves a chain that exists; a
+ * dangling link is followed by its own text so writing it creates the target, as `writeFile` does,
+ * instead of replacing the link with a regular file.
+ */
 async function resolveTarget(path: string): Promise<string> {
-  try {
-    return await realpath(path)
-  } catch (error) {
-    if (hasCode(error, 'ENOENT')) return path
-    throw error
+  let current = path
+  for (let hops = 0; hops < MAX_LINK_HOPS; hops += 1) {
+    try {
+      return await realpath(current)
+    } catch (error) {
+      if (!hasCode(error, 'ENOENT')) throw error
+    }
+    let link: string
+    try {
+      const stats = await lstat(current)
+      if (!stats.isSymbolicLink()) return current
+      link = await readlink(current)
+    } catch (error) {
+      if (hasCode(error, 'ENOENT')) return current
+      throw error
+    }
+    current = isAbsolute(link) ? link : join(dirname(current), link)
   }
+  const error = new Error(`Too many symbolic links at ${path}`) as NodeJS.ErrnoException
+  error.code = 'ELOOP'
+  throw error
 }
 
 /** The mode of the regular file at `path`, which a symlink or a missing file does not have. */

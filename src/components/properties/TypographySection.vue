@@ -18,6 +18,7 @@ import { featureLabel } from '@/app/editor/tokens/feature-label'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { appMenuShortcutLabel } from '@/app/shell/menu/shortcut'
 import NumberField from '@/components/inputs/NumberField.vue'
+import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
 import SharedStyleField from '@/components/properties/shared-style/SharedStyleField.vue'
 import FontAxisField from '@/components/properties/typography/FontAxisField.vue'
 import FontFamilyField from '@/components/properties/typography/FontFamilyField.vue'
@@ -112,6 +113,20 @@ function picked<T>(value: MixedValue<T>): T | '' {
 <template>
   <TypographyControlsRoot v-slot="ctx" :font-loader="fontLoader">
     <PanelSection v-if="ctx.node.value" :label="panels.typography" data-test-id="typography">
+      <template #actions>
+        <OverriddenMarker
+          :node-id="ctx.node.value.id"
+          :fields="[
+            'text',
+            'fontFamily',
+            'fontSize',
+            'fontWeight',
+            'lineHeight',
+            'letterSpacing',
+            'textStyleId'
+          ]"
+        />
+      </template>
       <SharedStyleField kind="text" :label="panels.textStyle" />
 
       <div class="mb-1.5 flex min-w-0 items-center gap-1.5">

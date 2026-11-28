@@ -281,3 +281,33 @@ describe('saving after a per-layer reset', () => {
     ).toEqual([0, 1])
   })
 })
+
+describe('reading and resetting one overridden property', () => {
+  test('reports the fields a layer changed, and none for slot content', () => {
+    const { editor, copyBox, copyLabel } = setup()
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set())
+
+    copyBox.fills = [solidFill({ r: 1, g: 0, b: 0, a: 1 })]
+    copyLabel.characters = 'Changed'
+
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set(['fills']))
+    // Retyping a text layer also moves its box, so the size override is real, not noise.
+    expect(editor.overriddenFields(copyLabel.id)).toEqual(new Set(['text', 'width']))
+  })
+
+  test('resets one property and leaves the others, in one undo step', () => {
+    const { editor, copyBox, copyLabel } = setup()
+    copyBox.fills = [solidFill({ r: 1, g: 0, b: 0, a: 1 })]
+    copyLabel.characters = 'Changed'
+
+    editor.resetLayerOverrideFields(copyBox.id, ['fills'])
+
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set())
+    expect(copyLabel.characters).toBe('Changed')
+
+    editor.undoAction()
+    expect(editor.overriddenFields(copyBox.id)).toEqual(new Set(['fills']))
+    expect(fillColor(copyBox)).toEqual({ r: 1, g: 0, b: 0 })
+    expect(editor.graph.getNode(copyLabel.id)?.text).toBe('Changed')
+  })
+})

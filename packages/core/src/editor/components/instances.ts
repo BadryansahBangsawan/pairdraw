@@ -1,6 +1,6 @@
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { getAxisAlignedWorldBounds, getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
-import { canCreateInstance } from '@pairdraw/scene-graph/instances'
+import { canCreateInstance, INSTANCE_SYNC_FIELD_OWNERS } from '@pairdraw/scene-graph/instances'
 import {
   clearInstanceOverrides,
   cloneInstanceOverrideState,
@@ -220,6 +220,23 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     return (owner?.instanceOverrides.descendants.get(id)?.size ?? 0) > 0
   }
 
+  /**
+   * The fields this layer changes relative to its component, read from the instance's own override
+   * state rather than by comparing the two layers. Slot content changes nothing: it is the
+   * instance's content, not an override.
+   */
+  function overriddenFields(id: string): ReadonlySet<string> {
+    const node = ctx.graph.getNode(id)
+    if (!node || isSlotContent(ctx.graph, id)) return new Set()
+    const entry =
+      node.type === 'INSTANCE'
+        ? node.instanceOverrides.self
+        : overrideOwner(id)?.instanceOverrides.descendants.get(id)
+    const fields = new Set<string>()
+    for (const field of entry?.keys() ?? []) fields.add(INSTANCE_SYNC_FIELD_OWNERS[field] ?? field)
+    return fields
+  }
+
   /** The outermost instance holding `instance`, which is the one that syncs its whole tree. */
   function outermostInstance(instance: SceneNode): SceneNode {
     let outermost = instance
@@ -240,27 +257,52 @@ export function createComponentInstanceActions(ctx: EditorContext) {
    * Figma's reset on one layer of an instance: the layer goes back to its component's value while
    * the rest of the instance keeps its changes, over one undo step.
    */
-  function resetLayerOverridesFromSelection(id: string): void {
+  function resetLayerOverridesFromSelection(id: string, fields?: readonly string[]): void {
     const node = ctx.graph.getNode(id)
     const owner = node ? overrideOwner(id) : undefined
     if (!node || !owner) return
-    recordSubtreeEdit(ctx, 'Reset layer changes', owner.id, () => {
-      if (node.type === 'INSTANCE') {
-        const state = cloneInstanceOverrideState(node.instanceOverrides)
-        clearInstanceOverrides(state)
-        ctx.graph.updateNode(node.id, { instanceOverrides: state })
-        if (node.id !== owner.id) {
-          const holding = cloneInstanceOverrideState(owner.instanceOverrides)
-          holding.descendants.delete(node.id)
-          ctx.graph.updateNode(owner.id, { instanceOverrides: holding })
+    recordSubtreeEdit(
+      ctx,
+      fields ? 'Reset property changes' : 'Reset layer changes',
+      owner.id,
+      () => {
+        const without = (
+          state: InstanceOverrideState,
+          targetId: string,
+          keys?: readonly string[]
+        ) => {
+          if (!keys) {
+            state.descendants.delete(targetId)
+            return
+          }
+          const entry = state.descendants.get(targetId)
+          if (!entry) return
+          for (const key of keys) entry.delete(key)
+          if (entry.size === 0) state.descendants.delete(targetId)
         }
-      } else {
-        const state = cloneInstanceOverrideState(owner.instanceOverrides)
-        state.descendants.delete(node.id)
-        ctx.graph.updateNode(owner.id, { instanceOverrides: state })
+        if (node.type === 'INSTANCE') {
+          const state = cloneInstanceOverrideState(node.instanceOverrides)
+          if (fields) {
+            for (const field of fields) state.self.delete(field)
+            // Deletions below need the keys taken before the loop.
+            for (const key of Array.from(state.descendants.keys())) without(state, key, fields)
+          } else {
+            clearInstanceOverrides(state)
+          }
+          ctx.graph.updateNode(node.id, { instanceOverrides: state })
+          if (node.id !== owner.id) {
+            const holding = cloneInstanceOverrideState(owner.instanceOverrides)
+            without(holding, node.id, fields)
+            ctx.graph.updateNode(owner.id, { instanceOverrides: holding })
+          }
+        } else {
+          const state = cloneInstanceOverrideState(owner.instanceOverrides)
+          without(state, node.id, fields)
+          ctx.graph.updateNode(owner.id, { instanceOverrides: state })
+        }
+        ctx.graph.syncInstance(outermostInstance(owner).id)
       }
-      ctx.graph.syncInstance(outermostInstance(owner).id)
-    })
+    )
   }
 
   /** Whether a library owns the main component, whose changes only its library can take. */
@@ -293,7 +335,10 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     detachInstance,
     instanceHasOverrides,
     layerHasOverrides,
+    overriddenFields,
     resetLayerOverrides: resetLayerOverridesFromSelection,
+    resetLayerOverrideFields: (id: string, fields: readonly string[]) =>
+      resetLayerOverridesFromSelection(id, fields),
     canPushInstanceOverrides,
     pushInstanceOverrides: pushInstanceOverridesFromSelection,
     resetInstanceOverrides: resetInstanceOverridesFromSelection

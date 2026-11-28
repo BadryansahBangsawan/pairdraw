@@ -867,5 +867,6 @@
   "firstOnTop": "第一个置顶",
   "wrapAlignment": "换行对齐",
   "wrapAlignAuto": "自动",
-  "wrapAlignSpaceBetween": "两端对齐"
+  "wrapAlignSpaceBetween": "两端对齐",
+  "resetOverride": "重置覆盖"
 }

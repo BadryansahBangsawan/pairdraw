@@ -181,6 +181,7 @@ export const panelMessageDefaults = {
   alignment: 'Alignment',
   appearance: 'Appearance',
   fill: 'Fill',
+  resetOverride: 'Reset override',
   stroke: 'Stroke',
   effects: 'Effects',
   mask: 'Mask',

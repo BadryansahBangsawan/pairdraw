@@ -867,5 +867,6 @@
   "firstOnTop": "最初を前面に",
   "wrapAlignment": "折り返しの配置",
   "wrapAlignAuto": "自動",
-  "wrapAlignSpaceBetween": "両端揃え"
+  "wrapAlignSpaceBetween": "両端揃え",
+  "resetOverride": "上書きをリセット"
 }

@@ -889,5 +889,6 @@
   "firstOnTop": "Pierwszy na wierzchu",
   "wrapAlignment": "Wyrównanie zawijania",
   "wrapAlignAuto": "Automatycznie",
-  "wrapAlignSpaceBetween": "Odstęp między"
+  "wrapAlignSpaceBetween": "Odstęp między",
+  "resetOverride": "Przywróć nadpisanie"
 }

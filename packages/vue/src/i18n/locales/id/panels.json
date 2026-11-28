@@ -865,5 +865,6 @@
   "firstOnTop": "Pertama di atas",
   "wrapAlignment": "Perataan bungkus",
   "wrapAlignAuto": "Otomatis",
-  "wrapAlignSpaceBetween": "Ruang antar"
+  "wrapAlignSpaceBetween": "Ruang antar",
+  "resetOverride": "Atur ulang penggantian"
 }

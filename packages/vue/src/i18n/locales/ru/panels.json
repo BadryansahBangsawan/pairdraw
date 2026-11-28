@@ -889,5 +889,6 @@
   "firstOnTop": "Первый сверху",
   "wrapAlignment": "Выравнивание переноса",
   "wrapAlignAuto": "Авто",
-  "wrapAlignSpaceBetween": "Промежуток"
+  "wrapAlignSpaceBetween": "Промежуток",
+  "resetOverride": "Сбросить переопределение"
 }

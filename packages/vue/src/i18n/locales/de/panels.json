@@ -878,5 +878,6 @@
   "firstOnTop": "Erstes oben",
   "wrapAlignment": "Umbruchausrichtung",
   "wrapAlignAuto": "Automatisch",
-  "wrapAlignSpaceBetween": "Zwischenraum"
+  "wrapAlignSpaceBetween": "Zwischenraum",
+  "resetOverride": "Überschreibung zurücksetzen"
 }

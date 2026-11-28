@@ -65,6 +65,7 @@ function blendModeGroups(value: BlendMode | typeof MIXED) {
   >
     <PanelSection v-if="active" :label="panels.appearance">
       <template #actions>
+        <OverriddenMarker :node-id="node?.id" :fields="['visible']" />
         <VariableModeMenu :choices="variableModes.choices.value" @set="variableModes.setMode" />
         <VisibilityControl
           :node-id="node && !isMulti ? node.id : undefined"

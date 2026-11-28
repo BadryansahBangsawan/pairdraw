@@ -21,6 +21,7 @@ import NumberField from '@/components/inputs/NumberField.vue'
 import PaintField from '@/components/inputs/PaintField.vue'
 import VariableBindingPicker from '@/components/properties/binding/VariableBindingPicker.vue'
 import PropertyItemRow from '@/components/properties/item-list/PropertyItemRow.vue'
+import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
 import {
   applyPaintMutation,
   cancelPaintMutation,
@@ -140,6 +141,18 @@ function onToggleSides(nodes: readonly SceneNode[]) {
   >
     <PanelSection :label="panels.stroke" :empty="!isMixed && items.length === 0">
       <template #actions>
+        <OverriddenMarker
+          :node-id="activeNode?.id"
+          :fields="[
+            'strokes',
+            'strokeWeight',
+            'strokeAlign',
+            'strokeJoin',
+            'strokeMiterLimit',
+            'dashPattern',
+            'strokeStyleId'
+          ]"
+        />
         <AppSelect
           v-if="stylesVisible && !hasStyle"
           :model-value="styleValue"

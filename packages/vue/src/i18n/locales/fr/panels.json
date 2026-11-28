@@ -878,5 +878,6 @@
   "firstOnTop": "Premier au-dessus",
   "wrapAlignment": "Alignement du retour",
   "wrapAlignAuto": "Automatique",
-  "wrapAlignSpaceBetween": "Espace entre"
+  "wrapAlignSpaceBetween": "Espace entre",
+  "resetOverride": "Réinitialiser la modification"
 }

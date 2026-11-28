@@ -28,7 +28,7 @@ export class InstancePathError extends Error {
 export class SegmentError extends Error {
   constructor(
     readonly count: number,
-    guid: GUID
+    readonly guid: GUID
   ) {
     super(`Expected one instance-path target for ${guidToString(guid)}; found ${count}`)
     this.name = 'SegmentError'

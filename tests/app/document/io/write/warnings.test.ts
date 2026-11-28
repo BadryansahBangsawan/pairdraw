@@ -159,4 +159,3 @@ test('resize constraints read as content the pen file could not hold', () => {
   reportWriteWarnings([{ kind: 'dropped-constraints', count: 2 }])
   expect(shown()[0]).toContain('2 layers’ resize constraints were left out')
 })
-})

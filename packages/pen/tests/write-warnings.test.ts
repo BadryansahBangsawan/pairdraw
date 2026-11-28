@@ -358,8 +358,6 @@ describe('write warning details', () => {
 
 describe('an image fill the Pencil.dev model cannot hold', () => {
   test('a tiled fill warns instead of silently becoming filled', () => {
-describe('an image fill the Pencil.dev model cannot hold', () => {
-  test('a tiled fill warns instead of silently becoming filled', () => {
     const { graph } = imageGraph()
     const node = graph.getNode('pic')
     if (!node?.fills[0]) throw new Error('missing image fill')
@@ -381,8 +379,6 @@ describe('an image fill the Pencil.dev model cannot hold', () => {
   })
 })
 
-describe('a field the Pencil.dev model cannot hold', () => {
-  test('resize constraints warn instead of silently returning to MIN', () => {
 describe('a field the Pencil.dev model cannot hold', () => {
   test('resize constraints warn instead of silently returning to MIN', () => {
     const graph = new SceneGraph()

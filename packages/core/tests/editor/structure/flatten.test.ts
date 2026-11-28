@@ -597,3 +597,4 @@ describe('a flattened layer keeps its own paint', () => {
     expect(vector.height).toBe(40)
   })
 })
+

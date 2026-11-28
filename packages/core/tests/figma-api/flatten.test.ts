@@ -53,3 +53,29 @@ describe('FigmaAPI renderer-backed flatten', () => {
     surface.delete()
   })
 })
+
+describe('FigmaAPI flatten of one layer', () => {
+  test('keeps the layer appearance, as the editor Flatten does', async () => {
+    const api = createAPI()
+    const { renderer, surface } = await createRenderer()
+    api.setRenderer(renderer)
+    const solid = { type: 'SOLID' as const, color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }
+    const box = api.createRectangle()
+    box.resize(40, 40)
+    box.fills = [solid]
+    box.strokes = [solid]
+    box.strokeWeight = 4
+    box.strokeAlign = 'OUTSIDE'
+    box.opacity = 0.5
+
+    const vector = api.flatten([box], api.currentPage)
+    const raw = api.graph.getNode(vector.id)
+
+    expect(raw?.type).toBe('VECTOR')
+    expect(raw?.strokes).toHaveLength(1)
+    expect(raw?.strokeWeight).toBe(4)
+    expect(raw?.opacity).toBe(0.5)
+    expect([raw?.width, raw?.height]).toEqual([40, 40])
+    surface.delete()
+  })
+})

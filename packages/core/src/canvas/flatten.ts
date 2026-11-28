@@ -2,33 +2,40 @@ import type { Path } from 'canvaskit-wasm'
 
 import type { SceneGraph, SceneNode, VectorNetwork } from '@pairdraw/scene-graph'
 import { getNodeLocalMatrix } from '@pairdraw/scene-graph/coordinate'
-import { copyFills } from '@pairdraw/scene-graph/copy'
+import { copyEffects, copyFills, copyStrokes } from '@pairdraw/scene-graph/copy'
 import { parseSVGPath } from '@pairdraw/scene-graph/parse-path'
 import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
 import { mergeVectorNetworks } from '@pairdraw/scene-graph/vector-network'
 
-import { makeBooleanSourcePath, makeFlattenPath, placedPath, windingRuleOf } from './boolean'
+import {
+  canContainFlattenableChildren,
+  makeBooleanSourcePath,
+  makeFlattenPath,
+  placedPath,
+  windingRuleOf
+} from './boolean'
 import type { SkiaRenderer } from './renderer'
 
-export type VectorFlattenProps = Pick<
+/** The vector a silhouette keeps: its geometry and the topmost layer's fills, no stroke of its own. */
+export type VectorGeometryProps = Pick<
   SceneNode,
-  | 'name'
-  | 'x'
-  | 'y'
-  | 'width'
-  | 'height'
-  | 'fills'
-  | 'vectorNetwork'
-  | 'strokes'
-  | 'strokeWeight'
-  | 'strokeAlign'
-  | 'strokeJoin'
-  | 'strokeMiterLimit'
-  | 'dashPattern'
-  | 'effects'
-  | 'opacity'
-  | 'blendMode'
+  'name' | 'x' | 'y' | 'width' | 'height' | 'fills' | 'vectorNetwork'
 >
+
+/** A vector a single layer flattens to, keeping that layer's whole appearance. */
+export type VectorFlattenProps = VectorGeometryProps &
+  Pick<
+    SceneNode,
+    | 'strokes'
+    | 'strokeWeight'
+    | 'strokeAlign'
+    | 'strokeJoin'
+    | 'strokeMiterLimit'
+    | 'dashPattern'
+    | 'effects'
+    | 'opacity'
+    | 'blendMode'
+  >
 
 type NodePathFactory = (
   renderer: SkiaRenderer,
@@ -41,7 +48,7 @@ function nodesToVectorProps(
   graph: SceneGraph,
   nodes: SceneNode[],
   makeNodePath: NodePathFactory
-): VectorFlattenProps | null {
+): VectorGeometryProps | null {
   const placed: Path[] = []
   try {
     for (const node of nodes) {
@@ -90,13 +97,13 @@ function appearanceOf(
 ): Omit<VectorFlattenProps, 'name' | 'x' | 'y' | 'width' | 'height' | 'vectorNetwork'> {
   return {
     fills: copyFills(node.fills),
-    strokes: structuredClone(node.strokes),
+    strokes: copyStrokes(node.strokes),
     strokeWeight: node.strokeWeight,
     strokeAlign: node.strokeAlign,
     strokeJoin: node.strokeJoin,
     strokeMiterLimit: node.strokeMiterLimit,
     dashPattern: [...node.dashPattern],
-    effects: structuredClone(node.effects),
+    effects: copyEffects(node.effects),
     opacity: node.opacity,
     blendMode: node.blendMode
   }
@@ -135,7 +142,7 @@ export function flattenNodesToVectorProps(
   renderer: SkiaRenderer,
   graph: SceneGraph,
   nodes: SceneNode[]
-): VectorFlattenProps | null {
+): VectorGeometryProps | null {
   return nodesToVectorProps(renderer, graph, nodes, (r, g, node) =>
     makeBooleanSourcePath(r, node, g)
   )

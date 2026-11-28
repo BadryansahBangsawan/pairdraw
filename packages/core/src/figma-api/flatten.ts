@@ -2,8 +2,8 @@ import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { copyFills } from '@pairdraw/scene-graph/copy'
 
 import type { SkiaRenderer } from '#core/canvas'
-import { canMakeBooleanSourceNode } from '#core/canvas/boolean'
-import { flattenNodesToVectorProps } from '#core/canvas/flatten'
+import { canContainFlattenableChildren, canMakeBooleanSourceNode } from '#core/canvas/boolean'
+import { flattenLayerToVectorProps, flattenNodesToVectorProps } from '#core/canvas/flatten'
 
 /** Without a renderer there are no outlines to merge: the first layer's box stands in. */
 function flattenPlaceholder(graph: SceneGraph, nodes: SceneNode[], parentId: string): SceneNode {
@@ -29,7 +29,11 @@ export function flattenSceneNodes(
   if (nodes.some((node) => !canMakeBooleanSourceNode(node, graph))) {
     throw new Error('Cannot flatten unsupported node type')
   }
-  const vectorProps = flattenNodesToVectorProps(renderer, graph, nodes)
+  // One non-container layer keeps its appearance here too, so the plugin API and Flatten agree.
+  const vectorProps =
+    nodes.length === 1 && !canContainFlattenableChildren(nodes[0])
+      ? flattenLayerToVectorProps(renderer, graph, nodes[0])
+      : flattenNodesToVectorProps(renderer, graph, nodes)
   if (!vectorProps) throw new Error('Cannot flatten empty node path')
   return graph.createNode('VECTOR', parentId, vectorProps)
 }

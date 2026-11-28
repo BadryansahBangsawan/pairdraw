@@ -125,6 +125,10 @@ const notificationMessageDefaults = {
   penDroppedLayoutGridsMany: params(
     'Layout grids were left out on {count} frames; Pencil.dev files have no form for them.'
   ),
+  canvasUnavailableTitle: 'The canvas could not start.',
+  canvasUnavailableWebgl: 'WebGL is unavailable, so the canvas cannot draw.',
+  canvasUnavailableUnknown: 'Something in the drawing surface stopped working.',
+  canvasTryAgain: 'Try again',
   penDroppedOverridesOne:
     'An instance override a Pencil.dev file cannot name was left out; the instance still links to its component.',
   penDroppedOverridesMany: params(

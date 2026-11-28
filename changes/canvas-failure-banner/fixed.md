@@ -1,0 +1,1 @@
+- A canvas that cannot start now says why and offers **Try again**, instead of leaving a blank page.

@@ -54,8 +54,10 @@ import { canvasChromeInsets } from '@/app/editor/canvas/chrome-insets'
 import { useCanvasCollaborationAwareness } from '@/app/editor/canvas/collaboration-awareness'
 import { createCanvasContextSelection } from '@/app/editor/canvas/context-selection'
 import { reportCanvasDrawFailure } from '@/app/editor/canvas/draw-failure'
+import { classifyCanvasFailure, createCanvasFailureState } from '@/app/editor/canvas/failure'
 import { readCanvasOrigin, trackCanvasOrigin, writeCanvasOrigin } from '@/app/editor/panes/origin'
 import { usePrototypeStage } from '@/app/editor/prototype/stage'
+import { useNotificationMessages } from '@/app/i18n/notifications'
 import { usePluginPointerInput } from '@/app/plugins/pointer/input'
 import { useFollowView } from '@/app/presence/follow-view'
 import { appRuntimeConfig } from '@/app/runtime/config'
@@ -183,13 +185,21 @@ const drawnView = shallowRef<ViewportTransform | null>(null)
  * Bumped when the browser takes a WebGL context away. The canvases are keyed on it, so both are
  * replaced with fresh elements: a context the browser keeps lost can never draw again.
  */
-const canvasEpoch = ref(0)
+const canvasFailure = createCanvasFailureState()
+const canvasEpoch = canvasFailure.attempt
+const notificationMessages = useNotificationMessages()
+const failureReason = computed(() =>
+  canvasFailure.failure.value === 'webgl'
+    ? notificationMessages.value.canvasUnavailableWebgl
+    : notificationMessages.value.canvasUnavailableUnknown
+)
 
 // The tab's scene is presented only here once the canvas can draw, so waiting for it times out
 // only while it is shown and drawing, not while the renderer and its fonts download.
 let detachCanvas: (() => void) | null = null
 onUnmounted(() => detachCanvas?.())
 function canvasReady() {
+  canvasFailure.ready()
   store.markCanvasReady()
   detachCanvas ??= store.preparationController.attachCanvas()
   carryCanvasOrigin()
@@ -206,10 +216,12 @@ useCanvas(sceneCanvasRef, store, {
   animations: () => animationsEnabled.value,
   warnShaderLimit: import.meta.env.DEV ? (message: string) => console.warn(message) : undefined,
   onReady: canvasReady,
-  onFailed: (error) =>
+  onFailed: (error) => {
+    canvasFailure.fail(classifyCanvasFailure(error))
     store.preparationController.failCanvas(
       new Error('The canvas could not start', { cause: error })
-    ),
+    )
+  },
   shouldSuspendRender,
   showRulers: false,
   getRenderState,
@@ -224,7 +236,7 @@ useCanvas(sceneCanvasRef, store, {
     store.state.canvasPresentation = colorSpace
   },
   onContextLost: () => {
-    canvasEpoch.value += 1
+    canvasFailure.retry()
   },
   onNodeDrawFailure: reportCanvasDrawFailure
 })
@@ -247,7 +259,7 @@ const {
   getRenderState,
   onViewportResize,
   onContextLost: () => {
-    canvasEpoch.value += 1
+    canvasFailure.retry()
   },
   onNodeDrawFailure: reportCanvasDrawFailure
 })
@@ -518,6 +530,27 @@ const pageBackground = computed(() => ({
         />
         <CommentsLayer v-if="isActivePane" :canvas-el="canvasRef" :drawn="drawnView" />
         <TextLinkEditor v-if="isActivePane" :canvas="canvasRef" />
+        <div
+          v-if="canvasFailure.failure.value && !store.state.preparation"
+          data-test-id="canvas-failure"
+          role="alert"
+          class="absolute inset-0 z-50 flex items-center justify-center bg-canvas"
+        >
+          <div class="flex w-80 flex-col items-center gap-3 text-center">
+            <p class="text-sm font-medium text-surface/80">
+              {{ notificationMessages.canvasUnavailableTitle }}
+            </p>
+            <p class="w-full text-xs text-surface/45">{{ failureReason }}</p>
+            <button
+              type="button"
+              data-test-id="canvas-failure-retry"
+              class="rounded-md bg-surface/10 px-3 py-1.5 text-xs font-medium text-surface/75 transition-colors hover:bg-surface/15"
+              @click="canvasFailure.retry()"
+            >
+              {{ notificationMessages.canvasTryAgain }}
+            </button>
+          </div>
+        </div>
         <PreparationOverlay
           v-if="store.state.preparation && store.state.preparation.kind !== 'font-retry'"
           :preparation="store.state.preparation"

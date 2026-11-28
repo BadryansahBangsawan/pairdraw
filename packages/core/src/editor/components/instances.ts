@@ -2,6 +2,7 @@ import type { SceneNode } from '@pairdraw/scene-graph'
 import { getAxisAlignedWorldBounds, getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import { canCreateInstance } from '@pairdraw/scene-graph/instances'
 import {
+  clearInstanceOverrides,
   cloneInstanceOverrideState,
   type InstanceOverrideState
 } from '@pairdraw/scene-graph/instances/overrides'
@@ -183,6 +184,69 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     )
   }
 
+  /** The instance a layer's own edits are recorded on: the layer itself, or its nearest instance. */
+  function overrideOwner(id: string): SceneNode | undefined {
+    const node = ctx.graph.getNode(id)
+    if (!node) return undefined
+    if (node.type === 'INSTANCE') return node
+    return node.parentId
+      ? ctx.graph.closest(node.parentId, (current) => current.type === 'INSTANCE')
+      : undefined
+  }
+
+  /** Whether this layer differs from its component on its own, without resetting the instance. */
+  function layerHasOverrides(id: string): boolean {
+    const node = ctx.graph.getNode(id)
+    if (!node) return false
+    if (node.type === 'INSTANCE')
+      return node.instanceOverrides.self.size > 0 || node.instanceOverrides.descendants.size > 0
+    const owner = overrideOwner(id)
+    return (owner?.instanceOverrides.descendants.get(id)?.size ?? 0) > 0
+  }
+
+  /** The outermost instance holding `instance`, which is the one that syncs its whole tree. */
+  function outermostInstance(instance: SceneNode): SceneNode {
+    let outermost = instance
+    for (
+      let parent = instance.parentId
+        ? ctx.graph.closest(instance.parentId, (current) => current.type === 'INSTANCE')
+        : undefined;
+      parent;
+      parent = parent.parentId
+        ? ctx.graph.closest(parent.parentId, (current) => current.type === 'INSTANCE')
+        : undefined
+    )
+      outermost = parent
+    return outermost
+  }
+
+  /**
+   * Figma's reset on one layer of an instance: the layer goes back to its component's value while
+   * the rest of the instance keeps its changes, over one undo step.
+   */
+  function resetLayerOverridesFromSelection(id: string): void {
+    const node = ctx.graph.getNode(id)
+    const owner = node ? overrideOwner(id) : undefined
+    if (!node || !owner) return
+    recordSubtreeEdit(ctx, 'Reset layer changes', owner.id, () => {
+      if (node.type === 'INSTANCE') {
+        const state = cloneInstanceOverrideState(node.instanceOverrides)
+        clearInstanceOverrides(state)
+        ctx.graph.updateNode(node.id, { instanceOverrides: state })
+        if (node.id !== owner.id) {
+          const holding = cloneInstanceOverrideState(owner.instanceOverrides)
+          holding.descendants.delete(node.id)
+          ctx.graph.updateNode(owner.id, { instanceOverrides: holding })
+        }
+      } else {
+        const state = cloneInstanceOverrideState(owner.instanceOverrides)
+        state.descendants.delete(node.id)
+        ctx.graph.updateNode(owner.id, { instanceOverrides: state })
+      }
+      ctx.graph.syncInstance(outermostInstance(owner).id)
+    })
+  }
+
   /** Whether a library owns the main component, whose changes only its library can take. */
   function mainComponentEditable(componentId: string): boolean {
     return getNodeEditCapability(ctx.graph, componentId).editable
@@ -212,6 +276,8 @@ export function createComponentInstanceActions(ctx: EditorContext) {
     createInstanceFromComponent,
     detachInstance,
     instanceHasOverrides,
+    layerHasOverrides,
+    resetLayerOverrides: resetLayerOverridesFromSelection,
     canPushInstanceOverrides,
     pushInstanceOverrides: pushInstanceOverridesFromSelection,
     resetInstanceOverrides: resetInstanceOverridesFromSelection

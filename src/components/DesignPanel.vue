@@ -89,6 +89,7 @@ const { getCommand } = useEditorCommands()
 const goToMainComponent = getCommand('selection.goToMainComponent')
 const detachInstance = getCommand('selection.detachInstance')
 const resetInstanceOverrides = getCommand('selection.resetInstanceOverrides')
+const resetLayerOverrides = getCommand('selection.resetLayerOverrides')
 const pushInstanceOverrides = getCommand('selection.pushInstanceOverrides')
 // ⌘R and a double-click rename the heading in place, as Figma's right panel does; the Layers view
 // renames its own rows from the same request.
@@ -288,6 +289,14 @@ const { panels, rename: renameMessages } = useI18n()
             @review="openSelectedInstanceReview"
           />
           <SelectionActionsControl />
+          <IconButton
+            v-if="node.type !== 'INSTANCE' && resetLayerOverrides.enabled.value"
+            :label="resetLayerOverrides.label"
+            data-test-id="instance-reset-layer-changes"
+            @click="resetLayerOverrides.run()"
+          >
+            <icon-lucide-rotate-ccw class="size-3.5" />
+          </IconButton>
           <template v-if="node.type === 'INSTANCE'">
             <IconButton
               :label="pushInstanceOverrides.label"

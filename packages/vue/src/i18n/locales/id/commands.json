@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "klik dua kali sebuah titik",
   "vectorBendSegment": "Tekuk segmen",
   "vectorBendSegmentKeepHandles": "Tekuk segmen, mempertahankan handle tetangga",
-  "gestureDragSegment": "seret sebuah segmen"
+  "gestureDragSegment": "seret sebuah segmen",
+  "resetLayerChanges": "Atur ulang perubahan lapisan"
 }

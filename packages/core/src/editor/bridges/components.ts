@@ -35,6 +35,8 @@ export function createComponentBridge(
     canPushInstanceOverrides: (id: string) => components.canPushInstanceOverrides(id),
     pushInstanceOverrides: (id: string) => components.pushInstanceOverrides(id),
     resetInstanceOverrides: (id: string) => components.resetInstanceOverrides(id),
+    layerHasOverrides: components.layerHasOverrides,
+    resetLayerOverrides: (id: string) => components.resetLayerOverrides(id),
     canConvertToFrame: components.canConvertToFrame,
     componentInstanceCount: components.componentInstanceCount,
     requestComponentToFrame: components.requestComponentToFrame,

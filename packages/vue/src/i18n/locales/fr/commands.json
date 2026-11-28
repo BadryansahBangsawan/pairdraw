@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "double-clic sur un point",
   "vectorBendSegment": "Courber le segment",
   "vectorBendSegmentKeepHandles": "Courber le segment sans bouger les poignées voisines",
-  "gestureDragSegment": "glisser un segment"
+  "gestureDragSegment": "glisser un segment",
+  "resetLayerChanges": "Réinitialiser les modifications du calque"
 }

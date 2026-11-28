@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "kliknij dwukrotnie punkt",
   "vectorBendSegment": "Wygnij segment",
   "vectorBendSegmentKeepHandles": "Wygnij segment bez przesuwania sąsiednich uchwytów",
-  "gestureDragSegment": "przeciągnij segment"
+  "gestureDragSegment": "przeciągnij segment",
+  "resetLayerChanges": "Przywróć zmiany warstwy"
 }

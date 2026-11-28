@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "doble clic en un punto",
   "vectorBendSegment": "Curvar segmento",
   "vectorBendSegmentKeepHandles": "Curvar segmento sin mover los tiradores vecinos",
-  "gestureDragSegment": "arrastrar un segmento"
+  "gestureDragSegment": "arrastrar un segmento",
+  "resetLayerChanges": "Restablecer los cambios de la capa"
 }

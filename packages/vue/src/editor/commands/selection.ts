@@ -203,6 +203,17 @@ export function createSelectionCommands({
         if (node) editor.resetInstanceOverrides(node.id)
       }
     },
+    'selection.resetLayerOverrides': {
+      id: 'selection.resetLayerOverrides',
+      get label() {
+        return t.value.resetLayerChanges
+      },
+      enabled: capabilities.canResetLayerOverrides,
+      run: () => {
+        const node = selection.selectedNode.value
+        if (node) editor.resetLayerOverrides(node.id)
+      }
+    },
     'selection.pushInstanceOverrides': {
       id: 'selection.pushInstanceOverrides',
       get label() {

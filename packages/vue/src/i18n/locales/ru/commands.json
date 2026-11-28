@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "двойной щелчок по точке",
   "vectorBendSegment": "Изогнуть сегмент",
   "vectorBendSegmentKeepHandles": "Изогнуть сегмент, не сдвигая соседние рычаги",
-  "gestureDragSegment": "перетаскивание сегмента"
+  "gestureDragSegment": "перетаскивание сегмента",
+  "resetLayerChanges": "Сбросить изменения слоя"
 }

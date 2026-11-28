@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "doppio clic su un punto",
   "vectorBendSegment": "Incurva segmento",
   "vectorBendSegmentKeepHandles": "Incurva segmento senza spostare le maniglie vicine",
-  "gestureDragSegment": "trascina un segmento"
+  "gestureDragSegment": "trascina un segmento",
+  "resetLayerChanges": "Ripristina le modifiche del livello"
 }

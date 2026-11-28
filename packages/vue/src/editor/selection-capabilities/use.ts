@@ -78,6 +78,11 @@ export function useSelectionCapabilities() {
       const node = selectedNode.value
       return node?.type === 'INSTANCE' && editor.instanceHasOverrides(node.id)
     }),
+    // A layer inside an instance can go back to its component without the instance's other changes.
+    canResetLayerOverrides: useSceneComputed(() => {
+      const node = selectedNode.value
+      return !!node && node.type !== 'INSTANCE' && editor.layerHasOverrides(node.id)
+    }),
     // A library's main component is read-only, so its instances cannot push changes to it.
     canPushInstanceOverrides: useSceneComputed(() => {
       const node = selectedNode.value

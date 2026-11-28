@@ -102,5 +102,6 @@
   "gestureDoubleClickPoint": "Doppelklick auf einen Punkt",
   "vectorBendSegment": "Segment biegen",
   "vectorBendSegmentKeepHandles": "Segment biegen, benachbarte Griffe beibehalten",
-  "gestureDragSegment": "ein Segment ziehen"
+  "gestureDragSegment": "ein Segment ziehen",
+  "resetLayerChanges": "Ebenenänderungen zurücksetzen"
 }

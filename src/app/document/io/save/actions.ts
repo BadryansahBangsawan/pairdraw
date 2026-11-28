@@ -4,7 +4,7 @@ import { filesMessages } from '@pairdraw/vue/i18n'
 
 import { downloadBlob } from '@/app/document/io/browser'
 import { isFileWriteRefused } from '@/app/document/io/capability'
-import { documentFileName, documentNameFromFigPath } from '@/app/document/io/names'
+import { documentNameFromFigPath } from '@/app/document/io/names'
 import { saveFileName, saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
 import { chooseBrowserFigSaveHandle, chooseTauriFigSavePath } from '@/app/document/io/save/targets'
 import type { DocumentSourceAccess } from '@/app/document/io/types'

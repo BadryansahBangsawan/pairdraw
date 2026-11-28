@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { CanvasStartError } from '@pairdraw/vue/canvas'
+
 import { classifyCanvasFailure, createCanvasFailureState } from '@/app/editor/canvas/failure'
 
 describe('a canvas that cannot start', () => {
@@ -37,5 +39,7 @@ describe('the reason a canvas cannot start', () => {
     ).toBe('webgl')
     expect(classifyCanvasFailure(new Error('Failed to fetch'))).toBe('unknown')
     expect(classifyCanvasFailure('WebGL is unavailable')).toBe('webgl')
+    expect(classifyCanvasFailure(new CanvasStartError('webgl'))).toBe('webgl')
+    expect(classifyCanvasFailure(new CanvasStartError('unknown'))).toBe('unknown')
   })
 })

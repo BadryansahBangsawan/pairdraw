@@ -23,6 +23,14 @@ type CanvasKitLoaderOptions = {
   loadCanvasKit?: () => Promise<CanvasKit>
 }
 
+/** Why a canvas could not start, named by the loader so callers do not parse its message. */
+export class CanvasStartError extends Error {
+  constructor(readonly reason: 'webgl' | 'unknown') {
+    super('The canvas cannot start')
+    this.name = 'CanvasStartError'
+  }
+}
+
 export function useCanvasKitLoader({
   canvasRef,
   lifecycle,
@@ -50,7 +58,7 @@ export function useCanvasKitLoader({
 
     await nextFrame()
     if (!stillCurrent()) return
-    if (!createSurface(canvas)) throw new Error('WebGL is unavailable, so the canvas cannot draw')
+    if (!createSurface(canvas)) throw new CanvasStartError('webgl')
     await loadFonts()
     if (!stillCurrent()) return
     renderNow()

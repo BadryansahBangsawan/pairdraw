@@ -222,7 +222,8 @@ export function createLayoutActions({
    */
   function sizeLimitTargets(): SceneNode[] {
     const selected = editor.getSelectedNodes()
-    return selected.length > 0 ? selected : node.value ? [node.value] : []
+    if (selected.length > 0) return selected
+    return node.value ? [node.value] : []
   }
 
   function setSizeLimitFor(prop: SizeLimitProp, label: string) {
@@ -233,7 +234,7 @@ export function createLayoutActions({
       editor.updateNodeWithUndo(target.id, { [prop]: Math.round(value) }, label)
     }
     if (targets.length > 1) editor.undo.runBatch(label, () => targets.forEach(set))
-    else set(targets[0] as SceneNode)
+    else set(targets[0])
   }
 
   function setSizeLimitToCurrent(prop: SizeLimitProp) {

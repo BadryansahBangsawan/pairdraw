@@ -17,7 +17,12 @@ import {
 } from '../strokes'
 import type { SceneNode } from '../types'
 import { resolvedNumericBindings } from '../variables/bindings'
-import { isNumericVariableBindingField, paintBindingTarget } from '../variables/fields'
+import {
+  effectBindingTarget,
+  isNumericVariableBindingField,
+  layoutGridBindingTarget,
+  paintBindingTarget
+} from '../variables/fields'
 import {
   applyBoundPaintColorsIn,
   copyAppliedBoundPaints,
@@ -257,8 +262,23 @@ function resolveBoundNumbersInPlace(
   const rebound = updates.boundVariables
     ? Object.keys(bound).filter((field) => bound[field] !== target.boundVariables[field])
     : []
-  const synced = uniq([...Object.keys(updates), ...rebound]).filter(
-    (field) => isNumericVariableBindingField(field) && bound[field] && !kept(field)
+  // A list binding (`effects/0/radius`) resolves into the whole list, so the list is what a sync
+  // copies when it writes that list and the resolved value would change.
+  const lists = Object.keys(bound).flatMap((field) => {
+    let list: 'effects' | 'layoutGrids' | null = null
+    if (effectBindingTarget(field)) list = 'effects'
+    else if (layoutGridBindingTarget(field)) list = 'layoutGrids'
+    return list && list in updates ? [list] : []
+  })
+  const hasBinding = (field: string) =>
+    field === 'effects' || field === 'layoutGrids'
+      ? Object.keys(bound).some((key) => key.startsWith(`${field}/`))
+      : Boolean(bound[field])
+  const synced = uniq([...Object.keys(updates), ...rebound, ...lists]).filter(
+    (field) =>
+      (isNumericVariableBindingField(field) || field === 'effects' || field === 'layoutGrids') &&
+      hasBinding(field) &&
+      !kept(field)
   )
   if (synced.length === 0) return
   applySyncedModes(graph, target, updates)

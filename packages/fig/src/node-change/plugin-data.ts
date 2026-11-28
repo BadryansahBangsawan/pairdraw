@@ -191,7 +191,72 @@ export function extractBoundVariables(nc: NodeChange): Record<string, string> {
     const variableGuid = paint.colorVar?.value?.alias?.guid
     if (variableGuid) bindings[`strokes/${i}/color`] = guidToString(variableGuid)
   })
-  return remapEffectBindings(bindings, nc.effects)
+  bindings = remapEffectBindings(bindings, nc.effects)
+  // Figma keeps effect and grid bindings on the item itself. When it changed one there, that
+  // field decides, even if our plugin-data map still names another variable.
+  addNativeEffectBindings(nc.effects, bindings)
+  addNativeGridBindings(nc.layoutGrids, bindings)
+  return bindings
+}
+
+function aliasGuid(data: unknown): string | null {
+  const guid = (data as { value?: { alias?: { guid?: unknown } } } | null)?.value?.alias?.guid
+  return guid ? guidToString(guid as Parameters<typeof guidToString>[0]) : null
+}
+
+/** Figma's per-effect aliases, at the positions the scene graph models. */
+function addNativeEffectBindings(
+  effects: readonly unknown[] | undefined,
+  bindings: Record<string, string>
+): void {
+  if (!effects) return
+  const modeled = modeledEffectIndexes(effects)
+  effects.forEach((effect, rawIndex) => {
+    const index = modeled[rawIndex]
+    if (index === null || index === undefined) return
+    const fields = effect as {
+      radiusVar?: unknown
+      spreadVar?: unknown
+      xVar?: unknown
+      yVar?: unknown
+    } | null
+    const aliases: [unknown, string][] = [
+      [fields?.radiusVar, 'radius'],
+      [fields?.spreadVar, 'spread'],
+      [fields?.xVar, 'offsetX'],
+      [fields?.yVar, 'offsetY']
+    ]
+    for (const [data, field] of aliases) {
+      const guid = aliasGuid(data)
+      if (guid) bindings[`effects/${index}/${field}`] = guid
+    }
+  })
+}
+
+/** Figma's per-grid aliases: the count, offset, section size and gutter it binds. */
+function addNativeGridBindings(
+  grids: readonly unknown[] | undefined,
+  bindings: Record<string, string>
+): void {
+  if (!grids) return
+  grids.forEach((grid, index) => {
+    const fields = grid as {
+      numSectionsVar?: unknown
+      offsetVar?: unknown
+      sectionSizeVar?: unknown
+      gutterSizeVar?: unknown
+    } | null
+    const aliases: [unknown, string][] = [
+      [fields?.numSectionsVar, 'count'],
+      [fields?.offsetVar, 'offset'],
+      [fields?.sectionSizeVar, 'sectionSize'],
+      [fields?.gutterSizeVar, 'gutterSize']
+    ]
+    for (const [data, field] of aliases) {
+      const guid = aliasGuid(data)
+      if (guid) bindings[`layoutGrids/${index}/${field}`] = guid
+    }
+  })
 }
 
 function mapNativeImageType(imageType: unknown): ExportFormatId | null {

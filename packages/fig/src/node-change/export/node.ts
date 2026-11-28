@@ -1,9 +1,10 @@
 import type { DerivedSymbolOverride } from '#fig/instance-overrides/types'
 import { hasUnmodeledEffects } from '#fig/node-change/plugin-data'
+import { variableAlias } from '#fig/node-change/variable/bindings'
 import { effectiveFigmaRawNodeFields, effectiveFigmaSourcePayload } from '#fig/source-metadata'
 import { compact } from 'es-toolkit/array'
 
-import type { Effect as KiwiEffect, NodeChange } from '@pairdraw/kiwi/fig/codec'
+import type { Effect as KiwiEffect, NodeChange, VariableDataEntry } from '@pairdraw/kiwi/fig/codec'
 import { stringToGuid } from '@pairdraw/kiwi/fig/guid'
 import type {
   ComponentPropertyDefinition,
@@ -798,6 +799,59 @@ function figmaEffect(
   }
 }
 
+/** The alias Figma keeps on the effect itself for a FLOAT binding on that effect's field. */
+function floatAlias(
+  context: SceneNodeToKiwiContext,
+  node: SceneNode,
+  field: string
+): VariableDataEntry | undefined {
+  const variableId = node.boundVariables[field]
+  if (!variableId) return undefined
+  return {
+    dataType: 'ALIAS',
+    resolvedDataType: 'FLOAT',
+    value: { alias: variableAlias(context.graph, variableId, context.varIdToGuid) }
+  }
+}
+
+/** An effect's numeric bindings written where Figma looks for them, not only in plugin data. */
+function withEffectVariableBindings(
+  context: SceneNodeToKiwiContext,
+  node: SceneNode,
+  effect: KiwiEffect,
+  index: number
+): KiwiEffect {
+  const radiusVar = floatAlias(context, node, `effects/${index}/radius`)
+  const spreadVar = floatAlias(context, node, `effects/${index}/spread`)
+  const xVar = floatAlias(context, node, `effects/${index}/offsetX`)
+  const yVar = floatAlias(context, node, `effects/${index}/offsetY`)
+  if (!radiusVar && !spreadVar && !xVar && !yVar) return effect
+  return { ...effect, radiusVar, spreadVar, xVar, yVar }
+}
+
+interface GridVariableAliases {
+  numSectionsVar?: VariableDataEntry
+  offsetVar?: VariableDataEntry
+  sectionSizeVar?: VariableDataEntry
+  gutterSizeVar?: VariableDataEntry
+}
+
+/** A grid's numeric bindings written where Figma looks for them. */
+function withGridVariableBindings(
+  context: SceneNodeToKiwiContext,
+  node: SceneNode,
+  grid: LayoutGrid,
+  index: number
+): ReturnType<typeof kiwiLayoutGrid> & GridVariableAliases {
+  return {
+    ...kiwiLayoutGrid(grid),
+    numSectionsVar: floatAlias(context, node, `layoutGrids/${index}/count`),
+    offsetVar: floatAlias(context, node, `layoutGrids/${index}/offset`),
+    sectionSizeVar: floatAlias(context, node, `layoutGrids/${index}/sectionSize`),
+    gutterSizeVar: floatAlias(context, node, `layoutGrids/${index}/gutterSize`)
+  }
+}
+
 /**
  * A noise effect's grain as Figma writes it: a duotone's second colour, its first where it has
  * none as the renderer draws it, and a multitone's opacity.
@@ -865,7 +919,10 @@ function applySharedStyleProps(
   if (node.textStyleId) nc.styleIdForText = reference(node.textStyleId)
   if (node.effectStyleId) nc.styleIdForEffect = reference(node.effectStyleId)
   if (node.gridStyleId) nc.styleIdForGrid = reference(node.gridStyleId)
-  if (node.layoutGrids.length > 0) nc.layoutGrids = node.layoutGrids.map(kiwiLayoutGrid)
+  if (node.layoutGrids.length > 0)
+    nc.layoutGrids = node.layoutGrids.map((grid, index) =>
+      withGridVariableBindings(context, node, grid, index)
+    )
   if (node.guides.length > 0) nc.guides = exportCanvasGuides(node.guides)
 }
 
@@ -927,9 +984,13 @@ function applyNodeVisualProps(
   if (node.type === 'STAR') nc.starInnerScale = node.starInnerRadius
 
   // Figma has no shader effect, so exporting one would write a shadow it does not have.
-  const effects = node.effects.filter((effect) => effect.type !== 'SHADER')
+  const effects = node.effects.flatMap((effect, index) =>
+    effect.type === 'SHADER' ? [] : [{ effect, index, kiwii: figmaEffect(context, effect) }]
+  )
   if (effects.length > 0 && !hasUnmodeledEffects(node)) {
-    nc.effects = effects.map((effect) => figmaEffect(context, effect))
+    nc.effects = effects.map(({ kiwii, index }) =>
+      withEffectVariableBindings(context, node, kiwii, index)
+    )
   }
 
   if (node.type === 'TEXT') serializeText(context, node, nc)

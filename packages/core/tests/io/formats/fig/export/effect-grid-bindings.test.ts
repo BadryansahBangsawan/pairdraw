@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
+import { parseFigBuffer } from '@pairdraw/fig'
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { PAIRDRAW_PLUGIN_DATA } from '@pairdraw/scene-graph/plugin-data'
 
 function setup() {
   const graph = new SceneGraph()
@@ -34,6 +36,35 @@ function setup() {
 }
 
 describe('effect and layout-grid bindings in a .fig file', () => {
+  test('writes aliases where Figma keeps them and reads a file that has only those', async () => {
+    const { graph, node } = setup()
+    const saved = graph.getNode(node.id)!
+    saved.pluginData = saved.pluginData.filter(
+      (entry) => entry.key !== PAIRDRAW_PLUGIN_DATA.boundVariables.key
+    )
+    const bytes = await exportFigFile(graph)
+
+    const record = (
+      parseFigBuffer(new Uint8Array(bytes).slice().buffer as ArrayBuffer).nodeChanges as {
+        name?: string
+        effects?: { radiusVar?: { value?: { alias?: { guid?: unknown } } } }[]
+        layoutGrids?: {
+          numSectionsVar?: { value?: { alias?: { guid?: unknown } } }
+          gutterSizeVar?: { value?: { alias?: { guid?: unknown } } }
+        }[]
+      }[]
+    ).find((entry) => entry.name === 'Bound')
+    expect(record?.effects?.[0]?.radiusVar?.value?.alias?.guid).toBeDefined()
+    expect(record?.layoutGrids?.[0]?.gutterSizeVar?.value?.alias?.guid).toBeDefined()
+    // Only the field with a binding gets an alias; the rest stay plain numbers.
+    expect(record?.layoutGrids?.[0]?.numSectionsVar).toBeUndefined()
+
+    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const back = [...reopened.nodes.values()].find((candidate) => candidate.name === 'Bound')
+    expect(back?.boundVariables['effects/0/radius']).toBeDefined()
+    expect(back?.boundVariables['layoutGrids/0/gutterSize']).toBeDefined()
+  })
+
   test('round-trip through a fresh reader and follow the variable afterwards', async () => {
     const { graph, node, radius, gutter } = setup()
     expect(graph.getNode(node.id)?.effects[0]).toMatchObject({ radius: 24 })

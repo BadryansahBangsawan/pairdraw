@@ -11,6 +11,7 @@ import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
 
 import ColorInput from '@/components/ColorPicker/ColorInput.vue'
 import NumberField from '@/components/inputs/NumberField.vue'
+import { gridListEdit } from '@/components/properties/layout/guides/grid-list-edit'
 import SharedStyleField from '@/components/properties/shared-style/SharedStyleField.vue'
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
@@ -159,9 +160,9 @@ function eachTarget(label: string, edit: (node: SceneNode) => void) {
 
 function commit(next: LayoutGrid[], label: string, sources?: readonly (number | null)[]) {
   eachTarget(label, (node) => {
-    const changes: Partial<SceneNode> = { layoutGrids: structuredClone(next) }
-    if (sources)
-      changes.boundVariables = listBindingsAfterEdit(node.boundVariables, 'layoutGrids', sources)
+    const changes: Partial<SceneNode> = sources
+      ? gridListEdit(node, next, sources)
+      : { layoutGrids: structuredClone(next) }
     editor.updateNodeWithUndo(node.id, changes, label)
   })
 }

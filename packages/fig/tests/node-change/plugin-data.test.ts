@@ -47,6 +47,62 @@ describe('Pairdraw plugin data readers', () => {
     }
   })
 
+  test("reads Figma's own effect and grid aliases into the same paths", () => {
+    const alias = (sessionID: number, localID: number) => ({
+      dataType: 'ALIAS',
+      resolvedDataType: 'FLOAT',
+      value: { alias: { guid: { sessionID, localID } } }
+    })
+    const nc: NodeChange = {
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          radiusVar: alias(1, 2),
+          spreadVar: alias(1, 3),
+          xVar: alias(1, 4),
+          yVar: alias(1, 5)
+        }
+      ],
+      layoutGrids: [
+        {
+          numSectionsVar: alias(1, 6),
+          offsetVar: alias(1, 7),
+          sectionSizeVar: alias(1, 8),
+          gutterSizeVar: alias(1, 9)
+        }
+      ]
+    }
+    expect(extractBoundVariables(nc)).toEqual({
+      'effects/0/radius': '1:2',
+      'effects/0/spread': '1:3',
+      'effects/0/offsetX': '1:4',
+      'effects/0/offsetY': '1:5',
+      'layoutGrids/0/count': '1:6',
+      'layoutGrids/0/offset': '1:7',
+      'layoutGrids/0/sectionSize': '1:8',
+      'layoutGrids/0/gutterSize': '1:9'
+    })
+  })
+
+  test("Figma's own alias wins over a plugin-data binding that disagrees", () => {
+    const plugin = JSON.stringify({ 'effects/0/radius': '9:9' })
+    const nc: NodeChange = {
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          radiusVar: {
+            dataType: 'ALIAS',
+            resolvedDataType: 'FLOAT',
+            value: { alias: { guid: { sessionID: 1, localID: 2 } } }
+          }
+        }
+      ]
+    }
+    expect(
+      extractBoundVariables(withPluginValue(PAIRDRAW_PLUGIN_DATA.boundVariables.key, plugin, nc))
+    ).toEqual({ 'effects/0/radius': '1:2' })
+  })
+
   test('export settings clamp scales and fall back to native settings when any entry is invalid', () => {
     const native: NodeChange = {
       exportSettings: [{ imageType: 'SVG', constraint: { type: 'CONTENT_SCALE', value: 1 } }]

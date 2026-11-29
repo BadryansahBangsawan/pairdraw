@@ -53,7 +53,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 The clip ends when play returns to the start frame (a GIF then loops), when nothing else happens, or at `--max-duration`, and the command prints each step it recorded. A later frame of another shape is centred on the page color; an overlay shows over its frame behind a scrim.
 
-GIF works everywhere. MP4 (H.264) and WebM (VP9) are encoded with WebCodecs by the running app; from a file the CLI encodes them with `ffmpeg` when it is on the path with `libx264` and `libvpx-vp9`, and otherwise says which formats work. Agents record the same video through the MCP `export_video` tool.
+GIF works everywhere. MP4 (H.264) and WebM (VP9) are encoded with WebCodecs by the running app; from a file the CLI encodes them with `ffmpeg` when it is on the path with `libx264` and `libvpx-vp9`, and otherwise says which formats work. Set `PAIRDRAW_FFMPEG` to name a different ffmpeg binary; an empty or whitespace-only value falls back to `ffmpeg` from the path. Agents record the same video through the MCP `export_video` tool.
 
 ## Font Substitution Policy
 

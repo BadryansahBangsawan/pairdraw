@@ -19,7 +19,7 @@ import {
   invertGradientTransform,
   isIdentityGradientTransform
 } from '@pairdraw/scene-graph/gradient'
-import { imageMimeType } from '@pairdraw/scene-graph/images'
+import { imageMimeType, makeImageFillLocalMatrix } from '@pairdraw/scene-graph/images'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import type { BooleanPathResolver } from '#core/io/formats/boolean-path'
@@ -203,6 +203,32 @@ function createImagePattern(
   const id = nextDefId(ctx, 'img')
   const base64 = fromUint8Array(data)
   const mime = imageMimeType(data)
+
+  if (fill.imageScaleMode === 'CROP') {
+    // A crop places the image by its transform alone, in layer coordinates; `rotation` is
+    // automatic for a crop, as it is on the canvas. The pattern tile is the layer, and the unit
+    // image inside it is laid out by the same matrix the canvas draws with.
+    const matrix = makeImageFillLocalMatrix(fill, node, 1, 1)
+    return {
+      id,
+      node: svg(
+        'pattern',
+        {
+          id,
+          patternUnits: 'userSpaceOnUse',
+          width: node.width,
+          height: node.height
+        },
+        svg('image', {
+          href: `data:${mime};base64,${base64}`,
+          width: 1,
+          height: 1,
+          preserveAspectRatio: 'none',
+          transform: `matrix(${round(matrix[0])} ${round(matrix[3])} ${round(matrix[1])} ${round(matrix[4])} ${round(matrix[2])} ${round(matrix[5])})`
+        })
+      )
+    }
+  }
 
   return {
     id,

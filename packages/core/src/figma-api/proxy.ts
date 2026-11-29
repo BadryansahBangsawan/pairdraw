@@ -366,6 +366,15 @@ export class FigmaNodeProxy {
     this._update({ maskType: v as SceneNode['maskType'] })
   }
 
+  get booleanOperation(): string | undefined {
+    return this._raw().booleanOperation
+  }
+
+  set booleanOperation(v: string) {
+    if (this._raw().type !== 'BOOLEAN_OPERATION') return
+    this._update({ booleanOperation: v as SceneNode['booleanOperation'] })
+  }
+
   // --- UI state ---
 
   get expanded(): boolean {

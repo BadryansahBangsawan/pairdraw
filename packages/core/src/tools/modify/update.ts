@@ -63,6 +63,17 @@ export function scrollBehaviorInput() {
   )
 }
 
+/** Why this edit cannot run, before anything is written. */
+function editRefusal(
+  node: FigmaNodeProxy,
+  args: { overflow_direction?: string; boolean_operation?: string }
+): string | null {
+  if (args.overflow_direction !== undefined) return scrollRefusal(node)
+  if (args.boolean_operation !== undefined && node.type !== 'BOOLEAN_OPERATION')
+    return `Only a boolean operation has boolean_operation; ${node.type} "${node.name}" does not.`
+  return null
+}
+
 export const updateNode = defineTool({
   name: 'update_node',
 
@@ -102,14 +113,20 @@ export const updateNode = defineTool({
     ),
     name: v.optional(v.pipe(v.string(), v.description('Layer name'))),
     overflow_direction: v.optional(overflowDirectionInput()),
-    scroll_behavior: v.optional(scrollBehaviorInput())
+    scroll_behavior: v.optional(scrollBehaviorInput()),
+    boolean_operation: v.optional(
+      v.pipe(
+        v.picklist(['UNION', 'SUBTRACT', 'INTERSECT', 'EXCLUDE']),
+        v.description('How a BOOLEAN_OPERATION combines its children')
+      )
+    )
   }),
   execute: (figma, args) => {
     const node = figma.getNodeById(args.id)
     if (!node) return nodeNotFound(args.id)
     assertNodeEditable(figma.graph, args.id)
     // Refused before anything is written, so the call changes all or nothing.
-    const refusal = args.overflow_direction === undefined ? null : scrollRefusal(node)
+    const refusal = editRefusal(node, args)
     if (refusal) return { error: refusal }
     // Written to the layer directly, since the plugin setters need a loaded font; an edit to a
     // text style's field leaves the style, as the editor's updates do.
@@ -175,6 +192,10 @@ export const updateNode = defineTool({
     if (args.scroll_behavior !== undefined) {
       node.scrollBehavior = args.scroll_behavior
       updated.push('scrollBehavior')
+    }
+    if (args.boolean_operation !== undefined) {
+      node.booleanOperation = args.boolean_operation
+      updated.push('booleanOperation')
     }
     return { id: args.id, updated }
   }

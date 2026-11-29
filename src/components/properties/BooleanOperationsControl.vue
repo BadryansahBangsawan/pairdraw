@@ -20,8 +20,10 @@ import {
   type EditorCommandId
 } from '@pairdraw/vue/editor/commands'
 import { useI18n } from '@pairdraw/vue/i18n'
+import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
 import { useRetainedPopup } from '@pairdraw/vue/lifecycle/retention'
 
+import { useEditorStore } from '@/app/editor/active-store'
 import { menuItem, useMenuUI } from '@/components/ui/menu/menu'
 import MenuScrollArea from '@/components/ui/menu/MenuScrollArea.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
@@ -29,14 +31,22 @@ import Tip from '@/components/ui/overlay/Tip.vue'
 const { getCommand, runCommand } = useEditorCommands()
 const { commands } = useI18n()
 const { open: popupOpen, portalActive } = useRetainedPopup()
+const store = useEditorStore()
+
+/** The operation a lone selected boolean group runs, so its row reads as current. */
+const activeOperation = useSceneComputed(() => {
+  if (store.state.selectedIds.size !== 1) return null
+  const node = store.graph.getNode([...store.state.selectedIds][0] ?? '')
+  return node?.type === 'BOOLEAN_OPERATION' ? node.booleanOperation : null
+})
 
 const operations = [
-  { id: 'selection.booleanUnion', icon: IconCombine },
-  { id: 'selection.booleanSubtract', icon: IconCopyMinus },
-  { id: 'selection.booleanIntersect', icon: IconSquaresIntersect },
-  { id: 'selection.booleanExclude', icon: IconCopyX },
-  { id: 'selection.flatten', icon: IconListCollapse }
-] satisfies Array<{ id: EditorCommandId; icon: unknown }>
+  { id: 'selection.booleanUnion', operation: 'UNION', icon: IconCombine },
+  { id: 'selection.booleanSubtract', operation: 'SUBTRACT', icon: IconCopyMinus },
+  { id: 'selection.booleanIntersect', operation: 'INTERSECT', icon: IconSquaresIntersect },
+  { id: 'selection.booleanExclude', operation: 'EXCLUDE', icon: IconCopyX },
+  { id: 'selection.flatten', operation: null, icon: IconListCollapse }
+] satisfies Array<{ id: EditorCommandId; operation: string | null; icon: unknown }>
 
 const menuCls = useMenuUI({ content: 'min-w-44' })
 const itemCls = menuItem({ justify: 'between' })
@@ -63,7 +73,8 @@ const itemCls = menuItem({ justify: 'between' })
             v-for="operation in operations"
             :key="operation.id"
             :data-test-id="`boolean-operation-${operation.id.replace('selection.', '')}`"
-            :class="itemCls"
+            :data-active="operation.operation === activeOperation ? 'true' : undefined"
+            :class="[itemCls, operation.operation === activeOperation && 'bg-hover text-surface']"
             :disabled="!getCommand(operation.id).enabled.value"
             @select="runCommand(operation.id)"
           >
@@ -71,9 +82,14 @@ const itemCls = menuItem({ justify: 'between' })
               <component :is="operation.icon" class="size-3.5 shrink-0 text-muted" />
               <span>{{ getCommand(operation.id).label }}</span>
             </div>
-            <span class="ml-6 text-[11px] text-muted">{{
-              formatShortcut(editorCommandMetadata(operation.id).shortcut)
-            }}</span>
+            <span class="ml-6 flex items-center gap-1 text-[11px] text-muted">
+              <icon-lucide-check
+                v-if="operation.operation === activeOperation"
+                class="size-3"
+                aria-hidden="true"
+              />
+              {{ formatShortcut(editorCommandMetadata(operation.id).shortcut) }}
+            </span>
           </DropdownMenuItem>
         </MenuScrollArea>
       </DropdownMenuContent>

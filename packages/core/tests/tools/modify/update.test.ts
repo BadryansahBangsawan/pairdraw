@@ -93,3 +93,16 @@ describe('update_node', () => {
     expect(list.scrollBehavior).toBe('SCROLLS')
   })
 })
+
+test('changes a boolean operation and refuses the field on another layer', async () => {
+  const figma = new FigmaAPI(new SceneGraph())
+  const first = figma.createRectangle()
+  const second = figma.createRectangle()
+  const boolean = figma.union([first, second], figma.currentPage)
+  const changed = await updateNode.execute(figma, { id: boolean.id, boolean_operation: 'SUBTRACT' })
+  expect(changed).toEqual({ id: boolean.id, updated: ['booleanOperation'] })
+  expect(boolean.booleanOperation).toBe('SUBTRACT')
+
+  const refusal = await updateNode.execute(figma, { id: first.id, boolean_operation: 'UNION' })
+  expect(refusal).toMatchObject({ error: expect.stringContaining('Only a boolean operation') })
+})

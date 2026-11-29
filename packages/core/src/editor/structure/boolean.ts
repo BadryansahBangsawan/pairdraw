@@ -6,7 +6,7 @@ import {
   type GroupFit,
   type GroupFitOptions
 } from '@pairdraw/scene-graph/group-bounds'
-import { assertGroupPlacement } from '@pairdraw/scene-graph/slots'
+import { assertGroupPlacement, slotScope } from '@pairdraw/scene-graph/slots'
 
 import { canMakeBooleanSourceNode, groupFitOptions } from '#core/canvas/boolean'
 import { restoreSubtree, snapshotSubtree } from '#core/editor/history/subtree'
@@ -60,6 +60,27 @@ export function booleanOperationSelected(
   selectedNodes: SceneNode[],
   operation: BooleanOperation
 ) {
+  // Figma changes a selected boolean group in place instead of wrapping it in another boolean.
+  const existing = selectedNodes.length === 1 ? selectedNodes[0] : undefined
+  if (existing?.type === 'BOOLEAN_OPERATION') {
+    // The operation is part of the component's structure, not an instance override, so a copy
+    // inside a locked instance keeps the operation its component has.
+    if (existing.parentId && slotScope(ctx.graph, existing.parentId).kind === 'locked') return null
+    const before = existing.booleanOperation
+    if (before === undefined || before === operation) return null
+    const apply = (next: BooleanOperation) => {
+      ctx.graph.updateNode(existing.id, { booleanOperation: next })
+      ctx.runLayoutForNode(existing.id)
+    }
+    apply(operation)
+    ctx.undo.push({
+      label: operationLabel(operation),
+      forward: () => apply(operation),
+      inverse: () => apply(before)
+    })
+    return ctx.graph.getNode(existing.id) ?? null
+  }
+
   const selection = selectedNodesInSharedParent(ctx, selectedNodes)
   if (!selection || selection.topLevel.length < 2) return null
   const { parentId, parent } = selection

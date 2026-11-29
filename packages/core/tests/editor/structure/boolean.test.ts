@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
+import { FigmaAPI } from '@pairdraw/core/figma-api'
+import { SceneGraph } from '@pairdraw/scene-graph'
 import { TRANSPARENT } from '@pairdraw/core/constants'
 import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 
@@ -235,4 +237,70 @@ describe('booleanOperationSelected inside an instance', () => {
     expect(editor.graph.getNode(instance.id)?.childIds).toEqual(copies.map((node) => node.id))
     expect(editor.undo.canUndo).toBe(false)
   })
+})
+
+describe('changing an existing boolean group', () => {
+  test('changes its operation in place and one undo restores it', () => {
+    const editor = createEditor()
+    const pageId = editor.state.currentPageId
+    const first = editor.graph.createNode('RECTANGLE', pageId, { x: 0, y: 0, width: 40, height: 40 })
+    const second = editor.graph.createNode('ELLIPSE', pageId, { x: 20, y: 20, width: 40, height: 40 })
+    editor.select([first.id, second.id])
+    editor.booleanOperationSelected('UNION')
+    const booleanId = [...editor.state.selectedIds][0]
+    const before = editor.graph.getNode(booleanId as string)
+    if (!before || !booleanId) throw new Error('missing boolean')
+
+    const result = editor.booleanOperationSelected('SUBTRACT')
+
+    expect(result).not.toBeNull()
+    const changed = editor.graph.getNode(booleanId)
+    expect(changed?.booleanOperation).toBe('SUBTRACT')
+    expect(changed?.id).toBe(before.id)
+    expect(changed?.childIds).toEqual(before.childIds)
+    expect(editor.state.selectedIds).toEqual(new Set([booleanId]))
+    expect(editor.undo.canUndo).toBe(true)
+
+    editor.undo.undo()
+
+    expect(editor.graph.getNode(booleanId)?.booleanOperation).toBe('UNION')
+    expect(editor.graph.getNode(booleanId)?.childIds).toEqual(before.childIds)
+  })
+
+  test('keeps today’s create behaviour for a mixed selection', () => {
+    const editor = createEditor()
+    const pageId = editor.state.currentPageId
+    const first = editor.graph.createNode('RECTANGLE', pageId, { x: 0, y: 0, width: 40, height: 40 })
+    const second = editor.graph.createNode('ELLIPSE', pageId, { x: 20, y: 20, width: 40, height: 40 })
+    editor.select([first.id, second.id])
+    editor.booleanOperationSelected('UNION')
+    const booleanId = [...editor.state.selectedIds][0] as string
+    const third = editor.graph.createNode('RECTANGLE', pageId, { x: 80, y: 0, width: 20, height: 20 })
+
+    editor.select([booleanId, third.id])
+    editor.booleanOperationSelected('SUBTRACT')
+
+    const created = editor.graph.getNode([...editor.state.selectedIds][0] as string)
+    expect(created?.type).toBe('BOOLEAN_OPERATION')
+    expect(created?.booleanOperation).toBe('SUBTRACT')
+    expect(created?.id).not.toBe(booleanId)
+    expect(created?.childIds).toEqual([booleanId, third.id])
+  })
+})
+
+test('leaves a boolean copy inside an instance with its component’s operation', () => {
+  const figma = new FigmaAPI(new SceneGraph())
+  const component = figma.createComponent()
+  const first = figma.createRectangle()
+  const second = figma.createRectangle()
+  second.x = 20
+  const boolean = figma.union([first, second], component)
+  const instance = component.createInstance()
+  const copy = [...instance.children].find((node) => node.type === 'BOOLEAN_OPERATION')
+  if (!copy) throw new Error('missing boolean copy')
+  const editor = createEditor({ graph: figma.graph, skipInitialGraphSetup: true })
+  editor.select([copy.id])
+  editor.booleanOperationSelected('SUBTRACT')
+  expect(copy.booleanOperation).toBe('UNION')
+  expect(boolean.booleanOperation).toBe('UNION')
 })

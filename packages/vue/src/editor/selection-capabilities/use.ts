@@ -56,7 +56,11 @@ export function useSelectionCapabilities() {
     canAutoArrange: useSceneComputed(() =>
       editor.canAutoArrangeNodes([...editor.state.selectedIds])
     ),
-    canBooleanOperation: computed(() => selectedCount.value >= 2 && selectedNodesCanFlatten.value),
+    canBooleanOperation: computed(
+      () =>
+        (selectedCount.value === 1 && selectedNode.value?.type === 'BOOLEAN_OPERATION') ||
+        (selectedCount.value >= 2 && selectedNodesCanFlatten.value)
+    ),
     canFlatten: computed(() => selectedNodesCanFlatten.value),
     canOutlineText: useSceneComputed(() => {
       const nodes = editor.getSelectedNodes()

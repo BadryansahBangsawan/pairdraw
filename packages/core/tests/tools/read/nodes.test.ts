@@ -12,6 +12,7 @@ interface SerializedNode {
   isMask?: boolean
   maskType?: string
   booleanOperation?: string
+  styleRuns?: unknown
 }
 
 describe('get_node rotation', () => {
@@ -44,13 +45,13 @@ test('reads mixed character styles with include_text_runs', async () => {
     textParagraphs: [{ paragraphIndent: 0, listSpacing: 0, paragraphSpacing: 0 }]
   })
 
-  const plain = (await runTool(figma, 'get_node', { id: node.id })) as Record<string, unknown>
+  const plain = (await runTool(figma, 'get_node', { id: node.id })) as SerializedNode
   expect('styleRuns' in plain).toBe(false)
 
   const json = (await runTool(figma, 'get_node', {
     id: node.id,
     include_text_runs: true
-  })) as Record<string, unknown>
+  })) as SerializedNode
   expect(json.styleRuns).toEqual([{ start: 10, length: 3, style: { fontSize: 40 } }])
 })
 

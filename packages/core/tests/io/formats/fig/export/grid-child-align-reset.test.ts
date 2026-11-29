@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
+import { parseFigBuffer } from '@pairdraw/fig'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
 function gridChild(graph: SceneGraph) {
@@ -50,6 +51,13 @@ describe('resetting a grid child alignment to AUTO', () => {
     )
 
     const bytes = await exportFigFile(graph)
+    const record = parseFigBuffer(new Uint8Array(bytes)).nodeChanges.find(
+      (change) => change.name === 'Cell'
+    )
+    expect([record?.gridChildHorizontalAlign, record?.gridChildVerticalAlign]).toEqual([
+      'AUTO',
+      'AUTO'
+    ])
     const reopened = await parseFigFile(new Uint8Array(bytes))
     const copy = [...reopened.nodes.values()].find(
       (node) => node.name === 'Cell' && node.type === 'RECTANGLE'
@@ -63,6 +71,11 @@ describe('resetting a grid child alignment to AUTO', () => {
     graph.updateNode(child.id, { gridChildHorizontalAlign: 'AUTO', gridChildVerticalAlign: 'AUTO' })
 
     const bytes = await exportFigFile(graph)
+    const record = parseFigBuffer(new Uint8Array(bytes)).nodeChanges.find(
+      (change) => change.name === 'Cell'
+    )
+    expect(record && 'gridChildHorizontalAlign' in record).toBe(false)
+    expect(record && 'gridChildVerticalAlign' in record).toBe(false)
     const reopened = await parseFigFile(new Uint8Array(bytes))
     const copy = [...reopened.nodes.values()].find(
       (node) => node.name === 'Cell' && node.type === 'RECTANGLE'

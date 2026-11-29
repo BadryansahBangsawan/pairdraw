@@ -13,11 +13,10 @@ const store = useEditorStore()
 const { panels } = useI18n()
 
 const node = computed(() => store.graph.getNode(nodeId) ?? null)
-const owner = computed(() =>
-  node.value?.type === 'INSTANCE'
-    ? (store.graph.getNode(node.value.componentId) ?? null)
-    : node.value
-)
+const owner = computed(() => {
+  if (node.value?.type !== 'INSTANCE') return node.value
+  return node.value.componentId ? (store.graph.getNode(node.value.componentId) ?? null) : null
+})
 // Only the component itself is editable: on an instance the owner is its main component, and
 // editing that from the instance would change every instance (Figma keeps it read-only there).
 const canEdit = computed(
@@ -55,7 +54,7 @@ watch(
 function commitDescription() {
   const target = owner.value
   if (!target || !canEdit.value || description.value === target.symbolDescription) return
-  store.editor.updateNodeWithUndo(
+  store.updateNodeWithUndo(
     target.id,
     { symbolDescription: description.value },
     'Edit component description'
@@ -81,7 +80,7 @@ function commitLink() {
   }
   invalid.value = false
   if (value === (target.symbolLinks[0]?.uri ?? '')) return
-  store.editor.updateNodeWithUndo(
+  store.updateNodeWithUndo(
     target.id,
     { symbolLinks: value ? [{ uri: value }] : [] },
     'Edit component documentation link'

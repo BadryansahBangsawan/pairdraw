@@ -2,6 +2,7 @@
 import { isGeneratedFrame } from '@pairdraw/scene-graph/generated'
 import { LAYOUT_CONTAINER_TYPES } from '@pairdraw/vue/controls/selection-layout'
 import { useI18n } from '@pairdraw/vue/i18n'
+import type { LayoutControlsRootSlotProps } from '@pairdraw/vue/primitives/LayoutControls'
 import { LayoutControlsRoot } from '@pairdraw/vue/primitives/LayoutControls'
 
 import { hasAutoLayoutParent } from '@/app/editor/layout/absolute-position'
@@ -27,11 +28,10 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 const { panels } = useI18n()
 
 /** The parent whose layout decides whether Absolute position applies to this layer. */
-function parentNode(ctx: {
-  editor: { graph: { getNode: (id: string) => unknown } }
-  node: { parentId?: string }
-}) {
-  const parent = ctx.node.parentId ? ctx.editor.graph.getNode(ctx.node.parentId) : undefined
+function parentNode(ctx: LayoutControlsRootSlotProps) {
+  const parentId = ctx.node?.parentId
+  if (!parentId) return undefined
+  const parent = ctx.editor.graph.getNode(parentId)
   return parent as { layoutMode?: string } | undefined
 }
 </script>
@@ -79,7 +79,7 @@ function parentNode(ctx: {
         <TextResizingControl v-if="ctx.node.type === 'TEXT'" />
         <SizeControls />
         <LayoutCheckboxRow
-          v-if="!ctx.isMulti && hasAutoLayoutParent(parentNode(ctx))"
+          v-if="!ctx.isMulti && ctx.node && hasAutoLayoutParent(parentNode(ctx))"
           :model-value="ctx.node.layoutPositioning === 'ABSOLUTE'"
           :label="panels.absolutePosition"
           data-test-id="absolute-position-toggle"

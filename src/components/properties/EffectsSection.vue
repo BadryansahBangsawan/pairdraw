@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import type { Color, Effect, Fill, ShadowEffect, ShaderEffect } from '@pairdraw/scene-graph'
+import type { Effect, Fill, ShadowEffect, ShaderEffect } from '@pairdraw/scene-graph'
 import { colorToHexRaw } from '@pairdraw/scene-graph/color'
+import type { Color } from '@pairdraw/scene-graph/primitives'
 import { useColorBindingProvider } from '@pairdraw/vue/controls/binding-provider'
 import { useEffectsControls } from '@pairdraw/vue/controls/effects'
 import { effectBindingPath } from '@pairdraw/vue/controls/number-variable-binding'
@@ -262,6 +263,7 @@ function effectPreview(effect: ShadowEffect): Fill {
                   icon="X"
                   :model-value="effect.offset.x"
                   :node-id="activeNode.id"
+                  v-if="activeNode"
                   :binding-path="effectBindingPath(index, 'offsetX')"
                   data-property="effect-offset-x"
                   @update:model-value="
@@ -281,6 +283,7 @@ function effectPreview(effect: ShadowEffect): Fill {
                   icon="Y"
                   :model-value="effect.offset.y"
                   :node-id="activeNode.id"
+                  v-if="activeNode"
                   :binding-path="effectBindingPath(index, 'offsetY')"
                   data-property="effect-offset-y"
                   @update:model-value="
@@ -304,6 +307,7 @@ function effectPreview(effect: ShadowEffect): Fill {
                   :model-value="effect.radius"
                   :min="0"
                   :node-id="activeNode.id"
+                  v-if="activeNode"
                   :binding-path="effectBindingPath(index, 'radius')"
                   data-property="effect-radius"
                   @update:model-value="effectsCtx.scrubEffect(index, { radius: $event })"
@@ -315,6 +319,7 @@ function effectPreview(effect: ShadowEffect): Fill {
                   icon="S"
                   :model-value="effect.spread"
                   :node-id="activeNode.id"
+                  v-if="activeNode"
                   :binding-path="effectBindingPath(index, 'spread')"
                   data-property="effect-spread"
                   @update:model-value="effectsCtx.scrubEffect(index, { spread: $event })"
@@ -332,13 +337,13 @@ function effectPreview(effect: ShadowEffect): Fill {
                 :value="effect.color"
                 :batch-label="panels.changeShadowColor"
               >
-                <ColorInput
-                  class="min-w-0 flex-1"
-                  :color="shadowBinding.resolvedValue ?? effect.color"
-                  editable
-                  @update="updateShadowColor(shadowBinding.actions, actions.patch, index, $event)"
-                />
-                <template #binding>
+                <div class="flex min-w-0 flex-1 items-center gap-1">
+                  <ColorInput
+                    class="min-w-0 flex-1"
+                    :color="shadowBinding.resolvedValue ?? effect.color"
+                    editable
+                    @update="updateShadowColor(shadowBinding.actions, actions.patch, index, $event)"
+                  />
                   <VariableBindingPicker
                     :trigger-label="panels.applyVariable"
                     :search-placeholder="common.search"
@@ -350,7 +355,7 @@ function effectPreview(effect: ShadowEffect): Fill {
                     :create-name-placeholder="panels.variableName"
                     :create-submit-label="panels.create"
                   />
-                </template>
+                </div>
               </BindableValueRoot>
               <Tip :label="panels.opacity">
                 <NumberField

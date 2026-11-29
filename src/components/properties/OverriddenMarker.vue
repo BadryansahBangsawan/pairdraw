@@ -4,9 +4,8 @@ import { computed } from 'vue'
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import { useEditorStore } from '@/app/editor/active-store'
+import { canShowOverrideMarker } from '@/app/editor/overrides/marker-visibility'
 import IconButton from '@/components/ui/button/IconButton.vue'
-
-import { canShowOverrideMarker } from './override-marker'
 
 const {
   /** The layer whose override state decides whether this row is marked. */

@@ -7,6 +7,11 @@ import { useVariableModes } from '@pairdraw/vue/controls/variable-modes'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { AppearanceControlsRoot } from '@pairdraw/vue/primitives/AppearanceControls'
 
+import {
+  APPEARANCE_OVERRIDE_FIELDS,
+  CORNER_OVERRIDE_FIELDS,
+  OPACITY_OVERRIDE_FIELDS
+} from '@/app/editor/overrides/field-groups'
 import NumberField from '@/components/inputs/NumberField.vue'
 import { useBlendModeGroups } from '@/components/properties/blend-mode/use'
 import VariableNumberField from '@/components/properties/VariableNumberField.vue'

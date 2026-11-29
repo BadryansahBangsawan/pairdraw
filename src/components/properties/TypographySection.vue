@@ -72,18 +72,16 @@ const listOptions = computed(() => [
   { value: 'UNORDERED', label: panels.value.listBulleted },
   { value: 'ORDERED', label: panels.value.listNumbered }
 ])
-const paragraphFields = computed(
-  () =>
-    [
-      { key: 'listSpacing', label: panels.value.listSpacing, property: 'list-spacing' },
-      {
-        key: 'paragraphSpacing',
-        label: panels.value.paragraphSpacing,
-        property: 'paragraph-spacing'
-      },
-      { key: 'paragraphIndent', label: panels.value.paragraphIndent, property: 'paragraph-indent' }
-    ] as const
-)
+type ParagraphField = {
+  key: 'listSpacing' | 'paragraphSpacing' | 'paragraphIndent'
+  label: string
+  property: string
+}
+const paragraphFields = computed<ParagraphField[]>(() => [
+  { key: 'listSpacing', label: panels.value.listSpacing, property: 'list-spacing' },
+  { key: 'paragraphSpacing', label: panels.value.paragraphSpacing, property: 'paragraph-spacing' },
+  { key: 'paragraphIndent', label: panels.value.paragraphIndent, property: 'paragraph-indent' }
+])
 const truncationOptions = computed(() => [
   { value: 'DISABLED', label: panels.value.truncationDisabled },
   { value: 'ENDING', label: panels.value.truncationEnding }

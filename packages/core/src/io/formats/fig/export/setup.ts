@@ -16,7 +16,8 @@ import {
   parseGuidOrNull,
   type FigNodeChangeExportRuntime,
   makeCanvasNodeChange,
-  makeDocumentNodeChange
+  makeDocumentNodeChange,
+  categoryToChange
 } from '@pairdraw/fig/node-change'
 import { getCompiledSchema, getSchemaBytes, type NodeChange } from '@pairdraw/kiwi/fig/codec'
 import { stringToGuid } from '@pairdraw/kiwi/fig/guid'
@@ -424,6 +425,12 @@ export async function prepareFigExport(
   const documentNc = makeDocumentNodeChange(docGuid, graph.documentColorSpace)
   const rootNode = graph.getNode(graph.rootId)
   if (rootNode) Object.assign(documentNc, rootNode.source.fig.rawNodeFields)
+  if (graph.annotationCategories.size > 0) {
+    documentNc.annotationCategories = {
+      version: 3,
+      items: [...graph.annotationCategories.values()].map(categoryToChange)
+    }
+  }
   applyDocumentPluginData(documentNc, graph)
 
   const pages = graph.getPages(true)

@@ -893,5 +893,12 @@
   "prototypeEasingCustomSpring": "自定义弹簧",
   "prototypeSpringMass": "质量",
   "prototypeSpringStiffness": "刚度",
-  "prototypeSpringDamping": "阻尼"
+  "prototypeSpringDamping": "阻尼",
+  "annotations": "标注",
+  "annotationText": "标注",
+  "annotationCategory": "类别",
+  "addAnnotation": "添加标注",
+  "removeAnnotation": "删除标注",
+  "annotationLocked": "实例内部的标注在此为只读。",
+  "noAnnotations": "没有标注"
 }

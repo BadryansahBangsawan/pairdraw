@@ -105,6 +105,8 @@ export interface EditorSharedState {
   showPixelGrid?: boolean
   /** Figma's View › Layout grids; false hides every layout grid while it is off. */
   showLayoutGrids?: boolean
+  /** Figma's View › Annotations. */
+  showAnnotations?: boolean
   /** The gradient being edited, whose handles the canvas draws and drags. */
   gradientEdit?: GradientEdit | null
   /** The image fill whose crop and framing the canvas edits, in place of the selection handles. */

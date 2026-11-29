@@ -510,6 +510,13 @@ export const panelMessageDefaults = {
   strokeWeight: 'Stroke weight',
 
   noSelection: 'No selection',
+  annotations: 'Annotations',
+  annotationText: 'Annotation',
+  annotationCategory: 'Category',
+  addAnnotation: 'Add annotation',
+  removeAnnotation: 'Remove annotation',
+  annotationLocked: 'Annotations on instance internals stay read-only here.',
+  noAnnotations: 'No annotations',
   noLocalVariables: 'No local variables',
   openVariables: 'Open variables',
   addPage: 'Add page',

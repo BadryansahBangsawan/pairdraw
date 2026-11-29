@@ -20,6 +20,7 @@ export function createInitialAppEditorState(pageId: string): AppEditorState {
     showUI: true,
     // Rulers stay out of the way until asked for, with Shift+R or View › Rulers.
     showRulers: false,
+    showAnnotations: false,
     showRemoteCursors: true,
     activeRibbonTab: 'panels',
     panelMode: 'design',

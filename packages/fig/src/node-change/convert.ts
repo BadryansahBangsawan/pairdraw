@@ -16,8 +16,14 @@ import { POINT_COUNT_RANGE } from '@pairdraw/scene-graph/polygon'
 import { isShapeWithTextType } from '@pairdraw/scene-graph/shape-with-text'
 import { pixelLength } from '@pairdraw/scene-graph/text'
 import { parseVariantName } from '@pairdraw/scene-graph/variant-name'
-/* eslint-disable max-lines -- kiwi↔scene conversion helpers are tightly coupled */
 
+import {
+  annotationFromChange,
+  measurementFromChange,
+  type KiwiAnnotation,
+  type KiwiMeasurement
+} from './annotations'
+/* eslint-disable max-lines -- kiwi↔scene conversion helpers are tightly coupled */
 import { importCanvasGuides } from './canvas-guides'
 import { convertFigmaDerivedTextGlyphs } from './derived-text/glyphs'
 import { convertFontFeatures } from './font/features'
@@ -882,6 +888,14 @@ function resolveNodeType(nc: NodeChange): NodeType | 'DOCUMENT' | 'VARIABLE' {
   return nodeType
 }
 
+/** Dev Mode notes and measurements, which ride on every layer's record, when it has any. */
+function applyAnnotationProps(nc: NodeChange, props: Partial<SceneNode>): void {
+  const rawAnnotations = (nc as { annotations?: KiwiAnnotation[] }).annotations ?? []
+  if (rawAnnotations.length > 0) props.annotations = rawAnnotations.map(annotationFromChange)
+  const rawMeasurements = (nc as { measurements?: KiwiMeasurement[] }).measurements ?? []
+  if (rawMeasurements.length > 0) props.measurements = rawMeasurements.map(measurementFromChange)
+}
+
 export function nodeChangeToProps(
   nc: NodeChange,
   blobs: Uint8Array[],
@@ -985,6 +999,7 @@ export function nodeChangeToProps(
     }
   }
   applyMeshFills(props, nc)
+  applyAnnotationProps(nc, props)
   return props
 }
 

@@ -340,6 +340,11 @@ export function cloneNodeProps(
     componentPropertyReferences: copySpread(src.componentPropertyReferences),
     componentPropertyAssignments: { ...src.componentPropertyAssignments },
     symbolLinks: copySpread(src.symbolLinks),
+    annotations: src.annotations.map((entry) => ({
+      ...entry,
+      properties: [...entry.properties]
+    })),
+    measurements: src.measurements.map((entry) => ({ ...entry })),
     variantPropSpecs: copySpread(src.variantPropSpecs),
     pluginData: copySpread(src.pluginData),
     pluginRelaunchData: copySpread(src.pluginRelaunchData),

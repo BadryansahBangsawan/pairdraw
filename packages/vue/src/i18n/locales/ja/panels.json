@@ -893,5 +893,12 @@
   "prototypeEasingCustomSpring": "カスタムスプリング",
   "prototypeSpringMass": "質量",
   "prototypeSpringStiffness": "剛性",
-  "prototypeSpringDamping": "減衰"
+  "prototypeSpringDamping": "減衰",
+  "annotations": "注釈",
+  "annotationText": "注釈",
+  "annotationCategory": "カテゴリ",
+  "addAnnotation": "注釈を追加",
+  "removeAnnotation": "注釈を削除",
+  "annotationLocked": "インスタンス内部の注釈はここでは読み取り専用です。",
+  "noAnnotations": "注釈はありません"
 }

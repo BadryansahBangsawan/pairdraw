@@ -891,5 +891,12 @@
   "prototypeEasingCustomSpring": "Pegas khusus",
   "prototypeSpringMass": "Massa",
   "prototypeSpringStiffness": "Kekakuan",
-  "prototypeSpringDamping": "Peredaman"
+  "prototypeSpringDamping": "Peredaman",
+  "annotations": "Anotasi",
+  "annotationText": "Anotasi",
+  "annotationCategory": "Kategori",
+  "addAnnotation": "Tambah anotasi",
+  "removeAnnotation": "Hapus anotasi",
+  "annotationLocked": "Anotasi di bagian dalam instance hanya-baca di sini.",
+  "noAnnotations": "Tidak ada anotasi"
 }

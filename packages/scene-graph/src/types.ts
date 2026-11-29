@@ -889,6 +889,88 @@ export interface PrototypeReaction {
   actions: PrototypeAction[]
 }
 
+/** A property an annotation pins to the layer, in Figma's own names. */
+export type AnnotationPropertyName =
+  | 'fills'
+  | 'strokes'
+  | 'effects'
+  | 'width'
+  | 'height'
+  | 'minWidth'
+  | 'minHeight'
+  | 'maxWidth'
+  | 'maxHeight'
+  | 'strokeWeight'
+  | 'cornerRadius'
+  | 'textStyleId'
+  | 'textAlignHorizontal'
+  | 'fontFamily'
+  | 'fontStyle'
+  | 'fontSize'
+  | 'fontWeight'
+  | 'lineHeight'
+  | 'letterSpacing'
+  | 'itemSpacing'
+  | 'padding'
+  | 'layoutMode'
+  | 'alignItems'
+  | 'opacity'
+  | 'mainComponent'
+  | 'gridRowGap'
+  | 'gridColumnGap'
+  | 'gridRowCount'
+  | 'gridColumnCount'
+  | 'gridRowAnchorIndex'
+  | 'gridColumnAnchorIndex'
+  | 'gridRowSpan'
+  | 'gridColumnSpan'
+
+/** The edge of a layer a measurement starts from. */
+export type AnnotationMeasurementSide = 'TOP' | 'BOTTOM' | 'LEFT' | 'RIGHT'
+
+/** A Dev Mode note pinned to a layer; `labelMarkdown` is the rich form, `label` its text. */
+export interface Annotation {
+  label: string
+  labelMarkdown: string
+  properties: AnnotationPropertyName[]
+  categoryId: string | null
+}
+
+/** A Dev Mode distance between two layers, from `fromNodeId`'s `fromNodeSide`. */
+export interface AnnotationMeasurement {
+  id: string
+  fromNodeId: string
+  toNodeId: string
+  fromNodeSide: AnnotationMeasurementSide
+  /** Whether the end is drawn on the matching side of `toNodeId`. */
+  toSameSide: boolean
+  /** INNER offset, relative to the gap (0–1). */
+  innerOffsetRelative: number
+  /** OUTER offset, a fixed distance in pixels. */
+  outerOffsetFixed: number
+  freeText: string
+}
+
+/** Figma's annotation category colours, as the plugin API names them. */
+export type AnnotationCategoryColor =
+  | 'yellow'
+  | 'orange'
+  | 'red'
+  | 'pink'
+  | 'violet'
+  | 'blue'
+  | 'teal'
+  | 'green'
+
+/** A document-level annotation category, preset (by Figma) or custom. */
+export interface AnnotationCategory {
+  id: string
+  label: string
+  color: AnnotationCategoryColor
+  isPreset: boolean
+  customColor: Color | null
+}
+
 export interface SceneNode {
   id: string
   type: NodeType
@@ -1120,6 +1202,10 @@ export interface SceneNode {
   isExposedInstance: boolean
   symbolDescription: string
   symbolLinks: SymbolLink[]
+  /** Dev Mode notes on the layer. */
+  annotations: Annotation[]
+  /** Dev Mode distances that start at this layer. */
+  measurements: AnnotationMeasurement[]
   variantPropSpecs: VariantPropSpec[]
 
   boundVariables: Record<string, string>

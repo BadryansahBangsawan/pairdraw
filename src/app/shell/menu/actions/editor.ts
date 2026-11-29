@@ -76,6 +76,10 @@ export function createSharedEditorMenuActions(
     },
     'view-split-right': () => store.splitPane(store.activePaneId.value, 'horizontal'),
     'view-split-down': () => store.splitPane(store.activePaneId.value, 'vertical'),
+    'view-annotations': () => {
+      store.state.showAnnotations = !store.state.showAnnotations
+      store.requestRepaint()
+    },
     'view-rulers': () => {
       store.state.showRulers = !store.state.showRulers
       store.requestRepaint()

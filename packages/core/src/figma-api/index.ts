@@ -1,10 +1,17 @@
 import { fromUint8Array, isValid, toUint8Array } from 'js-base64'
 
-import type { SceneGraph, SceneNode as CoreSceneNode, NodeType } from '@pairdraw/scene-graph'
+import type {
+  AnnotationCategory as AnnotationCategoryModel,
+  AnnotationMeasurement as AnnotationMeasurementModel,
+  NodeType,
+  SceneGraph,
+  SceneNode as CoreSceneNode
+} from '@pairdraw/scene-graph'
 import { createConnector, freeEndpoint } from '@pairdraw/scene-graph/connectors'
 import { computeBounds } from '@pairdraw/scene-graph/geometry'
 import type { GroupFitOptions } from '@pairdraw/scene-graph/group-bounds'
 import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
+import { randomInt } from '@pairdraw/scene-graph/random'
 import { assertGroupPlacement } from '@pairdraw/scene-graph/slots'
 
 import type { SkiaRenderer } from '#core/canvas'
@@ -202,12 +209,79 @@ const clientStorage: ClientStorageAPI = {
   }
 }
 
+/** Figma's live category object: read-only fields plus the edits Figma allows. */
+export interface AnnotationCategoryProxy {
+  readonly id: string
+  readonly label: string
+  readonly color: AnnotationCategoryModel['color']
+  readonly isPreset: boolean
+  readonly customColor: AnnotationCategoryModel['customColor']
+  setLabel(label: string): void
+  setColor(color: AnnotationCategoryModel['color']): void
+  remove(): void
+}
+
+export type MeasurementSideProxy = 'TOP' | 'BOTTOM' | 'LEFT' | 'RIGHT'
+export type MeasurementOffsetProxy =
+  | { type: 'INNER'; relative: number }
+  | { type: 'OUTER'; fixed: number }
+export interface MeasurementProxy {
+  id: string
+  start: { node: FigmaNodeProxy; side: MeasurementSideProxy }
+  end: { node: FigmaNodeProxy; side: MeasurementSideProxy }
+  offset: MeasurementOffsetProxy
+  modes: []
+  removeMode(modeId: string): void
+}
+
+/** The two storage offsets for a measurement after an offset edit; the other one becomes 0. */
+function switchedOffset(
+  measurement: AnnotationMeasurementModel,
+  offset: MeasurementOffsetProxy | undefined
+): { inner: number; outer: number } {
+  if (offset?.type === 'INNER') return { inner: offset.relative, outer: 0 }
+  if (offset?.type === 'OUTER') return { inner: 0, outer: offset.fixed }
+  return { inner: measurement.innerOffsetRelative, outer: measurement.outerOffsetFixed }
+}
+
+function oppositeSide(side: MeasurementSideProxy): MeasurementSideProxy {
+  if (side === 'TOP') return 'BOTTOM'
+  if (side === 'BOTTOM') return 'TOP'
+  if (side === 'LEFT') return 'RIGHT'
+  return 'LEFT'
+}
+
 export class FigmaAPI implements NodeProxyHost {
   /**
    * The read-freshening proxy. It is not the raw graph, so an identity check against an editor's
    * graph goes through `underlyingGraph`; node internals already hold the raw graph.
    */
   readonly graph: SceneGraph
+  /** Figma's `figma.annotations` surface, over the document's category map. */
+  readonly annotations = {
+    getAnnotationCategoriesAsync: async (): Promise<AnnotationCategoryProxy[]> =>
+      [...this.graph.annotationCategories.values()].map((category) =>
+        this.wrapAnnotationCategory(category)
+      ),
+    getAnnotationCategoryByIdAsync: async (id: string): Promise<AnnotationCategoryProxy | null> => {
+      const category = this.graph.annotationCategories.get(id)
+      return category ? this.wrapAnnotationCategory(category) : null
+    },
+    addAnnotationCategoryAsync: async (input: {
+      label: string
+      color: AnnotationCategoryModel['color']
+    }): Promise<AnnotationCategoryProxy> => {
+      const category: AnnotationCategoryModel = {
+        id: `${randomInt()}:${randomInt()}`,
+        label: input.label,
+        color: input.color,
+        isPreset: false,
+        customColor: null
+      }
+      this.graph.annotationCategories.set(category.id, category)
+      return this.wrapAnnotationCategory(category)
+    }
+  }
   private _currentPageId: string
   private _selection: FigmaNodeProxy[] = []
   private _nodeCache = new Map<string, FigmaNodeProxy>()
@@ -298,6 +372,35 @@ export class FigmaAPI implements NodeProxyHost {
         enumerable: true,
         configurable: true
       })
+      const pageId = this._currentPageId
+      const measurements = {
+        getMeasurements: () => this.measurementsOnPage(pageId),
+        getMeasurementsForNode: (node: FigmaNodeProxy) =>
+          this.measurementsOnPage(pageId).filter(
+            (measurement) =>
+              measurement.start.node.id === node[INTERNAL_ID] ||
+              measurement.end.node.id === node[INTERNAL_ID]
+          ),
+        addMeasurement: (
+          start: { node: FigmaNodeProxy; side: MeasurementSideProxy },
+          end: { node: FigmaNodeProxy; side: MeasurementSideProxy },
+          options?: { offset?: MeasurementOffsetProxy; freeText?: string }
+        ) => this.addMeasurement(pageId, start, end, options),
+        editMeasurement: (
+          id: string,
+          value: { offset?: MeasurementOffsetProxy; freeText?: string }
+        ) => this.editMeasurement(pageId, id, value),
+        deleteMeasurement: (id: string) => this.deleteMeasurement(pageId, id)
+      }
+      Object.defineProperties(
+        proxy,
+        Object.fromEntries(
+          Object.entries(measurements).map(([name, value]) => [
+            name,
+            { value, enumerable: true, configurable: true }
+          ])
+        )
+      )
       this._pageProxies.add(proxy)
     }
     return proxy as FigmaNodeProxy & { selection: FigmaNodeProxy[] }
@@ -317,6 +420,145 @@ export class FigmaAPI implements NodeProxyHost {
     if (pageId === this._currentPageId) return
     this._currentPageId = pageId
     this.#pageChange = Promise.resolve(this.#onPageChange?.(pageId))
+  }
+
+  /** Every measurement stored on a layer of `pageId`. */
+  private measurementsOnPage(pageId: string): MeasurementProxy[] {
+    const result: MeasurementProxy[] = []
+    for (const node of this.graph.nodes.values()) {
+      if (node.measurements.length === 0) continue
+      if (node.id !== pageId && !this.graph.isDescendant(node.id, pageId)) continue
+      for (const measurement of node.measurements) result.push(this.measurementProxy(measurement))
+    }
+    return result
+  }
+
+  private measurementProxy(measurement: AnnotationMeasurementModel): MeasurementProxy {
+    const start = this.getNodeById(measurement.fromNodeId)
+    const end = this.getNodeById(measurement.toNodeId)
+    if (!start || !end)
+      throw new Error(`in getMeasurements: Measurement ${measurement.id} has no layer`)
+    const offset = measurement.outerOffsetFixed
+      ? { type: 'OUTER' as const, fixed: measurement.outerOffsetFixed }
+      : { type: 'INNER' as const, relative: measurement.innerOffsetRelative }
+    return {
+      id: measurement.id,
+      start: { node: start, side: measurement.fromNodeSide },
+      end: {
+        node: end,
+        side: measurement.toSameSide
+          ? measurement.fromNodeSide
+          : oppositeSide(measurement.fromNodeSide)
+      },
+      offset,
+      modes: [],
+      removeMode: () => undefined
+    }
+  }
+
+  private addMeasurement(
+    pageId: string,
+    start: { node: FigmaNodeProxy; side: MeasurementSideProxy },
+    end: { node: FigmaNodeProxy; side: MeasurementSideProxy },
+    options?: { offset?: MeasurementOffsetProxy; freeText?: string }
+  ): MeasurementProxy {
+    const axis = (side: MeasurementSideProxy) => (side === 'LEFT' || side === 'RIGHT' ? 'x' : 'y')
+    if (axis(start.side) !== axis(end.side))
+      throw new Error(
+        `in addMeasurement: Measurement sides ${start.side} and ${end.side} are not on the same axis`
+      )
+    const startId = start.node[INTERNAL_ID]
+    const measurement: AnnotationMeasurementModel = {
+      id: `${randomInt()}:${randomInt()}`,
+      fromNodeId: startId,
+      toNodeId: end.node[INTERNAL_ID],
+      fromNodeSide: start.side,
+      toSameSide: end.side === start.side,
+      innerOffsetRelative: options?.offset?.type === 'INNER' ? options.offset.relative : 0,
+      outerOffsetFixed: options?.offset?.type === 'OUTER' ? options.offset.fixed : 0,
+      freeText: options?.freeText ?? ''
+    }
+    const node = this.graph.getNode(startId)
+    if (!node) throw new Error(`in addMeasurement: Node ${startId} is not on page ${pageId}`)
+    this.graph.updateNode(startId, { measurements: [...node.measurements, measurement] })
+    return this.measurementProxy(measurement)
+  }
+
+  private findMeasurement(id: string): [string, AnnotationMeasurementModel] | null {
+    for (const node of this.graph.nodes.values()) {
+      const found = node.measurements.find((measurement) => measurement.id === id)
+      if (found) return [node.id, found]
+    }
+    return null
+  }
+
+  private editMeasurement(
+    pageId: string,
+    id: string,
+    value: { offset?: MeasurementOffsetProxy; freeText?: string }
+  ): MeasurementProxy {
+    void pageId
+    const found = this.findMeasurement(id)
+    if (!found) throw new Error(`in editMeasurement: Unknown measurement ${id}`)
+    const [nodeId, measurement] = found
+    const node = this.graph.getNode(nodeId)
+    if (!node) throw new Error(`in editMeasurement: Unknown measurement ${id}`)
+    const offsets = switchedOffset(measurement, value.offset)
+    const next: AnnotationMeasurementModel = {
+      ...measurement,
+      innerOffsetRelative: offsets.inner,
+      outerOffsetFixed: offsets.outer,
+      freeText: value.freeText ?? measurement.freeText
+    }
+    this.graph.updateNode(nodeId, {
+      measurements: node.measurements.map((entry) => (entry.id === id ? next : entry))
+    })
+    return this.measurementProxy(next)
+  }
+
+  private deleteMeasurement(pageId: string, id: string): void {
+    void pageId
+    const found = this.findMeasurement(id)
+    if (!found) return
+    const [nodeId] = found
+    const node = this.graph.getNode(nodeId)
+    if (!node) return
+    this.graph.updateNode(nodeId, {
+      measurements: node.measurements.filter((entry) => entry.id !== id)
+    })
+  }
+
+  /** A live category object, as Figma hands out: setters edit the document's category. */
+  private wrapAnnotationCategory(category: AnnotationCategoryModel): AnnotationCategoryProxy {
+    const categories = this.graph.annotationCategories
+    return {
+      get id() {
+        return category.id
+      },
+      get label() {
+        return categories.get(category.id)?.label ?? category.label
+      },
+      get color() {
+        return categories.get(category.id)?.color ?? category.color
+      },
+      get isPreset() {
+        return categories.get(category.id)?.isPreset ?? category.isPreset
+      },
+      get customColor() {
+        return categories.get(category.id)?.customColor ?? null
+      },
+      setLabel: (label: string) => {
+        const current = categories.get(category.id)
+        if (current) categories.set(category.id, { ...current, label })
+      },
+      setColor: (color: AnnotationCategoryModel['color']) => {
+        const current = categories.get(category.id)
+        if (current) categories.set(category.id, { ...current, color })
+      },
+      remove: () => {
+        categories.delete(category.id)
+      }
+    }
   }
 
   getNodeById(id: string): FigmaNodeProxy | null {

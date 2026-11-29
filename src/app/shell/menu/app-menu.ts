@@ -237,6 +237,8 @@ export function useAppMenu() {
         return store.renderer?.profiler.hudVisible ?? false
       case 'view-rulers':
         return store.state.showRulers
+      case 'view-annotations':
+        return store.state.showAnnotations === true
       case 'view-pixel-grid':
         return store.state.showPixelGrid !== false
       case 'view-layout-grids':

@@ -1,4 +1,5 @@
 import type { DerivedSymbolOverride } from '#fig/instance-overrides/types'
+import { annotationToChange, measurementToChange } from '#fig/node-change/annotations'
 import { hasUnmodeledEffects } from '#fig/node-change/plugin-data'
 import { variableAlias } from '#fig/node-change/variable/bindings'
 import { effectiveFigmaRawNodeFields, effectiveFigmaSourcePayload } from '#fig/source-metadata'
@@ -1178,6 +1179,12 @@ export function sceneNodeToKiwiWithContext(
   mergeParameterBindings(nc)
   // Before the raw pass: an explicit record keeps the raw payload from overwriting it.
   applyPrototypeReactions(context, node, nc, localIdCounter)
+  if (node.annotations.length > 0) nc.annotations = node.annotations.map(annotationToChange)
+  if (node.measurements.length > 0) {
+    nc.measurements = node.measurements.map((measurement) =>
+      measurementToChange(measurement, (id) => context.nodeIdToGuid?.get(id) ?? stringToGuid(id))
+    )
+  }
   applyRawFigmaNodeFields(context, node, nc)
   applyPrototypeDestination(context, node, nc)
   applyVariableModes(context, node, nc)

@@ -1,3 +1,4 @@
+export * from './annotations'
 export * from './basics'
 export * from './canvas-guides'
 export * from './convert'

@@ -127,6 +127,7 @@ export function renderFromEditorState(
       imageEdit: state.imageEdit,
       transforming: state.transforming,
       measurementMode: state.measurementMode,
+      showAnnotations: state.showAnnotations === true,
       editingTextId: state.editingTextId,
       renamingLabelId: state.renamingLabelId,
       textEditor: textEditor as RenderOverlays['textEditor'],

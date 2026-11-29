@@ -1,4 +1,4 @@
-import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import type { AnnotationPropertyName, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { getAxisAlignedWorldBounds, getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import { TRANSFORM_FIELDS as NODE_TRANSFORM_FIELDS } from '@pairdraw/scene-graph/fields'
 import { findInstanceAncestor, recordInstanceOverride } from '@pairdraw/scene-graph/instances'
@@ -17,6 +17,13 @@ import { rescaleNodeTree } from '@pairdraw/scene-graph/scaling'
 import { slotPropertyId } from '@pairdraw/scene-graph/slots'
 
 import { assertNodeEditable } from '#core/editor/capabilities'
+
+interface AnnotationRead {
+  label?: string
+  labelMarkdown?: string
+  properties?: readonly { type: AnnotationPropertyName }[]
+  categoryId?: string
+}
 import { namedByText } from '#core/editor/text/name'
 import {
   prepareFollowedFieldEdit,
@@ -102,6 +109,31 @@ export function installBasicNodeProxyAccessors(
   internals: NodeProxyInternals
 ): void {
   Object.defineProperties(prototype, {
+    annotations: {
+      get(this: ProxyThis) {
+        return raw(this, internals).annotations.map((annotation) => {
+          const read: AnnotationRead = {
+            properties: annotation.properties.map((type) => ({ type }))
+          }
+          if (annotation.label) read.label = annotation.label
+          if (annotation.labelMarkdown) read.labelMarkdown = annotation.labelMarkdown
+          if (annotation.categoryId) read.categoryId = annotation.categoryId
+          return read
+        })
+      },
+      set(this: ProxyThis, value: readonly AnnotationRead[]) {
+        updateNode(this, internals, {
+          annotations: value.map((annotation) => ({
+            label: annotation.label ?? '',
+            labelMarkdown: annotation.labelMarkdown ?? annotation.label ?? '',
+            properties: (annotation.properties ?? []).map((property) => property.type),
+            categoryId: annotation.categoryId ?? null
+          }))
+        })
+      },
+      enumerable: true,
+      configurable: true
+    },
     id: {
       get(this: ProxyThis): string {
         return nodeId(this, internals)

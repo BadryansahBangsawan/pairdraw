@@ -290,6 +290,8 @@ export const APP_MENU_SCHEMA = [
       },
       { type: 'separator' },
       { id: 'view-rulers', label: 'Rulers', checkbox: true, shortcut: 'SHIFT+R' },
+      // Figma documents no shortcut for View › Annotations (Shift+T is the annotation tool).
+      { id: 'view-annotations', label: 'Annotations', checkbox: true },
       // Figma's View › Layout grids, showing or hiding every layout grid at once.
       {
         id: 'view-layout-grids',

@@ -63,6 +63,8 @@ export interface RenderOverlays {
   showPixelGrid?: boolean
   /** Figma's View › Layout grids; hidden guides still live on their frames. */
   showLayoutGrids?: boolean
+  /** Figma's View › Annotations: Dev Mode notes and measurements over the canvas. */
+  showAnnotations?: boolean
   /** The gradient whose handles to draw in place of the selection. */
   gradientEdit?: GradientEdit | null
   /** The image fill whose crop and framing to draw in place of the selection. */

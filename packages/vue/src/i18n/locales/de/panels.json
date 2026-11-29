@@ -904,5 +904,12 @@
   "prototypeEasingCustomSpring": "Benutzerdefinierte Feder",
   "prototypeSpringMass": "Masse",
   "prototypeSpringStiffness": "Steifigkeit",
-  "prototypeSpringDamping": "Dämpfung"
+  "prototypeSpringDamping": "Dämpfung",
+  "annotations": "Anmerkungen",
+  "annotationText": "Anmerkung",
+  "annotationCategory": "Kategorie",
+  "addAnnotation": "Anmerkung hinzufügen",
+  "removeAnnotation": "Anmerkung entfernen",
+  "annotationLocked": "Anmerkungen in Instanz-Innenteilen sind hier schreibgeschützt.",
+  "noAnnotations": "Keine Anmerkungen"
 }

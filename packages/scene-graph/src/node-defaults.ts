@@ -251,6 +251,8 @@ export function createDefaultNode(
     isExposedInstance: false,
     symbolDescription: '',
     symbolLinks: EMPTY_LIST,
+    annotations: EMPTY_LIST,
+    measurements: EMPTY_LIST,
     variantPropSpecs: EMPTY_LIST,
     boundVariables: EMPTY_RECORD,
     variableBindingScales: EMPTY_RECORD,

@@ -1,0 +1,1 @@
+- Add Dev Mode annotations to a layer with a Markdown note and a category, and see annotation dots and measurements on the canvas from View › Annotations.

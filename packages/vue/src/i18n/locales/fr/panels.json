@@ -904,5 +904,12 @@
   "prototypeEasingCustomSpring": "Ressort personnalisé",
   "prototypeSpringMass": "Masse",
   "prototypeSpringStiffness": "Rigidité",
-  "prototypeSpringDamping": "Amortissement"
+  "prototypeSpringDamping": "Amortissement",
+  "annotations": "Notes de conception",
+  "annotationText": "Note",
+  "annotationCategory": "Catégorie",
+  "addAnnotation": "Ajouter une annotation",
+  "removeAnnotation": "Supprimer l’annotation",
+  "annotationLocked": "Les annotations dans les instances sont en lecture seule ici.",
+  "noAnnotations": "Aucune annotation"
 }

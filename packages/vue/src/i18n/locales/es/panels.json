@@ -904,5 +904,12 @@
   "prototypeEasingCustomSpring": "Muelle personalizado",
   "prototypeSpringMass": "Masa",
   "prototypeSpringStiffness": "Rigidez",
-  "prototypeSpringDamping": "Amortiguación"
+  "prototypeSpringDamping": "Amortiguación",
+  "annotations": "Anotaciones",
+  "annotationText": "Anotación",
+  "annotationCategory": "Categoría",
+  "addAnnotation": "Añadir anotación",
+  "removeAnnotation": "Quitar anotación",
+  "annotationLocked": "Las anotaciones dentro de instancias son de solo lectura aquí.",
+  "noAnnotations": "Sin anotaciones"
 }

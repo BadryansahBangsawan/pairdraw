@@ -37,6 +37,7 @@ import { markSourceFieldsEdited } from './source-metadata'
 import { strokeLineChanges } from './strokes'
 import { invalidateTextCaches } from './text/picture'
 import type {
+  AnnotationCategory,
   DocumentColorSpace,
   DocumentKind,
   EnabledLibraryBinding,
@@ -76,6 +77,8 @@ export class SceneGraph {
   documentColorSpace: DocumentColorSpace = 'srgb'
   documentKind: DocumentKind = 'design'
   enabledLibraries = new Map<string, EnabledLibraryBinding>()
+  /** Dev Mode annotation categories, keyed by their archive id. */
+  annotationCategories = new Map<string, AnnotationCategory>()
   readonly emitter = new BufferedSceneEmitter()
   private absPosCache = new Map<string, Vector>()
   private readonly scopeDepths: Record<GraphScope, number> = {

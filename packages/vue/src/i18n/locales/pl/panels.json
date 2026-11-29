@@ -915,5 +915,12 @@
   "prototypeEasingCustomSpring": "Niestandardowa sprężyna",
   "prototypeSpringMass": "Masa",
   "prototypeSpringStiffness": "Sztywność",
-  "prototypeSpringDamping": "Tłumienie"
+  "prototypeSpringDamping": "Tłumienie",
+  "annotations": "Adnotacje",
+  "annotationText": "Adnotacja",
+  "annotationCategory": "Kategoria",
+  "addAnnotation": "Dodaj adnotację",
+  "removeAnnotation": "Usuń adnotację",
+  "annotationLocked": "Adnotacje w instancjach są tutaj tylko do odczytu.",
+  "noAnnotations": "Brak adnotacji"
 }

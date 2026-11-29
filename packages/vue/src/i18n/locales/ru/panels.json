@@ -915,5 +915,12 @@
   "prototypeEasingCustomSpring": "Настраиваемая пружина",
   "prototypeSpringMass": "Масса",
   "prototypeSpringStiffness": "Жёсткость",
-  "prototypeSpringDamping": "Затухание"
+  "prototypeSpringDamping": "Затухание",
+  "annotations": "Аннотации",
+  "annotationText": "Аннотация",
+  "annotationCategory": "Категория",
+  "addAnnotation": "Добавить аннотацию",
+  "removeAnnotation": "Удалить аннотацию",
+  "annotationLocked": "Аннотации внутри экземпляров здесь только для чтения.",
+  "noAnnotations": "Аннотаций нет"
 }

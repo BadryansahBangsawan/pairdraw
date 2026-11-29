@@ -904,5 +904,12 @@
   "prototypeEasingCustomSpring": "Molla personalizzata",
   "prototypeSpringMass": "Massa",
   "prototypeSpringStiffness": "Rigidità",
-  "prototypeSpringDamping": "Smorzamento"
+  "prototypeSpringDamping": "Smorzamento",
+  "annotations": "Annotazioni",
+  "annotationText": "Annotazione",
+  "annotationCategory": "Categoria",
+  "addAnnotation": "Aggiungi annotazione",
+  "removeAnnotation": "Rimuovi annotazione",
+  "annotationLocked": "Le annotazioni dentro le istanze sono di sola lettura qui.",
+  "noAnnotations": "Nessuna annotazione"
 }

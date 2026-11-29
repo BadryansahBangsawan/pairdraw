@@ -1,4 +1,5 @@
 import type { SceneNode } from '@pairdraw/scene-graph'
+import { assertGroupPlacement } from '@pairdraw/scene-graph/slots'
 
 import { canContainFlattenableChildren, canMakeBooleanSourceNode } from '#core/canvas/boolean'
 import { flattenLayerToVectorProps, flattenNodesToVectorProps } from '#core/canvas/flatten'
@@ -24,15 +25,15 @@ export function flattenSelected(
   const canFlattenNode =
     options.canFlattenNode ?? ((node: SceneNode) => canMakeBooleanSourceNode(node, ctx.graph))
   const vectorPropsFactory = options.vectorPropsFactory ?? flattenNodesToVectorProps
-  const renderer = ctx.getRenderer()
-  if (!renderer) return null
 
   const selection = selectedNodesInSharedParent(ctx, selectedNodes)
   if (!selection) return null
   const { topLevel, parentId, parent } = selection
   if (topLevel.some((node) => !canFlattenNode(node))) return null
-
   const childIds = topLevel.map((node) => node.id)
+  assertGroupPlacement(ctx.graph, parentId, childIds, 'flatten')
+  const renderer = ctx.getRenderer()
+  if (!renderer) return null
   const childSnapshots = childIds.map((id) => ({ id, subtree: snapshotSubtree(ctx.graph, id) }))
   const prevSelection = new Set(ctx.state.selectedIds)
   const firstIndex = Math.min(...childIds.map((id) => parent.childIds.indexOf(id)))

@@ -1,4 +1,5 @@
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import { assertChildPlacement } from '@pairdraw/scene-graph/slots'
 
 import type { EditorContext } from '#core/editor/types'
 
@@ -11,6 +12,7 @@ export function ungroupNode(graph: SceneGraph, nodeId: string): string[] | null 
   const node = graph.getNode(nodeId)
   const parent = node?.parentId ? graph.getNode(node.parentId) : undefined
   if (!node || !parent) return null
+  assertChildPlacement(graph, parent.id, 'ungroup')
   const index = parent.childIds.indexOf(node.id)
   const childIds = [...node.childIds]
   childIds.forEach((id, i) => {

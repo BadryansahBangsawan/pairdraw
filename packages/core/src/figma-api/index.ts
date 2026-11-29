@@ -542,6 +542,12 @@ export class FigmaAPI implements NodeProxyHost {
     if (nodes.length < 2) throw new Error('Need at least 2 nodes for boolean operation')
     const parentId = this._nodeId(parent)
     const members = nodes.map((node) => this._rawNode(node))
+    assertGroupPlacement(
+      this.graph,
+      parentId,
+      members.map((member) => member.id),
+      operation.toLowerCase()
+    )
     const { node: group } = createBooleanOperation(
       this.graph,
       members,
@@ -651,6 +657,12 @@ export class FigmaAPI implements NodeProxyHost {
       if (!raw) throw new Error('Node not found')
       sourceNodes.push(raw)
     }
+    assertGroupPlacement(
+      this.graph,
+      parentId,
+      sourceNodes.map((node) => node.id),
+      'flatten'
+    )
     const vector = flattenSceneNodes(this.graph, this._renderer, sourceNodes, parentId)
     if (index != null) this.graph.insertChildAt(vector.id, parentId, index)
     for (const node of nodes) {

@@ -338,3 +338,28 @@ describe('outlineStrokeSelected', () => {
     expect(names()).toEqual(outlined)
   })
 })
+
+describe('outlineStrokeSelected inside an instance', () => {
+  test('refuses the locked part before writing anything', async () => {
+    const editor = await createEditorWithRenderer()
+    const pageId = editor.state.currentPageId
+    const component = editor.graph.createNode('COMPONENT', pageId, { width: 100, height: 100 })
+    editor.graph.createNode('RECTANGLE', component.id, {
+      width: 20,
+      height: 20,
+      strokes: [stroke()]
+    })
+    const instance = editor.graph.createInstance(component.id, pageId)
+    if (!instance) throw new Error('missing instance')
+    const copy = editor.graph.getChildren(instance.id)[0]
+    editor.select([copy.id])
+    const before = [...editor.graph.nodes.keys()]
+
+    expect(() => editor.outlineStrokeSelected()).toThrow(
+      /Cannot move node\. New parent is an instance or is inside of an instance\. Instance/
+    )
+    expect([...editor.graph.nodes.keys()]).toEqual(before)
+    expect(editor.graph.getNode(instance.id)?.childIds).toEqual([copy.id])
+    expect(editor.undo.canUndo).toBe(false)
+  })
+})

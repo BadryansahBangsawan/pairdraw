@@ -1,4 +1,5 @@
 import type { SceneNode } from '@pairdraw/scene-graph'
+import { assertChildPlacement, assertNodeMovable } from '@pairdraw/scene-graph/slots'
 
 import {
   layersToOutline,
@@ -58,6 +59,10 @@ export function outlineStrokeSelected(
   const plan: Outlining[] = []
   for (const node of layersToOutline(selectedNodes, ctx.graph)) {
     const parent = node.parentId ? ctx.graph.getNode(node.parentId) : undefined
+    if (parent) {
+      assertChildPlacement(ctx.graph, parent.id, 'Outline stroke')
+      assertNodeMovable(ctx.graph, node.id, 'Outline stroke')
+    }
     const outlined = parent ? outlineStrokeLayer(renderer, node, ctx.graph) : null
     if (!parent || !outlined) continue
     plan.push({

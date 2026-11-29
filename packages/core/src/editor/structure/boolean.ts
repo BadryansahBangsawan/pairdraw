@@ -6,6 +6,7 @@ import {
   type GroupFit,
   type GroupFitOptions
 } from '@pairdraw/scene-graph/group-bounds'
+import { assertGroupPlacement } from '@pairdraw/scene-graph/slots'
 
 import { canMakeBooleanSourceNode, groupFitOptions } from '#core/canvas/boolean'
 import { restoreSubtree, snapshotSubtree } from '#core/editor/history/subtree'
@@ -63,6 +64,12 @@ export function booleanOperationSelected(
   if (!selection || selection.topLevel.length < 2) return null
   const { parentId, parent } = selection
   if (selection.topLevel.some((node) => !canMakeBooleanSourceNode(node, ctx.graph))) return null
+  assertGroupPlacement(
+    ctx.graph,
+    parentId,
+    selection.topLevel.map((node) => node.id),
+    'boolean operation'
+  )
 
   const operands = inStackOrder(ctx.graph, selection.topLevel, parentId)
   const prevSelection = new Set(ctx.state.selectedIds)

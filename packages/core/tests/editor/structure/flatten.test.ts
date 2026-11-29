@@ -713,3 +713,28 @@ describe('flattening one container', () => {
     expect(vector.fills[0]).toMatchObject({ color: { r: 0, g: 1, b: 0 } })
   })
 })
+
+describe('flattenSelected inside an instance', () => {
+  test('refuses the locked part and leaves the graph and undo unchanged', () => {
+    const editor = createEditor()
+    const pageId = editor.state.currentPageId
+    const component = editor.graph.createNode('COMPONENT', pageId, { width: 100, height: 100 })
+    editor.graph.createNode('RECTANGLE', component.id, {
+      width: 20,
+      height: 20,
+      fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }]
+    })
+    const instance = editor.graph.createInstance(component.id, pageId)
+    if (!instance) throw new Error('missing instance')
+    const copy = editor.graph.getChildren(instance.id)[0]
+    editor.select([copy.id])
+    const before = [...editor.graph.nodes.keys()]
+
+    expect(() => editor.flattenSelected()).toThrow(
+      /Cannot move node\. New parent is an instance or is inside of an instance\. Instance/
+    )
+    expect([...editor.graph.nodes.keys()]).toEqual(before)
+    expect(editor.graph.getNode(instance.id)?.childIds).toEqual([copy.id])
+    expect(editor.undo.canUndo).toBe(false)
+  })
+})

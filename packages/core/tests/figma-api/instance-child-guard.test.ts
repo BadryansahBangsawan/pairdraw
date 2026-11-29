@@ -9,7 +9,8 @@ import { SceneGraph } from '@pairdraw/scene-graph'
 import { duplicateNode } from '#core/editor/clipboard'
 import { cloneNode } from '#core/tools/structure/basic'
 import { createComponent } from '#core/tools/create/components'
-import { groupNodes, reparentNode } from '#core/tools/structure/hierarchy'
+import { flattenNodes, groupNodes, reparentNode } from '#core/tools/structure/hierarchy'
+import { booleanUnion } from '#core/tools/vector/boolean'
 
 function setup() {
   const graph = new SceneGraph()
@@ -169,5 +170,100 @@ describe('create component refuses a source that belongs to another component', 
     )
     expect(graph.getNode(lockedCopy.id)?.type).toBe('FRAME')
     expect(graph.getNode(lockedCopy.id)?.parentId).toBe(instance.id)
+  })
+})
+
+describe('boolean and flatten refuse the locked part of an instance', () => {
+  test('flatten refuses the instance as parent and changes nothing', () => {
+    const { graph, figma, instance, lockedCopy } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => figma.flatten([lockedCopy], instance)).toThrow(
+      /in flatten: Cannot move node\. New parent is an instance or is inside of an instance\. Instance "Card"/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(graph.getNode(instance.id)?.childIds.length).toBe(2)
+  })
+
+  test('a boolean operation refuses the instance as parent and changes nothing', () => {
+    const { graph, figma, instance, lockedCopy, loose } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => figma.union([lockedCopy, loose], instance)).toThrow(
+      /in union: Cannot move node\. New parent is an instance or is inside of an instance\. Instance "Card"/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(graph.getNode(instance.id)?.childIds.length).toBe(2)
+  })
+
+  test('a boolean operation refuses a locked source', () => {
+    const { graph, figma, lockedCopy, loose } = setup()
+    const before = [...graph.nodes.keys()]
+    const parentBefore = graph.getNode(lockedCopy.id)?.parentId
+    expect(() => figma.union([loose, lockedCopy], figma.currentPage)).toThrow(
+      /in union: Cannot move node\. Node is inside of an instance\. Instance "Card"/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(graph.getNode(lockedCopy.id)?.parentId).toBe(parentBefore)
+  })
+
+  test('flatten_nodes refuses a locked layer', () => {
+    const { graph, figma, lockedCopy } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => flattenNodes.execute(figma, { ids: [lockedCopy.id] })).toThrow(
+      /Cannot move node/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+  })
+
+  test('boolean_union reports the refusal without changing the graph', () => {
+    const { graph, figma, instance, lockedCopy, loose } = setup()
+    const before = [...graph.nodes.keys()]
+    const result = booleanUnion.execute(figma, { ids: [lockedCopy.id, loose.id] }) as {
+      error?: string
+    }
+    expect(result.error).toMatch(/New parent is an instance or is inside of an instance/)
+    expect([...graph.nodes.keys()]).toEqual(before)
+  })
+
+  test('flatten and boolean allow slot content', () => {
+    const { graph, figma, slotCopy } = setup()
+    const first = figma.createRectangle()
+    const second = figma.createRectangle()
+    slotCopy.appendChild(first)
+    slotCopy.appendChild(second)
+    const vector = figma.flatten([first], slotCopy)
+    expect(graph.getNode(vector.id)?.parentId).toBe(slotCopy.id)
+    const third = figma.createRectangle()
+    const fourth = figma.createRectangle()
+    slotCopy.appendChild(third)
+    slotCopy.appendChild(fourth)
+    const union = figma.union([third, fourth], slotCopy)
+    expect(graph.getNode(union.id)?.parentId).toBe(slotCopy.id)
+  })
+})
+
+describe('ungroup refuses the locked part of an instance', () => {
+  test('the proxy and the editor refuse an instance group and change nothing', () => {
+    const { graph, figma, editor } = setup()
+    const component = figma.createComponent()
+    const first = figma.createRectangle()
+    const second = figma.createRectangle()
+    component.appendChild(first)
+    component.appendChild(second)
+    const group = figma.group([first, second], component)
+    const instance = component.createInstance()
+    const copy = graph.getChildren(instance.id)[0]
+    const copyProxy = expectDefined(figma.getNodeById(copy.id), 'group copy')
+    const before = [...graph.nodes.keys()]
+    expect(() => figma.ungroup(copyProxy)).toThrow(
+      /in ungroup: Cannot move node\. New parent is an instance or is inside of an instance\. Instance/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+
+    editor.select([copy.id])
+    expect(() => editor.ungroupSelected(graph.getNode(copy.id))).toThrow(
+      /in ungroup: Cannot move node\. New parent is an instance or is inside of an instance\. Instance/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(graph.getNode(instance.id)?.childIds).toEqual([copy.id])
   })
 })

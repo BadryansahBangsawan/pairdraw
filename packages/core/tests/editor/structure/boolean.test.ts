@@ -214,3 +214,25 @@ describe('container placement inside a rotated frame', () => {
     }
   })
 })
+
+describe('booleanOperationSelected inside an instance', () => {
+  test('refuses the locked part and leaves the graph and undo unchanged', () => {
+    const editor = createEditor()
+    const pageId = editor.state.currentPageId
+    const component = editor.graph.createNode('COMPONENT', pageId, { width: 100, height: 100 })
+    editor.graph.createNode('RECTANGLE', component.id, { width: 30, height: 30 })
+    editor.graph.createNode('RECTANGLE', component.id, { x: 10, width: 30, height: 30 })
+    const instance = editor.graph.createInstance(component.id, pageId)
+    if (!instance) throw new Error('missing instance')
+    const copies = editor.graph.getChildren(instance.id)
+    editor.select(copies.map((node) => node.id))
+    const before = [...editor.graph.nodes.keys()]
+
+    expect(() => editor.booleanOperationSelected('UNION')).toThrow(
+      /Cannot move node\. New parent is an instance or is inside of an instance\. Instance/
+    )
+    expect([...editor.graph.nodes.keys()]).toEqual(before)
+    expect(editor.graph.getNode(instance.id)?.childIds).toEqual(copies.map((node) => node.id))
+    expect(editor.undo.canUndo).toBe(false)
+  })
+})

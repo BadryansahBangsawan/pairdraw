@@ -7,7 +7,10 @@ export const bindVariable = defineTool({
   name: 'bind_variable',
 
   description:
-    'Bind a variable to a node property. For fills/strokes color bindings use indexed format like "fills/0/color".',
+    'Bind a variable to a node property. For fills/strokes color bindings use indexed format like "fills/0/color". ' +
+    'Effects: "effects/<i>/radius", "effects/<i>/spread", "effects/<i>/x", "effects/<i>/y", "effects/<i>/color". ' +
+    'Layout grids: "layoutGrids/<i>/numSections", "layoutGrids/<i>/offset", "layoutGrids/<i>/sectionSize", ' +
+    '"layoutGrids/<i>/gutterSize".',
   execution: { kind: 'sync', mutation: 'properties' },
   input: v.strictObject({
     node_id: nodeIdInputSchema,

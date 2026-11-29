@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { registerTestFont } from '#core-tests/helpers/figma-api'
 import { runTool, setupToolTest } from '#core-tests/helpers/tools'
 
 interface SerializedNode {
@@ -53,6 +54,27 @@ test('reads mixed character styles with include_text_runs', async () => {
     include_text_runs: true
   })) as SerializedNode
   expect(json.styleRuns).toEqual([{ start: 10, length: 3, style: { fontSize: 40 } }])
+})
+
+test('text runs use UTF-16 offsets, as the range tools do', async () => {
+  await registerTestFont()
+  const { figma } = setupToolTest()
+  const node = figma.createText()
+  node.characters = '👍ab'
+  await runTool(figma, 'set_text_range_style', {
+    id: node.id,
+    start: 2,
+    end: 3,
+    letter_spacing: 4
+  })
+
+  const json = (await runTool(figma, 'get_node', {
+    id: node.id,
+    include_text_runs: true
+  })) as { styleRuns?: Array<{ start: number; length: number; style: { letterSpacing?: { unit: string; value: number } } }> }
+  const run = json.styleRuns?.find((entry) => entry.start === 2)
+  expect(run?.length).toBe(1)
+  expect(run?.style.letterSpacing).toEqual({ unit: 'PIXELS', value: 4 })
 })
 
 describe('get_node shape details', () => {

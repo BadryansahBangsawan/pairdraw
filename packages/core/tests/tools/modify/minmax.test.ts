@@ -13,9 +13,11 @@ test('sets a size limit and removes it with null', () => {
   const frame = figma.createFrame()
   frame.resize(100, 40)
 
-  setMinMax.execute(figma, v.parse(setMinMax.input, { id: frame.id, min_width: 80 }))
-  expect(expectDefined(figma.graph.getNode(frame.id), 'frame').minWidth).toBe(80)
+  setMinMax.execute(figma, v.parse(setMinMax.input, { id: frame.id, min_width: 80, min_height: 50 }))
+  const limited = expectDefined(figma.graph.getNode(frame.id), 'frame')
+  expect([limited.minWidth, limited.minHeight]).toEqual([80, 50])
 
   setMinMax.execute(figma, v.parse(setMinMax.input, { id: frame.id, min_width: null }))
-  expect(expectDefined(figma.graph.getNode(frame.id), 'frame').minWidth ?? null).toBeNull()
+  const cleared = expectDefined(figma.graph.getNode(frame.id), 'frame')
+  expect([cleared.minWidth ?? null, cleared.minHeight]).toEqual([null, 50])
 })

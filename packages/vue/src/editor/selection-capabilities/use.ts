@@ -42,7 +42,12 @@ export function useSelectionCapabilities() {
     const first = nodes[0]
     if (!first?.parentId) return null
     if (nodes.some((node) => node.parentId !== first.parentId)) {
-      return nodeMovementRefusal(editor.graph, first.id, 'command')
+      // Mixed parents: every member must be movable out of its own parent, not just the first.
+      for (const node of nodes) {
+        const refusal = nodeMovementRefusal(editor.graph, node.id, 'command')
+        if (refusal) return refusal
+      }
+      return null
     }
     return groupPlacementRefusal(editor.graph, first.parentId, ids, 'command')
   })

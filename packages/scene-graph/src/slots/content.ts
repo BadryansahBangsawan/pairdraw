@@ -162,6 +162,20 @@ export function restoreSlotClaim(graph: SceneGraph, snapshot: SlotClaimSnapshot)
   })
 }
 
+/**
+ * The instance guard's refusal. Commands catch this one class to explain the refusal; every other
+ * error keeps propagating as a real failure.
+ */
+export class InstanceGuardError extends Error {
+  constructor(
+    readonly method: string,
+    refusal: string
+  ) {
+    super(refusal)
+    this.name = 'InstanceGuardError'
+  }
+}
+
 function lockedOwnerLabel(owner: SceneNode): string {
   return owner.type === 'INSTANCE'
     ? `Instance "${owner.name}" keeps its own layers; put content in one of its slots, or detach it first.`
@@ -185,7 +199,7 @@ export function childPlacementRefusal(
 /** Refuse a new child under the locked part of an instance, as Figma's appendChild does. */
 export function assertChildPlacement(graph: SceneGraph, parentId: string, method: string): void {
   const refusal = childPlacementRefusal(graph, parentId, method)
-  if (refusal) throw new Error(refusal)
+  if (refusal) throw new InstanceGuardError(method, refusal)
   const scope = slotScope(graph, parentId)
   if (scope.kind === 'slot') claimSlotContent(graph, scope)
 }
@@ -218,7 +232,7 @@ export function assertGroupPlacement(
   method: string
 ): void {
   const refusal = groupPlacementRefusal(graph, parentId, memberIds, method)
-  if (refusal) throw new Error(refusal)
+  if (refusal) throw new InstanceGuardError(method, refusal)
   const destination = slotScope(graph, parentId)
   if (destination.kind === 'slot') claimSlotContent(graph, destination)
   for (const id of memberIds) {
@@ -245,7 +259,7 @@ export function nodeMovementRefusal(
 /** Refuse moving a layer out of the locked part of an instance, as Figma does. */
 export function assertNodeMovable(graph: SceneGraph, nodeId: string, method: string): void {
   const refusal = nodeMovementRefusal(graph, nodeId, method)
-  if (refusal) throw new Error(refusal)
+  if (refusal) throw new InstanceGuardError(method, refusal)
   const parentId = graph.getNode(nodeId)?.parentId
   if (!parentId) return
   const scope = slotScope(graph, parentId)

@@ -1,3 +1,5 @@
+import { InstanceGuardError } from '@pairdraw/scene-graph/slots'
+
 import { reportCommandRefusal } from './refusals'
 import { editorCommandMetadata } from './registry'
 import { formatShortcut } from './shortcut'
@@ -14,8 +16,9 @@ export function createEditorCommandActions(commands: Record<EditorCommandId, Edi
     try {
       command.run()
     } catch (error) {
-      // A guard can still refuse at run time (a race, a drag, paste): never let that surface as
-      // an uncaught error; the app shows a localized toast from this record.
+      // A guard can still refuse at run time (a race, a drag, paste): show that as a toast. Any
+      // other error is a real failure and keeps propagating unchanged.
+      if (!(error instanceof InstanceGuardError)) throw error
       reportCommandRefusal(error)
     }
   }

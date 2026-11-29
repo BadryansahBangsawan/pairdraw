@@ -4,7 +4,9 @@ import { createApp, ref } from 'vue'
 
 import { createDefaultEditorState, createEditor } from '@pairdraw/core'
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { InstanceGuardError } from '@pairdraw/scene-graph/slots'
 import {
+  clearCommandRefusal,
   commandRefusal,
   createEditorCommandActions,
   type EditorCommand,
@@ -80,7 +82,7 @@ describe('a guard refusing at run time', () => {
       label: ref('Flatten'),
       enabled: ref(true),
       run: () => {
-        throw new Error(refusal)
+        throw new InstanceGuardError('flatten', refusal)
       }
     }
     const commands = createEditorCommandActions({
@@ -88,5 +90,48 @@ describe('a guard refusing at run time', () => {
     } as Record<EditorCommandId, EditorCommand>)
     expect(() => commands.runCommand('selection.flatten')).not.toThrow()
     expect(commandRefusal.get()?.reason).toContain('Cannot move node')
+    expect(commandRefusal.get()?.reason).toContain(refusal)
+  })
+
+  test('does not turn an unrelated error into a refusal', () => {
+    clearCommandRefusal()
+    const command: EditorCommand = {
+      id: 'selection.flatten',
+      label: ref('Flatten'),
+      enabled: ref(true),
+      run: () => {
+        throw new TypeError('boom')
+      }
+    }
+    const commands = createEditorCommandActions({
+      'selection.flatten': command
+    } as Record<EditorCommandId, EditorCommand>)
+    expect(() => commands.runCommand('selection.flatten')).toThrow(TypeError)
+    expect(commandRefusal.get()).toBeNull()
+  })
+})
+
+describe('a mixed selection with one locked member', () => {
+  test('refuses the command regardless of selection order', () => {
+    for (const order of ['loose-first', 'locked-first'] as const) {
+      const graph = new SceneGraph()
+      const page = graph.getPages()[0]
+      const editor = createEditor({ graph, state: createDefaultEditorState(page.id) })
+      const component = graph.createNode('COMPONENT', page.id, { width: 100, height: 100 })
+      graph.createNode('RECTANGLE', component.id, { width: 30, height: 30 })
+      const instance = graph.createInstance(component.id, page.id)
+      if (!instance) throw new Error('missing instance')
+      const copy = graph.getChildren(instance.id)[0]
+      const loose = graph.createNode('RECTANGLE', page.id, { width: 30, height: 30 })
+      editor.select(
+        order === 'loose-first' ? [loose.id, copy.id] : [copy.id, loose.id]
+      )
+      const app = createApp({ render: () => null })
+      app.provide(EDITOR_KEY, editor)
+      const commands = app.runWithContext(() => useEditorCommands())
+      expect(commands.getCommand('selection.group').enabled.value).toBe(false)
+      expect(commands.getCommand('selection.flatten').enabled.value).toBe(false)
+      expect(commands.getCommand('selection.booleanUnion').enabled.value).toBe(false)
+    }
   })
 })

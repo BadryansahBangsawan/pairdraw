@@ -72,46 +72,7 @@
   "placeImageFailed": "ファイルを配置できませんでした: {error}",
   "exportPDFEmpty": "このページにはエクスポートするフレームがありません。",
   "exportPDFFailed": "PDF をエクスポートできませんでした: {error}",
-  "penMergedPages": "Pencil.dev のファイルは 1 ページしか保持しないため、{pages} を「{name}」に統合しました。",
   "penColorsToSRGB": "色は sRGB の hex で書き込まれます。Pencil.dev ファイルが保持できる唯一の形式です。sRGB の範囲外の Display P3 の色は、最も近い sRGB の色として書き込まれます。",
-  "penMissingImageFillsOne": "画像データがないため、画像の塗りを 1 つ省略しました。Pencil.dev ファイルは画像のない塗りを保持できません。",
-  "penMissingImageFillsMany": "画像データがないため、画像の塗りを {count} 個省略しました。Pencil.dev ファイルは画像のない塗りを保持できません。",
-  "penFlattenedImageTilesOne": "タイル状の画像塗りは塗りつぶし画像として書き込まれました。Pencil.dev ファイルはタイルを保持できません。",
-  "penFlattenedImageTilesMany": "{count} 個のタイル状の画像塗りは塗りつぶし画像として書き込まれました。Pencil.dev ファイルはタイルを保持できません。",
-  "penDroppedConstraintsOne": "1 つのレイヤーのサイズ変更制約は省略されました。Pencil.dev ファイルは制約を保持できません。",
-  "penDroppedConstraintsMany": "{count} 個のレイヤーのサイズ変更制約は省略されました。Pencil.dev ファイルは制約を保持できません。",
-  "penDroppedEffectsOne": "ノイズまたはテクスチャのエフェクトを 1 つ省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedEffectsMany": "ノイズとテクスチャのエフェクトを {count} 個省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedFiltersOne": "画像調整フィルターを 1 つ省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedFiltersMany": "画像調整フィルターを {count} 個省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedScrollOne": "レイヤーのスクロールのはみ出しを省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedScrollMany": "{count} 個のレイヤーのスクロールのはみ出しを省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedFontFeaturesOne": "レイヤーの OpenType フォント機能を省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedFontFeaturesMany": "{count} 個のレイヤーの OpenType フォント機能を省略しました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedLayoutGridsOne": "フレームのレイアウトグリッドは省略されました。Pencil.dev ファイルにはその形式がありません。",
-  "penDroppedLayoutGridsMany": "{count} 個のフレームのレイアウトグリッドは省略されました。Pencil.dev ファイルにはその形式がありません。",
-  "canvasUnavailableTitle": "キャンバスを開始できませんでした。",
-  "canvasUnavailableWebgl": "WebGL が利用できないため、キャンバスに描画できません。",
-  "canvasUnavailableUnknown": "描画面の一部が動作を停止しました。",
-  "canvasTryAgain": "再試行",
-  "penDroppedOverridesOne": "Pencil.dev ファイルが名前を書けないインスタンスのオーバーライドを 1 つ省略しました。インスタンスはコンポーネントにリンクしたままです。",
-  "penDroppedOverridesMany": "Pencil.dev ファイルが名前を書けないインスタンスのオーバーライドを {count} 個省略しました。インスタンスはコンポーネントにリンクしたままです。",
-  "penFlattenedSwapsOne": "Pencil.dev ファイルが名前を書けないインスタンスの差し替えを、表示しているレイヤーとして書き出しました。コンポーネントから切り離された状態で開きます。",
-  "penFlattenedSwapsMany": "Pencil.dev ファイルが名前を書けないインスタンスの差し替えを {count} 個、表示しているレイヤーとして書き出しました。コンポーネントから切り離された状態で開きます。",
-  "penLibraryDefinitionsOne": "ライブラリコンポーネントは有効なライブラリ 1 つに由来しますが、その定義は Pencil.dev ファイルに含まれません。再度開いた後にそのライブラリを有効にすると復元できます。",
-  "penLibraryDefinitionsMany": "ライブラリコンポーネントは有効なライブラリ {count} 個に由来しますが、その定義は Pencil.dev ファイルに含まれません。再度開いた後にそれらのライブラリを有効にすると復元できます。",
-  "drawioUnboundVariablesNoLayers": "draw.io には変数がありません。{collections} の {variables}（{names}）は書き込まれませんでした。",
-  "drawioUnboundVariablesOneLayer": "draw.io には変数がありません。{collections} の {variables}（{names}）は書き込まれませんでした。それを使用するレイヤーはバインディングを失いました。",
-  "drawioUnboundVariablesManyLayers": "draw.io には変数がありません。{collections} の {variables}（{names}）は書き込まれませんでした。それを使用する {layers} はバインディングを失いました。",
-  "oneVariable": "変数 1 個",
-  "manyVariables": "変数 {count} 個",
-  "oneCollection": "コレクション 1 個",
-  "manyCollections": "コレクション {count} 個",
-  "writeWarningsMore": "ほか {count} 件を保存できませんでした。",
-  "readerDiagnosticsOne": "「{name}」を開きましたが、1 つのコンポーネントを完全には読み取れませんでした: {components}。",
-  "readerDiagnosticsMany": "「{name}」を開きましたが、{count} 個のコンポーネントを完全には読み取れませんでした: {components}。",
-  "readerDiagnosticsMore": "ほか {count} 件",
-  "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。",
   "penMissingImageFills": {
     "one": "画像データがないため、画像の塗りを 1 つ省略しました。Pencil.dev ファイルは画像のない塗りを保持できません。",
     "many": "画像データがないため、画像の塗りを {count} 個省略しました。Pencil.dev ファイルは画像のない塗りを保持できません。"
@@ -144,6 +105,10 @@
     "one": "フレームのレイアウトグリッドは省略されました。Pencil.dev ファイルにはその形式がありません。",
     "many": "{count} 個のフレームのレイアウトグリッドは省略されました。Pencil.dev ファイルにはその形式がありません。"
   },
+  "canvasUnavailableTitle": "キャンバスを開始できませんでした。",
+  "canvasUnavailableWebgl": "WebGL が利用できないため、キャンバスに描画できません。",
+  "canvasUnavailableUnknown": "描画面の一部が動作を停止しました。",
+  "canvasTryAgain": "再試行",
   "penDroppedOverrides": {
     "one": "Pencil.dev ファイルが名前を書けないインスタンスのオーバーライドを 1 つ省略しました。インスタンスはコンポーネントにリンクしたままです。",
     "many": "Pencil.dev ファイルが名前を書けないインスタンスのオーバーライドを {count} 個省略しました。インスタンスはコンポーネントにリンクしたままです。"
@@ -156,6 +121,9 @@
     "one": "ライブラリコンポーネントは有効なライブラリ 1 つに由来しますが、その定義は Pencil.dev ファイルに含まれません。再度開いた後にそのライブラリを有効にすると復元できます。",
     "many": "ライブラリコンポーネントは有効なライブラリ {count} 個に由来しますが、その定義は Pencil.dev ファイルに含まれません。再度開いた後にそれらのライブラリを有効にすると復元できます。"
   },
+  "drawioUnboundVariablesNoLayers": "draw.io には変数がありません。{collections} の {variables}（{names}）は書き込まれませんでした。",
+  "drawioUnboundVariablesOneLayer": "draw.io には変数がありません。{collections} の {variables}（{names}）は書き込まれませんでした。それを使用するレイヤーはバインディングを失いました。",
+  "writeWarningsMore": "ほか {count} 件を保存できませんでした。",
   "variablesCount": {
     "one": "変数 1 個",
     "many": "変数 {count} 個"
@@ -164,12 +132,18 @@
     "one": "コレクション 1 個",
     "many": "コレクション {count} 個"
   },
+  "penMergedPages": "Pencil.dev のファイルは 1 ページしか保持しないため、{pages} を「{name}」に統合しました。",
   "pagesCount": {
     "one": "{count} ページ",
     "many": "{count} ページ"
   },
+  "drawioUnboundVariablesManyLayers": "draw.io には変数がありません。{collections} の {variables}（{names}）は書き込まれませんでした。それを使用する {layers} はバインディングを失いました。",
   "layersCount": {
     "one": "{count} 個のレイヤー",
     "many": "{count} 個のレイヤー"
-  }
+  },
+  "readerDiagnosticsOne": "「{name}」を開きましたが、1 つのコンポーネントを完全には読み取れませんでした: {components}。",
+  "readerDiagnosticsMany": "「{name}」を開きましたが、{count} 個のコンポーネントを完全には読み取れませんでした: {components}。",
+  "readerDiagnosticsMore": "ほか {count} 件",
+  "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。"
 }

@@ -72,46 +72,7 @@
   "placeImageFailed": "Impossibile inserire i file: {error}",
   "exportPDFEmpty": "Questa pagina non ha cornici da esportare.",
   "exportPDFFailed": "Impossibile esportare il PDF: {error}",
-  "penMergedPages": "I file Pencil.dev contengono una sola pagina; {pages} sono state unite in «{name}».",
   "penColorsToSRGB": "I colori sono scritti come hex sRGB, l’unica forma che un file Pencil.dev contiene; un colore Display P3 fuori da sRGB viene scritto come il colore sRGB più vicino.",
-  "penMissingImageFillsOne": "Un riempimento immagine è stato omesso perché mancano i suoi dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
-  "penMissingImageFillsMany": "{count} riempimenti immagine sono stati omessi perché mancano i loro dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
-  "penFlattenedImageTilesOne": "Un riempimento immagine a mosaico è stato scritto come immagine riempita; i file Pencil.dev non possono contenere mosaici.",
-  "penFlattenedImageTilesMany": "{count} riempimenti immagine a mosaico sono stati scritti come immagini riempite; i file Pencil.dev non possono contenere mosaici.",
-  "penDroppedConstraintsOne": "I vincoli di ridimensionamento di un livello sono stati omessi; i file Pencil.dev non li conservano.",
-  "penDroppedConstraintsMany": "I vincoli di ridimensionamento di {count} livelli sono stati omessi; i file Pencil.dev non li conservano.",
-  "penDroppedEffectsOne": "Un effetto rumore o texture è stato omesso; i file Pencil.dev non hanno una forma per esso.",
-  "penDroppedEffectsMany": "{count} effetti rumore e texture sono stati omessi; i file Pencil.dev non hanno una forma per essi.",
-  "penDroppedFiltersOne": "Un filtro di regolazione immagine è stato omesso; i file Pencil.dev non hanno una forma per esso.",
-  "penDroppedFiltersMany": "{count} filtri di regolazione immagine sono stati omessi; i file Pencil.dev non hanno una forma per essi.",
-  "penDroppedScrollOne": "L’overflow di scorrimento di un livello è stato omesso; i file Pencil.dev non hanno una forma per esso.",
-  "penDroppedScrollMany": "L’overflow di scorrimento di {count} livelli è stato omesso; i file Pencil.dev non hanno una forma per esso.",
-  "penDroppedFontFeaturesOne": "Le funzioni tipografiche OpenType di un livello sono state omesse; i file Pencil.dev non hanno una forma per esse.",
-  "penDroppedFontFeaturesMany": "Le funzioni tipografiche OpenType di {count} livelli sono state omesse; i file Pencil.dev non hanno una forma per esse.",
-  "penDroppedLayoutGridsOne": "Le griglie di layout di un frame sono state omesse; i file Pencil.dev non hanno una forma per esse.",
-  "penDroppedLayoutGridsMany": "Le griglie di layout di {count} frame sono state omesse; i file Pencil.dev non hanno una forma per esse.",
-  "canvasUnavailableTitle": "La tela non è riuscita ad avviarsi.",
-  "canvasUnavailableWebgl": "WebGL non è disponibile, quindi la tela non può disegnare.",
-  "canvasUnavailableUnknown": "Qualcosa nella superficie di disegno ha smesso di funzionare.",
-  "canvasTryAgain": "Riprova",
-  "penDroppedOverridesOne": "Una sostituzione di istanza che un file Pencil.dev non può nominare è stata omessa; l’istanza resta collegata al suo componente.",
-  "penDroppedOverridesMany": "{count} sostituzioni di istanza che un file Pencil.dev non può nominare sono state omesse; le istanze restano collegate ai loro componenti.",
-  "penFlattenedSwapsOne": "Uno scambio di istanza che un file Pencil.dev non può nominare è stato scritto come il livello che mostra; si riapre staccato dal suo componente.",
-  "penFlattenedSwapsMany": "{count} scambi di istanza che un file Pencil.dev non può nominare sono stati scritti come i livelli che mostrano; si riaprono staccati dai loro componenti.",
-  "penLibraryDefinitionsOne": "I componenti di libreria provenivano da una libreria attiva, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quella libreria dopo l’apertura per ripristinarli.",
-  "penLibraryDefinitionsMany": "I componenti di libreria provenivano da {count} librerie attive, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quelle librerie dopo l’apertura per ripristinarli.",
-  "drawioUnboundVariablesNoLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte.",
-  "drawioUnboundVariablesOneLayer": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e il livello che le usa ha perso il collegamento.",
-  "drawioUnboundVariablesManyLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e {layers} che le usano hanno perso i collegamenti.",
-  "oneVariable": "1 variabile",
-  "manyVariables": "{count} variabili",
-  "oneCollection": "1 raccolta",
-  "manyCollections": "{count} raccolte",
-  "writeWarningsMore": "e altri {count} non sono stati salvati.",
-  "readerDiagnosticsOne": "“{name}” è stato aperto, ma un componente non è stato letto per intero: {components}.",
-  "readerDiagnosticsMany": "“{name}” è stato aperto, ma {count} componenti non sono stati letti per intero: {components}.",
-  "readerDiagnosticsMore": "e altri {count}",
-  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata.",
   "penMissingImageFills": {
     "one": "Un riempimento immagine è stato omesso perché mancano i suoi dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine.",
     "many": "{count} riempimenti immagine sono stati omessi perché mancano i loro dati immagine; i file Pencil.dev non possono contenere un riempimento senza la sua immagine."
@@ -144,6 +105,10 @@
     "one": "Le griglie di layout di un frame sono state omesse; i file Pencil.dev non hanno una forma per esse.",
     "many": "Le griglie di layout di {count} frame sono state omesse; i file Pencil.dev non hanno una forma per esse."
   },
+  "canvasUnavailableTitle": "La tela non è riuscita ad avviarsi.",
+  "canvasUnavailableWebgl": "WebGL non è disponibile, quindi la tela non può disegnare.",
+  "canvasUnavailableUnknown": "Qualcosa nella superficie di disegno ha smesso di funzionare.",
+  "canvasTryAgain": "Riprova",
   "penDroppedOverrides": {
     "one": "Una sostituzione di istanza che un file Pencil.dev non può nominare è stata omessa; l’istanza resta collegata al suo componente.",
     "many": "{count} sostituzioni di istanza che un file Pencil.dev non può nominare sono state omesse; le istanze restano collegate ai loro componenti."
@@ -156,6 +121,9 @@
     "one": "I componenti di libreria provenivano da una libreria attiva, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quella libreria dopo l’apertura per ripristinarli.",
     "many": "I componenti di libreria provenivano da {count} librerie attive, le cui definizioni non sono contenute nei file Pencil.dev; riattiva quelle librerie dopo l’apertura per ripristinarli."
   },
+  "drawioUnboundVariablesNoLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte.",
+  "drawioUnboundVariablesOneLayer": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e il livello che le usa ha perso il collegamento.",
+  "writeWarningsMore": "e altri {count} non sono stati salvati.",
   "variablesCount": {
     "one": "1 variabile",
     "many": "{count} variabili"
@@ -164,12 +132,18 @@
     "one": "1 raccolta",
     "many": "{count} raccolte"
   },
+  "penMergedPages": "I file Pencil.dev contengono una sola pagina; {pages} sono state unite in «{name}».",
   "pagesCount": {
     "one": "{count} pagina",
     "many": "{count} pagine"
   },
+  "drawioUnboundVariablesManyLayers": "draw.io non ha variabili: {variables} in {collections} ({names}) non sono state scritte, e {layers} che le usano hanno perso i collegamenti.",
   "layersCount": {
     "one": "{count} livello",
     "many": "{count} livelli"
-  }
+  },
+  "readerDiagnosticsOne": "“{name}” è stato aperto, ma un componente non è stato letto per intero: {components}.",
+  "readerDiagnosticsMany": "“{name}” è stato aperto, ma {count} componenti non sono stati letti per intero: {components}.",
+  "readerDiagnosticsMore": "e altri {count}",
+  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata."
 }

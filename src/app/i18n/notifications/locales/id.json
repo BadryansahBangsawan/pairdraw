@@ -72,46 +72,7 @@
   "placeImageFailed": "Tidak bisa menempatkan berkas: {error}",
   "exportPDFEmpty": "Halaman ini tidak punya frame untuk diekspor.",
   "exportPDFFailed": "Tidak bisa mengekspor PDF: {error}",
-  "penMergedPages": "File Pencil.dev hanya memuat satu halaman; {pages} digabung ke “{name}”.",
   "penColorsToSRGB": "Warna ditulis sebagai hex sRGB, satu-satunya bentuk yang bisa dimuat file Pencil.dev; warna Display P3 di luar sRGB ditulis sebagai warna sRGB terdekat.",
-  "penMissingImageFillsOne": "Satu isian gambar dilewati karena data gambarnya hilang; file Pencil.dev tidak bisa memuat isian tanpa gambarnya.",
-  "penMissingImageFillsMany": "{count} isian gambar dilewati karena data gambarnya hilang; file Pencil.dev tidak bisa memuat isian tanpa gambarnya.",
-  "penFlattenedImageTilesOne": "Isi gambar berubin ditulis sebagai gambar terisi; berkas Pencil.dev tidak dapat menyimpan ubin.",
-  "penFlattenedImageTilesMany": "{count} isi gambar berubin ditulis sebagai gambar terisi; berkas Pencil.dev tidak dapat menyimpan ubin.",
-  "penDroppedConstraintsOne": "Batasan ukuran satu lapisan tidak disertakan; berkas Pencil.dev tidak menyimpannya.",
-  "penDroppedConstraintsMany": "Batasan ukuran {count} lapisan tidak disertakan; berkas Pencil.dev tidak menyimpannya.",
-  "penDroppedEffectsOne": "Satu efek noise atau tekstur dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedEffectsMany": "{count} efek noise dan tekstur dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedFiltersOne": "Satu filter penyesuaian gambar dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedFiltersMany": "{count} filter penyesuaian gambar dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedScrollOne": "Overflow gulir sebuah layer dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedScrollMany": "Overflow gulir {count} layer dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedFontFeaturesOne": "Fitur font OpenType sebuah layer dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedFontFeaturesMany": "Fitur font OpenType {count} layer dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedLayoutGridsOne": "Layout grid sebuah frame dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "penDroppedLayoutGridsMany": "Layout grid {count} frame dilewati; file Pencil.dev tidak punya bentuk untuknya.",
-  "canvasUnavailableTitle": "Kanvas tidak dapat dimulai.",
-  "canvasUnavailableWebgl": "WebGL tidak tersedia, jadi kanvas tidak bisa menggambar.",
-  "canvasUnavailableUnknown": "Ada yang berhenti bekerja di permukaan gambar.",
-  "canvasTryAgain": "Coba lagi",
-  "penDroppedOverridesOne": "Override instance yang tidak dapat dinamai berkas Pencil.dev dilewati; instance tetap tertaut ke komponennya.",
-  "penDroppedOverridesMany": "Override instance yang tidak dapat dinamai berkas Pencil.dev dilewati ({count}); instance tetap tertaut ke komponennya.",
-  "penFlattenedSwapsOne": "Override instance yang tidak dapat dinamai berkas Pencil.dev ditulis sebagai lapisan yang ditampilkan; lapisan itu terbuka kembali terlepas dari komponennya.",
-  "penFlattenedSwapsMany": "Override instance yang tidak dapat dinamai berkas Pencil.dev ditulis sebagai lapisan yang ditampilkan ({count}); lapisan itu terbuka kembali terlepas dari komponennya.",
-  "penLibraryDefinitionsOne": "Komponen library berasal dari satu library aktif, yang definisinya tidak dimuat file Pencil.dev; aktifkan lagi library itu setelah dibuka untuk memulihkannya.",
-  "penLibraryDefinitionsMany": "Komponen library berasal dari {count} library aktif, yang definisinya tidak dimuat file Pencil.dev; aktifkan lagi library itu setelah dibuka untuk memulihkannya.",
-  "drawioUnboundVariablesNoLayers": "draw.io tidak punya variabel: {variables} di {collections} ({names}) tidak ditulis.",
-  "drawioUnboundVariablesOneLayer": "draw.io tidak punya variabel: {variables} di {collections} ({names}) tidak ditulis, dan layer yang memakainya kehilangan binding-nya.",
-  "drawioUnboundVariablesManyLayers": "draw.io tidak punya variabel: {variables} di {collections} ({names}) tidak ditulis, dan {layers} yang memakainya kehilangan binding-nya.",
-  "oneVariable": "1 variabel",
-  "manyVariables": "{count} variabel",
-  "oneCollection": "1 koleksi",
-  "manyCollections": "{count} koleksi",
-  "writeWarningsMore": "dan {count} lainnya tidak bisa disimpan.",
-  "readerDiagnosticsOne": "“{name}” terbuka, tetapi satu komponen tidak bisa dibaca sepenuhnya: {components}.",
-  "readerDiagnosticsMany": "“{name}” terbuka, tetapi {count} komponen tidak bisa dibaca sepenuhnya: {components}.",
-  "readerDiagnosticsMore": "dan {count} lainnya",
-  "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat.",
   "penMissingImageFills": {
     "one": "Satu isian gambar dilewati karena data gambarnya hilang; file Pencil.dev tidak bisa memuat isian tanpa gambarnya.",
     "many": "{count} isian gambar dilewati karena data gambarnya hilang; file Pencil.dev tidak bisa memuat isian tanpa gambarnya."
@@ -144,6 +105,10 @@
     "one": "Layout grid sebuah frame dilewati; file Pencil.dev tidak punya bentuk untuknya.",
     "many": "Layout grid {count} frame dilewati; file Pencil.dev tidak punya bentuk untuknya."
   },
+  "canvasUnavailableTitle": "Kanvas tidak dapat dimulai.",
+  "canvasUnavailableWebgl": "WebGL tidak tersedia, jadi kanvas tidak bisa menggambar.",
+  "canvasUnavailableUnknown": "Ada yang berhenti bekerja di permukaan gambar.",
+  "canvasTryAgain": "Coba lagi",
   "penDroppedOverrides": {
     "one": "Override instance yang tidak dapat dinamai berkas Pencil.dev dilewati; instance tetap tertaut ke komponennya.",
     "many": "Override instance yang tidak dapat dinamai berkas Pencil.dev dilewati ({count}); instance tetap tertaut ke komponennya."
@@ -156,6 +121,9 @@
     "one": "Komponen library berasal dari satu library aktif, yang definisinya tidak dimuat file Pencil.dev; aktifkan lagi library itu setelah dibuka untuk memulihkannya.",
     "many": "Komponen library berasal dari {count} library aktif, yang definisinya tidak dimuat file Pencil.dev; aktifkan lagi library itu setelah dibuka untuk memulihkannya."
   },
+  "drawioUnboundVariablesNoLayers": "draw.io tidak punya variabel: {variables} di {collections} ({names}) tidak ditulis.",
+  "drawioUnboundVariablesOneLayer": "draw.io tidak punya variabel: {variables} di {collections} ({names}) tidak ditulis, dan layer yang memakainya kehilangan binding-nya.",
+  "writeWarningsMore": "dan {count} lainnya tidak bisa disimpan.",
   "variablesCount": {
     "one": "1 variabel",
     "many": "{count} variabel"
@@ -164,12 +132,18 @@
     "one": "1 koleksi",
     "many": "{count} koleksi"
   },
+  "penMergedPages": "File Pencil.dev hanya memuat satu halaman; {pages} digabung ke “{name}”.",
   "pagesCount": {
     "one": "{count} halaman",
     "many": "{count} halaman"
   },
+  "drawioUnboundVariablesManyLayers": "draw.io tidak punya variabel: {variables} di {collections} ({names}) tidak ditulis, dan {layers} yang memakainya kehilangan binding-nya.",
   "layersCount": {
     "one": "{count} layer",
     "many": "{count} layer"
-  }
+  },
+  "readerDiagnosticsOne": "“{name}” terbuka, tetapi satu komponen tidak bisa dibaca sepenuhnya: {components}.",
+  "readerDiagnosticsMany": "“{name}” terbuka, tetapi {count} komponen tidak bisa dibaca sepenuhnya: {components}.",
+  "readerDiagnosticsMore": "dan {count} lainnya",
+  "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat."
 }

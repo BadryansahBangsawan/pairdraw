@@ -9,7 +9,7 @@
     "types": ["node"],
     "paths": {
       "#cli/*": ["./src/*"],
-      "@pairdraw/core": ["../core/dist/index.d.ts"],
+      "@pairdraw/core": ["../core/dist/index"],
       "@pairdraw/core/*": ["../core/dist/*"],
       "#core/*": ["../core/dist/*"]
     }

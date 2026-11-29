@@ -271,6 +271,14 @@ describe('min and max bound a constrained resize', () => {
     ).toEqual({ x: 5, y: 10, width: 20, height: 30 })
   })
 
+  test('a limited child that crossed zero keeps its flip', () => {
+    expect(
+      constrainedChildRect(box, parent, { width: 60, height: 100 }, 'STRETCH', 'MIN', null, {
+        maxWidth: 5
+      })
+    ).toMatchObject({ flipsX: true, width: 5 })
+  })
+
   test('a resize change passes the layer’s own limits', () => {
     const graph = new SceneGraph()
     const page = graph.getPages()[0]

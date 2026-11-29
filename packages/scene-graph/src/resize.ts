@@ -163,7 +163,9 @@ function limitedAxis(
   max: number | null | undefined
 ): AxisPlacement {
   const size = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, placed.size))
-  return size === placed.size ? placed : resizedInPlace(placed, size, constraint)
+  if (size === placed.size) return placed
+  const limited = resizedInPlace(placed, size, constraint)
+  return placed.flipped ? { ...limited, flipped: true } : limited
 }
 
 /** Places a child by its constraints, snapping a scaled position to `scaleStep` when it is set. */

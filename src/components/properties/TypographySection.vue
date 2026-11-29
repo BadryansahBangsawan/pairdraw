@@ -14,12 +14,12 @@ import {
   textLinkTargets,
   textLinkValue
 } from '@/app/editor/links'
+import { TEXT_OVERRIDE_FIELDS } from '@/app/editor/overrides/field-groups'
 import { featureLabel } from '@/app/editor/tokens/feature-label'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { appMenuShortcutLabel } from '@/app/shell/menu/shortcut'
 import NumberField from '@/components/inputs/NumberField.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
-import { TEXT_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 import SharedStyleField from '@/components/properties/shared-style/SharedStyleField.vue'
 import FontAxisField from '@/components/properties/typography/FontAxisField.vue'
 import FontFamilyField from '@/components/properties/typography/FontFamilyField.vue'

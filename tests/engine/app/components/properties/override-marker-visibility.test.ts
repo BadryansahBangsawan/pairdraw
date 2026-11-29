@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { canShowOverrideMarker } from '@/components/properties/override-marker'
+import { canShowOverrideMarker } from '@/app/editor/overrides/marker-visibility'
 
 const override = () => true
 

@@ -5,8 +5,8 @@ import { MIXED } from '@pairdraw/vue/controls/node-props'
 import { useSelectionLayout } from '@pairdraw/vue/controls/selection-layout'
 import { useI18n } from '@pairdraw/vue/i18n'
 
+import { CLIP_OVERRIDE_FIELDS } from '@/app/editor/overrides/field-groups'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
-import { CLIP_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 
 import LayoutCheckboxRow from './LayoutCheckboxRow.vue'
 

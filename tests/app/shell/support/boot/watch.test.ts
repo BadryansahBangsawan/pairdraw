@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { bootWithWatch, startBootWatch } from '@/app/shell/support/boot-watch'
+import { bootWithWatch, startBootWatch } from '@/app/shell/support/boot/watch'
 
 function watch(deadline = 10) {
   const calls: string[] = []

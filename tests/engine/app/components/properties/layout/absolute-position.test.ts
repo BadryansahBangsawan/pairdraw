@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { hasAutoLayoutParent } from '@/components/properties/layout/absolute-position'
+import { hasAutoLayoutParent } from '@/app/editor/layout/absolute-position'
 
 describe('the absolute position offer', () => {
   test('appears only for a child an auto layout would place', () => {

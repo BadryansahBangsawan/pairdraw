@@ -4,7 +4,11 @@ import { LAYOUT_CONTAINER_TYPES } from '@pairdraw/vue/controls/selection-layout'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { LayoutControlsRoot } from '@pairdraw/vue/primitives/LayoutControls'
 
-import { hasAutoLayoutParent } from '@/components/properties/layout/absolute-position'
+import { hasAutoLayoutParent } from '@/app/editor/layout/absolute-position'
+import {
+  AUTO_LAYOUT_OVERRIDE_FIELDS,
+  SIZE_OVERRIDE_FIELDS
+} from '@/app/editor/overrides/field-groups'
 import ClipContentControl from '@/components/properties/layout/ClipContentControl.vue'
 import FlexControls from '@/components/properties/layout/flex/FlexControls.vue'
 import GridChildControls from '@/components/properties/layout/grid/GridChildControls.vue'
@@ -17,10 +21,6 @@ import SizeControls from '@/components/properties/layout/size/SizeControls.vue'
 import StrokesInLayoutControl from '@/components/properties/layout/StrokesInLayoutControl.vue'
 import TextResizingControl from '@/components/properties/layout/TextResizingControl.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
-import {
-  AUTO_LAYOUT_OVERRIDE_FIELDS,
-  SIZE_OVERRIDE_FIELDS
-} from '@/components/properties/override-field-groups'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
 

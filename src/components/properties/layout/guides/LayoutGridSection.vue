@@ -9,11 +9,11 @@ import { layoutGridBindingPath } from '@pairdraw/vue/controls/number-variable-bi
 import { useI18n } from '@pairdraw/vue/i18n'
 import { useSceneComputed } from '@pairdraw/vue/internal/scene-computed'
 
+import { gridListEdit } from '@/app/editor/layout/grid-list-edit'
+import { GRID_OVERRIDE_FIELDS } from '@/app/editor/overrides/field-groups'
 import ColorInput from '@/components/ColorPicker/ColorInput.vue'
 import NumberField from '@/components/inputs/NumberField.vue'
-import { gridListEdit } from '@/components/properties/layout/guides/grid-list-edit'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
-import { GRID_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 import SharedStyleField from '@/components/properties/shared-style/SharedStyleField.vue'
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'

@@ -16,13 +16,13 @@ import {
   type BindableValueActions
 } from '@pairdraw/vue/primitives/BindableValue'
 
+import { STROKE_OVERRIDE_FIELDS } from '@/app/editor/overrides/field-groups'
 import FillPicker from '@/components/fill-picker/FillPicker.vue'
 import NumberField from '@/components/inputs/NumberField.vue'
 import PaintField from '@/components/inputs/PaintField.vue'
 import VariableBindingPicker from '@/components/properties/binding/VariableBindingPicker.vue'
 import PropertyItemRow from '@/components/properties/item-list/PropertyItemRow.vue'
 import OverriddenMarker from '@/components/properties/OverriddenMarker.vue'
-import { STROKE_OVERRIDE_FIELDS } from '@/components/properties/override-field-groups'
 import {
   applyPaintMutation,
   cancelPaintMutation,

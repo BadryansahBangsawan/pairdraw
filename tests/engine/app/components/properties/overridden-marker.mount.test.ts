@@ -77,7 +77,7 @@ async function markerComponent() {
   writeFileSync(join(dir, 'icon-button.ts'), ICON_BUTTON_STUB)
   writeFileSync(
     join(dir, 'override-marker.ts'),
-    readFileSync(repoPath('src/components/properties/override-marker.ts'), 'utf8')
+    readFileSync(repoPath('src/app/editor/overrides/marker-visibility.ts'), 'utf8')
   )
   const markerPath = join(dir, 'marker.ts')
   writeFileSync(markerPath, rewritten)

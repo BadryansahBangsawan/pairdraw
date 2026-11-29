@@ -1,4 +1,4 @@
-import { bootWithWatch, startBootWatch } from '@/app/shell/support/boot-watch'
+import { bootWithWatch, startBootWatch } from '@/app/shell/support/boot/watch'
 import { reportBootFailure, runSupportGate } from '@/app/shell/support/gate'
 import { noticeLanguage, slowLoadText } from '@/app/shell/support/load-failure'
 import { hideSlowLoadNotice, showSlowLoadNotice } from '@/app/shell/support/slow-notice'

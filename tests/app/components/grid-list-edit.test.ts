@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
 
-import { gridListEdit } from '@/components/properties/layout/guides/grid-list-edit'
+import { gridListEdit } from '@/app/editor/layout/grid-list-edit'
 
 function boundNode() {
   const graph = new SceneGraph()

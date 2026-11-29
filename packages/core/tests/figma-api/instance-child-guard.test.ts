@@ -8,6 +8,7 @@ import { SceneGraph } from '@pairdraw/scene-graph'
 
 import { duplicateNode } from '#core/editor/clipboard'
 import { cloneNode } from '#core/tools/structure/basic'
+import { createComponent } from '#core/tools/create/components'
 import { groupNodes, reparentNode } from '#core/tools/structure/hierarchy'
 
 function setup() {
@@ -129,5 +130,44 @@ describe('grouping and cloning through the proxy and tools', () => {
         y: 0
       })
     ).toThrow(/Cannot move node/)
+  })
+})
+
+describe('create component refuses a source that belongs to another component', () => {
+  test('the proxy refuses a layer inside an instance and changes nothing', () => {
+    const { graph, figma, lockedCopy } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => figma.createComponentFromNode(lockedCopy)).toThrow(
+      /in createComponentFromNode: Cannot create component from node\..*Instance "Card"/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(graph.getNode(lockedCopy.id)?.type).toBe('FRAME')
+  })
+
+  test('the create_component tool refuses the same layer', () => {
+    const { graph, figma, lockedCopy } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => createComponent.execute(figma, { id: lockedCopy.id })).toThrow(
+      /Cannot create component from node/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+  })
+
+  test('the proxy refuses a layer inside a component', () => {
+    const { figma, component } = setup()
+    const child = expectDefined(component.children[0], 'component child')
+    expect(() => figma.createComponentFromNode(child)).toThrow(
+      /Cannot create component from node\..*holds this layer/
+    )
+  })
+
+  test('the editor refuses a layer inside an instance and keeps it a frame', () => {
+    const { graph, editor, instance, lockedCopy } = setup()
+    editor.select([lockedCopy.id])
+    expect(() => editor.createComponentFromSelection()).toThrow(
+      /Cannot create component from node\..*Instance "Card"/
+    )
+    expect(graph.getNode(lockedCopy.id)?.type).toBe('FRAME')
+    expect(graph.getNode(lockedCopy.id)?.parentId).toBe(instance.id)
   })
 })

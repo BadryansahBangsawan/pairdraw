@@ -1,5 +1,7 @@
 import type { SceneNode } from '@pairdraw/scene-graph'
 
+import { assertComponentSourceScope } from '#core/figma-api/component-scope'
+
 import { createComponentAuthoringActions } from './components/authoring'
 import { createBehaviourActions } from './components/behaviours'
 import { becomesComponent, componentWrapProps } from './components/create'
@@ -33,6 +35,7 @@ export function createComponentActions(ctx: EditorContext) {
       const prevType = node.type
 
       if (node.type === 'COMPONENT') return
+      assertComponentSourceScope(ctx.graph, node.id, 'Create component', { instancesOnly: true })
 
       if (becomesComponent(node)) {
         ctx.graph.updateNode(node.id, { type: 'COMPONENT' })

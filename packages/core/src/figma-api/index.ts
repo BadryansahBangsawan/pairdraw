@@ -21,6 +21,7 @@ import { createSVGNodes } from '#core/io/formats/svg'
 import { textAutoResizeChanges } from '#core/layout/text-auto-resize'
 import { fontManager } from '#core/text/font/manager'
 
+import { assertComponentSourceScope } from './component-scope'
 import { componentFromNode } from './components'
 import { flattenSceneNodes } from './flatten'
 import { listFigmaFonts } from './fonts/list'
@@ -502,6 +503,7 @@ export class FigmaAPI implements NodeProxyHost {
   createComponentFromNode(node: FigmaNodeProxy): FigmaNodeProxy {
     const raw = this.graph.getNode(node[INTERNAL_ID])
     if (!raw) throw new Error('Node not found')
+    assertComponentSourceScope(this.graph, raw.id, 'createComponentFromNode')
     return this.wrapNode(componentFromNode(this.graph, raw, raw.parentId ?? this._currentPageId).id)
   }
 

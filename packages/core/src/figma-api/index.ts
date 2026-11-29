@@ -123,6 +123,20 @@ export interface FigmaAPIOptions {
 
 export { FigmaNodeProxy } from './proxy'
 export { getPageBackgrounds, setPageBackgrounds } from './page-backgrounds'
+export {
+  APPEARANCE_OVERRIDE_FIELDS,
+  AUTO_LAYOUT_OVERRIDE_FIELDS,
+  CLIP_OVERRIDE_FIELDS,
+  CORNER_OVERRIDE_FIELDS,
+  EFFECT_OVERRIDE_FIELDS,
+  FILL_OVERRIDE_FIELDS,
+  GRID_OVERRIDE_FIELDS,
+  OPACITY_OVERRIDE_FIELDS,
+  OVERRIDE_FIELD_GROUPS,
+  SIZE_OVERRIDE_FIELDS,
+  STROKE_OVERRIDE_FIELDS,
+  TEXT_OVERRIDE_FIELDS
+} from './overrides'
 export { freshRead, freshReadGraph } from './fresh-read'
 export { flushPendingLayout } from './pending-layout'
 export { flushPendingComponentSync } from './pending-sync'

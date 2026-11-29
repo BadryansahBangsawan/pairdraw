@@ -7,8 +7,16 @@ import type {
   SceneNode,
   Stroke
 } from '@pairdraw/scene-graph'
-import { findInstanceAncestor, isReplacedLayer } from '@pairdraw/scene-graph/instances'
+import { AUTO_LAYOUT_FIELDS, SIZE_FIELDS } from '@pairdraw/scene-graph/fields'
 import {
+  findInstanceAncestor,
+  INSTANCE_OVERRIDE_FIELDS,
+  INSTANCE_SYNC_FIELD_OWNERS,
+  isReplacedLayer
+} from '@pairdraw/scene-graph/instances'
+import {
+  clearInstanceOverrides,
+  cloneInstanceOverrideState,
   overriddenAssignmentId,
   overriddenBindingField,
   overriddenVariableModeCollection,
@@ -20,6 +28,89 @@ import { slotScope } from '@pairdraw/scene-graph/slots'
 import type { NodeProxyInternals, ProxyThis } from './accessor-utils'
 import { assertProxyEditable, graph, raw } from './accessor-utils'
 import { flushPendingLayout } from './pending-layout'
+
+/** The names an instance can record, as the file's own table says. */
+const recordableOverrideFields = new Set<string>(INSTANCE_OVERRIDE_FIELDS)
+const onlyRecorded = (fields: readonly string[]): readonly string[] =>
+  fields.filter((field) => recordableOverrideFields.has(field))
+
+/*
+ * The fields each property marker row writes, as the panel's sections pass them. They live here so
+ * the reset tool and the editor reset clear the same names.
+ */
+export const FILL_OVERRIDE_FIELDS = onlyRecorded(['fills', 'fillStyleId'])
+export const STROKE_OVERRIDE_FIELDS = onlyRecorded([
+  'strokes',
+  'strokeWeight',
+  'strokeAlign',
+  'strokeJoin',
+  'strokeMiterLimit',
+  'dashPattern',
+  'strokeStyleId'
+])
+export const EFFECT_OVERRIDE_FIELDS = onlyRecorded(['effects', 'effectStyleId'])
+export const TEXT_OVERRIDE_FIELDS = onlyRecorded([
+  'text',
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'lineHeight',
+  'letterSpacing',
+  'italic',
+  'textAlignHorizontal',
+  'textAlignVertical',
+  'textCase',
+  'textDecoration',
+  'fontVariations',
+  'fontFeatures',
+  'textAutoResize',
+  'textTruncation',
+  'maxLines',
+  'leadingTrim',
+  'listSpacing',
+  'hangingList',
+  'textDirection',
+  'styleRuns',
+  'textParagraphs',
+  'textStyleId'
+])
+/** A layer in an instance keeps no size limit of its own (the file holds one for the component). */
+export const SIZE_OVERRIDE_FIELDS = onlyRecorded([...SIZE_FIELDS])
+export const CORNER_OVERRIDE_FIELDS = onlyRecorded([
+  'cornerRadius',
+  'topLeftRadius',
+  'topRightRadius',
+  'bottomLeftRadius',
+  'bottomRightRadius',
+  'cornerSmoothing'
+])
+export const AUTO_LAYOUT_OVERRIDE_FIELDS = onlyRecorded([
+  ...AUTO_LAYOUT_FIELDS,
+  'itemReverseZIndex',
+  'layoutAlignSelf',
+  'layoutGrow',
+  'counterAxisAlignContent'
+])
+export const GRID_OVERRIDE_FIELDS = onlyRecorded(['layoutGrids', 'gridStyleId'])
+/** Only what a control edits today; overflow and scroll behaviour are whole-layer reset only. */
+export const CLIP_OVERRIDE_FIELDS = onlyRecorded(['clipsContent'])
+export const APPEARANCE_OVERRIDE_FIELDS = onlyRecorded(['visible'])
+export const OPACITY_OVERRIDE_FIELDS = onlyRecorded(['opacity', 'blendMode'])
+
+/** The marker names an agent can pass, each standing for the row's fields. */
+export const OVERRIDE_FIELD_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  fills: FILL_OVERRIDE_FIELDS,
+  strokes: STROKE_OVERRIDE_FIELDS,
+  effects: EFFECT_OVERRIDE_FIELDS,
+  text: TEXT_OVERRIDE_FIELDS,
+  size: SIZE_OVERRIDE_FIELDS,
+  corners: CORNER_OVERRIDE_FIELDS,
+  autoLayout: AUTO_LAYOUT_OVERRIDE_FIELDS,
+  layoutGrids: GRID_OVERRIDE_FIELDS,
+  clip: CLIP_OVERRIDE_FIELDS,
+  appearance: APPEARANCE_OVERRIDE_FIELDS,
+  opacity: OPACITY_OVERRIDE_FIELDS
+}
 
 /** One layer of an instance and the fields an edit changed on it, as Figma's `overrides`. */
 export interface FigmaInstanceOverride {
@@ -530,6 +621,90 @@ function followingComponents(graph: SceneGraph, components: string[]): string[] 
  * Figma's `resetOverrides`: the instance and every instance inside it go back to their
  * components, keeping the values their component properties set.
  */
+/** The fields a marker name stands for: itself plus every recorded key it owns. */
+export function overrideRecordedKeys(fields: readonly string[]): string[] {
+  const keys = new Set<string>(fields)
+  for (const [recorded, owner] of Object.entries(INSTANCE_SYNC_FIELD_OWNERS)) {
+    if (owner && fields.includes(owner)) keys.add(recorded)
+  }
+  return [...keys]
+}
+
+/** Whether a name is a field the property markers can reset. */
+export function isOverrideMarkerField(field: string): boolean {
+  return (
+    Object.hasOwn(OVERRIDE_FIELD_GROUPS, field) ||
+    (INSTANCE_OVERRIDE_FIELDS as readonly string[]).includes(field) ||
+    Object.values(INSTANCE_SYNC_FIELD_OWNERS).includes(field)
+  )
+}
+
+/** The recorded keys a marker name's row writes: the group's fields and their owned keys. */
+function resetKeys(fields: readonly string[]): string[] {
+  const names = fields.flatMap((field) => OVERRIDE_FIELD_GROUPS[field] ?? [field])
+  return overrideRecordedKeys(names)
+}
+
+/**
+ * Resets named fields on one layer of an instance, as the property markers do, and syncs the
+ * outermost instance once. Without fields it resets the whole layer; an instance resets its own
+ * self state. Returns an error for slot content, which is the instance's content, not an override.
+ */
+export function resetInstanceOverrideFields(
+  graph: SceneGraph,
+  nodeId: string,
+  fields?: readonly string[]
+): string | null {
+  const node = graph.getNode(nodeId)
+  if (!node) return `Node "${nodeId}" not found.`
+  const parentId = node.type === 'INSTANCE' ? undefined : node.parentId
+  if (parentId && slotScope(graph, parentId).kind === 'slot')
+    return 'slot content is not an override; reset the content instead.'
+  let owner: SceneNode | undefined = node.type === 'INSTANCE' ? node : undefined
+  if (!owner && node.parentId) owner = findInstanceAncestor(graph, node.parentId)
+  if (!owner) return `Layer "${nodeId}" is not inside an instance.`
+  if (fields) {
+    const unknown = fields.find((field) => !isOverrideMarkerField(field))
+    if (unknown !== undefined) return `Unknown override field "${unknown}".`
+  }
+  const keys = fields ? resetKeys(fields) : undefined
+  const without = (state: InstanceOverrideState, targetId: string): void => {
+    if (!keys) {
+      state.descendants.delete(targetId)
+      return
+    }
+    const entry = state.descendants.get(targetId)
+    if (!entry) return
+    for (const key of keys) entry.delete(key)
+    if (entry.size === 0) state.descendants.delete(targetId)
+  }
+  if (node.type === 'INSTANCE') {
+    const state = cloneInstanceOverrideState(node.instanceOverrides)
+    if (keys) for (const field of keys) state.self.delete(field)
+    else clearInstanceOverrides(state)
+    graph.updateNode(node.id, { instanceOverrides: state })
+    if (node.id !== owner.id) {
+      const holding = cloneInstanceOverrideState(owner.instanceOverrides)
+      without(holding, node.id)
+      graph.updateNode(owner.id, { instanceOverrides: holding })
+    }
+  } else {
+    const state = cloneInstanceOverrideState(owner.instanceOverrides)
+    without(state, node.id)
+    graph.updateNode(owner.id, { instanceOverrides: state })
+  }
+  let outermost = owner
+  for (
+    let parent = owner.parentId ? findInstanceAncestor(graph, owner.parentId) : undefined;
+    parent;
+  ) {
+    outermost = parent
+    parent = parent.parentId ? findInstanceAncestor(graph, parent.parentId) : undefined
+  }
+  graph.syncInstance(outermost.id)
+  return null
+}
+
 export function resetInstanceOverrides(graph: SceneGraph, root: SceneNode): void {
   // A layer put in place of a component's layer goes, and the sync brings that layer back.
   const replaced: string[] = []

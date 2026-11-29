@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
+import { TRANSPARENT } from '@pairdraw/core/constants'
 import { FigmaAPI } from '@pairdraw/core/figma-api'
 import { SceneGraph } from '@pairdraw/scene-graph'
-import { TRANSPARENT } from '@pairdraw/core/constants'
 import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 
 describe('booleanOperationSelected', () => {
@@ -243,8 +243,18 @@ describe('changing an existing boolean group', () => {
   test('changes its operation in place and one undo restores it', () => {
     const editor = createEditor()
     const pageId = editor.state.currentPageId
-    const first = editor.graph.createNode('RECTANGLE', pageId, { x: 0, y: 0, width: 40, height: 40 })
-    const second = editor.graph.createNode('ELLIPSE', pageId, { x: 20, y: 20, width: 40, height: 40 })
+    const first = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    const second = editor.graph.createNode('ELLIPSE', pageId, {
+      x: 20,
+      y: 20,
+      width: 40,
+      height: 40
+    })
     editor.select([first.id, second.id])
     editor.booleanOperationSelected('UNION')
     const booleanId = [...editor.state.selectedIds][0]
@@ -267,15 +277,44 @@ describe('changing an existing boolean group', () => {
     expect(editor.graph.getNode(booleanId)?.childIds).toEqual(before.childIds)
   })
 
+  test('picking the current operation changes nothing and adds no undo entry', () => {
+    const figma = new FigmaAPI(new SceneGraph())
+    const first = figma.createRectangle()
+    const second = figma.createRectangle()
+    const boolean = figma.union([first, second], figma.currentPage)
+
+    const editor = createEditor({ graph: figma.graph, skipInitialGraphSetup: true })
+    editor.select([boolean.id])
+
+    expect(editor.booleanOperationSelected('UNION')).toBeNull()
+    expect(editor.graph.getNode(boolean.id)?.booleanOperation).toBe('UNION')
+    expect(editor.undo.canUndo).toBe(false)
+  })
+
   test('keeps today’s create behaviour for a mixed selection', () => {
     const editor = createEditor()
     const pageId = editor.state.currentPageId
-    const first = editor.graph.createNode('RECTANGLE', pageId, { x: 0, y: 0, width: 40, height: 40 })
-    const second = editor.graph.createNode('ELLIPSE', pageId, { x: 20, y: 20, width: 40, height: 40 })
+    const first = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40
+    })
+    const second = editor.graph.createNode('ELLIPSE', pageId, {
+      x: 20,
+      y: 20,
+      width: 40,
+      height: 40
+    })
     editor.select([first.id, second.id])
     editor.booleanOperationSelected('UNION')
     const booleanId = [...editor.state.selectedIds][0] as string
-    const third = editor.graph.createNode('RECTANGLE', pageId, { x: 80, y: 0, width: 20, height: 20 })
+    const third = editor.graph.createNode('RECTANGLE', pageId, {
+      x: 80,
+      y: 0,
+      width: 20,
+      height: 20
+    })
 
     editor.select([booleanId, third.id])
     editor.booleanOperationSelected('SUBTRACT')

@@ -74,6 +74,10 @@ const itemCls = menuItem({ justify: 'between' })
             :key="operation.id"
             :data-test-id="`boolean-operation-${operation.id.replace('selection.', '')}`"
             :data-active="operation.operation === activeOperation ? 'true' : undefined"
+            :role="operation.operation ? 'menuitemradio' : undefined"
+            :aria-checked="
+              operation.operation ? operation.operation === activeOperation : undefined
+            "
             :class="[itemCls, operation.operation === activeOperation && 'bg-hover text-surface']"
             :disabled="!getCommand(operation.id).enabled.value"
             @select="runCommand(operation.id)"

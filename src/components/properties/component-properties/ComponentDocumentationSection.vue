@@ -18,8 +18,12 @@ const owner = computed(() =>
     ? (store.graph.getNode(node.value.componentId) ?? null)
     : node.value
 )
+// Only the component itself is editable: on an instance the owner is its main component, and
+// editing that from the instance would change every instance (Figma keeps it read-only there).
 const canEdit = computed(
-  () => owner.value?.type === 'COMPONENT' || owner.value?.type === 'COMPONENT_SET'
+  () =>
+    (node.value?.type === 'COMPONENT' || node.value?.type === 'COMPONENT_SET') &&
+    (owner.value?.type === 'COMPONENT' || owner.value?.type === 'COMPONENT_SET')
 )
 const visible = computed(() => {
   if (store.state.selectedIds.size !== 1 || !node.value || !owner.value) return false

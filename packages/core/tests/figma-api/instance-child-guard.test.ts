@@ -124,7 +124,10 @@ describe('grouping and cloning through the proxy and tools', () => {
     expect([...graph.nodes.keys()]).toEqual(before)
     expect(instance.children.length).toBe(2)
     expect(() =>
-      duplicateNode({ graph }, graph.getNode(loose.id)!, instance.id, { x: 0, y: 0 })
+      duplicateNode({ graph }, expectDefined(graph.getNode(loose.id), 'loose'), instance.id, {
+        x: 0,
+        y: 0
+      })
     ).toThrow(/Cannot move node/)
   })
 })

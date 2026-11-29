@@ -461,15 +461,18 @@ export function makeImageFillLocalMatrix(
   size: { width: number; height: number } = { width: imgW, height: imgH }
 ) {
   const scaleMode = fill.imageScaleMode ?? 'FILL'
-  if (scaleMode === 'CROP' && fill.imageTransform) {
+  if (scaleMode === 'CROP') {
+    // Figma turns the crop by its transform alone: `rotation` is automatic for a crop, so an
+    // unset transform stretches the image to the layer however the paint's rotation reads.
     const t = fill.imageTransform
-    const inverse = Matrix.invert([t.m00, t.m01, t.m02, t.m10, t.m11, t.m12, 0, 0, 1])
+    const inverse = t && Matrix.invert([t.m00, t.m01, t.m02, t.m10, t.m11, t.m12, 0, 0, 1])
     if (inverse)
       return Matrix.multiply(
         Matrix.scaled(node.width, node.height),
         inverse,
         Matrix.scaled(1 / imgW, 1 / imgH)
       )
+    return Matrix.scaled(node.width / imgW, node.height / imgH)
   }
 
   const radians = ((fill.imageRotation ?? 0) * Math.PI) / 180

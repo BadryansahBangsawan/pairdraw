@@ -138,6 +138,7 @@ export const CANVAS_TOOLS: Readonly<Record<Tool, CanvasTool>> = {
   STICKY: { press: ({ cx, cy }, { editor, setDrag }) => startStickyDraw(cx, cy, editor, setDrag) },
   FRAME: shape,
   SECTION: shape,
+  SLICE: shape,
   RECTANGLE: shape,
   ELLIPSE: shape,
   LINE: shape,

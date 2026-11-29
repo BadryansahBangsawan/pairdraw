@@ -28,6 +28,7 @@ const TOOL_CURSORS: Record<Tool, string> = {
   SELECT: 'default',
   FRAME: 'crosshair',
   SECTION: 'crosshair',
+  SLICE: 'crosshair',
   RECTANGLE: 'crosshair',
   ELLIPSE: 'crosshair',
   LINE: 'crosshair',

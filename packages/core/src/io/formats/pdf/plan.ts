@@ -1,5 +1,7 @@
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
+import { computeContentBounds } from '#core/io/formats/raster/render'
+
 export const PDF_MODES = ['single', 'frames', 'pages'] as const
 export type PDFMode = (typeof PDF_MODES)[number]
 
@@ -12,6 +14,8 @@ export interface PDFPageSpec {
   nodeIds: string[]
   /** Name of the frame or design page the PDF page comes from. */
   label?: string
+  /** A slice's box: the page content under it, clipped, is the page. */
+  clip?: { minX: number; minY: number; maxX: number; maxY: number }
 }
 
 export interface PDFPlanInput {
@@ -55,11 +59,18 @@ export function planPDFPages(graph: SceneGraph, input: PDFPlanInput): PDFPageSpe
     for (const id of ids) {
       const node = graph.getNode(id)
       if (!node) throw new PDFPlanError(`Node "${id}" not found`)
-      specs.push({
-        pageId: pageIdOfNode(graph, id) ?? input.currentPageId,
-        nodeIds: [id],
-        label: node.name
-      })
+      const pageId = pageIdOfNode(graph, id) ?? input.currentPageId
+      if (node.type === 'SLICE') {
+        const page = graph.getNode(pageId)
+        specs.push({
+          pageId,
+          nodeIds: page?.childIds ?? [],
+          clip: computeContentBounds(graph, [id]) ?? undefined,
+          label: node.name
+        })
+        continue
+      }
+      specs.push({ pageId, nodeIds: [id], label: node.name })
     }
   } else {
     const designPages = graph.getPages()

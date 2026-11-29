@@ -667,6 +667,8 @@ function sceneNodeToDesignNode(
   root: boolean
 ): DesignNode | null {
   if ((!node.visible && !context.shown?.has(node.id)) || node.internalOnly) return null
+  // A slice is an export region, not a layer: no projection draws it or its absent children.
+  if (node.type === 'SLICE') return null
   const { graph, tokens } = context
   const parent = node.parentId ? graph.getNode(node.parentId) : undefined
   const entered = tokens?.enter(node, inherited, root)

@@ -339,6 +339,7 @@ export function renderNodeSelf(
     node.internalOnly ||
     !node.visible ||
     node.isMask ||
+    node.type === 'SLICE' ||
     fontManager.isNodeBlocked(nodeId)
   ) {
     return
@@ -412,7 +413,13 @@ function reportNodeDrawFailure(renderer: SkiaRenderer, nodeId: string, error: un
  * node-edit mode, or left to a live island while the canvas previews.
  */
 function drawsNode(node: SceneNode, overlays: RenderOverlays): boolean {
-  if (node.internalOnly || !node.visible || node.isMask || fontManager.isNodeBlocked(node.id))
+  if (
+    node.internalOnly ||
+    !node.visible ||
+    node.isMask ||
+    node.type === 'SLICE' ||
+    fontManager.isNodeBlocked(node.id)
+  )
     return false
   return overlays.nodeEditState?.nodeId !== node.id && !overlays.playIslands?.has(node.id)
 }

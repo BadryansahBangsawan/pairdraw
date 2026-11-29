@@ -1,0 +1,2 @@
+- Slices are their own layer type again: S draws one, it round-trips through `.fig` with its export settings, the layer list marks it, and exporting it renders the content under its box instead of a frame.
+- A slice takes no layers, never appears in design, DOM, Tailwind, or JSX exports, and its SVG and PDF export render the page region beneath its box like PNG does.

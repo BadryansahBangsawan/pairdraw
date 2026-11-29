@@ -16,6 +16,7 @@ const UNKEYED: Readonly<Record<Tool, string>> = {
   SELECT: '',
   FRAME: '',
   SECTION: '',
+  SLICE: '',
   RECTANGLE: '',
   ELLIPSE: '',
   LINE: '',

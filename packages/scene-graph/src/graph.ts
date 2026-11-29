@@ -510,6 +510,8 @@ export class SceneGraph {
   createNode(type: NodeType, parentId: string, overrides: Partial<SceneNode> = {}): SceneNode {
     const parent = this.nodes.get(parentId)
     if (!parent) throw new Error(`Parent "${parentId}" does not exist`)
+    if (parent.type === 'SLICE')
+      throw new Error('Cannot add a layer to a slice: a slice is an export region.')
     const node = createDefaultNode(
       () => this.generateEntityId(),
       type,
@@ -532,6 +534,8 @@ export class SceneGraph {
     if (parentId === id) throw new Error(`Node "${id}" cannot be its own parent`)
     const parent = parentId === null ? undefined : this.nodes.get(parentId)
     if (parentId !== null && !parent) throw new Error(`Parent "${parentId}" does not exist`)
+    if (parent?.type === 'SLICE')
+      throw new Error('Cannot add a layer to a slice: a slice is an export region.')
     const node = createDefaultNode(
       () => id,
       type,
@@ -808,6 +812,8 @@ export class SceneGraph {
     const oldParent = node.parentId ? this.nodes.get(node.parentId) : undefined
     const newParent = this.nodes.get(newParentId)
     if (!newParent) return
+    if (newParent.type === 'SLICE')
+      throw new Error('Cannot add a layer to a slice: a slice is an export region.')
     if (node.parentId === newParentId) return
 
     // An instance inside the component it draws would sync itself forever, so Figma keeps it

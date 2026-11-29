@@ -157,6 +157,7 @@ export type NodeType =
   | 'CONNECTOR'
   | 'SHAPE_WITH_TEXT'
   | 'STICKY'
+  | 'SLICE'
   | 'SCRIPT'
 
 export type FillType =

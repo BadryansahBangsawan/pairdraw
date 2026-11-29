@@ -82,7 +82,7 @@ function stretchesCrossAxis(child: SceneNode, parent: SceneNode): boolean {
 }
 
 function participatesInIntrinsicSize(node: SceneNode): boolean {
-  return node.visible && node.layoutPositioning !== 'ABSOLUTE'
+  return node.visible && node.type !== 'SLICE' && node.layoutPositioning !== 'ABSOLUTE'
 }
 
 function intrinsicSize(

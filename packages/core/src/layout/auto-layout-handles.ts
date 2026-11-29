@@ -225,7 +225,7 @@ export function measureAutoLayoutHandles(
 ): AutoLayoutHandleLayout | null {
   if (!node || (node.layoutMode !== 'HORIZONTAL' && node.layoutMode !== 'VERTICAL')) return null
   const laidOut = children.filter(
-    (child) => child.visible && child.layoutPositioning !== 'ABSOLUTE'
+    (child) => child.visible && child.type !== 'SLICE' && child.layoutPositioning !== 'ABSOLUTE'
   )
   const padding: AutoLayoutPaddingHandle[] = []
   const sides: AutoLayoutPaddingSide[] = ['top', 'right', 'bottom', 'left']

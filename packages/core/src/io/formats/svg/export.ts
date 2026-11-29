@@ -797,20 +797,8 @@ export interface SVGExportOptions {
   booleanPath?: BooleanPathResolver
 }
 
-export function renderNodesToSVG(
-  graph: SceneGraph,
-  _pageId: string,
-  nodeIds: string[],
-  options: SVGExportOptions = {}
-): string | null {
-  const bounds = computeContentBounds(graph, nodeIds)
-  if (!bounds) return null
-
-  const { minX, minY, maxX, maxY } = bounds
-  const width = round(maxX - minX)
-  const height = round(maxY - minY)
-
-  const ctx: SVGExportContext = {
+function svgExportContext(graph: SceneGraph, options: SVGExportOptions): SVGExportContext {
+  return {
     defs: [],
     defIdCounter: 0,
     graph,
@@ -820,6 +808,82 @@ export function renderNodesToSVG(
     fontAlias: options.fontAlias,
     booleanPath: options.booleanPath
   }
+}
+
+/** The slice's box, and the page content under it, clipped: a slice has no vector geometry of its own. */
+export function renderRegionSVG(
+  graph: SceneGraph,
+  pageId: string,
+  bounds: { minX: number; minY: number; maxX: number; maxY: number },
+  options: SVGExportOptions = {}
+): string | null {
+  const page = graph.getNode(pageId)
+  if (!page) return null
+  const { minX, minY, maxX, maxY } = bounds
+  const width = round(maxX - minX)
+  const height = round(maxY - minY)
+  if (width <= 0 || height <= 0) return null
+  const ctx = svgExportContext(graph, options)
+  const contentNodes: SVGNode[] = []
+  for (const id of page.childIds) {
+    const node = graph.getNode(id)
+    if (!node?.visible || node.type === 'SLICE') continue
+    const abs = graph.getAbsolutePosition(id)
+    const offsetX = abs.x - minX
+    const offsetY = abs.y - minY
+    const rendered = renderNode(
+      offsetX !== node.x || offsetY !== node.y
+        ? { ...node, x: round(offsetX), y: round(offsetY) }
+        : node,
+      ctx
+    )
+    if (rendered) contentNodes.push(rendered)
+  }
+  if (contentNodes.length === 0) return null
+  const clipId = nextDefId(ctx, 'slice')
+  ctx.defs.push(
+    svg(
+      'clipPath',
+      { id: clipId, clipPathUnits: 'userSpaceOnUse' },
+      svg('rect', { x: 0, y: 0, width, height })
+    )
+  )
+  const root = svg(
+    'svg',
+    {
+      xmlns: 'http://www.w3.org/2000/svg',
+      'xmlns:xlink': 'http://www.w3.org/1999/xlink',
+      width,
+      height,
+      viewBox: `0 0 ${width} ${height}`
+    },
+    svg('defs', {}, ...ctx.defs),
+    svg('g', { 'clip-path': `url(#${clipId})` }, ...contentNodes)
+  )
+  const svgStr = renderSVGNode(root)
+  const xmlDecl = options.xmlDeclaration !== false ? '<?xml version="1.0" encoding="UTF-8"?>\n' : ''
+  return xmlDecl + svgStr
+}
+
+export function renderNodesToSVG(
+  graph: SceneGraph,
+  pageId: string,
+  nodeIds: string[],
+  options: SVGExportOptions = {}
+): string | null {
+  const single = nodeIds.length === 1 ? graph.getNode(nodeIds[0] ?? '') : undefined
+  if (single?.type === 'SLICE') {
+    const box = computeContentBounds(graph, [single.id])
+    return box ? renderRegionSVG(graph, pageId, box, options) : null
+  }
+  const bounds = computeContentBounds(graph, nodeIds)
+  if (!bounds) return null
+
+  const { minX, minY, maxX, maxY } = bounds
+  const width = round(maxX - minX)
+  const height = round(maxY - minY)
+
+  const ctx = svgExportContext(graph, options)
 
   const contentNodes: SVGNode[] = []
 

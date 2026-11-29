@@ -47,7 +47,9 @@ export function heldHugAxis(graph: SceneGraph, frame: SceneNode): 'width' | 'hei
   if (frame.layoutMode !== 'HORIZONTAL' && frame.layoutMode !== 'VERTICAL') return null
   const flow = graph
     .getChildren(frame.id)
-    .filter((child) => child.visible && child.layoutPositioning !== 'ABSOLUTE')
+    .filter(
+      (child) => child.visible && child.type !== 'SLICE' && child.layoutPositioning !== 'ABSOLUTE'
+    )
   const holds =
     flow.length > 0 &&
     flow.every(

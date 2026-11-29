@@ -28,7 +28,13 @@ const OPAQUE_CONTAINER_TYPES = new Set<NodeType>(['COMPONENT', 'INSTANCE'])
  * except a main component's, which always counts, and an instance's when the click is a plain one.
  */
 function takesEmptyArea(graph: SceneGraph, node: SceneNode, instanceBodies: boolean): boolean {
-  if (node.type === 'COMPONENT' || showsPaint(node) || ownsItsEmptyArea(graph, node)) return true
+  if (
+    node.type === 'COMPONENT' ||
+    node.type === 'SLICE' ||
+    showsPaint(node) ||
+    ownsItsEmptyArea(graph, node)
+  )
+    return true
   return instanceBodies && node.type === 'INSTANCE'
 }
 

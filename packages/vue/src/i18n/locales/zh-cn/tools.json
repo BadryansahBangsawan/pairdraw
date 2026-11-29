@@ -2,6 +2,7 @@
   "move": "移动",
   "frame": "画框",
   "section": "分区",
+  "slice": "切片",
   "rectangle": "矩形",
   "ellipse": "椭圆",
   "line": "直线",

@@ -1,7 +1,12 @@
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { computeContentBounds } from '#core/io/formats/raster'
-import { renderNodesToSVG, type SVGExportOptions, type SVGTextLayout } from '#core/io/formats/svg'
+import {
+  renderNodesToSVG,
+  renderRegionSVG,
+  type SVGExportOptions,
+  type SVGTextLayout
+} from '#core/io/formats/svg'
 
 import { loadSVG2PDF, withPDFDOM, type SVGPageParser } from './dom'
 import {
@@ -48,14 +53,21 @@ function preparePage(
   svgOptions: PageSVGOptions,
   parse: SVGPageParser
 ): PreparedPage | null {
-  const svg = renderNodesToSVG(graph, spec.pageId, spec.nodeIds, {
-    xmlDeclaration: false,
-    documentColorSpace: graph.documentColorSpace,
-    ...svgOptions
-  })
+  const svg =
+    spec.clip !== undefined
+      ? renderRegionSVG(graph, spec.pageId, spec.clip, {
+          xmlDeclaration: false,
+          documentColorSpace: graph.documentColorSpace,
+          ...svgOptions
+        })
+      : renderNodesToSVG(graph, spec.pageId, spec.nodeIds, {
+          xmlDeclaration: false,
+          documentColorSpace: graph.documentColorSpace,
+          ...svgOptions
+        })
   if (!svg) return null
 
-  const bounds = computeContentBounds(graph, spec.nodeIds)
+  const bounds = spec.clip ?? computeContentBounds(graph, spec.nodeIds)
   if (!bounds) return null
 
   const width = bounds.maxX - bounds.minX

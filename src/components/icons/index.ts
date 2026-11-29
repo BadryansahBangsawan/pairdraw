@@ -18,6 +18,7 @@ import IconPencil from '~icons/lucide/pencil'
 import IconPipette from '~icons/lucide/pipette'
 import IconRows from '~icons/lucide/rows-3'
 import IconScaling from '~icons/lucide/scaling'
+import IconScan from '~icons/lucide/scan'
 import IconShapes from '~icons/lucide/shapes'
 import IconSmile from '~icons/lucide/smile'
 import IconSpline from '~icons/lucide/spline'
@@ -44,6 +45,7 @@ export const toolIcons: Record<Tool, Component> = {
   SELECT: IconMousePointer,
   FRAME: IconFrame,
   SECTION: IconSection,
+  SLICE: IconScan,
   RECTANGLE: IconSquare,
   ELLIPSE: IconCircle,
   LINE: IconMinus,
@@ -63,6 +65,7 @@ export const toolIcons: Record<Tool, Component> = {
 }
 
 export const NODE_ICONS: Partial<Record<string, typeof IconSquare>> = {
+  SLICE: IconScan,
   SECTION: IconSection,
   ELLIPSE: IconCircle,
   FRAME: IconFrame,

@@ -165,7 +165,7 @@ export function buildGridTree(
   const direction = resolveNodeLayoutDirection(frame, inheritedDirection)
   configureAsGrid(graph, root, frame, direction)
 
-  const children = graph.getChildren(frame.id)
+  const children = graph.getChildren(frame.id).filter((child) => child.type !== 'SLICE')
   for (const child of children) {
     if (child.layoutPositioning === 'ABSOLUTE') {
       const yogaChild = createYogaNode()

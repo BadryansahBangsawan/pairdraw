@@ -45,6 +45,7 @@ export type SupportedPluginAPI = Pick<
   | 'createPolygon'
   | 'createRectangle'
   | 'createSection'
+  | 'createSlice'
   | 'createShapeWithText'
   | 'createStar'
   | 'createText'

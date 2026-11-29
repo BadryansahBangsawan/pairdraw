@@ -3,6 +3,7 @@ import { i18n } from '#vue/i18n/create'
 export const toolMessageDefaults = {
   move: 'Move',
   frame: 'Frame',
+  slice: 'Slice',
   section: 'Section',
   rectangle: 'Rectangle',
   ellipse: 'Ellipse',

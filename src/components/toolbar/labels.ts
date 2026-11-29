@@ -13,6 +13,7 @@ export function useToolLabels() {
   return computed<Record<Tool, string>>(() => ({
     SELECT: tools.value.move,
     FRAME: tools.value.frame,
+    SLICE: tools.value.slice,
     SECTION: tools.value.section,
     RECTANGLE: tools.value.rectangle,
     ELLIPSE: tools.value.ellipse,

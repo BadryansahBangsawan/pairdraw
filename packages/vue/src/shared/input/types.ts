@@ -399,6 +399,7 @@ export type DragState =
 export const TOOL_TO_NODE: Partial<Record<Tool, NodeType>> = {
   FRAME: 'FRAME',
   SECTION: 'SECTION',
+  SLICE: 'SLICE',
   RECTANGLE: 'RECTANGLE',
   ELLIPSE: 'ELLIPSE',
   LINE: 'LINE',

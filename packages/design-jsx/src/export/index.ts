@@ -125,6 +125,8 @@ function nodeToJSX(
   layerIds?: Array<string | null>,
   outer: RekaExport = NO_REKA
 ): SyntaxNode[] {
+  // A slice is an export region, not a layer the design exports draw.
+  if (node.type === 'SLICE') return []
   const reka = mergeReka(outer, rekaExport(graph, node))
   const ref = scope.refs.get(node.id)
   // A layer a connector joins by a ref is marked with it, after its own props.

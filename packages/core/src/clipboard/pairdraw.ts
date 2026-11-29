@@ -42,6 +42,7 @@ const NODE_TYPES: Record<NodeType, true> = {
   CONNECTOR: true,
   SHAPE_WITH_TEXT: true,
   STICKY: true,
+  SLICE: true,
   SCRIPT: true
 }
 

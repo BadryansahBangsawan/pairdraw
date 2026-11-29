@@ -204,3 +204,25 @@ test('a reversed auto layout takes the click with the layer drawn on top', () =>
 
   expect(graph.hitTest(20, 20)?.id).toBe(first.id)
 })
+
+test('a slice takes a click by its box even though it paints nothing', () => {
+  const graph = new SceneGraph()
+  const page = expectDefined(graph.getPages()[0], 'page')
+  const frame = graph.createNode('FRAME', page.id, {
+    name: 'Board',
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 100,
+    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1, a: 1 }, opacity: 1, visible: true }]
+  })
+  const slice = graph.createNode('SLICE', frame.id, {
+    name: 'Cut',
+    x: 10,
+    y: 10,
+    width: 20,
+    height: 20
+  })
+  expect(graph.hitTest(15, 15)?.id).toBe(slice.id)
+  expect(graph.hitTest(40, 40)?.id).toBe(frame.id)
+})

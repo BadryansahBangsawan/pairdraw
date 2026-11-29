@@ -2,6 +2,7 @@
   "move": "Mover",
   "frame": "Marco",
   "section": "Sección",
+  "slice": "Recorte",
   "rectangle": "Rectángulo",
   "ellipse": "Elipse",
   "line": "Línea",

@@ -64,7 +64,7 @@ export const createPage = defineTool({
 export const createSlice = defineTool({
   name: 'create_slice',
 
-  description: 'Create a slice (export region) on the canvas.',
+  description: 'Create a slice layer (export region) on the canvas.',
   execution: { kind: 'sync', mutation: 'document' },
   input: v.strictObject({
     ...positionInputs,
@@ -76,12 +76,11 @@ export const createSlice = defineTool({
   execute: (figma, args) => {
     const parent = args.parent_id ? figma.getNodeById(args.parent_id) : null
     if (parent) prepareSlotInsertion(figma.graph, parent.id, 'create_slice')
-    const node = figma.createFrame()
+    const node = figma.createSlice()
     node.x = args.x
     node.y = args.y
     node.resize(args.width, args.height)
     node.name = args.name ?? 'Slice'
-    node.fills = []
     if (parent) parent.appendChild(node)
     return nodeSummary(node)
   }

@@ -40,6 +40,7 @@ export type Tool =
   | 'SELECT'
   | 'FRAME'
   | 'SECTION'
+  | 'SLICE'
   | 'RECTANGLE'
   | 'ELLIPSE'
   | 'LINE'

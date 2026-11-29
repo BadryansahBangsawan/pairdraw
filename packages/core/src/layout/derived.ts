@@ -30,7 +30,9 @@ function graphState<T>(states: WeakMap<SceneGraph, T>, graph: SceneGraph, create
 }
 
 function flowOf(graph: SceneGraph, node: SceneNode): SceneNode[] {
-  return graph.getChildren(node.id).filter((child) => child.layoutPositioning !== 'ABSOLUTE')
+  return graph
+    .getChildren(node.id)
+    .filter((child) => child.type !== 'SLICE' && child.layoutPositioning !== 'ABSOLUTE')
 }
 
 /**

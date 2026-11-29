@@ -18,6 +18,7 @@ export const EDITOR_TOOLS: EditorToolDef[] = [
     flyout: ['RECTANGLE', 'LINE', 'ELLIPSE', 'POLYGON', 'STAR']
   },
   { key: 'PEN', label: 'Pen', shortcut: 'P', flyout: ['PEN', 'PENCIL'] },
+  { key: 'SLICE', label: 'Slice', shortcut: 'S' },
   { key: 'TEXT', label: 'Text', shortcut: 'T' },
   // Figma's S is Slice, and FigJam's sticky tool has no key in Figma Design.
   { key: 'STICKY', label: 'Sticky note', shortcut: '' },
@@ -36,6 +37,7 @@ export const TOOL_SHORTCUTS: Partial<Record<string, Tool>> = {
   KeyA: 'FRAME',
   'Shift+KeyS': 'SECTION',
   KeyR: 'RECTANGLE',
+  KeyS: 'SLICE',
   KeyO: 'ELLIPSE',
   KeyL: 'LINE',
   KeyT: 'TEXT',

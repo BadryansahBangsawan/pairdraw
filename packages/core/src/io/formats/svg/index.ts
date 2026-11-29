@@ -1,5 +1,6 @@
 export {
   renderNodesToSVG,
+  renderRegionSVG,
   type SVGExportOptions,
   geometryBlobToSVGPath,
   nodeOutlinePath,

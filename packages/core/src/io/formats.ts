@@ -11,7 +11,14 @@ import { exportFigFile, parseFigFile } from './formats/fig'
 import type { PDFPageSpec } from './formats/pdf/plan'
 import { penFormat } from './formats/pen'
 import type { PPTXExportOptions } from './formats/pptx'
-import { headlessRenderNodes, renderNodesToImage, type RasterExportFormat } from './formats/raster'
+import {
+  computeContentBounds,
+  headlessRenderNodes,
+  initCanvasKit,
+  renderNodesToImage,
+  renderRegionToImage,
+  type RasterExportFormat
+} from './formats/raster'
 import { extractExportGraph, findPageId } from './subgraph'
 import type {
   ExportRequest,
@@ -80,6 +87,14 @@ function resolveExportNodes(request: ExportRequest): { pageId: string; nodeIds: 
   }
 }
 
+/** A slice exports the layers below it, clipped to its box, not the slice record itself. */
+function sliceRegion(graph: SceneGraph, nodeIds: string[]) {
+  if (nodeIds.length !== 1) return null
+  const node = graph.getNode(nodeIds[0] ?? '')
+  if (node?.type !== 'SLICE') return null
+  return computeContentBounds(graph, [node.id])
+}
+
 async function renderRaster(
   request: ExportRequest,
   options: RasterExportOptions,
@@ -88,6 +103,11 @@ async function renderRaster(
   const target = resolveExportNodes(request)
   if (!target) return null
   const scale = options.scale ?? 1
+  const region = sliceRegion(request.graph, target.nodeIds)
+  if (region) {
+    const ck = context?.canvasKit ?? (await initCanvasKit())
+    return renderRegionToImage(ck, request.graph, target.pageId, region, scale)
+  }
 
   if (context?.canvasKit && context.renderer) {
     return renderNodesToImage(

@@ -49,6 +49,7 @@ import type {
   FigmaPolygonNode,
   FigmaRectangleNode,
   FigmaSectionNode,
+  FigmaSliceNode,
   FigmaShapeWithTextNode,
   FigmaStarNode,
   FigmaTextNode,
@@ -178,6 +179,7 @@ export type {
   FigmaPolygonNode,
   FigmaRectangleNode,
   FigmaSectionNode,
+  FigmaSliceNode,
   FigmaShapeWithTextNode,
   FigmaSlotNode,
   FigmaStarNode,
@@ -633,6 +635,10 @@ export class FigmaAPI implements NodeProxyHost {
 
   createFrame(): FigmaFrameNode {
     return this._createNode('FRAME') as FigmaFrameNode
+  }
+
+  createSlice(): FigmaSliceNode {
+    return this._createNode('SLICE') as FigmaSliceNode
   }
 
   createRectangle(): FigmaRectangleNode {

@@ -342,7 +342,12 @@ function derivedMainAxisFitsParent(
   if (!keepsSavedLayout(graph, parent)) return false
   const children = graph
     .getChildren(parent.id)
-    .filter((candidate) => candidate.visible && candidate.layoutPositioning !== 'ABSOLUTE')
+    .filter(
+      (candidate) =>
+        candidate.visible &&
+        candidate.type !== 'SLICE' &&
+        candidate.layoutPositioning !== 'ABSOLUTE'
+    )
   if (children.length === 0) return false
 
   const sizes = children.map((candidate) => candidate.derivedLayout?.[axis])
@@ -477,6 +482,9 @@ function insertFlexChildren(
   for (const child of graph
     .getChildren(parent.id)
     .map((node) => asLaidOutIn(graph, node, parent))) {
+    // A slice is an export region, not an auto-layout child: SliceNode does not extend
+    // AutoLayoutChildrenMixin, so it takes no gap, order, or stretch.
+    if (child.type === 'SLICE') continue
     const yogaChild = createYogaNode()
     // Attached before it is configured, so a child the depth check refuses still hangs from the
     // root and is freed with it rather than left in WebAssembly memory.
@@ -512,7 +520,12 @@ function derivedGrowingLeafFitsParent(
   }
   const children = graph
     .getChildren(parent.id)
-    .filter((candidate) => candidate.visible && candidate.layoutPositioning !== 'ABSOLUTE')
+    .filter(
+      (candidate) =>
+        candidate.visible &&
+        candidate.type !== 'SLICE' &&
+        candidate.layoutPositioning !== 'ABSOLUTE'
+    )
   const sizes = children.map((candidate) => {
     if (candidate.layoutGrow > 0) return candidate.derivedLayout?.[axis]
     return axis === 'width' ? candidate.width : candidate.height

@@ -103,5 +103,6 @@
   "vectorBendSegment": "Curvar segmento",
   "vectorBendSegmentKeepHandles": "Curvar segmento sin mover los tiradores vecinos",
   "gestureDragSegment": "arrastrar un segmento",
-  "resetLayerChanges": "Restablecer los cambios de la capa"
+  "resetLayerChanges": "Restablecer los cambios de la capa",
+  "lockedInsideInstance": "Esta capa está dentro de una instancia; colócala en una ranura o desvincula la instancia primero."
 }

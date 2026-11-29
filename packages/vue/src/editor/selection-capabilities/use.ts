@@ -1,6 +1,7 @@
 import { computed, shallowRef } from 'vue'
 
 import { canMakeBooleanSourceNode, layersToOutline } from '@pairdraw/core/canvas'
+import { groupPlacementRefusal, nodeMovementRefusal } from '@pairdraw/scene-graph/slots'
 
 import { useEditorEvent } from '#vue/editor/events/use'
 import { useSelectionState } from '#vue/editor/selection-state/use'
@@ -28,24 +29,44 @@ export function useSelectionCapabilities() {
     return nodes.length > 0 && nodes.every((node) => canMakeBooleanSourceNode(node, editor.graph))
   })
 
+  /**
+   * Why a structure command on this selection would hit the instance guard, or null. The same
+   * pure refusal the commands' actions throw keeps menus and shortcuts greyed out instead of
+   * offering a click that cannot do anything.
+   */
+  const structureRefusal = useSceneComputed(() => {
+    const ids = [...editor.state.selectedIds]
+    const nodes = ids
+      .map((id) => editor.graph.getNode(id))
+      .filter((node): node is NonNullable<typeof node> => node !== undefined)
+    const first = nodes[0]
+    if (!first?.parentId) return null
+    if (nodes.some((node) => node.parentId !== first.parentId)) {
+      return nodeMovementRefusal(editor.graph, first.id, 'command')
+    }
+    return groupPlacementRefusal(editor.graph, first.parentId, ids, 'command')
+  })
+  const canEditStructure = computed(() => structureRefusal.value === null)
+
   return {
     selectedIds,
+    canEditStructure,
     selectedNode,
     canCopy: computed(() => hasSelection.value),
     canCut: computed(() => hasSelection.value),
     canPaste: computed(() => true),
     canDelete: computed(() => hasSelection.value),
-    canDuplicate: computed(() => hasSelection.value),
+    canDuplicate: computed(() => hasSelection.value && canEditStructure.value),
     canExportSelection: computed(() => hasSelection.value),
-    canGroup: computed(() => selectedCount.value >= 2),
-    canFrameSelection: computed(() => hasSelection.value),
-    canUngroup: computed(() => selection.isGroup.value),
-    canCreateComponent: computed(() => hasSelection.value),
+    canGroup: computed(() => selectedCount.value >= 2 && canEditStructure.value),
+    canFrameSelection: computed(() => hasSelection.value && canEditStructure.value),
+    canUngroup: computed(() => selection.isGroup.value && canEditStructure.value),
+    canCreateComponent: computed(() => hasSelection.value && canEditStructure.value),
     canCreateComponentSet: selection.canCreateComponentSet,
     canDetachInstance: computed(() => selection.isInstance.value),
     canDetachIcon: computed(() => selection.isIcon.value),
-    canWrapInAutoLayout: computed(() => hasSelection.value),
-    canToggleMask: computed(() => hasSelection.value),
+    canWrapInAutoLayout: computed(() => hasSelection.value && canEditStructure.value),
+    canToggleMask: computed(() => hasSelection.value && canEditStructure.value),
     canBringToFront: computed(() => hasSelection.value),
     canSendToBack: computed(() => hasSelection.value),
     canToggleVisibility: computed(() => hasSelection.value),
@@ -58,19 +79,23 @@ export function useSelectionCapabilities() {
     ),
     canBooleanOperation: computed(
       () =>
-        (selectedCount.value === 1 && selectedNode.value?.type === 'BOOLEAN_OPERATION') ||
-        (selectedCount.value >= 2 && selectedNodesCanFlatten.value)
+        ((selectedCount.value === 1 && selectedNode.value?.type === 'BOOLEAN_OPERATION') ||
+          (selectedCount.value >= 2 && selectedNodesCanFlatten.value)) &&
+        canEditStructure.value
     ),
-    canFlatten: computed(() => selectedNodesCanFlatten.value),
+    canFlatten: computed(() => selectedNodesCanFlatten.value && canEditStructure.value),
     canOutlineText: useSceneComputed(() => {
       const nodes = editor.getSelectedNodes()
       return (
+        canEditStructure.value &&
         nodes.length > 0 &&
         nodes.every((node) => node.type === 'TEXT' && canMakeBooleanSourceNode(node, editor.graph))
       )
     }),
     canOutlineStroke: useSceneComputed(
-      () => layersToOutline(editor.getSelectedNodes(), editor.graph).length > 0
+      () =>
+        canEditStructure.value &&
+        layersToOutline(editor.getSelectedNodes(), editor.graph).length > 0
     ),
     canCropImage: useSceneComputed(
       () =>

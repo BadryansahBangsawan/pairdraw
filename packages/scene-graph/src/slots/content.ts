@@ -168,15 +168,46 @@ function lockedOwnerLabel(owner: SceneNode): string {
     : `"${owner.name}" keeps its own layers.`
 }
 
+/**
+ * Why a new child under `parentId` would be refused, or null when it is allowed. Pure: a caller
+ * that only asks (a menu greying a command) never claims a slot.
+ */
+export function childPlacementRefusal(
+  graph: SceneGraph,
+  parentId: string,
+  method: string
+): string | null {
+  const scope = slotScope(graph, parentId)
+  if (scope.kind !== 'locked') return null
+  return `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
+}
+
 /** Refuse a new child under the locked part of an instance, as Figma's appendChild does. */
 export function assertChildPlacement(graph: SceneGraph, parentId: string, method: string): void {
+  const refusal = childPlacementRefusal(graph, parentId, method)
+  if (refusal) throw new Error(refusal)
   const scope = slotScope(graph, parentId)
-  if (scope.kind === 'locked') {
-    throw new Error(
-      `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
-    )
-  }
   if (scope.kind === 'slot') claimSlotContent(graph, scope)
+}
+
+/** Why grouping or moving these layers there would be refused, or null when it is allowed. */
+export function groupPlacementRefusal(
+  graph: SceneGraph,
+  parentId: string,
+  memberIds: readonly string[],
+  method: string
+): string | null {
+  const destination = slotScope(graph, parentId)
+  if (destination.kind === 'locked')
+    return `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(destination.owner)}`
+  for (const id of memberIds) {
+    const parent = graph.getNode(id)?.parentId
+    if (!parent) continue
+    const source = slotScope(graph, parent)
+    if (source.kind === 'locked')
+      return `in ${method}: Cannot move node. Node is inside of an instance. ${lockedOwnerLabel(source.owner)}`
+  }
+  return null
 }
 
 /** Refuse grouping layers under the locked part, or pulling locked layers out of it. */
@@ -186,34 +217,38 @@ export function assertGroupPlacement(
   memberIds: readonly string[],
   method: string
 ): void {
+  const refusal = groupPlacementRefusal(graph, parentId, memberIds, method)
+  if (refusal) throw new Error(refusal)
   const destination = slotScope(graph, parentId)
-  const sources = memberIds.map((id) => {
-    const parent = graph.getNode(id)?.parentId
-    return parent ? slotScope(graph, parent) : { kind: 'free' as const }
-  })
-  if (destination.kind === 'locked')
-    throw new Error(
-      `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(destination.owner)}`
-    )
-  const locked = sources.find((scope) => scope.kind === 'locked')
-  if (locked?.kind === 'locked')
-    throw new Error(
-      `in ${method}: Cannot move node. Node is inside of an instance. ${lockedOwnerLabel(locked.owner)}`
-    )
   if (destination.kind === 'slot') claimSlotContent(graph, destination)
-  for (const scope of sources) if (scope.kind === 'slot') claimSlotContent(graph, scope)
+  for (const id of memberIds) {
+    const parent = graph.getNode(id)?.parentId
+    if (!parent) continue
+    const source = slotScope(graph, parent)
+    if (source.kind === 'slot') claimSlotContent(graph, source)
+  }
+}
+
+/** Why moving this layer out of its parent would be refused, or null when it is allowed. */
+export function nodeMovementRefusal(
+  graph: SceneGraph,
+  nodeId: string,
+  method: string
+): string | null {
+  const parentId = graph.getNode(nodeId)?.parentId
+  if (!parentId) return null
+  const scope = slotScope(graph, parentId)
+  if (scope.kind !== 'locked') return null
+  return `in ${method}: Cannot move node. Node is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
 }
 
 /** Refuse moving a layer out of the locked part of an instance, as Figma does. */
 export function assertNodeMovable(graph: SceneGraph, nodeId: string, method: string): void {
+  const refusal = nodeMovementRefusal(graph, nodeId, method)
+  if (refusal) throw new Error(refusal)
   const parentId = graph.getNode(nodeId)?.parentId
   if (!parentId) return
   const scope = slotScope(graph, parentId)
-  if (scope.kind === 'locked') {
-    throw new Error(
-      `in ${method}: Cannot move node. Node is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
-    )
-  }
   if (scope.kind === 'slot') claimSlotContent(graph, scope)
 }
 

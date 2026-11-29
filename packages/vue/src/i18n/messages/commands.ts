@@ -22,6 +22,8 @@ export const commandMessageDefaults = {
   goToMainComponent: 'Go to main component',
   resetAllChanges: 'Reset all changes',
   resetLayerChanges: 'Reset layer changes',
+  lockedInsideInstance:
+    'This layer is inside an instance; put it in a slot or detach the instance first.',
   pushChangesToMainComponent: 'Push changes to main component',
   addAutoLayout: 'Add auto layout',
   useAsMask: 'Use as mask',

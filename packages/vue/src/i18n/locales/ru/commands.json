@@ -103,5 +103,6 @@
   "vectorBendSegment": "Изогнуть сегмент",
   "vectorBendSegmentKeepHandles": "Изогнуть сегмент, не сдвигая соседние рычаги",
   "gestureDragSegment": "перетаскивание сегмента",
-  "resetLayerChanges": "Сбросить изменения слоя"
+  "resetLayerChanges": "Сбросить изменения слоя",
+  "lockedInsideInstance": "Этот слой находится внутри экземпляра; поместите его в слот или сначала открепите экземпляр."
 }

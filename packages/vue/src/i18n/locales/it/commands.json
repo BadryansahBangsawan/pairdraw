@@ -103,5 +103,6 @@
   "vectorBendSegment": "Incurva segmento",
   "vectorBendSegmentKeepHandles": "Incurva segmento senza spostare le maniglie vicine",
   "gestureDragSegment": "trascina un segmento",
-  "resetLayerChanges": "Ripristina le modifiche del livello"
+  "resetLayerChanges": "Ripristina le modifiche del livello",
+  "lockedInsideInstance": "Questo livello è dentro un’istanza; mettilo in uno slot o scollega prima l’istanza."
 }

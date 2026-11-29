@@ -12,6 +12,7 @@ import { chatColumnOpen } from '@/app/ai/chat/panel'
 import { videoExportOpen } from '@/app/document/export/video/open'
 import { provideTabEditorStore } from '@/app/editor/active-store'
 import { appRuntimeConfig } from '@/app/runtime/config'
+import { useCommandRefusalToast } from '@/app/shell/commands/refusal-toast'
 import { EDITOR_PANEL_LIMITS } from '@/app/shell/layout-storage'
 import { appMenuShortcut } from '@/app/shell/menu/shortcut'
 import { layersPanelOpen } from '@/app/shell/side-panels'
@@ -53,6 +54,8 @@ const hasTopBar = !appRuntimeConfig.embed
 const { tab } = defineProps<{ tab: Tab }>()
 const store = tab.store
 provideTabEditorStore(store)
+// A refused structure command (locked instance internals) shows a short toast, not a console error.
+useCommandRefusalToast()
 // The variables and design memory windows load with their first opening, not with the document.
 // The video dialog loads the encoders, so it comes with its own chunk when first opened.
 const PrototypeVideoDialog = defineAsyncComponent(

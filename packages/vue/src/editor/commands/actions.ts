@@ -1,3 +1,4 @@
+import { reportCommandRefusal } from './refusals'
 import { editorCommandMetadata } from './registry'
 import { formatShortcut } from './shortcut'
 import type { EditorCommand, EditorCommandId, EditorCommandMenuItem } from './types'
@@ -9,7 +10,14 @@ export function createEditorCommandActions(commands: Record<EditorCommandId, Edi
 
   function runCommand(id: EditorCommandId) {
     const command = commands[id]
-    if (command.enabled.value) command.run()
+    if (!command.enabled.value) return
+    try {
+      command.run()
+    } catch (error) {
+      // A guard can still refuse at run time (a race, a drag, paste): never let that surface as
+      // an uncaught error; the app shows a localized toast from this record.
+      reportCommandRefusal(error)
+    }
   }
 
   function menuItem(

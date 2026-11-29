@@ -103,5 +103,6 @@
   "vectorBendSegment": "Courber le segment",
   "vectorBendSegmentKeepHandles": "Courber le segment sans bouger les poignées voisines",
   "gestureDragSegment": "glisser un segment",
-  "resetLayerChanges": "Réinitialiser les modifications du calque"
+  "resetLayerChanges": "Réinitialiser les modifications du calque",
+  "lockedInsideInstance": "Ce calque se trouve dans une instance ; placez-le dans un slot ou détachez d’abord l’instance."
 }

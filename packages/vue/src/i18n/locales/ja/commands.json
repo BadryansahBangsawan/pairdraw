@@ -103,5 +103,6 @@
   "vectorBendSegment": "セグメントを曲げる",
   "vectorBendSegmentKeepHandles": "隣のハンドルを動かさずにセグメントを曲げる",
   "gestureDragSegment": "セグメントをドラッグ",
-  "resetLayerChanges": "レイヤーの変更をリセット"
+  "resetLayerChanges": "レイヤーの変更をリセット",
+  "lockedInsideInstance": "このレイヤーはインスタンス内にあります。スロットに入れるか、先にインスタンスを解除してください。"
 }

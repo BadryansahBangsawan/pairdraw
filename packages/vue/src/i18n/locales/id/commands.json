@@ -103,5 +103,6 @@
   "vectorBendSegment": "Tekuk segmen",
   "vectorBendSegmentKeepHandles": "Tekuk segmen, mempertahankan handle tetangga",
   "gestureDragSegment": "seret sebuah segmen",
-  "resetLayerChanges": "Atur ulang perubahan lapisan"
+  "resetLayerChanges": "Atur ulang perubahan lapisan",
+  "lockedInsideInstance": "Lapisan ini berada di dalam sebuah instance; letakkan di slot atau lepaskan instance terlebih dahulu."
 }

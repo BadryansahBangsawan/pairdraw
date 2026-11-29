@@ -103,5 +103,6 @@
   "vectorBendSegment": "Segment biegen",
   "vectorBendSegmentKeepHandles": "Segment biegen, benachbarte Griffe beibehalten",
   "gestureDragSegment": "ein Segment ziehen",
-  "resetLayerChanges": "Ebenenänderungen zurücksetzen"
+  "resetLayerChanges": "Ebenenänderungen zurücksetzen",
+  "lockedInsideInstance": "Diese Ebene liegt in einer Instanz; lege sie in einen Slot oder detachiere die Instanz zuerst."
 }

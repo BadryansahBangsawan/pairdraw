@@ -103,5 +103,6 @@
   "vectorBendSegment": "Wygnij segment",
   "vectorBendSegmentKeepHandles": "Wygnij segment bez przesuwania sąsiednich uchwytów",
   "gestureDragSegment": "przeciągnij segment",
-  "resetLayerChanges": "Przywróć zmiany warstwy"
+  "resetLayerChanges": "Przywróć zmiany warstwy",
+  "lockedInsideInstance": "Ta warstwa jest wewnątrz instancji; umieść ją w slocie lub najpierw odłącz instancję."
 }

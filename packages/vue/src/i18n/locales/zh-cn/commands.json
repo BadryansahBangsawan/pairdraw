@@ -103,5 +103,6 @@
   "vectorBendSegment": "弯曲线段",
   "vectorBendSegmentKeepHandles": "弯曲线段并保持相邻控制柄不动",
   "gestureDragSegment": "拖动线段",
-  "resetLayerChanges": "重置图层更改"
+  "resetLayerChanges": "重置图层更改",
+  "lockedInsideInstance": "该图层位于实例内部；请将其放入插槽，或先分离实例。"
 }

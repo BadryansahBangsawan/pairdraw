@@ -137,18 +137,46 @@ function keepLockedRatio(
     : { x: resizedInPlace(x, y.size * aspectRatio, horizontal), y }
 }
 
+/** The limits a layer's own size fields put on an automatic resize. */
+export interface ConstraintLimits {
+  minWidth?: number | null
+  maxWidth?: number | null
+  minHeight?: number | null
+  maxHeight?: number | null
+}
+
 type ChildRectPlacer = (
   child: Rect,
   parentBefore: Pick<Rect, 'width' | 'height'>,
   parentAfter: Pick<Rect, 'width' | 'height'>,
   horizontal: ConstraintType,
   vertical: ConstraintType,
-  aspectRatio?: number | null
+  aspectRatio?: number | null,
+  limits?: ConstraintLimits
 ) => ConstrainedRect
+
+/** A placed axis stopped at the layer's own min or max, its constraint's edge kept in place. */
+function limitedAxis(
+  placed: AxisPlacement,
+  constraint: ConstraintType,
+  min: number | null | undefined,
+  max: number | null | undefined
+): AxisPlacement {
+  const size = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, placed.size))
+  return size === placed.size ? placed : resizedInPlace(placed, size, constraint)
+}
 
 /** Places a child by its constraints, snapping a scaled position to `scaleStep` when it is set. */
 function childRectPlacer(scaleStep: number, allowFlips = true): ChildRectPlacer {
-  return (child, parentBefore, parentAfter, horizontal, vertical, aspectRatio = null) => {
+  return (
+    child,
+    parentBefore,
+    parentAfter,
+    horizontal,
+    vertical,
+    aspectRatio = null,
+    limits = {}
+  ) => {
     const { x, y } = keepLockedRatio(
       constrainedAxis(
         child.x,
@@ -172,9 +200,16 @@ function childRectPlacer(scaleStep: number, allowFlips = true): ChildRectPlacer 
       vertical,
       aspectRatio
     )
-    const rect: ConstrainedRect = { x: x.position, y: y.position, width: x.size, height: y.size }
-    if (x.flipped) rect.flipsX = true
-    if (y.flipped) rect.flipsY = true
+    const limitedX = limitedAxis(x, horizontal, limits.minWidth, limits.maxWidth)
+    const limitedY = limitedAxis(y, vertical, limits.minHeight, limits.maxHeight)
+    const rect: ConstrainedRect = {
+      x: limitedX.position,
+      y: limitedY.position,
+      width: limitedX.size,
+      height: limitedY.size
+    }
+    if (limitedX.flipped) rect.flipsX = true
+    if (limitedY.flipped) rect.flipsY = true
     return rect
   }
 }
@@ -469,7 +504,8 @@ export function computeConstrainedResizeChanges(
             parentAfter,
             child.horizontalConstraint,
             child.verticalConstraint,
-            enforcedAspectRatio(child)
+            enforcedAspectRatio(child),
+            child
           )
       const { flipsX, flipsY, ...box } = rect
       const childChanges: Partial<SceneNode> = {

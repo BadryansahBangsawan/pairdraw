@@ -240,3 +240,61 @@ describe('resizing a frame across zero', () => {
     expect(node()).toMatchObject({ x: 10, width: 40, flipX: false })
   })
 })
+
+// Figma bounds an automatically resized layer by its min/max width and height; a constraint
+// decides which edge stays put when the limit stops the change.
+describe('min and max bound a constrained resize', () => {
+  const parent = { width: 100, height: 100 }
+  const box = { x: 10, y: 10, width: 30, height: 30 }
+
+  test('stretch stops at max width and keeps its left edge', () => {
+    expect(
+      constrainedChildRect(box, parent, { width: 200, height: 100 }, 'STRETCH', 'MIN', null, {
+        maxWidth: 50
+      })
+    ).toEqual({ x: 10, y: 10, width: 50, height: 30 })
+  })
+
+  test('scale stops at max width where the scaled position landed', () => {
+    expect(
+      constrainedChildRect(box, parent, { width: 200, height: 100 }, 'SCALE', 'MIN', null, {
+        maxWidth: 40
+      })
+    ).toEqual({ x: 20, y: 10, width: 40, height: 30 })
+  })
+
+  test('scale stops at min width and keeps its left edge', () => {
+    expect(
+      constrainedChildRect(box, parent, { width: 50, height: 100 }, 'SCALE', 'MIN', null, {
+        minWidth: 20
+      })
+    ).toEqual({ x: 5, y: 10, width: 20, height: 30 })
+  })
+
+  test('a resize change passes the layer’s own limits', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    if (!page) throw new Error('missing page')
+    const frame = graph.createNode('FRAME', page.id, { name: 'Frame', width: 100, height: 100 })
+    const child = graph.createNode('RECTANGLE', frame.id, {
+      name: 'Child',
+      x: 10,
+      y: 10,
+      width: 30,
+      height: 30,
+      maxWidth: 50,
+      horizontalConstraint: 'STRETCH',
+      verticalConstraint: 'MIN'
+    })
+    const originals = collectResizeDescendants(graph, frame.id)
+    if (!originals) throw new Error('missing snapshot')
+    const changes = computeConstrainedResizeChanges(
+      graph,
+      frame.id,
+      { width: 100, height: 100 },
+      { width: 200, height: 100 },
+      originals
+    )
+    expect(changes.get(child.id)).toMatchObject({ width: 50 })
+  })
+})

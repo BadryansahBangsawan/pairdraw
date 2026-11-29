@@ -1,0 +1,1 @@
+- A constrained child now stops at its own minimum or maximum width and height when resizing the parent would push it past them, keeping the edge its constraint pins.

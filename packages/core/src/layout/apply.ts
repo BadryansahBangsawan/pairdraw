@@ -123,7 +123,8 @@ function constrainChildren(
         frame,
         child.horizontalConstraint,
         child.verticalConstraint,
-        enforcedAspectRatio(child)
+        enforcedAspectRatio(child),
+        child
       ),
       computeLayout,
       undefined,

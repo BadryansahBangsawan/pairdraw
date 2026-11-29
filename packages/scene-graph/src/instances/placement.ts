@@ -27,7 +27,8 @@ export function placedByConstraints(
     instParent,
     source.horizontalConstraint,
     source.verticalConstraint,
-    enforcedAspectRatio(source)
+    enforcedAspectRatio(source),
+    source
   )
   return { ...source, ...rect }
 }

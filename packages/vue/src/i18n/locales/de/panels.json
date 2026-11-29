@@ -220,7 +220,7 @@
   "gridGrid": "Raster",
   "gridColumns": "Spalten",
   "gridRows": "Zeilen",
-  "gridCount": "Anzahl",
+  "gridCount": "Rasteranzahl",
   "gridSettings": "Einstellungen für Layoutraster",
   "gridType": "Typ",
   "gridWidth": "Breite",
@@ -890,5 +890,6 @@
   "componentDocumentationLink": "Dokumentationslink",
   "componentDocumentationLinkPlaceholder": "https://beispiel.de/docs",
   "componentDocumentationInvalid": "Gib eine URL ein, die mit http:// oder https:// beginnt.",
-  "componentDocumentationEmpty": "Noch keine Beschreibung."
+  "componentDocumentationEmpty": "Noch keine Beschreibung.",
+  "editStyle": "Stil bearbeiten"
 }

@@ -220,7 +220,7 @@
   "gridGrid": "Siatka",
   "gridColumns": "Kolumny",
   "gridRows": "Wiersze",
-  "gridCount": "Liczba",
+  "gridCount": "Liczba kolumn",
   "gridSettings": "Ustawienia prowadnicy układu",
   "gridType": "Typ",
   "gridWidth": "Szerokość",
@@ -901,5 +901,6 @@
   "componentDocumentationLink": "Link do dokumentacji",
   "componentDocumentationLinkPlaceholder": "https://przyklad.pl/docs",
   "componentDocumentationInvalid": "Wpisz adres URL zaczynający się od http:// lub https://.",
-  "componentDocumentationEmpty": "Brak opisu."
+  "componentDocumentationEmpty": "Brak opisu.",
+  "editStyle": "Edytuj styl"
 }

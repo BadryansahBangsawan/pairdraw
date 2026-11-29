@@ -220,7 +220,7 @@
   "gridGrid": "Grille",
   "gridColumns": "Colonnes",
   "gridRows": "Rangées",
-  "gridCount": "Nombre",
+  "gridCount": "Nombre de colonnes",
   "gridSettings": "Réglages du guide de mise en page",
   "gridType": "Type",
   "gridWidth": "Largeur",
@@ -890,5 +890,6 @@
   "componentDocumentationLink": "Lien de documentation",
   "componentDocumentationLinkPlaceholder": "https://exemple.fr/docs",
   "componentDocumentationInvalid": "Saisissez une URL commençant par http:// ou https://.",
-  "componentDocumentationEmpty": "Pas encore de description."
+  "componentDocumentationEmpty": "Pas encore de description.",
+  "editStyle": "Modifier le style"
 }

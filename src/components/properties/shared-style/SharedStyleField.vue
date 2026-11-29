@@ -5,6 +5,7 @@ import type { SharedStyleKind } from '@pairdraw/scene-graph'
 import { useI18n } from '@pairdraw/vue/i18n'
 import { vTestId } from '@pairdraw/vue/testing'
 
+import StyleDefinitionRow from '@/components/properties/shared-style/StyleDefinitionRow.vue'
 import StyleNameRow from '@/components/properties/shared-style/StyleNameRow.vue'
 import { useSharedStylePicker } from '@/components/properties/shared-style/useSharedStylePicker'
 import { useStyleCreation } from '@/components/properties/shared-style/useStyleCreation'
@@ -31,6 +32,14 @@ const {
 })
 
 const createButton = ref<InstanceType<typeof IconButton> | null>(null)
+const editing = ref(false)
+const editingStyleId = ref<string | null>(null)
+
+function startEdit() {
+  if (typeof value.value !== 'string' || value.value === 'NONE' || value.value === 'MIXED') return
+  editingStyleId.value = value.value
+  editing.value = true
+}
 </script>
 
 <template>
@@ -50,6 +59,14 @@ const createButton = ref<InstanceType<typeof IconButton> | null>(null)
           />
         </div>
         <IconButton
+          :label="panels.editStyle"
+          v-test-id="`${kind}-style-edit`"
+          :disabled="!hasStyle || value === 'MIXED' || typeof value !== 'string'"
+          @click="startEdit"
+        >
+          <icon-lucide-pencil class="size-3.5" />
+        </IconButton>
+        <IconButton
           ref="createButton"
           :label="panels.createStyle"
           v-test-id="`${kind}-style-create`"
@@ -60,6 +77,7 @@ const createButton = ref<InstanceType<typeof IconButton> | null>(null)
         </IconButton>
       </div>
     </PanelFieldGroup>
+    <StyleDefinitionRow v-if="editing && editingStyleId" :kind="kind" :style-id="editingStyleId" />
     <StyleNameRow
       v-if="creating"
       v-model="name"

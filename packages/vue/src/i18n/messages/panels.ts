@@ -99,6 +99,8 @@ export const panelMessageDefaults = {
   component: 'Component',
   insertInstance: 'Insert instance',
   description: 'Description',
+  editStyle: 'Edit style',
+  gridCount: 'Grid count',
   documentation: 'Documentation',
   openDocs: 'Open docs',
   properties: 'Properties',

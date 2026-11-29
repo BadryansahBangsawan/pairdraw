@@ -246,7 +246,7 @@
   "gridGrid": "Cuadrícula",
   "gridColumns": "Columnas",
   "gridRows": "Filas",
-  "gridCount": "Cantidad",
+  "gridCount": "Número de columnas",
   "gridSettings": "Ajustes de la guía de diseño",
   "gridType": "Tipo",
   "gridWidth": "Ancho",
@@ -890,5 +890,6 @@
   "componentDocumentationLink": "Enlace de documentación",
   "componentDocumentationLinkPlaceholder": "https://ejemplo.com/docs",
   "componentDocumentationInvalid": "Introduce una URL que empiece por http:// o https://.",
-  "componentDocumentationEmpty": "Aún no hay descripción."
+  "componentDocumentationEmpty": "Aún no hay descripción.",
+  "editStyle": "Editar estilo"
 }

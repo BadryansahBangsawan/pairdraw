@@ -220,7 +220,7 @@
   "gridGrid": "Сетка",
   "gridColumns": "Столбцы",
   "gridRows": "Строки",
-  "gridCount": "Количество",
+  "gridCount": "Количество столбцов",
   "gridSettings": "Настройки направляющей",
   "gridType": "Тип",
   "gridWidth": "Ширина",
@@ -901,5 +901,6 @@
   "componentDocumentationLink": "Ссылка на документацию",
   "componentDocumentationLinkPlaceholder": "https://example.ru/docs",
   "componentDocumentationInvalid": "Введите URL, начинающийся с http:// или https://.",
-  "componentDocumentationEmpty": "Описания пока нет."
+  "componentDocumentationEmpty": "Описания пока нет.",
+  "editStyle": "Изменить стиль"
 }

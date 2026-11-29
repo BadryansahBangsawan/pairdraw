@@ -715,7 +715,7 @@
   "gridColumns": "Kolom",
   "gridRows": "Baris",
   "gridGrid": "Grid",
-  "gridCount": "Jumlah",
+  "gridCount": "Jumlah kolom",
   "gridGutter": "Celah",
   "gridMargin": "Margin",
   "gridSettings": "Pengaturan layout guide",
@@ -877,5 +877,6 @@
   "componentDocumentationLink": "Tautan dokumentasi",
   "componentDocumentationLinkPlaceholder": "https://contoh.id/dokumentasi",
   "componentDocumentationInvalid": "Masukkan URL yang dimulai dengan http:// atau https://.",
-  "componentDocumentationEmpty": "Belum ada deskripsi."
+  "componentDocumentationEmpty": "Belum ada deskripsi.",
+  "editStyle": "Edit gaya"
 }

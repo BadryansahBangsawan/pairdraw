@@ -3,6 +3,7 @@ import { isNil } from 'es-toolkit'
 import type { SceneNode, SharedStyleKind, SharedStyleType } from '@pairdraw/scene-graph'
 import {
   SHARED_STYLE_FIELDS,
+  sharedStyleLayers,
   sharedStyleRefKey,
   sharedStyleTypeForKind
 } from '@pairdraw/scene-graph/shared-styles'
@@ -111,6 +112,11 @@ export function createStyleActions(ctx: EditorContext, nodes: NodeActions) {
     createStyleFromSelection: (kind: SharedStyleKind, name: string) =>
       createStyleFromSelection(ctx, nodes, kind, name),
     /** Whether the selection holds something to save for this kind, so the picker can offer it. */
+    updateSharedStyle: (
+      styleId: string,
+      kind: SharedStyleKind,
+      changes: SharedStyleDefinitionChanges
+    ) => updateSharedStyle(ctx, nodes, styleId, kind, changes),
     canCreateStyle: (kind: SharedStyleKind) => {
       const layers = [...ctx.state.selectedIds]
         .map((id) => ctx.graph.getNode(id))
@@ -118,4 +124,71 @@ export function createStyleActions(ctx: EditorContext, nodes: NodeActions) {
       return styleSource(layers, kind) !== undefined
     }
   }
+}
+
+/** The fields an edit of a shared definition writes for its kind. */
+export type SharedStyleDefinitionChanges = Partial<
+  Pick<
+    SceneNode,
+    | 'name'
+    | 'symbolDescription'
+    | 'fills'
+    | 'strokes'
+    | 'effects'
+    | 'layoutGrids'
+    | 'fontFamily'
+    | 'fontWeight'
+    | 'italic'
+    | 'fontStyle'
+    | 'fontSize'
+    | 'lineHeight'
+    | 'letterSpacing'
+    | 'textDecoration'
+    | 'textCase'
+    | 'fontFeatures'
+    | 'paragraphSpacing'
+    | 'paragraphIndent'
+    | 'listSpacing'
+  >
+>
+
+/**
+ * Writes a shared style's definition and re-applies it to every layer linked to that style, as one
+ * undo step. A layer that detached (its reference cleared) is not touched. Instance children follow
+ * their component because the node action syncs instances; an instance override keeps its own field,
+ * as in Figma.
+ */
+function updateSharedStyle(
+  ctx: EditorContext,
+  nodes: NodeActions,
+  styleId: string,
+  kind: SharedStyleKind,
+  changes: SharedStyleDefinitionChanges
+): { styleId: string; layerIds: string[] } | null {
+  const style = [...sharedStyleLayers(ctx.graph).values()].find(
+    (node) => node.source.id === styleId && node.sharedStyleType === sharedStyleTypeForKind(kind)
+  )
+  if (!style) return null
+
+  const fields = SHARED_STYLE_FIELDS[kind]
+  const patch: Partial<SceneNode> = {}
+  for (const field of fields) {
+    if (field in changes) Object.assign(patch, { [field]: structuredClone(changes[field]) })
+  }
+  if (changes.name !== undefined) patch.name = changes.name.trim() || style.name
+  if (changes.symbolDescription !== undefined) patch.symbolDescription = changes.symbolDescription
+
+  const reference = sharedStyleRefKey(kind)
+  const linked = [...ctx.graph.getAllNodes()].filter(
+    (node) => node.id !== style.id && node[reference] === styleId
+  )
+  // Naming the same reference keeps the node action from treating a definition reapply as a local paint edit.
+  const linkedPatch: Partial<SceneNode> = { ...patch, [reference]: styleId }
+  ctx.undo.runBatch('Edit style', () => {
+    for (const layer of linked)
+      nodes.updateNodeWithUndo(layer.id, linkedPatch, 'Update style layer')
+    nodes.updateNodeWithUndo(style.id, patch, 'Edit style')
+  })
+  ctx.requestRender()
+  return { styleId, layerIds: linked.map((node) => node.id) }
 }

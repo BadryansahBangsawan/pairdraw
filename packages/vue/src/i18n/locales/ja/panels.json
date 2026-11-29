@@ -246,7 +246,7 @@
   "gridGrid": "グリッド",
   "gridColumns": "列",
   "gridRows": "行",
-  "gridCount": "数",
+  "gridCount": "グリッド数",
   "gridSettings": "レイアウトガイドの設定",
   "gridType": "種類",
   "gridWidth": "幅",
@@ -879,5 +879,6 @@
   "componentDocumentationLink": "ドキュメントリンク",
   "componentDocumentationLinkPlaceholder": "https://example.com/docs",
   "componentDocumentationInvalid": "http:// または https:// で始まる URL を入力してください。",
-  "componentDocumentationEmpty": "説明はまだありません。"
+  "componentDocumentationEmpty": "説明はまだありません。",
+  "editStyle": "スタイルを編集"
 }

@@ -220,7 +220,7 @@
   "gridGrid": "网格",
   "gridColumns": "列",
   "gridRows": "行",
-  "gridCount": "数量",
+  "gridCount": "网格数量",
   "gridSettings": "布局参考线设置",
   "gridType": "类型",
   "gridWidth": "宽度",
@@ -879,5 +879,6 @@
   "componentDocumentationLink": "文档链接",
   "componentDocumentationLinkPlaceholder": "https://example.com/docs",
   "componentDocumentationInvalid": "请输入以 http:// 或 https:// 开头的 URL。",
-  "componentDocumentationEmpty": "暂无描述。"
+  "componentDocumentationEmpty": "暂无描述。",
+  "editStyle": "编辑样式"
 }

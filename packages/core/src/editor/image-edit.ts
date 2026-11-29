@@ -6,11 +6,14 @@ import type {
   SceneNode
 } from '@pairdraw/scene-graph'
 import { getNodeLocalMatrix } from '@pairdraw/scene-graph/coordinate'
-import { coverImageTransform, imageSize } from '@pairdraw/scene-graph/images'
+import {
+  coverImageTransform,
+  imageSize,
+  makeImageFillLocalMatrix
+} from '@pairdraw/scene-graph/images'
 import Matrix from '@pairdraw/scene-graph/matrix'
 import type { Size, Vector } from '@pairdraw/scene-graph/primitives'
 
-import { makeImageFillLocalMatrix } from '#core/canvas/fills'
 import {
   coveringImageBounds,
   createSceneGeometry,

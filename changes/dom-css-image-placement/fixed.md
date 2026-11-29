@@ -1,0 +1,1 @@
+- A tiled or cropped image fill keeps its placement in HTML, JSX, and Tailwind export: tiles repeat at the image's natural size times the scaling factor, and a crop shows its window through background size and position.

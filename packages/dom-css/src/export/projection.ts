@@ -4,7 +4,12 @@ import { fromUint8Array } from 'js-base64'
 import type { ColorProfile, SceneGraph, SceneNode, Stroke } from '@pairdraw/scene-graph'
 import { BLACK } from '@pairdraw/scene-graph/constants'
 import { readIcon } from '@pairdraw/scene-graph/icons'
-import { imageMimeType } from '@pairdraw/scene-graph/images'
+import {
+  imageMimeType,
+  imageSize,
+  makeImageFillLocalMatrix,
+  type ImagePlacement
+} from '@pairdraw/scene-graph/images'
 import { layoutSizingInParent } from '@pairdraw/scene-graph/layout'
 import { isShaderPresetPaint, shaderOfPaint } from '@pairdraw/scene-graph/shaders'
 import { resolveNodeTextDirection } from '@pairdraw/scene-graph/text/direction'
@@ -320,12 +325,56 @@ function addShaderLayerStyle(style: DesignStyleDeclaration): void {
   style.isolation = 'isolate'
 }
 
-function addImageStyle(style: DesignStyleDeclaration, node: SceneNode): void {
+/**
+ * Where a crop or tile puts its image in the layer, as CSS background placement. A crop or tile
+ * turned by `imageRotation` (or by rotation inside a crop transform) has no CSS background form;
+ * null keeps the image element for those, covering the box as the closest export.
+ */
+function backgroundImagePlacement(
+  graph: SceneGraph,
+  node: SceneNode
+): { placement: ImagePlacement; css: Record<string, string> } | null {
+  const fill = node.fills.at(0)
+  if (fill?.type !== 'IMAGE' || !fill.visible || !fill.imageHash) return null
+  if (shaderOfPaint(node, fill)) return null
+  const mode = fill.imageScaleMode ?? 'FILL'
+  if (mode !== 'CROP' && mode !== 'TILE') return null
+  const bytes = graph.images.get(fill.imageHash)
+  const natural = bytes ? imageSize(bytes) : null
+  if (!bytes || !natural) return null
+  const [m00, m01, m02, m10, m11, m12] = makeImageFillLocalMatrix(
+    fill,
+    node,
+    natural.width,
+    natural.height
+  )
+  const straightened = Math.abs(m01) < 1e-6 && Math.abs(m10) < 1e-6 && m00 > 0 && m11 > 0
+  if (!straightened) return null
+  return {
+    placement: { url: imageDataURL(bytes), mode },
+    css: {
+      'background-image': `url("${imageDataURL(bytes)}")`,
+      'background-size': `${m00 * natural.width}px ${m11 * natural.height}px`,
+      'background-position': `${m02}px ${m12}px`,
+      'background-repeat': mode === 'TILE' ? 'repeat' : 'no-repeat'
+    }
+  }
+}
+
+function addImageStyle(
+  style: DesignStyleDeclaration,
+  node: SceneNode,
+  placement: ImagePlacement | undefined
+): void {
   const fill = node.fills.at(0)
   if (fill?.type !== 'IMAGE' || !fill.visible || shaderOfPaint(node, fill)) return
   if (node.width > 0 && node.height > 0) style['aspect-ratio'] = `${node.width} / ${node.height}`
+  if (placement) return
   if (fill.imageScaleMode === 'FIT') style['object-fit'] = 'contain'
   if (fill.imageScaleMode === 'FILL') style['object-fit'] = 'cover'
+  // A turned crop or tile has no background form; the image element covers the box.
+  if (fill.imageScaleMode === 'CROP' || fill.imageScaleMode === 'TILE')
+    style['object-fit'] = 'cover'
 }
 
 /** Styles a node takes from its parent's layout, and its own rotation. */
@@ -383,17 +432,19 @@ function styleFromSceneNode(
   node: SceneNode,
   parent: SceneNode | undefined,
   css: FieldCSS,
-  profile: ColorProfile
+  profile: ColorProfile,
+  placement: { placement: ImagePlacement; css: Record<string, string> } | null
 ): DesignStyleDeclaration {
   const style: DesignStyleDeclaration = {}
   addSize(style, node, parent, css)
   addPositioning(style, node, parent)
   addSizeConstraints(style, node, css)
+  if (placement) Object.assign(style, placement.css)
   const fill = fillToCSS(node.fills.at(0), profile)
   if (fill) style['background-color'] = css('fills/0/color', fill)
   const gradients = gradientFillsToCSS(node.fills, node.width, node.height, profile)
   if (gradients) style['background-image'] = gradients
-  addImageStyle(style, node)
+  addImageStyle(style, node, placement?.placement)
   addStroke(style, node, css, profile)
   Object.assign(style, effectsToCSS(node.effects, profile))
   const visibleStrokes = node.strokes.filter((stroke) => stroke.visible)
@@ -503,6 +554,8 @@ function attrsForNode(
   if (includeSourceIds) attrs['data-pairdraw-node-id'] = node.id
   const sourceURL = imageSourceURL(node)
   if (sourceURL) attrs.src = sourceURL
+  const placement = backgroundImagePlacement(graph, node)
+  if (placement) return attrs
   const fill = node.fills.at(0)
   if (fill?.type !== 'IMAGE' || !fill.imageHash || shaderOfPaint(node, fill)) return attrs
   const bytes = graph.images.get(fill.imageHash)
@@ -510,12 +563,14 @@ function attrsForNode(
   return { ...attrs, src: imageDataURL(bytes) }
 }
 
-function tagNameForNode(node: SceneNode): string {
+function tagNameForNode(graph: SceneGraph, node: SceneNode): string {
   if (node.type === 'SECTION') return 'section'
   const fill = node.fills.at(0)
   const image = fill?.type === 'IMAGE' && !shaderOfPaint(node, fill)
-  if ((image || imageSourceURL(node)) && node.childIds.length === 0) return 'img'
-  return 'div'
+  if (!(image || imageSourceURL(node)) || node.childIds.length > 0) return 'div'
+  // A crop or tile the CSS background can place is a box; a turned one stays an image element.
+  if (image && backgroundImagePlacement(graph, node)) return 'div'
+  return 'img'
 }
 
 interface ProjectionContext {
@@ -615,6 +670,7 @@ function sceneNodeToDesignNode(
   const parent = node.parentId ? graph.getNode(node.parentId) : undefined
   const entered = tokens?.enter(node, inherited, root)
   const modes = entered?.modes ?? inherited
+  const placement = backgroundImagePlacement(graph, node)
   const attrs = { ...attrsForNode(graph, node, context), ...entered?.attrs }
   const css: FieldCSS = (field, literal) => tokens?.reference(node, field, modes) ?? literal
 
@@ -641,7 +697,7 @@ function sceneNodeToDesignNode(
       context,
       node,
       attrs,
-      styleFromSceneNode(node, parent, css, graph.documentColorSpace)
+      styleFromSceneNode(node, parent, css, graph.documentColorSpace, placement)
     )
     if (vector) return vector
   }
@@ -659,12 +715,12 @@ function sceneNodeToDesignNode(
     }
   }
 
-  const style = styleFromSceneNode(node, parent, css, graph.documentColorSpace)
+  const style = styleFromSceneNode(node, parent, css, graph.documentColorSpace, placement)
   const shader = layerShader(graph, node)
   if (shader) addShaderLayerStyle(style)
   return {
     type: 'element',
-    tagName: tagNameForNode(node),
+    tagName: tagNameForNode(graph, node),
     attrs,
     inlineStyle: style,
     sourceSceneNodeId: node.id,

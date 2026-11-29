@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { SceneGraph, type Fill, type SceneNode } from '@pairdraw/scene-graph'
 import Matrix from '@pairdraw/scene-graph/matrix'
 
-import { makeImageFillLocalMatrix } from '#core/canvas/fills'
+import { makeImageFillLocalMatrix } from '@pairdraw/scene-graph/images'
 
 const identity = { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }
 const IMG = { w: 400, h: 300 }

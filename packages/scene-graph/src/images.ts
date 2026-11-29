@@ -2,7 +2,9 @@ import { sha1 } from '@noble/hashes/legacy.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { imageSize as readImageHeader } from 'image-size'
 
-import type { Matrix, Size } from './primitives'
+import Matrix from './matrix'
+import type { Matrix as MatrixType, Size } from './primitives'
+import type { Fill, SceneNode } from './types'
 
 /**
  * The name an image's bytes are stored under: the hex SHA-1 of the bytes, as Figma names images,
@@ -11,6 +13,63 @@ import type { Matrix, Size } from './primitives'
  */
 export function computeImageHash(data: Uint8Array): string {
   return bytesToHex(sha1(data))
+}
+
+/**
+ * Maps `img`'s pixels onto `node` as `fill` places them. `size` is the image's own size when `img`
+ * is a downscaled preview, so a tile keeps its size. A crop places the image by its transform;
+ * Fill, Fit and Tile ignore it, as Figma does, and turn the image by `imageRotation` first.
+ */
+export function makeImageFillLocalMatrix(
+  fill: Fill,
+  node: SceneNode,
+  imgW: number,
+  imgH: number,
+  size: { width: number; height: number } = { width: imgW, height: imgH }
+) {
+  const scaleMode = fill.imageScaleMode ?? 'FILL'
+  if (scaleMode === 'CROP') {
+    // Figma turns the crop by its transform alone: `rotation` is automatic for a crop, so an
+    // unset transform stretches the image to the layer however the paint's rotation reads.
+    const t = fill.imageTransform
+    const inverse = t && Matrix.invert([t.m00, t.m01, t.m02, t.m10, t.m11, t.m12, 0, 0, 1])
+    if (inverse)
+      return Matrix.multiply(
+        Matrix.scaled(node.width, node.height),
+        inverse,
+        Matrix.scaled(1 / imgW, 1 / imgH)
+      )
+    return Matrix.scaled(node.width / imgW, node.height / imgH)
+  }
+
+  const radians = ((fill.imageRotation ?? 0) * Math.PI) / 180
+  const cos = Math.abs(Math.cos(radians))
+  const sin = Math.abs(Math.sin(radians))
+  const turnedW = size.width * cos + size.height * sin
+  const turnedH = size.width * sin + size.height * cos
+  const turned = Matrix.multiply(
+    Matrix.translated(turnedW / 2, turnedH / 2),
+    Matrix.rotated(radians),
+    Matrix.translated(-size.width / 2, -size.height / 2),
+    Matrix.scaled(size.width / imgW, size.height / imgH)
+  )
+  if (scaleMode === 'TILE') {
+    const scale = fill.scale && fill.scale > 0 ? fill.scale : 1
+    return Matrix.multiply(Matrix.scaled(scale, scale), turned)
+  }
+  const fit = scaleMode === 'FIT'
+  const scale = (fit ? Math.min : Math.max)(node.width / turnedW, node.height / turnedH)
+  return Matrix.multiply(
+    Matrix.translated((node.width - turnedW * scale) / 2, (node.height - turnedH * scale) / 2),
+    Matrix.scaled(scale, scale),
+    turned
+  )
+}
+
+/** An image fill that CSS draws as a background: its data URL and how it repeats. */
+export interface ImagePlacement {
+  url: string
+  mode: 'CROP' | 'TILE'
 }
 
 export type ImageMimeType = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'image/avif'
@@ -105,7 +164,7 @@ export function coverImageTransform(
   height: number,
   imageWidth: number,
   imageHeight: number
-): Matrix {
+): MatrixType {
   const scale = Math.max(width / imageWidth, height / imageHeight)
   const m00 = width / scale / imageWidth
   const m11 = height / scale / imageHeight

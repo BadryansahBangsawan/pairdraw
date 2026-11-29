@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
+import { expectDefined } from '#core-tests/helpers/assert'
 import * as v from 'valibot'
 
 import { FigmaAPI } from '@pairdraw/core/figma-api'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
 import { setLayout } from '#core/tools/modify/layout'
-
-import { expectDefined } from '#core-tests/helpers/assert'
 
 describe('set_layout', () => {
   test('accepts space around and sets it on the frame', () => {
@@ -25,11 +24,35 @@ describe('set_layout', () => {
     expect(figma.graph.getNode(frame.id)?.primaryAxisAlign).toBe('SPACE_AROUND')
   })
 
+  test('sets wrap, its cross-axis content alignment, and first-on-top', () => {
+    const figma = new FigmaAPI(new SceneGraph())
+    const frame = figma.createFrame()
+    frame.resize(300, 40)
+    setLayout.execute(
+      figma,
+      v.parse(setLayout.input, {
+        id: frame.id,
+        direction: 'HORIZONTAL',
+        wrap: 'WRAP',
+        counter_align_content: 'SPACE_BETWEEN',
+        first_on_top: true
+      })
+    )
+    const node = expectDefined(figma.graph.getNode(frame.id), 'frame')
+    expect(node.layoutWrap).toBe('WRAP')
+    expect(node.counterAxisAlignContent).toBe('SPACE_BETWEEN')
+    expect(node.itemReverseZIndex).toBe(true)
+  })
+
   test('takes padding as CSS shorthand', () => {
     const figma = new FigmaAPI(new SceneGraph())
     const frame = figma.createFrame()
     frame.resize(300, 40)
-    const args = v.parse(setLayout.input, { id: frame.id, direction: 'VERTICAL', padding: '16px 24px' })
+    const args = v.parse(setLayout.input, {
+      id: frame.id,
+      direction: 'VERTICAL',
+      padding: '16px 24px'
+    })
 
     setLayout.execute(figma, args)
 
@@ -43,7 +66,11 @@ describe('set_layout', () => {
     const figma = new FigmaAPI(new SceneGraph())
     const frame = figma.createFrame()
     frame.resize(300, 40)
-    const args = v.parse(setLayout.input, { id: frame.id, direction: 'VERTICAL', padding: '8 16 4' })
+    const args = v.parse(setLayout.input, {
+      id: frame.id,
+      direction: 'VERTICAL',
+      padding: '8 16 4'
+    })
 
     setLayout.execute(figma, args)
 

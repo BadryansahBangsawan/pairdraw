@@ -122,6 +122,16 @@ export const getPageTree = defineTool({
   }
 })
 
+function withTextRuns(
+  figma: FigmaAPI,
+  id: string,
+  result: Record<string, unknown>
+): Record<string, unknown> {
+  const node = figma.graph.getNode(id)
+  if (!node || node.type !== 'TEXT') return result
+  return { ...result, styleRuns: node.styleRuns, textParagraphs: node.textParagraphs }
+}
+
 export const getNode = defineTool({
   name: 'get_node',
   description:
@@ -136,17 +146,29 @@ export const getNode = defineTool({
           v.description('Max depth of children to include (0 = no children). Default: unlimited')
         )
       )
+    ),
+    include_text_runs: v.optional(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          'Include character style runs and paragraph styles, so mixed text can be read'
+        )
+      )
     )
   }),
-  executeSync: (figma, { id, depth }) => {
+  executeSync: (figma, { id, depth, include_text_runs }) => {
     const node = figma.getNodeById(id)
-    return node ? nodeToResult(node, depth) : undefined
+    if (!node) return undefined
+    const result = nodeToResult(node, depth)
+    return include_text_runs ? withTextRuns(figma, id, result) : result
   },
-  execute: async (figma, { id, depth }) => {
+  execute: async (figma, { id, depth, include_text_runs }) => {
     const node = figma.getNodeById(id)
     // A layer on a page not yet visited loads that page, as in Figma's dynamic-page mode.
     const loaded = node ?? (await figma.getNodeByIdAsync(id))
-    return loaded ? nodeToResult(loaded, depth) : { error: `Node "${id}" not found` }
+    if (!loaded) return { error: `Node "${id}" not found` }
+    const result = nodeToResult(loaded, depth)
+    return include_text_runs ? withTextRuns(figma, id, result) : result
   }
 })
 

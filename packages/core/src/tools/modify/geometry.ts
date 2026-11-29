@@ -111,21 +111,21 @@ export const setRadius = defineTool({
 export const setMinMax = defineTool({
   name: 'set_minmax',
 
-  description: 'Set min/max width and height constraints on a node.',
+  description: 'Set min/max width and height constraints on a node. Pass null to remove one.',
   execution: { kind: 'sync', mutation: 'properties' },
   input: v.strictObject({
     id: nodeIdInputSchema,
     min_width: v.optional(
-      toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Minimum width')))
+      v.nullable(toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Minimum width'))))
     ),
     max_width: v.optional(
-      toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Maximum width')))
+      v.nullable(toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Maximum width'))))
     ),
     min_height: v.optional(
-      toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Minimum height')))
+      v.nullable(toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Minimum height'))))
     ),
     max_height: v.optional(
-      toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Maximum height')))
+      v.nullable(toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Maximum height'))))
     )
   }),
   execute: (figma, args) => {

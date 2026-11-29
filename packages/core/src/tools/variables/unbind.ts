@@ -19,7 +19,10 @@ export const unbindVariable = defineTool({
           '"rotation", "x", "y", "minWidth", "maxWidth", "minHeight", "maxHeight", ' +
           '"topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius", ' +
           '"borderTopWeight", "borderBottomWeight", "borderLeftWeight", "borderRightWeight", ' +
-          '"gridRowGap", "gridColumnGap". ' +
+          '"gridRowGap", "gridColumnGap", "effects/<i>/radius", "effects/<i>/spread", ' +
+          '"effects/<i>/x", "effects/<i>/y", "effects/<i>/color", ' +
+          '"layoutGrids/<i>/numSections", "layoutGrids/<i>/offset", ' +
+          '"layoutGrids/<i>/sectionSize", "layoutGrids/<i>/gutterSize". ' +
           'Text: "text", "fontFamily". Visibility: "visible".'
       )
     )

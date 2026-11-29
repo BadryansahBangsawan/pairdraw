@@ -1,0 +1,1 @@
+- `set_layout` sets wrapped auto-layout content alignment (`wrap`, `counter_align_content`) and first-on-top stacking (`first_on_top`); `set_minmax` removes a size limit by taking `null`; `get_node` returns character and paragraph runs with `include_text_runs`; and variable tools document effect and layout-grid binding paths.

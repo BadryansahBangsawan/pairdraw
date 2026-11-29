@@ -95,6 +95,21 @@ export const setLayout = defineTool({
         v.picklist(['AUTO', 'LTR', 'RTL']),
         v.description('Child flow direction for auto-layout. AUTO inherits from parent.')
       )
+    ),
+    wrap: v.optional(
+      v.pipe(
+        v.picklist(['NO_WRAP', 'WRAP']),
+        v.description('Wrap children onto more than one line')
+      )
+    ),
+    counter_align_content: v.optional(
+      v.pipe(
+        v.picklist(['AUTO', 'SPACE_BETWEEN']),
+        v.description('Cross-axis spacing of wrapped lines')
+      )
+    ),
+    first_on_top: v.optional(
+      v.pipe(v.boolean(), v.description('Draw the first child on top of the later ones'))
     )
   }),
   execute: (figma, args) => {
@@ -127,6 +142,10 @@ export const setLayout = defineTool({
     if (args.counter_align !== undefined) node.counterAxisAlignItems = args.counter_align
     if (args.flow_direction !== undefined)
       new PairdrawAPI(figma).setLayoutDirection(node, args.flow_direction)
+    if (args.wrap !== undefined) node.layoutWrap = args.wrap
+    if (args.counter_align_content !== undefined)
+      node.counterAxisAlignContent = args.counter_align_content
+    if (args.first_on_top !== undefined) node.itemReverseZIndex = args.first_on_top
 
     writeSpacing(node, spacing)
     if (args.padding_horizontal !== undefined) {

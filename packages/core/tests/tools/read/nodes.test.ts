@@ -35,6 +35,25 @@ describe('get_node rotation', () => {
   })
 })
 
+test('reads mixed character styles with include_text_runs', async () => {
+  const { figma, graph } = setupToolTest()
+  const node = figma.createText()
+  graph.updateNode(node.id, {
+    text: 'Plain and big',
+    styleRuns: [{ start: 10, length: 3, style: { fontSize: 40 } }],
+    textParagraphs: [{ paragraphIndent: 0, listSpacing: 0, paragraphSpacing: 0 }]
+  })
+
+  const plain = (await runTool(figma, 'get_node', { id: node.id })) as Record<string, unknown>
+  expect('styleRuns' in plain).toBe(false)
+
+  const json = (await runTool(figma, 'get_node', {
+    id: node.id,
+    include_text_runs: true
+  })) as Record<string, unknown>
+  expect(json.styleRuns).toEqual([{ start: 10, length: 3, style: { fontSize: 40 } }])
+})
+
 describe('get_node shape details', () => {
   test('reports every corner when the radii differ', async () => {
     const { figma } = setupToolTest()

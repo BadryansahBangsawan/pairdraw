@@ -267,13 +267,15 @@ function hasRawGridFields(node: SceneNode): boolean {
   )
 }
 
-/** A grid child's cell alignment, only when it is not the default. */
+/**
+ * A grid child's cell alignment: a value writes itself, and `AUTO` writes only to clear one the
+ * archive carries, so a reset survives the raw replay while a never-aligned child gains nothing.
+ */
 function writeGridChildAlign(nc: KiwiNodeChange, node: SceneNode): void {
-  // AUTO is the default and the raw replay already keeps a file's own value: writing it back
-  // would add fields to a grid child the file never gave one to.
-  if (node.gridChildHorizontalAlign !== 'AUTO')
+  const raw = effectiveFigmaRawNodeFields(node)
+  if (node.gridChildHorizontalAlign !== 'AUTO' || 'gridChildHorizontalAlign' in raw)
     nc.gridChildHorizontalAlign = node.gridChildHorizontalAlign
-  if (node.gridChildVerticalAlign !== 'AUTO')
+  if (node.gridChildVerticalAlign !== 'AUTO' || 'gridChildVerticalAlign' in raw)
     nc.gridChildVerticalAlign = node.gridChildVerticalAlign
 }
 

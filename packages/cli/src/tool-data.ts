@@ -48,7 +48,8 @@ export async function createHeadlessFigma(graph: SceneGraph): Promise<FigmaAPI> 
     headlessRenderNodes(target, pageId, nodeIds, options)
   figma.rasterCodec = createCanvasKitRasterCodec(await initCanvasKit())
   // Bun has no WebCodecs, so MP4 and WebM go through an ffmpeg on the path when there is one.
-  registerVideoEncoder(graph, createFFmpegEncoder())
+  // PAIRDRAW_FFMPEG names a different binary, including one the test suite deliberately misses.
+  registerVideoEncoder(graph, createFFmpegEncoder(process.env.PAIRDRAW_FFMPEG?.trim() || 'ffmpeg'))
   // Node reads Tailwind's stylesheets from the installed package, so export needs no loader.
   registerHTMLToolHost(graph, { style: headlessHTMLStyler })
   return figma

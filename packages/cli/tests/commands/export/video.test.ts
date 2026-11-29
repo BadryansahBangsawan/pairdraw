@@ -106,11 +106,16 @@ describe('export a prototype video', () => {
   test('says which formats work when this engine cannot encode MP4', async () => {
     const file = await writeFlowFig()
     const output = join(file, '..', 'flow.mp4')
-    // No ffmpeg on the path, and Bun has no WebCodecs, so only a GIF can be recorded here.
+    // Point the CLI's ffmpeg at a path that cannot exist. Bun's spawn falls back to the system
+    // search path even when PATH is empty, so clearing PATH does not remove a host encoder.
     const proc = Bun.spawn([process.execPath, CLI_ENTRY, 'export', file, '-f', 'mp4', '-o', output], {
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { ...process.env, PATH: '' }
+      env: {
+        ...process.env,
+        PATH: '',
+        PAIRDRAW_FFMPEG: join(tmpdir(), 'no-such-ffmpeg-for-the-no-encoder-test')
+      }
     })
     const stderr = await new Response(proc.stderr).text()
 

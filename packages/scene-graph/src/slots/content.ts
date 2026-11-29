@@ -162,6 +162,36 @@ export function restoreSlotClaim(graph: SceneGraph, snapshot: SlotClaimSnapshot)
   })
 }
 
+function lockedOwnerLabel(owner: SceneNode): string {
+  return owner.type === 'INSTANCE'
+    ? `Instance "${owner.name}" keeps its own layers; put content in one of its slots, or detach it first.`
+    : `"${owner.name}" keeps its own layers.`
+}
+
+/** Refuse a new child under the locked part of an instance, as Figma's appendChild does. */
+export function assertChildPlacement(graph: SceneGraph, parentId: string, method: string): void {
+  const scope = slotScope(graph, parentId)
+  if (scope.kind === 'locked') {
+    throw new Error(
+      `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
+    )
+  }
+  if (scope.kind === 'slot') claimSlotContent(graph, scope)
+}
+
+/** Refuse moving a layer out of the locked part of an instance, as Figma does. */
+export function assertNodeMovable(graph: SceneGraph, nodeId: string, method: string): void {
+  const parentId = graph.getNode(nodeId)?.parentId
+  if (!parentId) return
+  const scope = slotScope(graph, parentId)
+  if (scope.kind === 'locked') {
+    throw new Error(
+      `in ${method}: Cannot move node. Node is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
+    )
+  }
+  if (scope.kind === 'slot') claimSlotContent(graph, scope)
+}
+
 /**
  * The slot scope a layer sits inside, walking out past a locked frame such as a nested instance:
  * an edit anywhere below the slot is still content the instance put there.

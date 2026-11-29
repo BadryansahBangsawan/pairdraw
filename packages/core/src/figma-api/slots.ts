@@ -5,6 +5,8 @@ import {
 } from '@pairdraw/scene-graph/components'
 import {
   DEFAULT_SLOT_SETTINGS,
+  assertChildPlacement,
+  assertNodeMovable,
   claimSlotContent,
   createSlotProperty,
   resetSlotContent,
@@ -76,10 +78,8 @@ export function prepareSlotMove(
   childId: string,
   method: 'appendChild' | 'insertChild'
 ): void {
-  const sourceParentId = g.getNode(childId)?.parentId
-  const source = sourceParentId ? slotScope(g, sourceParentId) : undefined
+  assertNodeMovable(g, childId, method)
   prepareSlotInsertion(g, parentId, method)
-  if (source?.kind === 'slot') claimSlotContent(g, source)
 }
 
 /**
@@ -88,12 +88,7 @@ export function prepareSlotMove(
  * from the component, and a slot's content becomes the instance's own first.
  */
 export function prepareSlotInsertion(g: SceneGraph, parentId: string, method: string): void {
-  const target = slotScope(g, parentId)
-  if (target.kind === 'locked')
-    throw new Error(
-      `in ${method}: Cannot move node. New parent is an instance or is inside of an instance`
-    )
-  if (target.kind === 'slot') claimSlotContent(g, target)
+  assertChildPlacement(g, parentId, method)
 }
 
 /**

@@ -48,10 +48,8 @@ const config = () => (globalThis as never as { docsState: {
 export const useEditorStore = () => ({
   state: { selectedIds: new Set(config().selected) },
   graph: { getNode: (id: string) => config().nodes[id] ?? null },
-  editor: {
-    updateNodeWithUndo: (id: string, changes: Record<string, unknown>, action: string) => {
-      config().calls.push({ id, changes, action })
-    }
+  updateNodeWithUndo: (id: string, changes: Record<string, unknown>, action: string) => {
+    config().calls.push({ id, changes, action })
   }
 })
 `

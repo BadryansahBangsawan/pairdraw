@@ -1,7 +1,9 @@
 import type {
   PrototypeAction,
+  PrototypeCubicBezier,
   PrototypeEasingType,
   PrototypeOverlayPositionType,
+  PrototypeSpring,
   PrototypeTransitionType,
   SceneGraph,
   SceneNode
@@ -44,6 +46,8 @@ interface TimelineTransition {
   /** The transition's own length, which keeps its pace when a later step cuts it short. */
   fadeMs: number
   easing?: PrototypeEasingType
+  easingCurve?: PrototypeCubicBezier
+  easingSpring?: PrototypeSpring
 }
 
 /**
@@ -300,17 +304,24 @@ function advance(walk: Walk, event: WalkEvent & { action: PrototypeAction }, nex
   const durationMs = transitionMs(action)
   const animation = animationFor(walk.session, action)
   if (animation !== 'cut') {
-    walk.segments.push({
+    const easing =
+      action.type === 'NODE' && action.transition.easing
+        ? {
+            easing: action.transition.easing,
+            easingCurve: action.transition.easingCurve,
+            easingSpring: action.transition.easingSpring
+          }
+        : undefined
+    const segment: TimelineTransition & { kind: 'smart' | 'dissolve' } = {
       kind: animation === 'smart' ? 'smart' : 'dissolve',
       from: walk.session,
       to: next,
       startMs: atMs,
       endMs: atMs + durationMs,
-      fadeMs: durationMs,
-      ...(action.type === 'NODE' && action.transition.easing
-        ? { easing: action.transition.easing }
-        : {})
-    })
+      fadeMs: durationMs
+    }
+    if (easing) Object.assign(segment, easing)
+    walk.segments.push(segment)
   }
   walk.steps.push({
     atMs,
@@ -392,7 +403,15 @@ export function frameAt(timeline: Timeline, atMs: number): TimelineFrame {
     if (segment.kind === 'hold') return { session: segment.session }
     const progress = (atMs - segment.startMs) / segment.fadeMs
     if (segment.kind === 'smart') return { smart: segment, progress }
-    return { from: segment.from, to: segment.to, mix: easingAt(segment.easing, progress) }
+    return {
+      from: segment.from,
+      to: segment.to,
+      mix: easingAt(segment.easing, progress, {
+        curve: segment.easingCurve,
+        spring: segment.easingSpring,
+        duration: segment.fadeMs / 1000
+      })
+    }
   }
   const last = timeline.segments.at(-1)
   if (!last) throw new TimelineError('The timeline is empty')

@@ -18,7 +18,11 @@ import {
   type PlayClick,
   type PlaySession
 } from '@pairdraw/core/prototype'
-import type { PrototypeAction, PrototypeEasingType } from '@pairdraw/scene-graph'
+import type {
+  PrototypeAction,
+  PrototypeCubicBezier,
+  PrototypeEasingType
+} from '@pairdraw/scene-graph'
 import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 
@@ -145,7 +149,8 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
   function snapshotBefore(
     durationMs: number,
     rootId: string,
-    easing?: PrototypeEasingType
+    easing?: PrototypeEasingType,
+    curve?: PrototypeCubicBezier
   ): VisibleCanvas | null {
     const graph = play.graphFor(rootId)
     const node = graph.getNode(rootId)
@@ -169,7 +174,7 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
     // A dissolve that starts while another runs replaces its snapshot; each timer clears only its own.
     if (dissolvingFrom.value) URL.revokeObjectURL(dissolvingFrom.value.src)
     const src = URL.createObjectURL(blob)
-    dissolvingFrom.value = { src, rect, durationMs, easing: easingCSS(easing) }
+    dissolvingFrom.value = { src, rect, durationMs, easing: easingCSS(easing, curve) }
     window.setTimeout(() => {
       if (dissolvingFrom.value?.src !== src) return
       URL.revokeObjectURL(src)
@@ -197,14 +202,22 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
     if (next === current) return
     const durationMs = transitionMs(action)
     const animation = animationFor(current, action)
-    const easing = action.type === 'NODE' ? action.transition.easing : undefined
+    const transition = action.type === 'NODE' ? action.transition : undefined
     if (animation === 'smart') {
       const from = { graph: play.graphFor(current.frameId), rootId: current.frameId }
       const to = { graph: play.graphFor(next.frameId), rootId: next.frameId }
-      smart.start(createSmartAnimation(from, to, easing), durationMs)
+      smart.start(
+        createSmartAnimation(from, to, transition?.easing, {
+          curve: transition?.easingCurve,
+          spring: transition?.easingSpring,
+          duration: transition?.duration
+        }),
+        durationMs
+      )
     } else {
       smart.stop()
-      if (animation === 'dissolve') snapshotBefore(durationMs, shownFrame(current), easing)
+      if (animation === 'dissolve')
+        snapshotBefore(durationMs, shownFrame(current), transition?.easing, transition?.easingCurve)
     }
     enteringMs = durationMs
     session.value = next

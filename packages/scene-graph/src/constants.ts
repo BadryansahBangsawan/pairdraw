@@ -3,6 +3,7 @@ import type {
   NoiseEffectParams,
   OverflowDirection,
   PrototypeEasingType,
+  PrototypeSpring,
   ScrollBehavior,
   TextureEffectParams
 } from './types'
@@ -68,7 +69,16 @@ export const PROTOTYPE_EASINGS = [
   'EASE_OUT',
   'EASE_IN',
   'EASE_IN_AND_OUT',
-  'LINEAR'
+  'LINEAR',
+  'EASE_IN_BACK',
+  'EASE_OUT_BACK',
+  'EASE_IN_AND_OUT_BACK',
+  'GENTLE',
+  'QUICK',
+  'BOUNCY',
+  'SLOW',
+  'CUSTOM_CUBIC_BEZIER',
+  'CUSTOM_SPRING'
 ] as const satisfies readonly PrototypeEasingType[]
 
 /** The easing a transition without one plays with, Figma's default. */
@@ -79,10 +89,29 @@ export const DEFAULT_PROTOTYPE_EASING: PrototypeEasingType = 'EASE_OUT'
  * stores as an action's `easingFunction` and CSS reads as `cubic-bezier()`.
  */
 export const PROTOTYPE_EASING_CURVES: Readonly<
-  Record<PrototypeEasingType, readonly [number, number, number, number]>
+  Partial<Record<PrototypeEasingType, readonly [number, number, number, number]>>
 > = {
   LINEAR: [0, 0, 1, 1],
   EASE_IN: [0.42, 0, 1, 1],
   EASE_OUT: [0, 0, 0.58, 1],
-  EASE_IN_AND_OUT: [0.42, 0, 0.58, 1]
+  EASE_IN_AND_OUT: [0.42, 0, 0.58, 1],
+  // Figma does not publish the Back presets' handles. These are the standard CSS back curves;
+  // a live Figma comparison is still needed.
+  EASE_IN_BACK: [0.36, 0, 0.66, -0.56],
+  EASE_OUT_BACK: [0.34, 1.56, 0.64, 1],
+  EASE_IN_AND_OUT_BACK: [0.68, -0.6, 0.32, 1.6]
+}
+
+/**
+ * The springs behind Figma's preset names. The plugin API exposes no parameters for a preset and
+ * the file stores only its type, so these are chosen to match the presets' described feel; a live
+ * Figma comparison is still needed.
+ */
+export const PROTOTYPE_SPRING_PRESETS: Readonly<
+  Record<'BOUNCY' | 'GENTLE' | 'QUICK' | 'SLOW', PrototypeSpring>
+> = {
+  GENTLE: { mass: 1, stiffness: 100, damping: 15, initialVelocity: 0 },
+  QUICK: { mass: 1, stiffness: 200, damping: 20, initialVelocity: 0 },
+  BOUNCY: { mass: 1, stiffness: 300, damping: 10, initialVelocity: 0 },
+  SLOW: { mass: 1, stiffness: 50, damping: 15, initialVelocity: 0 }
 }

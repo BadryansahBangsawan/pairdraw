@@ -879,5 +879,16 @@
   "componentDocumentationInvalid": "Masukkan URL yang dimulai dengan http:// atau https://.",
   "componentDocumentationEmpty": "Belum ada deskripsi.",
   "editStyle": "Edit gaya",
-  "styleEditScope": "Hanya nilai yang tampil di sini yang berubah; entri gaya lainnya tetap."
-}
+  "styleEditScope": "Hanya nilai yang tampil di sini yang berubah; entri gaya lainnya tetap.",
+  "prototypeEasingEaseInBack": "Masuk memantul",
+  "prototypeEasingEaseOutBack": "Keluar memantul",
+  "prototypeEasingEaseInAndOutBack": "Masuk dan keluar memantul",
+  "prototypeEasingGentle": "Lembut",
+  "prototypeEasingQuick": "Cepat",
+  "prototypeEasingBouncy": "Memantul",
+  "prototypeEasingSlow": "Lambat",
+  "prototypeEasingCustomBezier": "Bézier khusus",
+  "prototypeEasingCustomSpring": "Pegas khusus",
+  "prototypeSpringMass": "Massa",
+  "prototypeSpringStiffness": "Kekakuan",
+  "prototypeSpringDamping": "Peredaman"}

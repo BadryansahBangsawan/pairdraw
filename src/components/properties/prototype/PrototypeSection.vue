@@ -4,9 +4,11 @@ import { computed } from 'vue'
 import { primaryAction } from '@pairdraw/core/prototype'
 import type {
   OverflowDirection,
+  PrototypeCubicBezier,
   PrototypeEasingType,
   PrototypeNodeAction,
   PrototypeReaction,
+  PrototypeSpring,
   PrototypeTransitionType,
   PrototypeTriggerType,
   ScrollBehavior
@@ -123,8 +125,42 @@ const easingOptions = computed<{ value: PrototypeEasingType; label: string }[]>(
   { value: 'EASE_OUT', label: panels.value.prototypeEasingEaseOut },
   { value: 'EASE_IN', label: panels.value.prototypeEasingEaseIn },
   { value: 'EASE_IN_AND_OUT', label: panels.value.prototypeEasingEaseInAndOut },
-  { value: 'LINEAR', label: panels.value.prototypeEasingLinear }
+  { value: 'LINEAR', label: panels.value.prototypeEasingLinear },
+  { value: 'EASE_IN_BACK', label: panels.value.prototypeEasingEaseInBack },
+  { value: 'EASE_OUT_BACK', label: panels.value.prototypeEasingEaseOutBack },
+  { value: 'EASE_IN_AND_OUT_BACK', label: panels.value.prototypeEasingEaseInAndOutBack },
+  { value: 'GENTLE', label: panels.value.prototypeEasingGentle },
+  { value: 'QUICK', label: panels.value.prototypeEasingQuick },
+  { value: 'BOUNCY', label: panels.value.prototypeEasingBouncy },
+  { value: 'SLOW', label: panels.value.prototypeEasingSlow },
+  { value: 'CUSTOM_CUBIC_BEZIER', label: panels.value.prototypeEasingCustomBezier },
+  { value: 'CUSTOM_SPRING', label: panels.value.prototypeEasingCustomSpring }
 ])
+
+function curveFields(
+  reaction: PrototypeReaction
+): { field: keyof PrototypeCubicBezier; label: string; value: number }[] {
+  const curve = node(reaction)?.transition.easingCurve
+  if (!curve) return []
+  return [
+    { field: 'x1', label: 'X1', value: curve.x1 },
+    { field: 'y1', label: 'Y1', value: curve.y1 },
+    { field: 'x2', label: 'X2', value: curve.x2 },
+    { field: 'y2', label: 'Y2', value: curve.y2 }
+  ]
+}
+
+function springFields(
+  reaction: PrototypeReaction
+): { field: keyof PrototypeSpring; label: string; value: number; min?: number }[] {
+  const spring = node(reaction)?.transition.easingSpring
+  if (!spring) return []
+  return [
+    { field: 'mass', label: panels.value.prototypeSpringMass, value: spring.mass, min: 0.01 },
+    { field: 'stiffness', label: panels.value.prototypeSpringStiffness, value: spring.stiffness },
+    { field: 'damping', label: panels.value.prototypeSpringDamping, value: spring.damping }
+  ]
+}
 
 /** Whether the interaction animates, which gives it a duration and an easing. */
 function animates(reaction: PrototypeReaction): boolean {
@@ -297,6 +333,35 @@ function node(reaction: PrototypeReaction): PrototypeNodeAction | null {
             (easing: PrototypeEasingType) => setTransitionEasing(reaction.id, easing)
           "
         />
+        <div
+          v-if="animates(reaction) && node(reaction)?.transition.easing === 'CUSTOM_CUBIC_BEZIER'"
+          class="grid grid-cols-4 gap-1"
+        >
+          <NumberField
+            v-for="field in curveFields(reaction)"
+            :key="field.field"
+            :model-value="field.value"
+            :step="0.01"
+            :label="field.label"
+            data-property="prototype-bezier"
+            @commit="(value: number) => setTransitionCurve(reaction.id, field.field, value)"
+          />
+        </div>
+        <div
+          v-if="animates(reaction) && node(reaction)?.transition.easing === 'CUSTOM_SPRING'"
+          class="grid grid-cols-3 gap-1"
+        >
+          <NumberField
+            v-for="field in springFields(reaction)"
+            :key="field.field"
+            :model-value="field.value"
+            :step="1"
+            :min="field.min"
+            :label="field.label"
+            data-property="prototype-spring"
+            @commit="(value: number) => setTransitionSpring(reaction.id, field.field, value)"
+          />
+        </div>
       </template>
     </div>
 

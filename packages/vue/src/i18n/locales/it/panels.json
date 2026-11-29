@@ -892,5 +892,16 @@
   "componentDocumentationInvalid": "Inserisci un URL che inizi con http:// o https://.",
   "componentDocumentationEmpty": "Nessuna descrizione.",
   "editStyle": "Modifica stile",
-  "styleEditScope": "Cambia solo il valore mostrato qui; le altre voci dello stile restano invariate."
-}
+  "styleEditScope": "Cambia solo il valore mostrato qui; le altre voci dello stile restano invariate.",
+  "prototypeEasingEaseInBack": "Entrata con rimbalzo",
+  "prototypeEasingEaseOutBack": "Uscita con rimbalzo",
+  "prototypeEasingEaseInAndOutBack": "Entrata e uscita con rimbalzo",
+  "prototypeEasingGentle": "Delicata",
+  "prototypeEasingQuick": "Rapida",
+  "prototypeEasingBouncy": "Rimbalzante",
+  "prototypeEasingSlow": "Lenta",
+  "prototypeEasingCustomBezier": "Bézier personalizzata",
+  "prototypeEasingCustomSpring": "Molla personalizzata",
+  "prototypeSpringMass": "Massa",
+  "prototypeSpringStiffness": "Rigidità",
+  "prototypeSpringDamping": "Smorzamento"}

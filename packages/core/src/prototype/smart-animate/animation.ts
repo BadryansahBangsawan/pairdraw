@@ -2,7 +2,7 @@ import type { Fill, PrototypeEasingType, SceneGraph, SceneNode } from '@pairdraw
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import { extractPageContext, findPageId } from '#core/io/subgraph'
-import { easingAt } from '#core/prototype/easing'
+import { easingAt, type EasingPlayback } from '#core/prototype/easing'
 import type { PlaySceneView } from '#core/prototype/scene'
 
 import { matchLayers } from './match'
@@ -221,7 +221,8 @@ function animationTracks(from: PlayFrame, graph: SceneGraph, rootId: string): La
 export function createSmartAnimation(
   from: PlayFrame,
   to: PlayFrame,
-  easing?: PrototypeEasingType
+  easing?: PrototypeEasingType,
+  playback?: EasingPlayback
 ): SmartAnimation {
   const pageId = findPageId(to.graph, to.rootId) ?? to.graph.rootId
   const graph = extractPageContext(to.graph, pageId, [to.rootId], { shareTables: true })
@@ -237,7 +238,7 @@ export function createSmartAnimation(
   }
 
   function pose(progress: number): void {
-    const amount = easingAt(easing, progress)
+    const amount = easingAt(easing, progress, playback)
     for (const track of tracks) {
       const changes: Partial<SceneNode> = {}
       for (const { field, from: start, to: end } of track.numbers) {

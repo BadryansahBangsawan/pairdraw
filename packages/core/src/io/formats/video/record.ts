@@ -151,7 +151,14 @@ function createScreens(
     if (animating?.segment !== segment) {
       const from = { graph, rootId: shownFrame(segment.from) }
       const to = { graph, rootId: segment.to.frameId }
-      animating = { segment, animation: createSmartAnimation(from, to, segment.easing) }
+      animating = {
+        segment,
+        animation: createSmartAnimation(from, to, segment.easing, {
+          curve: segment.easingCurve,
+          spring: segment.easingSpring,
+          duration: segment.fadeMs / 1000
+        })
+      }
     }
     animating.animation.seek(progress)
     return compose(segment.to, animating.animation.graph)

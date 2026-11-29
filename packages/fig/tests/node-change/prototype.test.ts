@@ -382,7 +382,7 @@ describe('prototype reactions in .fig records', () => {
     ])
   })
 
-  test('a mouse enter delay goes back to the file only where the file stored one', () => {
+  test('a mouse enter delay is written to the file', () => {
     const { graph, frame } = importedGraph()
     const enter = (localID: number, event: Record<string, unknown>) => ({
       id: { sessionID: 2, localID },
@@ -402,11 +402,10 @@ describe('prototype reactions in .fig records', () => {
         trigger: { ...reaction.trigger, delay: 2 }
       }))
     })
-    // The second came without a stored delay: where Figma keeps one Pairdraw has not confirmed,
-    // so the delay plays here but is not written.
+    // A delay set here is the event's `transitionTimeout`, whether or not the file stored one.
     expect(write(graph, frame.id).prototypeInteractions).toEqual([
       enter(1, { transitionTimeout: 2 }),
-      enter(2, {})
+      enter(2, { transitionTimeout: 2 })
     ])
   })
 
@@ -651,10 +650,65 @@ describe('Smart animate in .fig records', () => {
     })
   })
 
-  test('reads an easing outside the presets as the default one', () => {
+  test('reads a preset spring', () => {
     expect(
       transitionOf(navigate({ transitionType: 'SMART_ANIMATE', easingType: 'GENTLE_SPRING' }))
-    ).toEqual({ type: 'SMART_ANIMATE', duration: 0.4 })
+    ).toEqual({ type: 'SMART_ANIMATE', duration: 0.4, easing: 'GENTLE' })
+  })
+
+  test('reads and writes custom and back easings', () => {
+    const custom = navigate({
+      transitionType: 'SMART_ANIMATE',
+      easingType: 'CUSTOM_CUBIC',
+      easingFunction: [0.1, -0.2, 0.7, 1.3]
+    })
+    expect(transitionOf(custom)?.easingCurve).toEqual({ x1: 0.1, y1: -0.2, x2: 0.7, y2: 1.3 })
+
+    const spring = navigate({
+      transitionType: 'SMART_ANIMATE',
+      easingType: 'CUSTOM_SPRING',
+      easingFunction: [1, 100, 15, 0]
+    })
+    expect(transitionOf(spring)?.easingSpring).toEqual({
+      mass: 1,
+      stiffness: 100,
+      damping: 15,
+      initialVelocity: 0
+    })
+    expect(transitionOf(navigate({ easingType: 'OUT_BACK_CUBIC' }))?.easing).toBe('EASE_OUT_BACK')
+
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const target = graph.createNode('FRAME', pageId)
+    const button = graph.createNode('FRAME', pageId, {
+      prototypeReactions: [
+        {
+          id: '2:41',
+          trigger: { type: 'ON_CLICK', delay: 0 },
+          actions: [
+            {
+              type: 'NODE',
+              nodeId: target.id,
+              navigation: 'NAVIGATE',
+              transition: {
+                type: 'SMART_ANIMATE',
+                duration: 0.4,
+                easing: 'CUSTOM_SPRING',
+                easingSpring: { mass: 2, stiffness: 120, damping: 18, initialVelocity: 0 }
+              },
+              overlayPosition: 'CENTER'
+            }
+          ]
+        }
+      ]
+    })
+    const [interaction] = (write(graph, button.id).prototypeInteractions ?? []) as {
+      actions: Record<string, unknown>[]
+    }[]
+    expect(interaction?.actions[0]).toMatchObject({
+      easingType: 'CUSTOM_SPRING',
+      easingFunction: [2, 120, 18, 0]
+    })
   })
 
   test('writes a Smart animate made in Pairdraw with its easing type and curve', () => {

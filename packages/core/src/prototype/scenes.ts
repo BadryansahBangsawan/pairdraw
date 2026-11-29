@@ -142,7 +142,14 @@ export function createPlayScenes(
     const changed = changeIn(rootId, sourceId, variantId)
     if (!changed || !from) return { changed }
     const to = { graph: graphFor(rootId), rootId }
-    return { changed, animation: createSmartAnimation(from, to, transition?.easing) }
+    return {
+      changed,
+      animation: createSmartAnimation(from, to, transition?.easing, {
+        curve: transition?.easingCurve,
+        spring: transition?.easingSpring,
+        duration: transition?.duration
+      })
+    }
   }
 
   function changeIn(rootId: string, sourceId: string, variantId: string): PlayChange | null {

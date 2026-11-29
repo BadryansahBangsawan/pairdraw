@@ -408,3 +408,52 @@ describe('a Smart animate between two frames', () => {
     expect(writes).toBe(1)
   })
 })
+
+describe('custom easing playback', () => {
+  test('a custom bezier samples the same curve the evaluator solves', () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const a = graph.createNode('FRAME', pageId, { name: 'A', x: 0, width: 400, height: 300 })
+    const b = graph.createNode('FRAME', pageId, { name: 'B', x: 600, width: 400, height: 300 })
+    graph.createNode('RECTANGLE', a.id, { name: 'Box', x: 0, width: 20, height: 20 })
+    graph.createNode('RECTANGLE', b.id, { name: 'Box', x: 100, width: 20, height: 20 })
+    const animation = createSmartAnimation(
+      { graph, rootId: a.id },
+      { graph, rootId: b.id },
+      'CUSTOM_CUBIC_BEZIER',
+      { curve: { x1: 0.42, y1: 0, x2: 0.58, y2: 1 }, duration: 0.4 }
+    )
+    const box = [...animation.graph.getAllNodes()].find((node) => node.name === 'Box')
+    if (!box) throw new Error('missing box')
+    animation.seek(0.25)
+    expect(animation.graph.getNode(box.id)?.x).toBeCloseTo(12.9162, 3)
+    animation.seek(0.5)
+    expect(animation.graph.getNode(box.id)?.x).toBeCloseTo(50, 3)
+    animation.seek(0.75)
+    expect(animation.graph.getNode(box.id)?.x).toBeCloseTo(87.0838, 3)
+  })
+
+  test('a spring bounces past its target and settles at the end', () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const a = graph.createNode('FRAME', pageId, { name: 'A', x: 0, width: 400, height: 300 })
+    const b = graph.createNode('FRAME', pageId, { name: 'B', x: 600, width: 400, height: 300 })
+    graph.createNode('RECTANGLE', a.id, { name: 'Box', x: 0, width: 20, height: 20 })
+    graph.createNode('RECTANGLE', b.id, { name: 'Box', x: 100, width: 20, height: 20 })
+    const animation = createSmartAnimation(
+      { graph, rootId: a.id },
+      { graph, rootId: b.id },
+      'BOUNCY',
+      { duration: 0.4 }
+    )
+    const box = [...animation.graph.getAllNodes()].find((node) => node.name === 'Box')
+    if (!box) throw new Error('missing box')
+    const xs: number[] = []
+    for (const at of [0.25, 0.5, 0.75, 1]) {
+      animation.seek(at)
+      xs.push(animation.graph.getNode(box.id)?.x ?? 0)
+    }
+    expect(xs[1] ?? 0).toBeGreaterThan(50)
+    expect(xs[3] ?? 0).toBeCloseTo(100, 3)
+  })
+})

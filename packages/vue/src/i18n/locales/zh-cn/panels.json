@@ -881,5 +881,16 @@
   "componentDocumentationInvalid": "请输入以 http:// 或 https:// 开头的 URL。",
   "componentDocumentationEmpty": "暂无描述。",
   "editStyle": "编辑样式",
-  "styleEditScope": "仅更改此处显示的值；样式的其他条目保持不变。"
-}
+  "styleEditScope": "仅更改此处显示的值；样式的其他条目保持不变。",
+  "prototypeEasingEaseInBack": "缓入回弹",
+  "prototypeEasingEaseOutBack": "缓出回弹",
+  "prototypeEasingEaseInAndOutBack": "缓入缓出回弹",
+  "prototypeEasingGentle": "轻柔",
+  "prototypeEasingQuick": "快速",
+  "prototypeEasingBouncy": "弹跳",
+  "prototypeEasingSlow": "缓慢",
+  "prototypeEasingCustomBezier": "自定义贝塞尔",
+  "prototypeEasingCustomSpring": "自定义弹簧",
+  "prototypeSpringMass": "质量",
+  "prototypeSpringStiffness": "刚度",
+  "prototypeSpringDamping": "阻尼"}

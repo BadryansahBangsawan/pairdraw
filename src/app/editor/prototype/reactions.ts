@@ -2,10 +2,12 @@ import { primaryAction } from '@pairdraw/core/prototype'
 import type {
   PrototypeAction,
   PrototypeActionType,
+  PrototypeCubicBezier,
   PrototypeEasingType,
   PrototypeNavigationType,
   PrototypeNodeAction,
   PrototypeReaction,
+  PrototypeSpring,
   PrototypeTransitionType,
   PrototypeTriggerType
 } from '@pairdraw/scene-graph'
@@ -149,9 +151,46 @@ export function setTransitionEasing(
 ): PrototypeReaction {
   const current = primaryAction(reaction)
   if (current?.type !== 'NODE') return reaction
+  const transition = { ...current.transition, easing }
+  // A custom easing needs the values its type plays with, seeded from Figma's usual ones.
+  if (easing === 'CUSTOM_CUBIC_BEZIER')
+    transition.easingCurve ??= { x1: 0.42, y1: 0, x2: 0.58, y2: 1 }
+  if (easing === 'CUSTOM_SPRING')
+    transition.easingSpring ??= { mass: 1, stiffness: 100, damping: 15, initialVelocity: 0 }
+  return replaceAction(reaction, { ...current, transition })
+}
+
+/** Writes one number of a custom cubic-bezier easing. */
+export function setTransitionCurve(
+  reaction: PrototypeReaction,
+  field: keyof PrototypeCubicBezier,
+  value: number
+): PrototypeReaction {
+  const current = primaryAction(reaction)
+  if (current?.type !== 'NODE' || !current.transition.easingCurve) return reaction
   return replaceAction(reaction, {
     ...current,
-    transition: { ...current.transition, easing }
+    transition: {
+      ...current.transition,
+      easingCurve: { ...current.transition.easingCurve, [field]: value }
+    }
+  })
+}
+
+/** Writes one number of a custom spring easing. */
+export function setTransitionSpring(
+  reaction: PrototypeReaction,
+  field: keyof PrototypeSpring,
+  value: number
+): PrototypeReaction {
+  const current = primaryAction(reaction)
+  if (current?.type !== 'NODE' || !current.transition.easingSpring) return reaction
+  return replaceAction(reaction, {
+    ...current,
+    transition: {
+      ...current.transition,
+      easingSpring: { ...current.transition.easingSpring, [field]: value }
+    }
   })
 }
 

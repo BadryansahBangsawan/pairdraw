@@ -892,5 +892,16 @@
   "componentDocumentationInvalid": "Gib eine URL ein, die mit http:// oder https:// beginnt.",
   "componentDocumentationEmpty": "Noch keine Beschreibung.",
   "editStyle": "Stil bearbeiten",
-  "styleEditScope": "Nur der hier angezeigte Wert ändert sich; die übrigen Einträge des Stils bleiben erhalten."
-}
+  "styleEditScope": "Nur der hier angezeigte Wert ändert sich; die übrigen Einträge des Stils bleiben erhalten.",
+  "prototypeEasingEaseInBack": "Einsatz mit Rückfederung",
+  "prototypeEasingEaseOutBack": "Abschluss mit Rückfederung",
+  "prototypeEasingEaseInAndOutBack": "Ein- und Ausschwingen mit Rückfederung",
+  "prototypeEasingGentle": "Sanft",
+  "prototypeEasingQuick": "Schnell",
+  "prototypeEasingBouncy": "Federnd",
+  "prototypeEasingSlow": "Langsam",
+  "prototypeEasingCustomBezier": "Benutzerdefinierter Bézier",
+  "prototypeEasingCustomSpring": "Benutzerdefinierte Feder",
+  "prototypeSpringMass": "Masse",
+  "prototypeSpringStiffness": "Steifigkeit",
+  "prototypeSpringDamping": "Dämpfung"}

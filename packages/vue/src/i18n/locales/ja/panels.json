@@ -881,5 +881,16 @@
   "componentDocumentationInvalid": "http:// または https:// で始まる URL を入力してください。",
   "componentDocumentationEmpty": "説明はまだありません。",
   "editStyle": "スタイルを編集",
-  "styleEditScope": "ここに表示されている値だけが変わり、スタイルの他の項目は保持されます。"
-}
+  "styleEditScope": "ここに表示されている値だけが変わり、スタイルの他の項目は保持されます。",
+  "prototypeEasingEaseInBack": "イーズイン（バック）",
+  "prototypeEasingEaseOutBack": "イーズアウト（バック）",
+  "prototypeEasingEaseInAndOutBack": "イーズインアンドアウト（バック）",
+  "prototypeEasingGentle": "やさしい",
+  "prototypeEasingQuick": "すばやい",
+  "prototypeEasingBouncy": "弾む",
+  "prototypeEasingSlow": "ゆっくり",
+  "prototypeEasingCustomBezier": "カスタムベジェ",
+  "prototypeEasingCustomSpring": "カスタムスプリング",
+  "prototypeSpringMass": "質量",
+  "prototypeSpringStiffness": "剛性",
+  "prototypeSpringDamping": "減衰"}

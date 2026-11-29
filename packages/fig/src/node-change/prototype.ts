@@ -42,7 +42,8 @@ const actionSchema = v.looseObject({
   easingType: v.optional(v.string()),
   connectionType: v.optional(v.string()),
   navigationType: v.optional(v.string()),
-  overlayRelativePosition: v.optional(vectorSchema)
+  overlayRelativePosition: v.optional(vectorSchema),
+  easingFunction: v.optional(v.array(v.number()))
 })
 
 const eventSchema = v.looseObject({
@@ -121,14 +122,35 @@ const EASING_FROM_FIGMA: Readonly<Record<string, PrototypeEasingType>> = {
   LINEAR: 'LINEAR',
   IN_CUBIC: 'EASE_IN',
   OUT_CUBIC: 'EASE_OUT',
-  INOUT_CUBIC: 'EASE_IN_AND_OUT'
+  INOUT_CUBIC: 'EASE_IN_AND_OUT',
+  IN_BACK_CUBIC: 'EASE_IN_BACK',
+  OUT_BACK_CUBIC: 'EASE_OUT_BACK',
+  INOUT_BACK_CUBIC: 'EASE_IN_AND_OUT_BACK',
+  CUSTOM_CUBIC: 'CUSTOM_CUBIC_BEZIER',
+  // A file names the preset springs by these enum values. The plugin API exposes no parameters
+  // for them, and which preset each of ONE/TWO/THREE is has not been checked against live Figma.
+  SPRING: 'GENTLE',
+  GENTLE_SPRING: 'GENTLE',
+  CUSTOM_SPRING: 'CUSTOM_SPRING',
+  SPRING_PRESET_ONE: 'QUICK',
+  SPRING_PRESET_TWO: 'BOUNCY',
+  SPRING_PRESET_THREE: 'SLOW'
 }
 
 const EASING_TO_FIGMA: Readonly<Record<PrototypeEasingType, string>> = {
   LINEAR: 'LINEAR',
   EASE_IN: 'IN_CUBIC',
   EASE_OUT: 'OUT_CUBIC',
-  EASE_IN_AND_OUT: 'INOUT_CUBIC'
+  EASE_IN_AND_OUT: 'INOUT_CUBIC',
+  EASE_IN_BACK: 'IN_BACK_CUBIC',
+  EASE_OUT_BACK: 'OUT_BACK_CUBIC',
+  EASE_IN_AND_OUT_BACK: 'INOUT_BACK_CUBIC',
+  CUSTOM_CUBIC_BEZIER: 'CUSTOM_CUBIC',
+  GENTLE: 'GENTLE_SPRING',
+  QUICK: 'SPRING_PRESET_ONE',
+  BOUNCY: 'SPRING_PRESET_TWO',
+  SLOW: 'SPRING_PRESET_THREE',
+  CUSTOM_SPRING: 'CUSTOM_SPRING'
 }
 
 /**
@@ -147,10 +169,26 @@ function easingFromFigma(type: string | undefined): PrototypeEasingType | undefi
  * keeps a spring or custom curve the file has; one whose type was set here, with no easing in the
  * file, gets the default written out. A Scroll to is written instant, so it takes none.
  */
+function easingFunctionOf(
+  easing: PrototypeEasingType,
+  action: PrototypeNodeAction
+): number[] | undefined {
+  if (easing === 'CUSTOM_CUBIC_BEZIER' && action.transition.easingCurve) {
+    const { x1, y1, x2, y2 } = action.transition.easingCurve
+    return [x1, y1, x2, y2]
+  }
+  if (easing === 'CUSTOM_SPRING' && action.transition.easingSpring) {
+    const { mass, stiffness, damping, initialVelocity } = action.transition.easingSpring
+    return [mass, stiffness, damping, initialVelocity]
+  }
+  const curve = PROTOTYPE_EASING_CURVES[easing]
+  return curve ? [...curve] : undefined
+}
+
 function easingToFigma(
   action: PrototypeNodeAction,
   raw: FigmaAction
-): { easingType: string; easingFunction: number[] } | null {
+): { easingType: string; easingFunction?: number[] } | null {
   const { type, easing } = action.transition
   const typedHere =
     raw.transitionType === undefined || transitionFromFigma(raw.transitionType) !== type
@@ -160,10 +198,13 @@ function easingToFigma(
     type !== 'INSTANT' &&
     action.navigation !== 'SCROLL_TO'
   const written = easing ?? (fallback ? DEFAULT_PROTOTYPE_EASING : undefined)
-  if (!written || easingFromFigma(raw.easingType) === written) return null
+  if (!written) return null
+  const custom = written === 'CUSTOM_CUBIC_BEZIER' || written === 'CUSTOM_SPRING'
+  if (!custom && easingFromFigma(raw.easingType) === written) return null
+  const easingFunction = easingFunctionOf(written, action)
   return {
     easingType: EASING_TO_FIGMA[written],
-    easingFunction: [...PROTOTYPE_EASING_CURVES[written]]
+    ...(easingFunction ? { easingFunction } : {})
   }
 }
 
@@ -194,7 +235,33 @@ function transitionOf(action: FigmaAction): PrototypeTransition {
     duration: action.transitionDuration ?? 0
   }
   const easing = easingFromFigma(action.easingType)
-  return easing ? { ...transition, easing } : transition
+  if (!easing) return transition
+  const values = action.easingFunction
+  if (easing === 'CUSTOM_CUBIC_BEZIER' && values && values.length >= 4) {
+    return {
+      ...transition,
+      easing,
+      easingCurve: {
+        x1: values[0] ?? 0,
+        y1: values[1] ?? 0,
+        x2: values[2] ?? 1,
+        y2: values[3] ?? 1
+      }
+    }
+  }
+  if (easing === 'CUSTOM_SPRING' && values && values.length >= 3) {
+    return {
+      ...transition,
+      easing,
+      easingSpring: {
+        mass: values[0] ?? 1,
+        stiffness: values[1] ?? 100,
+        damping: values[2] ?? 15,
+        initialVelocity: values[3] ?? 0
+      }
+    }
+  }
+  return { ...transition, easing }
 }
 
 const OVERLAY_POSITIONS: readonly PrototypeOverlayPositionType[] = [
@@ -372,13 +439,9 @@ function interactionToFigma(
   const id = parseGuid(reaction.id)
   if (!id) return null
   const event: FigmaEvent = { ...raw?.event, interactionType: reaction.trigger.type }
-  // A timeout's delay is Figma's `transitionTimeout`. A mouse enter or leave delay is read from
-  // there too, but written back only where the file already stored one: where Figma saves a delay
-  // it gave such a trigger is not confirmed yet, so a delay set here plays without being written.
-  if (
-    reaction.trigger.type === 'AFTER_TIMEOUT' ||
-    (DELAYED_TRIGGERS.has(reaction.trigger.type) && raw?.event?.transitionTimeout !== undefined)
-  ) {
+  // A delay is the event's `transitionTimeout` for every delayed trigger, as the reader takes it:
+  // a mouse enter or leave delay set here is written whether or not the file had one.
+  if (DELAYED_TRIGGERS.has(reaction.trigger.type)) {
     event.transitionTimeout = reaction.trigger.delay
   }
   const rawActions = raw?.actions ?? []

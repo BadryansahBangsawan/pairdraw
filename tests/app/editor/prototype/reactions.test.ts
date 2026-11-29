@@ -13,7 +13,9 @@ import {
   setTarget,
   setTransition,
   setTransitionDuration,
+  setTransitionCurve,
   setTransitionEasing,
+  setTransitionSpring,
   setTriggerType,
   withReaction,
   withReactionChange,
@@ -128,6 +130,25 @@ describe('the animation', () => {
     const eased = setTransition(setTransitionEasing(smart, 'LINEAR'), 'DISSOLVE')
     expect(primaryAction(eased)).toMatchObject({
       transition: { type: 'DISSOLVE', easing: 'LINEAR' }
+    })
+  })
+
+  test('seeds a custom easing and edits its numbers', () => {
+    const curve = setTransitionEasing(reaction(), 'CUSTOM_CUBIC_BEZIER')
+    expect(primaryAction(curve)).toMatchObject({
+      transition: { easingCurve: { x1: 0.42, y1: 0, x2: 0.58, y2: 1 } }
+    })
+    const edited = setTransitionCurve(curve, 'y2', 1.4)
+    expect(primaryAction(edited)).toMatchObject({
+      transition: { easingCurve: { x1: 0.42, y1: 0, x2: 0.58, y2: 1.4 } }
+    })
+
+    const spring = setTransitionEasing(reaction(), 'CUSTOM_SPRING')
+    expect(primaryAction(spring)).toMatchObject({
+      transition: { easingSpring: { mass: 1, stiffness: 100, damping: 15, initialVelocity: 0 } }
+    })
+    expect(primaryAction(setTransitionSpring(spring, 'stiffness', 140))).toMatchObject({
+      transition: { easingSpring: { stiffness: 140 } }
     })
   })
 

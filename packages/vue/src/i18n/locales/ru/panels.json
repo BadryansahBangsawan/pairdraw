@@ -903,5 +903,16 @@
   "componentDocumentationInvalid": "Введите URL, начинающийся с http:// или https://.",
   "componentDocumentationEmpty": "Описания пока нет.",
   "editStyle": "Изменить стиль",
-  "styleEditScope": "Меняется только показанное здесь значение; остальные записи стиля сохраняются."
-}
+  "styleEditScope": "Меняется только показанное здесь значение; остальные записи стиля сохраняются.",
+  "prototypeEasingEaseInBack": "Вход с отскоком",
+  "prototypeEasingEaseOutBack": "Выход с отскоком",
+  "prototypeEasingEaseInAndOutBack": "Вход и выход с отскоком",
+  "prototypeEasingGentle": "Мягкая",
+  "prototypeEasingQuick": "Быстрая",
+  "prototypeEasingBouncy": "Упругая",
+  "prototypeEasingSlow": "Медленная",
+  "prototypeEasingCustomBezier": "Настраиваемая Безье",
+  "prototypeEasingCustomSpring": "Настраиваемая пружина",
+  "prototypeSpringMass": "Масса",
+  "prototypeSpringStiffness": "Жёсткость",
+  "prototypeSpringDamping": "Затухание"}

@@ -792,7 +792,37 @@ export type ScrollBehavior = 'SCROLLS' | 'FIXED' | 'STICKY_SCROLLS'
 export type PrototypeTransitionType = 'INSTANT' | 'DISSOLVE' | 'SMART_ANIMATE'
 
 /** How a transition eases, by the names Figma's plugin API gives its presets. */
-export type PrototypeEasingType = 'LINEAR' | 'EASE_IN' | 'EASE_OUT' | 'EASE_IN_AND_OUT'
+export type PrototypeEasingType =
+  | 'LINEAR'
+  | 'EASE_IN'
+  | 'EASE_OUT'
+  | 'EASE_IN_AND_OUT'
+  | 'EASE_IN_BACK'
+  | 'EASE_OUT_BACK'
+  | 'EASE_IN_AND_OUT_BACK'
+  | 'CUSTOM_CUBIC_BEZIER'
+  | 'GENTLE'
+  | 'QUICK'
+  | 'BOUNCY'
+  | 'SLOW'
+  | 'CUSTOM_SPRING'
+
+/** A cubic-bezier easing's handles, from (0,0) to (1,1). */
+export interface PrototypeCubicBezier {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
+/** A spring's physical parameters, as Figma's plugin API names them. */
+export interface PrototypeSpring {
+  mass: number
+  stiffness: number
+  damping: number
+  /** The starting velocity, in the same units as the animated value. */
+  initialVelocity: number
+}
 
 /** Where an overlay sits over the screen, as `OverlayPositionType`. */
 export type PrototypeOverlayPositionType =
@@ -810,6 +840,10 @@ export interface PrototypeTransition {
   duration: number
   /** Absent eases as Figma's default does, `DEFAULT_PROTOTYPE_EASING`. */
   easing?: PrototypeEasingType
+  /** The handles a `CUSTOM_CUBIC_BEZIER` transition plays with. */
+  easingCurve?: PrototypeCubicBezier
+  /** The parameters a `CUSTOM_SPRING` transition plays with. */
+  easingSpring?: PrototypeSpring
 }
 
 /** A reaction's move to another frame, the overlay it opens, the variant or layer it shows. */

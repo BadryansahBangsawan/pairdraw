@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import type { Color, SharedStyleKind, SceneNode } from '@pairdraw/scene-graph'
+import type { SharedStyleKind, SceneNode } from '@pairdraw/scene-graph'
+import type { Color } from '@pairdraw/scene-graph/primitives'
 import { getSharedStyles } from '@pairdraw/scene-graph/shared-styles'
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import { useEditorStore } from '@/app/editor/active-store'
 import ColorInput from '@/components/ColorPicker/ColorInput.vue'
+import IconButton from '@/components/ui/button/IconButton.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import AppTextarea from '@/components/ui/input/AppTextarea.vue'
 
 const { kind, styleId } = defineProps<{ kind: SharedStyleKind; styleId: string }>()
+const emit = defineEmits<{ close: [] }>()
 const store = useEditorStore()
 const { panels, common } = useI18n()
 
@@ -48,7 +51,7 @@ watch(() => [styleId, node.value?.id, node.value?.name], reset, { immediate: tru
 
 function commitMeta() {
   if (!node.value) return
-  store.editor.updateSharedStyle(styleId, kind, {
+  store.updateSharedStyle(styleId, kind, {
     name: name.value,
     symbolDescription: description.value
   })
@@ -57,20 +60,20 @@ function commitMeta() {
 function commitNumber() {
   const value = Number(number.value)
   if (!node.value || number.value.trim() === '' || !Number.isFinite(value)) return
-  if (kind === 'text') store.editor.updateSharedStyle(styleId, kind, { fontSize: value })
+  if (kind === 'text') store.updateSharedStyle(styleId, kind, { fontSize: value })
   if (kind === 'grid') {
     const grids = [...node.value.layoutGrids]
     const first = grids[0]
     if (!first) return
     grids[0] = { ...first, count: value }
-    store.editor.updateSharedStyle(styleId, kind, { layoutGrids: grids })
+    store.updateSharedStyle(styleId, kind, { layoutGrids: grids })
   }
   if (kind === 'effect') {
     const effects = [...node.value.effects]
     const first = effects[0]
     if (!first || !('radius' in first)) return
     effects[0] = { ...first, radius: value }
-    store.editor.updateSharedStyle(styleId, kind, { effects })
+    store.updateSharedStyle(styleId, kind, { effects })
   }
 }
 
@@ -80,25 +83,43 @@ function draftColor(next: Color) {
 
 function commitColor() {
   if (!node.value || !color.value) return
-  const paints = [...paintField(node.value)]
-  const index = paints.findIndex((entry) => entry.type === 'SOLID')
-  if (index === -1) return
-  const paint = paints[index]
+  if (kind === 'fill') {
+    const fills = [...node.value.fills]
+    const index = fills.findIndex((entry) => entry.type === 'SOLID')
+    const paint = fills[index]
+    if (!paint || paint.type !== 'SOLID') return
+    fills[index] = { ...paint, color: color.value }
+    store.updateSharedStyle(styleId, 'fill', { fills })
+    return
+  }
+  if (kind !== 'stroke') return
+  const strokes = [...node.value.strokes]
+  const index = strokes.findIndex((entry) => entry.type === 'SOLID')
+  const paint = strokes[index]
   if (!paint || paint.type !== 'SOLID') return
-  paints[index] = { ...paint, color: color.value }
-  store.editor.updateSharedStyle(
-    styleId,
-    kind,
-    kind === 'fill' ? { fills: paints } : { strokes: paints }
-  )
+  strokes[index] = { ...paint, color: color.value }
+  store.updateSharedStyle(styleId, 'stroke', { strokes })
 }
 </script>
 
 <template>
   <div
+    :id="`style-definition-${kind}`"
     class="mt-1.5 flex flex-col gap-2 rounded-md border border-border p-2"
     data-test-id="style-definition-editor"
   >
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[11px] font-medium text-muted">{{ panels.editStyle }}</span>
+      <IconButton :label="common.close" @click="emit('close')">
+        <icon-lucide-x class="size-3.5" />
+      </IconButton>
+    </div>
+    <p
+      v-if="color || kind === 'effect' || kind === 'text' || kind === 'grid'"
+      class="text-[11px] text-muted"
+    >
+      {{ panels.styleEditScope }}
+    </p>
     <AppInput
       v-model="name"
       :label="panels.createStyleName"

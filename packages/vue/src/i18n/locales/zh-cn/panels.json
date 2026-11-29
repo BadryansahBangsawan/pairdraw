@@ -880,5 +880,6 @@
   "componentDocumentationLinkPlaceholder": "https://example.com/docs",
   "componentDocumentationInvalid": "请输入以 http:// 或 https:// 开头的 URL。",
   "componentDocumentationEmpty": "暂无描述。",
-  "editStyle": "编辑样式"
+  "editStyle": "编辑样式",
+  "styleEditScope": "仅更改此处显示的值；样式的其他条目保持不变。"
 }

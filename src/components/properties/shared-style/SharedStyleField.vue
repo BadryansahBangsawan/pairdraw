@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 import type { SharedStyleKind } from '@pairdraw/scene-graph'
 import { useI18n } from '@pairdraw/vue/i18n'
@@ -15,7 +15,7 @@ import PanelGrid from '@/components/ui/panel/PanelGrid.vue'
 import AppPickerField from '@/components/ui/select/AppPickerField.vue'
 
 const { kind, label } = defineProps<{ kind: SharedStyleKind; label: string }>()
-const { visible, value, options, update, defaultName, create, canCreate } =
+const { visible, hasStyle, value, options, update, defaultName, create, canCreate } =
   useSharedStylePicker(kind)
 const { panels, common } = useI18n()
 
@@ -32,6 +32,7 @@ const {
 })
 
 const createButton = ref<InstanceType<typeof IconButton> | null>(null)
+const editButton = ref<InstanceType<typeof IconButton> | null>(null)
 const editing = ref(false)
 const editingStyleId = ref<string | null>(null)
 
@@ -40,6 +41,16 @@ function startEdit() {
   editingStyleId.value = value.value
   editing.value = true
 }
+
+function closeEdit() {
+  editing.value = false
+  editingStyleId.value = null
+  editButton.value?.focus()
+}
+
+watch(value, (next) => {
+  if (editing.value && next !== editingStyleId.value) closeEdit()
+})
 </script>
 
 <template>
@@ -59,10 +70,13 @@ function startEdit() {
           />
         </div>
         <IconButton
+          ref="editButton"
           :label="panels.editStyle"
           v-test-id="`${kind}-style-edit`"
           :disabled="!hasStyle || value === 'MIXED' || typeof value !== 'string'"
-          @click="startEdit"
+          :aria-expanded="editing"
+          :aria-controls="editing ? `style-definition-${kind}` : undefined"
+          @click="editing ? closeEdit() : startEdit()"
         >
           <icon-lucide-pencil class="size-3.5" />
         </IconButton>
@@ -77,7 +91,12 @@ function startEdit() {
         </IconButton>
       </div>
     </PanelFieldGroup>
-    <StyleDefinitionRow v-if="editing && editingStyleId" :kind="kind" :style-id="editingStyleId" />
+    <StyleDefinitionRow
+      v-if="editing && editingStyleId"
+      :kind="kind"
+      :style-id="editingStyleId"
+      @close="closeEdit"
+    />
     <StyleNameRow
       v-if="creating"
       v-model="name"

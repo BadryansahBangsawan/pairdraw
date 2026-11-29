@@ -891,5 +891,6 @@
   "componentDocumentationLinkPlaceholder": "https://ejemplo.com/docs",
   "componentDocumentationInvalid": "Introduce una URL que empiece por http:// o https://.",
   "componentDocumentationEmpty": "Aún no hay descripción.",
-  "editStyle": "Editar estilo"
+  "editStyle": "Editar estilo",
+  "styleEditScope": "Solo cambia el valor que se muestra aquí; las demás entradas del estilo se conservan."
 }

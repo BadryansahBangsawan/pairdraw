@@ -878,5 +878,6 @@
   "componentDocumentationLinkPlaceholder": "https://contoh.id/dokumentasi",
   "componentDocumentationInvalid": "Masukkan URL yang dimulai dengan http:// atau https://.",
   "componentDocumentationEmpty": "Belum ada deskripsi.",
-  "editStyle": "Edit gaya"
+  "editStyle": "Edit gaya",
+  "styleEditScope": "Hanya nilai yang tampil di sini yang berubah; entri gaya lainnya tetap."
 }

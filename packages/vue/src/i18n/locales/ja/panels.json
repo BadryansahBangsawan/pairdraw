@@ -880,5 +880,6 @@
   "componentDocumentationLinkPlaceholder": "https://example.com/docs",
   "componentDocumentationInvalid": "http:// または https:// で始まる URL を入力してください。",
   "componentDocumentationEmpty": "説明はまだありません。",
-  "editStyle": "スタイルを編集"
+  "editStyle": "スタイルを編集",
+  "styleEditScope": "ここに表示されている値だけが変わり、スタイルの他の項目は保持されます。"
 }

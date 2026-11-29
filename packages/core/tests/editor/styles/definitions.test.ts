@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { createEditor } from '@pairdraw/core'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { recordInstanceOverride } from '@pairdraw/scene-graph/instances'
 
 import { expectDefined } from '#core-tests/helpers/assert'
 
@@ -72,6 +73,87 @@ test('an edited fill definition updates linked layers, an instance, and undoes o
   expect(copy.fills[0]?.color).toMatchObject({ r: 1 })
   expect(linked.fills[0]?.color).toMatchObject({ r: 1 })
   expect(graph.getNode(style.id)?.fills[0]?.color).toMatchObject({ r: 1 })
+})
+
+test('a rename leaves linked layers their own names and descriptions', () => {
+  const { graph, editor, style, child, linked } = setup()
+
+  editor.updateSharedStyle(style.source.id, 'fill', {
+    name: 'Brand/Accent',
+    symbolDescription: 'Primary brand fill.',
+    fills: fill(0)
+  })
+
+  expect(graph.getNode(style.id)?.name).toBe('Brand/Accent')
+  expect(child.name).toBe('Background')
+  expect(linked.name).toBe('Linked')
+  expect(linked.fills[0]?.color).toMatchObject({ r: 0 })
+})
+
+test('an explicit instance fill override keeps its value while a rename and other fields land', () => {
+  const { graph, editor, style, child, instance, linked } = setup()
+  const copy = expectDefined(
+    graph.getChildren(instance.id).find((node) => node.name === 'Background'),
+    'instance child'
+  )
+  graph.updateNode(copy.id, { fills: fill(0.25) })
+  recordInstanceOverride(graph, copy.id, ['fills'])
+  expect(copy.fills[0]?.color).toMatchObject({ r: 0.25 })
+
+  editor.updateSharedStyle(style.source.id, 'fill', { name: 'Brand/Accent', fills: fill(0) })
+
+  expect(copy.name).toBe('Background')
+  expect(copy.fills[0]?.color).toMatchObject({ r: 0.25 })
+  expect(child.fills[0]?.color).toMatchObject({ r: 0 })
+  expect(linked.fills[0]?.color).toMatchObject({ r: 0 })
+
+  editor.undo.undo()
+  expect(graph.getNode(style.id)?.name).toBe('Accent')
+  expect(copy.fills[0]?.color).toMatchObject({ r: 0.25 })
+  expect(child.fills[0]?.color).toMatchObject({ r: 1 })
+  expect(linked.fills[0]?.color).toMatchObject({ r: 1 })
+})
+
+test('an overridden text field stays while the style’s other fields reach the copy', () => {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  if (!page) throw new Error('Missing page')
+  const component = graph.createNode('COMPONENT', page.id, { name: 'Label card', width: 100, height: 40 })
+  const text = graph.createNode('TEXT', component.id, {
+    name: 'Label',
+    text: 'Hello',
+    width: 80,
+    height: 20,
+    fontSize: 16,
+    lineHeight: { unit: 'PIXELS', value: 20 },
+    fontFamily: 'Inter'
+  })
+  const editor = createEditor({ graph, skipInitialGraphSetup: true })
+  editor.select([text.id])
+  const style = expectDefined(editor.createStyleFromSelection('text', 'Label style'), 'text style')
+  const instance = expectDefined(graph.createInstance(component.id, page.id), 'instance')
+  const copy = expectDefined(
+    graph.getChildren(instance.id).find((node) => node.name === 'Label'),
+    'instance text'
+  )
+  graph.updateNode(copy.id, { fontSize: 30 })
+  recordInstanceOverride(graph, copy.id, ['fontSize'])
+
+  editor.updateSharedStyle(style.source.id, 'text', {
+    fontSize: 24,
+    lineHeight: { unit: 'PIXELS', value: 32 }
+  })
+
+  expect(copy.fontSize).toBe(30)
+  expect(copy.lineHeight).toEqual({ unit: 'PIXELS', value: 32 })
+  expect(text.fontSize).toBe(24)
+  expect(text.lineHeight).toEqual({ unit: 'PIXELS', value: 32 })
+
+  editor.undo.undo()
+  expect(copy.fontSize).toBe(30)
+  expect(copy.lineHeight).toEqual({ unit: 'PIXELS', value: 20 })
+  expect(text.fontSize).toBe(16)
+  expect(text.lineHeight).toEqual({ unit: 'PIXELS', value: 20 })
 })
 
 test('a text definition rename, description, and face change apply to the style and its text', () => {

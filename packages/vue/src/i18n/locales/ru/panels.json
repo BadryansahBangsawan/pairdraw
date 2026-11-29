@@ -902,5 +902,6 @@
   "componentDocumentationLinkPlaceholder": "https://example.ru/docs",
   "componentDocumentationInvalid": "Введите URL, начинающийся с http:// или https://.",
   "componentDocumentationEmpty": "Описания пока нет.",
-  "editStyle": "Изменить стиль"
+  "editStyle": "Изменить стиль",
+  "styleEditScope": "Меняется только показанное здесь значение; остальные записи стиля сохраняются."
 }

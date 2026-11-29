@@ -100,6 +100,7 @@ export const panelMessageDefaults = {
   insertInstance: 'Insert instance',
   description: 'Description',
   editStyle: 'Edit style',
+  styleEditScope: "Only the value shown here changes; the style's other entries are kept.",
   documentation: 'Documentation',
   openDocs: 'Open docs',
   properties: 'Properties',

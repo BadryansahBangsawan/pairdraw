@@ -1,6 +1,7 @@
 import { isNil } from 'es-toolkit'
 
 import type { SceneNode, SharedStyleKind, SharedStyleType } from '@pairdraw/scene-graph'
+import { hasInstanceOverride } from '@pairdraw/scene-graph/instances'
 import {
   SHARED_STYLE_FIELDS,
   sharedStyleLayers,
@@ -153,10 +154,10 @@ export type SharedStyleDefinitionChanges = Partial<
 >
 
 /**
- * Writes a shared style's definition and re-applies it to every layer linked to that style, as one
- * undo step. A layer that detached (its reference cleared) is not touched. Instance children follow
- * their component because the node action syncs instances; an instance override keeps its own field,
- * as in Figma.
+ * Writes a shared style's definition and re-applies its fields to every layer linked to that style,
+ * as one undo step. A layer's own name and description never follow the style. A layer that detached
+ * (its reference cleared) is not touched. An instance field the person overrode keeps its value, as
+ * in Figma; the other fields still follow.
  */
 function updateSharedStyle(
   ctx: EditorContext,
@@ -182,11 +183,19 @@ function updateSharedStyle(
   const linked = [...ctx.graph.getAllNodes()].filter(
     (node) => node.id !== style.id && node[reference] === styleId
   )
-  // Naming the same reference keeps the node action from treating a definition reapply as a local paint edit.
-  const linkedPatch: Partial<SceneNode> = { ...patch, [reference]: styleId }
   ctx.undo.runBatch('Edit style', () => {
-    for (const layer of linked)
-      nodes.updateNodeWithUndo(layer.id, linkedPatch, 'Update style layer')
+    for (const layer of linked) {
+      // Naming the same reference keeps the node action from treating a definition reapply as a
+      // local paint edit.
+      const layerPatch: Partial<SceneNode> = { [reference]: styleId }
+      for (const field of fields) {
+        if (!(field in patch) || hasInstanceOverride(ctx.graph, layer.id, field)) continue
+        Object.assign(layerPatch, { [field]: structuredClone(patch[field]) })
+      }
+      // A rename or description edit changes no linked layer.
+      if (Object.keys(layerPatch).length === 1) continue
+      nodes.updateNodeWithUndo(layer.id, layerPatch, 'Update style layer')
+    }
     nodes.updateNodeWithUndo(style.id, patch, 'Edit style')
   })
   ctx.requestRender()

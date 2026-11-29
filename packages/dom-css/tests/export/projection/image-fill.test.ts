@@ -16,6 +16,9 @@ const PNG = toUint8Array(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
 )
 const HASH = computeImageHash(PNG)
+const WIDE = toUint8Array(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABAQMAAADO7O3JAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAADUExURf8AABniCTcAAAAHdElNRQfqCx0GFBMANcYuAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTExLTI5VDA2OjIwOjE5KzAwOjAwZBQ6JAAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0xMS0yOVQwNjoyMDoxOSswMDowMBVJgpgAAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMTEtMjlUMDY6MjA6MTkrMDA6MDBCXKNHAAAACklEQVQI12NgAAAAAgAB4iG8MwAAAABJRU5ErkJggg=='
+)
 const TRANSPARENT = { r: 0, g: 0, b: 0, a: 0 }
 
 function element(node: DesignNode | undefined): DesignElement {
@@ -55,6 +58,30 @@ describe('image fill placement in DOM export', () => {
       'background-repeat': 'repeat'
     })
     expect(String(tile.inlineStyle?.['background-image'])).toContain('data:image/png;base64,')
+  })
+
+  test('a tile keeps the image’s own width and height in its repeated size', () => {
+    const graph = new SceneGraph()
+    const hash = computeImageHash(WIDE)
+    graph.images.set(hash, WIDE)
+    const layer = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+      width: 100,
+      height: 100,
+      fills: [
+        {
+          type: 'IMAGE',
+          imageHash: hash,
+          imageScaleMode: 'TILE',
+          scale: 3,
+          color: TRANSPARENT,
+          opacity: 1,
+          visible: true,
+          blendMode: 'NORMAL'
+        } as Fill
+      ]
+    })
+    const tile = element(sceneNodeToDesignDocument(graph, layer.id).children[0])
+    expect(tile.inlineStyle).toMatchObject({ 'background-size': '6px 3px' })
   })
 
   test('a crop stretches to the layer under an identity transform', () => {
@@ -98,6 +125,32 @@ describe('image fill placement in the written formats', () => {
     expect(html).not.toContain('<img')
     expect(html).toContain('background-repeat: repeat')
     expect(html).toContain('background-size: 4px 4px')
+    expect(html.match(/data:image\/png;base64,/g)).toHaveLength(1)
+  })
+
+  test('Tailwind classes keep a crop window including its negative position', () => {
+    const graph = new SceneGraph()
+    graph.images.set(HASH, PNG)
+    const layer = graph.createNode('RECTANGLE', graph.getPages()[0].id, {
+      width: 100,
+      height: 100,
+      fills: [
+        {
+          type: 'IMAGE',
+          imageHash: HASH,
+          imageScaleMode: 'CROP',
+          imageTransform: { m00: 0.5, m01: 0, m02: 0.25, m10: 0, m11: 0.5, m12: 0.5 },
+          color: TRANSPARENT,
+          opacity: 1,
+          visible: true,
+          blendMode: 'NORMAL'
+        } as Fill
+      ]
+    })
+    const jsx = sceneNodesToTailwindJSX(graph, [layer.id])
+    expect(jsx).toContain('[background-size:200px_200px]')
+    expect(jsx).toContain('[background-position:-50px_-100px]')
+    expect(jsx).not.toContain('object-cover')
   })
 
   test('Tailwind classes keep the tile repeating at its scaled size', () => {

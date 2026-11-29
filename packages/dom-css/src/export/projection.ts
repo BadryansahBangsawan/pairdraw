@@ -350,10 +350,11 @@ function backgroundImagePlacement(
   )
   const straightened = Math.abs(m01) < 1e-6 && Math.abs(m10) < 1e-6 && m00 > 0 && m11 > 0
   if (!straightened) return null
+  const url = imageDataURL(bytes)
   return {
-    placement: { url: imageDataURL(bytes), mode },
+    placement: { url, mode },
     css: {
-      'background-image': `url("${imageDataURL(bytes)}")`,
+      'background-image': `url("${url}")`,
       'background-size': `${m00 * natural.width}px ${m11 * natural.height}px`,
       'background-position': `${m02}px ${m12}px`,
       'background-repeat': mode === 'TILE' ? 'repeat' : 'no-repeat'

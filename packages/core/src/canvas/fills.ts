@@ -3,7 +3,6 @@ import type { Canvas, Image, Paint, Shader } from 'canvaskit-wasm'
 import type { SceneNode, SceneGraph, Fill } from '@pairdraw/scene-graph'
 import { invertGradientTransform, isMeshFill } from '@pairdraw/scene-graph/gradient'
 import { makeImageFillLocalMatrix } from '@pairdraw/scene-graph/images'
-import Matrix from '@pairdraw/scene-graph/matrix'
 import type { Color, Rect, Vector } from '@pairdraw/scene-graph/primitives'
 
 import { setPaintBlendMode } from './blend'

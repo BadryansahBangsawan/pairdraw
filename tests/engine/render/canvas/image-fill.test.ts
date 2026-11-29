@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { Fill, SceneNode } from '@pairdraw/scene-graph'
+import { makeImageFillLocalMatrix } from '@pairdraw/scene-graph/images'
 import Matrix from '@pairdraw/scene-graph/matrix'
 
-import { makeImageFillLocalMatrix, patternTileLayout } from '#core/canvas/fills'
+import { patternTileLayout } from '#core/canvas/fills'
 
 const node = {
   width: 120,

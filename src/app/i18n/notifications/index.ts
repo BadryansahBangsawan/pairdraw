@@ -138,7 +138,11 @@ const notificationMessageDefaults = {
   canvasUnavailableUnknown: 'Something in the drawing surface stopped working.',
   canvasTryAgain: 'Try again',
   readerDiagnosticsOne: params(
+    '“{name}” opened, but one component could not be fully read: {components}.'
+  ),
   readerDiagnosticsMany: params(
+    '“{name}” opened, but {count} components could not be fully read: {components}.'
+  ),
   readerDiagnosticsMore: params('and {count} more'),
   readerDiagnosticsLibrary: 'They come from a library that is not loaded.',
   penDroppedOverrides: count({

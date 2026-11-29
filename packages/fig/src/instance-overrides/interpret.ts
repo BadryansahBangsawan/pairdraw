@@ -131,7 +131,7 @@ function interpretRoot(
       layer.owner.mainComponentId,
       layer.declaredPath,
       cause,
-      cause.guid ? !index.sources.has(guidToString(cause.guid)) : false
+      !index.sources.has(guidToString(cause.guid))
     )
     if (cause.count !== 0 || !options.onUnresolvedAssignment) throw error
     layer.owner.unresolved.push({

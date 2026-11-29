@@ -114,13 +114,17 @@ export function gridChildBox(wrapper: YogaNode): YogaNode | undefined {
   return gridChildBoxes.get(wrapper)
 }
 
+function alignOrAuto(value: GridChildAlign | undefined): GridChildAlign {
+  return value ?? 'AUTO'
+}
+
 function needsCellWrapper(child: SceneNode): boolean {
   // A node built before the field existed has no value: that is AUTO, and it keeps no wrapper.
   return (
     child.visible &&
     child.layoutPositioning !== 'ABSOLUTE' &&
-    ((child.gridChildHorizontalAlign ?? 'AUTO') !== 'AUTO' ||
-      (child.gridChildVerticalAlign ?? 'AUTO') !== 'AUTO')
+    (alignOrAuto(child.gridChildHorizontalAlign) !== 'AUTO' ||
+      alignOrAuto(child.gridChildVerticalAlign) !== 'AUTO')
   )
 }
 

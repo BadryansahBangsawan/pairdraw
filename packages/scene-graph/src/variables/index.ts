@@ -369,7 +369,7 @@ function assertEffectFieldBinding(node: SceneNode, field: string): void {
   const color = effectColorBindingTarget(field)
   const effectIndex = numeric?.index ?? color?.index
   if (effectIndex === undefined) return
-  const effect = node.effects[effectIndex]
+  const effect = node.effects.at(effectIndex)
   // A binding can arrive before its effect (paths are inert until then); only a present one's
   // shape can reject it.
   if (!effect) return

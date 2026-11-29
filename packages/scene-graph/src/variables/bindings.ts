@@ -126,7 +126,7 @@ export function resolvedEffectColorBindings(
     if (!target) continue
     const color = reader.color(variableId)
     if (!color) continue
-    const effect = (next ?? node.effects)[target.index]
+    const effect = (next ?? node.effects).at(target.index)
     if (!effect || !('color' in effect) || isEqual(effect.color, color)) continue
     next ??= copyEffects(node.effects)
     next[target.index] = { ...effect, color } as Effect
@@ -143,7 +143,7 @@ function nextEffectsFromBindings(
   for (const [field, variableId] of Object.entries(node.boundVariables)) {
     const target = effectBindingTarget(field)
     if (!target) continue
-    const current = (next ?? node.effects)[target.index]
+    const current = (next ?? node.effects).at(target.index)
     if (!current || !isShadowEffect(current)) continue
     const value = reader.number(variableId)
     if (value === undefined || !Number.isFinite(value)) continue
@@ -179,7 +179,7 @@ function nextLayoutGridsFromBindings(
   for (const [field, variableId] of Object.entries(node.boundVariables)) {
     const target = layoutGridBindingTarget(field)
     if (!target) continue
-    const current = (next ?? node.layoutGrids)[target.index]
+    const current = (next ?? node.layoutGrids).at(target.index)
     if (!current) continue
     const value = reader.number(variableId)
     if (value === undefined || !Number.isFinite(value)) continue

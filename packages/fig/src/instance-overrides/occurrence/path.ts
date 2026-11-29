@@ -48,7 +48,7 @@ export function pathError(
     path: structuredClone(path),
     reason: cause.count === 0 ? 'missing-target' : 'ambiguous-target'
   }
-  if (cause.guid) diagnostic.missingGuid = structuredClone(cause.guid)
+  diagnostic.missingGuid = structuredClone(cause.guid)
   if (cause.count === 0) diagnostic.targetAbsent = targetAbsent
   return new InstancePathError(
     diagnostic,

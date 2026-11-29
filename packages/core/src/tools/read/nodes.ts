@@ -128,7 +128,7 @@ function withTextRuns(
   result: Record<string, unknown>
 ): Record<string, unknown> {
   const node = figma.graph.getNode(id)
-  if (!node || node.type !== 'TEXT') return result
+  if (node?.type !== 'TEXT') return result
   return { ...result, styleRuns: node.styleRuns, textParagraphs: node.textParagraphs }
 }
 

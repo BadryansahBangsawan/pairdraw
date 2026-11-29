@@ -301,14 +301,14 @@ export function mixedTextStyleKeys(
   for (const key of TEXT_STYLE_KEYS) {
     let first: unknown
     let seen = false
-    let differs = false
+    const outcome = { differs: false }
     const consider = (value: unknown) => {
       if (!seen) {
         first = value
         seen = true
         return
       }
-      if (!isEqual(value, first)) differs = true
+      if (!isEqual(value, first)) outcome.differs = true
     }
     // The characters a run covers carry its value, or the layer's where the run leaves the key
     // alone; a gap between runs carries the layer's. Only two different values make it mixed.
@@ -319,7 +319,7 @@ export function mixedTextStyleKeys(
       cursor = Math.max(cursor, run.to)
     }
     if (cursor < end) consider(base[key])
-    if (differs) mixed.add(key)
+    if (outcome.differs) mixed.add(key)
   }
   return TEXT_STYLE_KEYS.filter((key) => mixed.has(key))
 }

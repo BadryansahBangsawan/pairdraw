@@ -213,7 +213,7 @@ function addNativeEffectBindings(
   const modeled = modeledEffectIndexes(effects)
   effects.forEach((effect, rawIndex) => {
     const index = modeled[rawIndex]
-    if (index === null || index === undefined) return
+    if (index === null) return
     const fields = effect as {
       radiusVar?: unknown
       spreadVar?: unknown

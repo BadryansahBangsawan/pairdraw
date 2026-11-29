@@ -108,7 +108,7 @@ function resolveClaimTarget(
       owner.mainComponentId,
       path,
       cause,
-      cause.guid ? !context.index.sources.has(guidToString(cause.guid)) : false
+      !context.index.sources.has(guidToString(cause.guid))
     )
     if (error.diagnostic.reason === 'missing-target' && isRemovedTarget(context, owner, path))
       return undefined

@@ -50,7 +50,9 @@ const {
   setTarget,
   setTransition,
   setTransitionDuration,
-  setTransitionEasing
+  setTransitionEasing,
+  setTransitionCurve,
+  setTransitionSpring
 } = usePrototype()
 
 /** One row per interaction, edited in place; the panel edits its first action, as Figma does. */
@@ -137,15 +139,19 @@ const easingOptions = computed<{ value: PrototypeEasingType; label: string }[]>(
   { value: 'CUSTOM_SPRING', label: panels.value.prototypeEasingCustomSpring }
 ])
 
-function curveFields(
-  reaction: PrototypeReaction
-): { field: keyof PrototypeCubicBezier; label: string; value: number }[] {
+function curveFields(reaction: PrototypeReaction): {
+  field: keyof PrototypeCubicBezier
+  label: string
+  value: number
+  min?: number
+  max?: number
+}[] {
   const curve = node(reaction)?.transition.easingCurve
   if (!curve) return []
   return [
-    { field: 'x1', label: 'X1', value: curve.x1 },
+    { field: 'x1', label: 'X1', value: curve.x1, min: 0, max: 1 },
     { field: 'y1', label: 'Y1', value: curve.y1 },
-    { field: 'x2', label: 'X2', value: curve.x2 },
+    { field: 'x2', label: 'X2', value: curve.x2, min: 0, max: 1 },
     { field: 'y2', label: 'Y2', value: curve.y2 }
   ]
 }
@@ -157,8 +163,18 @@ function springFields(
   if (!spring) return []
   return [
     { field: 'mass', label: panels.value.prototypeSpringMass, value: spring.mass, min: 0.01 },
-    { field: 'stiffness', label: panels.value.prototypeSpringStiffness, value: spring.stiffness },
-    { field: 'damping', label: panels.value.prototypeSpringDamping, value: spring.damping }
+    {
+      field: 'stiffness',
+      label: panels.value.prototypeSpringStiffness,
+      value: spring.stiffness,
+      min: 0.01
+    },
+    {
+      field: 'damping',
+      label: panels.value.prototypeSpringDamping,
+      value: spring.damping,
+      min: 0.01
+    }
   ]
 }
 
@@ -342,6 +358,8 @@ function node(reaction: PrototypeReaction): PrototypeNodeAction | null {
             :key="field.field"
             :model-value="field.value"
             :step="0.01"
+            :min="field.min"
+            :max="field.max"
             :label="field.label"
             data-property="prototype-bezier"
             @commit="(value: number) => setTransitionCurve(reaction.id, field.field, value)"

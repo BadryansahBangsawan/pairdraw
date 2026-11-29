@@ -23,8 +23,10 @@ import {
   setDelay,
   setTarget,
   setTransition,
+  setTransitionCurve,
   setTransitionDuration,
   setTransitionEasing,
+  setTransitionSpring,
   setTriggerType,
   withReaction,
   withReactionChange,
@@ -155,7 +157,17 @@ export function usePrototype() {
     setTransitionDuration: (id: string, seconds: number) =>
       edit((reaction) => setTransitionDuration(reaction, seconds), id),
     setTransitionEasing: (id: string, easing: PrototypeEasingType) =>
-      edit((reaction) => setTransitionEasing(reaction, easing), id)
+      edit((reaction) => setTransitionEasing(reaction, easing), id),
+    setTransitionCurve: (
+      id: string,
+      field: Parameters<typeof setTransitionCurve>[1],
+      value: number
+    ) => edit((reaction) => setTransitionCurve(reaction, field, value), id),
+    setTransitionSpring: (
+      id: string,
+      field: Parameters<typeof setTransitionSpring>[1],
+      value: number
+    ) => edit((reaction) => setTransitionSpring(reaction, field, value), id)
   }
 }
 

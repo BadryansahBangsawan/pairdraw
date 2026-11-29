@@ -50,6 +50,16 @@ describe('easing curves', () => {
     }
   })
 
+  test('an overdamped spring follows its two real roots', () => {
+    expect(
+      easingAt('CUSTOM_SPRING', 0.3, {
+        spring: { mass: 1, stiffness: 100, damping: 60, initialVelocity: 0 },
+        duration: 0.45
+      })
+    ).toBeCloseTo(0.183, 2)
+    expect(easingAt('SLOW', 0.5, { duration: 0.45 })).toBeCloseTo(0.456, 2)
+  })
+
   test('ease out without one, and read as CSS the same way', () => {
     expect(easingAt(undefined, 0.5)).toBe(easingAt('EASE_OUT', 0.5))
     expect(easingCSS(undefined)).toBe('cubic-bezier(0, 0, 0.58, 1)')

@@ -11,8 +11,7 @@ import { createDefaultSourceMetadata } from '@pairdraw/scene-graph/node-defaults
 
 import accordion from '../instance-overrides/fixtures/accordion-source-closure.json'
 
-const importNode = (nc: NodeChange): Partial<SceneNode> =>
-  nodeChangeToProps(nc, []) as Partial<SceneNode>
+const importNode = (nc: NodeChange): Partial<SceneNode> => nodeChangeToProps(nc, [])
 
 function importedGraph(): { graph: SceneGraph; frame: SceneNode; target: SceneNode } {
   const nc: NodeChange = {
@@ -43,7 +42,7 @@ function importedGraph(): { graph: SceneGraph; frame: SceneNode; target: SceneNo
     id: '2:7',
     source: { ...createDefaultSourceMetadata(), ...props.source, id: '2:7' }
   })
-  const fig = frame.source.fig ?? {}
+  const fig = frame.source.fig
   const target = graph.createNode('FRAME', graph.getPages()[0].id, {
     id: '2:8',
     source: { ...frame.source, id: '2:8', fig: { ...fig, rawNodeFields: {} } }
@@ -54,7 +53,6 @@ function importedGraph(): { graph: SceneGraph; frame: SceneNode; target: SceneNo
 const write = (graph: SceneGraph, nodeId: string): KiwiNodeChange => {
   const node = graph.getNode(nodeId) as SceneNode
   const [change] = sceneNodeToKiwi(node, { sessionID: 1, localID: 1 }, 0, { value: 2 }, graph, [])
-  if (!change) throw new Error(`no record for ${nodeId}`)
   return change
 }
 
@@ -106,7 +104,7 @@ describe('prototype reactions in .fig records', () => {
         },
         { id: { sessionID: 2, localID: 8 }, event: { interactionType: 'DRAG' }, actions: [] }
       ]
-    } as NodeChange)
+    })
     expect(reactions).toEqual([
       { id: '2:7', trigger: { type: 'AFTER_TIMEOUT', delay: 2 }, actions: [{ type: 'BACK' }] }
     ])
@@ -117,7 +115,7 @@ describe('prototype reactions in .fig records', () => {
     const record = write(graph, frame.id)
     // The raw payload, not the model, is what an untouched record writes: the hover reaction and
     // every field this model does not read come back byte-identical.
-    const raw = frame.source.fig?.rawNodeFields?.prototypeInteractions as unknown[] | undefined
+    const raw = frame.source.fig.rawNodeFields.prototypeInteractions as unknown[] | undefined
     expect(record.prototypeInteractions).toEqual(raw)
   })
 
@@ -237,7 +235,7 @@ describe('prototype reactions in .fig records', () => {
       ]
     })
     const record = write(graph, frame.id)
-    expect(() => getCompiledSchema().encodeNodeChange(record as never)).not.toThrow()
+    expect(() => getCompiledSchema().encodeNodeChange(record)).not.toThrow()
   })
 
   test("imports Figma's Change to (SWAP_STATE) on a variant, as the accordion file has it", () => {
@@ -288,7 +286,7 @@ describe('prototype reactions in .fig records', () => {
         interaction(5, { interactionType: 'MOUSE_IN' }),
         interaction(6, { interactionType: 'DRAG' })
       ]
-    } as NodeChange)
+    })
     expect(reactions.map((reaction) => reaction.trigger)).toEqual([
       { type: 'ON_HOVER', delay: 0 },
       { type: 'ON_PRESS', delay: 0 },
@@ -329,7 +327,6 @@ describe('prototype reactions in .fig records', () => {
       prototypeReactions: props.prototypeReactions
     })
     const [reaction] = graph.getNode(frame.id)?.prototypeReactions ?? []
-    if (!reaction) throw new Error('no reaction')
     // Only the duration changes; the action stays a Smart animate Change to.
     graph.updateNode(frame.id, {
       prototypeReactions: [
@@ -373,7 +370,6 @@ describe('prototype reactions in .fig records', () => {
       prototypeReactions: props.prototypeReactions
     })
     const [reaction] = graph.getNode(frame.id)?.prototypeReactions ?? []
-    if (!reaction) throw new Error('no reaction')
     graph.updateNode(frame.id, {
       prototypeReactions: [{ ...reaction, trigger: { type: 'ON_HOVER', delay: 0 } }]
     })
@@ -409,6 +405,33 @@ describe('prototype reactions in .fig records', () => {
     ])
   })
 
+  test('keeps an absent delay absent and removes a cleared one', () => {
+    const { graph, frame } = importedGraph()
+    const enter = (localID: number, event: Record<string, unknown>) => ({
+      id: { sessionID: 2, localID },
+      event: { interactionType: 'MOUSE_ENTER', ...event },
+      actions: [{ connectionType: 'BACK' }]
+    })
+    const props = importNode({
+      type: 'FRAME',
+      prototypeInteractions: [enter(1, {}), enter(2, { transitionTimeout: 0.5 })]
+    })
+    graph.updateNode(frame.id, {
+      source: { ...frame.source, fig: props.source?.fig ?? frame.source.fig }
+    })
+    graph.updateNode(frame.id, {
+      prototypeReactions: (props.prototypeReactions ?? []).map((reaction) => ({
+        ...reaction,
+        trigger: { ...reaction.trigger, delay: 0 }
+      }))
+    })
+    const written = write(graph, frame.id).prototypeInteractions as {
+      event: Record<string, unknown>
+    }[]
+    expect(written[0]?.event).not.toHaveProperty('transitionTimeout')
+    expect(written[1]?.event).not.toHaveProperty('transitionTimeout')
+  })
+
   test('writes Scroll to as SCROLL_TO and keeps the scroll offset the file stored', () => {
     const { graph, frame } = importedGraph()
     const raw = {
@@ -431,7 +454,6 @@ describe('prototype reactions in .fig records', () => {
       prototypeReactions: props.prototypeReactions
     })
     const [reaction] = graph.getNode(frame.id)?.prototypeReactions ?? []
-    if (!reaction) throw new Error('no reaction')
     graph.updateNode(frame.id, {
       prototypeReactions: [{ ...reaction, trigger: { type: 'ON_PRESS', delay: 0 } }]
     })
@@ -439,7 +461,7 @@ describe('prototype reactions in .fig records', () => {
     expect(record.prototypeInteractions).toEqual([
       { ...raw, event: { interactionType: 'ON_PRESS' } }
     ])
-    expect(() => getCompiledSchema().encodeNodeChange(record as never)).not.toThrow()
+    expect(() => getCompiledSchema().encodeNodeChange(record)).not.toThrow()
   })
 })
 
@@ -461,7 +483,7 @@ describe('overflow scrolling in .fig records', () => {
     const record = write(graph, list.id)
     expect(record.scrollDirection).toBe('BOTH')
     expect(write(graph, plain.id).scrollDirection).toBeUndefined()
-    expect(() => getCompiledSchema().encodeNodeChange(record as never)).not.toThrow()
+    expect(() => getCompiledSchema().encodeNodeChange(record)).not.toThrow()
   })
 
   test('writes no overflow on a layer that cannot scroll', () => {
@@ -509,9 +531,7 @@ describe('scroll behavior in .fig records', () => {
     expect(write(graph, fixed.id).scrollBehavior).toBe('FIXED_WHEN_CHILD_OF_SCROLLING_FRAME')
     expect(write(graph, sticky.id).scrollBehavior).toBe('STICKY_SCROLLS')
     expect(write(graph, plain.id).scrollBehavior).toBeUndefined()
-    expect(() =>
-      getCompiledSchema().encodeNodeChange(write(graph, sticky.id) as never)
-    ).not.toThrow()
+    expect(() => getCompiledSchema().encodeNodeChange(write(graph, sticky.id))).not.toThrow()
   })
 
   test('an edited behavior replaces the one the file recorded', () => {
@@ -563,7 +583,6 @@ describe('Scroll to animations in .fig records', () => {
       source: { ...frame.source, fig: props.source?.fig ?? frame.source.fig }
     })
     const [reaction] = props.prototypeReactions ?? []
-    if (!reaction) throw new Error('no reaction')
     graph.updateNode(frame.id, {
       prototypeReactions: [{ ...reaction, trigger: { type: 'ON_PRESS', delay: 0 } }]
     })
@@ -593,10 +612,8 @@ describe('Scroll to animations in .fig records', () => {
         }
       ]
     })
-    const [interaction] = (write(graph, button.id).prototypeInteractions ?? []) as {
-      actions: { transitionType?: string }[]
-    }[]
-    expect(interaction?.actions[0]?.transitionType).toBe('INSTANT_TRANSITION')
+    const [interaction] = write(graph, button.id).prototypeInteractions ?? []
+    expect(interaction.actions[0].transitionType).toBe('INSTANT_TRANSITION')
   })
 
   test('leaves an action whose navigation is an inherited object key unread', () => {
@@ -608,7 +625,7 @@ describe('Scroll to animations in .fig records', () => {
           actions: [{ connectionType: 'INTERNAL_NODE', navigationType: 'constructor' }]
         }
       ]
-    } as NodeChange)
+    })
     expect(reactions).toEqual([])
   })
 })
@@ -705,7 +722,7 @@ describe('Smart animate in .fig records', () => {
     const [interaction] = (write(graph, button.id).prototypeInteractions ?? []) as {
       actions: Record<string, unknown>[]
     }[]
-    expect(interaction?.actions[0]).toMatchObject({
+    expect(interaction.actions[0]).toMatchObject({
       easingType: 'CUSTOM_SPRING',
       easingFunction: [2, 120, 18, 0]
     })
@@ -735,7 +752,7 @@ describe('Smart animate in .fig records', () => {
     const [interaction] = (write(graph, button.id).prototypeInteractions ?? []) as {
       actions: Record<string, unknown>[]
     }[]
-    expect(interaction?.actions[0]).toMatchObject({
+    expect(interaction.actions[0]).toMatchObject({
       transitionType: 'SMART_ANIMATE',
       transitionDuration: 0.4,
       easingType: 'INOUT_CUBIC',
@@ -767,7 +784,7 @@ describe('Smart animate in .fig records', () => {
     const [interaction] = (write(graph, button.id).prototypeInteractions ?? []) as {
       actions: Record<string, unknown>[]
     }[]
-    expect(interaction?.actions[0]).toMatchObject({
+    expect(interaction.actions[0]).toMatchObject({
       transitionType: 'SMART_ANIMATE',
       easingType: 'OUT_CUBIC',
       easingFunction: [0, 0, 0.58, 1]
@@ -785,11 +802,10 @@ describe('Smart animate in .fig records', () => {
     graph.updateNode(frame.id, {
       source: { ...frame.source, fig: props.source?.fig ?? frame.source.fig }
     })
-    const [reaction] = props.prototypeReactions ?? []
-    if (!reaction) throw new Error('no reaction')
+    const first = (props.prototypeReactions ?? [])[0]
     const withTransition = (transition: object) => ({
-      ...reaction,
-      actions: reaction.actions.map((action) =>
+      ...first,
+      actions: first.actions.map((action) =>
         action.type === 'NODE'
           ? { ...action, transition: { ...action.transition, ...transition } }
           : action
@@ -808,10 +824,43 @@ describe('Smart animate in .fig records', () => {
     const [interaction] = (write(graph, frame.id).prototypeInteractions ?? []) as {
       actions: Record<string, unknown>[]
     }[]
-    expect(interaction?.actions[0]).toMatchObject({
+    expect(interaction.actions[0]).toMatchObject({
       transitionType: 'SMART_ANIMATE',
       easingType: 'LINEAR',
       easingFunction: [0, 0, 1, 1]
+    })
+  })
+
+  test('keeps the legacy SPRING enum on an unedited spring', () => {
+    const { graph, frame } = importedGraph()
+    const raw = navigate({
+      transitionType: 'SMART_ANIMATE',
+      easingType: 'SPRING',
+      easingFunction: [1, 100, 15, 0]
+    })
+    const props = importNode({ type: 'FRAME', prototypeInteractions: [raw] })
+    graph.updateNode(frame.id, {
+      source: { ...frame.source, fig: props.source?.fig ?? frame.source.fig }
+    })
+    const [reaction] = props.prototypeReactions ?? []
+    graph.updateNode(frame.id, {
+      prototypeReactions: [
+        {
+          ...reaction,
+          actions: reaction.actions.map((action) =>
+            action.type === 'NODE'
+              ? { ...action, transition: { ...action.transition, duration: 0.6 } }
+              : action
+          )
+        }
+      ]
+    })
+    const [interaction] = (write(graph, frame.id).prototypeInteractions ?? []) as {
+      actions: Record<string, unknown>[]
+    }[]
+    expect(interaction.actions[0]).toMatchObject({
+      easingType: 'SPRING',
+      transitionDuration: 0.6
     })
   })
 })

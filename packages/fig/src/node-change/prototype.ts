@@ -439,10 +439,11 @@ function interactionToFigma(
   const id = parseGuid(reaction.id)
   if (!id) return null
   const event: FigmaEvent = { ...raw?.event, interactionType: reaction.trigger.type }
-  // A delay is the event's `transitionTimeout` for every delayed trigger, as the reader takes it:
-  // a mouse enter or leave delay set here is written whether or not the file had one.
+  // A delay is the event's `transitionTimeout`, but zero is its absence: only a positive delay is
+  // written, and clearing one removes the field an imported file had.
   if (DELAYED_TRIGGERS.has(reaction.trigger.type)) {
-    event.transitionTimeout = reaction.trigger.delay
+    if (reaction.trigger.delay > 0) event.transitionTimeout = reaction.trigger.delay
+    else delete event.transitionTimeout
   }
   const rawActions = raw?.actions ?? []
   const actions = reaction.actions.flatMap((action, index) => {

@@ -39,7 +39,14 @@ function springAt(spring: PrototypeSpring, progress: number, duration: number): 
           ((zeta * omega + initialVelocity) / damped) * Math.sin(damped * time))
     )
   }
-  return 1 - Math.exp(-omega * time) * (1 + (omega + initialVelocity) * time)
+  if (zeta === 1) return 1 - Math.exp(-omega * time) * (1 + (omega + initialVelocity) * time)
+  // Overdamped: two real roots, not the critical-damping approximation.
+  const root = omega * Math.sqrt(zeta * zeta - 1)
+  const r1 = -zeta * omega + root
+  const r2 = -zeta * omega - root
+  const e1 = Math.exp(r1 * time)
+  const e2 = Math.exp(r2 * time)
+  return 1 + (r2 * e1 - r1 * e2) / (r1 - r2) + (initialVelocity * (e1 - e2)) / (r1 - r2)
 }
 
 /**
@@ -88,7 +95,8 @@ export function easingCSS(
 ): string {
   if (easing === 'CUSTOM_CUBIC_BEZIER' && curve)
     return `cubic-bezier(${curve.x1}, ${curve.y1}, ${curve.x2}, ${curve.y2})`
-  // A spring is a physical solution, not a curve; the snapshot path uses its own sampler.
+  // The app baseline predates CSS `linear()` (Chrome 111, Safari 16.4), so a spring dissolve
+  // snapshot eases out instead of sampling the physical curve; documented on the roadmap.
   if (easing === 'CUSTOM_SPRING' || (easing !== undefined && easing in PROTOTYPE_SPRING_PRESETS))
     return 'ease-out'
   const points =

@@ -331,6 +331,30 @@ export function installComponentPropertyAccessors(
   internals: NodeProxyInternals
 ): void {
   Object.defineProperties(prototype, {
+    description: {
+      get(this: ProxyThis) {
+        return raw(this, internals).symbolDescription
+      },
+      set(this: ProxyThis, value: string) {
+        updateNode(this, internals, { symbolDescription: value })
+      }
+    },
+    descriptionMarkdown: {
+      get(this: ProxyThis) {
+        return raw(this, internals).symbolDescription
+      },
+      set(this: ProxyThis, value: string) {
+        updateNode(this, internals, { symbolDescription: value })
+      }
+    },
+    documentationLinks: {
+      get(this: ProxyThis) {
+        return raw(this, internals).symbolLinks.map((link) => ({ uri: link.uri }))
+      },
+      set(this: ProxyThis, value: readonly { uri: string }[]) {
+        updateNode(this, internals, { symbolLinks: value.map((link) => ({ uri: link.uri })) })
+      }
+    },
     componentPropertyDefinitions: {
       get(this: ProxyThis) {
         return definitions(this, internals)

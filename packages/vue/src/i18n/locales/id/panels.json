@@ -871,5 +871,11 @@
   "gridVerticalAlign": "Perataan vertikal",
   "alignStart": "Awal",
   "alignCenter": "Tengah",
-  "alignEnd": "Akhir"
+  "alignEnd": "Akhir",
+  "componentDescription": "Deskripsi",
+  "componentDescriptionPlaceholder": "Jelaskan komponen ini",
+  "componentDocumentationLink": "Tautan dokumentasi",
+  "componentDocumentationLinkPlaceholder": "https://contoh.id/dokumentasi",
+  "componentDocumentationInvalid": "Masukkan URL yang dimulai dengan http:// atau https://.",
+  "componentDocumentationEmpty": "Belum ada deskripsi."
 }

@@ -884,5 +884,11 @@
   "gridVerticalAlign": "Allineamento verticale",
   "alignStart": "Inizio",
   "alignCenter": "Centro",
-  "alignEnd": "Fine"
+  "alignEnd": "Fine",
+  "componentDescription": "Descrizione",
+  "componentDescriptionPlaceholder": "Descrivi questo componente",
+  "componentDocumentationLink": "Link alla documentazione",
+  "componentDocumentationLinkPlaceholder": "https://esempio.it/docs",
+  "componentDocumentationInvalid": "Inserisci un URL che inizi con http:// o https://.",
+  "componentDocumentationEmpty": "Nessuna descrizione."
 }

@@ -910,3 +910,6 @@ id:variables.formula
 id:variables.libraryCollection
 id:variables.mode
 id:variables.syncKeepCanvas
+fr:panels.componentDescription
+ja:panels.componentDocumentationLinkPlaceholder
+zh-cn:panels.componentDocumentationLinkPlaceholder

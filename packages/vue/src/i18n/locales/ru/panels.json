@@ -895,5 +895,11 @@
   "gridVerticalAlign": "Вертикальное выравнивание",
   "alignStart": "Начало",
   "alignCenter": "Центр",
-  "alignEnd": "Конец"
+  "alignEnd": "Конец",
+  "componentDescription": "Описание",
+  "componentDescriptionPlaceholder": "Опишите этот компонент",
+  "componentDocumentationLink": "Ссылка на документацию",
+  "componentDocumentationLinkPlaceholder": "https://example.ru/docs",
+  "componentDocumentationInvalid": "Введите URL, начинающийся с http:// или https://.",
+  "componentDocumentationEmpty": "Описания пока нет."
 }

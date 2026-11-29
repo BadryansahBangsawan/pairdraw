@@ -873,5 +873,11 @@
   "gridVerticalAlign": "垂直对齐",
   "alignStart": "起点",
   "alignCenter": "居中",
-  "alignEnd": "终点"
+  "alignEnd": "终点",
+  "componentDescription": "描述",
+  "componentDescriptionPlaceholder": "描述这个组件",
+  "componentDocumentationLink": "文档链接",
+  "componentDocumentationLinkPlaceholder": "https://example.com/docs",
+  "componentDocumentationInvalid": "请输入以 http:// 或 https:// 开头的 URL。",
+  "componentDocumentationEmpty": "暂无描述。"
 }

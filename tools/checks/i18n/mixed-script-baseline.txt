@@ -770,3 +770,5 @@ zh-cn:ai.promptDesignReplaced
 zh-cn:ai.promptReviewDescription
 zh-cn:ai.promptErrorsHint
 zh-cn:ai.promptDesignPlaceholder
+zh-cn:panels.componentDocumentationInvalid
+ja:panels.componentDocumentationInvalid

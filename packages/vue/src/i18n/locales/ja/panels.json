@@ -873,5 +873,11 @@
   "gridVerticalAlign": "垂直方向の配置",
   "alignStart": "開始",
   "alignCenter": "中央",
-  "alignEnd": "終了"
+  "alignEnd": "終了",
+  "componentDescription": "説明",
+  "componentDescriptionPlaceholder": "このコンポーネントの説明",
+  "componentDocumentationLink": "ドキュメントリンク",
+  "componentDocumentationLinkPlaceholder": "https://example.com/docs",
+  "componentDocumentationInvalid": "http:// または https:// で始まる URL を入力してください。",
+  "componentDocumentationEmpty": "説明はまだありません。"
 }

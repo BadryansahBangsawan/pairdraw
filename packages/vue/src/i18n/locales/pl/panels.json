@@ -895,5 +895,11 @@
   "gridVerticalAlign": "Wyrównanie pionowe",
   "alignStart": "Początek",
   "alignCenter": "Środek",
-  "alignEnd": "Koniec"
+  "alignEnd": "Koniec",
+  "componentDescription": "Opis",
+  "componentDescriptionPlaceholder": "Opisz ten komponent",
+  "componentDocumentationLink": "Link do dokumentacji",
+  "componentDocumentationLinkPlaceholder": "https://przyklad.pl/docs",
+  "componentDocumentationInvalid": "Wpisz adres URL zaczynający się od http:// lub https://.",
+  "componentDocumentationEmpty": "Brak opisu."
 }

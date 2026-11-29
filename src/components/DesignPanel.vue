@@ -23,6 +23,7 @@ import AgentNotesSection from './properties/agent-notes/AgentNotesSection.vue'
 import AppearanceSection from './properties/AppearanceSection.vue'
 import BrowserNodeSection from './properties/browser-node/BrowserNodeSection.vue'
 import BehaviourPanel from './properties/component-properties/behaviour/BehaviourPanel.vue'
+import ComponentDocumentationSection from './properties/component-properties/ComponentDocumentationSection.vue'
 import ComponentPropertiesSection from './properties/component-properties/ComponentPropertiesSection.vue'
 import ComponentPropertyListSection from './properties/component-properties/ComponentPropertyListSection.vue'
 import InstanceSwapPicker from './properties/component-properties/instance-swap/InstanceSwapPicker.vue'
@@ -337,6 +338,12 @@ const { panels, rename: renameMessages } = useI18n()
       <StatusSection />
       <ScriptSection v-if="node.type === 'SCRIPT'" :node-id="node.id" />
       <ComponentPropertiesSection v-if="node.type === 'INSTANCE'" />
+      <ComponentDocumentationSection
+        v-if="
+          node.type === 'INSTANCE' || node.type === 'COMPONENT' || node.type === 'COMPONENT_SET'
+        "
+        :node-id="node.id"
+      />
       <VariantAuthoringSection
         v-if="
           node.type === 'COMPONENT_SET' ||

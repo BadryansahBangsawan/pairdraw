@@ -52,7 +52,12 @@ import { installPluginDataMethods, type PluginDataMethods } from './plugin-data'
 import type { FigmaReaction } from './reactions'
 import { nodeProxyToJSON } from './serialization'
 import { installShapeWithTextAccessors } from './shape-with-text'
-import { installSlotAccessors, prepareSlotMove, prepareSlotRemoval } from './slots'
+import {
+  installSlotAccessors,
+  prepareNodeClone,
+  prepareSlotMove,
+  prepareSlotRemoval
+} from './slots'
 import type { FigmaLetterSpacing, FigmaLineHeight } from './text'
 import * as TextProxy from './text'
 import { containerTransform, setContainerTransform } from './transform'
@@ -494,6 +499,7 @@ export class FigmaNodeProxy {
     assertNodeEditable(this[INTERNAL_GRAPH], this[INTERNAL_ID])
     const n = this._raw()
     const parentId = n.parentId ?? this[INTERNAL_API].currentPageId
+    prepareNodeClone(this[INTERNAL_GRAPH], this[INTERNAL_ID], 'clone')
     const cloned = this[INTERNAL_GRAPH].cloneTree(this[INTERNAL_ID], parentId)
     if (!cloned) throw new Error(`Failed to clone node ${this[INTERNAL_ID]}`)
     // A slot's copy is a plain frame: the slot binding belongs to the original alone.

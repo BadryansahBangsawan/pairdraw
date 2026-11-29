@@ -13,6 +13,7 @@ import { keepPastedBoundPaints, type AppliedBoundPaints } from '@pairdraw/scene-
 
 import { parsePairdrawClipboard } from '#core/clipboard'
 import { prepareClipboardImport } from '#core/clipboard/fig-import'
+import { prepareSlotInsertion } from '#core/figma-api/slots'
 import { computeAllLayouts, layoutAuthoredNodes } from '#core/layout'
 import { reconcileVariableLayouts } from '#core/layout/variables'
 
@@ -76,6 +77,7 @@ export function duplicateNode(
   parentId: string,
   position: Vector
 ): SceneNode | null {
+  prepareSlotInsertion(ctx.graph, parentId, 'duplicate')
   const parent = ctx.graph.getNode(parentId)
   if (node.type === 'COMPONENT' && parent?.type !== 'COMPONENT_SET') {
     return ctx.graph.createInstance(node.id, parentId, { name: node.name, ...position })

@@ -179,6 +179,31 @@ export function assertChildPlacement(graph: SceneGraph, parentId: string, method
   if (scope.kind === 'slot') claimSlotContent(graph, scope)
 }
 
+/** Refuse grouping layers under the locked part, or pulling locked layers out of it. */
+export function assertGroupPlacement(
+  graph: SceneGraph,
+  parentId: string,
+  memberIds: readonly string[],
+  method: string
+): void {
+  const destination = slotScope(graph, parentId)
+  const sources = memberIds.map((id) => {
+    const parent = graph.getNode(id)?.parentId
+    return parent ? slotScope(graph, parent) : { kind: 'free' as const }
+  })
+  if (destination.kind === 'locked')
+    throw new Error(
+      `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(destination.owner)}`
+    )
+  const locked = sources.find((scope) => scope.kind === 'locked')
+  if (locked?.kind === 'locked')
+    throw new Error(
+      `in ${method}: Cannot move node. Node is inside of an instance. ${lockedOwnerLabel(locked.owner)}`
+    )
+  if (destination.kind === 'slot') claimSlotContent(graph, destination)
+  for (const scope of sources) if (scope.kind === 'slot') claimSlotContent(graph, scope)
+}
+
 /** Refuse moving a layer out of the locked part of an instance, as Figma does. */
 export function assertNodeMovable(graph: SceneGraph, nodeId: string, method: string): void {
   const parentId = graph.getNode(nodeId)?.parentId

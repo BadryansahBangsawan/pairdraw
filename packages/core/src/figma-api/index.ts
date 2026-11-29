@@ -5,6 +5,7 @@ import { createConnector, freeEndpoint } from '@pairdraw/scene-graph/connectors'
 import { computeBounds } from '@pairdraw/scene-graph/geometry'
 import type { GroupFitOptions } from '@pairdraw/scene-graph/group-bounds'
 import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
+import { assertGroupPlacement } from '@pairdraw/scene-graph/slots'
 
 import type { SkiaRenderer } from '#core/canvas'
 import { groupFitOptions } from '#core/canvas/boolean'
@@ -481,6 +482,12 @@ export class FigmaAPI implements NodeProxyHost {
   ): FigmaGroupNode {
     const parentId = this._nodeId(parent)
     const members = nodes.map((node) => this._rawNode(node))
+    assertGroupPlacement(
+      this.graph,
+      parentId,
+      members.map((member) => member.id),
+      'group'
+    )
     const groupNode = wrapNodes(this.graph, 'GROUP', members, parentId, index)
     return this.wrapNode(groupNode.id) as FigmaGroupNode
   }

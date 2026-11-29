@@ -6,7 +6,9 @@ import { createEditor } from '@pairdraw/core'
 import { FigmaAPI, type FigmaNodeProxy } from '@pairdraw/core/figma-api'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
-import { reparentNode } from '#core/tools/structure/hierarchy'
+import { duplicateNode } from '#core/editor/clipboard'
+import { cloneNode } from '#core/tools/structure/basic'
+import { groupNodes, reparentNode } from '#core/tools/structure/hierarchy'
 
 function setup() {
   const graph = new SceneGraph()
@@ -21,8 +23,9 @@ function setup() {
   const instance = expectDefined(component.createInstance(), 'instance')
   const [lockedCopy, slotCopy] = instance.children as FigmaNodeProxy[]
   const loose = expectDefined(figma.createRectangle(), 'loose')
+  const other = expectDefined(figma.createRectangle(), 'other')
   const editor = createEditor({ graph, skipInitialGraphSetup: true })
-  return { graph, figma, component, instance, lockedCopy, slotCopy, loose, editor }
+  return { graph, figma, component, instance, lockedCopy, slotCopy, loose, other, editor }
 }
 
 describe('placing a layer inside an instance outside its slot', () => {
@@ -58,9 +61,9 @@ describe('placing a layer inside an instance outside its slot', () => {
 
   test('reparent_node refuses both directions', () => {
     const { figma, instance, lockedCopy, loose } = setup()
-    expect(() =>
-      reparentNode.execute(figma, { id: loose.id, parent_id: lockedCopy.id })
-    ).toThrow(/New parent is an instance or is inside of an instance\. Instance "Card"/)
+    expect(() => reparentNode.execute(figma, { id: loose.id, parent_id: lockedCopy.id })).toThrow(
+      /New parent is an instance or is inside of an instance\. Instance "Card"/
+    )
     expect(() =>
       reparentNode.execute(figma, { id: lockedCopy.id, parent_id: figma.currentPage.id })
     ).toThrow(/Node is inside of an instance\. Instance "Card"/)
@@ -70,8 +73,58 @@ describe('placing a layer inside an instance outside its slot', () => {
   test('paste into the locked part creates nothing', async () => {
     const { graph, editor, lockedCopy } = setup()
     const before = [...graph.nodes.keys()]
-    await editor.pasteFromHTML('<div style="width:10px;height:10px;background:red"></div>', undefined)
+    await editor.pasteFromHTML(
+      '<div style="width:10px;height:10px;background:red"></div>',
+      undefined
+    )
     expect([...graph.nodes.keys()]).toEqual(before)
     expect(lockedCopy.children.length).toBe(0)
+  })
+})
+
+describe('grouping and cloning through the proxy and tools', () => {
+  test('figma.group refuses a new parent inside the instance', () => {
+    const { figma, lockedCopy, loose, other } = setup()
+    expect(() =>
+      figma.group(
+        [figma.getNodeById(loose.id), figma.getNodeById(other.id)] as FigmaNodeProxy[],
+        figma.getNodeById(lockedCopy.id) as FigmaNodeProxy
+      )
+    ).toThrow(
+      /in group: Cannot move node\. New parent is an instance or is inside of an instance\. Instance "Card"/
+    )
+    expect(lockedCopy.children.length).toBe(0)
+  })
+
+  test('figma.group refuses moving locked layers out to the page', () => {
+    const { graph, figma, instance, lockedCopy, slotCopy } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => figma.group([lockedCopy, slotCopy], figma.currentPage)).toThrow(
+      /in group: Cannot move node\. Node is inside of an instance\. Instance "Card"/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(instance.children.length).toBe(2)
+  })
+
+  test('group_nodes refuses grouping locked layers under the instance', () => {
+    const { graph, figma, instance, lockedCopy, slotCopy } = setup()
+    const before = [...graph.nodes.keys()]
+    expect(() => groupNodes.execute(figma, { ids: [lockedCopy.id, slotCopy.id] })).toThrow(
+      /Cannot move node/
+    )
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(instance.children.length).toBe(2)
+  })
+
+  test('clone and clone_node refuse a new layer inside the instance', () => {
+    const { graph, figma, instance, lockedCopy, loose } = setup()
+    expect(() => lockedCopy.clone()).toThrow(/in clone: Cannot move node/)
+    const before = [...graph.nodes.keys()]
+    expect(() => cloneNode.execute(figma, { id: lockedCopy.id })).toThrow(/Cannot move node/)
+    expect([...graph.nodes.keys()]).toEqual(before)
+    expect(instance.children.length).toBe(2)
+    expect(() =>
+      duplicateNode({ graph }, graph.getNode(loose.id)!, instance.id, { x: 0, y: 0 })
+    ).toThrow(/Cannot move node/)
   })
 })

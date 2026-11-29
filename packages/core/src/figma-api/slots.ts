@@ -91,6 +91,12 @@ export function prepareSlotInsertion(g: SceneGraph, parentId: string, method: st
   assertChildPlacement(g, parentId, method)
 }
 
+/** Ready a clone under the node's current parent, which that parent's scope decides. */
+export function prepareNodeClone(g: SceneGraph, nodeId: string, method: string): void {
+  const parentId = g.getNode(nodeId)?.parentId
+  if (parentId) assertChildPlacement(g, parentId, method)
+}
+
 /**
  * Ready removing a layer the way Figma's remove() does: the locked part of an instance,
  * slot frames included, refuses it, and slot content becomes the instance's own first.

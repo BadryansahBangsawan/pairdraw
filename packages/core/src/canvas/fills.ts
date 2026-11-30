@@ -1,6 +1,6 @@
 import type { Canvas, Image, Paint, Shader } from 'canvaskit-wasm'
 
-import type { SceneNode, SceneGraph, Fill } from '@pairdraw/scene-graph'
+import type { SceneNode, SceneGraph, Fill, NoiseEffect, NoiseType } from '@pairdraw/scene-graph'
 import { invertGradientTransform, isMeshFill } from '@pairdraw/scene-graph/gradient'
 import { makeImageFillLocalMatrix } from '@pairdraw/scene-graph/images'
 import type { Color, Rect, Vector } from '@pairdraw/scene-graph/primitives'
@@ -10,6 +10,7 @@ import { makeDiamondGradient } from './gradients/diamond'
 import { adjustedImageShader, hasImageAdjustments } from './images/adjustments'
 import { previewEdge } from './images/previews'
 import { drawOffOutputGrid, landsOnOutputPixels, makeImageShader } from './images/sampling'
+import { renderFigmaNoiseEffects } from './noise/render'
 import type { SkiaRenderer } from './renderer'
 import { drawUserShaderFill } from './shaders/draw'
 import { drawOutline, withNodeOutline } from './shapes'
@@ -17,6 +18,21 @@ import { drawOutline, withNodeOutline } from './shapes'
 interface PaintFillsOptions {
   readonly bindToNodeFills?: boolean
   readonly patternStack?: Set<string>
+  /** The canvas a noise fill grains; without it the fill stays its own colour. */
+  readonly canvas?: Canvas
+}
+
+/** A noise paint as the grain shader reads it; a paint carries no seed, so grains repeat. */
+function noiseEffectOf(fill: Fill): NoiseEffect {
+  const noiseType: NoiseType = fill.noiseType ?? 'MONOTONE'
+  const noise: NoiseEffect['noise'] = {
+    noiseType,
+    noiseSize: fill.noiseSize ?? { x: 0.5, y: 0.5 },
+    density: fill.density ?? 0.4
+  }
+  if (noiseType === 'MULTITONE') noise.opacity = 1
+  if (noiseType === 'DUOTONE') noise.secondaryColor = { r: 1, g: 1, b: 1, a: 1 }
+  return { type: 'NOISE', color: fill.color, visible: true, noise }
 }
 
 export function paintFills(
@@ -38,6 +54,11 @@ export function paintFills(
     r.fillPaint.setAlphaf(fill.opacity)
     setPaintBlendMode(r, r.fillPaint, fill.blendMode)
     draw(fill)
+    if (fill.type === 'NOISE' && options.canvas) {
+      renderFigmaNoiseEffects(r, options.canvas, node, (target) => r.clipNodeShape(target, node), [
+        noiseEffectOf(fill)
+      ])
+    }
     r.fillPaint.setShader(null)
     r.fillPaint.setBlendMode(r.ck.BlendMode.SrcOver)
   }
@@ -66,7 +87,7 @@ export function drawVectorMultiStyleFills(
       node,
       graph,
       () => canvas.drawPath(path, r.fillPaint),
-      { bindToNodeFills: !usesPathFills, patternStack }
+      { bindToNodeFills: !usesPathFills, patternStack, canvas }
     )
   }
   return true
@@ -200,7 +221,7 @@ function recordPatternSource(
             source,
             graph,
             (sourceFill) => drawNodeFill(r, canvas, source, sourceFill),
-            { patternStack }
+            { patternStack, canvas }
           )
         }
         canvas.restore()

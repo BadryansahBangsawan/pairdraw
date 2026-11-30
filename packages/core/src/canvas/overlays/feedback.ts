@@ -186,8 +186,13 @@ export function drawEditingText(
   )
   inNodeSpace(r, canvas, createSceneGeometry(graph, overlays.rotationPreview), node, () => {
     if (placeholder) {
-      paintFills(r, placeholder.fills, placeholder, graph, (fill) =>
-        r.renderText(canvas, placeholder, fill)
+      paintFills(
+        r,
+        placeholder.fills,
+        placeholder,
+        graph,
+        (fill) => r.renderText(canvas, placeholder, fill),
+        { canvas }
       )
     }
     r.drawTextEditOverlay(canvas, node, editor, outset)

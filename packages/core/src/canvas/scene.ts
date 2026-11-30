@@ -82,9 +82,10 @@ function drawVisibleFills(
   r: SkiaRenderer,
   node: SceneNode,
   graph: SceneGraph,
+  canvas: Canvas,
   draw: (fill: Fill) => void
 ): void {
-  paintFills(r, node.fills, node, graph, draw)
+  paintFills(r, node.fills, node, graph, draw, { canvas })
 }
 
 function hasNodeTransform(node: SceneNode): boolean {
@@ -593,7 +594,7 @@ function fillRoundedBounds(
   graph: SceneGraph
 ): Float32Array {
   const rrect = makeNodeRRect(r, node, node.cornerRadius)
-  drawVisibleFills(r, node, graph, () => canvas.drawRRect(rrect, r.fillPaint))
+  drawVisibleFills(r, node, graph, canvas, () => canvas.drawRRect(rrect, r.fillPaint))
   return rrect
 }
 
@@ -1182,7 +1183,7 @@ export function paintShapeContent(
   const isolated = afterFills !== undefined && isolatesInnerShadows(node)
   if (isolated) canvas.saveLayer()
   if (!drawVectorMultiStyleFills(r, canvas, node, graph)) {
-    drawVisibleFills(r, node, graph, (fill) => r.drawNodeFill(canvas, node, fill))
+    drawVisibleFills(r, node, graph, canvas, (fill) => r.drawNodeFill(canvas, node, fill))
   }
   if (node.type === 'TEXT') drawTextEmoji(r, canvas, node)
   afterFills?.()

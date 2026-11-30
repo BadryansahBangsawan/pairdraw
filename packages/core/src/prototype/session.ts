@@ -153,6 +153,7 @@ export function step(
     if (session.overlays.length === 0) return session
     return { ...session, overlays: session.overlays.slice(0, -1) }
   }
+  if (action.type !== 'NODE') return session
   if (!action.nodeId) return session
   if (topFrameOf(graph, graph.getNode(action.nodeId))?.id !== action.nodeId) return session
   if (action.navigation === 'OVERLAY') {

@@ -3,6 +3,8 @@ import * as v from 'valibot'
 import { generateId } from '@pairdraw/scene-graph'
 import type {
   PrototypeAction,
+  PrototypeExpressionFunction,
+  PrototypeVariableValue,
   PrototypeNavigationType,
   PrototypeOverlayPositionType,
   PrototypeReaction,
@@ -32,10 +34,7 @@ const UNSUPPORTED_TRIGGERS: Record<string, true> = {
 
 /** Actions Figma's plugin API offers that a prototype in Pairdraw cannot run. */
 const UNSUPPORTED_ACTIONS: Record<string, true> = {
-  URL: true,
-  SET_VARIABLE: true,
-  CONDITIONAL: true,
-  SET_VARIABLE_MODE: true
+  URL: true
 }
 
 // No `v.finite()` action: the MCP tool contract turns this schema into JSON Schema, which
@@ -97,10 +96,81 @@ const nodeActionSchema = v.strictObject({
   overlayRelativePosition: v.optional(overlayPositionSchema, 'CENTER')
 })
 
+const colorSchema = v.strictObject({
+  r: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+  g: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+  b: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
+  a: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(1)))
+})
+
+const expressionFunctionSchema = v.picklist([
+  'ADDITION',
+  'SUBTRACTION',
+  'RESOLVE_VARIANT',
+  'MULTIPLY',
+  'DIVIDE',
+  'EQUALS',
+  'NOT_EQUAL',
+  'LESS_THAN',
+  'LESS_THAN_OR_EQUAL',
+  'GREATER_THAN',
+  'GREATER_THAN_OR_EQUAL',
+  'AND',
+  'OR',
+  'NOT',
+  'STRINGIFY',
+  'TERNARY',
+  'VAR_MODE_LOOKUP',
+  'NEGATE',
+  'IS_TRUTHY',
+  'KEYFRAME',
+  'COMPOSE_COLOR'
+] satisfies PrototypeExpressionFunction[])
+
+/** Figma's plugin `VariableData`: a literal, an alias, or an expression tree. */
+const variableDataSchema: v.GenericSchema<PrototypeVariableValue> = v.lazy(() =>
+  v.variant('kind', [
+    v.strictObject({ kind: v.literal('boolean'), value: v.boolean() }),
+    v.strictObject({ kind: v.literal('number'), value: v.number() }),
+    v.strictObject({ kind: v.literal('string'), value: v.string() }),
+    v.strictObject({ kind: v.literal('color'), value: colorSchema }),
+    v.strictObject({ kind: v.literal('alias'), variableId: v.string() }),
+    v.strictObject({
+      kind: v.literal('expression'),
+      fn: expressionFunctionSchema,
+      args: v.array(variableDataSchema)
+    })
+  ])
+) as v.GenericSchema<PrototypeVariableValue>
+
+const conditionalBlockSchema: v.GenericSchema<{
+  condition?: PrototypeVariableValue
+  actions: unknown[]
+}> = v.strictObject({
+  condition: v.optional(variableDataSchema),
+  // Nested actions are validated when the model is written; the schema keeps the tree open to
+  // avoid a recursive type that TypeScript cannot name.
+  actions: v.array(v.unknown())
+})
+
 const actionSchema = v.variant('type', [
   nodeActionSchema,
   v.strictObject({ type: v.literal('BACK') }),
-  v.strictObject({ type: v.literal('CLOSE') })
+  v.strictObject({ type: v.literal('CLOSE') }),
+  v.strictObject({
+    type: v.literal('SET_VARIABLE'),
+    variableId: v.optional(v.string()),
+    variableValue: variableDataSchema
+  }),
+  v.strictObject({
+    type: v.literal('SET_VARIABLE_MODE'),
+    variableCollectionId: v.optional(v.string()),
+    variableModeId: v.optional(v.string())
+  }),
+  v.strictObject({
+    type: v.literal('CONDITIONAL'),
+    conditionalBlocks: v.array(conditionalBlockSchema)
+  })
 ])
 
 const triggerSchema = v.variant('type', [
@@ -141,6 +211,24 @@ function toFigmaTrigger({ type, delay }: PrototypeReaction['trigger']): FigmaRea
 }
 
 function toFigmaAction(action: PrototypeAction): FigmaReactionAction {
+  if (action.type === 'SET_VARIABLE') {
+    const set = { type: 'SET_VARIABLE' as const, variableValue: action.value }
+    return action.variableId ? { ...set, variableId: action.variableId } : set
+  }
+  if (action.type === 'SET_VARIABLE_MODE')
+    return {
+      type: 'SET_VARIABLE_MODE',
+      variableCollectionId: action.collectionId ?? undefined,
+      variableModeId: action.modeId ?? undefined
+    }
+  if (action.type === 'CONDITIONAL')
+    return {
+      type: 'CONDITIONAL',
+      conditionalBlocks: action.blocks.map((block) => ({
+        ...(block.condition ? { condition: block.condition } : {}),
+        actions: block.actions.map(toFigmaAction)
+      }))
+    }
   if (action.type !== 'NODE') return { type: action.type }
   return {
     type: 'NODE',
@@ -226,7 +314,30 @@ function toAction(
   context: ReactionContext,
   reactionIndex: number
 ): PrototypeAction {
-  if (action.type !== 'NODE') return { type: action.type }
+  if (action.type === 'BACK') return { type: 'BACK' }
+  if (action.type === 'CLOSE') return { type: 'CLOSE' }
+  if (action.type === 'SET_VARIABLE')
+    return {
+      type: 'SET_VARIABLE',
+      variableId: action.variableId ?? null,
+      value: action.variableValue
+    }
+  if (action.type === 'SET_VARIABLE_MODE')
+    return {
+      type: 'SET_VARIABLE_MODE',
+      collectionId: action.variableCollectionId ?? null,
+      modeId: action.variableModeId ?? null
+    }
+  if (action.type === 'CONDITIONAL')
+    return {
+      type: 'CONDITIONAL',
+      blocks: (action.conditionalBlocks ?? []).map((block) => ({
+        ...(block.condition ? { condition: block.condition } : {}),
+        actions: block.actions.map((nested) =>
+          toAction(nested as FigmaReactionAction, context, reactionIndex)
+        )
+      }))
+    }
   const destinationId = resolveDestinationId(action, context, reactionIndex)
   assertDestination({ ...action, destinationId }, context, reactionIndex)
   return {

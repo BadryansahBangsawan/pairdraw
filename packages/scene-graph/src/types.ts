@@ -767,7 +767,51 @@ export type PrototypeTriggerType =
   | 'AFTER_TIMEOUT'
 
 /** What a reaction does, as `.fig` keeps `ConnectionType` on `PrototypeAction`. */
-export type PrototypeActionType = 'NODE' | 'BACK' | 'CLOSE'
+export type PrototypeActionType =
+  | 'NODE'
+  | 'BACK'
+  | 'CLOSE'
+  | 'SET_VARIABLE'
+  | 'SET_VARIABLE_MODE'
+  | 'CONDITIONAL'
+
+/** The operations a prototype expression combines values with, Figma's `ExpressionFunction`. */
+export type PrototypeExpressionFunction =
+  | 'ADDITION'
+  | 'SUBTRACTION'
+  | 'MULTIPLY'
+  | 'DIVIDE'
+  | 'EQUALS'
+  | 'NOT_EQUAL'
+  | 'LESS_THAN'
+  | 'LESS_THAN_OR_EQUAL'
+  | 'GREATER_THAN'
+  | 'GREATER_THAN_OR_EQUAL'
+  | 'AND'
+  | 'OR'
+  | 'NOT'
+  | 'STRINGIFY'
+  | 'TERNARY'
+  | 'NEGATE'
+  | 'IS_TRUTHY'
+  | 'RESOLVE_VARIANT'
+  | 'VAR_MODE_LOOKUP'
+  | 'KEYFRAME'
+  | 'COMPOSE_COLOR'
+
+/** A value a Set variable action writes or a condition compares, as Figma's `VariableData` keeps it. */
+export type PrototypeVariableValue =
+  | { kind: 'boolean'; value: boolean }
+  | { kind: 'number'; value: number }
+  | { kind: 'string'; value: string }
+  | { kind: 'color'; value: Color }
+  | { kind: 'alias'; variableId: string }
+  | {
+      kind: 'expression'
+      /** An unknown function keeps its raw name so the writer preserves it and the evaluator refuses. */
+      fn: PrototypeExpressionFunction | string
+      args: PrototypeVariableValue[]
+    }
 
 /**
  * What a node action does with its node, as `NavigationType`: move to a frame, open it over the
@@ -870,7 +914,39 @@ export interface PrototypeCloseAction {
   type: 'CLOSE'
 }
 
-export type PrototypeAction = PrototypeNodeAction | PrototypeBackAction | PrototypeCloseAction
+/** Writes a variable for the rest of the play session. */
+export interface PrototypeSetVariableAction {
+  type: 'SET_VARIABLE'
+  variableId: string | null
+  value: PrototypeVariableValue
+}
+
+/** Switches a collection's mode on the frame the reaction runs from, for the play session. */
+export interface PrototypeSetVariableModeAction {
+  type: 'SET_VARIABLE_MODE'
+  collectionId: string | null
+  modeId: string | null
+}
+
+/** One branch of a Conditional action; the last branch has no condition and is the else. */
+export interface PrototypeConditionalBlock {
+  condition?: PrototypeVariableValue
+  actions: PrototypeAction[]
+}
+
+/** Runs the first branch whose condition is true. */
+export interface PrototypeConditionalAction {
+  type: 'CONDITIONAL'
+  blocks: PrototypeConditionalBlock[]
+}
+
+export type PrototypeAction =
+  | PrototypeNodeAction
+  | PrototypeBackAction
+  | PrototypeCloseAction
+  | PrototypeSetVariableAction
+  | PrototypeSetVariableModeAction
+  | PrototypeConditionalAction
 
 /** What starts a reaction, and after how long an AFTER_TIMEOUT or mouse enter or leave does. */
 export interface PrototypeTrigger {

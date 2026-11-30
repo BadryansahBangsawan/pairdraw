@@ -5,6 +5,9 @@ import { guidToString } from '@pairdraw/kiwi/fig/guid'
 import type {
   OverflowDirection,
   PrototypeAction,
+  PrototypeConditionalBlock,
+  PrototypeExpressionFunction,
+  PrototypeVariableValue,
   PrototypeEasingType,
   PrototypeNavigationType,
   PrototypeNodeAction,
@@ -22,7 +25,7 @@ import {
   OVERFLOW_DIRECTIONS,
   PROTOTYPE_EASING_CURVES
 } from '@pairdraw/scene-graph/constants'
-import type { GUID } from '@pairdraw/scene-graph/primitives'
+import type { Color, GUID } from '@pairdraw/scene-graph/primitives'
 
 import type { KiwiNodeChange, SceneNodeToKiwiContext } from './export/context'
 import { getOrCreateNodeGuid } from './export/context'
@@ -43,7 +46,15 @@ const actionSchema = v.looseObject({
   connectionType: v.optional(v.string()),
   navigationType: v.optional(v.string()),
   overlayRelativePosition: v.optional(vectorSchema),
-  easingFunction: v.optional(v.array(v.number()))
+  easingFunction: v.optional(v.array(v.number())),
+  targetVariableID: v.optional(guidSchema),
+  targetVariableValue: v.optional(v.unknown()),
+  targetVariable: v.optional(v.unknown()),
+  conditions: v.optional(v.array(v.unknown())),
+  conditionalActions: v.optional(v.array(v.unknown())),
+  targetVariableSetID: v.optional(v.unknown()),
+  targetVariableModeID: v.optional(guidSchema),
+  targetVariableSetKey: v.optional(v.string())
 })
 
 const eventSchema = v.looseObject({
@@ -210,10 +221,128 @@ function easingToFigma(
 
 /** True when the action is one the Prototype section edits: a node action, a back or a close. */
 function isModeledAction(action: FigmaAction): boolean {
-  const connection = action.connectionType ?? 'INTERNAL_NODE'
-  if (connection === 'BACK' || connection === 'CLOSE') return true
-  if (connection !== 'INTERNAL_NODE') return false
-  return Object.hasOwn(NAVIGATION_FROM_FIGMA, action.navigationType ?? 'NAVIGATE')
+  return actionFromFigma(action) !== null
+}
+
+const SUPPORTED_EXPRESSION_FUNCTIONS: ReadonlySet<string> = new Set([
+  'ADDITION',
+  'SUBTRACTION',
+  'RESOLVE_VARIANT',
+  'MULTIPLY',
+  'DIVIDE',
+  'EQUALS',
+  'NOT_EQUAL',
+  'LESS_THAN',
+  'LESS_THAN_OR_EQUAL',
+  'GREATER_THAN',
+  'GREATER_THAN_OR_EQUAL',
+  'AND',
+  'OR',
+  'NOT',
+  'STRINGIFY',
+  'TERNARY',
+  'VAR_MODE_LOOKUP',
+  'NEGATE',
+  'IS_TRUTHY',
+  'KEYFRAME',
+  'COMPOSE_COLOR'
+])
+
+interface RawExpressionValue {
+  expressionFunction?: unknown
+  expressionArguments?: unknown[]
+}
+
+interface RawAnyValue {
+  boolValue?: unknown
+  floatValue?: unknown
+  textValue?: unknown
+  colorValue?: unknown
+  alias?: { guid?: GUID } | GUID
+  expressionValue?: RawExpressionValue
+}
+
+/** A `VariableAnyValue` as the model keeps it; null for a type this phase does not model. */
+function anyValueFromFigma(raw: unknown): PrototypeVariableValue | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as RawAnyValue
+  if (typeof value.boolValue === 'boolean') return { kind: 'boolean', value: value.boolValue }
+  if (typeof value.floatValue === 'number') return { kind: 'number', value: value.floatValue }
+  if (typeof value.textValue === 'string') return { kind: 'string', value: value.textValue }
+  if (value.colorValue) return { kind: 'color', value: value.colorValue as Color }
+  const alias = value.alias as { guid?: GUID } | GUID | undefined
+  if (alias) {
+    const guid = (alias as { guid?: GUID }).guid ?? (alias as GUID)
+    if (guid && typeof guid === 'object' && 'sessionID' in guid)
+      return { kind: 'alias', variableId: guidToString(guid) }
+  }
+  const expression = value.expressionValue
+  if (expression?.expressionFunction) {
+    // An enum value this build does not know keeps the whole action raw; guessing would lose it.
+    if (
+      typeof expression.expressionFunction !== 'string' ||
+      !SUPPORTED_EXPRESSION_FUNCTIONS.has(expression.expressionFunction)
+    )
+      return null
+    const args: PrototypeVariableValue[] = []
+    for (const arg of expression.expressionArguments ?? []) {
+      const parsed = dataValueFromFigma(arg)
+      if (!parsed) return null
+      args.push(parsed)
+    }
+    return {
+      kind: 'expression',
+      fn: expression.expressionFunction as PrototypeExpressionFunction,
+      args
+    }
+  }
+  return null
+}
+
+/** A `VariableData` (the wrapper a condition and an argument use) as the model keeps it. */
+function dataValueFromFigma(raw: unknown): PrototypeVariableValue | null {
+  if (!raw || typeof raw !== 'object') return null
+  return anyValueFromFigma((raw as { value?: unknown }).value)
+}
+
+/** The `VariableAnyValue` fields a model value writes. */
+function anyValueToFigma(value: PrototypeVariableValue): Record<string, unknown> {
+  switch (value.kind) {
+    case 'boolean':
+      return { boolValue: value.value }
+    case 'number':
+      return { floatValue: value.value }
+    case 'string':
+      return { textValue: value.value }
+    case 'color':
+      return { colorValue: value.value }
+    case 'alias':
+      return { alias: { guid: parseGuid(value.variableId) ?? undefined } }
+    case 'expression':
+      return {
+        expressionValue: {
+          expressionFunction: value.fn,
+          expressionArguments: value.args.map(dataValueToFigma)
+        }
+      }
+  }
+}
+
+/** The `VariableData` wrapper a condition and an expression argument write. */
+function dataValueToFigma(value: PrototypeVariableValue): Record<string, unknown> {
+  const dataTypes: Record<PrototypeVariableValue['kind'], string> = {
+    boolean: 'BOOLEAN',
+    number: 'FLOAT',
+    string: 'STRING',
+    color: 'COLOR',
+    alias: 'ALIAS',
+    expression: 'EXPRESSION'
+  }
+  return { dataType: dataTypes[value.kind], value: anyValueToFigma(value) }
+}
+function variableSetIdToString(raw: unknown): string | null {
+  const guid = raw && typeof raw === 'object' ? (raw as { guid?: GUID }).guid : undefined
+  return guid ? guidToString(guid) : null
 }
 
 /** True when the interaction is one the Prototype section can show and edit. */
@@ -292,28 +421,76 @@ function reactionFromFigma(
   const trigger = triggerFromFigma(interaction.event ?? {})
   const actions: PrototypeAction[] = []
   for (const action of interaction.actions ?? []) {
-    const connection = action.connectionType ?? 'INTERNAL_NODE'
-    if (connection === 'BACK') {
-      actions.push({ type: 'BACK' })
-      continue
-    }
-    if (connection === 'CLOSE') {
-      actions.push({ type: 'CLOSE' })
-      continue
-    }
-    const nodeId = action.transitionNodeID ? guidToString(action.transitionNodeID) : null
-    const placement = nodeId ? placementOf?.(nodeId) : undefined
-    actions.push({
-      type: 'NODE',
-      nodeId,
-      navigation: NAVIGATION_FROM_FIGMA[action.navigationType ?? 'NAVIGATE'] ?? 'NAVIGATE',
-      transition: transitionOf(action),
-      // Figma records an overlay's placement on the destination frame, not on the action; the
-      // write below puts it back there.
-      overlayPosition: placement ?? 'CENTER'
-    })
+    const parsed = actionFromFigma(action, placementOf)
+    if (!parsed) return null
+    actions.push(parsed)
   }
   return { id, trigger, actions }
+}
+
+/** The variable-writing actions; split out to keep each decoder small. */
+function variableActionFromFigma(
+  connection: 'CONDITIONAL' | 'SET_VARIABLE' | 'SET_VARIABLE_MODE',
+  action: FigmaAction
+): PrototypeAction | null {
+  if (connection === 'SET_VARIABLE') {
+    const value = anyValueFromFigma(action.targetVariableValue)
+    if (!value) return null
+    let variableId: string | null = null
+    if (action.targetVariableID) variableId = guidToString(action.targetVariableID)
+    else if (value.kind === 'alias') variableId = value.variableId
+    return { type: 'SET_VARIABLE', variableId, value }
+  }
+  if (connection === 'SET_VARIABLE_MODE') {
+    return {
+      type: 'SET_VARIABLE_MODE',
+      collectionId: variableSetIdToString(action.targetVariableSetID),
+      modeId: action.targetVariableModeID ? guidToString(action.targetVariableModeID) : null
+    }
+  }
+  const blocks: PrototypeConditionalBlock[] = []
+  for (const raw of action.conditionalActions ?? []) {
+    const block = raw as { condition?: unknown; actions?: FigmaAction[] }
+    const condition =
+      block.condition === undefined ? undefined : dataValueFromFigma(block.condition)
+    if (block.condition !== undefined && !condition) return null
+    const blockActions: PrototypeAction[] = []
+    for (const nested of block.actions ?? []) {
+      const parsed = actionFromFigma(nested)
+      if (!parsed) return null
+      blockActions.push(parsed)
+    }
+    blocks.push({ ...(condition ? { condition } : {}), actions: blockActions })
+  }
+  return { type: 'CONDITIONAL', blocks }
+}
+
+/** A file's action as the model keeps it; null for a connection this phase does not model. */
+function actionFromFigma(
+  action: FigmaAction,
+  placementOf?: OverlayPlacementOf
+): PrototypeAction | null {
+  const connection = action.connectionType ?? 'INTERNAL_NODE'
+  if (connection === 'BACK') return { type: 'BACK' }
+  if (connection === 'CLOSE') return { type: 'CLOSE' }
+  if (
+    connection === 'SET_VARIABLE' ||
+    connection === 'SET_VARIABLE_MODE' ||
+    connection === 'CONDITIONAL'
+  )
+    return variableActionFromFigma(connection, action)
+  if (connection !== 'INTERNAL_NODE') return null
+  if (action.navigationType && !Object.hasOwn(NAVIGATION_FROM_FIGMA, action.navigationType))
+    return null
+  const nodeId = action.transitionNodeID ? guidToString(action.transitionNodeID) : null
+  const placement = nodeId ? placementOf?.(nodeId) : undefined
+  return {
+    type: 'NODE',
+    nodeId,
+    navigation: NAVIGATION_FROM_FIGMA[action.navigationType ?? 'NAVIGATE'] ?? 'NAVIGATE',
+    transition: transitionOf(action),
+    overlayPosition: placement ?? 'CENTER'
+  }
 }
 
 /** A record's `scrollDirection` as the frame's overflow; a missing or unknown one does not scroll. */
@@ -429,6 +606,65 @@ function transitionToFigma(
   return type === 'INSTANT' ? 'INSTANT_TRANSITION' : type
 }
 
+/** One modeled action as a `.fig` action, merged onto the raw action it came from. */
+function actionToFigma(
+  action: PrototypeAction,
+  base: FigmaAction,
+  context: SceneNodeToKiwiContext,
+  localIdCounter: { value: number }
+): FigmaAction | null {
+  if (action.type === 'BACK') return { ...base, connectionType: 'BACK' }
+  if (action.type === 'CLOSE') return { ...base, connectionType: 'CLOSE' }
+  if (action.type === 'SET_VARIABLE') {
+    return {
+      ...base,
+      connectionType: 'SET_VARIABLE',
+      ...(action.variableId ? { targetVariableID: parseGuid(action.variableId) ?? undefined } : {}),
+      targetVariableValue: anyValueToFigma(action.value)
+    }
+  }
+  if (action.type === 'SET_VARIABLE_MODE') {
+    const change: FigmaAction = { ...base, connectionType: 'SET_VARIABLE_MODE' }
+    if (action.collectionId)
+      change.targetVariableSetID = { guid: parseGuid(action.collectionId) ?? undefined }
+    if (action.modeId) change.targetVariableModeID = parseGuid(action.modeId) ?? undefined
+    return change
+  }
+  if (action.type === 'CONDITIONAL') {
+    return {
+      ...base,
+      connectionType: 'CONDITIONAL',
+      conditionalActions: action.blocks.map((block) => {
+        const condition = block.condition ? { condition: dataValueToFigma(block.condition) } : {}
+        return {
+          ...condition,
+          actions: block.actions.flatMap((nested) => {
+            const written = actionToFigma(nested, {}, context, localIdCounter)
+            return written ? [written] : []
+          })
+        }
+      })
+    }
+  }
+  const target = action.nodeId
+    ? getOrCreateNodeGuid(context, action.nodeId, localIdCounter)
+    : undefined
+  if (!target) return null
+  return {
+    ...base,
+    transitionNodeID: target,
+    connectionType: 'INTERNAL_NODE',
+    navigationType: NAVIGATION_TO_FIGMA[action.navigation],
+    transitionType: transitionToFigma(
+      action.transition.type,
+      base.transitionType,
+      action.navigation
+    ),
+    transitionDuration: action.transition.duration,
+    ...easingToFigma(action, base)
+  }
+}
+
 /** A `.fig` interaction, merged onto the raw action it came from so unknown fields survive. */
 function interactionToFigma(
   reaction: PrototypeReaction,
@@ -447,28 +683,8 @@ function interactionToFigma(
   }
   const rawActions = raw?.actions ?? []
   const actions = reaction.actions.flatMap((action, index) => {
-    const base = rawActions[index] ?? {}
-    if (action.type === 'BACK') return [{ ...base, connectionType: 'BACK' }]
-    if (action.type === 'CLOSE') return [{ ...base, connectionType: 'CLOSE' }]
-    const target = action.nodeId
-      ? getOrCreateNodeGuid(context, action.nodeId, localIdCounter)
-      : undefined
-    if (!target) return [] // A connection to a deleted frame would point at no record.
-    return [
-      {
-        ...base,
-        transitionNodeID: target,
-        connectionType: 'INTERNAL_NODE',
-        navigationType: NAVIGATION_TO_FIGMA[action.navigation],
-        transitionType: transitionToFigma(
-          action.transition.type,
-          base.transitionType,
-          action.navigation
-        ),
-        transitionDuration: action.transition.duration,
-        ...easingToFigma(action, base)
-      }
-    ]
+    const written = actionToFigma(action, rawActions[index] ?? {}, context, localIdCounter)
+    return written ? [written] : []
   })
   if (actions.length === 0) return null
   return { ...raw, id, event, actions }

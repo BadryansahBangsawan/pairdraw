@@ -55,6 +55,7 @@ export const INSTANCE_FOLLOWED_FIELDS = [
   'arcData',
   'pointCount',
   'starInnerRadius',
+  'booleanOperation',
   'shapeWithTextType',
   'shapeUserHeight',
   'shapeTruncates'

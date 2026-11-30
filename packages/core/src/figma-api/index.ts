@@ -230,8 +230,7 @@ export interface MeasurementProxy {
   start: { node: FigmaNodeProxy; side: MeasurementSideProxy }
   end: { node: FigmaNodeProxy; side: MeasurementSideProxy }
   offset: MeasurementOffsetProxy
-  modes: []
-  removeMode(modeId: string): void
+  freeText: string
 }
 
 /** The two storage offsets for a measurement after an offset edit; the other one becomes 0. */
@@ -451,8 +450,7 @@ export class FigmaAPI implements NodeProxyHost {
           : oppositeSide(measurement.fromNodeSide)
       },
       offset,
-      modes: [],
-      removeMode: () => undefined
+      freeText: measurement.freeText
     }
   }
 

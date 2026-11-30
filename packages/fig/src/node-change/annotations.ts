@@ -184,7 +184,7 @@ export function categoryFromChange(change: KiwiCategory): AnnotationCategory {
           r: custom.customColor.r,
           g: custom.customColor.g,
           b: custom.customColor.b,
-          a: custom.customColor.a ?? 1
+          a: custom.customColor.a
         }
       : null
   }

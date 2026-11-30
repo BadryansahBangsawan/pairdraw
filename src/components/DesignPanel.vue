@@ -22,6 +22,7 @@ import PanelHeader from '@/components/ui/panel/PanelHeader.vue'
 import AgentNotesSection from './properties/agent-notes/AgentNotesSection.vue'
 import AppearanceSection from './properties/AppearanceSection.vue'
 import BrowserNodeSection from './properties/browser-node/BrowserNodeSection.vue'
+import AnnotationSection from './properties/component-properties/AnnotationSection.vue'
 import BehaviourPanel from './properties/component-properties/behaviour/BehaviourPanel.vue'
 import ComponentDocumentationSection from './properties/component-properties/ComponentDocumentationSection.vue'
 import ComponentPropertiesSection from './properties/component-properties/ComponentPropertiesSection.vue'
@@ -344,6 +345,7 @@ const { panels, rename: renameMessages } = useI18n()
         "
         :node-id="node.id"
       />
+      <AnnotationSection :node-id="node.id" />
       <VariantAuthoringSection
         v-if="
           node.type === 'COMPONENT_SET' ||

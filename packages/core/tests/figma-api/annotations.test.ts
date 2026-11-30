@@ -29,7 +29,10 @@ test('annotations read and write through the node proxy', () => {
 
 test('annotation categories behave like Figma live objects', async () => {
   const { editor, figma } = setup()
-  const added = await figma.annotations.addAnnotationCategoryAsync({ label: 'Handoff', color: 'violet' })
+  const added = await figma.annotations.addAnnotationCategoryAsync({
+    label: 'Handoff',
+    color: 'violet'
+  })
   expect(added).toMatchObject({ label: 'Handoff', color: 'violet', isPreset: false })
   expect(await figma.annotations.getAnnotationCategoriesAsync()).toHaveLength(1)
   added.setLabel('Handoff notes')
@@ -51,12 +54,14 @@ test('page measurements add, edit, read for a node, and delete', () => {
   expect(page.getMeasurements()).toHaveLength(1)
   expect(page.getMeasurementsForNode(right)).toHaveLength(1)
   expect(measurement.offset).toEqual({ type: 'OUTER', fixed: 12 })
+  expect(measurement.freeText).toBe('gap')
 
   const edited = page.editMeasurement(measurement.id, {
     offset: { type: 'INNER', relative: 0.5 },
     freeText: 'tight'
   })
   expect(edited.offset).toEqual({ type: 'INNER', relative: 0.5 })
+  expect(edited.freeText).toBe('tight')
   expect(page.getMeasurements()[0].offset).toEqual({ type: 'INNER', relative: 0.5 })
 
   expect(() =>

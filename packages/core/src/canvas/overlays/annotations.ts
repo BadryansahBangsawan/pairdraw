@@ -88,9 +88,7 @@ export function drawAnnotationOverlays(
   r.auxStroke.setColor(r.ck.Color4f(0.4, 0.4, 0.4, 0.9))
   for (const node of annotated) {
     const marker = annotationMarker(getAxisAlignedWorldBounds(node, graph), r)
-    const color =
-      CATEGORY_COLORS[categoryColorOf(node.annotations[0]?.categoryId, graph)] ??
-      CATEGORY_COLORS.yellow
+    const color = CATEGORY_COLORS[categoryColorOf(node.annotations[0]?.categoryId, graph)]
     r.auxFill.setColor(r.ck.Color4f(color[0], color[1], color[2], 0.9))
     canvas.drawRect(
       r.ck.LTRBRect(marker.x, marker.y, marker.x + marker.width, marker.y + marker.height),

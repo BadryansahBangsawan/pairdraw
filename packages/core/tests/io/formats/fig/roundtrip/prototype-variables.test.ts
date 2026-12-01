@@ -28,7 +28,7 @@ async function roundTrip(actions: PrototypeAction[]) {
     prototypeReactions: [{ id: '2:30', trigger: { type: 'ON_CLICK', delay: 0 }, actions }]
   })
   const bytes = await exportFigFile(graph)
-  const reopened = await parseFigFile(new Uint8Array(bytes))
+  const reopened = await parseFigFile(bytes.slice().buffer)
   const button = [...reopened.getAllNodes()].find((node) => node.name === 'Button')
   return {
     actions: button?.prototypeReactions[0]?.actions ?? [],
@@ -127,7 +127,7 @@ test('change mode and conditional blocks keep their targets and nesting', async 
       }
     ]
   })
-  const reopened = await parseFigFile(new Uint8Array(await exportFigFile(graph)))
+  const reopened = await parseFigFile((await exportFigFile(graph)).slice().buffer)
   const found = [...reopened.getAllNodes()].find((node) => node.name === 'Button')
   const [setMode, conditional] = found?.prototypeReactions[0]?.actions ?? []
   expect(setMode).toMatchObject({

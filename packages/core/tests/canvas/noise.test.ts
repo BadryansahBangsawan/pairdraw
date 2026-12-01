@@ -7,7 +7,7 @@ import { NOISE_TILE_CACHE_ENTRIES } from '#core/constants'
 import { SkiaRenderer } from '@pairdraw/core/canvas'
 import { noiseGrainEffect, type NoiseGrainEffectHost } from '@pairdraw/core/canvas/noise/render'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
-import { SceneGraph, type Effect, type NoiseEffect } from '@pairdraw/scene-graph'
+import { SceneGraph, type Effect } from '@pairdraw/scene-graph'
 
 const SIZE = 40
 

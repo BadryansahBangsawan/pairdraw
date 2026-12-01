@@ -7,6 +7,8 @@ import { createBrowserCSSRuntime } from '#dom-css/runtime/browser/runtime'
 import { sandboxContent } from '#dom-css/runtime/browser/sandbox'
 import { Window } from 'happy-dom'
 
+import type { DesignNode } from '@pairdraw/dom-css/export'
+
 /** Markup a code paste can carry: every URL here would be fetched once it is live. */
 const PASTED_HTML = [
   '<div style="background-image: url(https://cdn.test/inline.png)">',

@@ -128,30 +128,31 @@ test('international text paints each script as its own snapshot', async ({ page 
         },
         { name: 'mixed', text: mixed, family: 'Inter', width: 360, direction: 'AUTO' as const }
       ]
-      const ids = samples.map((sample, index) =>
-        store.graph.createNode('TEXT', pageId, {
-          name: `${sample.name} sample`,
-          x: 48,
-          y: 48 + index * 90,
-          width: sample.width,
-          height: 72,
-          text: sample.text,
-          fontFamily: sample.family,
-          fontSize: 26,
-          textAutoResize: 'NONE',
-          textDirection: sample.direction,
-          styleRuns:
-            sample.name === 'mixed'
-              ? [
-                  {
-                    start: sample.text.indexOf(arabic),
-                    length: arabic.length,
-                    style: { fontFamily: 'Noto Naskh Arabic', textLanguage: 'ar' }
-                  }
-                ]
-              : [],
-          fills: fill
-        })
+      const ids = samples.map(
+        (sample, index) =>
+          store.graph.createNode('TEXT', pageId, {
+            name: `${sample.name} sample`,
+            x: 48,
+            y: 48 + index * 90,
+            width: sample.width,
+            height: 72,
+            text: sample.text,
+            fontFamily: sample.family,
+            fontSize: 26,
+            textAutoResize: 'NONE',
+            textDirection: sample.direction,
+            styleRuns:
+              sample.name === 'mixed'
+                ? [
+                    {
+                      start: sample.text.indexOf(arabic),
+                      length: arabic.length,
+                      style: { fontFamily: 'Noto Naskh Arabic', textLanguage: 'ar' }
+                    }
+                  ]
+                : [],
+            fills: fill
+          }).id
       )
       await store.loadFontsForNodes(ids)
       fontManager.unblockNodes(ids)

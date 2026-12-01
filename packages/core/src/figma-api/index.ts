@@ -371,9 +371,7 @@ export class FigmaAPI implements NodeProxyHost {
     return proxy
   }
 
-  private _ensurePageProxy(
-    proxy: FigmaNodeProxy
-  ): FigmaNodeProxy & { selection: FigmaNodeProxy[] } {
+  private _ensurePageProxy(proxy: FigmaNodeProxy): FigmaPageProxy {
     if (!this._pageProxies.has(proxy)) {
       Object.defineProperty(proxy, 'selection', {
         get: () => this._selection,

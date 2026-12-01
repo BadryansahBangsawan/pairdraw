@@ -8,17 +8,20 @@ import { SceneGraph } from '@pairdraw/scene-graph'
 const key = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4'
 
 function styleRecord() {
-  return nodeChangeToProps({
-    guid: { sessionID: 1, localID: 2 },
-    phase: 'CREATED',
-    type: 'RECTANGLE',
-    name: 'Brand',
-    styleType: 'FILL',
-    styleDescription: 'Brand blue',
-    isPublishable: false,
-    version: '1:2',
-    key
-  } as never)
+  return nodeChangeToProps(
+    {
+      guid: { sessionID: 1, localID: 2 },
+      phase: 'CREATED',
+      type: 'RECTANGLE',
+      name: 'Brand',
+      styleType: 'FILL',
+      styleDescription: 'Brand blue',
+      isPublishable: false,
+      version: '1:2',
+      key
+    } as never,
+    []
+  )
 }
 
 describe('style metadata Figma writes on a style record', () => {

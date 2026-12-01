@@ -2,9 +2,9 @@ import type { Canvas, Image, Shader } from 'canvaskit-wasm'
 
 import type { BlendMode, NoiseEffect } from '@pairdraw/scene-graph'
 
+import { setPaintBlendMode } from '#core/canvas/blend'
 import type { SkiaRenderer } from '#core/canvas/renderer'
 
-import { setPaintBlendMode } from '../blend'
 import {
   NOISE_GRAIN_SOURCE,
   noiseTileInputs,

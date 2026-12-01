@@ -5,7 +5,7 @@ import { sceneNodeToKiwi } from '#fig/node-change/index'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
 
-const key = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4'
+const key = 'test-style-key'
 
 function styleRecord() {
   return nodeChangeToProps(

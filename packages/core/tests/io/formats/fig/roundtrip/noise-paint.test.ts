@@ -23,18 +23,18 @@ function document() {
   const frame = graph.createNode('FRAME', page.id, { width: 200, height: 120 })
   const add = (name: string, fill: Fill) =>
     graph.createNode('RECTANGLE', frame.id, { name, width: 80, height: 50, fills: [fill] })
+  add('noise', paint({ noiseType: 'DUOTONE', density: 0.35, noiseSize: { x: 1.5, y: 2 } }))
   add(
-    'noise',
-    paint({ noiseType: 'DUOTONE', density: 0.35, noiseSize: { x: 1.5, y: 2 } })
+    'custom',
+    paint({ type: 'CUSTOM', customEffectId: '12:34', color: { r: 0.2, g: 0.4, b: 0.6, a: 1 } })
   )
-  add('custom', paint({ type: 'CUSTOM', customEffectId: '12:34', color: { r: 0.2, g: 0.4, b: 0.6, a: 1 } }))
   return graph
 }
 
 describe('noise and custom paints through the archive', () => {
   test('keeps a noise paint’s type and parameters', async () => {
     const bytes = await exportFigFile(document())
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer as ArrayBuffer)
     const nodes = [...reopened.nodes.values()]
     const noise = nodes.find((node) => node.name === 'noise')?.fills[0]
 
@@ -50,7 +50,13 @@ describe('noise and custom paints through the archive', () => {
     const { nodeChanges } = parseFigBuffer(bytes.slice().buffer as ArrayBuffer)
     const paintOf = (name: string) =>
       nodeChanges.find((record) => record.name === name)?.fillPaints?.[0] as
-        | { type?: string; noiseType?: string; density?: number; noiseSize?: unknown; customEffectId?: unknown }
+        | {
+            type?: string
+            noiseType?: string
+            density?: number
+            noiseSize?: unknown
+            customEffectId?: unknown
+          }
         | undefined
 
     expect(paintOf('noise')?.noiseType).toBe('DUOTONE')
@@ -60,7 +66,7 @@ describe('noise and custom paints through the archive', () => {
 
   test('keeps a custom paint’s type and effect id', async () => {
     const bytes = await exportFigFile(document())
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer as ArrayBuffer)
     const custom = [...reopened.nodes.values()].find((node) => node.name === 'custom')?.fills[0]
 
     expect(custom?.type).toBe('CUSTOM')

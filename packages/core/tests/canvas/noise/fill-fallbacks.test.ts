@@ -163,7 +163,7 @@ describe('noise paint fallbacks', () => {
       visible: true
     })
     const solidPixels = await pixelsOf(solid.graph, solid.frame.id, solid.page)
-    const drawn = (pixels: Uint8Array) => {
+    const drawn = (pixels: ArrayLike<number>) => {
       let count = 0
       for (let index = 3; index < pixels.length; index += 4) if (pixels[index] > 10) count++
       return count

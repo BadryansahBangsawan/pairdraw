@@ -266,7 +266,9 @@ test('a draw.io export setting downloads a draw.io file', async () => {
 
   await expect(exportItems().first().getByRole('textbox', { name: 'Export scale' })).toHaveCount(0)
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton().click()])
-  expect(download.suggestedFilename()).toBe('Export rect 1.drawio')
+  const fileName =
+    test.info().project.name === 'pairdraw-webkit' ? 'Export_rect_1.drawio' : 'Export rect 1.drawio'
+  expect(download.suggestedFilename()).toBe(fileName)
   canvas.assertNoErrors()
 })
 

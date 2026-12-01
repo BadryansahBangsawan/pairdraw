@@ -20,6 +20,8 @@ interface PaintFillsOptions {
   readonly patternStack?: Set<string>
   /** The canvas a noise fill grains; without it the fill stays its own colour. */
   readonly canvas?: Canvas
+  /** Clips a noise fill's grain: the layer's shape unless the fill covers only one of its paths. */
+  readonly clip?: (canvas: Canvas) => void
 }
 
 /** A noise paint as the grain shader reads it; a paint carries no seed, so grains repeat. */
@@ -31,8 +33,30 @@ function noiseEffectOf(fill: Fill): NoiseEffect {
     density: fill.density ?? 0.4
   }
   if (noiseType === 'MULTITONE') noise.opacity = 1
+  // A paint carries one colour; a duotone's opposite tone shows as white.
   if (noiseType === 'DUOTONE') noise.secondaryColor = { r: 1, g: 1, b: 1, a: 1 }
   return { type: 'NOISE', color: fill.color, visible: true, noise }
+}
+
+/**
+ * Draws a noise paint as its grain and reports whether it did. The flat colour is not drawn
+ * under it: a monotone grain is its own colour at varying alpha, so a solid base of that colour
+ * would leave nothing to see. Text draws glyphs and a line draws no fill, so both keep their flat
+ * colour; a runtime without the shader falls back to it too.
+ */
+function drawNoiseFillGrain(
+  r: SkiaRenderer,
+  fill: Fill,
+  node: SceneNode,
+  options: PaintFillsOptions
+): boolean {
+  if (fill.type !== 'NOISE' || !options.canvas) return false
+  if (node.type === 'TEXT' || node.type === 'LINE') return false
+  const clip = options.clip ?? ((target: Canvas) => r.clipNodeShape(target, node))
+  return renderFigmaNoiseEffects(r, options.canvas, node, clip, [noiseEffectOf(fill)], {
+    opacity: fill.opacity,
+    blendMode: fill.blendMode
+  })
 }
 
 export function paintFills(
@@ -51,13 +75,10 @@ export function paintFills(
       ? applyFill(r, fill, node, graph, fillIndex, options.patternStack)
       : r.applyFill(fill, node, graph, fillIndex)
     if (!applied) continue
-    r.fillPaint.setAlphaf(fill.opacity)
-    setPaintBlendMode(r, r.fillPaint, fill.blendMode)
-    draw(fill)
-    if (fill.type === 'NOISE' && options.canvas) {
-      renderFigmaNoiseEffects(r, options.canvas, node, (target) => r.clipNodeShape(target, node), [
-        noiseEffectOf(fill)
-      ])
+    if (!drawNoiseFillGrain(r, fill, node, options)) {
+      r.fillPaint.setAlphaf(fill.opacity)
+      setPaintBlendMode(r, r.fillPaint, fill.blendMode)
+      draw(fill)
     }
     r.fillPaint.setShader(null)
     r.fillPaint.setBlendMode(r.ck.BlendMode.SrcOver)
@@ -87,7 +108,12 @@ export function drawVectorMultiStyleFills(
       node,
       graph,
       () => canvas.drawPath(path, r.fillPaint),
-      { bindToNodeFills: !usesPathFills, patternStack, canvas }
+      {
+        bindToNodeFills: !usesPathFills,
+        patternStack,
+        canvas,
+        clip: (target) => target.clipPath(path, r.ck.ClipOp.Intersect, true)
+      }
     )
   }
   return true

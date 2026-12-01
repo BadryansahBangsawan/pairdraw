@@ -1,9 +1,10 @@
 import type { Canvas, Image, Shader } from 'canvaskit-wasm'
 
-import type { NoiseEffect } from '@pairdraw/scene-graph'
+import type { BlendMode, NoiseEffect } from '@pairdraw/scene-graph'
 
 import type { SkiaRenderer } from '#core/canvas/renderer'
 
+import { setPaintBlendMode } from '../blend'
 import {
   NOISE_GRAIN_SOURCE,
   noiseTileInputs,
@@ -14,6 +15,12 @@ import { noiseColorTile, noiseLevelTile } from './tile'
 
 /** Catmull-Rom as Skia's cubic resampler: B 0, C 0.5, the blend Figma's grains were fitted to. */
 const CATMULL_ROM = { B: 0, C: 0.5 }
+
+/** How a paint's grain sits on what it covers: the paint's own opacity and blend mode. */
+export interface NoiseGrainStyle {
+  readonly opacity?: number
+  readonly blendMode?: BlendMode
+}
 
 /**
  * `tile` as a repeating shader in cell units, blended between cells or one value per cell.
@@ -34,7 +41,8 @@ export function renderFigmaNoiseEffects(
   canvas: Canvas,
   node: { width: number; height: number },
   shape: (canvas: Canvas) => void,
-  noises: readonly NoiseEffect[]
+  noises: readonly NoiseEffect[],
+  style: NoiseGrainStyle = {}
 ): boolean {
   if (noises.length === 0) return true
   r.noiseGrainEffect ??= r.ck.RuntimeEffect.Make(NOISE_GRAIN_SOURCE)
@@ -46,7 +54,8 @@ export function renderFigmaNoiseEffects(
   const paint = new r.ck.Paint()
   try {
     paint.setAntiAlias(false)
-    paint.setBlendMode(r.ck.BlendMode.SrcOver)
+    setPaintBlendMode(r, paint, style.blendMode)
+    if (style.opacity !== undefined) paint.setAlphaf(style.opacity)
     const box = r.ck.LTRBRect(0, 0, node.width, node.height)
     for (const noise of noises) {
       const { shares, seed, blend } = noiseTileInputs(noise)

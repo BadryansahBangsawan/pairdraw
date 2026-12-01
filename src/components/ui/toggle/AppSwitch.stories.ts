@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { fn } from 'storybook/test'
+import { fn, expect, within } from 'storybook/test'
 import { ref } from 'vue'
 
 import AppSwitch from './AppSwitch.vue'
@@ -29,9 +29,16 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const On: Story = {}
+export const On: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+  }
+}
 
 /** Several layers on different values: the switch shows the mixed state, not off. */
 export const Mixed: Story = {
-  args: { state: 'mixed' }
+  args: { state: 'mixed' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('switch')).toHaveAttribute('aria-checked', 'mixed')
+  }
 }

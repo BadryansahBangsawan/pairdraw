@@ -16,3 +16,9 @@ test('a mixed axis reads Mixed and its slider waits for a value', async ({ page 
   // The field still accepts a value; the disabled slider cannot send one on its own.
   await expect(page.getByRole('spinbutton', { name: 'Weight', exact: true })).toBeVisible()
 })
+
+test('an on switch reports its checked state', async ({ page }) => {
+  await page.goto('/iframe.html?id=design-system-toggles-switch--on&viewMode=story')
+  const control = page.getByRole('switch', { name: 'Review designs', exact: true })
+  await expect(control).toHaveAttribute('aria-checked', 'true')
+})

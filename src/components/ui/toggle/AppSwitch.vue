@@ -28,7 +28,7 @@ const styles = computed(() => tv(theme)({ size, state }))
   <SwitchRoot
     v-model="modelValue"
     :aria-label="label"
-    :aria-checked="state === 'mixed' ? 'mixed' : undefined"
+    v-bind="state === 'mixed' ? { 'aria-checked': 'mixed' } : {}"
     :data-mixed="state === 'mixed' || undefined"
     :class="styles.root({ class: ui?.root })"
   >

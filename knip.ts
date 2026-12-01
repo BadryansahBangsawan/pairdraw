@@ -76,6 +76,16 @@ const config: KnipConfig = {
     'tests/fixtures/**'
   ],
   ignoreIssues: {
+    // Vendored third-party skills ship byte-for-byte; their scripts, README code fences, and
+    // exports are theirs, not our modules or our dependencies.
+    'src/app/ai/skills/builtin/**': [
+      'files',
+      'exports',
+      'types',
+      'duplicates',
+      'binaries',
+      'unresolved'
+    ],
     // The design system's families export all their parts and helpers, as above.
     'src/components/ui/**': ['exports', 'types'],
     // `migrate.ts` registers each migration module whole, through a namespace import.

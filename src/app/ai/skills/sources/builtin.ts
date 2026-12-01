@@ -1,47 +1,8 @@
 import { partition } from 'es-toolkit'
 
-import darkMode from '../builtin/dark-mode/SKILL.md?raw'
-import dashboard from '../builtin/dashboard/SKILL.md?raw'
-import designReview from '../builtin/design-review/SKILL.md?raw'
-import tokenScale from '../builtin/design-system/references/token-scale.md?raw'
-import designSystem from '../builtin/design-system/SKILL.md?raw'
-import landingPage from '../builtin/landing-page/SKILL.md?raw'
-import layout from '../builtin/layout/SKILL.md?raw'
-import mobileApp from '../builtin/mobile-app/SKILL.md?raw'
-import restyle from '../builtin/restyle/SKILL.md?raw'
-import slides from '../builtin/slides/SKILL.md?raw'
-import tailwindV4 from '../builtin/tailwind-v4/SKILL.md?raw'
-import webApp from '../builtin/web-app/SKILL.md?raw'
 import { isSkill, skillFromFolder } from '../folder'
 import type { Skill, SkillScan } from '../types'
-
-/** A skill that ships with the app: its SKILL.md and the other files it links, by path. */
-interface BuiltinSkillFolder {
-  skillFile: string
-  files: Readonly<Record<string, string>>
-}
-
-/**
- * The skills that ship with the app, by folder name, in the order they are offered: guides to
- * kinds of design first, then skills that work on an existing design. Embedded at build time,
- * so they read the same in the browser and on the desktop.
- */
-const BUILTIN_SKILL_FOLDERS = {
-  'landing-page': { skillFile: landingPage, files: {} },
-  'mobile-app': { skillFile: mobileApp, files: {} },
-  'web-app': { skillFile: webApp, files: {} },
-  dashboard: { skillFile: dashboard, files: {} },
-  slides: { skillFile: slides, files: {} },
-  'design-system': {
-    skillFile: designSystem,
-    files: { 'references/token-scale.md': tokenScale }
-  },
-  'tailwind-v4': { skillFile: tailwindV4, files: {} },
-  layout: { skillFile: layout, files: {} },
-  restyle: { skillFile: restyle, files: {} },
-  'dark-mode': { skillFile: darkMode, files: {} },
-  'design-review': { skillFile: designReview, files: {} }
-} as const satisfies Record<string, BuiltinSkillFolder>
+import { BUILTIN_SKILL_FOLDERS, type BuiltinSkillFolder } from './builtin.generated'
 
 export type BuiltinSkillName = keyof typeof BUILTIN_SKILL_FOLDERS
 
@@ -54,17 +15,23 @@ export function builtinSkillName(skill: Pick<Skill, 'source' | 'name'>): Builtin
   return skill.source === 'builtin' && isBuiltinSkillName(skill.name) ? skill.name : null
 }
 
+/**
+ * A skill that ships with the app. Its SKILL.md is embedded eagerly, so the catalog can list it
+ * at startup; every other file is a lazy chunk loaded the first time the model reads it.
+ */
 function builtinSkillFolder(name: string, folder: BuiltinSkillFolder) {
-  const files: Readonly<Record<string, string>> = folder.files
+  const files: readonly string[] = folder.files
   return skillFromFolder({
     source: 'builtin',
     folder: name,
     location: name,
     skillFile: folder.skillFile,
-    files: Object.keys(files),
+    files,
     readFile: async (path) => {
-      if (!Object.hasOwn(files, path)) throw new Error(`"${path}" is not in the skill.`)
-      return files[path] ?? ''
+      if (!files.includes(path)) throw new Error(`"${path}" is not in the skill.`)
+      const { default: contents } = await folder.loadFiles()
+      if (!Object.hasOwn(contents, path)) throw new Error(`"${path}" is not in the skill.`)
+      return contents[path]
     }
   })
 }

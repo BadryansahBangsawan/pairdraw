@@ -60,3 +60,60 @@ path = "assets/ai-logos/omp-color.svg"
 precedence = "override"
 SPDX-FileCopyrightText = ["2025 Mario Zechner", "2025-2026 Can Bölük"]
 SPDX-License-Identifier = "MIT"
+
+# The built-in design skills, vendored verbatim at pinned commits. Each folder carries its
+# upstream license and a SOURCE file naming the repository, path, and commit.
+[[annotations]]
+path = "src/app/ai/skills/builtin/frontend-design/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Anthropic, PBC"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "src/app/ai/skills/builtin/impeccable/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Paul Bakaus"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "src/app/ai/skills/builtin/design-taste-frontend/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Leonxlnx"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+  "src/app/ai/skills/builtin/ui-ux-pro-max/**",
+  "src/app/ai/skills/builtin/design/**",
+  "src/app/ai/skills/builtin/design-system/**",
+  "src/app/ai/skills/builtin/ui-styling/**",
+  "src/app/ai/skills/builtin/brand/**",
+  "src/app/ai/skills/builtin/banner-design/**",
+  "src/app/ai/skills/builtin/slides/**",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2024 Next Level Builder"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+  "src/app/ai/skills/builtin/emil-design-eng/**",
+  "src/app/ai/skills/builtin/animate/**",
+  "src/app/ai/skills/builtin/improve-animations/**",
+  "src/app/ai/skills/builtin/review-animations/**",
+  "src/app/ai/skills/builtin/remove-animations/**",
+  "src/app/ai/skills/builtin/find-animation-opportunities/**",
+  "src/app/ai/skills/builtin/animation-performance/**",
+  "src/app/ai/skills/builtin/animation-vocabulary/**",
+  "src/app/ai/skills/builtin/choreograph/**",
+  "src/app/ai/skills/builtin/gestures/**",
+  "src/app/ai/skills/builtin/apple-design/**",
+  "src/app/ai/skills/builtin/break-ui/**",
+  "src/app/ai/skills/builtin/prototype/**",
+  "src/app/ai/skills/builtin/learn-taste/**",
+  "src/app/ai/skills/builtin/mobile-native/**",
+  "src/app/ai/skills/builtin/ask-emil/**",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Emil Kowalski"
+SPDX-License-Identifier = "MIT"

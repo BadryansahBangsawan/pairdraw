@@ -611,10 +611,6 @@ zh-cn:ai.skillWarningPlainFrontmatter
 zh-cn:ai.skillWarningNameFromFolder
 zh-cn:ai.skillErrorNoFrontmatter
 zh-cn:ai.skillErrorInvalidFrontmatter
-ja:ai.builtinSkillMobileApp
-ja:ai.builtinSkillTailwindV4
-zh-cn:ai.builtinSkillMobileApp
-zh-cn:ai.builtinSkillTailwindV4
 zh-cn:ai.skillErrorNoDescription
 zh-cn:ai.skillErrorNoName
 ja:ai.skillsTrustDescription

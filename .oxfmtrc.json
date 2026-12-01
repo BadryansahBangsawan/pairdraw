@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["packages/mermaid/src/upstream/"],
+  "ignorePatterns": ["packages/mermaid/src/upstream/", "src/app/ai/skills/builtin/"],
   "trailingComma": "none",
   "tabWidth": 2,
   "semi": false,

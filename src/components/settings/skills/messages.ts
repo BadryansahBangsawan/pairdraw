@@ -1,7 +1,6 @@
 import { useAIMessages } from '@pairdraw/vue/i18n'
 
 import { MAX_SKILL_DESCRIPTION_LENGTH, MAX_SKILL_NAME_LENGTH } from '@/app/ai/skills/parse'
-import { builtinSkillName, type BuiltinSkillName } from '@/app/ai/skills/sources/builtin'
 import type { SkillUploadFailure } from '@/app/ai/skills/sources/uploaded'
 import type { Skill, SkillParseError, SkillWarning } from '@/app/ai/skills/types'
 
@@ -47,26 +46,11 @@ export function useSkillMessages() {
   }
 
   /**
-   * What a skill is for, as a list shows it: the built-in skills in the user's language, the
-   * rest as their SKILL.md describes them. The model always reads the SKILL.md description.
+   * What a skill is for, as a list shows it: its SKILL.md description, so a built-in reads as
+   * its upstream authors wrote it and an uploaded skill as its author did.
    */
-  function description(skill: Pick<Skill, 'source' | 'name' | 'description'>): string {
-    const name = builtinSkillName(skill)
-    if (name === null) return skill.description
-    const summaries: Record<BuiltinSkillName, string> = {
-      'landing-page': ai.value.builtinSkillLandingPage,
-      'mobile-app': ai.value.builtinSkillMobileApp,
-      'web-app': ai.value.builtinSkillWebApp,
-      dashboard: ai.value.builtinSkillDashboard,
-      slides: ai.value.builtinSkillSlides,
-      'design-system': ai.value.builtinSkillDesignSystem,
-      'tailwind-v4': ai.value.builtinSkillTailwindV4,
-      layout: ai.value.builtinSkillLayout,
-      restyle: ai.value.builtinSkillRestyle,
-      'dark-mode': ai.value.builtinSkillDarkMode,
-      'design-review': ai.value.builtinSkillDesignReview
-    }
-    return summaries[name]
+  function description(skill: Pick<Skill, 'description'>): string {
+    return skill.description
   }
 
   return { warning, error, uploadFailure, description }

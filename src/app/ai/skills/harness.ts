@@ -29,24 +29,26 @@ async function skillFiles(skill: Skill, budget: { left: number }): Promise<Harne
 /**
  * The enabled skills the model may load, as Pi's harness writes them into its own skills
  * folder; Pi lists them and loads them itself.
+ *
+ * The instructions of every listed skill are reserved before any file is added: a big reference
+ * folder must not push a later skill out of the catalog. Files past the budget are left out.
  */
 export async function harnessSkills(
   library: SkillLibrary = appSkillLibrary
 ): Promise<HarnessSkill[]> {
   await library.refresh()
   const budget = { left: MAX_SKILLS_BYTES }
-  const skills: HarnessSkill[] = []
+  const listed: { skill: Skill; description: string; content: string }[] = []
   for (const skill of library.enabled()) {
     if (!skill.modelInvocable) continue
     const size = byteLength(skill.description) + byteLength(skill.instructions)
     if (size > budget.left) continue
     budget.left -= size
-    skills.push({
-      name: skill.name,
-      description: skill.description,
-      content: skill.instructions,
-      files: await skillFiles(skill, budget)
-    })
+    listed.push({ skill, description: skill.description, content: skill.instructions })
+  }
+  const skills: HarnessSkill[] = []
+  for (const { skill, description, content } of listed) {
+    skills.push({ name: skill.name, description, content, files: await skillFiles(skill, budget) })
   }
   return skills
 }

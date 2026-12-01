@@ -57,8 +57,8 @@ export const BuiltIn: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Pick a skill' }))
     await expect(args.onOpen).toHaveBeenCalledOnce()
     const page = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await page.findByRole('menuitem', { name: /^dark-mode/ }))
-    await waitFor(() => expect(args.onPick).toHaveBeenCalledWith('dark-mode'))
+    await userEvent.click(await page.findByRole('menuitem', { name: /^frontend-design/ }))
+    await waitFor(() => expect(args.onPick).toHaveBeenCalledWith('frontend-design'))
   }
 }
 

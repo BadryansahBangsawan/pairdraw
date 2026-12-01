@@ -51,14 +51,14 @@ describe('resetting a grid child alignment to AUTO', () => {
     )
 
     const bytes = await exportFigFile(graph)
-    const record = parseFigBuffer(new Uint8Array(bytes)).nodeChanges.find(
+    const record = parseFigBuffer(bytes.slice().buffer).nodeChanges.find(
       (change) => change.name === 'Cell'
     )
     expect([record?.gridChildHorizontalAlign, record?.gridChildVerticalAlign]).toEqual([
       'AUTO',
       'AUTO'
     ])
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const copy = [...reopened.nodes.values()].find(
       (node) => node.name === 'Cell' && node.type === 'RECTANGLE'
     )
@@ -71,12 +71,12 @@ describe('resetting a grid child alignment to AUTO', () => {
     graph.updateNode(child.id, { gridChildHorizontalAlign: 'AUTO', gridChildVerticalAlign: 'AUTO' })
 
     const bytes = await exportFigFile(graph)
-    const record = parseFigBuffer(new Uint8Array(bytes)).nodeChanges.find(
+    const record = parseFigBuffer(bytes.slice().buffer).nodeChanges.find(
       (change) => change.name === 'Cell'
     )
     expect(record && 'gridChildHorizontalAlign' in record).toBe(false)
     expect(record && 'gridChildVerticalAlign' in record).toBe(false)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const copy = [...reopened.nodes.values()].find(
       (node) => node.name === 'Cell' && node.type === 'RECTANGLE'
     )

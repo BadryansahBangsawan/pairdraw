@@ -12,7 +12,7 @@ test('a boolean operation switched after creation survives save and reopen', asy
   boolean.booleanOperation = 'SUBTRACT'
 
   const bytes = await exportFigFile(figma.graph)
-  const reopened = await parseFigFile(new Uint8Array(bytes))
+  const reopened = await parseFigFile(bytes.slice().buffer)
   const shown = [...reopened.nodes.values()].find((node) => node.type === 'BOOLEAN_OPERATION')
   expect(shown?.booleanOperation).toBe('SUBTRACT')
   expect(shown?.childIds).toHaveLength(2)

@@ -57,7 +57,7 @@ test('annotations, measurements, and categories keep their values through a fres
   })
 
   const bytes = await exportFigFile(graph)
-  const reopened = await parseFigFile(new Uint8Array(bytes))
+  const reopened = await parseFigFile(bytes.slice().buffer)
   const card = [...reopened.nodes.values()].find((node) => node.name === 'Card')
   expect(card?.annotations).toEqual([
     {

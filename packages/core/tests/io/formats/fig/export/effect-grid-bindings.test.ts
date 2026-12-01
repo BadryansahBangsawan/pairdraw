@@ -64,7 +64,7 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     // Only the field with a binding gets an alias; the rest stay plain numbers.
     expect(record?.layoutGrids?.[0]?.numSectionsVar).toBeUndefined()
 
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const back = [...reopened.nodes.values()].find((candidate) => candidate.name === 'Bound')
     expect(back?.boundVariables['effects/0/radius']).toBeDefined()
     expect(back?.boundVariables['layoutGrids/0/gutterSize']).toBeDefined()
@@ -152,11 +152,13 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     ).find((entry) => entry.name === 'Shadowed')
     expect(record?.effects?.[0]?.colorVar?.value?.alias?.guid).toBeDefined()
 
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const back = [...reopened.nodes.values()].find((candidate) => candidate.name === 'Shadowed')
     expect(back?.boundVariables['effects/0/color']).toBeDefined()
-    expect(back?.effects[0]?.color).toMatchObject({ r: 1, g: 0, b: 0 })
-    expect(back?.effects[0]?.color.a).toBeCloseTo(0.4)
+    const effect = back?.effects[0]
+    if (!effect || !('color' in effect)) throw new Error('expected a shadow effect')
+    expect(effect.color).toMatchObject({ r: 1, g: 0, b: 0 })
+    expect(effect.color.a).toBeCloseTo(0.4)
   })
 
   test('round-trip through a fresh reader and follow the variable afterwards', async () => {
@@ -164,7 +166,7 @@ describe('effect and layout-grid bindings in a .fig file', () => {
     expect(graph.getNode(node.id)?.effects[0]).toMatchObject({ radius: 24 })
 
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const saved = [...reopened.nodes.values()].find((candidate) => candidate.name === 'Bound')
     expect(saved?.boundVariables['effects/0/radius']).toBe(radius.id)
     expect(saved?.boundVariables['layoutGrids/0/gutterSize']).toBe(gutter.id)

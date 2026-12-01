@@ -22,7 +22,7 @@ describe('a created fill style in a .fig file', () => {
       y: 0,
       width: 100,
       height: 40,
-      fills: [{ type: 'SOLID', color: { r: 0.2, g: 0.4, b: 1, a: 1 }, visible: true }]
+      fills: [{ type: 'SOLID', color: { r: 0.2, g: 0.4, b: 1, a: 1 }, opacity: 1, visible: true }]
     })
     editor.select([rect.id])
     const created = editor.createStyleFromSelection('fill', 'Brand/Primary')

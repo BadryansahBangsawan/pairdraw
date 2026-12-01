@@ -4,8 +4,8 @@ import { createEditor } from '@pairdraw/core'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
-function required<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`missing ${what}`)
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`missing ${what}`)
   return value
 }
 
@@ -62,7 +62,7 @@ describe('a nested instance placed in slot content', () => {
     editor.updateNode(label.id, { text: 'two' } as never)
 
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
 
     const copy = shownLayer(reopened, 'Chip', 'INSTANCE')
     expect(copy).toBeDefined()
@@ -92,7 +92,7 @@ describe('a nested instance placed in slot content', () => {
     editor.updateNode(target.id, { text: 'EDITED-BY-REPRO' } as never)
 
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     expect([...reopened.nodes.values()].some((node) => node.text === 'EDITED-BY-REPRO')).toBe(true)
   })
 })

@@ -44,7 +44,7 @@ describe('image fill placement through the archive', () => {
   test('reads back the placement Figma understands', async () => {
     const graph = document()
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const fills = Object.fromEntries(
       [...reopened.nodes.values()]
         .filter((node) => node.name === 'filled' || node.name === 'tiled' || node.name === 'cropped')

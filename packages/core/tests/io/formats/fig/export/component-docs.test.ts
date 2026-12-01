@@ -13,7 +13,7 @@ test('a component description and documentation link survive a fresh parse', asy
     symbolLinks: [{ uri: 'https://example.com/button' }]
   })
 
-  const reopened = await parseFigFile(new Uint8Array(await exportFigFile(graph)))
+  const reopened = await parseFigFile((await exportFigFile(graph)).slice().buffer)
   const component = [...reopened.nodes.values()].find((node) => node.name === 'Button')
   expect(component?.symbolDescription).toBe('The primary action on a page.')
   expect(component?.symbolLinks).toEqual([{ uri: 'https://example.com/button' }])

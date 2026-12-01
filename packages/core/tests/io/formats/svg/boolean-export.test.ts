@@ -28,8 +28,9 @@ function authored(operation: 'UNION' | 'SUBTRACT'): {
     height: 40
   })
   editor.select([first.id, second.id])
-  const booleanId = editor.booleanOperationSelected(operation)
-  if (!booleanId) throw new Error('No boolean created')
+  const boolean = editor.booleanOperationSelected(operation)
+  if (!boolean) throw new Error('No boolean created')
+  const booleanId = typeof boolean === 'string' ? boolean : boolean.id
   return { editor, pageId, booleanId, secondId: second.id }
 }
 

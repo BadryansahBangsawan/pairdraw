@@ -98,7 +98,7 @@ test('a style created from a layer survives a patched save and stays bound', asy
   const editor = createEditor({ graph })
   const layer = layerNamed(graph, 'A')
   graph.updateNode(layer.id, {
-    fills: [{ type: 'SOLID', color: { r: 0.2, g: 0.4, b: 1, a: 1 }, visible: true }]
+    fills: [{ type: 'SOLID', color: { r: 0.2, g: 0.4, b: 1, a: 1 }, opacity: 1, visible: true }]
   })
   editor.select([layer.id])
 

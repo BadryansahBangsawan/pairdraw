@@ -5,8 +5,8 @@ import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { SceneGraph } from '@pairdraw/scene-graph'
 import { slotScope } from '@pairdraw/scene-graph/slots'
 
-function required<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`missing ${what}`)
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`missing ${what}`)
   return value
 }
 
@@ -47,7 +47,7 @@ describe('a slot-content edit in a .fig file', () => {
     expect(graph.getNode(body.id)?.text).toBe('Edited by the instance')
 
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const reopenedBody = [...reopened.nodes.values()].find(
       (node) => node.type === 'TEXT' && node.text === 'Edited by the instance'
     )
@@ -113,7 +113,7 @@ describe('a nested instance inside an unclaimed slot', () => {
     graph.syncInstance(instance.id)
 
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const reopenedNested = [...reopened.nodes.values()].find(
       (node) => node.type === 'INSTANCE' && node.name === 'Chip'
     )
@@ -169,7 +169,7 @@ describe('a slot-content edit on a script-built document', () => {
     graph.syncInstance(instance.id)
 
     const bytes = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(bytes))
+    const reopened = await parseFigFile(bytes.slice().buffer)
     const reopenedBody = [...reopened.nodes.values()].find((node) => node.name === 'Body')
     expect(reopenedBody?.fills[0]).toMatchObject({ color: { r: 1, g: 0, b: 0 } })
   })

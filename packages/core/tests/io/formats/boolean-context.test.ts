@@ -19,8 +19,9 @@ function authored(): { editor: Editor; booleanId: string } {
     height: 40
   })
   editor.select([first.id, second.id])
-  const booleanId = editor.booleanOperationSelected('UNION')
-  if (!booleanId) throw new Error('No boolean created')
+  const boolean = editor.booleanOperationSelected('UNION')
+  if (!boolean) throw new Error('No boolean created')
+  const booleanId = typeof boolean === 'string' ? boolean : boolean.id
   return { editor, booleanId }
 }
 

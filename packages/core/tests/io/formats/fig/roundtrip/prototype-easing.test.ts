@@ -41,7 +41,7 @@ async function roundTrip(easing: PrototypeEasingType, custom?: object) {
       }
     ]
   })
-  const reopened = await parseFigFile(new Uint8Array(await exportFigFile(graph)))
+  const reopened = await parseFigFile((await exportFigFile(graph)).slice().buffer)
   const node = [...reopened.getAllNodes()].find((candidate) => candidate.name === button.name)
   const reaction = node?.prototypeReactions[0]
   const action = reaction?.actions[0]

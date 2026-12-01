@@ -289,6 +289,11 @@
         "checkbox": true
       },
       {
+        "id": "view-annotations",
+        "label": "Annotations",
+        "checkbox": true
+      },
+      {
         "id": "view-layout-grids",
         "label": "Layout Grids",
         "accelerator": "Ctrl+Shift+4",

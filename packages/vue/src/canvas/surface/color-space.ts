@@ -1,22 +1,13 @@
+import {
+  hasFloatRenderTarget,
+  isHardwareRenderer,
+  rendererName,
+  type ColorSpaceContext
+} from '@pairdraw/core/canvas'
 import { IS_BROWSER } from '@pairdraw/core/constants'
 import type { DocumentColorSpace } from '@pairdraw/scene-graph'
 
 export type PresentationColorSpace = 'srgb' | 'display-p3'
-
-/** The drawing-buffer storage API is not in the installed DOM lib yet (Chromium 122+). */
-interface ColorManagedContext {
-  drawingBufferColorSpace?: 'srgb' | 'display-p3'
-  drawingBufferFormat?: number
-  drawingBufferWidth?: number
-  drawingBufferHeight?: number
-  drawingBufferStorage?: (format: number, width: number, height: number) => void
-  RGBA8?: number
-  RGBA16F?: number
-  getExtension?: (name: string) => { loseContext?: () => void } | null
-  getParameter?: (name: number) => unknown
-}
-
-const UNMASKED_RENDERER_WEBGL = 0x9246
 
 export interface PresentationRequest {
   documentColorSpace: DocumentColorSpace
@@ -25,33 +16,20 @@ export interface PresentationRequest {
   height: number
 }
 
-/** Software rasterizers advertise the float extensions but cannot render offscreen float targets. */
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i
-
-export function isHardwareRenderer(renderer: string | null | undefined): boolean {
-  if (typeof renderer !== 'string' || renderer.length === 0) return false
-  return !SOFTWARE_RENDERER.test(renderer)
-}
-
-function hasFloatDrawingBuffer(context: ColorManagedContext): boolean {
+function hasFloatDrawingBuffer(context: ColorSpaceContext): boolean {
   if (typeof context.drawingBufferStorage !== 'function') return false
   if (context.RGBA16F === undefined) return false
-  // WebGL methods require their context as `this`, so never call them unbound.
-  if (!context.getExtension) return false
-  return (
-    context.getExtension('EXT_color_buffer_float') != null &&
-    context.getExtension('EXT_float_blend') != null
-  )
+  return hasFloatRenderTarget(context)
 }
 
 /** Read the buffer back instead of trusting a write TS narrowed to the requested value. */
-function readColorSpace(context: ColorManagedContext): string {
+function readColorSpace(context: ColorSpaceContext): string {
   return context.drawingBufferColorSpace ?? 'srgb'
 }
 
 /** Reinstall the drawing buffer only when its format or size drifted. */
 function installDrawingBuffer(
-  context: ColorManagedContext,
+  context: ColorSpaceContext,
   format: number,
   request: PresentationRequest
 ): boolean {
@@ -82,7 +60,7 @@ function installDrawingBuffer(
  * consistent with the requested surface.
  */
 export function configurePresentation(
-  context: ColorManagedContext | null,
+  context: ColorSpaceContext | null,
   request: PresentationRequest
 ): PresentationColorSpace | null {
   if (!context?.drawingBufferColorSpace) return 'srgb'
@@ -117,18 +95,7 @@ export function configurePresentation(
 
 let wideGamutSupport: boolean | null = null
 
-/**
- * Whether this browser can present a Display-P3 canvas at all: a P3 display plus the
- * floating-point drawing buffer CanvasKit's P3 on-screen surface requires.
- */
-function rendererName(context: ColorManagedContext): string | null {
-  const info = context.getExtension?.('WEBGL_debug_renderer_info')
-  if (!info || !context.getParameter) return null
-  const renderer = context.getParameter(UNMASKED_RENDERER_WEBGL)
-  return typeof renderer === 'string' ? renderer : null
-}
-
-function probeDrawingBufferContext(): ColorManagedContext | null {
+function probeDrawingBufferContext(): ColorSpaceContext | null {
   const probe = document.createElement('canvas')
   probe.width = 1
   probe.height = 1

@@ -23,39 +23,6 @@ export interface DocumentSurfaceRenderer {
   surface: Pick<Surface, 'width' | 'height' | 'makeSurface'>
 }
 
-export interface FloatTargetContext {
-  drawingBufferStorage?: (format: number, width: number, height: number) => void
-  getExtension(name: string): { UNMASKED_RENDERER_WEBGL: number } | null
-  getParameter(pname: number): unknown
-}
-
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i
-
-function isSoftwareRenderer(gl: FloatTargetContext): boolean {
-  const info = gl.getExtension('WEBGL_debug_renderer_info')
-  if (!info) return false
-  const renderer = gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
-  return typeof renderer === 'string' && SOFTWARE_RENDERER.test(renderer)
-}
-
-/**
- * Whether a WebGL context can render the RGBA_F16 target CanvasKit makes for a Display-P3
- * document. WebKit Linux is a software renderer without `drawingBufferStorage`; the target there
- * yields a blank frame, so the renderer stays on its sRGB screen surface. Chromium's software
- * renderer can configure the buffer, and a hardware WebKit context has float targets, so both
- * keep the P3 document surface. Software CanvasKit without a GL context renders it on the CPU.
- */
-export function supportsFloatRenderTarget(gl: FloatTargetContext | null | undefined): boolean {
-  if (!gl) return true
-  const context = gl
-  if (
-    context.getExtension('EXT_color_buffer_float') == null ||
-    context.getExtension('EXT_float_blend') == null
-  )
-    return false
-  return typeof context.drawingBufferStorage === 'function' || !isSoftwareRenderer(context)
-}
-
 /**
  * Where the scene is drawn this frame: the screen surface when it is in the document's color space,
  * or a surface in the document's space the size of the screen's, which {@link presentDocumentSurface}

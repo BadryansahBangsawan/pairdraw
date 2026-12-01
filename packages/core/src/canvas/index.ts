@@ -1,3 +1,12 @@
+export {
+  hasFloatRenderTarget,
+  isHardwareRenderer,
+  isSoftwareRenderer,
+  rendererName,
+  supportsFloatRenderTarget,
+  type ColorSpaceContext,
+  type FloatTargetContext
+} from './color-space'
 export { canMakeBooleanSourceNode, canMakeBooleanSourcePath, nodeHasVisibleStroke } from './boolean'
 export { flattenNodesToVectorProps, type VectorFlattenProps } from './flatten'
 export {

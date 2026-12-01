@@ -1,10 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  configurePresentation,
-  isHardwareRenderer,
-  type PresentationColorSpace
-} from '#vue/canvas/surface/color-space'
+import { configurePresentation, type PresentationColorSpace } from '#vue/canvas/surface/color-space'
 
 const RGBA8 = 32856
 const RGBA16F = 34842
@@ -114,21 +110,4 @@ test('a browser that ignores the color-space request cannot be presented consist
 test('browsers without color-space control use their default sRGB buffer', () => {
   expect(configurePresentation(null, requestFor('display-p3'))).toBe('srgb')
   expect(configurePresentation({}, requestFor('display-p3'))).toBe('srgb')
-})
-
-test('software rasterizers are not treated as hardware renderers', () => {
-  expect(
-    isHardwareRenderer(
-      'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)'
-    )
-  ).toBe(false)
-  expect(isHardwareRenderer('Mesa/X.org, llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(false)
-  expect(isHardwareRenderer('Microsoft Basic Render Driver')).toBe(false)
-  expect(
-    isHardwareRenderer('ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)')
-  ).toBe(true)
-  expect(isHardwareRenderer('Adreno (TM) 740')).toBe(true)
-  // An unknown renderer must not be assumed to be hardware.
-  expect(isHardwareRenderer(null)).toBe(false)
-  expect(isHardwareRenderer('')).toBe(false)
 })

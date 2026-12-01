@@ -32,6 +32,7 @@ import { RenderProfiler } from '#core/profiler'
 import type { FontProviderLease } from '#core/text/font/provider'
 import type { FontResolutionSnapshot } from '#core/text/resolver'
 
+import { supportsFloatRenderTarget } from './color-space'
 import { createImageCache } from './images/cache'
 import { ImagePreviewCache } from './images/previews'
 import { LabelCache } from './labels/cache'
@@ -40,11 +41,7 @@ import { LabelParagraphCache } from './labels/paragraph-cache'
 import { labelHitOptions } from './labels/style'
 import { NodePathCaches } from './paths/cache'
 import * as RenderColors from './renderer/colors'
-import {
-  releaseDocumentSurface,
-  supportsFloatRenderTarget,
-  type DocumentSurface
-} from './renderer/document-surface'
+import { releaseDocumentSurface, type DocumentSurface } from './renderer/document-surface'
 import * as RendererFonts from './renderer/fonts'
 import { destroyRenderer, releaseLiveImages } from './renderer/lifecycle'
 import { installRendererDomainMethods, type RendererDomainMethods } from './renderer/methods'

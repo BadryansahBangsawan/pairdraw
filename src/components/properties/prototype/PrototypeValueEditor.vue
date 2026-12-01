@@ -70,6 +70,14 @@ const EXPRESSION_ARITY: Record<string, number> = {
 
 const functions = Object.keys(EXPRESSION_ARITY)
 
+/** The operations offered, keeping one an imported file names that this build cannot compute. */
+const functionOptions = computed(() => {
+  const options = functions.map((fn) => ({ value: fn, label: fn }))
+  if (modelValue.kind !== 'expression') return options
+  const current = String(modelValue.fn)
+  return functions.includes(current) ? options : [{ value: current, label: current }, ...options]
+})
+
 function defaultOperand(): PrototypeVariableValue {
   return { kind: 'number', value: 0 }
 }
@@ -186,7 +194,7 @@ function setColor(channel: 'r' | 'g' | 'b' | 'a', value: number): void {
     <template v-else-if="modelValue.kind === 'expression'">
       <AppSelect
         :model-value="String(modelValue.fn)"
-        :options="functions.map((fn) => ({ value: fn, label: fn }))"
+        :options="functionOptions"
         :label="panels.prototypeExpressionFunction"
         data-property="prototype-expression-function"
         @update:model-value="setFunction"

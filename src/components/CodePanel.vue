@@ -91,6 +91,7 @@ let previewDue = false
 let canvasEdits = new Map<string, Partial<SceneNode>>()
 
 useEditorEvent('node:updated', (id, changes) => {
+  // The preview's own renders update layers too; only the person's canvas edits wait for it.
   if (!previewDue || previewing > 0 || source.value !== 'design-jsx') return
   canvasEdits.set(id, { ...canvasEdits.get(id), ...structuredClone(changes) })
 })
@@ -284,6 +285,9 @@ function updateDraft(value: string, origin: 'user' | 'layers'): void {
   if (origin === 'layers') return
   edited.value = true
   error.value = ''
+  // The code is not live until its debounced preview renders it; the status says so instead of
+  // claiming the canvas already shows what was just typed.
+  status.value = 'updating'
   updateVersion += 1
   previewDue = true
   pendingPreview = schedulePreview(updateVersion)

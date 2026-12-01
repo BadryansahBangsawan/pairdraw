@@ -27,6 +27,7 @@ test('Home paints within its boot budget', async ({ page }) => {
     timeout: EDITOR_SETUP_TIMEOUT_MS
   })
   const elapsed = Date.now() - startedAt
+  // eslint-disable-next-line pairdraw/no-node-collection-write -- Playwright's test info, not a SceneNode
   test.info().annotations.push({
     type: 'boot-budget',
     description: `Home painted in ${elapsed} ms (ceiling ${ceiling} ms)`

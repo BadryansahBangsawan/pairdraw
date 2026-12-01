@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { createApp, ref } from 'vue'
+import { computed, createApp } from 'vue'
 
 import { createDefaultEditorState, createEditor } from '@pairdraw/core'
 import { SceneGraph } from '@pairdraw/scene-graph'
@@ -79,8 +79,8 @@ describe('a guard refusing at run time', () => {
     const refusal = 'in flatten: Cannot move node. New parent is an instance or is inside of an instance.'
     const command: EditorCommand = {
       id: 'selection.flatten',
-      label: ref('Flatten'),
-      enabled: ref(true),
+      label: 'Flatten',
+      enabled: computed(() => true),
       run: () => {
         throw new InstanceGuardError('flatten', refusal)
       }
@@ -97,8 +97,8 @@ describe('a guard refusing at run time', () => {
     clearCommandRefusal()
     const command: EditorCommand = {
       id: 'selection.flatten',
-      label: ref('Flatten'),
-      enabled: ref(true),
+      label: 'Flatten',
+      enabled: computed(() => true),
       run: () => {
         throw new TypeError('boom')
       }

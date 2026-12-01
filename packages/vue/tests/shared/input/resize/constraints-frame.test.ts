@@ -49,8 +49,8 @@ function drag(
     origStrokeGeometry: [],
     origDerivedTextGlyphs: [],
     origStrokes: [],
-    origTextPathData: undefined,
-    origTextPathBox: undefined,
+    origTextPathData: null,
+    origTextPathBox: null,
     origChildren: collectResizeDescendants(state.editor.graph, frame.id),
     lockedAspectRatio: null,
     appliedRect: { x: frame.x, y: frame.y, width: frame.width, height: frame.height }
@@ -189,7 +189,7 @@ describe('a frame resized by hand places its children by their constraints', () 
         verticalConstraint: 'MIN'
       })
       editor.select([frame.id])
-      const d = drag({ editor, frame, child }, 'e')
+      const d = drag({ editor, frame }, 'e')
       applyResize(d, d.startX + 200, d.startY, false, editor)
       commitResizePreview(d, editor)
       const childNode = required(editor.graph.getNode(child.id), 'node')

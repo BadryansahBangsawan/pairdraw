@@ -81,9 +81,11 @@ describe('the styling sandbox pasted code reaches', () => {
     const styled = await runtime.computeStyles(document, 'div { width: 120px; }')
 
     expect(styled.children).toHaveLength(1)
-    expect(styled.children[0]).toMatchObject({ computedStyle: { width: '120px' } })
+    const [div] = styled.children
+    if (div?.type !== 'element') throw new Error('expected an element')
+    expect(div).toMatchObject({ computedStyle: { width: '120px' } })
     // An inline `url()` is dropped outright rather than rewritten, so the sandbox never loads it.
-    expect(styled.children[0]?.computedStyle).not.toHaveProperty('background-image')
+    expect(div.computedStyle).not.toHaveProperty('background-image')
   })
 
   it('neutralizes the elements only a JSX paste can bring, since it is not sanitized', async () => {
@@ -108,7 +110,7 @@ describe('the styling sandbox pasted code reaches', () => {
 })
 
 describe('escaped and nested CSS in a JSX paste', () => {
-  const styled = (body: string) =>
+  const styled = (body: string | DesignNode | DesignNode[]) =>
     jsxToDesignDocument(
       jsx('div', { children: [jsx('style', { children: body }), jsx('div', { children: 'x' })] })
     )
@@ -140,7 +142,8 @@ describe('escaped and nested CSS in a JSX paste', () => {
     const element = jsx('div', {
       style: { background: String.raw`u\72l(https://evil.test/e.png)`, color: 'red' },
       children: 'x'
-    }) as DesignElement
+    })
+    if (Array.isArray(element) || element.type !== 'element') throw new Error('expected an element')
     element.attrs.style = 'background: URL("https://evil.test/f.png"); color: red'
     const document = await jsxToDesignDocument(element)
     const sandbox = sandboxContent(document, '')

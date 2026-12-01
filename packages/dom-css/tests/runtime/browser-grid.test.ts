@@ -24,10 +24,12 @@ describe('the browser CSS runtime and grid layout', () => {
 
     const styled = await runtime.computeStyles(document)
     const [grid] = styled.children
-    const cell = grid && 'children' in grid ? grid.children[0] : undefined
-    expect(grid?.computedStyle?.['display']).toBe('grid')
-    expect(grid?.computedStyle?.['grid-template-columns']).toContain('1fr')
-    expect(grid?.computedStyle?.['grid-template-rows']).toContain('40px')
-    expect(cell?.computedStyle?.['grid-column']).toContain('span 2')
+    if (grid?.type !== 'element') throw new Error('expected an element')
+    const [cell] = grid.children
+    if (cell?.type !== 'element') throw new Error('expected an element')
+    expect(grid.computedStyle?.['display']).toBe('grid')
+    expect(grid.computedStyle?.['grid-template-columns']).toContain('1fr')
+    expect(grid.computedStyle?.['grid-template-rows']).toContain('40px')
+    expect(cell.computedStyle?.['grid-column']).toContain('span 2')
   })
 })

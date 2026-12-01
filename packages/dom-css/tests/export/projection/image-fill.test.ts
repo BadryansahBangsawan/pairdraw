@@ -120,7 +120,7 @@ describe('image fill placement in DOM export', () => {
 describe('image fill placement in the written formats', () => {
   test('HTML draws a tile as a background box, not an image element', () => {
     const tile = projected({ imageScaleMode: 'TILE', scale: 4 })
-    const html = serializeHTML({ type: 'element', tagName: 'div', children: [tile] })
+    const html = serializeHTML({ type: 'document', children: [tile] })
     expect(html).toContain('<div')
     expect(html).not.toContain('<img')
     expect(html).toContain('background-repeat: repeat')

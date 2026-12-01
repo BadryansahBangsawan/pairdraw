@@ -43,8 +43,8 @@ describe('Alt resizes a frame from its centre', () => {
         origStrokeGeometry: [],
         origDerivedTextGlyphs: [],
         origStrokes: [],
-        origTextPathData: undefined,
-        origTextPathBox: undefined,
+        origTextPathData: null,
+        origTextPathBox: null,
         origChildren: collectResizeDescendants(editor.graph, frame.id),
         lockedAspectRatio: null,
         appliedRect: { x: frame.x, y: frame.y, width: frame.width, height: frame.height }

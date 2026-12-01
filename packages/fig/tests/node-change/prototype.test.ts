@@ -613,7 +613,7 @@ describe('Scroll to animations in .fig records', () => {
       ]
     })
     const [interaction] = write(graph, button.id).prototypeInteractions ?? []
-    expect(interaction.actions[0].transitionType).toBe('INSTANT_TRANSITION')
+    expect(interaction).toMatchObject({ actions: [{ transitionType: 'INSTANT_TRANSITION' }] })
   })
 
   test('leaves an action whose navigation is an inherited object key unread', () => {

@@ -36,12 +36,14 @@ function slotDocument() {
   })
   const instance = required(graph.createInstance(component.id, page.id), 'instance')
   const slot = required(
-    [...graph.nodes.values()].find((node) => node.name === 'Content' && node.parentId === instance.id),
+    [...graph.nodes.values()].find(
+      (node) => node.name === 'Content' && node.parentId === instance.id
+    ),
     'slot frame'
   )
   const body = graph.createNode('RECTANGLE', slot.id, { name: 'Body', width: 40, height: 20 })
   const editor = createEditor({ graph, skipInitialGraphSetup: true })
-  return { graph, editor, instance, body }
+  return { graph, editor, instance, slot, body }
 }
 
 function assignment(instance: SceneNode): SceneNode['componentPropertyAssignments'] {
@@ -84,5 +86,49 @@ describe('the first edit inside a slot', () => {
     expect(assignment(required(graph.getNode(instance.id), 'instance'))).not.toHaveProperty(
       'slot:content'
     )
+  })
+})
+
+function componentsInSlot() {
+  const document = slotDocument()
+  const first = document.graph.createNode('COMPONENT', document.slot.id, {
+    name: 'First',
+    width: 10,
+    height: 10
+  })
+  const second = document.graph.createNode('COMPONENT', document.slot.id, {
+    name: 'Second',
+    width: 10,
+    height: 10
+  })
+  return { ...document, first, second }
+}
+
+describe('the combine-capability check', () => {
+  test('does not claim the unclaimed slot on an editable document', () => {
+    const { graph, editor, instance, first, second } = componentsInSlot()
+    editor.select([first.id, second.id])
+    const before = JSON.stringify(assignment(required(graph.getNode(instance.id), 'instance')))
+    const undoBefore = editor.undo.canUndo
+
+    expect(editor.canCombineComponentsAsVariants(editor.getSelectedNodes())).toBe(true)
+    expect(JSON.stringify(assignment(required(graph.getNode(instance.id), 'instance')))).toBe(
+      before
+    )
+    expect(editor.undo.canUndo).toBe(undoBefore)
+  })
+
+  test('does not claim the unclaimed slot on a read-only document', () => {
+    const { graph, editor, instance, first, second } = componentsInSlot()
+    editor.setReadOnly(true)
+    editor.select([first.id, second.id])
+    const before = JSON.stringify(assignment(required(graph.getNode(instance.id), 'instance')))
+    const undoBefore = editor.undo.canUndo
+
+    expect(() => editor.canCombineComponentsAsVariants(editor.getSelectedNodes())).not.toThrow()
+    expect(JSON.stringify(assignment(required(graph.getNode(instance.id), 'instance')))).toBe(
+      before
+    )
+    expect(editor.undo.canUndo).toBe(undoBefore)
   })
 })

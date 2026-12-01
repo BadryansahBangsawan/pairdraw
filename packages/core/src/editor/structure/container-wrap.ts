@@ -1,6 +1,7 @@
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { getAxisAlignedBoundsInParent } from '@pairdraw/scene-graph/coordinate'
 import { groupBounds } from '@pairdraw/scene-graph/group-bounds'
+import { slotScope } from '@pairdraw/scene-graph/slots'
 
 import { prepareSlotEdits } from '#core/editor/components/slots'
 import { nextNumberedName } from '#core/editor/structure/rename'
@@ -29,14 +30,26 @@ const NUMBERED_WHEN_WRAPPED: ReadonlySet<WrapContainerType> = new Set([
 
 /**
  * The parent these layers share when a new container may go there, or null when they are not
- * siblings or sit in the locked part of an instance.
+ * siblings or sit in the locked part of an instance. Reads only: callers that need a slot
+ * claimed for the edit do it through `wrapParentId`.
  */
-export function wrapParentId(ctx: EditorContext, nodes: readonly SceneNode[]): string | null {
+export function wrappableParentId(ctx: EditorContext, nodes: readonly SceneNode[]): string | null {
   const first = nodes.at(0)
   if (!first) return null
   const parentId = first.parentId ?? ctx.state.currentPageId
   if (nodes.some((node) => (node.parentId ?? ctx.state.currentPageId) !== parentId)) return null
-  return prepareSlotEdits(ctx, [parentId]) ? parentId : null
+  if (ctx.graph.getNode(parentId)?.type === 'SLICE') return null
+  if (slotScope(ctx.graph, parentId).kind === 'locked') return null
+  return parentId
+}
+
+/**
+ * The parent that may take a new container, claiming an untouched slot first so the edit lands
+ * in content the instance owns. This mutates; capability checks use `wrappableParentId`.
+ */
+export function wrapParentId(ctx: EditorContext, nodes: readonly SceneNode[]): string | null {
+  const parentId = wrappableParentId(ctx, nodes)
+  return parentId && prepareSlotEdits(ctx, [parentId]) ? parentId : null
 }
 
 /**

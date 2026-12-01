@@ -14,7 +14,7 @@ import { createSlotAuthoringActions } from './components/slots/authoring'
 import { createComponentToFrameActions } from './components/to-frame'
 import { applyVariantProperties, variantSetProps } from './components/variant-set'
 import { createVariantActions } from './components/variants'
-import { wrapParentId } from './structure/container-wrap'
+import { wrappableParentId } from './structure/container-wrap'
 import type { EditorContext } from './types'
 
 export function createComponentActions(ctx: EditorContext) {
@@ -60,12 +60,12 @@ export function createComponentActions(ctx: EditorContext) {
 
   /**
    * Whether two or more selected components can become one variant set: they must be siblings,
-   * writable components on the same page, the set wrapping through `wrapParentId`.
+   * writable components on the same page, with a parent a new set can wrap them into.
    */
   function canCombineComponentsAsVariants(nodes: readonly SceneNode[]): boolean {
     if (nodes.length < 2) return false
     if (!nodes.every((node) => node.type === 'COMPONENT' && !node.internalOnly)) return false
-    return wrapParentId(ctx, nodes) !== null
+    return wrappableParentId(ctx, nodes) !== null
   }
 
   function createComponentSetFromComponents(

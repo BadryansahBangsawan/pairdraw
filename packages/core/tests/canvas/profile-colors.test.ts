@@ -5,7 +5,11 @@ import { expectDefined } from '#core-tests/helpers/assert'
 import { SkiaRenderer } from '@pairdraw/core/canvas'
 import { noiseUniformValues } from '@pairdraw/core/canvas/noise/shader'
 import { setPageBackgrounds } from '@pairdraw/core/figma-api/page-backgrounds'
-import { initCanvasKit, renderNodesToImage, renderThumbnail } from '@pairdraw/core/io/formats/raster'
+import {
+  initCanvasKit,
+  renderNodesToImage,
+  renderThumbnail
+} from '@pairdraw/core/io/formats/raster'
 import { SceneGraph, type Effect, type NoiseEffect } from '@pairdraw/scene-graph'
 
 const SIZE = 40
@@ -99,9 +103,7 @@ function redPage() {
   const graph = new SceneGraph()
   graph.documentColorSpace = 'display-p3'
   const page = graph.getPages()[0]
-  setPageBackgrounds(graph, page, [
-    { type: 'SOLID', color: P3_RED, opacity: 1, visible: true }
-  ])
+  setPageBackgrounds(graph, page, [{ type: 'SOLID', color: P3_RED, opacity: 1, visible: true }])
   // A layer with no paint: the thumbnail shows the page's own background through it.
   graph.createNode('FRAME', page.id, { name: 'Empty', width: 40, height: 40, fills: [] })
   return { graph, pageId: page.id }
@@ -151,11 +153,9 @@ const grain: NoiseEffect = {
 }
 
 test('a noise effect hands the shader its color in the document profile', () => {
-  const [r, g, b] = noiseUniformValues(grain, 'display-p3').primary
-  // Display P3 red as extended sRGB, the components Skia converts into the document's space.
-  expect(r).toBeCloseTo(1.0930, 3)
-  expect(g).toBeCloseTo(-0.2267, 3)
-  expect(b).toBeCloseTo(-0.1501, 3)
+  // A runtime-effect shader writes in the destination's profile; the uniform stays document-space
+  // and the shader must not convert it a second time.
+  expect(noiseUniformValues(grain).primary).toEqual([1, 0, 0, 1])
 })
 
 test('an sRGB document hands the shader the color as stored', () => {

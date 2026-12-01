@@ -103,6 +103,20 @@ export function resolveFillColor(
   return drawnColor(storedColor(node, 'fills', fillIndex, graph, fill.color), graph)
 }
 
+/**
+ * The fill's colour in the document's own space: the stored colour, or the variable/mode colour a
+ * binding resolves to. Callers that hand it to a shader which writes into the destination's own
+ * profile (the noise grain) must not use `resolveFillColor`, whose result is already extended sRGB.
+ */
+export function resolveFillColorInDocumentSpace(
+  fill: Fill,
+  fillIndex: number,
+  node: SceneNode,
+  graph: SceneGraph
+): Color {
+  return storedColor(node, 'fills', fillIndex, graph, fill.color)
+}
+
 export function resolveStrokeColorInfo(
   stroke: Stroke,
   strokeIndex: number,

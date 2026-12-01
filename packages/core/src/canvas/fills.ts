@@ -76,8 +76,12 @@ export function paintFills(
       ? applyFill(r, fill, node, graph, fillIndex, options.patternStack)
       : r.applyFill(fill, node, graph, fillIndex)
     if (!applied) continue
+    // The grain shader writes in the destination's profile, so it takes the document-space
+    // colour; `resolveFillColor` is already drawn-space and would be converted again.
     const color =
-      fill.type === 'NOISE' ? r.resolveFillColor(fill, fillIndex, node, graph) : fill.color
+      fill.type === 'NOISE'
+        ? r.resolveFillColorInDocumentSpace(fill, fillIndex, node, graph)
+        : fill.color
     if (!drawNoiseFillGrain(r, fill, color, node, options)) {
       r.fillPaint.setAlphaf(fill.opacity)
       setPaintBlendMode(r, r.fillPaint, fill.blendMode)

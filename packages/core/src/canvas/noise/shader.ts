@@ -1,7 +1,6 @@
 import type { RuntimeEffect } from 'canvaskit-wasm'
 
-import type { ColorProfile, NoiseEffect, NoiseEffectParams } from '@pairdraw/scene-graph'
-import { toExtendedSRGB } from '@pairdraw/scene-graph/color'
+import type { NoiseEffect, NoiseEffectParams } from '@pairdraw/scene-graph'
 
 import { noiseLevelShares, noiseMeanLevel } from './table'
 
@@ -122,17 +121,16 @@ export function noiseTileInputs(effect: NoiseEffect) {
 }
 
 /**
- * A uniform's values under the name the shader declares it, in declaration order. Colors are the
- * document's, given to the shader as extended sRGB so Skia converts them into its space.
+ * A uniform's values under the name the shader declares it, in declaration order. Colors stay in
+ * the document's profile: a runtime-effect shader writes into the destination's own profile.
  */
-export function noiseUniformValues(
-  effect: NoiseEffect,
-  profile: ColorProfile = 'srgb'
-): Record<string, number[]> {
+export function noiseUniformValues(effect: NoiseEffect): Record<string, number[]> {
   const grain = effect.noise
   const size = Math.max(grain.noiseSize.x, grain.noiseSize.y)
-  const primary = toExtendedSRGB(effect.color, profile)
-  const secondary = toExtendedSRGB(grain.secondaryColor ?? effect.color, profile)
+  // A runtime-effect shader writes in the destination's profile, so these stay in document
+  // space; converting them (as a paint colour is) would apply the document profile twice.
+  const primary = effect.color
+  const secondary = grain.secondaryColor ?? effect.color
   return {
     cell: [noiseCell(grain.noiseSize.x), noiseCell(grain.noiseSize.y)],
     contrast: [noiseContrast(size)],

@@ -24,8 +24,9 @@ function noiseFill(body: Partial<Fill>): Fill {
   }
 }
 
-async function render(fill: Fill) {
+async function render(fill: Fill, colorSpace: 'srgb' | 'display-p3' = 'srgb') {
   const graph = new SceneGraph()
+  graph.documentColorSpace = colorSpace
   const page = graph.getPages()[0]
   const frame = graph.createNode('FRAME', page.id, { width: 64, height: 64 })
   graph.createNode('RECTANGLE', frame.id, { width: 64, height: 64, fills: [fill] })
@@ -53,7 +54,43 @@ async function render(fill: Fill) {
   }
 }
 
+/** The mean colour of the pixels the fill drew, which a grain should preserve. */
+function averageColour(pixels: number[]): [number, number, number] {
+  let red = 0
+  let green = 0
+  let blue = 0
+  let drawn = 0
+  for (let index = 0; index < pixels.length; index += 4) {
+    if ((pixels[index + 3] ?? 0) < 10) continue
+    red += pixels[index] ?? 0
+    green += pixels[index + 1] ?? 0
+    blue += pixels[index + 2] ?? 0
+    drawn += 1
+  }
+  return [red / drawn, green / drawn, blue / drawn]
+}
+
 describe('noise paints', () => {
+  test.each([
+    ['display-p3', [221, 63, 0]],
+    ['srgb', [204, 77, 26]]
+  ] as const)('grains a %s document in its paint colour', async (colorSpace, solid) => {
+    const color = { r: 0.8, g: 0.3, b: 0.1, a: 1 }
+    const noise = averageColour(
+      await render(
+        noiseFill({ color, noiseType: 'MONOTONE', density: 1, noiseSize: { x: 1, y: 1 } }),
+        colorSpace
+      )
+    )
+    const flat = averageColour(
+      await render({ type: 'SOLID', color, opacity: 1, visible: true }, colorSpace)
+    )
+    for (let channel = 0; channel < 3; channel += 1) {
+      expect(Math.abs((noise[channel] ?? 0) - (flat[channel] ?? 0))).toBeLessThanOrEqual(10)
+      expect(Math.abs((noise[channel] ?? 0) - (solid[channel] ?? 0))).toBeLessThanOrEqual(10)
+    }
+  })
+
   test('grains the shape instead of drawing one flat colour', async () => {
     const pixels = await render(noiseFill({}))
     const reds = new Set<string>()

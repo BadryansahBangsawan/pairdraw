@@ -771,6 +771,15 @@ export class SkiaRenderer {
     return RenderColors.resolveFillColor(fill, fillIndex, node, graph)
   }
 
+  resolveFillColorInDocumentSpace(
+    fill: Fill,
+    fillIndex: number,
+    node: SceneNode,
+    graph: SceneGraph
+  ): Color {
+    return RenderColors.resolveFillColorInDocumentSpace(fill, fillIndex, node, graph)
+  }
+
   resolveStrokeColorInfo(
     stroke: Stroke,
     strokeIndex: number,

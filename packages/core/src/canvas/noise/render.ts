@@ -66,7 +66,7 @@ export function renderFigmaNoiseEffects(
       const levels = tileShader(r, levelTile, blend)
       const colors = tileShader(r, colorTile, false)
       const shader = effect.makeShaderWithChildren(
-        packNoiseUniforms(effect, noiseUniformValues(noise, r.documentColorSpace)),
+        packNoiseUniforms(effect, noiseUniformValues(noise)),
         [levels, colors]
       )
       paint.setShader(shader)

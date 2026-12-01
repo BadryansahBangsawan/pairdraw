@@ -41,6 +41,40 @@ test('numbers and booleans evaluate through the schema functions', () => {
   expect(evaluateVariable(expression('STRINGIFY', number(7)))).toEqual({ ok: true, value: '7' })
 })
 
+test('the remaining schema functions evaluate', () => {
+  const color = { r: 0.2, g: 0.4, b: 0.6, a: 1 }
+  expect(evaluateVariable(expression('SUBTRACTION', number(5), number(2)))).toEqual({
+    ok: true,
+    value: 3
+  })
+  expect(evaluateVariable(expression('NOT_EQUAL', number(1), number(2)))).toEqual({
+    ok: true,
+    value: true
+  })
+  expect(evaluateVariable(expression('LESS_THAN_OR_EQUAL', number(2), number(2)))).toEqual({
+    ok: true,
+    value: true
+  })
+  expect(evaluateVariable(expression('OR', bool(false), bool(true)))).toEqual({
+    ok: true,
+    value: true
+  })
+  expect(evaluateVariable(expression('NEGATE', number(4)))).toEqual({ ok: true, value: -4 })
+  expect(evaluateVariable(expression('IS_TRUTHY', string('')))).toEqual({ ok: true, value: false })
+  expect(evaluateVariable(expression('ADDITION', string('a'), number(1)))).toEqual({
+    ok: true,
+    value: 'a1'
+  })
+  expect(
+    evaluateVariable(
+      expression('EQUALS', { kind: 'color', value: color }, { kind: 'color', value: { ...color } })
+    )
+  ).toEqual({ ok: true, value: true })
+  expect(
+    evaluateVariable(expression('COMPOSE_COLOR', { kind: 'color', value: color }, number(50)))
+  ).toEqual({ ok: true, value: { ...color, a: 0.5 } })
+})
+
 test('aliases read from the session and unknown functions are refused', () => {
   expect(evaluateVariable({ kind: 'alias', variableId: '1:2' }, () => 42)).toEqual({
     ok: true,

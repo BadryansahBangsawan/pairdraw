@@ -45,6 +45,24 @@ test('set variable keeps literals, aliases and expressions', async () => {
   })
 })
 
+test('set variable keeps boolean, string and colour values', async () => {
+  const red = { r: 0.2, g: 0.4, b: 0.6, a: 1 }
+  const { actions } = await roundTrip([
+    { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'boolean', value: false } },
+    { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'string', value: 'hello' } },
+    { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'color', value: red } }
+  ])
+  expect(actions[0]).toMatchObject({ type: 'SET_VARIABLE', value: { kind: 'boolean', value: false } })
+  expect(actions[1]).toMatchObject({ type: 'SET_VARIABLE', value: { kind: 'string', value: 'hello' } })
+  expect(actions[2]).toMatchObject({ type: 'SET_VARIABLE', value: { kind: 'color' } })
+  const color = actions[2]?.type === 'SET_VARIABLE' ? actions[2].value : undefined
+  if (color?.kind !== 'color') throw new Error('not a colour')
+  expect(color.value.r).toBeCloseTo(red.r, 5)
+  expect(color.value.g).toBeCloseTo(red.g, 5)
+  expect(color.value.b).toBeCloseTo(red.b, 5)
+  expect(color.value.a).toBeCloseTo(red.a, 5)
+})
+
 test('change mode and conditional blocks keep their targets and nesting', async () => {
   const graph = new SceneGraph()
   const pageId = graph.getPages()[0].id

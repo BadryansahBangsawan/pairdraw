@@ -37,6 +37,7 @@ import {
   type DesignJSXEditSession,
   type DesignJSXLayerLine
 } from '@/app/code/live-preview'
+import { createPanelStatus } from '@/app/code/panel-status'
 import { codeStyling } from '@/app/code/styling'
 import { starterSourceFor, type CodeSource } from '@/app/code/templates'
 import { exportErrorDetail } from '@/app/document/export/errors'
@@ -67,7 +68,9 @@ const source = ref<CodeSource>(initialSource)
 const draft = ref('')
 /** The person has written in the code since it was generated for the current selection. */
 const edited = ref(false)
-const status = ref<'idle' | 'updating' | 'updated' | 'error'>('idle')
+let updateVersion = 0
+const panelStatus = createPanelStatus(() => updateVersion)
+const status = panelStatus.status
 const error = ref('')
 const designSession = shallowRef<DesignJSXEditSession | null>(null)
 const codeEditor = useTemplateRef<InstanceType<typeof CodeEditor>>('codeEditor')
@@ -75,7 +78,6 @@ let domSession: DOMCodeSession | null = null
 let previewQueue = Promise.resolve()
 let pendingPreview: Promise<void> | undefined
 let commitPromise: Promise<void> | undefined
-let updateVersion = 0
 /** Previews in flight; their canvas changes come from the code, not onto it. */
 let previewing = 0
 /** Scene version a preview left the canvas at, which the code already describes. */
@@ -225,9 +227,8 @@ async function commitCurrentSession(): Promise<void> {
 }
 
 async function runPreview(version: number): Promise<void> {
-  if (version !== updateVersion || codeReadOnly.value || !draft.value.trim()) return
+  if (!panelStatus.begin(version, codeReadOnly.value, draft.value)) return
   const edits = takeCanvasEdits()
-  status.value = 'updating'
   error.value = ''
   previewing += 1
   let result: { ok: true } | { ok: false; error: string }
@@ -254,14 +255,14 @@ async function runPreview(version: number): Promise<void> {
   }
   if (previewLayers) codeLayers.showPreview(previewLayers)
   if (!result.ok) {
-    status.value = 'error'
+    panelStatus.failed(version)
     error.value = result.error
     // The code still waits to render, so its next preview applies these and later edits.
     previewDue = true
     returnCanvasEdits(edits)
     return
   }
-  status.value = 'updated'
+  panelStatus.succeeded(version)
   const session = designSession.value
   if (!session || edits.size === 0) return
   // Once the code is linked again, the edits reach it as canvas changes do.
@@ -287,7 +288,7 @@ function updateDraft(value: string, origin: 'user' | 'layers'): void {
   error.value = ''
   // The code is not live until its debounced preview renders it; the status says so instead of
   // claiming the canvas already shows what was just typed.
-  status.value = 'updating'
+  panelStatus.edited()
   updateVersion += 1
   previewDue = true
   pendingPreview = schedulePreview(updateVersion)
@@ -306,7 +307,7 @@ async function resetDraft(): Promise<void> {
   if (dom) resetDOMCodePreview(store, dom)
   pendingPreview = undefined
   error.value = ''
-  status.value = 'idle'
+  panelStatus.reset()
   edited.value = false
   showCanvas(source.value)
 }
@@ -317,7 +318,7 @@ async function regenerate(change: () => void): Promise<void> {
   change()
   edited.value = false
   error.value = ''
-  status.value = 'idle'
+  panelStatus.reset()
   showCanvas(source.value)
 }
 

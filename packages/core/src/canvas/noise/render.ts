@@ -1,4 +1,4 @@
-import type { Canvas, Image, Shader } from 'canvaskit-wasm'
+import type { Canvas, CanvasKit, Image, RuntimeEffect, Shader } from 'canvaskit-wasm'
 
 import type { BlendMode, NoiseEffect } from '@pairdraw/scene-graph'
 
@@ -20,6 +20,22 @@ const CATMULL_ROM = { B: 0, C: 0.5 }
 export interface NoiseGrainStyle {
   readonly opacity?: number
   readonly blendMode?: BlendMode
+}
+
+/** The renderer state the grain shader needs, so a test can hold a failed compile. */
+export interface NoiseGrainEffectHost {
+  ck: { RuntimeEffect: Pick<CanvasKit['RuntimeEffect'], 'Make'> }
+  noiseGrainEffect: RuntimeEffect | null
+  noiseGrainEffectFailed: boolean
+}
+
+/** The grain shader, compiled once per CanvasKit; a failed compile stays failed. */
+export function noiseGrainEffect(r: NoiseGrainEffectHost): RuntimeEffect | null {
+  if (!r.noiseGrainEffect && !r.noiseGrainEffectFailed) {
+    r.noiseGrainEffect = r.ck.RuntimeEffect.Make(NOISE_GRAIN_SOURCE)
+    if (!r.noiseGrainEffect) r.noiseGrainEffectFailed = true
+  }
+  return r.noiseGrainEffect
 }
 
 /**
@@ -45,8 +61,7 @@ export function renderFigmaNoiseEffects(
   style: NoiseGrainStyle = {}
 ): boolean {
   if (noises.length === 0) return true
-  r.noiseGrainEffect ??= r.ck.RuntimeEffect.Make(NOISE_GRAIN_SOURCE)
-  const effect = r.noiseGrainEffect
+  const effect = noiseGrainEffect(r)
   if (!effect) return false
 
   canvas.save()

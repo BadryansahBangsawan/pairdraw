@@ -72,17 +72,28 @@ export function paintFills(
     const fill = fills[index]
     if (!fill.visible) continue
     const fillIndex = options.bindToNodeFills === false ? -1 : index
+    // A noise paint's only flat use is the fallback below, so resolve its document-space colour
+    // once here and hand it to the grain; the drawn-space colour is resolved only if the shader
+    // cannot draw. `applyFill` would resolve the paint again just to set that fallback colour.
+    if (fill.type === 'NOISE') {
+      const color = r.resolveFillColorInDocumentSpace(fill, fillIndex, node, graph)
+      if (!drawNoiseFillGrain(r, fill, color, node, options)) {
+        const drawn = r.resolveFillColor(fill, fillIndex, node, graph)
+        r.fillPaint.setShader(null)
+        r.fillPaint.setColor(r.ck.Color4f(drawn.r, drawn.g, drawn.b, drawn.a))
+        r.fillPaint.setAlphaf(fill.opacity)
+        setPaintBlendMode(r, r.fillPaint, fill.blendMode)
+        draw(fill)
+      }
+      r.fillPaint.setShader(null)
+      r.fillPaint.setBlendMode(r.ck.BlendMode.SrcOver)
+      continue
+    }
     const applied = options.patternStack
       ? applyFill(r, fill, node, graph, fillIndex, options.patternStack)
       : r.applyFill(fill, node, graph, fillIndex)
     if (!applied) continue
-    // The grain shader writes in the destination's profile, so it takes the document-space
-    // colour; `resolveFillColor` is already drawn-space and would be converted again.
-    const color =
-      fill.type === 'NOISE'
-        ? r.resolveFillColorInDocumentSpace(fill, fillIndex, node, graph)
-        : fill.color
-    if (!drawNoiseFillGrain(r, fill, color, node, options)) {
+    if (!drawNoiseFillGrain(r, fill, fill.color, node, options)) {
       r.fillPaint.setAlphaf(fill.opacity)
       setPaintBlendMode(r, r.fillPaint, fill.blendMode)
       draw(fill)

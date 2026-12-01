@@ -150,6 +150,8 @@ export class SkiaRenderer {
   })
   /** The compiled grain shader, made on the first noise drawn. */
   noiseGrainEffect: RuntimeEffect | null = null
+  /** Set when the grain shader failed to compile, so it is not retried every frame. */
+  noiseGrainEffectFailed = false
   /** A texture's displacement tiles, 256 KB each, kept by grain size and seed. */
   textureNoiseCache = new ResourceCache<string, Image>({
     maxEntries: TEXTURE_NOISE_CACHE_ENTRIES,

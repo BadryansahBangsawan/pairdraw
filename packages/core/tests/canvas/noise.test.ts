@@ -5,8 +5,9 @@ import { expectDefined } from '#core-tests/helpers/assert'
 import { NOISE_TILE_CACHE_ENTRIES } from '#core/constants'
 
 import { SkiaRenderer } from '@pairdraw/core/canvas'
+import { noiseGrainEffect, type NoiseGrainEffectHost } from '@pairdraw/core/canvas/noise/render'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
-import { SceneGraph, type Effect } from '@pairdraw/scene-graph'
+import { SceneGraph, type Effect, type NoiseEffect } from '@pairdraw/scene-graph'
 
 const SIZE = 40
 
@@ -90,4 +91,40 @@ describe('noise effects on the canvas', () => {
     }
     expect(renderer.noiseTileCache.size).toBe(NOISE_TILE_CACHE_ENTRIES)
   })
+})
+
+test('a failed grain shader is not compiled again', () => {
+  let compiles = 0
+  const fake: NoiseGrainEffectHost = {
+    ck: {
+      RuntimeEffect: {
+        Make: () => {
+          compiles += 1
+          return null
+        }
+      }
+    },
+    noiseGrainEffect: null,
+    noiseGrainEffectFailed: false
+  }
+  expect(noiseGrainEffect(fake)).toBeNull()
+  expect(noiseGrainEffect(fake)).toBeNull()
+  expect(compiles).toBe(1)
+})
+
+test('evicting a tile disposes its CanvasKit image', () => {
+  renderer.noiseTileCache.clear()
+  renderPixels([{ ...noise, noise: { ...noise.noise, seed: 0 } }])
+  const [tile] = [...renderer.noiseTileCache.values()]
+  if (!tile) throw new Error('no tile')
+  let disposed = false
+  const deleteImage = tile.delete.bind(tile)
+  tile.delete = () => {
+    disposed = true
+    deleteImage()
+  }
+  for (let seed = 1; seed <= NOISE_TILE_CACHE_ENTRIES; seed++) {
+    renderPixels([{ ...noise, noise: { ...noise.noise, seed } }])
+  }
+  expect(disposed).toBe(true)
 })

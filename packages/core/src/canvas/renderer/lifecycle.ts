@@ -90,6 +90,7 @@ export function destroyRenderer(r: SkiaRenderer): void {
   r.textureNoiseCache.clear()
   r.noiseGrainEffect?.delete()
   r.noiseGrainEffect = null
+  r.noiseGrainEffectFailed = false
   for (const pic of r.nodePictureCache.values()) pic?.delete()
   r.nodePictureCache.clear()
   r.labelParagraphCache.clear()

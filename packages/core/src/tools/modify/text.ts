@@ -258,6 +258,17 @@ function rangeEdit(
   return { hyperlink: hyperlink ?? null, color: color.color }
 }
 
+const rangeIndex = (description: string) =>
+  toolNumber(v.pipe(v.number(), v.integer(), v.minValue(0), v.description(description)))
+
+/** A TEXT node for a range edit, or the error the tool returns when the id is not one. */
+function textNodeFor(figma: FigmaAPI, id: string): FigmaNodeProxy | { error: string } {
+  const node = figma.getNodeById(id)
+  if (!node) return nodeNotFound(id)
+  if (node.type !== 'TEXT') return { error: `Node "${id}" is not a TEXT node` }
+  return node
+}
+
 export const setFontRange = defineTool({
   name: 'set_font_range',
 
@@ -265,22 +276,8 @@ export const setFontRange = defineTool({
   execution: { kind: 'sync', mutation: 'properties' },
   input: v.strictObject({
     id: nodeIdInputSchema,
-    start: toolNumber(
-      v.pipe(
-        v.number(),
-        v.integer(),
-        v.minValue(0),
-        v.description('Start character index, in UTF-16 code units')
-      )
-    ),
-    end: toolNumber(
-      v.pipe(
-        v.number(),
-        v.integer(),
-        v.minValue(0),
-        v.description('End character index, in UTF-16 code units')
-      )
-    ),
+    start: rangeIndex('Start character index, in UTF-16 code units'),
+    end: rangeIndex('End character index, in UTF-16 code units'),
     family: v.optional(v.pipe(v.string(), v.description('Font family name'))),
     size: v.optional(toolNumber(v.pipe(v.number(), v.minValue(1), v.description('Font size')))),
     style: v.optional(v.pipe(v.string(), v.description('Font style'))),
@@ -299,10 +296,9 @@ export const setFontRange = defineTool({
     return [...(font ? [font] : []), ...(laysOut ? textFonts(figma, args.id) : [])]
   },
   execute: (figma, args) => {
-    const node = figma.getNodeById(args.id)
-    if (!node) return nodeNotFound(args.id)
+    const node = textNodeFor(figma, args.id)
+    if ('error' in node) return node
     const { start, end } = args
-    if (node.type !== 'TEXT') return { error: `Node "${args.id}" is not a TEXT node` }
     const badTag = badVariationTag(args.variations)
     if (badTag) return badTag
     const badFeature = badFeatureEntry(args.font_features)
@@ -343,22 +339,8 @@ export const setTextRangeStyle = defineTool({
   execution: { kind: 'sync', mutation: 'properties' },
   input: v.strictObject({
     id: nodeIdInputSchema,
-    start: toolNumber(
-      v.pipe(
-        v.number(),
-        v.integer(),
-        v.minValue(0),
-        v.description('Start index, in UTF-16 code units')
-      )
-    ),
-    end: toolNumber(
-      v.pipe(
-        v.number(),
-        v.integer(),
-        v.minValue(0),
-        v.description('End index, in UTF-16 code units')
-      )
-    ),
+    start: rangeIndex('Start index, in UTF-16 code units'),
+    end: rangeIndex('End index, in UTF-16 code units'),
     line_height: v.optional(
       toolNumber(v.pipe(v.number(), v.minValue(0), v.description('Line height in pixels')))
     ),
@@ -380,9 +362,8 @@ export const setTextRangeStyle = defineTool({
   }),
   fonts: (figma, { id }) => textFonts(figma, id),
   execute: (figma, args) => {
-    const node = figma.getNodeById(args.id)
-    if (!node) return nodeNotFound(args.id)
-    if (node.type !== 'TEXT') return { error: `Node "${args.id}" is not a TEXT node` }
+    const node = textNodeFor(figma, args.id)
+    if ('error' in node) return node
     const updated: string[] = []
     if (args.line_height !== undefined) updated.push('lineHeight')
     if (args.letter_spacing !== undefined) updated.push('letterSpacing')
@@ -475,9 +456,8 @@ export const setTextProperties = defineTool({
   }),
   fonts: (figma, { id }) => textFonts(figma, id),
   execute: (figma, args) => {
-    const node = figma.getNodeById(args.id)
-    if (!node) return nodeNotFound(args.id)
-    if (node.type !== 'TEXT') return { error: `Node "${args.id}" is not a TEXT node` }
+    const node = textNodeFor(figma, args.id)
+    if ('error' in node) return node
     // Refused before anything changes, so a bad address leaves the text as it was.
     const hyperlink = requestedHyperlink(args.hyperlink)
     if (hyperlink && 'error' in hyperlink) return hyperlink

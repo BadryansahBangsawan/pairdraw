@@ -10,7 +10,6 @@ import { parsePluginVectorPath } from '@pairdraw/scene-graph/parse-path'
 import {
   mergeVectorNetworks,
   normalizeVectorNetwork,
-  transformVectorNetwork,
   validateVectorNetwork,
   vectorNetworkPaths
 } from '@pairdraw/scene-graph/vector-network'
@@ -25,8 +24,8 @@ import {
 } from '#core/figma-api/accessor-utils'
 import { parseFigmaPaints, toFigmaPaint, type FigmaPaint } from '#core/figma-api/paints'
 import { geometryBlobToSVGPath } from '#core/io/formats/svg/paths'
-import { computeAccurateBounds } from '#core/vector/curve-math'
 import { regenerateFillGeometry } from '#core/vector/fill-geometry'
+import { rebaseVectorNetwork } from '#core/vector/rebase'
 
 export interface FigmaVectorPath {
   readonly windingRule: WindingRule | 'NONE'
@@ -127,22 +126,16 @@ function setGeometry(
   fillGeometry: GeometryPath[]
 ): void {
   const node = raw(target, internals)
-  const bounds = computeAccurateBounds(network)
-  const hasGeometry = network.vertices.length > 0
-  const normalized = hasGeometry
-    ? transformVectorNetwork([1, 0, -bounds.x, 0, 1, -bounds.y, 0, 0, 1], network)
-    : structuredClone(EMPTY_NETWORK)
+  const rebased = rebaseVectorNetwork(network, structuredClone(EMPTY_NETWORK))
   const normalizedGeometry =
     fillGeometry.length > 0
-      ? regenerateFillGeometry(normalized, fillGeometry, node.cornerRadius)
+      ? regenerateFillGeometry(rebased.vectorNetwork, fillGeometry, node.cornerRadius)
       : []
 
   updateNode(target, internals, {
-    x: hasGeometry ? node.x + bounds.x : node.x,
-    y: hasGeometry ? node.y + bounds.y : node.y,
-    width: hasGeometry ? bounds.width : 0,
-    height: hasGeometry ? bounds.height : 0,
-    vectorNetwork: normalized,
+    ...rebased,
+    x: node.x + rebased.x,
+    y: node.y + rebased.y,
     fillGeometry: normalizedGeometry,
     strokeGeometry: []
   })

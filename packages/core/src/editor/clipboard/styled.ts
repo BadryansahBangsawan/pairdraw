@@ -1,20 +1,11 @@
 import type { DesignDocument } from '@pairdraw/dom-css'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
-import {
-  applyGraphTransfer,
-  captureTransferredState,
-  prepareGraphTransfer,
-  removeGraphTransfer
-} from '@pairdraw/scene-graph/transfer'
 
-import { resolvePasteTarget } from '#core/editor/clipboard/paste/target'
-import { prepareSlotEdits } from '#core/editor/components/slots'
 import type { EditorContext } from '#core/editor/types'
 import { sceneGraphFromStyledHTML } from '#core/io/formats/html/layers'
-import { computeAllLayouts, layoutAuthoredNodes } from '#core/layout'
 
-import type { PasteDependencies } from './paste-dependencies'
-import type { PasteHistoryOperation } from './paste/replace'
+import type { PasteDependencies } from './paste/dependencies'
+import { placePastedLayers } from './paste/run'
 
 export interface StyledPasteOptions {
   /** The name of the pasted layer when the content is one box, such as a captured page's title. */
@@ -41,34 +32,7 @@ export function createStyledPasteActions(ctx: EditorContext, deps: PasteDependen
       source.updateNode(onlyRoot, { name: options.name })
     }
 
-    const created = ctx.undo.runBatch('Paste', () => {
-      const previousSelection = new Set(ctx.state.selectedIds)
-      const parentId = resolvePasteTarget(ctx)
-      if (!prepareSlotEdits(ctx, [parentId])) return []
-      const plan = prepareGraphTransfer({
-        source,
-        rootIds,
-        dependencyPageIds: [],
-        target: ctx.graph,
-        parentId
-      })
-      let snapshot = plan
-      const operation: PasteHistoryOperation = {
-        capture: () => {
-          snapshot = captureTransferredState(ctx.graph, plan)
-        },
-        undo: () => removeGraphTransfer(ctx.graph, snapshot),
-        redo: () => applyGraphTransfer(ctx.graph, snapshot)
-      }
-      applyGraphTransfer(ctx.graph, plan)
-      const ids = plan.rootIds
-      layoutAuthoredNodes(ctx.graph, ids)
-      deps.placeForeignPaste(ids, parentId, cursorPos)
-      computeAllLayouts(ctx.graph, ctx.state.currentPageId)
-      ctx.setSelectedIds(new Set(ids))
-      deps.pushCreatedNodesUndo(ids, previousSelection, 'Paste', operation)
-      return ids
-    })
+    const created = placePastedLayers(ctx, deps, source, 'Paste', cursorPos)
     if (created.length === 0) return created
     await deps.loadFontsForNodes(created)
     ctx.requestRender()

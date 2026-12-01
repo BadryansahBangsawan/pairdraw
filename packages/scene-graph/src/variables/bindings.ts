@@ -75,6 +75,19 @@ function resolverFor(graph: SceneGraph, resolver?: VariableResolver): VariableRe
   return resolver ?? createVariableResolver(graph)
 }
 
+function resolveBindings(
+  graph: SceneGraph,
+  node: SceneNode,
+  fallback: VariableModeFallback,
+  resolver: VariableResolver | undefined,
+  resolve: (reader: ReturnType<VariableResolver['forNode']>, updates: Partial<SceneNode>) => void
+): Partial<SceneNode> {
+  const updates: Partial<SceneNode> = {}
+  const reader = resolverFor(graph, resolver).forNode(node.id, fallback)
+  resolve(reader, updates)
+  return updates
+}
+
 /**
  * The values a node's numeric bindings resolve to in its mode, in scene units, for the fields
  * whose stored value differs. A width or height an instance overrides keeps its own value.
@@ -85,28 +98,27 @@ export function resolvedNumericBindings(
   fallback: VariableModeFallback = 'active',
   resolver?: VariableResolver
 ): Partial<SceneNode> {
-  const updates: Partial<SceneNode> = {}
-  const reader = resolverFor(graph, resolver).forNode(node.id, fallback)
-  for (const [field, variableId] of Object.entries(node.boundVariables)) {
-    if (!NUMERIC_FIELDS.has(field)) continue
-    if ((field === 'width' || field === 'height') && overriddenInInstance(graph, node.id, field))
-      continue
-    const value = reader.number(variableId)
-    if (value === undefined || !Number.isFinite(value)) continue
-    const scale = node.variableBindingScales[field] ?? 1
-    const effective = value * scale
-    if (!Number.isFinite(effective)) continue
-    const next = boundNumberValue(
-      field,
-      field === 'opacity' ? Math.max(0, Math.min(1, effective)) : effective
-    )
-    if (!isEqual(node[field as keyof SceneNode], next)) Object.assign(updates, { [field]: next })
-  }
-  const effects = nextEffectsFromBindings(node, reader)
-  if (effects) updates.effects = effects
-  const layoutGrids = nextLayoutGridsFromBindings(node, reader)
-  if (layoutGrids) updates.layoutGrids = layoutGrids
-  return updates
+  return resolveBindings(graph, node, fallback, resolver, (reader, updates) => {
+    for (const [field, variableId] of Object.entries(node.boundVariables)) {
+      if (!NUMERIC_FIELDS.has(field)) continue
+      if ((field === 'width' || field === 'height') && overriddenInInstance(graph, node.id, field))
+        continue
+      const value = reader.number(variableId)
+      if (value === undefined || !Number.isFinite(value)) continue
+      const scale = node.variableBindingScales[field] ?? 1
+      const effective = value * scale
+      if (!Number.isFinite(effective)) continue
+      const next = boundNumberValue(
+        field,
+        field === 'opacity' ? Math.max(0, Math.min(1, effective)) : effective
+      )
+      if (!isEqual(node[field as keyof SceneNode], next)) Object.assign(updates, { [field]: next })
+    }
+    const effects = nextEffectsFromBindings(node, reader)
+    if (effects) updates.effects = effects
+    const layoutGrids = nextLayoutGridsFromBindings(node, reader)
+    if (layoutGrids) updates.layoutGrids = layoutGrids
+  })
 }
 
 /**
@@ -218,21 +230,20 @@ export function resolvedValueBindings(
   fallback: VariableModeFallback = 'active',
   resolver?: VariableResolver
 ): Partial<SceneNode> {
-  const updates: Partial<SceneNode> = {}
-  const reader = resolverFor(graph, resolver).forNode(node.id, fallback)
-  const resolve = (field: 'text' | 'fontFamily' | 'visible') => {
-    const variableId = node.boundVariables[field]
-    if (!variableId || overriddenInInstance(graph, node.id, field)) return undefined
-    return reader.value(variableId)
-  }
-  const text = node.type === 'TEXT' ? variableText(resolve('text')) : undefined
-  if (text !== undefined && text !== node.text) updates.text = text
-  const fontFamily = node.type === 'TEXT' ? variableFontFamily(resolve('fontFamily')) : undefined
-  if (fontFamily !== undefined && fontFamily !== node.fontFamily) updates.fontFamily = fontFamily
-  // Figma binds visibility to text too, and shows the layer when the text reads as true.
-  const visible = variableTruthy(resolve('visible'))
-  if (visible !== undefined && visible !== node.visible) updates.visible = visible
-  return updates
+  return resolveBindings(graph, node, fallback, resolver, (reader, updates) => {
+    const resolve = (field: 'text' | 'fontFamily' | 'visible') => {
+      const variableId = node.boundVariables[field]
+      if (!variableId || overriddenInInstance(graph, node.id, field)) return undefined
+      return reader.value(variableId)
+    }
+    const text = node.type === 'TEXT' ? variableText(resolve('text')) : undefined
+    if (text !== undefined && text !== node.text) updates.text = text
+    const fontFamily = node.type === 'TEXT' ? variableFontFamily(resolve('fontFamily')) : undefined
+    if (fontFamily !== undefined && fontFamily !== node.fontFamily) updates.fontFamily = fontFamily
+    // Figma binds visibility to text too, and shows the layer when the text reads as true.
+    const visible = variableTruthy(resolve('visible'))
+    if (visible !== undefined && visible !== node.visible) updates.visible = visible
+  })
 }
 
 /**

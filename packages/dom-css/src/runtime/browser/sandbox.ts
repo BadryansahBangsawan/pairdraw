@@ -1,4 +1,5 @@
 import { serializeHTML } from '#dom-css/export/html'
+import { closingParen } from '#dom-css/runtime/css/scan'
 import {
   decodedCSS,
   isLocalResource,
@@ -108,24 +109,6 @@ const IMAGE_SET_OPEN = /(?:-webkit-)?image-set\s*\(/gi
 /** A quoted value that is local, or the inert one; an image-set candidate without `url()`. */
 function localCandidate(token: string, double?: string, single?: string): string {
   return isLocalResource(double || single || '') ? token : '"data:,"'
-}
-
-/** The index of the `)` closing a function whose arguments start at `from`, or -1 when unclosed. */
-function closingParen(css: string, from: number): number {
-  let depth = 0
-  let quote = ''
-  for (let index = from; index < css.length; index++) {
-    const char = css[index]
-    if (quote) {
-      if (char === '\\') index += 1
-      else if (char === quote) quote = ''
-      continue
-    }
-    if (char === '"' || char === "'") quote = char
-    else if (char === '(') depth += 1
-    else if (char === ')' && depth-- === 0) return index
-  }
-  return -1
 }
 
 /** Every quoted source inside each `image-set(...)`, rewritten when it is not local. */

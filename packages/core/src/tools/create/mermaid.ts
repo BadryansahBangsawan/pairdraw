@@ -5,7 +5,10 @@ import { getAxisAlignedBoundsInParent } from '@pairdraw/scene-graph/coordinate'
 
 import { prepareSlotInsertion } from '#core/figma-api/slots'
 import { addFlowchart } from '#core/io/formats/mermaid'
-import { toolNumber, defineTool } from '#core/tools/schema'
+import { defineTool } from '#core/tools/schema'
+
+import { insertionInput } from './inputs'
+import { insertionParent } from './place'
 
 /** Room left between a parent's content and a diagram placed beside it. */
 const BESIDE_GAP = 100
@@ -22,9 +25,7 @@ export const importMermaid = defineTool({
       v.string(),
       v.description('Mermaid flowchart source (e.g. "flowchart LR\\n  A[Start] --> B{Ready?}")')
     ),
-    parent_id: v.optional(v.pipe(v.string(), v.description('Parent node ID (default: the page)'))),
-    x: v.optional(toolNumber(v.pipe(v.number(), v.description('X of the diagram’s left edge')))),
-    y: v.optional(toolNumber(v.pipe(v.number(), v.description('Y of the diagram’s top edge'))))
+    ...insertionInput('X of the diagram’s left edge', 'Y of the diagram’s top edge')
   }),
   execute: async (figma, args) => {
     if (detectMermaidDiagram(args.mermaid) !== 'flowchart') {
@@ -38,8 +39,7 @@ export const importMermaid = defineTool({
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) }
     }
-    const { graph } = figma
-    const parentId = args.parent_id ?? figma.currentPage.id
+    const { graph, parentId } = insertionParent(figma, args.parent_id)
     if (!graph.getNode(parentId)) return { error: `Parent ${parentId} not found` }
     prepareSlotInsertion(graph, parentId, 'import_mermaid')
     const content = graph.getNode(parentId)?.childIds ?? []

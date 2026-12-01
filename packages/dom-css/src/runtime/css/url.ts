@@ -1,3 +1,5 @@
+import { scanCSS } from './scan'
+
 /**
  * CSS spellings that a plain text match misses: `\72` is `r`, and a comment splits `url` in two.
  * The styling sandbox decides on the decoded text, so an escaped or commented spelling cannot
@@ -53,24 +55,12 @@ export function resourcesAreLocal(text: string): boolean {
 export function splitDeclarations(text: string): string[] | null {
   const parts: string[] = []
   let start = 0
-  let quote = ''
-  let depth = 0
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index]
-    if (quote) {
-      if (char === '\\') index += 1
-      else if (char === quote) quote = ''
-      continue
-    }
-    if (char === '"' || char === "'") quote = char
-    else if (char === '(') depth += 1
-    else if (char === ')') depth -= 1
-    else if (char === ';' && depth === 0) {
-      parts.push(text.slice(start, index))
-      start = index + 1
-    }
-  }
-  if (quote || depth !== 0) return null
+  const scan = scanCSS(text, 0, (character, index, depth) => {
+    if (character !== ';' || depth !== 0) return
+    parts.push(text.slice(start, index))
+    start = index + 1
+  })
+  if (scan.quote || scan.depth !== 0) return null
   parts.push(text.slice(start))
   return parts
 }

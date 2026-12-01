@@ -5,7 +5,8 @@ import {
   parseCSSAlignItems,
   parseCSSFlexDirection,
   parseCSSJustifyContent,
-  parseCSSNumber
+  parseCSSNumber,
+  splitCSSValue
 } from '@pairdraw/scene-graph/css'
 import {
   autoLayoutSizingFields,
@@ -125,24 +126,6 @@ function gridTrack(token: string): GridTrack | null {
   return null
 }
 
-/** Splits a track list at its top-level spaces, keeping `repeat()` and `minmax()` whole. */
-function splitTracks(value: string): string[] {
-  const tokens: string[] = []
-  let depth = 0
-  let start = 0
-  for (let index = 0; index < value.length; index++) {
-    const character = value[index]
-    if (character === '(') depth++
-    else if (character === ')') depth = Math.max(0, depth - 1)
-    else if (/\s/.test(character) && depth === 0) {
-      if (index > start) tokens.push(value.slice(start, index))
-      start = index + 1
-    }
-  }
-  if (value.length > start) tokens.push(value.slice(start))
-  return tokens
-}
-
 /**
  * The tracks a `grid-template-columns` or `grid-template-rows` value names. `undefined` when the
  * value has a track this document cannot place, as `auto-fit` needs a width known at layout time
@@ -152,7 +135,7 @@ export function gridTracks(value: string | undefined): GridTrack[] | undefined {
   const trimmed = value?.trim()
   if (!trimmed || trimmed === 'none' || trimmed === 'subgrid') return undefined
   const tracks: GridTrack[] = []
-  for (const token of splitTracks(trimmed)) {
+  for (const token of splitCSSValue(trimmed)) {
     const repeat = /^repeat\(\s*([^,]+),\s*(.+)\)$/i.exec(token)
     if (repeat) {
       const count = Number(repeat[1])

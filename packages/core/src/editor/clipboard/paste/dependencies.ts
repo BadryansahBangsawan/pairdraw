@@ -1,6 +1,6 @@
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 
-import type { PasteHistoryOperation } from './paste/replace'
+import type { PasteHistoryOperation } from './replace'
 
 /** The undo entry a paste pushes once its layers are in the document. */
 export type PushCreatedNodesUndo = (

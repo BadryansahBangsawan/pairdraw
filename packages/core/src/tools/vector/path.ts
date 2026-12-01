@@ -1,13 +1,13 @@
 import * as v from 'valibot'
 
 import type { SceneNode, VectorNetwork } from '@pairdraw/scene-graph'
-import { cloneVectorNetwork, transformVectorNetwork } from '@pairdraw/scene-graph/vector-network'
+import { cloneVectorNetwork } from '@pairdraw/scene-graph/vector-network'
 
 import type { FigmaAPI } from '#core/figma-api'
 import { defineTool, nodeIdInputSchema, nodeInputSchema, toolNumber } from '#core/tools/schema'
 import { parseVectorNetworkJSON } from '#core/tools/vector/network'
-import { computeAccurateBounds } from '#core/vector/curve-math'
 import { regenerateFillGeometry } from '#core/vector/fill-geometry'
+import { rebaseVectorNetwork } from '#core/vector/rebase'
 
 function getVectorNode(
   figma: FigmaAPI,
@@ -25,18 +25,16 @@ function getVectorNode(
  * follow the edit instead of drawing the old shape.
  */
 function writePath(figma: FigmaAPI, node: SceneNode, network: VectorNetwork): void {
-  const bounds = computeAccurateBounds(network)
-  const hasGeometry = network.vertices.length > 0
-  const rebased = hasGeometry
-    ? transformVectorNetwork([1, 0, -bounds.x, 0, 1, -bounds.y, 0, 0, 1], network)
-    : network
+  const rebased = rebaseVectorNetwork(network)
   figma.graph.updateNode(node.id, {
-    x: hasGeometry ? node.x + bounds.x : node.x,
-    y: hasGeometry ? node.y + bounds.y : node.y,
-    width: hasGeometry ? bounds.width : 0,
-    height: hasGeometry ? bounds.height : 0,
-    vectorNetwork: rebased,
-    fillGeometry: regenerateFillGeometry(rebased, node.fillGeometry, node.cornerRadius),
+    ...rebased,
+    x: node.x + rebased.x,
+    y: node.y + rebased.y,
+    fillGeometry: regenerateFillGeometry(
+      rebased.vectorNetwork,
+      node.fillGeometry,
+      node.cornerRadius
+    ),
     strokeGeometry: []
   })
 }

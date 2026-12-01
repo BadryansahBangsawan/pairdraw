@@ -154,6 +154,9 @@ test('removes open paint portals and does not reopen them on activation', async 
 })
 
 test('cancels a held scrub before retaining the panel', async () => {
+  // WebKit's panel layout can start the field below the 800px fold; the raw mouse coordinates
+  // below need it on screen, which a locator action would do for us but a box does not.
+  await width().scrollIntoViewIfNeeded()
   const box = expectDefined(await width().boundingBox(), 'width field')
   await editor.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await editor.page.mouse.down()

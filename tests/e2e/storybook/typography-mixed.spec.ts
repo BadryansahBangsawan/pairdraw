@@ -22,3 +22,10 @@ test('an on switch reports its checked state', async ({ page }) => {
   const control = page.getByRole('switch', { name: 'Review designs', exact: true })
   await expect(control).toHaveAttribute('aria-checked', 'true')
 })
+
+test('a disabled switch keeps its checked value', async ({ page }) => {
+  await page.goto('/iframe.html?id=design-system-toggles-switch--disabled&viewMode=story')
+  const control = page.getByRole('switch', { name: 'Review designs', exact: true })
+  await expect(control).toHaveAttribute('aria-checked', 'true')
+  await expect(control).toBeDisabled()
+})

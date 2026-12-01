@@ -118,8 +118,6 @@ test('a watched change never overwrites a value edited on the canvas', async () 
   }).toPass()
   await expect(output).toContainText(/--brand: #0000ff/i)
   await expect(
-    editor.page
-      .locator('[data-slot="toast"]')
-      .filter({ hasText: /Review (it|them) in Variables\./ })
+    editor.page.locator('[data-slot="toast"]').filter({ hasText: 'Review it in Variables.' })
   ).toBeVisible()
 })

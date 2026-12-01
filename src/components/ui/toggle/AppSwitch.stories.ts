@@ -9,6 +9,7 @@ type SwitchStoryArgs = {
   size?: 'sm' | 'md'
   state?: 'idle' | 'mixed'
   modelValue: boolean
+  disabled?: boolean
   onUpdateModelValue: (value: boolean) => void
 }
 
@@ -40,5 +41,15 @@ export const Mixed: Story = {
   args: { state: 'mixed' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('switch')).toHaveAttribute('aria-checked', 'mixed')
+  }
+}
+
+/** A disabled switch keeps its checked value and its role. */
+export const Disabled: Story = {
+  args: { modelValue: true, disabled: true },
+  play: async ({ canvasElement }) => {
+    const control = within(canvasElement).getByRole('switch')
+    await expect(control).toHaveAttribute('aria-checked', 'true')
+    await expect(control).toBeDisabled()
   }
 }

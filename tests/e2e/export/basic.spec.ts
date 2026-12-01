@@ -254,7 +254,9 @@ test('a PPTX export setting downloads a PowerPoint file', async () => {
 
   await expect(exportItems().first().getByRole('textbox', { name: 'Export scale' })).toHaveCount(0)
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton().click()])
-  expect(download.suggestedFilename().replaceAll('_', ' ')).toBe('Export rect 1.pptx')
+  const fileName =
+    test.info().project.name === 'pairdraw-webkit' ? 'Export_rect_1.pptx' : 'Export rect 1.pptx'
+  expect(download.suggestedFilename()).toBe(fileName)
   canvas.assertNoErrors()
 })
 

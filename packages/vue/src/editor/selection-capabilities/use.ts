@@ -40,6 +40,7 @@ export function useSelectionCapabilities() {
       .map((id) => editor.graph.getNode(id))
       .filter((node): node is NonNullable<typeof node> => node !== undefined)
     const first = nodes[0]
+    if (nodes.length === 0) return null
     if (!first.parentId) return null
     if (nodes.some((node) => node.parentId !== first.parentId)) {
       // Mixed parents: every member must be movable out of its own parent, not just the first.

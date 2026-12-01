@@ -215,6 +215,8 @@ export class SkiaRenderer {
   sceneBackingNeedsCrispRender = false
   sceneBackingAllocationFailed = false
   sceneBackingBuild: SceneBackingBuild | null = null
+  /** Frames this renderer has drawn; a wait can require a frame after a change. */
+  presentedFrame = 0
   sceneBackingAverageRecordMs = 40
   sceneBackingAverageViewportIntervalMs = 80
   sceneBackingLastViewportEventAt = 0
@@ -718,6 +720,7 @@ export class SkiaRenderer {
       layer,
       interactive
     )
+    this.presentedFrame += 1
   }
 
   render(

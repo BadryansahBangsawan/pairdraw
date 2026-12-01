@@ -49,16 +49,20 @@ export async function dismissWideGamutBanner(page: Page) {
  */
 export async function focusPaintEffects(page: Page) {
   // Zooming to a layer uses the viewport size the canvas last measured, so a window resize must
-  // reach it first or the zoom fits the old size. The canvas sizes its pixels in the same step.
+  // reach it first or the zoom fits the old size. Pixel/client equality alone also holds while
+  // the canvas is still the previous window's size, so require it to fit the window as well.
   await page.waitForFunction(() => {
     const canvas = document.querySelector<HTMLCanvasElement>(
       '[data-test-id="scene-canvas-element"]'
     )
+    if (!canvas) return false
     const dpr = window.devicePixelRatio || 1
+    const box = canvas.getBoundingClientRect()
     return (
-      !!canvas &&
       canvas.width === Math.round(canvas.clientWidth * dpr) &&
-      canvas.height === Math.round(canvas.clientHeight * dpr)
+      canvas.height === Math.round(canvas.clientHeight * dpr) &&
+      box.right <= window.innerWidth + 0.5 &&
+      box.bottom <= window.innerHeight + 0.5
     )
   })
   await page.evaluate(
@@ -87,15 +91,26 @@ export async function focusPaintEffects(page: Page) {
     },
     { pageName: SPECIMEN_PAGE_NAME, maskOffset: MASK_ROW_OFFSET }
   )
-  await page.evaluate(() => {
+  const presentedBefore = await page.evaluate(() => {
     const store = window.pairdraw?.getStore?.()
     if (!store) throw new Error('Editor unavailable')
     const subject = store.graph.getChildren(store.state.currentPageId)
     if (subject.length === 0) throw new Error('Paint effects page is empty')
+    const renderer = store.canvasRenderers.find((candidate) => candidate.tracksSceneSettlement)
+    if (!renderer) throw new Error('Scene renderer unavailable')
     store.select(subject.map((node) => node.id))
+    const presented = renderer.presentedFrame
     store.zoomToSelection()
     store.clearSelection()
+    return presented
   })
+  // The zoom schedules a frame; wait for the scene renderer to draw it, or a snapshot can
+  // capture the previous camera.
+  await page.waitForFunction((presented) => {
+    const store = window.pairdraw?.getStore?.()
+    const renderer = store?.canvasRenderers.find((candidate) => candidate.tracksSceneSettlement)
+    return !!renderer && renderer.presentedFrame > presented
+  }, presentedBefore)
 }
 
 export async function waitForSettledScene(page: Page) {

@@ -49,7 +49,9 @@ export async function installTauriClipboardMock(page: Page): Promise<TauriClipbo
   let rejectHTMLWrites = false
 
   await page.exposeBinding(IPC_BINDING, (_, cmd: string, args?: Record<string, unknown>) => {
-    state.writes.push({ cmd, args })
+    // The snapshot describes the clipboard; other IPC (menus, the background updater probe)
+    // is not clipboard state and must not race a test's before/after comparison.
+    if (cmd.startsWith('plugin:clipboard-manager|')) state.writes.push({ cmd, args })
     switch (cmd) {
       case 'plugin:clipboard-manager|write_html': {
         if (rejectHTMLWrites) throw new Error('Clipboard write failed')

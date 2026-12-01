@@ -16,12 +16,13 @@ import { trackFontModuleResources } from '#tests/helpers/fonts/runtime'
  *
  * `NotoSansDevanagari-Test.ttf` (18.6 KB) and `NotoSansThai-Test.ttf` (7.6 KB) were cut from Noto
  * Sans with fonttools' recommended glyphs and every layout feature, so conjuncts and matras still
- * shape; the Arabic and CJK files come with the existing font tests.
+ * shape; the Arabic and CJK files come with the existing font tests (`NotoSansCJK-Test.otf`
+ * subsets only the characters used by `cjk-rendering-visual.spec.ts`).
  */
 const ARABIC = 'مرحبا بالعالم'
 const DEVANAGARI = 'क्ष कि नमस्ते'
 const THAI = 'ภาษาไทยภาษาไทยภาษาไทย'
-const CJK = '日本語のテキストです'
+const CJK = '日本語かなカナ'
 const MIXED = 'Hello مرحبا 123'
 
 async function openEditor(page: Page): Promise<void> {

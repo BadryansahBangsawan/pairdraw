@@ -149,3 +149,12 @@ describe('read-only documents that take comments', () => {
     expect(editor.state.hostRestrictions).toEqual({ readOnly: false, comments: false })
   })
 })
+
+test('answers the override reads while read-only', () => {
+  const { editor, rect } = setup()
+  editor.setReadOnly(true)
+
+  expect(editor.instanceHasOverrides(rect.id)).toBe(false)
+  expect(editor.layerHasOverrides(rect.id)).toBe(false)
+  expect(editor.canPushInstanceOverrides(rect.id)).toBe(false)
+})

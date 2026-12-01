@@ -374,7 +374,7 @@ describe('get_css paint alpha', () => {
     const { figma, box } = card()
     box.strokeWeight = 1
     box.strokes = [
-      { type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5, a: 0.5 }, opacity: 0.5, visible: true }
+      { type: 'SOLID', color: { r: 0.5, g: 0.5, b: 0.5 }, opacity: 0.5, visible: true }
     ]
     box.effects = [
       {
@@ -400,7 +400,7 @@ describe('get_css paint alpha', () => {
     text.characters = 'Start free'
     text.fontSize = 14
     text.fills = [
-      { type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 0.5 }, opacity: 0.5, visible: true }
+      { type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 0.5, visible: true }
     ]
     expect(output(getCSS.execute(figma, { id: text.id, depth: 0 }))).toContain(
       'color:rgba(255, 0, 0, 0.5)'
@@ -428,10 +428,10 @@ describe('get_css paint alpha', () => {
 })
 
 describe('get_css paints as CSS gradients', () => {
-  const identity = [
+  const identity: [[number, number, number], [number, number, number]] = [
     [1, 0, 0],
     [0, 1, 0]
-  ] as const
+  ]
   const stops = [
     { position: 0, color: { r: 1, g: 0, b: 0, a: 1 } },
     { position: 1, color: { r: 0, g: 0, b: 1, a: 1 } }
@@ -532,7 +532,13 @@ describe('get_css paints as CSS gradients', () => {
     ]
     expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image(CROP)')
     expectDefined(graph.getNode(box.id), 'box').fills = [
-      { type: 'IMAGE', imageHash: null, opacity: 1, visible: true }
+      {
+        type: 'IMAGE',
+        color: { r: 0, g: 0, b: 0, a: 1 },
+        imageHash: undefined,
+        opacity: 1,
+        visible: true
+      }
     ]
     expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image(FILL)')
   })
@@ -540,7 +546,7 @@ describe('get_css paints as CSS gradients', () => {
   test('a paint that is neither a gradient nor an image keeps the image word', () => {
     const { graph, figma, box } = card()
     expectDefined(graph.getNode(box.id), 'box').fills = [
-      { type: 'NOISE', opacity: 1, visible: true }
+      { type: 'NOISE', color: { r: 0, g: 0, b: 0, a: 0.25 }, opacity: 1, visible: true }
     ]
     expect(output(getCSS.execute(figma, { id: box.id, depth: 0 }))).toContain('bg:image')
   })

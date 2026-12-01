@@ -43,7 +43,7 @@ test('reads mixed character styles with include_text_runs', async () => {
   graph.updateNode(node.id, {
     text: 'Plain and big',
     styleRuns: [{ start: 10, length: 3, style: { fontSize: 40 } }],
-    textParagraphs: [{ paragraphIndent: 0, listSpacing: 0, paragraphSpacing: 0 }]
+    textParagraphs: [{ listType: 'NONE', indentation: 0, paragraphIndent: 0, listSpacing: 0, paragraphSpacing: 0 }]
   })
 
   const plain = (await runTool(figma, 'get_node', { id: node.id })) as SerializedNode

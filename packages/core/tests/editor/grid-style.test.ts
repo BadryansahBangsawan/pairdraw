@@ -47,10 +47,12 @@ describe('a layout grid style created from the selection', () => {
       const pageId = editor.graph.getPages()[0].id
       const { first, second } = frames(editor.graph, pageId)
       editor.select([first.id, second.id])
-      styleId = editor.createStyleFromSelection('grid', 'Grid/Standard')?.source.id
+      const created = editor.createStyleFromSelection('grid', 'Grid/Standard')
+      if (!created?.source.id) throw new Error('no grid style created')
+      styleId = created.source.id
       expect(styleId).toBeDefined()
       const bytes = await exportFigFile(editor.graph)
-      const reopened = await parseFigFile(new Uint8Array(bytes))
+      const reopened = await parseFigFile(bytes.slice().buffer)
       const style = [...reopened.nodes.values()].find((node) => node.sharedStyleType === 'GRID')
       expect(style?.name).toBe('Grid/Standard')
       // The archive stores columns as STRIPES along X, so compare with the frame they came from.

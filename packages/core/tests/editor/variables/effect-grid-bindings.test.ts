@@ -74,16 +74,16 @@ describe('effect and grid binding values', () => {
     expect(rounded.graph.getNode(rounded.node.id)?.layoutGrids[0]).toMatchObject({ count: 2 })
   })
 
-  test('resolves the same fields for FIXED and STRETCH grids', () => {
+  test('resolves the same fields for fixed and STRETCH grids', () => {
     const { graph, editor, node, gutter } = setup({ gutter: 8 })
     const fixed = graph.createNode('FRAME', graph.getPages()[0].id, {
       layoutGrids: [
-        { pattern: 'COLUMNS', alignment: 'FIXED', count: 3, gutterSize: 2, offset: 0, sectionSize: 10 }
+        { pattern: 'COLUMNS', alignment: 'MIN', count: 3, gutterSize: 2, offset: 0, sectionSize: 10 }
       ]
     })
     editor.bindVariable(fixed.id, 'layoutGrids/0/gutterSize', gutter.id)
     expect(graph.getNode(fixed.id)?.layoutGrids[0]).toMatchObject({
-      alignment: 'FIXED',
+      alignment: 'MIN',
       gutterSize: 8
     })
     editor.bindVariable(node.id, 'layoutGrids/0/gutterSize', gutter.id)

@@ -274,7 +274,8 @@ describe('set_fill paints', () => {
     const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
     expect(fill.type).toBe('GRADIENT_LINEAR')
     if (fill.type !== 'GRADIENT_LINEAR') throw new Error('not linear')
-    expect(fill.gradientStops.map((stop) => stop.position)).toEqual([0, 0.4, 1])
+    const stops = expectDefined(fill.gradientStops, 'gradient stops')
+    expect(stops.map((stop) => stop.position)).toEqual([0, 0.4, 1])
     expect(read(figma, box.id)).toContain(`bg:${string}`)
   })
 
@@ -376,7 +377,8 @@ describe('set_stroke and gradient stop details', () => {
     const fill = expectDefined(graph.getNode(box.id), 'box').fills[0]
     expect(fill.type).toBe('GRADIENT_LINEAR')
     if (fill.type !== 'GRADIENT_LINEAR') throw new Error('not linear')
-    expect(fill.gradientStops.map((stop) => stop.position)).toEqual([0, 0.5, 1])
-    expect(fill.gradientStops[0]?.color.a).toBe(0.5)
+    const stops = expectDefined(fill.gradientStops, 'gradient stops')
+    expect(stops.map((stop) => stop.position)).toEqual([0, 0.5, 1])
+    expect(stops[0]?.color.a).toBe(0.5)
   })
 })

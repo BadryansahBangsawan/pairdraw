@@ -6,8 +6,8 @@ import { resetOverrideFields } from '#core/tools/modify'
 import { registerTestFont } from '#core-tests/helpers/figma-api'
 import { runTool, setupToolTest } from '#core-tests/helpers/tools'
 
-function required<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`missing ${what}`)
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`missing ${what}`)
   return value
 }
 
@@ -66,7 +66,7 @@ test('resets an override on the instance itself', async () => {
 test('a marker name clears the fields it stands for', async () => {
   const { figma, graph, instance, copy } = instanceWithChild(blue())
   copy.strokes = [
-    { type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }
+    { type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 1, visible: true }
   ]
   copy.strokeWeight = 4
   await runTool(figma, 'reset_override_fields', { id: copy.id, fields: ['strokes'] })
@@ -89,7 +89,7 @@ test('refuses slot content and unknown fields', async () => {
   pairdraw.createSlot(slotFrame)
   const instance = component.createInstance()
   const content = graph.getChildren(instance.id)[0]
-  const text = figma.getNodeById(graph.getChildren(content.id)[0].id)
+  const text = required(figma.getNodeById(graph.getChildren(content.id)[0].id), 'slot text')
   text.characters = 'edited'
 
   const refused = await runTool(figma, 'reset_override_fields', {

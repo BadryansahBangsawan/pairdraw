@@ -10,7 +10,7 @@ import { expectDefined } from '#core-tests/helpers/assert'
 import { populateFigInternalPages } from '#core/kiwi/fig/session/document-state'
 
 const fill = (r: number) => [
-  { type: 'SOLID', color: { r, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }
+  { type: 'SOLID' as const, color: { r, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }
 ]
 
 function setup() {
@@ -59,7 +59,7 @@ test('an edited fill definition updates linked layers, an instance, and undoes o
   )
   expect(child.fills[0]?.color).toMatchObject({ r: 1 })
 
-  editor.updateSharedStyle(style.source.id, 'fill', { fills: fill(0) })
+  editor.updateSharedStyle(expectDefined(style.source.id, 'style id'), 'fill', { fills: fill(0) })
 
   expect(child.fills[0]?.color).toMatchObject({ r: 0 })
   expect(copy.fills[0]?.color).toMatchObject({ r: 0 })
@@ -78,7 +78,7 @@ test('an edited fill definition updates linked layers, an instance, and undoes o
 test('a rename leaves linked layers their own names and descriptions', () => {
   const { graph, editor, style, child, linked } = setup()
 
-  editor.updateSharedStyle(style.source.id, 'fill', {
+  editor.updateSharedStyle(expectDefined(style.source.id, 'style id'), 'fill', {
     name: 'Brand/Accent',
     symbolDescription: 'Primary brand fill.',
     fills: fill(0)
@@ -100,7 +100,7 @@ test('an explicit instance fill override keeps its value while a rename and othe
   recordInstanceOverride(graph, copy.id, ['fills'])
   expect(copy.fills[0]?.color).toMatchObject({ r: 0.25 })
 
-  editor.updateSharedStyle(style.source.id, 'fill', { name: 'Brand/Accent', fills: fill(0) })
+  editor.updateSharedStyle(expectDefined(style.source.id, 'style id'), 'fill', { name: 'Brand/Accent', fills: fill(0) })
 
   expect(copy.name).toBe('Background')
   expect(copy.fills[0]?.color).toMatchObject({ r: 0.25 })
@@ -139,7 +139,7 @@ test('an overridden text field stays while the style’s other fields reach the 
   graph.updateNode(copy.id, { fontSize: 30 })
   recordInstanceOverride(graph, copy.id, ['fontSize'])
 
-  editor.updateSharedStyle(style.source.id, 'text', {
+  editor.updateSharedStyle(expectDefined(style.source.id, 'style id'), 'text', {
     fontSize: 24,
     lineHeight: { unit: 'PIXELS', value: 32 }
   })
@@ -174,7 +174,7 @@ test('a text definition rename, description, and face change apply to the style 
     editor.createStyleFromSelection('text', 'Label style'),
     'text style'
   )
-  editor.updateSharedStyle(style.source.id, 'text', {
+  editor.updateSharedStyle(expectDefined(style.source.id, 'style id'), 'text', {
     name: 'Body/Label',
     symbolDescription: 'Used for form labels.',
     fontSize: 24,
@@ -191,12 +191,12 @@ test('a text definition rename, description, and face change apply to the style 
 
 test('a style definition and its linked layer survive a fresh .fig parse', async () => {
   const { graph, editor, style, linked } = setup()
-  editor.updateSharedStyle(style.source.id, 'fill', {
+  editor.updateSharedStyle(expectDefined(style.source.id, 'style id'), 'fill', {
     name: 'Brand/Accent',
     symbolDescription: 'Primary brand fill.',
     fills: fill(0)
   })
-  const reopened = await parseFigFile(new Uint8Array(await exportFigFile(graph)))
+  const reopened = await parseFigFile((await exportFigFile(graph)).slice().buffer)
   populateFigInternalPages(reopened)
   const styleNode = [...reopened.nodes.values()].find(
     (node) => node.sharedStyleType !== null && node.name === 'Brand/Accent'

@@ -8,6 +8,7 @@ import { instanceOverrides } from '#core/figma-api/overrides'
 import { FigmaAPI, type FigmaNodeProxy } from '@pairdraw/core/figma-api'
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import { parseFigBuffer } from '@pairdraw/fig'
+import { symbolOverridesOf } from '@pairdraw/fig/instance-overrides'
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
 import { SceneGraph } from '@pairdraw/scene-graph'
 import { recordInstanceOverride } from '@pairdraw/scene-graph/instances'
@@ -271,7 +272,7 @@ describe('saving after a per-layer reset', () => {
     recordInstanceOverride(graph, copyText.id, ['text'])
 
     const saved = await exportFigFile(graph)
-    const reopened = await parseFigFile(new Uint8Array(saved))
+    const reopened = await parseFigFile(saved.slice().buffer)
     const editor = createEditor({ graph: reopened, skipInitialGraphSetup: true })
     const reopenedText = expectDefined(
       [...reopened.nodes.values()].find((node) => node.type === 'TEXT' && node.text === 'Edited'),
@@ -280,15 +281,14 @@ describe('saving after a per-layer reset', () => {
     editor.resetLayerOverrides(reopenedText.id)
     const patched = await exportFigFile(reopened)
 
-    const records = parseFigBuffer(new Uint8Array(patched).slice().buffer as ArrayBuffer)
-      .nodeChanges as NodeChange[]
+    const records = parseFigBuffer(patched.slice().buffer).nodeChanges as NodeChange[]
     const instanceRecord = expectDefined(
       records.find((record) => record.type === 'INSTANCE'),
       'instance record'
     )
-    expect(instanceRecord.symbolData?.symbolOverrides).toHaveLength(1)
+    expect(symbolOverridesOf(instanceRecord)).toHaveLength(1)
 
-    const back = await parseFigFile(new Uint8Array(patched))
+    const back = await parseFigFile(patched.slice().buffer)
     expect(
       [...back.nodes.values()].filter((node) => node.type === 'TEXT').map((node) => node.text)
     ).toEqual(['Main', 'Main'])

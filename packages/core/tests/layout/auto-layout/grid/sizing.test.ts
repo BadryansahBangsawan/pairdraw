@@ -152,8 +152,8 @@ describe('an auto-placed sibling beside a spanning child', () => {
       gridTemplateRows: [AUTO, AUTO]
     })
     const span = rect(graph, frame.id, 100, 30)
-    const first = rect(graph, frame.id, 40, 30)
-    const second = rect(graph, frame.id, 40, 30)
+    rect(graph, frame.id, 40, 30)
+    rect(graph, frame.id, 40, 30)
     graph.updateNode(span.id, {
       gridPosition: { column: 1, row: 1, columnSpan: 2, rowSpan: 1 }
     })

@@ -129,7 +129,7 @@ test('justifies RTL lines to the right edge and starts the last line there', () 
 
 test('keeps justification with letter spacing and mixed runs', () => {
   const spaced = widths(
-    { text: 'one two three four five', textAlignHorizontal: 'JUSTIFIED', letterSpacing: 3 },
+    { text: 'one two three four five', textAlignHorizontal: 'JUSTIFIED', letterSpacing: { value: 3, unit: 'PIXELS' } },
     220
   )
   // Skia excludes the trailing letter spacing from the line, so it lands a few pixels short.

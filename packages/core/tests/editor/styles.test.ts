@@ -14,7 +14,7 @@ function setup() {
     y: 0,
     width: 100,
     height: 40,
-    fills: [{ type: 'SOLID', color: blue, visible: true }]
+    fills: [{ type: 'SOLID', color: blue, opacity: 1, visible: true }]
   })
   editor.select([rect.id])
   return { editor, rect }
@@ -75,7 +75,7 @@ describe('creating a fill style from the layer', () => {
       y: 0,
       width: 60,
       height: 60,
-      fills: [{ type: 'SOLID', color: { r: 0, g: 1, b: 0, a: 1 }, visible: true }]
+      fills: [{ type: 'SOLID', color: { r: 0, g: 1, b: 0, a: 1 }, opacity: 1, visible: true }]
     })
     editor.select([rect.id, other.id])
 
@@ -95,7 +95,7 @@ describe('creating other kinds from the layer', () => {
       y: 0,
       width: 60,
       height: 60,
-      strokes: [{ type: 'SOLID', color: blue, visible: true, weight: 2 }]
+      strokes: [{ type: 'SOLID', color: blue, opacity: 1, visible: true, weight: 2, align: 'CENTER' }]
     })
     editor.select([rect.id])
 
@@ -152,7 +152,7 @@ describe('which layers a created style takes and binds', () => {
       y: 0,
       width: 80,
       height: 80,
-      fills: [{ type: 'SOLID', color: blue, visible: true }]
+      fills: [{ type: 'SOLID', color: blue, opacity: 1, visible: true }]
     })
     editor.select([group.id, rect.id])
 
@@ -191,7 +191,7 @@ describe('which layers a created style takes and binds', () => {
       name: 'Partial',
       width: 40,
       height: 40,
-      fills: [{ type: 'SOLID', color: blue, visible: true }]
+      fills: [{ type: 'SOLID', color: blue, opacity: 1, visible: true }]
     })
     // A `.pen`, `.fig` or HTML import can build a node with the field unset even though the type
     // says it is required; that must not read as a paint to save.
@@ -210,7 +210,7 @@ describe('which layers a created style takes and binds', () => {
       name: 'Painted',
       width: 40,
       height: 40,
-      fills: [{ type: 'SOLID', color: blue, visible: true }]
+      fills: [{ type: 'SOLID', color: blue, opacity: 1, visible: true }]
     })
     const text = editor.graph.createNode('TEXT', pageId, { name: 'Label', text: 'Hi' })
     editor.select([rect.id, text.id])

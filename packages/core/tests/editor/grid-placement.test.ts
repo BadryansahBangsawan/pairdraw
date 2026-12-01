@@ -97,7 +97,7 @@ describe('a grid child span or start placed from the panel', () => {
   })
 
   test('every selected grid child changes in one undo step', () => {
-    const { editor, frame: setupFrame, first, second } = setup()
+    const { editor, first, second } = setup()
     try {
       editor.setGridPlacement([first.id, second.id], { row: 2 })
       expect(position(placedNode(editor, first.id))).toEqual({

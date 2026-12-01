@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test'
 import { createEditor } from '@pairdraw/core'
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 
-function required<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`missing ${what}`)
+function required<T>(value: T | null | undefined, what: string): T {
+  if (value == null) throw new Error(`missing ${what}`)
   return value
 }
 

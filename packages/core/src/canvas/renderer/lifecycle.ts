@@ -1,4 +1,5 @@
 import { releaseImageAdjustments } from '#core/canvas/images/adjustments'
+import { releaseNoiseGrainEffect } from '#core/canvas/noise/render'
 import type { SkiaRenderer } from '#core/canvas/renderer'
 import { clearSubtreePictureCache } from '#core/canvas/renderer/state'
 
@@ -38,6 +39,7 @@ function releaseRuntimeEffects(r: SkiaRenderer): void {
   r.linearDodgeBlender?.delete()
   r.linearDodgeBlender = null
   releaseImageAdjustments(r.ck)
+  releaseNoiseGrainEffect(r.ck)
 }
 
 export function destroyRenderer(r: SkiaRenderer): void {
@@ -88,9 +90,6 @@ export function destroyRenderer(r: SkiaRenderer): void {
   r.maskFilterCache.clear()
   r.noiseTileCache.clear()
   r.textureNoiseCache.clear()
-  r.noiseGrainEffect?.delete()
-  r.noiseGrainEffect = null
-  r.noiseGrainEffectFailed = false
   for (const pic of r.nodePictureCache.values()) pic?.delete()
   r.nodePictureCache.clear()
   r.labelParagraphCache.clear()

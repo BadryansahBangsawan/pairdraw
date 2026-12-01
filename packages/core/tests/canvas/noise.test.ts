@@ -5,7 +5,11 @@ import { expectDefined } from '#core-tests/helpers/assert'
 import { NOISE_TILE_CACHE_ENTRIES } from '#core/constants'
 
 import { SkiaRenderer } from '@pairdraw/core/canvas'
-import { noiseGrainEffect, type NoiseGrainEffectHost } from '@pairdraw/core/canvas/noise/render'
+import {
+  noiseGrainEffect,
+  releaseNoiseGrainEffect,
+  type NoiseGrainCanvasKit
+} from '@pairdraw/core/canvas/noise/render'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
 import { SceneGraph, type Effect } from '@pairdraw/scene-graph'
 
@@ -95,21 +99,20 @@ describe('noise effects on the canvas', () => {
 
 test('a failed grain shader is not compiled again', () => {
   let compiles = 0
-  const fake: NoiseGrainEffectHost = {
-    ck: {
-      RuntimeEffect: {
-        Make: () => {
-          compiles += 1
-          return null
-        }
+  const fake: NoiseGrainCanvasKit = {
+    RuntimeEffect: {
+      Make: () => {
+        compiles += 1
+        return null
       }
-    },
-    noiseGrainEffect: null,
-    noiseGrainEffectFailed: false
+    }
   }
   expect(noiseGrainEffect(fake)).toBeNull()
   expect(noiseGrainEffect(fake)).toBeNull()
   expect(compiles).toBe(1)
+  releaseNoiseGrainEffect(fake)
+  expect(noiseGrainEffect(fake)).toBeNull()
+  expect(compiles).toBe(2)
 })
 
 test('evicting a tile disposes its CanvasKit image', () => {

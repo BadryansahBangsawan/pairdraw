@@ -22,20 +22,24 @@ export interface NoiseGrainStyle {
   readonly blendMode?: BlendMode
 }
 
-/** The renderer state the grain shader needs, so a test can hold a failed compile. */
-export interface NoiseGrainEffectHost {
-  ck: { RuntimeEffect: Pick<CanvasKit['RuntimeEffect'], 'Make'> }
-  noiseGrainEffect: RuntimeEffect | null
-  noiseGrainEffectFailed: boolean
-}
+/** The CanvasKit surface the grain shader cache needs; a test can provide only `Make`. */
+export type NoiseGrainCanvasKit = { RuntimeEffect: Pick<CanvasKit['RuntimeEffect'], 'Make'> }
+
+/** Compiled grain shaders per CanvasKit; a null entry is a failed compile, not a retry. */
+const grainEffects = new WeakMap<NoiseGrainCanvasKit, RuntimeEffect | null>()
 
 /** The grain shader, compiled once per CanvasKit; a failed compile stays failed. */
-export function noiseGrainEffect(r: NoiseGrainEffectHost): RuntimeEffect | null {
-  if (!r.noiseGrainEffect && !r.noiseGrainEffectFailed) {
-    r.noiseGrainEffect = r.ck.RuntimeEffect.Make(NOISE_GRAIN_SOURCE)
-    if (!r.noiseGrainEffect) r.noiseGrainEffectFailed = true
-  }
-  return r.noiseGrainEffect
+export function noiseGrainEffect(ck: NoiseGrainCanvasKit): RuntimeEffect | null {
+  if (grainEffects.has(ck)) return grainEffects.get(ck) ?? null
+  const effect = ck.RuntimeEffect.Make(NOISE_GRAIN_SOURCE)
+  grainEffects.set(ck, effect)
+  return effect
+}
+
+/** Frees the grain shader a CanvasKit holds, as its renderer is destroyed. */
+export function releaseNoiseGrainEffect(ck: NoiseGrainCanvasKit): void {
+  grainEffects.get(ck)?.delete()
+  grainEffects.delete(ck)
 }
 
 /**
@@ -61,7 +65,7 @@ export function renderFigmaNoiseEffects(
   style: NoiseGrainStyle = {}
 ): boolean {
   if (noises.length === 0) return true
-  const effect = noiseGrainEffect(r)
+  const effect = noiseGrainEffect(r.ck)
   if (!effect) return false
 
   canvas.save()

@@ -76,15 +76,21 @@ export function paintFills(
     // once here and hand it to the grain; the drawn-space colour is resolved only if the shader
     // cannot draw. `applyFill` would resolve the paint again just to set that fallback colour.
     if (fill.type === 'NOISE') {
-      const color = r.resolveFillColorInDocumentSpace(fill, fillIndex, node, graph)
-      if (!drawNoiseFillGrain(r, fill, color, node, options)) {
-        const drawn = r.resolveFillColor(fill, fillIndex, node, graph)
-        r.fillPaint.setShader(null)
-        r.fillPaint.setColor(r.ck.Color4f(drawn.r, drawn.g, drawn.b, drawn.a))
-        r.fillPaint.setAlphaf(fill.opacity)
-        setPaintBlendMode(r, r.fillPaint, fill.blendMode)
-        draw(fill)
+      const canGrain = options.canvas !== undefined && node.type !== 'TEXT' && node.type !== 'LINE'
+      if (canGrain) {
+        const color = r.resolveFillColorInDocumentSpace(fill, fillIndex, node, graph)
+        if (drawNoiseFillGrain(r, fill, color, node, options)) {
+          r.fillPaint.setShader(null)
+          r.fillPaint.setBlendMode(r.ck.BlendMode.SrcOver)
+          continue
+        }
       }
+      const drawn = r.resolveFillColor(fill, fillIndex, node, graph)
+      r.fillPaint.setShader(null)
+      r.fillPaint.setColor(r.ck.Color4f(drawn.r, drawn.g, drawn.b, drawn.a))
+      r.fillPaint.setAlphaf(fill.opacity)
+      setPaintBlendMode(r, r.fillPaint, fill.blendMode)
+      draw(fill)
       r.fillPaint.setShader(null)
       r.fillPaint.setBlendMode(r.ck.BlendMode.SrcOver)
       continue

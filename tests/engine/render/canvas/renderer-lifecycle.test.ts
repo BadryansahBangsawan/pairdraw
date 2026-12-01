@@ -64,7 +64,6 @@ function createRenderer() {
     maskFilterCache: asDouble<SkiaRenderer['maskFilterCache']>({ clear: mock() }),
     noiseTileCache: asDouble<SkiaRenderer['noiseTileCache']>({ clear: mock() }),
     textureNoiseCache: asDouble<SkiaRenderer['textureNoiseCache']>({ clear: mock() }),
-    noiseGrainEffect: null,
     nodePictureCache: new Map(),
     effectRasterCache: new EffectRasterCache(),
     subtreePictureCache: new Map(),

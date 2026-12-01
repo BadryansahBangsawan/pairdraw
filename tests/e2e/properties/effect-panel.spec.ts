@@ -31,7 +31,7 @@ for (const theme of ['light', 'dark']) {
     const section = page.getByRole('region', { name: 'Effects', exact: true })
     await section.getByRole('button', { name: 'Expand effect settings' }).click()
     if (theme === 'light') await expect(section).toHaveScreenshot('inline-shadow-light.png')
-    const radius = section.getByRole('spinbutton', { name: 'B', exact: true })
+    const radius = section.getByRole('spinbutton', { name: 'effects/0/radius', exact: true })
     await radius.focus()
     await radius.fill('20')
     await radius.press('Enter')

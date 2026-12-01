@@ -28,13 +28,13 @@ async function clickNote(x: number, y: number) {
   await editor.canvas.waitForRender()
 }
 
-test('the toolbar shows the sticky tool, and neither S nor N picks it', async () => {
+test('the toolbar shows the sticky tool; S picks Slice and N stays as it was', async () => {
   await expect(editor.page.getByTestId(toolbarToolTestId('STICKY'))).toBeVisible()
   await editor.page.keyboard.press('s')
-  expect((await sticky.focus()).tool).toBe('SELECT')
+  expect((await sticky.focus()).tool).toBe('SLICE')
   // N stays Zoom to Next Frame, as in Figma.
   await editor.page.keyboard.press('n')
-  expect((await sticky.focus()).tool).toBe('SELECT')
+  expect((await sticky.focus()).tool).toBe('SLICE')
 })
 
 test('a click with the sticky tool places a note with its corner there, to type into', async () => {

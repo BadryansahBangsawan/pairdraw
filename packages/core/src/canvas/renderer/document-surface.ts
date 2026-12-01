@@ -1,8 +1,7 @@
-import type { Canvas, Surface } from 'canvaskit-wasm'
+import type { Canvas, CanvasKit, Surface } from 'canvaskit-wasm'
 
 import type { ColorProfile } from '@pairdraw/scene-graph'
-
-import type { SkiaRenderer } from '#core/canvas/renderer'
+import type { RenderColorSpace } from '@pairdraw/scene-graph/color'
 
 import { documentImageInfo } from './colors'
 
@@ -14,8 +13,20 @@ export interface DocumentSurface {
   space: ColorProfile
 }
 
-interface FloatTargetContext extends WebGL2RenderingContext {
+/** The parts of a renderer a document surface needs, without its drawing methods. */
+export interface DocumentSurfaceRenderer {
+  ck: CanvasKit
+  canRenderWideGamutDocument: boolean
+  documentColorSpace: RenderColorSpace
+  presentationColorSpace: RenderColorSpace
+  documentSurface: DocumentSurface | null
+  surface: Pick<Surface, 'width' | 'height' | 'makeSurface'>
+}
+
+export interface FloatTargetContext {
   drawingBufferStorage?: (format: number, width: number, height: number) => void
+  getExtension(name: string): { UNMASKED_RENDERER_WEBGL: number } | null
+  getParameter(pname: number): unknown
 }
 
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i
@@ -34,9 +45,9 @@ function isSoftwareRenderer(gl: FloatTargetContext): boolean {
  * renderer can configure the buffer, and a hardware WebKit context has float targets, so both
  * keep the P3 document surface. Software CanvasKit without a GL context renders it on the CPU.
  */
-export function supportsFloatRenderTarget(gl: WebGL2RenderingContext | null | undefined): boolean {
+export function supportsFloatRenderTarget(gl: FloatTargetContext | null | undefined): boolean {
   if (!gl) return true
-  const context = gl as FloatTargetContext
+  const context = gl
   if (
     context.getExtension('EXT_color_buffer_float') == null ||
     context.getExtension('EXT_float_blend') == null
@@ -52,7 +63,7 @@ export function supportsFloatRenderTarget(gl: WebGL2RenderingContext | null | un
  * on an sRGB screen blends in P3, as Figma blends it, and is converted only to be shown. Null when
  * the screen surface serves, or when no such surface can be made.
  */
-export function documentSurfaceFor(r: SkiaRenderer): Surface | null {
+export function documentSurfaceFor(r: DocumentSurfaceRenderer): Surface | null {
   const space = r.documentColorSpace
   if (space === r.presentationColorSpace) {
     releaseDocumentSurface(r)
@@ -79,7 +90,7 @@ export function presentDocumentSurface(screen: Canvas, surface: Surface): void {
   }
 }
 
-export function releaseDocumentSurface(r: Pick<SkiaRenderer, 'documentSurface'>): void {
+export function releaseDocumentSurface(r: Pick<DocumentSurfaceRenderer, 'documentSurface'>): void {
   r.documentSurface?.surface.dispose()
   r.documentSurface = null
 }

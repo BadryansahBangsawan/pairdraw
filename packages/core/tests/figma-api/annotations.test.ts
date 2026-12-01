@@ -28,7 +28,7 @@ test('annotations read and write through the node proxy', () => {
 })
 
 test('annotation categories behave like Figma live objects', async () => {
-  const { editor, figma } = setup()
+  const { figma } = setup()
   const added = await figma.annotations.addAnnotationCategoryAsync({
     label: 'Handoff',
     color: 'violet'
@@ -44,7 +44,7 @@ test('annotation categories behave like Figma live objects', async () => {
 })
 
 test('page measurements add, edit, read for a node, and delete', () => {
-  const { editor, figma, left, right } = setup()
+  const { figma, left, right } = setup()
   const page = figma.currentPage
   const measurement = page.addMeasurement(
     { node: left, side: 'RIGHT' },

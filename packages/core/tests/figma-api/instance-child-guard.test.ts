@@ -215,7 +215,7 @@ describe('boolean and flatten refuse the locked part of an instance', () => {
   })
 
   test('boolean_union reports the refusal without changing the graph', () => {
-    const { graph, figma, instance, lockedCopy, loose } = setup()
+    const { graph, figma, lockedCopy, loose } = setup()
     const before = [...graph.nodes.keys()]
     const result = booleanUnion.execute(figma, { ids: [lockedCopy.id, loose.id] }) as {
       error?: string
@@ -249,7 +249,7 @@ describe('ungroup refuses the locked part of an instance', () => {
     const second = figma.createRectangle()
     component.appendChild(first)
     component.appendChild(second)
-    const group = figma.group([first, second], component)
+    figma.group([first, second], component)
     const instance = component.createInstance()
     const copy = graph.getChildren(instance.id)[0]
     const copyProxy = expectDefined(figma.getNodeById(copy.id), 'group copy')
@@ -260,7 +260,7 @@ describe('ungroup refuses the locked part of an instance', () => {
     expect([...graph.nodes.keys()]).toEqual(before)
 
     editor.select([copy.id])
-    expect(() => editor.ungroupSelected(graph.getNode(copy.id))).toThrow(
+    expect(() => editor.ungroupSelected()).toThrow(
       /in ungroup: Cannot move node\. New parent is an instance or is inside of an instance\. Instance/
     )
     expect([...graph.nodes.keys()]).toEqual(before)

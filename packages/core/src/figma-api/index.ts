@@ -233,6 +233,23 @@ export interface MeasurementProxy {
   freeText: string
 }
 
+/** A page's proxy: a layer proxy plus the page-only selection and measurement methods. */
+export type FigmaPageProxy = FigmaNodeProxy & {
+  selection: FigmaNodeProxy[]
+  getMeasurements(): MeasurementProxy[]
+  getMeasurementsForNode(node: FigmaNodeProxy): MeasurementProxy[]
+  addMeasurement(
+    start: { node: FigmaNodeProxy; side: MeasurementSideProxy },
+    end: { node: FigmaNodeProxy; side: MeasurementSideProxy },
+    options?: { offset?: MeasurementOffsetProxy; freeText?: string }
+  ): MeasurementProxy
+  editMeasurement(
+    id: string,
+    value: { offset?: MeasurementOffsetProxy; freeText?: string }
+  ): MeasurementProxy
+  deleteMeasurement(id: string): void
+}
+
 /** The two storage offsets for a measurement after an offset edit; the other one becomes 0. */
 function switchedOffset(
   measurement: AnnotationMeasurementModel,
@@ -402,14 +419,14 @@ export class FigmaAPI implements NodeProxyHost {
       )
       this._pageProxies.add(proxy)
     }
-    return proxy as FigmaNodeProxy & { selection: FigmaNodeProxy[] }
+    return proxy as FigmaPageProxy
   }
 
   get root(): FigmaNodeProxy {
     return this.wrapNode(this.graph.rootId)
   }
 
-  get currentPage(): FigmaNodeProxy & { selection: FigmaNodeProxy[] } {
+  get currentPage(): FigmaPageProxy {
     return this._ensurePageProxy(this.wrapNode(this._currentPageId))
   }
 

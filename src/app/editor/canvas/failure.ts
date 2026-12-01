@@ -57,7 +57,7 @@ export type CanvasFailureState = ReturnType<typeof createCanvasFailureState>
 /**
  * Keeps keyboard focus aligned with canvas recovery: moves focus to the retry button when the
  * failure banner opens, and gives it back to the current epoch's `<canvas>` element once Vue has
- * finished re-keying it on recovery.
+ * finished re-keying it on recovery, unless the person moved focus to another control meanwhile.
  */
 export function useCanvasFailureFocus(
   canvasFailure: CanvasFailureState,
@@ -79,6 +79,12 @@ export function useCanvasFailureFocus(
     await nextTick()
     if (disposed) return
     if (canvasFailure.attempt.value !== epoch || canvasFailure.failure.value !== null) return
+    // The banner took focus when it opened; if the person moved to another control while the
+    // canvas started, leave it there. A retry button that already left the page leaves focus on
+    // the body, which is how the restored canvas takes it back.
+    const active = document.activeElement
+    const fromRetry = retryButton.value !== null && active === retryButton.value
+    if (!fromRetry && active !== document.body) return
     canvasRef.value?.focus()
   }
 

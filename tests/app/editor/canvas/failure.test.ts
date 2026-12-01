@@ -126,12 +126,14 @@ describe('a canvas that cannot start', () => {
     expect(state.ready()).toBe(true)
   })
 
-  test('focuses Try again on failure, then returns focus to the replacement canvas element', async () => {
+  async function mountFocusHost() {
     dom ??= installDOM()
-    const renderer = createDOMTestRenderer(asDouble<Document>(dom.window.document))
+    const document = dom.window.document
+    const renderer = createDOMTestRenderer(asDouble<Document>(document))
     const failure = createCanvasFailureState()
     const canvasRef = ref<HTMLCanvasElement | null>(null)
     const retryButton = ref<HTMLButtonElement | null>(null)
+    const fieldRef = ref<HTMLInputElement | null>(null)
     let restoreOnReady: (hadFailure: boolean) => void = () => undefined
 
     const Host = defineComponent({
@@ -145,6 +147,7 @@ describe('a canvas that cannot start', () => {
               ref: canvasRef,
               tabindex: '-1'
             }),
+            h('input', { ref: fieldRef, 'aria-label': 'Layer name' }),
             failure.failure.value
               ? h('button', { ref: retryButton, type: 'button' }, 'Try again')
               : null
@@ -152,37 +155,100 @@ describe('a canvas that cannot start', () => {
       }
     })
 
-    const container = dom.window.document.createElement('div')
+    const container = document.createElement('div')
     hostContainer = container
-    dom.window.document.body.append(container)
+    document.body.append(container)
     mountedApp = renderer.createApp(Host)
     mountedApp.mount(asDouble<Element>(container))
     await flush()
+    return {
+      document,
+      failure,
+      canvasRef,
+      retryButton,
+      fieldRef,
+      restore: (hadFailure: boolean) => restoreOnReady(hadFailure)
+    }
+  }
+
+  test('focuses Try again on failure, then returns focus to the replacement canvas element', async () => {
+    const { document, failure, canvasRef, retryButton, restore } = await mountFocusHost()
 
     const initialCanvas = canvasRef.value
     if (!initialCanvas) throw new Error('Expected initial canvas to mount')
 
     const initialHadFailure = failure.ready()
     expect(initialHadFailure).toBe(false)
-    restoreOnReady(initialHadFailure)
+    restore(initialHadFailure)
     await flush()
-    expect(dom.window.document.activeElement === asDouble(initialCanvas)).toBe(false)
+    expect(document.activeElement === asDouble(initialCanvas)).toBe(false)
 
     failure.fail('webgl')
     await flush()
     if (!retryButton.value) throw new Error('Expected retry button to mount')
-    expect(dom.window.document.activeElement === asDouble(retryButton.value)).toBe(true)
+    expect(document.activeElement === asDouble(retryButton.value)).toBe(true)
 
     failure.retry()
     const hadFailure = failure.ready()
     expect(hadFailure).toBe(true)
-    restoreOnReady(hadFailure)
+    restore(hadFailure)
     await flush()
 
     const recoveredCanvas = canvasRef.value
     if (!recoveredCanvas) throw new Error('Expected replacement canvas to mount')
     expect(recoveredCanvas === initialCanvas).toBe(false)
-    expect(dom.window.document.activeElement === asDouble(recoveredCanvas)).toBe(true)
+    expect(document.activeElement === asDouble(recoveredCanvas)).toBe(true)
+  })
+
+  test('leaves focus where the person put it while the canvas recovers', async () => {
+    const { document, failure, canvasRef, fieldRef, restore } = await mountFocusHost()
+    failure.fail('webgl')
+    await flush()
+    failure.retry()
+    const hadFailure = failure.ready()
+    expect(hadFailure).toBe(true)
+
+    const field = fieldRef.value
+    if (!field) throw new Error('Expected the field to mount')
+    field.focus()
+    expect(document.activeElement === asDouble(field)).toBe(true)
+
+    restore(hadFailure)
+    await flush()
+    expect(document.activeElement === asDouble(field)).toBe(true)
+    const recoveredCanvas = canvasRef.value
+    if (!recoveredCanvas) throw new Error('Expected the replacement canvas to mount')
+    expect(document.activeElement === asDouble(recoveredCanvas)).toBe(false)
+  })
+
+  test('does not focus a canvas that a later retry replaced', async () => {
+    const { document, failure, canvasRef, restore } = await mountFocusHost()
+    failure.fail('webgl')
+    await flush()
+    failure.retry()
+    const hadFailure = failure.ready()
+    restore(hadFailure)
+    failure.retry()
+    await flush()
+    const currentCanvas = canvasRef.value
+    if (!currentCanvas) throw new Error('Expected a canvas to mount')
+    expect(document.activeElement === asDouble(currentCanvas)).toBe(false)
+  })
+
+  test('does not focus a canvas that failed again before recovery settled', async () => {
+    const { document, failure, canvasRef, retryButton, restore } = await mountFocusHost()
+    failure.fail('webgl')
+    await flush()
+    failure.retry()
+    const hadFailure = failure.ready()
+    restore(hadFailure)
+    failure.fail('webgl')
+    await flush()
+    if (!retryButton.value) throw new Error('Expected the retry button to mount again')
+    expect(document.activeElement === asDouble(retryButton.value)).toBe(true)
+    const currentCanvas = canvasRef.value
+    if (!currentCanvas) throw new Error('Expected a canvas to mount')
+    expect(document.activeElement === asDouble(currentCanvas)).toBe(false)
   })
 })
 

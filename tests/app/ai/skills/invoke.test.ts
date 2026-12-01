@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { appendSkillContext, stripModelNotes } from '@/app/ai/chat/context'
 import { commandLink } from '@/app/ai/chat/references/command'
-import { invokedSkill, withSkillCommand } from '@/app/ai/skills/invoke'
+import { invokedSkill, invokedSkillNote, withSkillCommand } from '@/app/ai/skills/invoke'
 import type { SkillLibrary } from '@/app/ai/skills/library'
 import type { Skill } from '@/app/ai/skills/types'
 
@@ -39,6 +39,23 @@ describe('running a skill by name', () => {
     expect(await invokedSkill(commandLink('skill:missing'), skills)).toBeNull()
     expect(await invokedSkill(commandLink('skill:brand'), skills)).toBeNull()
     expect(skills.reads).toBe(2)
+  })
+
+  test('a user-only skill carries the companion files its instructions name', async () => {
+    const manual = skillFixture({
+      name: 'manual',
+      modelInvocable: false,
+      files: ['STANDARDS.md'],
+      readFile: (path) => Promise.resolve(`contents of ${path}`)
+    })
+    const note = await invokedSkillNote(commandLink('skill:manual'), library([manual]))
+    expect(note).toMatchObject({
+      name: 'manual',
+      files: [{ path: 'STANDARDS.md', content: 'contents of STANDARDS.md' }]
+    })
+    const text = appendSkillContext('/skill:manual', note)
+    expect(text).toContain('<file path="STANDARDS.md">')
+    expect(text).toContain('contents of STANDARDS.md')
   })
 
   test('a picked skill starts the message, replacing a command already chosen there', () => {

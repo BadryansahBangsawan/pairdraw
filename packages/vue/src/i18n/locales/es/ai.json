@@ -552,6 +552,7 @@
   "skillsWarnings": "Esta habilidad se aparta de la especificación Agent Skills",
   "skillsUse": "Usar esta habilidad",
   "skillsUseDescription": "El chat de IA la incluye en su lista y carga sus instrucciones cuando una solicitud coincide.",
+  "skillsUseDescriptionManual": "Se ofrece por su nombre; el chat de IA no la incluye ni la carga por su cuenta.",
   "skillsSourceOff": "Las habilidades de esta carpeta están desactivadas.",
   "skillsNotUsed": "No se usa",
   "skillsNotTrusted": "Sin confianza",

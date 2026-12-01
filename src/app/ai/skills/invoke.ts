@@ -1,3 +1,4 @@
+import type { InvokedSkill } from '@/app/ai/chat/context'
 import { commandLink, leadingCommand } from '@/app/ai/chat/references/command'
 import { findReferences } from '@/app/ai/chat/references/link'
 
@@ -47,4 +48,25 @@ export async function invokedSkill(
   const name = command.slice(SKILL_COMMAND.length)
   await library.refresh()
   return runnableSkills(library.enabled()).find((skill) => skill.name === name) ?? null
+}
+
+/**
+ * The note for a skill the user ran: its instructions, and for a skill the model may not list,
+ * the companion files its instructions tell the model to read. Every agent, including Pi, gets
+ * them in the request even when the skill stays out of the model's catalog.
+ */
+export async function invokedSkillNote(
+  text: string,
+  library: SkillLibrary = appSkillLibrary
+): Promise<InvokedSkill | null> {
+  const skill = await invokedSkill(text, library)
+  if (!skill) return null
+  if (skill.modelInvocable) return { name: skill.name, instructions: skill.instructions }
+  const files = await Promise.all(
+    skill.files.map(async (path) => ({
+      path,
+      content: await skill.readFile(path).catch(() => '')
+    }))
+  )
+  return { name: skill.name, instructions: skill.instructions, files }
 }

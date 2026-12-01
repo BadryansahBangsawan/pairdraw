@@ -552,6 +552,7 @@
   "skillsWarnings": "Questa competenza si discosta dalla specifica Agent Skills",
   "skillsUse": "Usa questa skill",
   "skillsUseDescription": "La chat IA la elenca e ne carica le istruzioni quando una richiesta corrisponde.",
+  "skillsUseDescriptionManual": "Offerta per nome; la chat IA non la elenca né la carica da sola.",
   "skillsSourceOff": "Le skill di questa cartella sono disattivate.",
   "skillsNotUsed": "Non usata",
   "skillsNotTrusted": "Non attendibile",

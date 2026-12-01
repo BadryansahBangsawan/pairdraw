@@ -552,6 +552,7 @@
   "skillsWarnings": "Dieser Skill weicht von der Agent-Skills-Spezifikation ab",
   "skillsUse": "Diesen Skill verwenden",
   "skillsUseDescription": "Der KI-Chat führt ihn auf und lädt seine Anweisungen, wenn eine Anfrage passt.",
+  "skillsUseDescriptionManual": "Nur über den Namen angeboten; der KI-Chat führt ihn nicht auf und lädt ihn nicht selbst.",
   "skillsSourceOff": "Skills aus diesem Ordner sind ausgeschaltet.",
   "skillsNotUsed": "Nicht verwendet",
   "skillsNotTrusted": "Nicht vertraut",

@@ -18,8 +18,7 @@ export default defineConfig([
       'public/**',
       'scratch/**',
       'demo-recordings/**',
-      'src/app/ai/skills/builtin/**',
-      'src/app/ai/skills/builtin-loaders/**'
+      'src/app/ai/skills/builtin/**'
     ]
   },
   {

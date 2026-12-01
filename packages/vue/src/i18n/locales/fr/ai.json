@@ -552,6 +552,7 @@
   "skillsWarnings": "Cette compétence s’écarte de la spécification Agent Skills",
   "skillsUse": "Utiliser cette compétence",
   "skillsUseDescription": "Le chat IA la liste et charge ses instructions quand une demande correspond.",
+  "skillsUseDescriptionManual": "Proposée par son nom ; le chat IA ne la liste pas et ne la charge pas de lui-même.",
   "skillsSourceOff": "Les compétences de ce dossier sont désactivées.",
   "skillsNotUsed": "Non utilisée",
   "skillsNotTrusted": "Non approuvé",

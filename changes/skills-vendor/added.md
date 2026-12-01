@@ -1,0 +1,1 @@
+- The built-in design skills now ship verbatim from their upstream authors: Anthropic frontend-design, Impeccable, design-taste-frontend, the ui-ux-pro-max set, and Emil Kowalski's motion and interaction skills, each with its source commit and license.

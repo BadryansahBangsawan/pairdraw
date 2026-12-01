@@ -98,12 +98,17 @@ const SKILL_CONTEXT_MARKER = '\n\n[Skill the user ran — follow its instruction
 export interface InvokedSkill {
   name: string
   instructions: string
+  /** The companion files of a user-only skill, carried with its instructions. */
+  files?: readonly { path: string; content: string }[]
 }
 
 /** Gives the model the instructions of the skill the user ran, so no agent has to look it up. */
 export function appendSkillContext(text: string, skill: InvokedSkill | null): string {
   if (!skill) return text
-  return `${text}${SKILL_CONTEXT_MARKER}<skill name="${escape(skill.name)}">\n${skill.instructions}\n</skill>`
+  const files = (skill.files ?? [])
+    .map((file) => `\n<file path="${escape(file.path)}">\n${file.content}\n</file>`)
+    .join('')
+  return `${text}${SKILL_CONTEXT_MARKER}<skill name="${escape(skill.name)}">\n${skill.instructions}${files}\n</skill>`
 }
 
 export const FILE_CONTEXT_MARKER = '\n\n[Files the user attached to this message]\n'

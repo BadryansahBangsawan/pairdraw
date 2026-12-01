@@ -29,6 +29,11 @@ describe('load_skill', () => {
   test('fails for a skill that is not enabled', async () => {
     expect(await toolsFor([skillFixture()]).load({ name: 'missing' })).toHaveProperty('error')
   })
+
+  test('loads a skill the user may run by name', async () => {
+    const manual = skillFixture({ name: 'manual', modelInvocable: false })
+    expect(await toolsFor([manual]).load({ name: 'manual' })).toMatchObject({ name: 'manual' })
+  })
 })
 
 describe('read_skill_file', () => {

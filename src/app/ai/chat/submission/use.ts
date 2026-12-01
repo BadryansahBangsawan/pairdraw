@@ -25,7 +25,7 @@ import { sendText } from '@/app/ai/chat/submission/text'
 import type { ChatInstance, ChatSubmission } from '@/app/ai/chat/submission/types'
 import { restoreTurn, revertTurn } from '@/app/ai/reply/turns'
 import { useUndoRecords } from '@/app/ai/reply/undo'
-import { invokedSkill } from '@/app/ai/skills/invoke'
+import { invokedSkillNote } from '@/app/ai/skills/invoke'
 import type { EditorStore } from '@/app/editor/active-store'
 
 interface SubmissionOptions extends SubmissionErrorOptions {
@@ -143,7 +143,7 @@ export function useChatSubmission(options: SubmissionOptions) {
     options.clearFailure()
     try {
       // Read before the version check below, so a cancel or newer message meanwhile wins.
-      const skill = await invokedSkill(submission.displayText)
+      const skill = await invokedSkillNote(submission.displayText)
       const currentChat = await options.ensureChat()
       if (currentChat && version === operationVersion) options.chat.value = markRaw(currentChat)
       if (!currentChat || version !== operationVersion) {
@@ -210,7 +210,7 @@ export function useChatSubmission(options: SubmissionOptions) {
     const earlier = currentChat.messages.slice(0, index)
     const canvas = appendEditedCanvasNotes(options.getEditor(), trimmed, edited, earlier)
     const note = undone.note(canvas, earlier)
-    const notes = { skill: await invokedSkill(trimmed), earlier, pins: options.pins }
+    const notes = { skill: await invokedSkillNote(trimmed), earlier, pins: options.pins }
     setVisibleMessageText(messageId, trimmed)
     // The layers the edited text mentions replace the previews the message showed; the files it
     // was sent with go with its new text.

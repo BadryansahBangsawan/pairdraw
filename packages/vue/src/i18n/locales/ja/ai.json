@@ -552,6 +552,7 @@
   "skillsWarnings": "このスキルは Agent Skills の仕様に沿っていない部分があります",
   "skillsUse": "このスキルを使う",
   "skillsUseDescription": "AI チャットはこのスキルを一覧に載せ、リクエストが合うときに指示を読み込みます。",
+  "skillsUseDescriptionManual": "名前で実行するときだけ提供され、チャットは一覧に載せたり自動で読み込んだりしません。",
   "skillsSourceOff": "このフォルダーのスキルはオフになっています。",
   "skillsNotUsed": "未使用",
   "skillsNotTrusted": "未信頼",

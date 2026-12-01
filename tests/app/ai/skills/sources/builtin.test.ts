@@ -4,7 +4,7 @@ import { skillCatalog } from '@/app/ai/skills/catalog'
 import { harnessSkills } from '@/app/ai/skills/harness'
 import { MAX_SKILL_DESCRIPTION_LENGTH } from '@/app/ai/skills/parse'
 import { enabledSkillsFrom, type SkillPreferences } from '@/app/ai/skills/preferences'
-import { builtinSkillName, readBuiltinSkills } from '@/app/ai/skills/sources/builtin'
+import { readBuiltinSkills } from '@/app/ai/skills/sources/builtin'
 import { createSkillTools } from '@/app/ai/skills/tools'
 
 import { skillFixture } from '#tests/helpers/chat/skills'
@@ -53,7 +53,7 @@ const USER_ONLY: Record<string, true> = {
 describe('built-in skills', () => {
   const { skills, problems } = readBuiltinSkills()
 
-  test('ship the genre guides and design skills, every one read cleanly', () => {
+  test('ship the design skills, every one read cleanly', () => {
     expect(problems).toEqual([])
     expect(skills.map((skill) => skill.name)).toEqual(EXPECTED)
     for (const skill of skills) {
@@ -64,7 +64,6 @@ describe('built-in skills', () => {
       expect(skill.instructions.length).toBeGreaterThan(500)
       expect(skill.modelInvocable).toBe(USER_ONLY[skill.name] !== true)
       expect(skill.userInvocable).toBe(true)
-      expect<string | null>(builtinSkillName(skill)).toBe(skill.name)
     }
   })
 
@@ -89,7 +88,7 @@ describe('built-in skills', () => {
     })
     const offered = enabledSkillsFrom([own, ...skills], none)
     expect(offered.filter((skill) => skill.name === 'frontend-design')).toEqual([own])
-    expect(builtinSkillName(own)).toBeNull()
+    expect(own.source).toBe('pairdraw')
   })
 
   test('are listed for the model to load', () => {

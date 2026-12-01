@@ -570,6 +570,7 @@
   "skillsWarnings": "Skill ini menyimpang dari spesifikasi Agent Skills",
   "skillsUse": "Pakai skill ini",
   "skillsUseDescription": "Chat AI menampilkannya dan memuat instruksinya saat permintaan cocok.",
+  "skillsUseDescriptionManual": "Ditawarkan lewat namanya; chat AI tidak menampilkannya atau memuatnya sendiri.",
   "skillsSourceOff": "Skill dari folder ini dinonaktifkan.",
   "skillsNotUsed": "Tidak dipakai",
   "skillsNotTrusted": "Tidak dipercayai",

@@ -102,8 +102,7 @@ export function agentCommandCandidates(commands: readonly AgentCommand[]): Comma
 
 /**
  * What `/` offers otherwise: the chat's own commands, such as `/compact`, then the skills the
- * user can run, each described by `describe`, which gives the built-in skills in the user's
- * language.
+ * user can run, each described by `describe`, which defaults to its SKILL.md description.
  */
 export function chatCommandCandidates(
   commands: readonly AgentCommand[],

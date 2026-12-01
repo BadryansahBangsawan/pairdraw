@@ -1,7 +1,17 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "import", "unicorn", "vue", "promise", "node"],
-  "jsPlugins": ["./lint/plugin.js", "eslint-plugin-compat"],
+  "plugins": [
+    "typescript",
+    "import",
+    "unicorn",
+    "vue",
+    "promise",
+    "node"
+  ],
+  "jsPlugins": [
+    "./lint/plugin.js",
+    "eslint-plugin-compat"
+  ],
   "settings": {
     "browsers": ["chrome 111", "edge 111", "firefox 128", "safari 16.4", "ios_saf 16.4"]
   },
@@ -14,7 +24,13 @@
     "no-console": [
       "warn",
       {
-        "allow": ["warn", "error", "debug", "time", "timeEnd"]
+        "allow": [
+          "warn",
+          "error",
+          "debug",
+          "time",
+          "timeEnd"
+        ]
       }
     ],
     "eqeqeq": [
@@ -38,18 +54,30 @@
           },
           {
             "name": "node:module",
-            "importNames": ["createRequire"],
+            "importNames": [
+              "createRequire"
+            ],
             "message": "Use ESM imports or import.meta.resolve instead of createRequire/require."
           }
         ],
         "patterns": [
           {
-            "group": ["@/engine/*"],
+            "group": [
+              "@/engine/*"
+            ],
             "message": "Import from @pairdraw/core unless the module adds platform-specific logic.",
-            "allowImportNames": ["loadFont", "listFamilies", "listFonts", "preloadFonts"]
+            "allowImportNames": [
+              "loadFont",
+              "listFamilies",
+              "listFonts",
+              "preloadFonts"
+            ]
           },
           {
-            "group": ["../../packages/*", "../../../packages/*"],
+            "group": [
+              "../../packages/*",
+              "../../../packages/*"
+            ],
             "message": "Use the workspace package name (e.g. @pairdraw/core) instead of relative paths to packages/."
           }
         ]
@@ -427,7 +455,9 @@
       }
     },
     {
-      "files": ["packages/cloud/src/**/*.ts"],
+      "files": [
+        "packages/cloud/src/**/*.ts"
+      ],
       "rules": {
         "typescript/no-unsafe-assignment": "error",
         "typescript/no-unsafe-argument": "error",
@@ -480,7 +510,10 @@
       }
     },
     {
-      "files": ["tools/checks/lint/src/**/*.ts", "tools/checks/lint/tests/**/*.ts"],
+      "files": [
+        "tools/checks/lint/src/**/*.ts",
+        "tools/checks/lint/tests/**/*.ts"
+      ],
       "rules": {
         "pairdraw/no-generated-test-id-literals": "off",
         "pairdraw/no-hardcoded-color-constants": "off",
@@ -488,7 +521,10 @@
       }
     },
     {
-      "files": ["src/**/*.ts", "packages/*/src/**/*.ts"],
+      "files": [
+        "src/**/*.ts",
+        "packages/*/src/**/*.ts"
+      ],
       "rules": {
         "pairdraw/no-useless-pass-through-wrappers": "error"
       }
@@ -522,7 +558,9 @@
       }
     },
     {
-      "files": ["**/kiwi/src/schema-runtime/**"],
+      "files": [
+        "**/kiwi/src/schema-runtime/**"
+      ],
       "rules": {
         "typescript/no-explicit-any": "off",
         "typescript/no-non-null-assertion": "off",
@@ -550,31 +588,42 @@
       }
     },
     {
-      "files": ["packages/cli/src/commands/**"],
+      "files": [
+        "packages/cli/src/commands/**"
+      ],
       "rules": {
         "pairdraw/no-raw-console-format": "error"
       }
     },
     {
-      "files": ["tests/e2e/perf/basic.spec.ts", "tests/e2e/viewport/zoom/pan.spec.ts"],
+      "files": [
+        "tests/e2e/perf/basic.spec.ts",
+        "tests/e2e/viewport/zoom/pan.spec.ts"
+      ],
       "rules": {
         "no-console": "off"
       }
     },
     {
-      "files": ["tools/**/*.ts"],
+      "files": [
+        "tools/**/*.ts"
+      ],
       "rules": {
         "no-console": "off"
       }
     },
     {
-      "files": ["packages/scene-graph/src/constants.ts"],
+      "files": [
+        "packages/scene-graph/src/constants.ts"
+      ],
       "rules": {
         "pairdraw/no-hardcoded-color-constants": "off"
       }
     },
     {
-      "files": ["packages/scene-graph/src/index.ts"],
+      "files": [
+        "packages/scene-graph/src/index.ts"
+      ],
       "rules": {
         "pairdraw/no-direct-graph-emitter-subscriptions": "off"
       }
@@ -612,6 +661,12 @@
       "rules": {
         "import/default": "off"
       }
+    },
+    {
+      "files": ["src/app/ai/skills/builtin-loaders/**/*.ts"],
+      "rules": {
+        "import/default": "off"
+      }
     }
   ],
   "ignorePatterns": [
@@ -620,7 +675,6 @@
     "desktop",
     "packages/mermaid/src/upstream",
     "src/app/ai/skills/builtin",
-    "src/app/ai/skills/builtin-loaders",
     "*.config.*"
   ],
   "categories": {

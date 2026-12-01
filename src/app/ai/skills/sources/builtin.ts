@@ -1,19 +1,8 @@
 import { partition } from 'es-toolkit'
 
 import { isSkill, skillFromFolder } from '../folder'
-import type { Skill, SkillScan } from '../types'
+import type { SkillScan } from '../types'
 import { BUILTIN_SKILL_FOLDERS, type BuiltinSkillFolder } from './builtin.generated'
-
-export type BuiltinSkillName = keyof typeof BUILTIN_SKILL_FOLDERS
-
-function isBuiltinSkillName(name: string): name is BuiltinSkillName {
-  return Object.hasOwn(BUILTIN_SKILL_FOLDERS, name)
-}
-
-/** The built-in skill this is; null for a user's skill, even one that took a built-in name. */
-export function builtinSkillName(skill: Pick<Skill, 'source' | 'name'>): BuiltinSkillName | null {
-  return skill.source === 'builtin' && isBuiltinSkillName(skill.name) ? skill.name : null
-}
 
 /**
  * A skill that ships with the app. Its SKILL.md is embedded eagerly, so the catalog can list it

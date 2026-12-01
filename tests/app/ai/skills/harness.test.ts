@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { harnessSkills } from '@/app/ai/skills/harness'
+import { harnessSkills, MAX_SKILLS_BYTES } from '@/app/ai/skills/harness'
 import type { Skill } from '@/app/ai/skills/types'
 
 import { skillFixture } from '#tests/helpers/chat/skills'
@@ -37,6 +37,20 @@ test('files past the size budget are left out, the instructions stay', async () 
     ['first', 1],
     ['second', 0]
   ])
+})
+
+test('a big companion leaves a later skill and its instructions in the catalog', async () => {
+  const large = 'x'.repeat(300 * 1024)
+  const first = skillFixture({
+    name: 'first',
+    files: ['big.md'],
+    readFile: () => Promise.resolve(large)
+  })
+  const second = skillFixture({ name: 'second' })
+  const result = await harnessSkills(library([first, second]))
+  expect(result.map((skill) => skill.name)).toEqual(['first', 'second'])
+  expect(result[1]?.content).toBe(second.instructions)
+  expect(Buffer.byteLength(JSON.stringify(result), 'utf8')).toBeLessThanOrEqual(MAX_SKILLS_BYTES)
 })
 
 test('the budget counts UTF-8 bytes, which non-Latin text takes more of', async () => {

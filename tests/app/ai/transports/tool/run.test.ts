@@ -350,7 +350,7 @@ test('enabled skills reach the model as a listing and the tools that load them',
   }
 })
 
-test('skills the user runs only by name are neither listed nor loadable', async () => {
+test('skills the user runs only by name stay out of the catalog but expose their files', async () => {
   const store = createEditorStore()
   const model = replyModel()
   const manual = skillFixture({ name: 'release', modelInvocable: false })
@@ -366,7 +366,9 @@ test('skills the user runs only by name are neither listed nor loadable', async 
     })
     await send(transport)
     const [call] = model.doStreamCalls
-    expect((call?.tools ?? []).map((tool) => tool.name)).not.toContain('load_skill')
+    expect((call?.tools ?? []).map((tool) => tool.name)).toEqual(
+      expect.arrayContaining(['load_skill', 'read_skill_file'])
+    )
     expect(JSON.stringify(call?.prompt)).not.toContain('release')
   } finally {
     store.dispose()

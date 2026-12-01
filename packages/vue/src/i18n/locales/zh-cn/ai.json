@@ -552,6 +552,7 @@
   "skillsWarnings": "此技能与 Agent Skills 规范存在出入",
   "skillsUse": "使用此技能",
   "skillsUseDescription": "AI 聊天会列出它，并在请求相符时加载它的说明。",
+  "skillsUseDescriptionManual": "仅按名称提供；聊天不会列出它，也不会自行加载。",
   "skillsSourceOff": "此文件夹中的技能已关闭。",
   "skillsNotUsed": "未使用",
   "skillsNotTrusted": "未信任",

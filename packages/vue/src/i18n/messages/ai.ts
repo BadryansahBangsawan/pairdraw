@@ -694,6 +694,8 @@ export const aiMessageDefaults = {
   skillsWarnings: 'This skill departs from the Agent Skills specification',
   skillsUse: 'Use this skill',
   skillsUseDescription: 'The AI chat lists it and loads its instructions when a request matches.',
+  skillsUseDescriptionManual:
+    'Offered by name; the AI chat does not list it or load it on its own.',
   skillsSourceOff: 'Skills from this folder are turned off.',
   skillsNotUsed: 'Not used',
   skillsNotTrusted: 'Not trusted',

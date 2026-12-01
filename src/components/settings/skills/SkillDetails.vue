@@ -33,6 +33,7 @@ const useDescription = computed(() => {
   if (entry.untrusted) return ai.value.skillsFolderUntrusted
   if (!entry.sourceEnabled) return ai.value.skillsSourceOff
   if (entry.shadowed) return ai.value.skillsShadowed
+  if (!skill.value.modelInvocable) return ai.value.skillsUseDescriptionManual
   return ai.value.skillsUseDescription
 })
 </script>

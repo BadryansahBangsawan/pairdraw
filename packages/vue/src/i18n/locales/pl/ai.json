@@ -552,6 +552,7 @@
   "skillsWarnings": "Ta umiejętność odbiega od specyfikacji Agent Skills",
   "skillsUse": "Używaj tej umiejętności",
   "skillsUseDescription": "Czat AI pokazuje ją na liście i wczytuje jej instrukcje, gdy prośba pasuje.",
+  "skillsUseDescriptionManual": "Oferowana po nazwie; czat AI nie pokazuje jej na liście ani nie wczytuje sam.",
   "skillsSourceOff": "Umiejętności z tego folderu są wyłączone.",
   "skillsNotUsed": "Nieużywana",
   "skillsNotTrusted": "Niezaufany",

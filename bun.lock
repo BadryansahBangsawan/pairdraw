@@ -767,6 +767,12 @@
         "typescript": "npm:@typescript/typescript6@^6.0.2",
       },
     },
+    "tools/generate/builtin-skills": {
+      "name": "@pairdraw/builtin-skills-tools",
+      "dependencies": {
+        "@pairdraw/package-artifacts-tools": "workspace:*",
+      },
+    },
     "tools/generate/demo": {
       "name": "@pairdraw/demo-tools",
       "dependencies": {
@@ -1833,6 +1839,8 @@
     "@pairdraw/authoring-reference-tools": ["@pairdraw/authoring-reference-tools@workspace:tools/generate/authoring-reference"],
 
     "@pairdraw/brand-tools": ["@pairdraw/brand-tools@workspace:tools/generate/brand"],
+
+    "@pairdraw/builtin-skills-tools": ["@pairdraw/builtin-skills-tools@workspace:tools/generate/builtin-skills"],
 
     "@pairdraw/ci-images-tools": ["@pairdraw/ci-images-tools@workspace:tools/ci/images"],
 

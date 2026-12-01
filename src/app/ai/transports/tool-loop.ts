@@ -154,10 +154,13 @@ export function createToolLoopTransport({
     }
   })
   const canvasTools = createAITools(store, diagnosticContext, { approve: approval.approve })
+  // Read again for each message, so skills installed or switched off since apply to the next one.
+  // Only skills the model may load: one the user runs by name stays out of the listing and tools.
+  const modelSkills = () => skills.enabled().filter((skill) => skill.modelInvocable)
   // ToolSet, not the canvas catalog's type: page tools sit beside it, and a request offers a subset.
   const tools: ToolSet = {
     ...canvasTools,
-    ...createSkillTools(() => skills.enabled().filter((skill) => skill.userInvocable)),
+    ...createSkillTools(modelSkills),
     ...createBrowserChatTools({
       desktop: offerBrowserTools,
       approval,
@@ -165,10 +168,6 @@ export function createToolLoopTransport({
     }),
     ...researchTools
   }
-  // Read again for each message, so skills installed or switched off since apply to the next one.
-  // Only skills the model may load: one the user runs by name stays out of the listing and tools.
-  const modelSkills = () => skills.enabled().filter((skill) => skill.modelInvocable)
-  const toolSkills = () => skills.enabled().filter((skill) => skill.userInvocable)
   let offeredSkills = modelSkills()
   let instructions = systemPrompt()
   // The reply in progress; a transport sends one message at a time.
@@ -208,7 +207,7 @@ export function createToolLoopTransport({
       const enabledNames = new Set(
         enabledAIToolDefinitions(aiToolOverrides.value).map((tool) => tool.name)
       )
-      if (toolSkills().length > 0) for (const name of SKILL_TOOL_NAMES) enabledNames.add(name)
+      if (modelSkills().length > 0) for (const name of SKILL_TOOL_NAMES) enabledNames.add(name)
       if (offerBrowserTools) for (const name of BROWSER_CHAT_TOOL_NAMES) enabledNames.add(name)
       // A research board is the only document that quotes a page onto stickies.
       if (store.state.documentKind === 'board') {

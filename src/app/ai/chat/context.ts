@@ -1,5 +1,6 @@
 import { escape } from 'es-toolkit/string'
 
+import { MAX_PROMPT_LENGTH } from '@pairdraw/harness'
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 
 export const MAX_REFERENCED_NODES = 20
@@ -102,13 +103,40 @@ export interface InvokedSkill {
   files?: readonly { path: string; content: string }[]
 }
 
-/** Gives the model the instructions of the skill the user ran, so no agent has to look it up. */
+const SKILL_CLOSE = '\n</skill>'
+
+/**
+ * `content` cut to `room`, ending with a note that the rest was left out; empty when no room is
+ * left for even that note.
+ */
+function fitSkillContent(content: string, room: number): string {
+  const marker = '\n[The request reached its size limit; the rest is left out.]'
+  if (content.length <= room) return content
+  const kept = room - marker.length
+  return kept > 0 ? `${content.slice(0, kept)}${marker}` : ''
+}
+
+/**
+ * Gives the model the instructions of the skill the user ran, so no agent has to look it up.
+ * The note stays inside Pi's prompt limit, which the rest of the request shares, and every file
+ * sits in a code fence longer than any run of backticks in it, so it cannot close its block.
+ */
 export function appendSkillContext(text: string, skill: InvokedSkill | null): string {
   if (!skill) return text
-  const files = (skill.files ?? [])
-    .map((file) => `\n<file path="${escape(file.path)}">\n${file.content}\n</file>`)
-    .join('')
-  return `${text}${SKILL_CONTEXT_MARKER}<skill name="${escape(skill.name)}">\n${skill.instructions}${files}\n</skill>`
+  const opening = `${SKILL_CONTEXT_MARKER}<skill name="${escape(skill.name)}">\n`
+  const room = MAX_PROMPT_LENGTH - text.length - SKILL_CLOSE.length
+  let note = opening + fitSkillContent(skill.instructions, room - opening.length)
+  for (const file of skill.files ?? []) {
+    const fence = fenceFor(file.content)
+    const head = `\n<file path="${escape(file.path)}">\n${fence}${fenceLanguage(file.path)}\n`
+    const tail = `\n${fence}\n</file>`
+    const available = room - note.length - head.length - tail.length
+    if (available < 0) continue
+    const content = fitSkillContent(file.content, available)
+    if (content.length === 0 && file.content.length > 0) continue
+    note += `${head}${content}${tail}`
+  }
+  return `${text}${note}${SKILL_CLOSE}`
 }
 
 export const FILE_CONTEXT_MARKER = '\n\n[Files the user attached to this message]\n'

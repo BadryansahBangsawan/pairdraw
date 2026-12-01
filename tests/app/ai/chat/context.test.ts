@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { MAX_PROMPT_LENGTH } from '@pairdraw/harness'
+
 import {
   appendFileContext,
   appendLayerNotesContext,
@@ -53,6 +55,29 @@ describe('attached files as the model reads them', () => {
   test('image findings that follow the request stay out of the kept files', () => {
     const sent = `${appendFileContext('Match this', [tokens])}\n\nImage findings: a blue card`
     expect(fileContextOf(sent)).toBe(fileContextOf(appendFileContext('Match this', [tokens])))
+  })
+
+  test('a skill file cannot close its own block early', () => {
+    const text = appendSkillContext('Run it', {
+      name: 'audit',
+      instructions: 'Read the standards.',
+      files: [{ path: 'STANDARDS.md', content: '```js\nrun()\n```' }]
+    })
+    const fence = /\n(`{4,})md\n/.exec(text)?.[1]
+    expect(fence).toBeDefined()
+    expect(text).toContain('```js\nrun()\n```')
+    expect(text).toContain(`${fence}\n</file>`)
+  })
+
+  test('a skill note stays within the prompt size limit', () => {
+    const text = appendSkillContext('Hello', {
+      name: 'audit',
+      instructions: 'Check contrast.',
+      files: [{ path: 'huge.md', content: 'x'.repeat(MAX_PROMPT_LENGTH) }]
+    })
+    expect(text.length).toBeLessThanOrEqual(MAX_PROMPT_LENGTH)
+    expect(text).toContain('size limit')
+    expect(text.endsWith('</skill>')).toBe(true)
   })
 
   test('a layer note that mentions the file marker does not hide the attached files', () => {

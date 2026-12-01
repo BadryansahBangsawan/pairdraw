@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { skillCatalog } from '@/app/ai/skills/catalog'
-import { harnessSkills } from '@/app/ai/skills/harness'
+import { harnessSkills, MAX_SKILLS_BYTES } from '@/app/ai/skills/harness'
 import { MAX_SKILL_DESCRIPTION_LENGTH } from '@/app/ai/skills/parse'
 import { enabledSkillsFrom, type SkillPreferences } from '@/app/ai/skills/preferences'
 import { readBuiltinSkills } from '@/app/ai/skills/sources/builtin'
@@ -126,7 +126,9 @@ describe('built-in skills', () => {
     expect(sent.map((skill) => skill.name)).toEqual(
       EXPECTED.filter((name) => USER_ONLY[name] !== true)
     )
-    expect(new TextEncoder().encode(JSON.stringify(sent)).byteLength).toBeLessThan(1_000_000)
+    expect(new TextEncoder().encode(JSON.stringify(sent)).byteLength).toBeLessThanOrEqual(
+      MAX_SKILLS_BYTES
+    )
     expect(sent.some((skill) => (skill.files?.length ?? 0) > 0)).toBe(true)
   })
 })

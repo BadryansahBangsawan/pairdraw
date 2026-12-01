@@ -1,0 +1,14 @@
+{
+  "name": "@pairdraw/builtin-skills-tools",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#builtin-skills/*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "bun test tests"
+  },
+  "dependencies": {
+    "@pairdraw/package-artifacts-tools": "workspace:*"
+  }
+}

@@ -30,9 +30,13 @@ describe('load_skill', () => {
     expect(await toolsFor([skillFixture()]).load({ name: 'missing' })).toHaveProperty('error')
   })
 
-  test('loads a skill the user may run by name', async () => {
+  test('a skill the user runs by name stays out of the tools', async () => {
     const manual = skillFixture({ name: 'manual', modelInvocable: false })
-    expect(await toolsFor([manual]).load({ name: 'manual' })).toMatchObject({ name: 'manual' })
+    const tools = toolsFor([skillFixture(), manual])
+    const load = await tools.load({ name: 'manual' })
+    expect(load).toEqual({ error: 'No skill named "manual". Available: grid.' })
+    const read = await tools.read({ name: 'manual', path: 'STANDARDS.md' })
+    expect(read).toEqual({ error: 'No skill named "manual". Available: grid.' })
   })
 })
 

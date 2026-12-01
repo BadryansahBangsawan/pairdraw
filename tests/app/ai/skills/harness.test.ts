@@ -53,6 +53,39 @@ test('a big companion leaves a later skill and its instructions in the catalog',
   expect(Buffer.byteLength(JSON.stringify(result), 'utf8')).toBeLessThanOrEqual(MAX_SKILLS_BYTES)
 })
 
+test('once no file entry can fit, later skills load no chunk and read no file', async () => {
+  const first = skillFixture({ name: 'first', files: ['big.md'] })
+  const second = skillFixture({ name: 'second', files: ['notes.md'] })
+  const reserved = JSON.stringify([
+    { name: 'first', description: first.description, content: first.instructions, files: [] },
+    { name: 'second', description: second.description, content: second.instructions, files: [] }
+  ]).length
+  const entryOverhead = JSON.stringify({ path: 'big.md', content: '' }).length
+  // Leave the payload 10 bytes short of the budget: less than any file entry, in any skill.
+  const large = 'x'.repeat(MAX_SKILLS_BYTES - 10 - reserved - entryOverhead)
+  const reads: string[] = []
+  const filled = skillFixture({
+    name: 'first',
+    files: ['big.md'],
+    readFile: () => Promise.resolve(large)
+  })
+  const trailing = skillFixture({
+    name: 'second',
+    files: ['notes.md'],
+    readFile: (path) => {
+      reads.push(path)
+      return Promise.resolve('small')
+    }
+  })
+  const result = await harnessSkills(library([filled, trailing]))
+  expect(result.map((skill) => [skill.name, skill.files?.length])).toEqual([
+    ['first', 1],
+    ['second', 0]
+  ])
+  expect(reads).toEqual([])
+  expect(Buffer.byteLength(JSON.stringify(result), 'utf8')).toBeLessThanOrEqual(MAX_SKILLS_BYTES)
+})
+
 test('the budget counts UTF-8 bytes, which non-Latin text takes more of', async () => {
   // 200 000 characters, 400 000 bytes: past the budget though shorter than it in characters.
   const wide = skillFixture({

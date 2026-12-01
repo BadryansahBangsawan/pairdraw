@@ -14,11 +14,11 @@ function unknownSkill(name: string, skills: readonly Skill[]): { error: string }
   return { error: `No skill named "${name}". Available: ${names || 'none'}.` }
 }
 
-/** Tools that load a skill's instructions and files; `getSkills` is read at every call. */
+/** Tools that load a skill's instructions and files; `getSkills` is read at every call.
+ *  A skill the user runs by name only stays out: the model never loads it on its own, and its
+ *  name is not offered in an error either. */
 export function createSkillTools(getSkills: () => readonly Skill[]) {
-  function findSkill(name: string): Skill | undefined {
-    return getSkills().find((skill) => skill.name === name)
-  }
+  const modelSkills = () => getSkills().filter((skill) => skill.modelInvocable)
 
   return {
     load_skill: tool({
@@ -26,8 +26,9 @@ export function createSkillTools(getSkills: () => readonly Skill[]) {
         'Load the instructions of a skill listed under Skills, by name. Call it before starting work that matches the skill.',
       inputSchema: valibotSchema(v.object({ name: v.string() })),
       execute: ({ name }) => {
-        const skill = findSkill(name)
-        if (!skill) return unknownSkill(name, getSkills())
+        const skills = modelSkills()
+        const skill = skills.find((skill) => skill.name === name)
+        if (!skill) return unknownSkill(name, skills)
         return { name: skill.name, instructions: skill.instructions, files: skill.files }
       }
     }),
@@ -36,8 +37,9 @@ export function createSkillTools(getSkills: () => readonly Skill[]) {
         "Read a file from a skill's folder, by the skill's name and the file's path as load_skill listed it.",
       inputSchema: valibotSchema(v.object({ name: v.string(), path: v.string() })),
       execute: async ({ name, path }) => {
-        const skill = findSkill(name)
-        if (!skill) return unknownSkill(name, getSkills())
+        const skills = modelSkills()
+        const skill = skills.find((skill) => skill.name === name)
+        if (!skill) return unknownSkill(name, skills)
         // Only listed files: a path the model makes up must not reach the file system.
         if (!skill.files.includes(path)) {
           return {

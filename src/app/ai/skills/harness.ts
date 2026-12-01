@@ -14,6 +14,9 @@ const encoder = new TextEncoder()
 /** The bytes `value` takes in the harness session JSON, including keys and array framing. */
 const jsonBytes = (value: unknown) => encoder.encode(JSON.stringify(value)).byteLength
 
+/** The least a file entry can add, so once less room is left no file in any skill fits. */
+const SMALLEST_FILE_ENTRY_BYTES = jsonBytes({ path: '', content: '' })
+
 interface ListedSkill {
   skill: Skill
   entry: HarnessSkill
@@ -46,13 +49,15 @@ export async function harnessSkills(
   }
   const result = listed.map(({ entry }) => entry)
   const currentBytes = () => jsonBytes(result)
+  const room = () => MAX_SKILLS_BYTES - currentBytes()
   for (let index = 0; index < listed.length; index++) {
+    // Once not even an empty path and content fit, no file in any later skill can fit either;
+    // stop before reading a file, which is what loads the skill's lazy chunk.
+    if (room() < SMALLEST_FILE_ENTRY_BYTES) break
     const { skill } = listed[index]
     const files: NonNullable<HarnessSkill['files']> = []
     for (const path of skill.files) {
-      // Once the exact JSON has spent the budget, no later file can fit; stop before loading
-      // another lazy chunk.
-      if (currentBytes() >= MAX_SKILLS_BYTES) break
+      if (room() < SMALLEST_FILE_ENTRY_BYTES) break
       const content = await skill.readFile(path).catch(() => null)
       if (content === null) continue
       const candidate: HarnessSkill = { ...result[index], files: [...files, { path, content }] }

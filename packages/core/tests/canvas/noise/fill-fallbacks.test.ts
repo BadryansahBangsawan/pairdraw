@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
-import type { CanvasKit } from 'canvaskit-wasm'
-
 import { expectDefined } from '#core-tests/helpers/assert'
+import type { CanvasKit } from 'canvaskit-wasm'
 
 import { SkiaRenderer } from '@pairdraw/core/canvas'
 import { initCanvasKit, renderNodesToImage } from '@pairdraw/core/io/formats/raster'
@@ -130,6 +129,30 @@ function vectorGraph() {
 }
 
 describe('noise paint fallbacks', () => {
+  test('grains the colour a bound variable holds', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const collection = graph.createCollection('Brand')
+    const brand = graph.createVariable('brand', 'COLOR', collection.id, { r: 0, g: 0, b: 1, a: 1 })
+    const frame = graph.createNode('FRAME', page, { width: SIZE, height: SIZE, fills: [] })
+    const node = graph.createNode('RECTANGLE', frame.id, {
+      width: SIZE,
+      height: SIZE,
+      fills: [noiseFill({ r: 1, g: 0, b: 0, a: 1 })],
+      boundVariables: { 'fills/0/color': brand.id }
+    })
+    const pixels = await pixelsOf(graph, frame.id, page)
+    let red = 0
+    let blue = 0
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index + 3] === 0) continue
+      red += pixels[index]
+      blue += pixels[index + 2]
+    }
+    expect(blue).toBeGreaterThan(red)
+    expect(node.boundVariables['fills/0/color']).toBe(brand.id)
+  })
+
   test('a noise text draws only its glyphs, like a solid text', async () => {
     const noise = textGraph(noiseFill({ r: 1, g: 0, b: 0, a: 1 }))
     const noisePixels = await pixelsOf(noise.graph, noise.frame.id, noise.page)

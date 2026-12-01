@@ -25,7 +25,7 @@ interface PaintFillsOptions {
 }
 
 /** A noise paint as the grain shader reads it; a paint carries no seed, so grains repeat. */
-function noiseEffectOf(fill: Fill): NoiseEffect {
+function noiseEffectOf(fill: Fill, color: Color): NoiseEffect {
   const noiseType: NoiseType = fill.noiseType ?? 'MONOTONE'
   const noise: NoiseEffect['noise'] = {
     noiseType,
@@ -35,7 +35,7 @@ function noiseEffectOf(fill: Fill): NoiseEffect {
   if (noiseType === 'MULTITONE') noise.opacity = 1
   // A paint carries one colour; a duotone's opposite tone shows as white.
   if (noiseType === 'DUOTONE') noise.secondaryColor = { r: 1, g: 1, b: 1, a: 1 }
-  return { type: 'NOISE', color: fill.color, visible: true, noise }
+  return { type: 'NOISE', color, visible: true, noise }
 }
 
 /**
@@ -47,13 +47,14 @@ function noiseEffectOf(fill: Fill): NoiseEffect {
 function drawNoiseFillGrain(
   r: SkiaRenderer,
   fill: Fill,
+  color: Color,
   node: SceneNode,
   options: PaintFillsOptions
 ): boolean {
   if (fill.type !== 'NOISE' || !options.canvas) return false
   if (node.type === 'TEXT' || node.type === 'LINE') return false
   const clip = options.clip ?? ((target: Canvas) => r.clipNodeShape(target, node))
-  return renderFigmaNoiseEffects(r, options.canvas, node, clip, [noiseEffectOf(fill)], {
+  return renderFigmaNoiseEffects(r, options.canvas, node, clip, [noiseEffectOf(fill, color)], {
     opacity: fill.opacity,
     blendMode: fill.blendMode
   })
@@ -75,7 +76,9 @@ export function paintFills(
       ? applyFill(r, fill, node, graph, fillIndex, options.patternStack)
       : r.applyFill(fill, node, graph, fillIndex)
     if (!applied) continue
-    if (!drawNoiseFillGrain(r, fill, node, options)) {
+    const color =
+      fill.type === 'NOISE' ? r.resolveFillColor(fill, fillIndex, node, graph) : fill.color
+    if (!drawNoiseFillGrain(r, fill, color, node, options)) {
       r.fillPaint.setAlphaf(fill.opacity)
       setPaintBlendMode(r, r.fillPaint, fill.blendMode)
       draw(fill)

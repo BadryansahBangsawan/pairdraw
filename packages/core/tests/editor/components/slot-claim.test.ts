@@ -132,3 +132,17 @@ describe('the combine-capability check', () => {
     expect(editor.undo.canUndo).toBe(undoBefore)
   })
 })
+
+describe('combining components in a slot', () => {
+  test('still claims the slot when the user runs the action', () => {
+    const { graph, editor, instance, first, second } = componentsInSlot()
+    editor.select([first.id, second.id])
+
+    editor.createComponentSetFromComponents()
+
+    expect(assignment(required(graph.getNode(instance.id), 'instance'))).toHaveProperty(
+      'slot:content'
+    )
+    expect(editor.undo.canUndo).toBe(true)
+  })
+})

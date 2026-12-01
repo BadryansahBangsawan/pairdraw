@@ -1,6 +1,11 @@
 import { expect, setDefaultTimeout, test } from 'bun:test'
+
 import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
-import { SceneGraph, type PrototypeAction, type PrototypeVariableValue } from '@pairdraw/scene-graph'
+import {
+  SceneGraph,
+  type PrototypeAction,
+  type PrototypeVariableValue
+} from '@pairdraw/scene-graph'
 
 setDefaultTimeout(60_000)
 
@@ -20,14 +25,18 @@ async function roundTrip(actions: PrototypeAction[]) {
   const targetB = graph.createNode('FRAME', pageId, { name: 'B', x: 500 })
   graph.createNode('FRAME', pageId, {
     name: 'Button',
-    prototypeReactions: [
-      { id: '2:30', trigger: { type: 'ON_CLICK', delay: 0 }, actions }
-    ]
+    prototypeReactions: [{ id: '2:30', trigger: { type: 'ON_CLICK', delay: 0 }, actions }]
   })
   const bytes = await exportFigFile(graph)
   const reopened = await parseFigFile(new Uint8Array(bytes))
   const button = [...reopened.getAllNodes()].find((node) => node.name === 'Button')
-  return { actions: button?.prototypeReactions[0]?.actions ?? [], reopened, count, targetA, targetB }
+  return {
+    actions: button?.prototypeReactions[0]?.actions ?? [],
+    reopened,
+    count,
+    targetA,
+    targetB
+  }
 }
 
 test('set variable keeps literals, aliases and expressions', async () => {
@@ -46,21 +55,27 @@ test('set variable keeps literals, aliases and expressions', async () => {
 })
 
 test('set variable keeps boolean, string and colour values', async () => {
-  const red = { r: 0.2, g: 0.4, b: 0.6, a: 1 }
+  const swatch = { r: 0.2, g: 0.4, b: 0.6, a: 1 }
   const { actions } = await roundTrip([
     { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'boolean', value: false } },
     { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'string', value: 'hello' } },
-    { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'color', value: red } }
+    { type: 'SET_VARIABLE', variableId: '1:2', value: { kind: 'color', value: swatch } }
   ])
-  expect(actions[0]).toMatchObject({ type: 'SET_VARIABLE', value: { kind: 'boolean', value: false } })
-  expect(actions[1]).toMatchObject({ type: 'SET_VARIABLE', value: { kind: 'string', value: 'hello' } })
+  expect(actions[0]).toMatchObject({
+    type: 'SET_VARIABLE',
+    value: { kind: 'boolean', value: false }
+  })
+  expect(actions[1]).toMatchObject({
+    type: 'SET_VARIABLE',
+    value: { kind: 'string', value: 'hello' }
+  })
   expect(actions[2]).toMatchObject({ type: 'SET_VARIABLE', value: { kind: 'color' } })
   const color = actions[2]?.type === 'SET_VARIABLE' ? actions[2].value : undefined
   if (color?.kind !== 'color') throw new Error('not a colour')
-  expect(color.value.r).toBeCloseTo(red.r, 5)
-  expect(color.value.g).toBeCloseTo(red.g, 5)
-  expect(color.value.b).toBeCloseTo(red.b, 5)
-  expect(color.value.a).toBeCloseTo(red.a, 5)
+  expect(color.value.r).toBeCloseTo(swatch.r, 5)
+  expect(color.value.g).toBeCloseTo(swatch.g, 5)
+  expect(color.value.b).toBeCloseTo(swatch.b, 5)
+  expect(color.value.a).toBeCloseTo(swatch.a, 5)
 })
 
 test('change mode and conditional blocks keep their targets and nesting', async () => {
@@ -84,11 +99,7 @@ test('change mode and conditional blocks keep their targets and nesting', async 
             type: 'CONDITIONAL',
             blocks: [
               {
-                condition: expression(
-                  'EQUALS',
-                  { kind: 'alias', variableId: count.id },
-                  number(1)
-                ),
+                condition: expression('EQUALS', { kind: 'alias', variableId: count.id }, number(1)),
                 actions: [
                   {
                     type: 'NODE',

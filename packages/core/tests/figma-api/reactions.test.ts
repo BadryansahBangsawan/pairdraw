@@ -136,6 +136,69 @@ describe('prototype reactions in the plugin shape', () => {
         }
       ])
     ).toThrow(/conditional action/)
+    expect(() =>
+      Reflect.set(button, 'reactions', [
+        {
+          trigger: { type: 'ON_CLICK' },
+          actions: [{ type: 'CONDITIONAL', conditionalBlocks: [{ actions: [[]] }] }]
+        }
+      ])
+    ).toThrow(/conditional action/)
+  })
+
+  test('validates nested conditional action objects through the action schema and applies defaults', () => {
+    const { details, button } = screen()
+    expect(() =>
+      Reflect.set(button, 'reactions', [
+        {
+          trigger: { type: 'ON_CLICK' },
+          actions: [
+            {
+              type: 'CONDITIONAL',
+              conditionalBlocks: [
+                { actions: [{ type: 'NODE', destinationId: details.id, navigation: 'NAVIGATE' }] }
+              ]
+            }
+          ]
+        }
+      ])
+    ).not.toThrow()
+
+    expect(() =>
+      Reflect.set(button, 'reactions', [
+        {
+          trigger: { type: 'ON_CLICK' },
+          actions: [
+            { type: 'CONDITIONAL', conditionalBlocks: [{ actions: [{ type: 'SET_VARIABLE' }] }] }
+          ]
+        }
+      ])
+    ).toThrow(/Property "reactions" failed validation/)
+
+    expect(() =>
+      Reflect.set(button, 'reactions', [
+        {
+          trigger: { type: 'ON_CLICK' },
+          actions: [
+            { type: 'CONDITIONAL', conditionalBlocks: [{ actions: [{ type: 'CONDITIONAL' }] }] }
+          ]
+        }
+      ])
+    ).toThrow(/Property "reactions" failed validation/)
+
+    expect(() =>
+      Reflect.set(button, 'reactions', [
+        {
+          trigger: { type: 'ON_CLICK' },
+          actions: [
+            {
+              type: 'CONDITIONAL',
+              conditionalBlocks: [{ actions: [{ type: 'URL', url: 'https://example.com' }] }]
+            }
+          ]
+        }
+      ])
+    ).toThrow('NODE, BACK or CLOSE')
   })
 
   test('refuses a trigger the play cannot start from', () => {
@@ -394,9 +457,7 @@ describe('reactions on layers inside a component', () => {
 
     const hit = reactionAt(graph, startSession(screen.id), 30, 15)
     expect(hit?.action).toMatchObject({ nodeId: elsewhere.id, navigation: 'NAVIGATE' })
-    expect(effectiveReactions(graph, copy).map((reaction) => reaction.id)).toEqual([
-      'child-nav'
-    ])
+    expect(effectiveReactions(graph, copy).map((reaction) => reaction.id)).toEqual(['child-nav'])
   })
 
   test('hover, press, and After delay on a child are inherited from the main', () => {
@@ -479,7 +540,7 @@ describe('reactions on layers inside a component', () => {
 })
 
 describe('a Change to named by variant properties', () => {
-  test('resolves the variant of the layer\'s set and reads back its id', () => {
+  test("resolves the variant of the layer's set and reads back its id", () => {
     const { proxy, graph, off, on } = toggle()
     Reflect.set(proxy(off.id), 'reactions', [
       {
@@ -550,7 +611,9 @@ describe('a Change to named by variant properties', () => {
       Reflect.set(proxy(off.id), 'reactions', [
         {
           trigger: { type: 'ON_CLICK' },
-          actions: [{ type: 'NODE', variantProperties: { State: 'Pressed' }, navigation: 'CHANGE_TO' }]
+          actions: [
+            { type: 'NODE', variantProperties: { State: 'Pressed' }, navigation: 'CHANGE_TO' }
+          ]
         }
       ])
     }).toThrow('no variant of Toggle with State=Pressed')

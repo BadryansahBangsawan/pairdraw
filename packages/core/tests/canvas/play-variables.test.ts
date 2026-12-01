@@ -4,10 +4,8 @@ import { expectDefined } from '#core-tests/helpers/assert'
 
 import { SkiaRenderer, type RenderedPlayScene } from '@pairdraw/core/canvas'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
+import { createPlayScenes, startSession } from '@pairdraw/core/prototype'
 import { SceneGraph } from '@pairdraw/scene-graph'
-
-import { createPlayScenes } from '#core/prototype/scenes'
-import type { PlaySession } from '#core/prototype/session'
 
 const SIZE = 40
 
@@ -19,7 +17,7 @@ const RED = { r: 1, g: 0, b: 0, a: 1 }
 const GREEN = { r: 0, g: 0.8, b: 0, a: 1 }
 
 /** A frame holding a rectangle whose fill colour a variable gives it. */
-function document() {
+function boundFrame() {
   const graph = new SceneGraph()
   const page = graph.getPages()[0]
   const collection = graph.createCollection('State')
@@ -73,20 +71,13 @@ function centerPixel(
   }
 }
 
-const session = (frameId: string): PlaySession => ({
-  frameId,
-  startFrameId: frameId,
-  history: [],
-  overlays: []
-})
-
 test('a variable action repaints a bound fill in the playing canvas', () => {
-  const { graph, frame, color } = document()
+  const { graph, frame, color } = boundFrame()
   const before = centerPixel(graph, frame.id)
   expect(before[0]).toBeGreaterThan(150)
 
   const play = createPlayScenes(() => graph)
-  const step = play.run(session(frame.id), {
+  const step = play.run(startSession(frame.id), {
     sourceId: frame.id,
     action: { type: 'SET_VARIABLE', variableId: color.id, value: { kind: 'color', value: GREEN } },
     transition: null

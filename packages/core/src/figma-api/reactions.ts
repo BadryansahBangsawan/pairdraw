@@ -309,6 +309,21 @@ function toTrigger(trigger: FigmaReactionTrigger): PrototypeReaction['trigger'] 
   return { type, delay: 'delay' in trigger ? trigger.delay : 0 }
 }
 
+function parseNestedAction(nested: unknown, reactionIndex: number): FigmaReactionAction {
+  if (!nested || typeof nested !== 'object' || Array.isArray(nested)) {
+    throw failure(`reactions[${reactionIndex}] has a conditional action that is not an object`)
+  }
+  const result = v.safeParse(actionSchema, nested)
+  if (!result.success) {
+    const [issue] = result.issues
+    const path = issuePath(issue.path)
+    throw failure(
+      `reactions[${reactionIndex}] has a conditional action failing validation: ${issue.message}${path ? ` at ${path}` : ''}`
+    )
+  }
+  return result.output
+}
+
 function toAction(
   action: FigmaReactionAction,
   context: ReactionContext,
@@ -333,14 +348,10 @@ function toAction(
       type: 'CONDITIONAL',
       blocks: action.conditionalBlocks.map((block) => ({
         ...(block.condition ? { condition: block.condition } : {}),
-        actions: block.actions.map((nested) => {
-          // The schema keeps nested actions open to a tree, so their shape is checked here.
-          if (!nested || typeof nested !== 'object' || Array.isArray(nested))
-            throw failure(
-              `reactions[${reactionIndex}] has a conditional action that is not an object`
-            )
-          return toAction(nested as FigmaReactionAction, context, reactionIndex)
-        })
+        actions: block.actions.map((nested) =>
+          // The schema keeps nested actions open to a tree, so each nested object is parsed here.
+          toAction(parseNestedAction(nested, reactionIndex), context, reactionIndex)
+        )
       }))
     }
   const destinationId = resolveDestinationId(action, context, reactionIndex)
@@ -477,6 +488,34 @@ function assertScrollTarget(destination: SceneNode, context: ReactionContext, at
   }
 }
 
+function unsupportedActionReason(action: unknown): string | null {
+  if (!action || typeof action !== 'object' || !('type' in action)) return null
+  const { type } = action
+  if (typeof type === 'string' && type in UNSUPPORTED_ACTIONS) {
+    return `an action is NODE, BACK or CLOSE, not ${type}`
+  }
+  if (
+    type === 'CONDITIONAL' &&
+    'conditionalBlocks' in action &&
+    Array.isArray(action.conditionalBlocks)
+  ) {
+    for (const block of action.conditionalBlocks) {
+      if (
+        !block ||
+        typeof block !== 'object' ||
+        !('actions' in block) ||
+        !Array.isArray(block.actions)
+      )
+        continue
+      for (const nested of block.actions) {
+        const nestedReason = unsupportedActionReason(nested)
+        if (nestedReason) return nestedReason
+      }
+    }
+  }
+  return null
+}
+
 /** Figma's first unsupported trigger or action kind in `value`, if it has one. */
 function unsupportedKind(value: unknown): string | null {
   if (!Array.isArray(value)) return null
@@ -495,12 +534,8 @@ function unsupportedKind(value: unknown): string | null {
     const actions = reaction.actions
     if (!Array.isArray(actions)) continue
     for (const action of actions) {
-      if (action && typeof action === 'object' && 'type' in action) {
-        const type = action.type
-        if (typeof type === 'string' && type in UNSUPPORTED_ACTIONS) {
-          return `an action is NODE, BACK or CLOSE, not ${type}`
-        }
-      }
+      const reason = unsupportedActionReason(action)
+      if (reason) return reason
     }
   }
   return null

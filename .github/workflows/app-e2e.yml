@@ -70,6 +70,9 @@ jobs:
       # The webkit job runs the same snapshot assertions, so its Linux baselines must come from this
       # runner image too; without them every WebKit screenshot fails as "snapshot doesn't exist".
       - name: Rewrite the WebKit Linux baselines
+        # The Chromium rewrite can fail on an unrelated snapshot, and the WebKit baselines must
+        # still be produced; the job still fails because that step failed.
+        if: ${{ !cancelled() }}
         run: PAIRDRAW_TEST_SERVER=app bunx playwright test --project=pairdraw-webkit --grep-invert @real-llm --update-snapshots --reporter=line
 
       - name: Upload the baselines

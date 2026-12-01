@@ -863,4 +863,79 @@ describe('Smart animate in .fig records', () => {
       transitionDuration: 0.6
     })
   })
+
+  test('rewriting an imported condition preserves resolvedDataType even for an external alias', () => {
+    const { graph, frame, target } = importedGraph()
+    const raw = {
+      id: { sessionID: 2, localID: 7 },
+      event: { interactionType: 'ON_CLICK' },
+      actions: [
+        {
+          connectionType: 'CONDITIONAL',
+          conditionalActions: [
+            {
+              condition: {
+                dataType: 'EXPRESSION',
+                resolvedDataType: 'BOOLEAN',
+                value: {
+                  expressionValue: {
+                    expressionFunction: 'EQUALS',
+                    expressionArguments: [
+                      {
+                        dataType: 'ALIAS',
+                        resolvedDataType: 'STRING',
+                        value: { alias: { guid: { sessionID: 9, localID: 42 } } }
+                      },
+                      {
+                        dataType: 'STRING',
+                        resolvedDataType: 'STRING',
+                        value: { textValue: 'ready' }
+                      }
+                    ]
+                  }
+                }
+              },
+              actions: [
+                {
+                  transitionNodeID: { sessionID: 2, localID: 8 },
+                  connectionType: 'INTERNAL_NODE',
+                  navigationType: 'NAVIGATE',
+                  transitionType: 'INSTANT_TRANSITION',
+                  transitionDuration: 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+    const props = importNode({ type: 'FRAME', prototypeInteractions: [raw] })
+    graph.updateNode(frame.id, {
+      source: { ...frame.source, fig: props.source ? props.source.fig : frame.source.fig }
+    })
+    const reaction = props.prototypeReactions?.[0]
+    if (!reaction) throw new Error('missing imported conditional')
+    graph.updateNode(frame.id, {
+      prototypeReactions: [{ ...reaction, trigger: { type: 'ON_PRESS', delay: 0 } }]
+    })
+    const written = write(graph, frame.id)
+    expect(() => getCompiledSchema().encodeNodeChange(written)).not.toThrow()
+    const reread = importNode(written as NodeChange)
+    const rawAfter = (reread.source?.fig.rawNodeFields.prototypeInteractions ?? []) as {
+      actions: {
+        conditionalActions: {
+          condition: {
+            resolvedDataType?: string
+            value: { expressionValue: { expressionArguments: { resolvedDataType?: string }[] } }
+          }
+        }[]
+      }[]
+    }[]
+    const cond = rawAfter[0].actions[0].conditionalActions[0].condition
+    expect(cond.resolvedDataType).toBe('BOOLEAN')
+    expect(
+      cond.value.expressionValue.expressionArguments.map((arg) => arg.resolvedDataType)
+    ).toEqual(['STRING', 'STRING'])
+    expect(target.id).toBeTruthy()
+  })
 })

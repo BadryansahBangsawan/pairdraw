@@ -4,7 +4,8 @@ import { exportFigFile, parseFigFile } from '@pairdraw/core/io/formats/fig'
 import {
   SceneGraph,
   type PrototypeAction,
-  type PrototypeVariableValue
+  type PrototypeVariableValue,
+  type SceneNode
 } from '@pairdraw/scene-graph'
 
 setDefaultTimeout(60_000)
@@ -142,4 +143,122 @@ test('change mode and conditional blocks keep their targets and nesting', async 
   expect(conditional.blocks[1]?.condition).toBeUndefined()
   expect(conditional.blocks[0]?.actions[0]).toMatchObject({ type: 'NODE', nodeId: targetA.id })
   expect(button.id).toBeTruthy()
+})
+
+interface RawVariableData {
+  dataType?: string
+  resolvedDataType?: string
+  value: {
+    floatValue?: number
+    expressionValue: {
+      expressionFunction?: string
+      expressionArguments: RawVariableData[]
+    }
+  }
+}
+
+interface RawInteraction {
+  actions: {
+    targetVariableValue: RawVariableData['value']
+    conditionalActions: {
+      condition: RawVariableData
+      actions: unknown[]
+    }[]
+  }[]
+}
+
+function rawInteractionsOf(node: SceneNode) {
+  return (node.source.fig.rawNodeFields.prototypeInteractions ?? []) as RawInteraction[]
+}
+
+function expectConditionResolvedTypes(raw: RawInteraction[]) {
+  const condition = raw[0].actions[1].conditionalActions[0].condition
+  expect(condition.resolvedDataType).toBe('BOOLEAN')
+  expect(
+    condition.value.expressionValue.expressionArguments.map((arg) => arg.resolvedDataType)
+  ).toEqual(['FLOAT', 'FLOAT'])
+}
+
+function redirectBranch(action: PrototypeAction, nodeId: string): PrototypeAction {
+  if (action.type !== 'CONDITIONAL') throw new Error('expected conditional action')
+  return {
+    type: 'CONDITIONAL',
+    blocks: action.blocks.map((block) => ({
+      ...block,
+      actions: block.actions.map((item) => (item.type === 'NODE' ? { ...item, nodeId } : item))
+    }))
+  }
+}
+
+test('condition expressions keep resolvedDataType across write, read, and rewrite', async () => {
+  const graph = new SceneGraph()
+  const pageId = graph.getPages()[0].id
+  const collection = graph.createCollection('State')
+  const count = graph.createVariable('count', 'FLOAT', collection.id, 0)
+  const targetA = graph.createNode('FRAME', pageId, { name: 'A' })
+  const targetB = graph.createNode('FRAME', pageId, { name: 'B' })
+  graph.createNode('FRAME', pageId, {
+    name: 'Button',
+    prototypeReactions: [
+      {
+        id: '2:30',
+        trigger: { type: 'ON_CLICK', delay: 0 },
+        actions: [
+          {
+            type: 'SET_VARIABLE',
+            variableId: count.id,
+            value: expression('ADDITION', { kind: 'alias', variableId: count.id }, number(2))
+          },
+          {
+            type: 'CONDITIONAL',
+            blocks: [
+              {
+                condition: expression('EQUALS', { kind: 'alias', variableId: count.id }, number(1)),
+                actions: [
+                  {
+                    type: 'NODE',
+                    nodeId: targetA.id,
+                    navigation: 'NAVIGATE',
+                    transition: { type: 'INSTANT', duration: 0 },
+                    overlayPosition: 'CENTER'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  })
+
+  const reopened = await parseFigFile((await exportFigFile(graph)).slice().buffer)
+  const found = [...reopened.getAllNodes()].find((node) => node.name === 'Button')
+  if (!found) throw new Error('missing reopened button')
+  const rawAfterWrite = rawInteractionsOf(found)
+  const setArgs =
+    rawAfterWrite[0].actions[0].targetVariableValue.expressionValue.expressionArguments
+  expect(setArgs.map((arg) => arg.resolvedDataType)).toEqual(['FLOAT', 'FLOAT'])
+  expectConditionResolvedTypes(rawAfterWrite)
+
+  // Rewriting the block destination on the reaction must keep resolvedDataType intact.
+  const reaction = found.prototypeReactions[0]
+  if (!reaction) throw new Error('missing reopened reaction')
+  reopened.updateNode(found.id, {
+    prototypeReactions: [
+      {
+        ...reaction,
+        actions: [reaction.actions[0], redirectBranch(reaction.actions[1], targetB.id)]
+      }
+    ]
+  })
+  const rewritten = await parseFigFile((await exportFigFile(reopened)).slice().buffer)
+  const afterRewrite = [...rewritten.getAllNodes()].find((node) => node.name === 'Button')
+  if (!afterRewrite) throw new Error('missing rewritten button')
+  expectConditionResolvedTypes(rawInteractionsOf(afterRewrite))
+  const updatedConditional = afterRewrite.prototypeReactions[0].actions[1]
+  if (updatedConditional.type !== 'CONDITIONAL') throw new Error('expected conditional')
+  expect(updatedConditional.blocks[0].actions[0]).toMatchObject({
+    type: 'NODE',
+    nodeId: targetB.id
+  })
 })

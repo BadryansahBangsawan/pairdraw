@@ -6,7 +6,6 @@ import type {
   OverflowDirection,
   PrototypeAction,
   PrototypeConditionalBlock,
-  PrototypeExpressionFunction,
   PrototypeVariableValue,
   PrototypeEasingType,
   PrototypeNavigationType,
@@ -18,7 +17,8 @@ import type {
   PrototypeTrigger,
   ScrollBehavior,
   PrototypeTriggerType,
-  SceneNode
+  SceneNode,
+  VariableType
 } from '@pairdraw/scene-graph'
 import {
   DEFAULT_PROTOTYPE_EASING,
@@ -262,6 +262,18 @@ interface RawAnyValue {
   expressionValue?: RawExpressionValue
 }
 
+interface RawDataValue {
+  dataType?: unknown
+  resolvedDataType?: unknown
+  value?: unknown
+}
+
+function aliasGuidToString(alias: RawAnyValue['alias']): string | null {
+  if (!alias || typeof alias !== 'object') return null
+  const guid = (alias as { guid?: GUID }).guid ?? (alias as GUID)
+  return typeof guid === 'object' && 'sessionID' in guid ? guidToString(guid) : null
+}
+
 /** A `VariableAnyValue` as the model keeps it; null for a type this phase does not model. */
 function anyValueFromFigma(raw: unknown): PrototypeVariableValue | null {
   if (!raw || typeof raw !== 'object') return null
@@ -270,12 +282,8 @@ function anyValueFromFigma(raw: unknown): PrototypeVariableValue | null {
   if (typeof value.floatValue === 'number') return { kind: 'number', value: value.floatValue }
   if (typeof value.textValue === 'string') return { kind: 'string', value: value.textValue }
   if (value.colorValue) return { kind: 'color', value: value.colorValue as Color }
-  const alias = value.alias
-  if (alias) {
-    const guid = (alias as { guid?: GUID }).guid ?? (alias as GUID)
-    if (typeof guid === 'object' && 'sessionID' in guid)
-      return { kind: 'alias', variableId: guidToString(guid) }
-  }
+  const variableId = aliasGuidToString(value.alias)
+  if (variableId) return { kind: 'alias', variableId }
   const expression = value.expressionValue
   if (expression?.expressionFunction) {
     // An enum value this build does not know keeps the whole action raw; guessing would lose it.
@@ -305,8 +313,110 @@ function dataValueFromFigma(raw: unknown): PrototypeVariableValue | null {
   return anyValueFromFigma((raw as { value?: unknown }).value)
 }
 
+const VALUE_DATA_TYPES: Record<PrototypeVariableValue['kind'], string> = {
+  boolean: 'BOOLEAN',
+  number: 'FLOAT',
+  string: 'STRING',
+  color: 'COLOR',
+  alias: 'ALIAS',
+  expression: 'EXPRESSION'
+}
+
+const LITERAL_RESOLVED_TYPES: Partial<Record<PrototypeVariableValue['kind'], VariableType>> = {
+  boolean: 'BOOLEAN',
+  number: 'FLOAT',
+  string: 'STRING',
+  color: 'COLOR'
+}
+
+const RESOLVED_EXPRESSION_TYPES: Readonly<Record<string, VariableType>> = {
+  EQUALS: 'BOOLEAN',
+  NOT_EQUAL: 'BOOLEAN',
+  LESS_THAN: 'BOOLEAN',
+  LESS_THAN_OR_EQUAL: 'BOOLEAN',
+  GREATER_THAN: 'BOOLEAN',
+  GREATER_THAN_OR_EQUAL: 'BOOLEAN',
+  AND: 'BOOLEAN',
+  OR: 'BOOLEAN',
+  NOT: 'BOOLEAN',
+  IS_TRUTHY: 'BOOLEAN',
+  SUBTRACTION: 'FLOAT',
+  MULTIPLY: 'FLOAT',
+  DIVIDE: 'FLOAT',
+  NEGATE: 'FLOAT',
+  STRINGIFY: 'STRING',
+  COMPOSE_COLOR: 'COLOR'
+}
+
+function rawDataMatches(value: PrototypeVariableValue, raw: RawDataValue): boolean {
+  if (raw.dataType !== VALUE_DATA_TYPES[value.kind]) return false
+  if (!raw.value || typeof raw.value !== 'object') return false
+  const rawValue = raw.value as RawAnyValue
+  if (value.kind === 'alias') return aliasGuidToString(rawValue.alias) === value.variableId
+  if (value.kind !== 'expression') return true
+  const expr = rawValue.expressionValue
+  return (
+    expr?.expressionFunction === value.fn &&
+    (expr.expressionArguments?.length ?? 0) === value.args.length
+  )
+}
+
+function inferExpressionResolvedType(
+  fn: string,
+  args: readonly PrototypeVariableValue[],
+  context?: SceneNodeToKiwiContext,
+  rawArgs?: readonly unknown[]
+): string | undefined {
+  if (Object.hasOwn(RESOLVED_EXPRESSION_TYPES, fn)) return RESOLVED_EXPRESSION_TYPES[fn]
+  if (fn === 'ADDITION') {
+    const types = args.map((arg, index) => resolvedDataTypeOf(arg, context, rawArgs?.[index]))
+    if (types.includes('STRING')) return 'STRING'
+    return types.length >= 2 && types.every((type) => type === 'FLOAT') ? 'FLOAT' : undefined
+  }
+  if (fn === 'TERNARY' && args.length >= 3) {
+    const thenType = resolvedDataTypeOf(args[1], context, rawArgs?.[1])
+    const elseType = resolvedDataTypeOf(args[2], context, rawArgs?.[2])
+    if (thenType && (!elseType || thenType === elseType)) return thenType
+    return elseType && !thenType ? elseType : undefined
+  }
+  if (fn === 'VAR_MODE_LOOKUP' && args[0]) {
+    return resolvedDataTypeOf(args[0], context, rawArgs?.[0])
+  }
+  return undefined
+}
+
+function resolvedDataTypeOf(
+  value: PrototypeVariableValue,
+  context?: SceneNodeToKiwiContext,
+  raw?: unknown
+): string | undefined {
+  const literal = LITERAL_RESOLVED_TYPES[value.kind]
+  if (literal) return literal
+  if (value.kind === 'alias') {
+    const varType = context?.graph.variables.get(value.variableId)?.type
+    if (varType) return varType
+  }
+  const rawData = raw && typeof raw === 'object' ? (raw as RawDataValue) : undefined
+  const matched = rawData && rawDataMatches(value, rawData)
+  const rawArgs = matched
+    ? (rawData.value as RawAnyValue | undefined)?.expressionValue?.expressionArguments
+    : undefined
+  if (value.kind === 'expression') {
+    const inferred = inferExpressionResolvedType(value.fn, value.args, context, rawArgs)
+    if (inferred) return inferred
+  }
+  return matched && typeof rawData.resolvedDataType === 'string'
+    ? rawData.resolvedDataType
+    : undefined
+}
+
 /** The `VariableAnyValue` fields a model value writes. */
-function anyValueToFigma(value: PrototypeVariableValue): Record<string, unknown> {
+function anyValueToFigma(
+  value: PrototypeVariableValue,
+  context?: SceneNodeToKiwiContext,
+  raw?: unknown
+): Record<string, unknown> {
+  const rawValue = raw && typeof raw === 'object' ? (raw as RawAnyValue) : undefined
   switch (value.kind) {
     case 'boolean':
       return { boolValue: value.value }
@@ -316,31 +426,46 @@ function anyValueToFigma(value: PrototypeVariableValue): Record<string, unknown>
       return { textValue: value.value }
     case 'color':
       return { colorValue: value.value }
-    case 'alias':
-      return { alias: { guid: parseGuid(value.variableId) ?? undefined } }
-    case 'expression':
+    case 'alias': {
+      const guid = context?.varIdToGuid?.get(value.variableId) ?? parseGuid(value.variableId)
+      return { alias: { guid: guid ?? undefined } }
+    }
+    case 'expression': {
+      const expr =
+        rawValue?.expressionValue?.expressionFunction === value.fn
+          ? rawValue.expressionValue
+          : undefined
       return {
         expressionValue: {
           expressionFunction: value.fn,
-          expressionArguments: value.args.map(dataValueToFigma)
+          expressionArguments: value.args.map((arg, index) =>
+            dataValueToFigma(arg, context, expr?.expressionArguments?.[index])
+          )
         }
       }
+    }
     default:
       return {}
   }
 }
 
 /** The `VariableData` wrapper a condition and an expression argument write. */
-function dataValueToFigma(value: PrototypeVariableValue): Record<string, unknown> {
-  const dataTypes: Record<PrototypeVariableValue['kind'], string> = {
-    boolean: 'BOOLEAN',
-    number: 'FLOAT',
-    string: 'STRING',
-    color: 'COLOR',
-    alias: 'ALIAS',
-    expression: 'EXPRESSION'
+function dataValueToFigma(
+  value: PrototypeVariableValue,
+  context?: SceneNodeToKiwiContext,
+  raw?: unknown
+): Record<string, unknown> {
+  const resolvedDataType = resolvedDataTypeOf(value, context, raw)
+  const entry: Record<string, unknown> = {
+    dataType: VALUE_DATA_TYPES[value.kind],
+    value: anyValueToFigma(
+      value,
+      context,
+      raw && typeof raw === 'object' ? (raw as RawDataValue).value : undefined
+    )
   }
-  return { dataType: dataTypes[value.kind], value: anyValueToFigma(value) }
+  if (resolvedDataType) entry.resolvedDataType = resolvedDataType
+  return entry
 }
 function variableSetIdToString(raw: unknown): string | null {
   const guid = raw && typeof raw === 'object' ? (raw as { guid?: GUID }).guid : undefined
@@ -608,6 +733,38 @@ function transitionToFigma(
   return type === 'INSTANT' ? 'INSTANT_TRANSITION' : type
 }
 
+interface RawConditionalBlock {
+  condition?: unknown
+  actions?: FigmaAction[]
+}
+
+function matchingRawBlock(
+  block: PrototypeConditionalBlock,
+  rawBlocks: readonly RawConditionalBlock[],
+  index: number
+): RawConditionalBlock | undefined {
+  const atIndex = rawBlocks.at(index)
+  const expected = block.condition
+  if (!expected) return atIndex && atIndex.condition === undefined ? atIndex : undefined
+  if (
+    atIndex?.condition &&
+    typeof atIndex.condition === 'object' &&
+    rawDataMatches(expected, atIndex.condition)
+  ) {
+    return atIndex
+  }
+  return rawBlocks.find(
+    (candidate) =>
+      candidate.condition &&
+      typeof candidate.condition === 'object' &&
+      rawDataMatches(expected, candidate.condition)
+  )
+}
+
+function expectedConnectionType(action: PrototypeAction): string {
+  return action.type === 'NODE' ? 'INTERNAL_NODE' : action.type
+}
+
 /** One modeled action as a `.fig` action, merged onto the raw action it came from. */
 function actionToFigma(
   action: PrototypeAction,
@@ -618,11 +775,14 @@ function actionToFigma(
   if (action.type === 'BACK') return { ...base, connectionType: 'BACK' }
   if (action.type === 'CLOSE') return { ...base, connectionType: 'CLOSE' }
   if (action.type === 'SET_VARIABLE') {
+    const guid = action.variableId
+      ? (context.varIdToGuid?.get(action.variableId) ?? parseGuid(action.variableId))
+      : undefined
     return {
       ...base,
       connectionType: 'SET_VARIABLE',
-      ...(action.variableId ? { targetVariableID: parseGuid(action.variableId) ?? undefined } : {}),
-      targetVariableValue: anyValueToFigma(action.value)
+      ...(guid ? { targetVariableID: guid } : {}),
+      targetVariableValue: anyValueToFigma(action.value, context, base.targetVariableValue)
     }
   }
   if (action.type === 'SET_VARIABLE_MODE') {
@@ -633,18 +793,28 @@ function actionToFigma(
     return change
   }
   if (action.type === 'CONDITIONAL') {
+    const rawBlocks = (base.conditionalActions ?? []) as RawConditionalBlock[]
     return {
       ...base,
       connectionType: 'CONDITIONAL',
-      conditionalActions: action.blocks.map((block) => {
-        const condition = block.condition ? { condition: dataValueToFigma(block.condition) } : {}
-        return {
-          ...condition,
-          actions: block.actions.flatMap((nested) => {
-            const written = actionToFigma(nested, {}, context, localIdCounter)
+      conditionalActions: action.blocks.map((block, blockIndex) => {
+        const rawBlock = matchingRawBlock(block, rawBlocks, blockIndex)
+        const writtenBlock: Record<string, unknown> = {
+          actions: block.actions.flatMap((nested, nestedIndex) => {
+            const candidate = rawBlock?.actions?.[nestedIndex]
+            const rawNested =
+              candidate &&
+              (candidate.connectionType ?? 'INTERNAL_NODE') === expectedConnectionType(nested)
+                ? candidate
+                : {}
+            const written = actionToFigma(nested, rawNested, context, localIdCounter)
             return written ? [written] : []
           })
         }
+        if (block.condition) {
+          writtenBlock.condition = dataValueToFigma(block.condition, context, rawBlock?.condition)
+        }
+        return writtenBlock
       })
     }
   }

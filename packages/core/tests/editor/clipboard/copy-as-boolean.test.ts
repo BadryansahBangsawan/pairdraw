@@ -16,9 +16,9 @@ function authored(): { editor: Editor; booleanId: string } {
   const first = editor.graph.createNode('RECTANGLE', pageId, { width: 40, height: 40 })
   const second = editor.graph.createNode('RECTANGLE', pageId, { x: 20, width: 40, height: 40 })
   editor.select([first.id, second.id])
-  const booleanId = editor.booleanOperationSelected('UNION')
-  if (!booleanId) throw new Error('No boolean created')
-  return { editor, booleanId }
+  const boolean = editor.booleanOperationSelected('UNION')
+  if (!boolean) throw new Error('No boolean created')
+  return { editor, booleanId: boolean.id }
 }
 
 /** The renderer, counting every property an export reads from it. */

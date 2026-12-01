@@ -152,7 +152,7 @@ export function booleanOperationSelected(
     }
   })
 
-  return booleanId
+  return ctx.graph.getNode(booleanId) ?? null
 }
 
 function operationLabel(operation: BooleanOperation) {

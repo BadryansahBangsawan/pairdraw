@@ -445,19 +445,16 @@ describe('flattening a boolean operation', () => {
       height: 40
     })
     editor.select([first.id, second.id])
-    const booleanId = editor.booleanOperationSelected('UNION')
-    if (!booleanId) throw new Error('Expected a boolean')
-    const boolean = editor.graph.getNode(booleanId)
-    if (!boolean) throw new Error('Missing boolean')
+    const boolean = expectDefined(editor.booleanOperationSelected('UNION'))
 
-    editor.select([booleanId])
+    editor.select([boolean.id])
     const vectorId = editor.flattenSelected()
     const vector = vectorId ? editor.graph.getNode(vectorId) : undefined
     expect(vector?.type).toBe('VECTOR')
     expect(vector?.vectorNetwork?.vertices.length).toBeGreaterThan(0)
 
     editor.undo.undo()
-    expect(editor.graph.getNode(booleanId)?.type).toBe('BOOLEAN_OPERATION')
+    expect(editor.graph.getNode(boolean.id)?.type).toBe('BOOLEAN_OPERATION')
     expect(editor.graph.getNode(vectorId ?? '')).toBeUndefined()
   })
 
@@ -511,11 +508,10 @@ describe('flattening a boolean operation', () => {
       height: 40
     })
     editor.select([first.id, second.id])
-    const booleanId = editor.booleanOperationSelected('UNION')
-    if (!booleanId) throw new Error('Expected a boolean')
+    const boolean = expectDefined(editor.booleanOperationSelected('UNION'))
     editor.updateNodeWithUndo(second.id, { visible: false })
 
-    editor.select([booleanId])
+    editor.select([boolean.id])
     const vectorId = editor.flattenSelected()
     const vector = vectorId ? editor.graph.getNode(vectorId) : undefined
     expect(vector?.width).toBe(40)
@@ -537,9 +533,7 @@ describe('flattening a boolean operation', () => {
       height: 40
     })
     editor.select([first.id, second.id])
-    const booleanId = editor.booleanOperationSelected('SUBTRACT')
-    if (!booleanId) throw new Error('Expected a boolean')
-    const boolean = expectDefined(editor.graph.getNode(booleanId))
+    const boolean = expectDefined(editor.booleanOperationSelected('SUBTRACT'))
     const painted = expectDefined(makeBooleanOperationPath(renderer, boolean, editor.graph))
     const expected = parseSVGPath(painted.toSVGString(), 'NONZERO')
     painted.delete()
@@ -566,7 +560,16 @@ describe('a flattened layer keeps its own paint', () => {
       width: 40,
       height: 40,
       fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }],
-      strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true }],
+      strokes: [
+        {
+          type: 'SOLID',
+          color: { r: 0, g: 0, b: 1, a: 1 },
+          opacity: 1,
+          visible: true,
+          weight: 4,
+          align: 'INSIDE'
+        }
+      ],
       strokeWeight: 4,
       strokeAlign: 'INSIDE',
       opacity: 0.5,
@@ -577,6 +580,7 @@ describe('a flattened layer keeps its own paint', () => {
           color: { r: 0, g: 0, b: 0, a: 0.5 },
           offset: { x: 4, y: 4 },
           radius: 4,
+          spread: 0,
           visible: true
         }
       ]

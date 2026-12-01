@@ -108,13 +108,22 @@ describe('prototype reactions in the plugin shape', () => {
     })
   })
 
-  test('refuses an easing outside the presets play has', () => {
+  test('accepts a preset spring and refuses an easing name that does not exist', () => {
     const { details, button } = screen()
     const spring = clickTo(details.id)
     const [action] = spring.actions
     Reflect.set(action, 'transition', { ...action.transition, easing: { type: 'GENTLE' } })
 
-    expect(() => Reflect.set(button, 'reactions', [spring])).toThrow('easing')
+    expect(() => Reflect.set(button, 'reactions', [spring])).not.toThrow()
+
+    const unknown = clickTo(details.id)
+    const [unknownAction] = unknown.actions
+    Reflect.set(unknownAction, 'transition', {
+      ...unknownAction.transition,
+      easing: { type: 'SPRING_LEGACY' }
+    })
+
+    expect(() => Reflect.set(button, 'reactions', [unknown])).toThrow('easing')
   })
 
   test('refuses a trigger the play cannot start from', () => {

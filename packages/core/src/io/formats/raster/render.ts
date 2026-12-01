@@ -358,6 +358,15 @@ export function renderNodesToImage(
     throw new Error('Raster export selection must stay on a single page')
   }
 
+  const region = sliceRegion(graph, nodeIds)
+  if (region) {
+    return drawRegionToImage(ck, renderer, graph, pageId, region, options.scale, {
+      format: options.format,
+      quality: options.quality,
+      background: options.format === 'JPG' ? 'white' : 'transparent'
+    })
+  }
+
   const bounds = computeContentBounds(graph, nodeIds)
   if (!bounds) return null
 
@@ -412,9 +421,11 @@ export function thumbnailFrame(
   height: number
 ): ThumbnailFrame | null {
   const page = graph.getNode(pageId)
-  if (!page || page.childIds.length === 0) return null
+  if (!page) return null
+  const contentIds = page.childIds.filter((id) => graph.getNode(id)?.type !== 'SLICE')
+  if (contentIds.length === 0) return null
 
-  const bounds = computeContentBounds(graph, page.childIds)
+  const bounds = computeContentBounds(graph, contentIds)
   if (!bounds) return null
 
   const contentW = bounds.maxX - bounds.minX
@@ -456,6 +467,21 @@ export function renderThumbnail(
   })
 }
 
+export interface RegionImageOptions {
+  format?: ExportFormat
+  quality?: number
+  /** Page colour for canvas snapshots (`'page'`), or `'white'` / `'transparent'` for layer exports. */
+  background?: 'page' | 'white' | 'transparent'
+}
+
+/** If `nodeIds` names one slice, returns that slice's page-space bounds; otherwise `null`. */
+export function sliceRegion(graph: SceneGraph, nodeIds: string[]): VisualBounds | null {
+  if (nodeIds.length !== 1) return null
+  const node = graph.getNode(nodeIds[0] ?? '')
+  if (node?.type !== 'SLICE') return null
+  return computeContentBounds(graph, [node.id])
+}
+
 /** Draws a page region with `renderer`; `region.ts` gives it a renderer of its own. */
 export function drawRegionToImage(
   ck: CanvasKit,
@@ -463,15 +489,29 @@ export function drawRegionToImage(
   graph: SceneGraph,
   pageId: string,
   bounds: VisualBounds,
-  scale: number
+  scale: number,
+  options: RegionImageOptions = {}
 ): Uint8Array<ArrayBuffer> | null {
-  const pixelW = Math.max(1, Math.round((bounds.maxX - bounds.minX) * scale))
-  const pixelH = Math.max(1, Math.round((bounds.maxY - bounds.minY) * scale))
+  const contentW = bounds.maxX - bounds.minX
+  const contentH = bounds.maxY - bounds.minY
+  if (contentW <= 0 || contentH <= 0) return null
+  const pixelW = Math.max(1, Math.round(contentW * scale))
+  const pixelH = Math.max(1, Math.round(contentH * scale))
   if (!graph.getNode(pageId) || !Number.isFinite(pixelW * pixelH)) return null
-  return renderToSurface(ck, renderer, graph, pageId, pixelW, pixelH, 'PNG', 100, (canvas) => {
-    // `renderToSurface` has just set the renderer's profile, so the page color converts in it.
-    const pageBackground = renderer.renderColor(renderer.pageColor)
-    canvas.clear(ck.Color4f(pageBackground.r, pageBackground.g, pageBackground.b, 1))
+  assertExportSize(pixelW, pixelH)
+  const format = options.format ?? 'PNG'
+  const quality = options.quality ?? (format === 'PNG' ? 100 : 90)
+  const background = options.background ?? 'page'
+  return renderToSurface(ck, renderer, graph, pageId, pixelW, pixelH, format, quality, (canvas) => {
+    if (background === 'transparent') {
+      canvas.clear(ck.TRANSPARENT)
+    } else if (background === 'white') {
+      canvas.clear(ck.WHITE)
+    } else {
+      // `renderToSurface` has just set the renderer's profile, so the page color converts in it.
+      const pageBackground = renderer.renderColor(renderer.pageColor)
+      canvas.clear(ck.Color4f(pageBackground.r, pageBackground.g, pageBackground.b, 1))
+    }
     canvas.scale(scale, scale)
     canvas.translate(-bounds.minX, -bounds.minY)
   })

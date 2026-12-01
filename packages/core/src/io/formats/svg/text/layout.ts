@@ -4,6 +4,7 @@ import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import type { SkiaRenderer } from '#core/canvas/renderer'
 import { withPDFTextLayout } from '#core/io/formats/pdf/prepare'
+import { sliceRegion } from '#core/io/formats/raster'
 import { bakeAdjustedImages, hasAdjustedImagePaints } from '#core/io/formats/raster/adjusted-images'
 import { renderNodesToSVG, type SVGExportOptions } from '#core/io/formats/svg/export'
 import { resolveFontReadiness } from '#core/text/prepare'
@@ -22,9 +23,10 @@ export async function renderNodesToLaidOutSVG(
   canvasKit?: CanvasKit,
   renderer?: SkiaRenderer
 ): Promise<string | null> {
-  await resolveFontReadiness(graph, nodeIds)
-  const baked = hasAdjustedImagePaints(graph, nodeIds)
-    ? await bakeAdjustedImages(graph, nodeIds, canvasKit, renderer)
+  const prepareIds = sliceRegion(graph, nodeIds) ? (graph.getNode(pageId)?.childIds ?? []) : nodeIds
+  await resolveFontReadiness(graph, prepareIds)
+  const baked = hasAdjustedImagePaints(graph, prepareIds)
+    ? await bakeAdjustedImages(graph, prepareIds, canvasKit, renderer)
     : graph
   return withPDFTextLayout(async (textLayout) =>
     renderNodesToSVG(baked, pageId, nodeIds, { textLayout, ...options })

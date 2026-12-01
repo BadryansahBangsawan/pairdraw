@@ -12,11 +12,9 @@ import type { PDFPageSpec } from './formats/pdf/plan'
 import { penFormat } from './formats/pen'
 import type { PPTXExportOptions } from './formats/pptx'
 import {
-  computeContentBounds,
   headlessRenderNodes,
-  initCanvasKit,
   renderNodesToImage,
-  renderRegionToImage,
+  sliceRegion,
   type RasterExportFormat
 } from './formats/raster'
 import { extractExportGraph, findPageId } from './subgraph'
@@ -65,7 +63,10 @@ function resolveExportNodes(request: ExportRequest): { pageId: string; nodeIds: 
     case 'page': {
       const page = request.graph.getNode(request.target.pageId)
       if (!page) return null
-      return { pageId: page.id, nodeIds: page.childIds }
+      return {
+        pageId: page.id,
+        nodeIds: page.childIds.filter((id) => request.graph.getNode(id)?.type !== 'SLICE')
+      }
     }
     case 'selection': {
       const first = request.target.nodeIds[0]
@@ -87,14 +88,6 @@ function resolveExportNodes(request: ExportRequest): { pageId: string; nodeIds: 
   }
 }
 
-/** A slice exports the layers below it, clipped to its box, not the slice record itself. */
-function sliceRegion(graph: SceneGraph, nodeIds: string[]) {
-  if (nodeIds.length !== 1) return null
-  const node = graph.getNode(nodeIds[0] ?? '')
-  if (node?.type !== 'SLICE') return null
-  return computeContentBounds(graph, [node.id])
-}
-
 async function renderRaster(
   request: ExportRequest,
   options: RasterExportOptions,
@@ -103,10 +96,11 @@ async function renderRaster(
   const target = resolveExportNodes(request)
   if (!target) return null
   const scale = options.scale ?? 1
-  const region = sliceRegion(request.graph, target.nodeIds)
-  if (region) {
-    const ck = context?.canvasKit ?? (await initCanvasKit())
-    return renderRegionToImage(ck, request.graph, target.pageId, region, scale)
+  const renderOptions = {
+    scale,
+    format: options.format,
+    quality: options.quality,
+    trimTransparent: request.target.scope === 'page' || request.target.scope === 'document'
   }
 
   if (context?.canvasKit && context.renderer) {
@@ -116,21 +110,17 @@ async function renderRaster(
       request.graph,
       target.pageId,
       target.nodeIds,
-      {
-        scale,
-        format: options.format,
-        quality: options.quality,
-        trimTransparent: request.target.scope === 'page' || request.target.scope === 'document'
-      }
+      renderOptions
     )
   }
 
-  return headlessRenderNodes(request.graph, target.pageId, target.nodeIds, {
-    scale,
-    format: options.format,
-    quality: options.quality,
-    trimTransparent: request.target.scope === 'page' || request.target.scope === 'document'
-  })
+  return headlessRenderNodes(
+    request.graph,
+    target.pageId,
+    target.nodeIds,
+    renderOptions,
+    context?.canvasKit
+  )
 }
 
 function rasterFormat<F extends RasterExportFormat>(format: F): IOFormatAdapter<Lowercase<F>> {
@@ -426,6 +416,14 @@ async function pdfPageSpecs(
   }
   const target = resolveExportNodes(request)
   if (!target) throw new Error('Nothing to export')
+  if (sliceRegion(request.graph, target.nodeIds)) {
+    const { planPDFPages } = await import('./formats/pdf/plan')
+    return planPDFPages(request.graph, {
+      mode: 'single',
+      ids: target.nodeIds,
+      currentPageId: target.pageId
+    })
+  }
   return [target]
 }
 

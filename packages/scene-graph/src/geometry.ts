@@ -582,10 +582,12 @@ function collectDescendantVisualBounds(
   nodeId: string,
   getNode: (id: string) => VisualBoundsNode | undefined,
   getAbsolutePosition: (id: string) => Vector,
-  clip: VisualBounds | null = null
+  clip: VisualBounds | null = null,
+  isRoot = false
 ): VisualBounds | null {
   const node = getNode(nodeId)
-  if (!node?.visible) return null
+  // Slices define an export box only when targeted directly; as descendants they add no visuals.
+  if (!node?.visible || (!isRoot && node.type === 'SLICE')) return null
 
   const own = nodeVisualBounds(node, getAbsolutePosition)
   let bounds = clip ? intersectVisualBounds(own, clip) : own
@@ -625,7 +627,7 @@ export function computeDescendantVisualBounds(
   for (const nodeId of nodeIds) {
     bounds = unionVisualBounds(
       bounds,
-      collectDescendantVisualBounds(nodeId, getNode, getAbsolutePosition)
+      collectDescendantVisualBounds(nodeId, getNode, getAbsolutePosition, null, true)
     )
   }
   return bounds

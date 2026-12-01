@@ -21,6 +21,7 @@ type InstanceSlot = Extract<SlotScope, { kind: 'slot' }>
 export function prepareSlotEdits(ctx: EditorContext, parentIds: Iterable<string>): boolean {
   const slots = new Map<string, InstanceSlot>()
   for (const parentId of parentIds) {
+    if (ctx.graph.getNode(parentId)?.type === 'SLICE') return false
     const scope = slotScope(ctx.graph, parentId)
     if (scope.kind === 'locked') return false
     if (scope.kind === 'slot') slots.set(scope.frame.id, scope)
@@ -34,6 +35,7 @@ export function prepareSlotEdits(ctx: EditorContext, parentIds: Iterable<string>
 
 /** Whether layers may be added to or removed from this parent at all. */
 export function acceptsChildren(ctx: Pick<EditorContext, 'graph'>, parentId: string): boolean {
+  if (ctx.graph.getNode(parentId)?.type === 'SLICE') return false
   return slotScope(ctx.graph, parentId).kind !== 'locked'
 }
 
@@ -41,6 +43,11 @@ export function acceptsChildren(ctx: Pick<EditorContext, 'graph'>, parentId: str
 export function acceptingParent(ctx: Pick<EditorContext, 'graph'>, parentId: string): string {
   let id = parentId
   for (;;) {
+    const node = ctx.graph.getNode(id)
+    if (node?.type === 'SLICE' && node.parentId) {
+      id = node.parentId
+      continue
+    }
     const scope = slotScope(ctx.graph, id)
     if (scope.kind !== 'locked' || !scope.owner.parentId) return id
     id = scope.owner.parentId

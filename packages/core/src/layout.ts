@@ -299,7 +299,7 @@ function configureChildAsGrid(
   applyLockedAspectRatio(yogaChild, child, parent)
   applyMinMaxConstraints(yogaChild, child)
 
-  const grandchildren = graph.getChildren(child.id)
+  const grandchildren = graph.getChildren(child.id).filter((gc) => gc.type !== 'SLICE')
   for (const gc of grandchildren) {
     if (gc.layoutPositioning === 'ABSOLUTE') {
       const yogaGC = createYogaNode()

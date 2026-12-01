@@ -1,6 +1,7 @@
 import type { SceneGraph } from '@pairdraw/scene-graph'
+import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
 
-import { computeContentBounds } from '#core/io/formats/raster/render'
+import { computeContentBounds, sliceRegion } from '#core/io/formats/raster/render'
 
 export const PDF_MODES = ['single', 'frames', 'pages'] as const
 export type PDFMode = (typeof PDF_MODES)[number]
@@ -15,7 +16,7 @@ export interface PDFPageSpec {
   /** Name of the frame or design page the PDF page comes from. */
   label?: string
   /** A slice's box: the page content under it, clipped, is the page. */
-  clip?: { minX: number; minY: number; maxX: number; maxY: number }
+  clip?: VisualBounds
 }
 
 export interface PDFPlanInput {
@@ -38,10 +39,70 @@ function pageIdOfNode(graph: SceneGraph, nodeId: string): string | null {
   return graph.closest(nodeId, (node) => node.type === 'CANVAS')?.id ?? null
 }
 
-function visibleChildren(graph: SceneGraph, pageId: string): string[] {
+function visibleChildren(graph: SceneGraph, pageId: string, includeSlices = true): string[] {
   const page = graph.getNode(pageId)
   if (!page) return []
-  return page.childIds.filter((id) => graph.getNode(id)?.visible !== false)
+  return page.childIds.filter((id) => {
+    const node = graph.getNode(id)
+    if (!node?.visible) return false
+    return includeSlices || node.type !== 'SLICE'
+  })
+}
+
+function slicePageSpec(
+  graph: SceneGraph,
+  pageId: string,
+  sliceId: string,
+  clip?: VisualBounds
+): PDFPageSpec {
+  const slice = graph.getNode(sliceId)
+  const page = graph.getNode(pageId)
+  return {
+    pageId,
+    nodeIds: page?.childIds ?? [],
+    clip: clip ?? computeContentBounds(graph, [sliceId]) ?? undefined,
+    label: slice?.name
+  }
+}
+
+function planSinglePDFPage(graph: SceneGraph, input: PDFPlanInput): PDFPageSpec {
+  const ids = input.ids?.length
+    ? [...input.ids]
+    : visibleChildren(graph, input.currentPageId, false)
+  const sliceBox = ids.length === 1 ? sliceRegion(graph, ids) : null
+  if (sliceBox && ids[0]) {
+    const pageId = pageIdOfNode(graph, ids[0]) ?? input.currentPageId
+    return slicePageSpec(graph, pageId, ids[0], sliceBox)
+  }
+  return { pageId: input.currentPageId, nodeIds: ids }
+}
+
+function planFramePDFPages(graph: SceneGraph, input: PDFPlanInput): PDFPageSpec[] {
+  const ids = input.ids?.length ? [...input.ids] : visibleChildren(graph, input.currentPageId)
+  return ids.map((id) => {
+    const node = graph.getNode(id)
+    if (!node) throw new PDFPlanError(`Node "${id}" not found`)
+    const pageId = pageIdOfNode(graph, id) ?? input.currentPageId
+    if (node.type === 'SLICE') return slicePageSpec(graph, pageId, id)
+    return { pageId, nodeIds: [id], label: node.name }
+  })
+}
+
+function planDocumentPDFPages(graph: SceneGraph, input: PDFPlanInput): PDFPageSpec[] {
+  const designPages = graph.getPages()
+  const selected = input.pageIds?.length
+    ? input.pageIds.map((id) => {
+        const page = designPages.find((candidate) => candidate.id === id)
+        if (!page) throw new PDFPlanError(`Page "${id}" not found`)
+        return page
+      })
+    : designPages
+  const specs: PDFPageSpec[] = []
+  for (const page of selected) {
+    const ids = visibleChildren(graph, page.id, false)
+    if (ids.length > 0) specs.push({ pageId: page.id, nodeIds: ids, label: page.name })
+  }
+  return specs
 }
 
 /**
@@ -49,43 +110,10 @@ function visibleChildren(graph: SceneGraph, pageId: string): string[] {
  * nor a DOM. Throws PDFPlanError when the request names something missing or exports nothing.
  */
 export function planPDFPages(graph: SceneGraph, input: PDFPlanInput): PDFPageSpec[] {
-  const specs: PDFPageSpec[] = []
-
-  if (input.mode === 'single') {
-    const ids = input.ids?.length ? [...input.ids] : visibleChildren(graph, input.currentPageId)
-    specs.push({ pageId: input.currentPageId, nodeIds: ids })
-  } else if (input.mode === 'frames') {
-    const ids = input.ids?.length ? [...input.ids] : visibleChildren(graph, input.currentPageId)
-    for (const id of ids) {
-      const node = graph.getNode(id)
-      if (!node) throw new PDFPlanError(`Node "${id}" not found`)
-      const pageId = pageIdOfNode(graph, id) ?? input.currentPageId
-      if (node.type === 'SLICE') {
-        const page = graph.getNode(pageId)
-        specs.push({
-          pageId,
-          nodeIds: page?.childIds ?? [],
-          clip: computeContentBounds(graph, [id]) ?? undefined,
-          label: node.name
-        })
-        continue
-      }
-      specs.push({ pageId, nodeIds: [id], label: node.name })
-    }
-  } else {
-    const designPages = graph.getPages()
-    const selected = input.pageIds?.length
-      ? input.pageIds.map((id) => {
-          const page = designPages.find((candidate) => candidate.id === id)
-          if (!page) throw new PDFPlanError(`Page "${id}" not found`)
-          return page
-        })
-      : designPages
-    for (const page of selected) {
-      const ids = visibleChildren(graph, page.id)
-      if (ids.length > 0) specs.push({ pageId: page.id, nodeIds: ids, label: page.name })
-    }
-  }
+  let specs: PDFPageSpec[]
+  if (input.mode === 'single') specs = [planSinglePDFPage(graph, input)]
+  else if (input.mode === 'frames') specs = planFramePDFPages(graph, input)
+  else specs = planDocumentPDFPages(graph, input)
 
   if (specs.every((spec) => spec.nodeIds.length === 0)) {
     throw new PDFPlanError('No visible nodes to export')

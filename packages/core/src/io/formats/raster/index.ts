@@ -5,8 +5,10 @@ export {
   MAX_EXPORT_PIXELS,
   renderNodesToImage,
   renderThumbnail,
+  sliceRegion,
   thumbnailFrame,
   type RasterExportFormat,
+  type RegionImageOptions,
   type ThumbnailFrame,
   type ExportFormat
 } from './render'

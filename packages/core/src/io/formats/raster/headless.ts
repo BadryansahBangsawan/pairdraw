@@ -7,6 +7,7 @@ import { SkiaRenderer } from '#core/canvas'
 import {
   renderNodesToImage,
   renderThumbnail,
+  sliceRegion,
   type ExportFormat,
   type RasterExportFormat
 } from './render'
@@ -69,7 +70,8 @@ export async function headlessRenderNodes(
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   const { ck, renderer } = await headlessRenderer(canvasKit)
   renderer.invalidateAllPictures()
-  await renderer.prepareForExport(graph, pageId, nodeIds)
+  const prepareIds = sliceRegion(graph, nodeIds) ? (graph.getNode(pageId)?.childIds ?? []) : nodeIds
+  await renderer.prepareForExport(graph, pageId, prepareIds)
   return renderNodesToImage(ck, renderer, graph, pageId, nodeIds, {
     scale: options.scale ?? 1,
     format: options.format ?? 'PNG',

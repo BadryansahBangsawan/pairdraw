@@ -208,6 +208,7 @@ The API is intentionally close to Figma's Plugin API, but it maps to Pairdraw's 
 - `figma.createPolygon()`
 - `figma.createStar()`
 - `figma.createVector()`
+- `figma.createSlice()`
 - `figma.createNodeFromSvg(svg)`
 - `figma.createComponent()`
 - `figma.createSection()`

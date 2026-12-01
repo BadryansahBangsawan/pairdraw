@@ -1,9 +1,12 @@
 import { expect, test } from 'bun:test'
 
+import { createEditor } from '@pairdraw/core'
 import { FigmaAPI } from '@pairdraw/core/figma-api'
-import { createSlice } from '#core/tools/create/basic'
-import { reparentNode } from '#core/tools/structure/hierarchy'
 import { SceneGraph } from '@pairdraw/scene-graph'
+
+import { createShape, createSlice } from '#core/tools/create/basic'
+import { createVector } from '#core/tools/create/vector'
+import { reparentNode } from '#core/tools/structure/hierarchy'
 
 test('create_slice and figma.createSlice make real slice layers', async () => {
   const figma = new FigmaAPI(new SceneGraph())
@@ -45,7 +48,72 @@ test('the proxy and the reparent tool refuse a slice as a parent', async () => {
   const rect = figma.createRectangle()
   expect(() => slice.appendChild(rect)).toThrow(/Cannot add a layer to a slice/)
   expect(() => slice.insertChild(0, rect)).toThrow(/Cannot add a layer to a slice/)
+  expect(() => reparentNode.execute(figma, { id: rect.id, parent_id: slice.id })).toThrow(
+    /Cannot add a layer to a slice/
+  )
+})
+
+test('creation tools refuse a slice parent before leaving an orphan node behind', () => {
+  const figma = new FigmaAPI(new SceneGraph())
+  const slice = figma.createSlice()
+  const countBefore = figma.currentPage.children.length
+
   expect(() =>
-    reparentNode.execute(figma, { id: rect.id, parent_id: slice.id })
+    createShape.execute(figma, {
+      type: 'RECTANGLE',
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 20,
+      parent_id: slice.id
+    })
   ).toThrow(/Cannot add a layer to a slice/)
+  expect(() =>
+    createSlice.execute(figma, {
+      x: 0,
+      y: 0,
+      width: 20,
+      height: 20,
+      parent_id: slice.id
+    })
+  ).toThrow(/Cannot add a layer to a slice/)
+  expect(() =>
+    createVector.execute(figma, {
+      x: 0,
+      y: 0,
+      path: 'M 0 0 L 10 10 Z',
+      parent_id: slice.id
+    })
+  ).toThrow(/Cannot add a layer to a slice/)
+
+  expect(figma.currentPage.children.length).toBe(countBefore)
+  expect(figma.graph.getChildren(slice.id)).toEqual([])
+})
+
+test('editor slot helpers treat slices as non-containers and undo/redo tracks slice edits', () => {
+  const editor = createEditor()
+  const pageId = editor.state.currentPageId
+  const frameId = editor.createShape('FRAME', 0, 0, 200, 200)
+  const rectId = editor.createShape('RECTANGLE', 0, 0, 20, 20, pageId)
+  const sliceId = editor.createShape('SLICE', 10, 20, 100, 50, frameId)
+
+  expect(editor.acceptsChildren(sliceId)).toBe(false)
+  expect(editor.acceptingParent(sliceId)).toBe(frameId)
+  editor.reorderChildWithUndo(rectId, sliceId, 0)
+  expect(editor.reparentNodes([rectId], sliceId)).toBe(false)
+  expect(editor.graph.getNode(rectId)?.parentId).toBe(pageId)
+  expect(editor.graph.getChildren(sliceId)).toEqual([])
+
+  editor.updateNodeWithUndo(sliceId, { x: 30, width: 120 }, 'Move slice')
+  expect(editor.graph.getNode(sliceId)).toMatchObject({ x: 30, width: 120 })
+  editor.undoAction()
+  expect(editor.graph.getNode(sliceId)).toMatchObject({ x: 10, width: 100 })
+  editor.redoAction()
+  expect(editor.graph.getNode(sliceId)).toMatchObject({ x: 30, width: 120 })
+
+  editor.select([sliceId])
+  editor.deleteSelected()
+  expect(editor.graph.getNode(sliceId)).toBeUndefined()
+  editor.undoAction()
+  expect(editor.graph.getNode(sliceId)).toMatchObject({ type: 'SLICE', x: 30, width: 120 })
 })

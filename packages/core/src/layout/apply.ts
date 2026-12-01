@@ -112,12 +112,8 @@ function constrainChildren(
   computeLayout: ComputeLayoutFn
 ): void {
   for (const child of graph.getChildren(frame.id)) {
-    if (
-      frame.layoutMode !== 'NONE' &&
-      child.type !== 'SLICE' &&
-      child.layoutPositioning !== 'ABSOLUTE'
-    )
-      continue
+    if (child.type === 'SLICE') continue
+    if (frame.layoutMode !== 'NONE' && child.layoutPositioning !== 'ABSOLUTE') continue
     const size = { width: child.width, height: child.height }
     writeLayoutGeometry(
       graph,
@@ -420,17 +416,9 @@ export function applyYogaLayout(
     }
 
     if (child.layoutMode !== 'NONE') {
-      if (
-        child.layoutMode === 'GRID' &&
-        child.type !== 'SLICE' &&
-        child.layoutPositioning !== 'ABSOLUTE'
-      ) {
+      if (child.layoutMode === 'GRID' && child.layoutPositioning !== 'ABSOLUTE') {
         computeLayout(graph, child.id)
-      } else if (
-        frame.layoutMode === 'GRID' &&
-        child.type !== 'SLICE' &&
-        child.layoutPositioning !== 'ABSOLUTE'
-      ) {
+      } else if (frame.layoutMode === 'GRID' && child.layoutPositioning !== 'ABSOLUTE') {
         recomputeGridChild(graph, child, computeLayout)
       } else {
         applyYogaLayout(graph, child, yogaChild, computeLayout)

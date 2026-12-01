@@ -5,11 +5,11 @@ description: Reference for Pairdraw scene graph node types, Figma Kiwi schema ma
 
 # Node Types
 
-The scene graph supports 64 node types from Figma's Kiwi schema. Each node is identified by a GUID (`sessionID:localID`) and has a parent reference via `parentIndex`. The Pairdraw engine's `NodeType` union currently uses 19 of these types plus one of its own.
+The scene graph supports 64 node types from Figma's Kiwi schema. Each node is identified by a GUID (`sessionID:localID`) and has a parent reference via `parentIndex`. The Pairdraw engine's `NodeType` union currently uses 20 of these types plus one of its own.
 
 ## Type Table
 
-The types below map 1:1 to Kiwi `NodeType` IDs up to `VARIABLE` (28), plus the synthetic `COMPONENT_SET`. Higher Kiwi IDs (29–64) name slide, code, and Figma-internal node kinds Pairdraw does not build. Types marked ✅ are in the engine's `NodeType` union (19 of them, plus the engine-only `SCRIPT`).
+The types below map 1:1 to Kiwi `NodeType` IDs up to `VARIABLE` (28), plus the synthetic `COMPONENT_SET`. Higher Kiwi IDs (29–64) name slide, code, and Figma-internal node kinds Pairdraw does not build. Types marked ✅ are in the engine's `NodeType` union (20 of them, plus the engine-only `SCRIPT`).
 
 | Type                | ID  | Description                                               | Engine |
 | ------------------- | --- | --------------------------------------------------------- | ------ |
@@ -26,7 +26,7 @@ The types below map 1:1 to Kiwi `NodeType` IDs up to `VARIABLE` (28), plus the s
 | `REGULAR_POLYGON`   | 11  | Regular polygon (3–12 sides, engine uses `POLYGON`)       | ✅     |
 | `ROUNDED_RECTANGLE` | 12  | Rectangle with smooth corners                             | ✅     |
 | `TEXT`              | 13  | Text with rich formatting                                 | ✅     |
-| `SLICE`             | 14  | Export region                                             |        |
+| `SLICE`             | 14  | Export region                                             | ✅     |
 | `SYMBOL`            | 15  | Component (main, engine uses `COMPONENT`)                 | ✅     |
 | `INSTANCE`          | 16  | Component instance                                        | ✅     |
 | `STICKY`            | 17  | FigJam sticky note                                        | ✅     |

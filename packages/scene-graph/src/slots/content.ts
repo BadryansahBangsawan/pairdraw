@@ -186,11 +186,18 @@ function lockedOwnerLabel(owner: SceneNode): string {
  * Why a new child under `parentId` would be refused, or null when it is allowed. Pure: a caller
  * that only asks (a menu greying a command) never claims a slot.
  */
+function sliceParentRefusal(graph: SceneGraph, parentId: string, method: string): string | null {
+  if (graph.getNode(parentId)?.type !== 'SLICE') return null
+  return `in ${method}: Cannot add a layer to a slice: a slice is an export region.`
+}
+
 export function childPlacementRefusal(
   graph: SceneGraph,
   parentId: string,
   method: string
 ): string | null {
+  const sliceRefusal = sliceParentRefusal(graph, parentId, method)
+  if (sliceRefusal) return sliceRefusal
   const scope = slotScope(graph, parentId)
   if (scope.kind !== 'locked') return null
   return `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(scope.owner)}`
@@ -211,6 +218,8 @@ export function groupPlacementRefusal(
   memberIds: readonly string[],
   method: string
 ): string | null {
+  const sliceRefusal = sliceParentRefusal(graph, parentId, method)
+  if (sliceRefusal) return sliceRefusal
   const destination = slotScope(graph, parentId)
   if (destination.kind === 'locked')
     return `in ${method}: Cannot move node. New parent is an instance or is inside of an instance. ${lockedOwnerLabel(destination.owner)}`

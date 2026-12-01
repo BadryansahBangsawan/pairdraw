@@ -7,11 +7,12 @@ import type {
   VectorNetwork
 } from '@pairdraw/scene-graph'
 import type { RenderColorSpace } from '@pairdraw/scene-graph/color'
+import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
 
 import { normalizeDashPattern } from '#core/canvas/strokes'
 import { lineStrokePath } from '#core/canvas/strokes/line'
 import { fittedDashPattern } from '#core/canvas/strokes/sides'
-import { computeContentBounds } from '#core/io/formats/raster'
+import { computeContentBounds, sliceRegion } from '#core/io/formats/raster'
 
 import {
   nextDefId,
@@ -698,7 +699,7 @@ function renderBooleanNode(
 }
 
 function renderNode(node: SceneNode, ctx: SVGExportContext): SVGNode | null {
-  if (!node.visible) return null
+  if (!node.visible || node.type === 'SLICE') return null
 
   const { attrs: groupAttrs, clipId } = buildGroupAttrs(node, ctx)
 
@@ -814,7 +815,7 @@ function svgExportContext(graph: SceneGraph, options: SVGExportOptions): SVGExpo
 export function renderRegionSVG(
   graph: SceneGraph,
   pageId: string,
-  bounds: { minX: number; minY: number; maxX: number; maxY: number },
+  bounds: VisualBounds,
   options: SVGExportOptions = {}
 ): string | null {
   const page = graph.getNode(pageId)
@@ -871,11 +872,8 @@ export function renderNodesToSVG(
   nodeIds: string[],
   options: SVGExportOptions = {}
 ): string | null {
-  const single = nodeIds.length === 1 ? graph.getNode(nodeIds[0] ?? '') : undefined
-  if (single?.type === 'SLICE') {
-    const box = computeContentBounds(graph, [single.id])
-    return box ? renderRegionSVG(graph, pageId, box, options) : null
-  }
+  const box = sliceRegion(graph, nodeIds)
+  if (box) return renderRegionSVG(graph, pageId, box, options)
   const bounds = computeContentBounds(graph, nodeIds)
   if (!bounds) return null
 

@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { nextTick, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 
 import { CanvasStartError } from '@pairdraw/vue/canvas'
 
@@ -24,6 +24,9 @@ export function classifyCanvasFailure(error: unknown): CanvasFailureReason {
 export function createCanvasFailureState() {
   const failure = shallowRef<CanvasFailureReason | null>(null)
   const attempt = shallowRef(0)
+  // `retry()` clears `failure` at once so the banner leaves while the new canvas starts; remember
+  // that banner stole focus so `ready()` can return it after recovery finishes.
+  let pendingFocus = false
   return {
     failure,
     /** Bumped when the canvases should be made again; it keys the elements in the template. */
@@ -31,13 +34,61 @@ export function createCanvasFailureState() {
     fail(reason: CanvasFailureReason) {
       failure.value = reason
     },
-    /** The canvas drew: whatever stopped it last time is over. */
-    ready() {
+    /**
+     * The canvas drew: whatever stopped it last time is over. Reports whether the banner had
+     * failed before this recovery so focus can return to the canvas.
+     */
+    ready(): boolean {
+      const hadFailure = failure.value !== null || pendingFocus
       failure.value = null
+      pendingFocus = false
+      return hadFailure
     },
     retry() {
+      if (failure.value !== null) pendingFocus = true
       failure.value = null
       attempt.value += 1
     }
   }
+}
+
+export type CanvasFailureState = ReturnType<typeof createCanvasFailureState>
+
+/**
+ * Keeps keyboard focus aligned with canvas recovery: moves focus to the retry button when the
+ * failure banner opens, and gives it back to the current epoch's `<canvas>` element once Vue has
+ * finished re-keying it on recovery.
+ */
+export function useCanvasFailureFocus(
+  canvasFailure: CanvasFailureState,
+  canvasRef: Ref<HTMLCanvasElement | null>,
+  retryButton: Ref<HTMLButtonElement | null>
+) {
+  let disposed = false
+  onScopeDispose(() => {
+    disposed = true
+  })
+
+  async function focusRetry(reason: CanvasFailureReason) {
+    await nextTick()
+    if (disposed || canvasFailure.failure.value !== reason) return
+    retryButton.value?.focus()
+  }
+
+  async function focusCanvas(epoch: number) {
+    await nextTick()
+    if (disposed) return
+    if (canvasFailure.attempt.value !== epoch || canvasFailure.failure.value !== null) return
+    canvasRef.value?.focus()
+  }
+
+  watch(canvasFailure.failure, (reason) => {
+    if (reason) void focusRetry(reason)
+  })
+
+  function restoreOnReady(hadFailure: boolean): void {
+    if (hadFailure) void focusCanvas(canvasFailure.attempt.value)
+  }
+
+  return { restoreOnReady }
 }

@@ -55,7 +55,11 @@ import { canvasChromeInsets } from '@/app/editor/canvas/chrome-insets'
 import { useCanvasCollaborationAwareness } from '@/app/editor/canvas/collaboration-awareness'
 import { createCanvasContextSelection } from '@/app/editor/canvas/context-selection'
 import { reportCanvasDrawFailure } from '@/app/editor/canvas/draw-failure'
-import { classifyCanvasFailure, createCanvasFailureState } from '@/app/editor/canvas/failure'
+import {
+  classifyCanvasFailure,
+  createCanvasFailureState,
+  useCanvasFailureFocus
+} from '@/app/editor/canvas/failure'
 import { readCanvasOrigin, trackCanvasOrigin, writeCanvasOrigin } from '@/app/editor/panes/origin'
 import { usePrototypeStage } from '@/app/editor/prototype/stage'
 import { useNotificationMessages } from '@/app/i18n/notifications'
@@ -192,12 +196,11 @@ const canvasFailure = createCanvasFailureState()
 const canvasEpoch = canvasFailure.attempt
 const notificationMessages = useNotificationMessages()
 const retryButton = ref<HTMLButtonElement | null>(null)
-/** The banner is the only thing to do when the canvas cannot start, so the keyboard lands there. */
-watch(canvasFailure.failure, async (reason) => {
-  if (!reason) return
-  await nextTick()
-  retryButton.value?.focus()
-})
+const { restoreOnReady: restoreCanvasFocus } = useCanvasFailureFocus(
+  canvasFailure,
+  canvasRef,
+  retryButton
+)
 const failureReason = computed(() =>
   canvasFailure.failure.value === 'webgl'
     ? notificationMessages.value.canvasUnavailableWebgl
@@ -209,13 +212,13 @@ const failureReason = computed(() =>
 let detachCanvas: (() => void) | null = null
 onUnmounted(() => detachCanvas?.())
 function canvasReady() {
-  const hadFailure = canvasFailure.failure.value !== null
-  canvasFailure.ready()
+  const hadFailure = canvasFailure.ready()
   store.markCanvasReady()
   detachCanvas ??= store.preparationController.attachCanvas()
   carryCanvasOrigin()
-  // The retry button just left the page with the banner; give the keyboard back to the canvas.
-  if (hadFailure) canvasRef.value?.focus()
+  // The retry button just left the page with the banner and `canvasEpoch` re-keys the elements;
+  // give the keyboard back once the current epoch's canvas settles.
+  restoreCanvasFocus(hadFailure)
 }
 
 useCanvas(sceneCanvasRef, store, {

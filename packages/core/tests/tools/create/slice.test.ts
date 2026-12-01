@@ -8,24 +8,36 @@ import { createShape, createSlice } from '#core/tools/create/basic'
 import { createVector } from '#core/tools/create/vector'
 import { reparentNode } from '#core/tools/structure/hierarchy'
 
+/** The node a create tool made, by the id its result reports. */
+function createdId(result: unknown): string {
+  if (
+    result !== null &&
+    typeof result === 'object' &&
+    'id' in result &&
+    typeof result.id === 'string'
+  )
+    return result.id
+  throw new Error('create_slice did not report a node')
+}
+
 test('create_slice and figma.createSlice make real slice layers', async () => {
   const figma = new FigmaAPI(new SceneGraph())
   const viaProxy = figma.createSlice()
   viaProxy.name = 'Proxy slice'
 
-  const created = await createSlice.execute(figma, {
-    x: 10,
-    y: 10,
-    width: 40,
-    height: 30,
-    name: 'Tool slice'
-  })
+  const created = createdId(
+    await createSlice.execute(figma, {
+      x: 10,
+      y: 10,
+      width: 40,
+      height: 30,
+      name: 'Tool slice'
+    })
+  )
 
-  expect(typeof created.id).toBe('string')
-  expect(created.type).toBe('SLICE')
   expect(figma.graph.getNode(viaProxy.id)?.type).toBe('SLICE')
-  expect(figma.graph.getNode(created.id)?.type).toBe('SLICE')
-  expect(figma.graph.getNode(created.id)).toMatchObject({ x: 10, y: 10, width: 40, height: 30 })
+  expect(figma.graph.getNode(created)?.type).toBe('SLICE')
+  expect(figma.graph.getNode(created)).toMatchObject({ x: 10, y: 10, width: 40, height: 30 })
 })
 
 test('create_slice refuses the locked part of an instance', async () => {

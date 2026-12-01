@@ -16,7 +16,7 @@ test('a slice node and its export settings survive save and reopen', async () =>
     exportSettings: [{ format: 'png', scale: 2 }]
   })
 
-  const reopened = await parseFigFile(new Uint8Array(await exportFigFile(graph)))
+  const reopened = await parseFigFile((await exportFigFile(graph)).slice().buffer)
   const slice = [...reopened.nodes.values()].find((node) => node.name === 'Hero slice')
   expect(slice?.type).toBe('SLICE')
   expect(slice).toMatchObject({ x: 10, y: 20, width: 100, height: 80 })

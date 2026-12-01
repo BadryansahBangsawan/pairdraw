@@ -178,3 +178,30 @@ test('laid-out SVG slice export prepares adjusted image paints on layers under t
   const rawB64 = fromUint8Array(pngBytes)
   expect(laidOut.data).not.toContain(rawB64)
 })
+
+test('a document export ignores a top-level slice overhanging the content', async () => {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  if (!page) throw new Error('missing page')
+  const board = graph.createNode('FRAME', page.id, {
+    name: 'Board',
+    x: 0,
+    y: 0,
+    width: 40,
+    height: 40
+  })
+  graph.createNode('RECTANGLE', board.id, { name: 'Ink', width: 40, height: 40, fills: red })
+  graph.createNode('SLICE', page.id, {
+    name: 'Cut',
+    x: -20,
+    y: 0,
+    width: 20,
+    height: 20,
+    fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true }]
+  })
+
+  const exported = await svgFormat.exportContent?.({ graph, target: { scope: 'document' } })
+  if (typeof exported?.data !== 'string') throw new Error('missing svg')
+  expect(exported.data).toContain('viewBox="0 0 40 40"')
+  expect(exported.data).not.toContain('#0000FF')
+})

@@ -54,19 +54,21 @@ function ensureSingleNode(target: ExportRequest['target']): string | null {
   return null
 }
 
+/** A page's top-level layers that draw: a slice names an export region, not page content. */
+function drawingPageChildren(graph: SceneGraph, page: { childIds: readonly string[] }): string[] {
+  return page.childIds.filter((id) => graph.getNode(id)?.type !== 'SLICE')
+}
+
 function resolveExportNodes(request: ExportRequest): { pageId: string; nodeIds: string[] } | null {
   switch (request.target.scope) {
     case 'document': {
       const page = request.graph.getPages()[0]
-      return { pageId: page.id, nodeIds: page.childIds }
+      return { pageId: page.id, nodeIds: drawingPageChildren(request.graph, page) }
     }
     case 'page': {
       const page = request.graph.getNode(request.target.pageId)
       if (!page) return null
-      return {
-        pageId: page.id,
-        nodeIds: page.childIds.filter((id) => request.graph.getNode(id)?.type !== 'SLICE')
-      }
+      return { pageId: page.id, nodeIds: drawingPageChildren(request.graph, page) }
     }
     case 'selection': {
       const first = request.target.nodeIds[0]

@@ -1,10 +1,15 @@
-import { ref, type Ref } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 
 /** What the Code panel says about the code and the canvas. */
 export type CodePanelStatus = 'idle' | 'updating' | 'updated' | 'error'
 
+/** The visible status line, independent of how the code arrived at its state. */
+export type CodePanelText = 'jsxUpToDate' | 'updating' | 'updatedLive' | 'previewFailed'
+
 export interface PanelStatus {
   readonly status: Ref<CodePanelStatus>
+  /** The text to show: chosen from the status alone, so an idle empty draft is not called live. */
+  readonly text: ComputedRef<CodePanelText>
   /** A person changed the draft; its preview has not rendered it yet. */
   edited(): void
   /**
@@ -25,9 +30,16 @@ export interface PanelStatus {
 /** The status the Code panel shows, kept honest about which preview it describes. */
 export function createPanelStatus(currentVersion: () => number): PanelStatus {
   const status = ref<CodePanelStatus>('idle')
+  const text = computed<CodePanelText>(() => {
+    if (status.value === 'updating') return 'updating'
+    if (status.value === 'error') return 'previewFailed'
+    if (status.value === 'updated') return 'updatedLive'
+    return 'jsxUpToDate'
+  })
   const current = (version: number) => version === currentVersion()
   return {
     status,
+    text,
     edited() {
       status.value = 'updating'
     },

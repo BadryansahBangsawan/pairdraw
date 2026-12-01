@@ -1,1 +1,1 @@
-- The Code panel says it is updating until the code's preview lands, instead of calling the canvas live from the first keystroke, and settles back when the code is cleared.
+- The Code panel says it is updating until the code's preview lands, instead of calling the canvas live from the first keystroke, and shows Up to date again when the code is cleared.

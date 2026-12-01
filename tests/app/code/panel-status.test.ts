@@ -22,13 +22,21 @@ function setup() {
   }
 }
 
+test('the panel starts with its up-to-date text', () => {
+  const { panel } = setup()
+  expect(panel.status.value).toBe('idle')
+  expect(panel.text.value).toBe('jsxUpToDate')
+})
+
 test('a person edit says updating until its preview lands', () => {
   const { panel, edit } = setup()
   const version = edit()
   expect(panel.status.value).toBe('updating')
+  expect(panel.text.value).toBe('updating')
 
   panel.succeeded(version)
   expect(panel.status.value).toBe('updated')
+  expect(panel.text.value).toBe('updatedLive')
 })
 
 test('a failed preview says so', () => {
@@ -36,6 +44,7 @@ test('a failed preview says so', () => {
   const version = edit()
   panel.failed(version)
   expect(panel.status.value).toBe('error')
+  expect(panel.text.value).toBe('previewFailed')
 })
 
 test('a superseded preview leaves the newer edit updating until it renders', () => {
@@ -48,33 +57,39 @@ test('a superseded preview leaves the newer edit updating until it renders', () 
   panel.succeeded(first)
   panel.failed(first)
   expect(panel.status.value).toBe('updating')
+  expect(panel.text.value).toBe('updating')
 
   panel.succeeded(second)
   expect(panel.status.value).toBe('updated')
+  expect(panel.text.value).toBe('updatedLive')
 })
 
-test('an empty or whitespace draft settles idle instead of updating', () => {
+test('an empty or whitespace draft settles on the up-to-date text', () => {
   const { panel, edit } = setup()
 
   const empty = edit()
   expect(panel.begin(empty, false, '')).toBe(false)
   expect(panel.status.value).toBe('idle')
+  expect(panel.text.value).toBe('jsxUpToDate')
 
   const whitespace = edit()
   expect(panel.begin(whitespace, false, ' \n\t')).toBe(false)
   expect(panel.status.value).toBe('idle')
+  expect(panel.text.value).toBe('jsxUpToDate')
 
   const content = edit()
   expect(panel.begin(content, false, '<Frame />')).toBe(true)
   expect(panel.status.value).toBe('updating')
+  expect(panel.text.value).toBe('updating')
 })
 
-test('a reset returns the panel to idle', () => {
+test('a reset returns the panel to the up-to-date text', () => {
   const { panel, edit } = setup()
   const version = edit()
-  expect(panel.status.value).toBe('updating')
+  expect(panel.text.value).toBe('updating')
   panel.succeeded(version)
-  expect(panel.status.value).toBe('updated')
+  expect(panel.text.value).toBe('updatedLive')
   panel.reset()
   expect(panel.status.value).toBe('idle')
+  expect(panel.text.value).toBe('jsxUpToDate')
 })

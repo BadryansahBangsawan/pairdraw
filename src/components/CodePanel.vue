@@ -181,10 +181,16 @@ const statusTone = computed(() => {
 const statusStyles = computed(() => tv(statusTheme)({ tone: statusTone.value }))
 
 const statusText = computed(() => {
-  if (status.value === 'updating') return code.value.updating
-  if (status.value === 'error') return code.value.previewFailed
-  if (edited.value) return code.value.updatedLive
-  return code.value.jsxUpToDate
+  switch (panelStatus.text.value) {
+    case 'updating':
+      return code.value.updating
+    case 'previewFailed':
+      return code.value.previewFailed
+    case 'updatedLive':
+      return code.value.updatedLive
+    default:
+      return code.value.jsxUpToDate
+  }
 })
 
 function beginDesignSession(): DesignJSXEditSession | null {

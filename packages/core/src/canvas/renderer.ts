@@ -40,7 +40,11 @@ import { LabelParagraphCache } from './labels/paragraph-cache'
 import { labelHitOptions } from './labels/style'
 import { NodePathCaches } from './paths/cache'
 import * as RenderColors from './renderer/colors'
-import { releaseDocumentSurface, type DocumentSurface } from './renderer/document-surface'
+import {
+  releaseDocumentSurface,
+  supportsFloatRenderTarget,
+  type DocumentSurface
+} from './renderer/document-surface'
 import * as RendererFonts from './renderer/fonts'
 import { destroyRenderer, releaseLiveImages } from './renderer/lifecycle'
 import { installRendererDomainMethods, type RendererDomainMethods } from './renderer/methods'
@@ -239,6 +243,12 @@ export class SkiaRenderer {
   documentColorSpace: ColorProfile = 'srgb'
   /** A surface in the document's profile the size of the screen's, while the two differ. */
   documentSurface: DocumentSurface | null = null
+  /**
+   * Whether the screen context can render the float target a P3 document surface needs. A context
+   * without it draws the document on the screen surface, in sRGB, rather than presenting a blank
+   * offscreen frame.
+   */
+  canRenderWideGamutDocument: boolean
   tiledScenePending = false
   tiledSceneCovered = false
   lastSceneViewport: { panX: number; panY: number; zoom: number } | null = null
@@ -485,6 +495,7 @@ export class SkiaRenderer {
   constructor(ck: CanvasKit, surface: Surface, gl?: WebGL2RenderingContext | null) {
     this.ck = ck
     this.surface = surface
+    this.canRenderWideGamutDocument = supportsFloatRenderTarget(gl)
     this.profiler = new RenderProfiler(ck, gl ?? null)
     initializeRendererPaints(this)
   }

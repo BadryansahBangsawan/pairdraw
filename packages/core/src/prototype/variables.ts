@@ -12,13 +12,19 @@ export type PrototypeEvaluation =
 export type PrototypeAliasResolver = (variableId: string) => PrototypeResolvedValue | undefined
 
 function isColor(value: PrototypeResolvedValue): value is Color {
-  return typeof value === 'object' && value !== null && 'r' in value
+  return typeof value === 'object' && 'r' in value
 }
 
 function equal(a: PrototypeResolvedValue, b: PrototypeResolvedValue): boolean {
-  if (isColor(a) && isColor(b))
-    return a.r === b.r && a.g === b.g && a.b === b.b && (a.a ?? 1) === (b.a ?? 1)
+  if (isColor(a) && isColor(b)) return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a
   return a === b
+}
+
+/** A value written as text, or null for a colour, which has no text form here. */
+function stringOf(value: PrototypeResolvedValue): string | null {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  return null
 }
 
 function numbers(fn: string, ...values: PrototypeResolvedValue[]): number[] | string {
@@ -41,16 +47,22 @@ function booleans(fn: string, ...values: PrototypeResolvedValue[]): boolean[] | 
 
 function arithmetic(
   fn: 'ADDITION' | 'DIVIDE' | 'MULTIPLY' | 'SUBTRACTION',
-  [left, right]: PrototypeResolvedValue[]
+  values: PrototypeResolvedValue[]
 ): PrototypeEvaluation {
-  if (left === undefined || right === undefined)
-    return { ok: false, reason: `${fn} needs two values` }
-  if (fn === 'ADDITION' && (typeof left === 'string' || typeof right === 'string'))
-    return { ok: true, value: `${String(left)}${String(right)}` }
-  const values = numbers(fn, left, right)
-  if (typeof values === 'string') return { ok: false, reason: values }
-  const [a, b] = values
-  if (a === undefined || b === undefined) return { ok: false, reason: `${fn} needs two values` }
+  if (values.length < 2) return { ok: false, reason: `${fn} needs two values` }
+  const left = values[0]
+  const right = values[1]
+  if (fn === 'ADDITION' && (typeof left === 'string' || typeof right === 'string')) {
+    const a = stringOf(left)
+    const b = stringOf(right)
+    return a === null || b === null
+      ? { ok: false, reason: 'ADDITION cannot join a colour' }
+      : { ok: true, value: a + b }
+  }
+  const operands = numbers(fn, left, right)
+  if (typeof operands === 'string') return { ok: false, reason: operands }
+  const a = operands[0]
+  const b = operands[1]
   if (fn === 'ADDITION') return { ok: true, value: a + b }
   if (fn === 'SUBTRACTION') return { ok: true, value: a - b }
   if (fn === 'MULTIPLY') return { ok: true, value: a * b }
@@ -65,16 +77,17 @@ function comparison(
     | 'LESS_THAN'
     | 'LESS_THAN_OR_EQUAL'
     | 'NOT_EQUAL',
-  [left, right]: PrototypeResolvedValue[]
+  values: PrototypeResolvedValue[]
 ): PrototypeEvaluation {
-  if (left === undefined || right === undefined)
-    return { ok: false, reason: `${fn} needs two values` }
+  if (values.length < 2) return { ok: false, reason: `${fn} needs two values` }
+  const left = values[0]
+  const right = values[1]
   if (fn === 'EQUALS') return { ok: true, value: equal(left, right) }
   if (fn === 'NOT_EQUAL') return { ok: true, value: !equal(left, right) }
-  const values = numbers(fn, left, right)
-  if (typeof values === 'string') return { ok: false, reason: values }
-  const [a, b] = values
-  if (a === undefined || b === undefined) return { ok: false, reason: `${fn} needs two values` }
+  const operands = numbers(fn, left, right)
+  if (typeof operands === 'string') return { ok: false, reason: operands }
+  const a = operands[0]
+  const b = operands[1]
   if (fn === 'LESS_THAN') return { ok: true, value: a < b }
   if (fn === 'LESS_THAN_OR_EQUAL') return { ok: true, value: a <= b }
   if (fn === 'GREATER_THAN') return { ok: true, value: a > b }
@@ -82,45 +95,47 @@ function comparison(
 }
 
 function logic(fn: 'AND' | 'NOT' | 'OR', values: PrototypeResolvedValue[]): PrototypeEvaluation {
-  const bools = booleans(fn, ...values)
-  if (typeof bools === 'string') return { ok: false, reason: bools }
+  const operands = booleans(fn, ...values)
+  if (typeof operands === 'string') return { ok: false, reason: operands }
   if (fn === 'NOT') {
-    const only = bools[0]
-    return only === undefined
-      ? { ok: false, reason: 'NOT needs a value' }
-      : { ok: true, value: !only }
+    if (operands.length < 1) return { ok: false, reason: 'NOT needs a value' }
+    return { ok: true, value: !operands[0] }
   }
-  return { ok: true, value: fn === 'AND' ? bools.every(Boolean) : bools.some(Boolean) }
+  return { ok: true, value: fn === 'AND' ? operands.every(Boolean) : operands.some(Boolean) }
 }
 
 function conversion(
   fn: 'COMPOSE_COLOR' | 'IS_TRUTHY' | 'NEGATE' | 'STRINGIFY' | 'TERNARY',
   values: PrototypeResolvedValue[]
 ): PrototypeEvaluation {
-  const [first, second, third] = values
-  if (first === undefined) return { ok: false, reason: `${fn} needs a value` }
+  if (values.length < 1) return { ok: false, reason: `${fn} needs a value` }
+  const first = values[0]
   if (fn === 'IS_TRUTHY') return { ok: true, value: Boolean(first) }
-  if (fn === 'STRINGIFY') return { ok: true, value: String(first) }
+  if (fn === 'STRINGIFY') {
+    const text = stringOf(first)
+    return text === null
+      ? { ok: false, reason: 'STRINGIFY cannot write a colour as text' }
+      : { ok: true, value: text }
+  }
   if (fn === 'NEGATE') {
     const number = numbers(fn, first)
     return typeof number === 'string'
       ? { ok: false, reason: number }
-      : { ok: true, value: -(number[0] ?? 0) }
+      : { ok: true, value: -number[0] }
   }
   if (fn === 'COMPOSE_COLOR') {
-    if (!isColor(first) || second === undefined)
+    if (!isColor(first) || values.length < 2)
       return { ok: false, reason: 'COMPOSE_COLOR needs a colour and an opacity' }
-    const opacity = numbers(fn, second)
+    const opacity = numbers(fn, values[1])
     return typeof opacity === 'string'
       ? { ok: false, reason: opacity }
-      : { ok: true, value: { ...first, a: (opacity[0] ?? 0) / 100 } }
+      : { ok: true, value: { ...first, a: opacity[0] / 100 } }
   }
-  if (second === undefined || third === undefined)
-    return { ok: false, reason: 'TERNARY needs three values' }
+  if (values.length < 3) return { ok: false, reason: 'TERNARY needs three values' }
   const condition = booleans(fn, first)
   return typeof condition === 'string'
     ? { ok: false, reason: condition }
-    : { ok: true, value: condition[0] ? second : third }
+    : { ok: true, value: condition[0] ? values[1] : values[2] }
 }
 
 function evaluateFunction(fn: string, values: PrototypeResolvedValue[]): PrototypeEvaluation {

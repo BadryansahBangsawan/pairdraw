@@ -6,7 +6,8 @@ import type {
   PrototypeSetVariableModeAction,
   PrototypeTransition,
   SceneGraph,
-  SceneNode
+  SceneNode,
+  VariableValue
 } from '@pairdraw/scene-graph'
 import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
@@ -65,6 +66,10 @@ export interface PlayStep {
   animation?: SmartAnimation
   /** Why a variable action could not run; the player shows it instead of guessing a value. */
   variablesRefused?: string
+  /** The action actually run, after a Conditional picked a branch. */
+  action?: PrototypeAction
+  /** Whether play's variable values changed, so a frame showing them must be drawn again. */
+  repaint?: boolean
 }
 
 /**
@@ -75,6 +80,21 @@ export interface PlayStep {
 export interface PlayScenes {
   /** The graph play reads a top-level frame from: its copy once changed, else the document. */
   graphFor(rootId: string): SceneGraph
+  /**
+   * A fresh copy of `rootId` with the session's variable values and modes applied, for a caller
+   * that must keep the state it sees after play moves on (a video's earlier frames).
+   */
+  cloneGraphFor(rootId: string): SceneGraph
+  /**
+   * The action a Conditional would run now, resolving nested conditionals; a condition this build
+   * cannot evaluate is refused with its reason.
+   */
+  resolve(
+    action: PrototypeAction,
+    rootId?: string
+  ): { action: PrototypeAction } | { refused: string }
+  /** Whether this session has changed a variable's value or a collection's mode. */
+  hasVariables(): boolean
   /** The changed frames the canvas draws from their copies, by frame id. */
   readonly views: ReadonlyMap<string, PlaySceneView>
   /** How far play scrolled each frame that scrolls, by frame id. */
@@ -117,28 +137,36 @@ export function createPlayScenes(
   const values = new Map<string, PrototypeResolvedValue>()
   const modes = new Map<string, string>()
 
-  function valueOf(variableId: string): PrototypeResolvedValue | undefined {
+  function literalOf(value: VariableValue | undefined): PrototypeResolvedValue | undefined {
+    if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string')
+      return value
+    if (value && typeof value === 'object' && 'r' in value) return value
+    return undefined
+  }
+
+  function valueOf(variableId: string, rootId?: string): PrototypeResolvedValue | undefined {
     const overlay = values.get(variableId)
     if (overlay !== undefined) return overlay
-    const variable = getDocument().variables.get(variableId)
+    const frame = rootId ? graphFor(rootId).getNode(rootId) : undefined
+    const variable = (rootId ? graphFor(rootId).variables : getDocument().variables).get(variableId)
     if (!variable) return undefined
-    const mode =
-      modes.get(variable.collectionId) ??
-      getDocument().variableCollections.get(variable.collectionId)?.modes[0]?.modeId
-    return mode ? (variable.valuesByMode[mode] as PrototypeResolvedValue | undefined) : undefined
+    const frameMode = frame ? frame.variableModes[variable.collectionId] : undefined
+    const defaultMode = getDocument().variableCollections.get(variable.collectionId)?.modes[0]
+      ?.modeId
+    const mode = modes.get(variable.collectionId) ?? frameMode ?? defaultMode
+    return mode ? literalOf(variable.valuesByMode[mode]) : undefined
   }
 
   function applyVariables(graph: SceneGraph): void {
     // A play scene shares the document's variable table; copy it before an override touches it.
     if (graph.variables === getDocument().variables) graph.variables = new Map(graph.variables)
-    const root = [...graph.getAllNodes()].find((node) => node.parentId === undefined)
+    const root = [...graph.getAllNodes()].find((node) => node.parentId === null)
     for (const [variableId, value] of values) {
       const variable = graph.variables.get(variableId)
       if (!variable) continue
-      const mode =
-        modes.get(variable.collectionId) ??
-        root?.variableModes[variable.collectionId] ??
-        graph.variableCollections.get(variable.collectionId)?.modes[0]?.modeId
+      const rootMode = root ? root.variableModes[variable.collectionId] : undefined
+      const defaultMode = graph.variableCollections.get(variable.collectionId)?.modes[0]?.modeId
+      const mode = modes.get(variable.collectionId) ?? rootMode ?? defaultMode
       if (mode)
         graph.variables.set(variableId, {
           ...variable,
@@ -228,11 +256,12 @@ export function createPlayScenes(
     action: PrototypeSetVariableAction,
     rootId: string
   ): PlayStep {
-    const result = evaluateVariable(action.value, valueOf)
-    if (!result.ok) return { session, changed: null, variablesRefused: result.reason }
-    if (action.variableId) values.set(action.variableId, result.value)
+    if (!action.variableId) return { session, changed: null, action }
+    const result = evaluateVariable(action.value, (id) => valueOf(id, rootId))
+    if (!result.ok) return { session, changed: null, variablesRefused: result.reason, action }
+    values.set(action.variableId, result.value)
     applyVariables(graphFor(rootId))
-    return { session, changed: { rootId, instanceId: '', from: '', to: '' } }
+    return { session, changed: null, repaint: true, action }
   }
 
   function setModeStep(
@@ -240,11 +269,37 @@ export function createPlayScenes(
     action: PrototypeSetVariableModeAction,
     rootId: string
   ): PlayStep {
-    if (action.collectionId && action.modeId) {
-      modes.set(action.collectionId, action.modeId)
-      applyVariables(graphFor(rootId))
+    if (!action.collectionId || !action.modeId) return { session, changed: null, action }
+    modes.set(action.collectionId, action.modeId)
+    applyVariables(graphFor(rootId))
+    return { session, changed: null, repaint: true, action }
+  }
+
+  /** Whether an evaluated variable counts as true for a Conditional. */
+  function truthy(value: PrototypeResolvedValue): boolean {
+    return (
+      value === true ||
+      (typeof value === 'number' && value !== 0) ||
+      (typeof value === 'string' && value.length > 0)
+    )
+  }
+
+  /** The first branch's action whose condition holds, resolving nested conditionals. */
+  function resolveAction(
+    action: PrototypeAction,
+    rootId?: string
+  ): { action: PrototypeAction } | { refused: string } {
+    if (action.type !== 'CONDITIONAL') return { action }
+    for (const block of action.blocks) {
+      if (block.condition) {
+        const result = evaluateVariable(block.condition, (id) => valueOf(id, rootId))
+        if (!result.ok) return { refused: result.reason }
+        if (!truthy(result.value)) continue
+      }
+      if (block.actions.length === 0) return { action }
+      return resolveAction(block.actions[0], rootId)
     }
-    return { session, changed: { rootId, instanceId: '', from: '', to: '' } }
+    return { action }
   }
 
   function conditionalStep(
@@ -255,20 +310,14 @@ export function createPlayScenes(
   ): PlayStep {
     for (const block of action.blocks) {
       if (block.condition) {
-        const result = evaluateVariable(block.condition, valueOf)
-        if (!result.ok) return { session, changed: null, variablesRefused: result.reason }
-        const truthy =
-          result.value === true ||
-          (typeof result.value === 'number' && result.value !== 0) ||
-          (typeof result.value === 'string' && result.value.length > 0)
-        if (!truthy) continue
+        const result = evaluateVariable(block.condition, (id) => valueOf(id, rootId))
+        if (!result.ok) return { session, changed: null, variablesRefused: result.reason, action }
+        if (!truthy(result.value)) continue
       }
-      const next = block.actions[0]
-      return next
-        ? runAction(session, { sourceId, action: next, transition: null }, rootId)
-        : { session, changed: null }
+      if (block.actions.length === 0) return { session, changed: null, action }
+      return runAction(session, { sourceId, action: block.actions[0], transition: null }, rootId)
     }
-    return { session, changed: null }
+    return { session, changed: null, action }
   }
 
   function runAction(session: PlaySession, click: PlayClick, rootId: string): PlayStep {
@@ -277,19 +326,26 @@ export function createPlayScenes(
     if (action.type === 'SET_VARIABLE_MODE') return setModeStep(session, action, rootId)
     if (action.type === 'CONDITIONAL') return conditionalStep(session, action, sourceId, rootId)
     if (action.type === 'NODE' && action.navigation === 'CHANGE_TO') {
-      if (!action.nodeId) return { session, changed: null }
-      return { session, ...changeWith(rootId, sourceId, action.nodeId, action.transition) }
+      if (!action.nodeId) return { session, changed: null, action }
+      return { session, action, ...changeWith(rootId, sourceId, action.nodeId, action.transition) }
     }
     if (action.type === 'NODE' && action.navigation === 'SCROLL_TO') {
-      if (!action.nodeId) return { session, changed: null, scrolled: [], reveal: null }
+      if (!action.nodeId) return { session, changed: null, scrolled: [], reveal: null, action }
       const moved = scrollIntoView(graphFor(rootId), scroll, rootId, action.nodeId)
-      return { session, changed: null, ...moved }
+      return { session, changed: null, action, ...moved }
     }
-    return { session: step(getDocument(), session, action), changed: null }
+    return { session: step(getDocument(), session, action), changed: null, action }
   }
 
   return {
     graphFor,
+    cloneGraphFor(rootId) {
+      const copy = createPlayScene(getDocument(), rootId)
+      applyVariables(copy.graph)
+      return copy.graph
+    },
+    resolve: resolveAction,
+    hasVariables: () => values.size > 0 || modes.size > 0,
     views: scenes,
     scroll,
     scrollBy(rootId, path, dx, dy) {

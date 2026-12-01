@@ -331,7 +331,7 @@ function toAction(
   if (action.type === 'CONDITIONAL')
     return {
       type: 'CONDITIONAL',
-      blocks: (action.conditionalBlocks ?? []).map((block) => ({
+      blocks: action.conditionalBlocks.map((block) => ({
         ...(block.condition ? { condition: block.condition } : {}),
         actions: block.actions.map((nested) =>
           toAction(nested as FigmaReactionAction, context, reactionIndex)

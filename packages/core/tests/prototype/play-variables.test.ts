@@ -53,7 +53,8 @@ test('a click writes a number variable into the frame copy only', () => {
     transition: null
   }
   const step = play.run(session(a.id), click)
-  expect(step.changed).not.toBeNull()
+  expect(step.repaint).toBe(true)
+  expect(step.changed).toBeNull()
   const copied = play.graphFor(a.id).variables.get(count.id)
   expect(Object.values(copied?.valuesByMode ?? {})[0]).toBe(1)
   const original = graph.variables.get(count.id)
@@ -105,4 +106,41 @@ test('a conditional runs the branch its variable picks', () => {
     transition: null
   })
   expect(step.session.frameId).toBe(b.id)
+  expect(step.action).toMatchObject({ type: 'NODE', nodeId: b.id })
+})
+
+test('resolves a conditional to the action it would run, or refuses its condition', () => {
+  const { graph, count, a, b } = document()
+  const navigate = (nodeId: string): PrototypeNodeAction => ({
+    type: 'NODE',
+    nodeId,
+    navigation: 'NAVIGATE',
+    transition: { type: 'INSTANT', duration: 0 },
+    overlayPosition: 'CENTER'
+  })
+  const conditional = {
+    type: 'CONDITIONAL' as const,
+    blocks: [
+      {
+        condition: {
+          kind: 'expression' as const,
+          fn: 'EQUALS',
+          args: [
+            { kind: 'alias' as const, variableId: count.id },
+            { kind: 'number' as const, value: 0 }
+          ]
+        },
+        actions: [navigate(a.id)]
+      },
+      { actions: [navigate(b.id)] }
+    ]
+  }
+  const play = createPlayScenes(() => graph)
+  expect(play.resolve(conditional)).toMatchObject({ action: { type: 'NODE', nodeId: a.id } })
+
+  const refused = play.resolve({
+    type: 'CONDITIONAL',
+    blocks: [{ condition: { kind: 'alias', variableId: '9:9' }, actions: [navigate(b.id)] }]
+  })
+  expect(refused).toMatchObject({ refused: expect.stringContaining('9:9') })
 })

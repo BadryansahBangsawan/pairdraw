@@ -809,7 +809,7 @@ export type PrototypeVariableValue =
   | {
       kind: 'expression'
       /** An unknown function keeps its raw name so the writer preserves it and the evaluator refuses. */
-      fn: PrototypeExpressionFunction | string
+      fn: string
       args: PrototypeVariableValue[]
     }
 

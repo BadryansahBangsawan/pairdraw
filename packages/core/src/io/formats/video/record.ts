@@ -90,6 +90,18 @@ function createScreens(
   const startId = firstSegment?.kind === 'hold' ? firstSegment.session.frameId : null
   const background = getPageColor(startId ? pageOf(graph, startId) : undefined)
   const cache = new Map<string, RGBAImage>()
+  // A graph is one moment of play's variable state; screens showing another state are drawn again.
+  const graphTokens = new WeakMap<SceneGraph, number>()
+  let nextGraphToken = 1
+  function graphToken(source: SceneGraph | undefined): string {
+    if (!source) return '0'
+    let token = graphTokens.get(source)
+    if (token === undefined) {
+      token = nextGraphToken++
+      graphTokens.set(source, token)
+    }
+    return String(token)
+  }
 
   async function drawFrame(
     target: RGBAImage,
@@ -138,7 +150,7 @@ function createScreens(
         overlay.height * scale,
         timeline.overlayPositions[overlayId] ?? 'CENTER'
       )
-      await drawFrame(target, overlayId, scale, origin)
+      await drawFrame(target, overlayId, scale, origin, base)
     }
     return target
   }
@@ -149,8 +161,8 @@ function createScreens(
   /** A Smart animate `progress` of the way through its time, drawn from its posed copy. */
   async function animated(segment: TimelineSmartSegment, progress: number): Promise<RGBAImage> {
     if (animating?.segment !== segment) {
-      const from = { graph, rootId: shownFrame(segment.from) }
-      const to = { graph, rootId: segment.to.frameId }
+      const from = { graph: segment.fromGraph ?? graph, rootId: shownFrame(segment.from) }
+      const to = { graph: segment.toGraph ?? graph, rootId: segment.to.frameId }
       animating = {
         segment,
         animation: createSmartAnimation(from, to, segment.easing, {
@@ -164,8 +176,8 @@ function createScreens(
     return compose(segment.to, animating.animation.graph)
   }
 
-  async function screen(session: PlaySession): Promise<RGBAImage> {
-    const key = sessionDrawKey(session)
+  async function screen(session: PlaySession, source?: SceneGraph): Promise<RGBAImage> {
+    const key = `${sessionDrawKey(session)}#${graphToken(source)}`
     const cached = cache.get(key)
     if (cached) {
       // Most recently used last, so the oldest screen is the one dropped.
@@ -173,7 +185,7 @@ function createScreens(
       cache.set(key, cached)
       return cached
     }
-    const drawn = await compose(session)
+    const drawn = await compose(session, source)
     cache.set(key, drawn)
     for (const old of cache.keys()) {
       if (cache.size <= CACHED_SCREENS) break
@@ -209,9 +221,14 @@ export async function recordPrototype(
       const last = index === frameCount - 1 && !timeline.loops
       const shown = frameAt(timeline, last ? timeline.durationMs : index * frameMs)
       let image: RGBAImage
-      if ('session' in shown) image = await screen(shown.session)
+      if ('session' in shown) image = await screen(shown.session, shown.graph)
       else if ('smart' in shown) image = await animated(shown.smart, shown.progress)
-      else image = crossfade(await screen(shown.from), await screen(shown.to), shown.mix)
+      else
+        image = crossfade(
+          await screen(shown.from, shown.fromGraph),
+          await screen(shown.to, shown.toGraph),
+          shown.mix
+        )
       await sink.add(image, index * frameMs, frameMs)
       if (options.maxBytes !== undefined && sink.byteLength > options.maxBytes) {
         throw new Error(

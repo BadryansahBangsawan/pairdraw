@@ -253,3 +253,99 @@ describe('recording a prototype', () => {
     expect(sink.cancelled()).toBe(true)
   })
 })
+
+describe('recording variables', () => {
+  test('draws later screens from play\'s variable state, not the document', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const collection = graph.createCollection('State')
+    const count = graph.createVariable('count', 'FLOAT', collection.id, 0)
+    const a = graph.createNode('FRAME', pageId, { name: 'A', x: 0, width: 40, height: 20 })
+    const b = graph.createNode('FRAME', pageId, { name: 'B', x: 100, width: 40, height: 20 })
+    const setButton = graph.createNode('FRAME', a.id, {
+      name: 'Set',
+      width: 10,
+      height: 10,
+      prototypeReactions: [
+        {
+          id: '5:1',
+          trigger: { type: 'ON_CLICK', delay: 0 },
+          actions: [
+            { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 1 } }
+          ]
+        }
+      ]
+    })
+    const goButton = graph.createNode('FRAME', a.id, {
+      name: 'Go',
+      width: 10,
+      height: 10,
+      prototypeReactions: [
+        {
+          id: '5:2',
+          trigger: { type: 'ON_CLICK', delay: 0 },
+          actions: [
+            {
+              type: 'CONDITIONAL',
+              blocks: [
+                {
+                  condition: {
+                    kind: 'expression',
+                    fn: 'EQUALS',
+                    args: [
+                      { kind: 'alias', variableId: count.id },
+                      { kind: 'number', value: 1 }
+                    ]
+                  },
+                  actions: [
+                    {
+                      type: 'NODE',
+                      nodeId: b.id,
+                      navigation: 'NAVIGATE',
+                      transition: { type: 'INSTANT', duration: 0 },
+                      overlayPosition: 'CENTER'
+                    }
+                  ]
+                },
+                { actions: [] }
+              ]
+            }
+          ]
+        }
+      ]
+    })
+    const timeline = planTimeline(graph, {
+      startFrameId: a.id,
+      maxMs: 10_000,
+      tailMs: 200,
+      clicks: [
+        { atMs: 100, nodeId: setButton.id },
+        { atMs: 200, nodeId: goButton.id }
+      ]
+    })
+    const seen: { frameId: string; value?: unknown }[] = []
+    const render: RenderFrame = (frameId, scale, source) => {
+      const mode = collection.modes[0]?.modeId
+      seen.push({
+        frameId,
+        value: source && mode ? source.variables.get(count.id)?.valuesByMode[mode] : undefined
+      })
+      const bounds = graph.getAbsoluteBounds(frameId)
+      return Promise.resolve(
+        filledImage(Math.ceil(bounds.width * scale), Math.ceil(bounds.height * scale), {
+          r: 0,
+          g: 0,
+          b: 0,
+          a: 1
+        })
+      )
+    }
+    const sink = recordingSink()
+    await recordPrototype(graph, timeline, render, sink, { width: 4, height: 2, fps: 10 })
+
+    const laterA = seen.filter((entry) => entry.frameId === a.id)
+    expect(laterA.some((entry) => entry.value === undefined)).toBe(true)
+    expect(laterA.some((entry) => entry.value === 1)).toBe(true)
+    expect(seen.some((entry) => entry.frameId === b.id && entry.value === 1)).toBe(true)
+  })
+})

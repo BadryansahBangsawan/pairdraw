@@ -61,6 +61,8 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
    * as Figma's do, so the timers arming for it wait this much longer.
    */
   let enteringMs = 0
+  /** Why the last variable action could not run, shown until the next action that runs. */
+  const refusal = ref<string | null>(null)
 
   /**
    * How the canvas is behaving while a prototype plays. A slide presentation is live too, and it
@@ -188,36 +190,44 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
    * crossfades for its own duration, and the next frame's timers wait until it ends.
    */
   function runAction(current: PlaySession, click: PlayClick) {
-    const { action } = click
+    const resolution = play.resolve(click.action, current.frameId)
+    if ('refused' in resolution) {
+      refusal.value = resolution.refused
+      return
+    }
+    const action = resolution.action
+    // A variable action runs on play's session state, which only its own frame copies show.
+    if (action.type !== 'NODE') {
+      const result = play.run({ ...click, action })
+      refusal.value = result?.variablesRefused ?? null
+      return
+    }
+    refusal.value = null
     // A Change to and a Scroll to run on play's copy of the frame, which crossfades or eases it.
-    if (
-      action.type === 'NODE' &&
-      action.navigation !== 'NAVIGATE' &&
-      action.navigation !== 'OVERLAY'
-    ) {
-      play.run(click)
+    if (action.navigation !== 'NAVIGATE' && action.navigation !== 'OVERLAY') {
+      play.run({ ...click, action })
       return
     }
     const next = step(store.graph, current, action)
     if (next === current) return
     const durationMs = transitionMs(action)
     const animation = animationFor(current, action)
-    const transition = action.type === 'NODE' ? action.transition : undefined
+    const transition = action.transition
     if (animation === 'smart') {
       const from = { graph: play.graphFor(current.frameId), rootId: current.frameId }
       const to = { graph: play.graphFor(next.frameId), rootId: next.frameId }
       smart.start(
-        createSmartAnimation(from, to, transition?.easing, {
-          curve: transition?.easingCurve,
-          spring: transition?.easingSpring,
-          duration: transition?.duration
+        createSmartAnimation(from, to, transition.easing, {
+          curve: transition.easingCurve,
+          spring: transition.easingSpring,
+          duration: transition.duration
         }),
         durationMs
       )
     } else {
       smart.stop()
       if (animation === 'dissolve')
-        snapshotBefore(durationMs, shownFrame(current), transition?.easing, transition?.easingCurve)
+        snapshotBefore(durationMs, shownFrame(current), transition.easing, transition.easingCurve)
     }
     enteringMs = durationMs
     session.value = next
@@ -228,6 +238,7 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
     (playing) => {
       enteringMs = 0
       smart.stop()
+      refusal.value = null
       if (!playing) {
         session.value = null
         return
@@ -316,6 +327,7 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
     frameId,
     scrim,
     dissolvingFrom,
+    refusal,
     playScenes: () => smart.views(play.views()),
     playScroll: play.scroll
   }

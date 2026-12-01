@@ -7,6 +7,7 @@ import type {
   PrototypeReaction,
   PrototypeTransitionType,
   PrototypeTriggerType,
+  PrototypeVariableValue,
   ScrollBehavior
 } from '@pairdraw/scene-graph'
 import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
@@ -18,8 +19,12 @@ import { useEditorStore } from '@/app/editor/active-store'
 import { inheritedReactionCount, scrollDestinations, variantDestinations } from './destinations'
 import type { ActionChoice } from './reactions'
 import {
+  addConditionalBlock,
   createReaction,
+  removeConditionalBlock,
   setActionChoice,
+  setConditionalCondition,
+  setConditionalTarget,
   setDelay,
   setTarget,
   setTransition,
@@ -28,6 +33,9 @@ import {
   setTransitionEasing,
   setTransitionSpring,
   setTriggerType,
+  setVariableModeTarget,
+  setVariableTarget,
+  setVariableValue,
   withReaction,
   withReactionChange,
   withoutReaction
@@ -61,6 +69,26 @@ export function usePrototype() {
     const node = selectedNode.value
     return node ? scrollDestinations(store.graph, node.id) : []
   })
+
+  /** The document's variables a Set variable or a condition may name. */
+  const variables = useSceneComputed(() =>
+    [...store.graph.variables.values()]
+      .filter((variable) => !variable.deleted)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((variable) => ({ id: variable.id, name: variable.name, type: variable.type }))
+  )
+
+  /** The collections and modes a Change mode action may switch. */
+  const collections = useSceneComputed(() =>
+    [...store.graph.variableCollections.values()]
+      .filter((collection) => !collection.deleted)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((collection) => ({
+        id: collection.id,
+        name: collection.name,
+        modes: collection.modes.map((mode) => ({ modeId: mode.modeId, name: mode.name }))
+      }))
+  )
 
   /** How many interactions the selected instance runs from its main component. */
   const inheritedCount = useSceneComputed(() => {
@@ -167,7 +195,25 @@ export function usePrototype() {
       id: string,
       field: Parameters<typeof setTransitionSpring>[1],
       value: number
-    ) => edit((reaction) => setTransitionSpring(reaction, field, value), id)
+    ) => edit((reaction) => setTransitionSpring(reaction, field, value), id),
+    variables,
+    collections,
+    setVariableTarget: (id: string, variableId: string | null) =>
+      edit((reaction) => setVariableTarget(reaction, variableId), id),
+    setVariableValue: (id: string, value: PrototypeVariableValue) =>
+      edit((reaction) => setVariableValue(reaction, value), id),
+    setVariableModeTarget: (id: string, collectionId: string | null, modeId: string | null) =>
+      edit((reaction) => setVariableModeTarget(reaction, collectionId, modeId), id),
+    setConditionalCondition: (
+      id: string,
+      index: number,
+      condition: PrototypeVariableValue | undefined
+    ) => edit((reaction) => setConditionalCondition(reaction, index, condition), id),
+    setConditionalTarget: (id: string, index: number, nodeId: string | null) =>
+      edit((reaction) => setConditionalTarget(reaction, index, nodeId), id),
+    addConditionalBlock: (id: string) => edit((reaction) => addConditionalBlock(reaction), id),
+    removeConditionalBlock: (id: string, index: number) =>
+      edit((reaction) => removeConditionalBlock(reaction, index), id)
   }
 }
 

@@ -10,11 +10,11 @@ import type {
 } from '@pairdraw/scene-graph'
 
 import { easingAt } from './easing'
+import { createPlayScenes, type PlayScenes } from './scenes'
 import {
   primaryAction,
   shownFrame,
   startSession,
-  step,
   timeoutReactions,
   topFrameOf,
   type PlaySession
@@ -48,6 +48,9 @@ interface TimelineTransition {
   easing?: PrototypeEasingType
   easingCurve?: PrototypeCubicBezier
   easingSpring?: PrototypeSpring
+  /** The screens as play showed them, with its variable values and modes applied. */
+  fromGraph?: SceneGraph
+  toGraph?: SceneGraph
 }
 
 /**
@@ -55,7 +58,7 @@ interface TimelineTransition {
  * animate between them.
  */
 export type TimelineSegment =
-  | { kind: 'hold'; session: PlaySession; startMs: number; endMs: number }
+  | { kind: 'hold'; session: PlaySession; startMs: number; endMs: number; graph?: SceneGraph }
   | ({ kind: 'dissolve' } & TimelineTransition)
   | ({ kind: 'smart' } & TimelineTransition)
 
@@ -89,8 +92,14 @@ export interface Timeline {
  * Smart animate `progress` of the way through its time, which its animation eases.
  */
 export type TimelineFrame =
-  | { session: PlaySession }
-  | { from: PlaySession; to: PlaySession; mix: number }
+  | { session: PlaySession; graph?: SceneGraph }
+  | {
+      from: PlaySession
+      to: PlaySession
+      mix: number
+      fromGraph?: SceneGraph
+      toGraph?: SceneGraph
+    }
   | { smart: TimelineSmartSegment; progress: number }
 
 /** Why a flow cannot be played: the start frame has nothing to follow, or anything else. */
@@ -206,18 +215,24 @@ function clickAction(
 
 interface ArmedTimer {
   atMs: number
+  sourceId: string
   action: PrototypeAction
 }
 
 /** The shown frame's After delay reactions, each due `delay` after the frame finished entering. */
 function armTimers(graph: SceneGraph, session: PlaySession, readyMs: number): ArmedTimer[] {
+  const sourceId = shownFrame(session)
   return timeoutReactions(graph, session)
-    .map(({ action, delayMs }) => ({ atMs: readyMs + delayMs, action }))
+    .map(({ action, delayMs }) => ({ atMs: readyMs + delayMs, sourceId, action }))
     .toSorted((a, b) => a.atMs - b.atMs)
 }
 
 /** Play at its start frame, which must be a top-level frame with something to follow. */
-function startWalk(graph: SceneGraph, options: TimelineOptions): { walk: Walk; start: SceneNode } {
+function startWalk(
+  graph: SceneGraph,
+  play: PlayScenes,
+  options: TimelineOptions
+): { walk: Walk; start: SceneNode } {
   const start = graph.getNode(options.startFrameId)
   if (!start || topFrameOf(graph, start)?.id !== start.id) {
     throw new TimelineError(`'${start?.name ?? options.startFrameId}' is not a top-level frame`)
@@ -225,7 +240,9 @@ function startWalk(graph: SceneGraph, options: TimelineOptions): { walk: Walk; s
   const session = startSession(start.id)
   const walk: Walk = {
     graph,
+    play,
     session,
+    stateGraph: play.hasVariables() ? play.cloneGraphFor(start.id) : graph,
     readyMs: 0,
     timers: armTimers(graph, session, 0),
     clicks: (options.clicks ?? []).toSorted((a, b) => a.atMs - b.atMs),
@@ -247,7 +264,10 @@ function startWalk(graph: SceneGraph, options: TimelineOptions): { walk: Walk; s
 /** Play in progress on the virtual clock: what is shown, since when, and what is due next. */
 interface Walk {
   graph: SceneGraph
+  play: PlayScenes
   session: PlaySession
+  /** The shown screen as play draws it now, variables and modes applied. */
+  stateGraph: SceneGraph
   /** When the shown screen finished entering; its After delays count from here. */
   readyMs: number
   timers: ArmedTimer[]
@@ -261,15 +281,23 @@ interface Walk {
 
 interface WalkEvent {
   atMs: number
+  sourceId: string
   action: PrototypeAction | null
   trigger: TimelineStep['trigger']
 }
 
 /** Holds the shown screen from when it finished entering until `endMs`. */
-function hold(walk: Walk, endMs: number): void {
-  if (endMs > walk.readyMs) {
-    walk.segments.push({ kind: 'hold', session: walk.session, startMs: walk.readyMs, endMs })
+function hold(walk: Walk, endMs: number, graph = walk.stateGraph): void {
+  if (endMs <= walk.readyMs) return
+  const segment: TimelineSegment = {
+    kind: 'hold',
+    session: walk.session,
+    startMs: walk.readyMs,
+    endMs
   }
+  // The document itself when play changed no variable, so the recorder draws as it always has.
+  if (graph !== walk.graph) segment.graph = graph
+  walk.segments.push(segment)
 }
 
 /** The earliest due timer or click, taken off its queue; null when nothing else will happen. */
@@ -278,13 +306,18 @@ function takeNextEvent(walk: Walk): WalkEvent | null {
   const click = walk.clicks.at(walk.clickIndex)
   if (timer && (!click || timer.atMs <= click.atMs)) {
     walk.timers = walk.timers.slice(1)
-    return { atMs: timer.atMs, action: timer.action, trigger: 'AFTER_TIMEOUT' }
+    return {
+      atMs: timer.atMs,
+      sourceId: timer.sourceId,
+      action: timer.action,
+      trigger: 'AFTER_TIMEOUT'
+    }
   }
   if (!click) return null
   const action = clickAction(walk.graph, walk.session, click, walk.clickIndex)
   walk.clickIndex += 1
   if (!action) walk.skippedClicks.push(click)
-  return { atMs: click.atMs, action, trigger: 'ON_CLICK' }
+  return { atMs: click.atMs, sourceId: click.nodeId, action, trigger: 'ON_CLICK' }
 }
 
 /** The earliest event's time without taking it, or infinity when nothing else will happen. */
@@ -295,8 +328,14 @@ function nextEventAt(walk: Walk): number {
 }
 
 /** Runs `action` at `atMs`, recording the hold before it, its crossfade, and the step. */
-function advance(walk: Walk, event: WalkEvent & { action: PrototypeAction }, next: PlaySession) {
+function advance(
+  walk: Walk,
+  event: WalkEvent & { action: PrototypeAction },
+  next: PlaySession
+): void {
   const { atMs, action } = event
+  const fromGraph = walk.stateGraph
+  const toGraph = walk.play.hasVariables() ? walk.play.cloneGraphFor(shownFrame(next)) : walk.graph
   // A step while a transition still runs cuts it short where it is.
   const running = walk.segments.at(-1)
   if (running && running.kind !== 'hold' && running.endMs > atMs) running.endMs = atMs
@@ -320,6 +359,8 @@ function advance(walk: Walk, event: WalkEvent & { action: PrototypeAction }, nex
       endMs: atMs + durationMs,
       fadeMs: durationMs
     }
+    if (fromGraph !== walk.graph) segment.fromGraph = fromGraph
+    if (toGraph !== walk.graph) segment.toGraph = toGraph
     if (easing) Object.assign(segment, easing)
     walk.segments.push(segment)
   }
@@ -333,6 +374,7 @@ function advance(walk: Walk, event: WalkEvent & { action: PrototypeAction }, nex
     walk.overlayPositions[action.nodeId] = action.overlayPosition
   }
   walk.session = next
+  walk.stateGraph = toGraph
   walk.readyMs = atMs + durationMs
   walk.timers = armTimers(walk.graph, next, walk.readyMs)
 }
@@ -357,7 +399,8 @@ function finish(walk: Walk, durationMs: number, end: 'ends' | 'loops' | 'truncat
  * held `tailMs`), or at `maxMs` (`truncated`).
  */
 export function planTimeline(graph: SceneGraph, options: TimelineOptions): Timeline {
-  const { walk, start } = startWalk(graph, options)
+  const play = createPlayScenes(() => graph)
+  const { walk, start } = startWalk(graph, play, options)
   const startKey = sessionDrawKey(walk.session)
 
   for (let taken = 0; taken <= MAX_TIMELINE_STEPS; taken++) {
@@ -379,11 +422,35 @@ export function planTimeline(graph: SceneGraph, options: TimelineOptions): Timel
       return truncated ? finish(walk, options.maxMs, 'truncated') : finish(walk, endMs, 'ends')
     }
     const event = takeNextEvent(walk)
-    const action = event?.action
-    if (!event || !action) continue
-    const next = step(graph, walk.session, action)
-    if (next === walk.session) continue
-    advance(walk, { ...event, action }, next)
+    if (!event?.action) continue
+    const result = walk.play.run(
+      walk.session,
+      {
+        sourceId: event.sourceId,
+        action: event.action,
+        transition: event.action.type === 'NODE' ? event.action.transition : null
+      },
+      shownFrame(walk.session)
+    )
+    if (result.variablesRefused) {
+      throw new TimelineError(
+        `Could not run a variable action at ${seconds(event.atMs)}: ${result.variablesRefused}`
+      )
+    }
+    const resolved = result.action ?? event.action
+    const next = result.session
+    if (next === walk.session) {
+      // A variable or mode change shows at once, without a transition or a step.
+      if (result.repaint) {
+        hold(walk, event.atMs)
+        walk.readyMs = event.atMs
+        walk.stateGraph = walk.play.hasVariables()
+          ? walk.play.cloneGraphFor(shownFrame(walk.session))
+          : walk.graph
+      }
+      continue
+    }
+    advance(walk, { ...event, action: resolved }, next)
 
     if (sessionDrawKey(next) === startKey && walk.clickIndex >= walk.clicks.length) {
       if (walk.readyMs === 0) {
@@ -400,10 +467,13 @@ export function planTimeline(graph: SceneGraph, options: TimelineOptions): Timel
 export function frameAt(timeline: Timeline, atMs: number): TimelineFrame {
   for (const segment of timeline.segments) {
     if (atMs >= segment.endMs) continue
-    if (segment.kind === 'hold') return { session: segment.session }
+    if (segment.kind === 'hold')
+      return segment.graph
+        ? { session: segment.session, graph: segment.graph }
+        : { session: segment.session }
     const progress = (atMs - segment.startMs) / segment.fadeMs
     if (segment.kind === 'smart') return { smart: segment, progress }
-    return {
+    const frame: TimelineFrame = {
       from: segment.from,
       to: segment.to,
       mix: easingAt(segment.easing, progress, {
@@ -412,6 +482,9 @@ export function frameAt(timeline: Timeline, atMs: number): TimelineFrame {
         duration: segment.fadeMs / 1000
       })
     }
+    if (segment.fromGraph) frame.fromGraph = segment.fromGraph
+    if (segment.toGraph) frame.toGraph = segment.toGraph
+    return frame
   }
   const last = timeline.segments.at(-1)
   if (!last) throw new TimelineError('The timeline is empty')

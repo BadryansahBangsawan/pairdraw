@@ -6,11 +6,20 @@ import { SceneGraph } from '@pairdraw/scene-graph'
 import {
   DEFAULT_TIMEOUT_DELAY,
   DEFAULT_TRANSITION_DURATION,
+  actionChoice,
+  addConditionalBlock,
   createReaction,
+  removeConditionalBlock,
+  setActionChoice,
   setActionType,
+  setConditionalCondition,
+  setConditionalTarget,
   setDelay,
   setNavigation,
   setTarget,
+  setVariableModeTarget,
+  setVariableTarget,
+  setVariableValue,
   setTransition,
   setTransitionDuration,
   setTransitionCurve,
@@ -108,6 +117,70 @@ describe('the action', () => {
     const back = setActionType(reaction(), 'BACK')
     expect(setTarget(back, '1:2')).toBe(back)
     expect(setTransition(back, 'DISSOLVE')).toBe(back)
+  })
+})
+
+describe('a variable action', () => {
+  test('chooses Set variable with a value ready to edit', () => {
+    const next = setActionChoice(reaction(), 'SET_VARIABLE')
+    expect(primaryAction(next)).toEqual({
+      type: 'SET_VARIABLE',
+      variableId: null,
+      value: { kind: 'number', value: 0 }
+    })
+    expect(actionChoice(next)).toBe('SET_VARIABLE')
+  })
+
+  test('sets the target variable and its value', () => {
+    const set = setVariableTarget(setActionChoice(reaction(), 'SET_VARIABLE'), '1:2')
+    expect(primaryAction(set)).toMatchObject({ variableId: '1:2' })
+    const reference = setVariableValue(set, { kind: 'alias', variableId: '1:2' })
+    expect(primaryAction(reference)).toMatchObject({
+      value: { kind: 'alias', variableId: '1:2' }
+    })
+  })
+
+  test('chooses Change mode and points at a collection and mode', () => {
+    const change = setVariableModeTarget(
+      setActionChoice(reaction(), 'SET_VARIABLE_MODE'),
+      '3:4',
+      '3:5'
+    )
+    expect(primaryAction(change)).toEqual({
+      type: 'SET_VARIABLE_MODE',
+      collectionId: '3:4',
+      modeId: '3:5'
+    })
+    expect(actionChoice(change)).toBe('SET_VARIABLE_MODE')
+  })
+
+  test('edits the conditional branches and where each one goes', () => {
+    const conditional = setActionChoice(reaction(), 'CONDITIONAL')
+    const added = addConditionalBlock(conditional)
+    const action = primaryAction(added)
+    if (action?.type !== 'CONDITIONAL') throw new Error('not a conditional')
+    expect(action.blocks).toHaveLength(3)
+
+    const conditioned = setConditionalCondition(added, 0, { kind: 'boolean', value: true })
+    const targeted = setConditionalTarget(conditioned, 1, '1:2')
+    const targetedAction = primaryAction(targeted)
+    if (targetedAction?.type !== 'CONDITIONAL') throw new Error('not a conditional')
+    expect(targetedAction.blocks[0]?.condition).toEqual({ kind: 'boolean', value: true })
+    expect(targetedAction.blocks[1]?.actions[0]).toMatchObject({
+      type: 'NODE',
+      nodeId: '1:2',
+      navigation: 'NAVIGATE'
+    })
+
+    const removed = removeConditionalBlock(targeted, 1)
+    const removedAction = primaryAction(removed)
+    if (removedAction?.type !== 'CONDITIONAL') throw new Error('not a conditional')
+    expect(removedAction.blocks).toHaveLength(2)
+  })
+
+  test('ignores variable edits on another kind of action', () => {
+    const navigate = reaction()
+    expect(setVariableTarget(navigate, '1:2')).toBe(navigate)
   })
 })
 

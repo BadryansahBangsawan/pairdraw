@@ -270,10 +270,10 @@ function anyValueFromFigma(raw: unknown): PrototypeVariableValue | null {
   if (typeof value.floatValue === 'number') return { kind: 'number', value: value.floatValue }
   if (typeof value.textValue === 'string') return { kind: 'string', value: value.textValue }
   if (value.colorValue) return { kind: 'color', value: value.colorValue as Color }
-  const alias = value.alias as { guid?: GUID } | GUID | undefined
+  const alias = value.alias
   if (alias) {
     const guid = (alias as { guid?: GUID }).guid ?? (alias as GUID)
-    if (guid && typeof guid === 'object' && 'sessionID' in guid)
+    if (typeof guid === 'object' && 'sessionID' in guid)
       return { kind: 'alias', variableId: guidToString(guid) }
   }
   const expression = value.expressionValue
@@ -292,7 +292,7 @@ function anyValueFromFigma(raw: unknown): PrototypeVariableValue | null {
     }
     return {
       kind: 'expression',
-      fn: expression.expressionFunction as PrototypeExpressionFunction,
+      fn: expression.expressionFunction,
       args
     }
   }
@@ -325,6 +325,8 @@ function anyValueToFigma(value: PrototypeVariableValue): Record<string, unknown>
           expressionArguments: value.args.map(dataValueToFigma)
         }
       }
+    default:
+      return {}
   }
 }
 

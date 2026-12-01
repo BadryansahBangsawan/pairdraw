@@ -85,20 +85,35 @@ export function usePlayScenes(
   function run(click: PlayClick, rootId?: string): PlayStep | null {
     const current = session.value
     if (!current) return null
-    dissolveBefore(current, click, rootId)
-    const result = scenes.run(current, click, rootId)
+    const resolution = scenes.resolve(click.action)
+    if ('refused' in resolution) {
+      return { session: current, changed: null, variablesRefused: resolution.refused }
+    }
+    const action = resolution.action
+    const resolved: PlayClick = {
+      ...click,
+      action,
+      transition: action.type === 'NODE' ? action.transition : null
+    }
+    dissolveBefore(current, resolved, rootId)
+    const result = scenes.run(current, resolved, rootId)
     session.value = result.session
     if (!result.changed && result.session !== current) {
-      options.onFrameTransition?.(transitionMs(click.action))
+      options.onFrameTransition?.(transitionMs(action))
     }
-    if (result.changed) changed()
-    if (result.animation) options.onAnimation?.(result.animation, transitionMs(click.action))
+    if (result.changed || result.repaint) changed()
+    if (result.animation) options.onAnimation?.(result.animation, transitionMs(action))
     // A change with no animation of its own shows at once: a Smart animate still running over
     // the frame would draw its stale copy over what play now shows.
     else if (result.changed) options.onAnimationStopped?.(rootId ?? shownFrame(result.session))
-    showScrolled(click, result.scrolled)
+    showScrolled(resolved, result.scrolled)
     if (result.reveal) options.onReveal?.(result.reveal)
     return result
+  }
+
+  /** The action a Conditional would run now, with the reason when its condition cannot be read. */
+  function resolve(action: PlayClick['action'], rootId?: string) {
+    return scenes.resolve(action, rootId)
   }
 
   // An animated Scroll to eases each frame it moved from where it was to where it ends.
@@ -268,6 +283,7 @@ export function usePlayScenes(
     /** Grows whenever what play shows of a frame changes. */
     revision,
     run,
+    resolve,
     revert,
     closeOverlay
   }

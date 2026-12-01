@@ -2,14 +2,17 @@ import { primaryAction } from '@pairdraw/core/prototype'
 import type {
   PrototypeAction,
   PrototypeActionType,
+  PrototypeConditionalAction,
   PrototypeCubicBezier,
   PrototypeEasingType,
   PrototypeNavigationType,
   PrototypeNodeAction,
   PrototypeReaction,
+  PrototypeSetVariableAction,
   PrototypeSpring,
   PrototypeTransitionType,
-  PrototypeTriggerType
+  PrototypeTriggerType,
+  PrototypeVariableValue
 } from '@pairdraw/scene-graph'
 import { generateId } from '@pairdraw/scene-graph'
 
@@ -95,6 +98,20 @@ export function setDelay(reaction: PrototypeReaction, delay: number): PrototypeR
   return { ...reaction, trigger: { ...reaction.trigger, delay } }
 }
 
+/** The action a newly chosen kind starts as. */
+function defaultAction(type: PrototypeActionType): PrototypeAction {
+  if (type === 'NODE') return nodeAction()
+  if (type === 'SET_VARIABLE')
+    return { type, variableId: null, value: { kind: 'number', value: 0 } }
+  if (type === 'SET_VARIABLE_MODE') return { type, collectionId: null, modeId: null }
+  if (type === 'CONDITIONAL')
+    return {
+      type,
+      blocks: [{ condition: { kind: 'boolean', value: true }, actions: [] }, { actions: [] }]
+    }
+  return { type }
+}
+
 /** The first action as another kind; a node action kept its frame while it stays one. */
 export function setActionType(
   reaction: PrototypeReaction,
@@ -102,7 +119,115 @@ export function setActionType(
 ): PrototypeReaction {
   const current = primaryAction(reaction)
   if (current?.type === type) return reaction
-  return replaceAction(reaction, type === 'NODE' ? nodeAction() : { type })
+  return replaceAction(reaction, defaultAction(type))
+}
+
+/** The first action when it is a Set variable; edits of another kind leave the reaction alone. */
+function variableAction(reaction: PrototypeReaction): PrototypeSetVariableAction | null {
+  const current = primaryAction(reaction)
+  return current?.type === 'SET_VARIABLE' ? current : null
+}
+
+/** Writes the variable a Set variable action sets. */
+export function setVariableTarget(
+  reaction: PrototypeReaction,
+  variableId: string | null
+): PrototypeReaction {
+  const current = variableAction(reaction)
+  if (!current || current.variableId === variableId) return reaction
+  return replaceAction(reaction, { ...current, variableId })
+}
+
+/** Writes the value a Set variable action sets: a literal, a variable, or an expression. */
+export function setVariableValue(
+  reaction: PrototypeReaction,
+  value: PrototypeVariableValue
+): PrototypeReaction {
+  const current = variableAction(reaction)
+  if (!current) return reaction
+  return replaceAction(reaction, { ...current, value })
+}
+
+/** Writes the collection mode a Change mode action switches to. */
+export function setVariableModeTarget(
+  reaction: PrototypeReaction,
+  collectionId: string | null,
+  modeId: string | null
+): PrototypeReaction {
+  const current = primaryAction(reaction)
+  if (current?.type !== 'SET_VARIABLE_MODE') return reaction
+  if (current.collectionId === collectionId && current.modeId === modeId) return reaction
+  return replaceAction(reaction, { ...current, collectionId, modeId })
+}
+
+/** The first action when it is a Conditional; edits of another kind leave the reaction alone. */
+function conditionalAction(reaction: PrototypeReaction): PrototypeConditionalAction | null {
+  const current = primaryAction(reaction)
+  return current?.type === 'CONDITIONAL' ? current : null
+}
+
+/** The conditional with one branch replaced; a missing branch leaves the reaction alone. */
+function withConditionalBlock(
+  reaction: PrototypeReaction,
+  index: number,
+  change: (
+    block: PrototypeConditionalAction['blocks'][number]
+  ) => PrototypeConditionalAction['blocks'][number]
+): PrototypeReaction {
+  const current = conditionalAction(reaction)
+  const block = current?.blocks[index]
+  if (!current || !block) return reaction
+  const blocks = current.blocks.map((existing, at) => (at === index ? change(existing) : existing))
+  return replaceAction(reaction, { ...current, blocks })
+}
+
+/** Writes one branch's condition; undefined makes it the else branch. */
+export function setConditionalCondition(
+  reaction: PrototypeReaction,
+  index: number,
+  condition: PrototypeVariableValue | undefined
+): PrototypeReaction {
+  return withConditionalBlock(reaction, index, (block) => {
+    const next = { ...block }
+    if (condition) next.condition = condition
+    else delete next.condition
+    return next
+  })
+}
+
+/** Points one branch at a frame, keeping the rest of a node action it already had. */
+export function setConditionalTarget(
+  reaction: PrototypeReaction,
+  index: number,
+  nodeId: string | null
+): PrototypeReaction {
+  return withConditionalBlock(reaction, index, (block) => {
+    const first = block.actions.at(0)
+    const action: PrototypeNodeAction =
+      first?.type === 'NODE' ? { ...first, nodeId } : nodeAction({ nodeId })
+    return { ...block, actions: [action, ...block.actions.slice(1)] }
+  })
+}
+
+/** Adds an else-if branch before the final else. */
+export function addConditionalBlock(reaction: PrototypeReaction): PrototypeReaction {
+  const current = conditionalAction(reaction)
+  if (!current) return reaction
+  const blocks = [...current.blocks]
+  blocks.splice(Math.max(blocks.length - 1, 0), 0, { actions: [] })
+  return replaceAction(reaction, { ...current, blocks })
+}
+
+/** Removes one branch; the list always keeps its final else. */
+export function removeConditionalBlock(
+  reaction: PrototypeReaction,
+  index: number
+): PrototypeReaction {
+  const current = conditionalAction(reaction)
+  if (!current || current.blocks.length <= 1 || index < 0 || index >= current.blocks.length)
+    return reaction
+  const blocks = current.blocks.filter((_, at) => at !== index)
+  return replaceAction(reaction, { ...current, blocks })
 }
 
 export function setNavigation(
@@ -206,19 +331,31 @@ export function setTransitionDuration(
   })
 }
 
-/** The actions the panel offers: Figma's node actions and its two returns. */
-export type ActionChoice = PrototypeNavigationType | 'BACK' | 'CLOSE'
+/** The actions the panel offers: Figma's node actions, its returns, and its variable actions. */
+export type ActionChoice =
+  | PrototypeNavigationType
+  | 'BACK'
+  | 'CLOSE'
+  | 'SET_VARIABLE'
+  | 'SET_VARIABLE_MODE'
+  | 'CONDITIONAL'
 
 export function actionChoice(reaction: PrototypeReaction): ActionChoice {
   const current = primaryAction(reaction)
-  if (current?.type !== 'NODE') return current?.type ?? 'NAVIGATE'
-  return current.navigation
+  if (!current) return 'NAVIGATE'
+  return current.type === 'NODE' ? current.navigation : current.type
 }
 
 export function setActionChoice(
   reaction: PrototypeReaction,
   choice: ActionChoice
 ): PrototypeReaction {
-  if (choice === 'BACK' || choice === 'CLOSE') return setActionType(reaction, choice)
-  return setNavigation(setActionType(reaction, 'NODE'), choice)
+  if (
+    choice === 'NAVIGATE' ||
+    choice === 'OVERLAY' ||
+    choice === 'CHANGE_TO' ||
+    choice === 'SCROLL_TO'
+  )
+    return setNavigation(setActionType(reaction, 'NODE'), choice)
+  return setActionType(reaction, choice)
 }

@@ -4,10 +4,14 @@ import { computed } from 'vue'
 import { primaryAction } from '@pairdraw/core/prototype'
 import type {
   OverflowDirection,
+  PrototypeConditionalAction,
+  PrototypeConditionalBlock,
   PrototypeCubicBezier,
   PrototypeEasingType,
   PrototypeNodeAction,
   PrototypeReaction,
+  PrototypeSetVariableAction,
+  PrototypeSetVariableModeAction,
   PrototypeSpring,
   PrototypeTransitionType,
   PrototypeTriggerType,
@@ -24,6 +28,8 @@ import NumberField from '@/components/inputs/NumberField.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import PanelSection from '@/components/ui/panel/PanelSection.vue'
 import AppSelect from '@/components/ui/select/AppSelect.vue'
+
+import PrototypeValueEditor from './PrototypeValueEditor.vue'
 
 const { panels } = useI18n()
 const store = useEditorStore()
@@ -52,7 +58,16 @@ const {
   setTransitionDuration,
   setTransitionEasing,
   setTransitionCurve,
-  setTransitionSpring
+  setTransitionSpring,
+  variables,
+  collections,
+  setVariableTarget,
+  setVariableValue,
+  setVariableModeTarget,
+  setConditionalCondition,
+  setConditionalTarget,
+  addConditionalBlock,
+  removeConditionalBlock
 } = usePrototype()
 
 /** One row per interaction, edited in place; the panel edits its first action, as Figma does. */
@@ -71,7 +86,10 @@ const actionLabels = computed<Record<ActionChoice, string>>(() => ({
   CHANGE_TO: panels.value.prototypeActionChangeTo,
   SCROLL_TO: panels.value.prototypeActionScrollTo,
   BACK: panels.value.prototypeActionBack,
-  CLOSE: panels.value.prototypeActionClose
+  CLOSE: panels.value.prototypeActionClose,
+  SET_VARIABLE: panels.value.prototypeActionSetVariable,
+  SET_VARIABLE_MODE: panels.value.prototypeActionSetVariableMode,
+  CONDITIONAL: panels.value.prototypeActionConditional
 }))
 
 /**
@@ -80,7 +98,15 @@ const actionLabels = computed<Record<ActionChoice, string>>(() => ({
  */
 function actionOptions(reaction: PrototypeReaction): { value: ActionChoice; label: string }[] {
   const current = actionChoice(reaction)
-  const choices: ActionChoice[] = ['NAVIGATE', 'OVERLAY', 'BACK', 'CLOSE']
+  const choices: ActionChoice[] = [
+    'NAVIGATE',
+    'OVERLAY',
+    'SET_VARIABLE',
+    'SET_VARIABLE_MODE',
+    'CONDITIONAL',
+    'BACK',
+    'CLOSE'
+  ]
   if (scrollTargets.value.length > 0) choices.splice(2, 0, 'SCROLL_TO')
   if (variantTargets.value.length > 0) choices.splice(2, 0, 'CHANGE_TO')
   if (!choices.includes(current)) choices.splice(2, 0, current)
@@ -191,6 +217,49 @@ const frameOptions = computed(() =>
 function node(reaction: PrototypeReaction): PrototypeNodeAction | null {
   const first = primaryAction(reaction)
   return first?.type === 'NODE' ? first : null
+}
+
+function variableAction(reaction: PrototypeReaction): PrototypeSetVariableAction | null {
+  const first = primaryAction(reaction)
+  return first?.type === 'SET_VARIABLE' ? first : null
+}
+
+function modeAction(reaction: PrototypeReaction): PrototypeSetVariableModeAction | null {
+  const first = primaryAction(reaction)
+  return first?.type === 'SET_VARIABLE_MODE' ? first : null
+}
+
+function conditional(reaction: PrototypeReaction): PrototypeConditionalAction | null {
+  const first = primaryAction(reaction)
+  return first?.type === 'CONDITIONAL' ? first : null
+}
+
+const variableOptions = computed(() =>
+  variables.value.map((variable) => ({ value: variable.id, label: variable.name }))
+)
+
+const collectionOptions = computed(() =>
+  collections.value.map((collection) => ({ value: collection.id, label: collection.name }))
+)
+
+function modeOptions(collectionId: string | null) {
+  const collection = collections.value.find((candidate) => candidate.id === collectionId)
+  return (collection?.modes ?? []).map((mode) => ({ value: mode.modeId, label: mode.name }))
+}
+
+function setCollection(reaction: PrototypeReaction, collectionId: string) {
+  const collection = collections.value.find((candidate) => candidate.id === collectionId)
+  setVariableModeTarget(reaction.id, collectionId, collection?.modes[0]?.modeId ?? null)
+}
+
+function blockLabel(index: number, blocks: readonly PrototypeConditionalBlock[]): string {
+  if (index === blocks.length - 1) return panels.value.prototypeElse
+  return index === 0 ? panels.value.prototypeIf : panels.value.prototypeElseIf
+}
+
+function blockNodeId(block: PrototypeConditionalBlock): string {
+  const first = block.actions[0]
+  return first?.type === 'NODE' ? (first.nodeId ?? '') : ''
 }
 </script>
 
@@ -308,7 +377,92 @@ function node(reaction: PrototypeReaction): PrototypeNodeAction | null {
         @update:model-value="(value: ActionChoice) => setActionChoice(reaction.id, value)"
       />
 
-      <template v-if="node(reaction)">
+      <template v-if="variableAction(reaction)">
+        <AppSelect
+          :model-value="variableAction(reaction)?.variableId ?? ''"
+          :options="variableOptions"
+          :placeholder="panels.prototypeVariablePlaceholder"
+          :label="panels.prototypeVariable"
+          data-property="prototype-variable"
+          @update:model-value="(id: string) => setVariableTarget(reaction.id, id)"
+        />
+        <PrototypeValueEditor
+          :model-value="variableAction(reaction)?.value ?? { kind: 'number', value: 0 }"
+          :variables="variables"
+          :label="panels.prototypeValue"
+          @update:model-value="(value) => setVariableValue(reaction.id, value)"
+        />
+      </template>
+      <template v-else-if="modeAction(reaction)">
+        <AppSelect
+          :model-value="modeAction(reaction)?.collectionId ?? ''"
+          :options="collectionOptions"
+          :placeholder="panels.prototypeCollectionPlaceholder"
+          :label="panels.prototypeCollection"
+          data-property="prototype-collection"
+          @update:model-value="(id: string) => setCollection(reaction, id)"
+        />
+        <AppSelect
+          :model-value="modeAction(reaction)?.modeId ?? ''"
+          :options="modeOptions(modeAction(reaction)?.collectionId ?? null)"
+          :placeholder="panels.prototypeModePlaceholder"
+          :label="panels.prototypeMode"
+          data-property="prototype-mode"
+          @update:model-value="
+            (modeId: string) =>
+              setVariableModeTarget(reaction.id, modeAction(reaction)?.collectionId ?? null, modeId)
+          "
+        />
+      </template>
+      <template v-else-if="conditional(reaction)">
+        <div
+          v-for="(block, index) in conditional(reaction)?.blocks ?? []"
+          :key="index"
+          class="flex flex-col gap-1 rounded border border-border p-1.5"
+          data-property="prototype-conditional-block"
+        >
+          <div class="flex min-w-0 items-center gap-1.5">
+            <span class="shrink-0 px-1 text-[11px] text-muted">
+              {{ blockLabel(index, conditional(reaction)?.blocks ?? []) }}
+            </span>
+            <IconButton
+              v-if="index < (conditional(reaction)?.blocks.length ?? 0) - 1"
+              :label="panels.prototypeRemoveCondition"
+              data-property="prototype-remove-condition"
+              class="ml-auto"
+              @click="removeConditionalBlock(reaction.id, index)"
+            >
+              <icon-lucide-minus class="size-3.5" />
+            </IconButton>
+          </div>
+          <PrototypeValueEditor
+            v-if="block.condition"
+            :model-value="block.condition"
+            :variables="variables"
+            :label="panels.prototypeCondition"
+            @update:model-value="(value) => setConditionalCondition(reaction.id, index, value)"
+          />
+          <p v-else class="px-1 text-[11px] text-muted">{{ panels.prototypeElse }}</p>
+          <AppSelect
+            :model-value="blockNodeId(block)"
+            :options="frameOptions"
+            :placeholder="panels.prototypeDestinationPlaceholder"
+            :label="panels.prototypeDestination"
+            data-property="prototype-conditional-destination"
+            @update:model-value="(id: string) => setConditionalTarget(reaction.id, index, id)"
+          />
+        </div>
+        <button
+          type="button"
+          class="flex min-w-0 items-center gap-1.5 rounded px-2 py-1 text-left text-[11px] text-muted hover:bg-hover hover:text-surface"
+          data-property="prototype-add-condition"
+          @click="addConditionalBlock(reaction.id)"
+        >
+          <icon-lucide-plus class="size-3.5 shrink-0" />
+          <span class="truncate">{{ panels.prototypeAddCondition }}</span>
+        </button>
+      </template>
+      <template v-else-if="node(reaction)">
         <AppSelect
           :model-value="node(reaction)?.nodeId ?? ''"
           :options="destinationOptions(reaction)"

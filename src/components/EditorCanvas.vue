@@ -47,6 +47,7 @@ import { useCanvas } from '@pairdraw/vue/canvas/surface'
 import { useTextEdit } from '@pairdraw/vue/canvas/text-edit'
 import { toolCursor } from '@pairdraw/vue/editor/tool-cursor'
 import { useViewportKind } from '@pairdraw/vue/editor/viewport-kind'
+import { useI18n } from '@pairdraw/vue/i18n'
 import { autoLayoutValueAnchor, type AutoLayoutValueField } from '@pairdraw/vue/shared/input'
 
 import { useEditorStore } from '@/app/editor/active-store'
@@ -83,6 +84,7 @@ const { paneId } = defineProps<{
 }>()
 
 const store = useEditorStore()
+const { panels } = useI18n()
 const { isMobile } = useViewportKind()
 const sceneCanvasRef = ref<HTMLCanvasElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -94,6 +96,7 @@ const {
   letterbox,
   scrim,
   dissolvingFrom,
+  refusal,
   frameId: previewFrameId,
   playScenes,
   playScroll
@@ -466,6 +469,14 @@ const pageBackground = computed(() => ({
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 z-20 bg-black/40"
         />
+        <p
+          v-if="refusal"
+          data-test-id="prototype-variable-refused"
+          role="status"
+          class="pointer-events-none absolute inset-x-4 top-4 z-40 rounded bg-surface px-3 py-2 text-xs text-error shadow"
+        >
+          {{ panels.prototypeVariableRefused({ reason: refusal }) }}
+        </p>
         <img
           v-if="dissolvingFrom"
           :key="dissolvingFrom.src"

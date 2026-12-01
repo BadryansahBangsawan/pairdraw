@@ -333,9 +333,14 @@ function toAction(
       type: 'CONDITIONAL',
       blocks: action.conditionalBlocks.map((block) => ({
         ...(block.condition ? { condition: block.condition } : {}),
-        actions: block.actions.map((nested) =>
-          toAction(nested as FigmaReactionAction, context, reactionIndex)
-        )
+        actions: block.actions.map((nested) => {
+          // The schema keeps nested actions open to a tree, so their shape is checked here.
+          if (!nested || typeof nested !== 'object' || Array.isArray(nested))
+            throw failure(
+              `reactions[${reactionIndex}] has a conditional action that is not an object`
+            )
+          return toAction(nested as FigmaReactionAction, context, reactionIndex)
+        })
       }))
     }
   const destinationId = resolveDestinationId(action, context, reactionIndex)

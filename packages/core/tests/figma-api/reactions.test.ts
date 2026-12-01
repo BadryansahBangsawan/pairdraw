@@ -126,6 +126,18 @@ describe('prototype reactions in the plugin shape', () => {
     expect(() => Reflect.set(button, 'reactions', [unknown])).toThrow('easing')
   })
 
+  test('refuses a conditional action that is not an object', () => {
+    const { button } = screen()
+    expect(() =>
+      Reflect.set(button, 'reactions', [
+        {
+          trigger: { type: 'ON_CLICK' },
+          actions: [{ type: 'CONDITIONAL', conditionalBlocks: [{ actions: [null] }] }]
+        }
+      ])
+    ).toThrow(/conditional action/)
+  })
+
   test('refuses a trigger the play cannot start from', () => {
     const { details, button } = screen()
 

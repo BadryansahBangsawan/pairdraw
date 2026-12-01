@@ -189,27 +189,41 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
    * Runs a reaction from a click or a timeout with the transition it asks for: a dissolve
    * crossfades for its own duration, and the next frame's timers wait until it ends.
    */
-  function runAction(current: PlaySession, click: PlayClick) {
-    const resolution = play.resolve(click.action, current.frameId)
-    if ('refused' in resolution) {
-      refusal.value = resolution.refused
-      return
+  function runAction(current: PlaySession, click: PlayClick): boolean {
+    if (click.action.type === 'CONDITIONAL') {
+      const branch = play.resolveBranch(click.action, shownFrame(current))
+      if ('refused' in branch) {
+        refusal.value = branch.refused
+        return false
+      }
+      refusal.value = null
+      for (const item of branch.actions) {
+        const active = session.value
+        if (!active) break
+        const ok = runAction(active, {
+          sourceId: click.sourceId,
+          action: item,
+          transition: item.type === 'NODE' ? item.transition : null
+        })
+        if (!ok) return false
+      }
+      return true
     }
-    const action = resolution.action
+    const action = click.action
     // A variable action runs on play's session state, which only its own frame copies show.
     if (action.type !== 'NODE') {
       const result = play.run({ ...click, action })
       refusal.value = result?.variablesRefused ?? null
-      return
+      return refusal.value === null
     }
     refusal.value = null
     // A Change to and a Scroll to run on play's copy of the frame, which crossfades or eases it.
     if (action.navigation !== 'NAVIGATE' && action.navigation !== 'OVERLAY') {
       play.run({ ...click, action })
-      return
+      return true
     }
     const next = step(store.graph, current, action)
-    if (next === current) return
+    if (next === current) return true
     const durationMs = transitionMs(action)
     const animation = animationFor(current, action)
     const transition = action.transition
@@ -231,6 +245,7 @@ export function usePrototypeStage(store: EditorStore, area: Ref<HTMLCanvasElemen
     }
     enteringMs = durationMs
     session.value = next
+    return true
   }
 
   watch(

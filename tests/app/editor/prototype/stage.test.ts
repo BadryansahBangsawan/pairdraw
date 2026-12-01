@@ -340,4 +340,63 @@ describe('prototype play with Smart animate', () => {
     scope.stop()
     store.dispose()
   })
+
+  test('a conditional timeout runs every action in its taken branch, including navigation', async () => {
+    const timers = installTimerProbe()
+    restore = timers.restore
+    const graph = documentWith(false)
+    const collection = graph.createCollection('State')
+    const visited = graph.createVariable('visited', 'BOOLEAN', collection.id, false)
+    const branchNavigate: PrototypeReaction = {
+      id: '9:conditional',
+      trigger: { type: 'AFTER_TIMEOUT', delay: DELAY_MS / 1000 },
+      actions: [
+        {
+          type: 'CONDITIONAL',
+          blocks: [
+            {
+              condition: {
+                kind: 'expression',
+                fn: 'NOT',
+                args: [{ kind: 'alias', variableId: visited.id }]
+              },
+              actions: [
+                {
+                  type: 'SET_VARIABLE',
+                  variableId: visited.id,
+                  value: { kind: 'boolean', value: true }
+                },
+                {
+                  type: 'NODE',
+                  nodeId: TARGET,
+                  navigation: 'NAVIGATE',
+                  transition: { type: 'DISSOLVE', duration: 0.5 },
+                  overlayPosition: 'CENTER'
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+    graph.updateNode(START, { prototypeReactions: [branchNavigate] })
+    graph.updateNode(TARGET, { prototypeReactions: [timeoutToTarget] })
+    const store = createEditorStore(graph)
+    store.startPlay()
+    const scope = effectScope()
+    const stage = scope.run(() => usePrototypeStage(store, ref<HTMLCanvasElement | null>(null)))
+    if (!stage) throw new Error('Play stage did not start')
+    await nextTick()
+
+    const [first] = timers.prototypeTimers()
+    if (!first) throw new Error('the start frame armed no timeout')
+    first.fn()
+    await nextTick()
+
+    expect(shown(stage.session.value)).toBe(TARGET)
+    expect(timers.armedFor(DELAY_MS + 500)).toHaveLength(1)
+
+    scope.stop()
+    store.dispose()
+  })
 })

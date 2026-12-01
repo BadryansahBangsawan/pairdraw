@@ -571,4 +571,52 @@ describe('play scenes on the stage', () => {
     scope.stop()
     store.dispose()
   })
+
+  test('a conditional runs every action in the taken branch on the play scene', () => {
+    const { graph, screen, instance, done } = loaderDocument()
+    const count = graph.createVariable('count', 'FLOAT', graph.createCollection('State').id, 0)
+    const store = createEditorStore(graph)
+    const session = ref<PlaySession | null>(startSession(screen.id))
+    const scope = effectScope()
+    const play = scope.run(() =>
+      usePlayScenes(
+        store,
+        session,
+        computed(() => ({ revision: 0 }))
+      )
+    )
+    if (!play) throw new Error('no play scenes')
+
+    const result = play.run({
+      sourceId: instance.id,
+      transition: null,
+      action: {
+        type: 'CONDITIONAL',
+        blocks: [
+          {
+            condition: {
+              kind: 'expression',
+              fn: 'EQUALS',
+              args: [
+                { kind: 'alias', variableId: count.id },
+                { kind: 'number', value: 0 }
+              ]
+            },
+            actions: [
+              { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 5 } },
+              changeTo(done.id, 'ON_CLICK').actions[0]
+            ]
+          }
+        ]
+      }
+    })
+
+    const played = play.graphFor(screen.id)
+    expect(Object.values(played.variables.get(count.id)?.valuesByMode ?? {})[0]).toBe(5)
+    const switched = played.getNode(instance.id)
+    expect(switched ? instanceMainComponent(played, switched)?.id : undefined).toBe(done.id)
+    expect(result?.changed?.to).toBe(done.id)
+    scope.stop()
+    store.dispose()
+  })
 })

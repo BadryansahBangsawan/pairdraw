@@ -81,15 +81,45 @@ export function usePlayScenes(
     else store.requestRepaint()
   }
 
+  function runConditional(
+    current: PlaySession,
+    click: PlayClick,
+    rootId?: string
+  ): PlayStep | null {
+    const branch = scenes.resolveBranch(click.action, rootId ?? shownFrame(current))
+    if ('refused' in branch) {
+      return { session: current, changed: null, variablesRefused: branch.refused }
+    }
+    let activeRoot = rootId
+    let last: PlayStep = { session: current, changed: null, action: click.action }
+    let changed: PlayStep['changed'] = null
+    let repaint = false
+    for (const item of branch.actions) {
+      const before = session.value
+      const transition = item.type === 'NODE' ? item.transition : null
+      const next = run({ sourceId: click.sourceId, action: item, transition }, activeRoot)
+      if (!next) continue
+      if (next.changed) changed = next.changed
+      if (next.repaint) repaint = true
+      last = next
+      if (next.variablesRefused) {
+        next.changed = changed
+        if (repaint) next.repaint = true
+        return next
+      }
+      if (before && next.session !== before) activeRoot = shownFrame(next.session)
+    }
+    last.changed = changed
+    if (repaint) last.repaint = true
+    return last
+  }
+
   /** Runs a reaction of a layer in `rootId`, the shown frame unless a timer names another. */
   function run(click: PlayClick, rootId?: string): PlayStep | null {
     const current = session.value
     if (!current) return null
-    const resolution = scenes.resolve(click.action)
-    if ('refused' in resolution) {
-      return { session: current, changed: null, variablesRefused: resolution.refused }
-    }
-    const action = resolution.action
+    if (click.action.type === 'CONDITIONAL') return runConditional(current, click, rootId)
+    const action = click.action
     const resolved: PlayClick = {
       ...click,
       action,
@@ -111,9 +141,14 @@ export function usePlayScenes(
     return result
   }
 
-  /** The action a Conditional would run now, with the reason when its condition cannot be read. */
+  /** The first action a Conditional would run now, with the reason when its condition cannot be read. */
   function resolve(action: PlayClick['action'], rootId?: string) {
     return scenes.resolve(action, rootId)
+  }
+
+  /** The taken branch's actions for a Conditional, with the reason when its condition cannot be read. */
+  function resolveBranch(action: PlayClick['action'], rootId?: string) {
+    return scenes.resolveBranch(action, rootId)
   }
 
   // An animated Scroll to eases each frame it moved from where it was to where it ends.
@@ -284,6 +319,7 @@ export function usePlayScenes(
     revision,
     run,
     resolve,
+    resolveBranch,
     revert,
     closeOverlay
   }

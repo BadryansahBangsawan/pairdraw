@@ -93,6 +93,14 @@ export interface PlayScenes {
     action: PrototypeAction,
     rootId?: string
   ): { action: PrototypeAction } | { refused: string }
+  /**
+   * The actions of the first matching Conditional branch, or `[action]` for any other action; a
+   * condition this build cannot evaluate is refused with its reason.
+   */
+  resolveBranch(
+    action: PrototypeAction,
+    rootId?: string
+  ): { actions: readonly PrototypeAction[] } | { refused: string }
   /** Whether this session has changed a variable's value or a collection's mode. */
   hasVariables(): boolean
   /** The changed frames the canvas draws from their copies, by frame id. */
@@ -284,22 +292,48 @@ export function createPlayScenes(
     )
   }
 
-  /** The first branch's action whose condition holds, resolving nested conditionals. */
-  function resolveAction(
-    action: PrototypeAction,
+  function takenBranch(
+    action: PrototypeConditionalAction,
     rootId?: string
-  ): { action: PrototypeAction } | { refused: string } {
-    if (action.type !== 'CONDITIONAL') return { action }
+  ): { actions: readonly PrototypeAction[] } | { refused: string } {
     for (const block of action.blocks) {
       if (block.condition) {
         const result = evaluateVariable(block.condition, (id) => valueOf(id, rootId))
         if (!result.ok) return { refused: result.reason }
         if (!truthy(result.value)) continue
       }
-      if (block.actions.length === 0) return { action }
-      return resolveAction(block.actions[0], rootId)
+      return { actions: block.actions }
     }
-    return { action }
+    return { actions: [] }
+  }
+
+  function resolveBranch(
+    action: PrototypeAction,
+    rootId?: string
+  ): { actions: readonly PrototypeAction[] } | { refused: string } {
+    if (action.type !== 'CONDITIONAL') return { actions: [action] }
+    return takenBranch(action, rootId)
+  }
+
+  /** The first branch's action whose condition holds, resolving nested conditionals. */
+  function resolveAction(
+    action: PrototypeAction,
+    rootId?: string
+  ): { action: PrototypeAction } | { refused: string } {
+    if (action.type !== 'CONDITIONAL') return { action }
+    const branch = takenBranch(action, rootId)
+    if ('refused' in branch) return branch
+    if (branch.actions.length === 0) return { action }
+    return resolveAction(branch.actions[0], rootId)
+  }
+
+  function mergeStep(target: PlayStep, next: PlayStep): void {
+    target.session = next.session
+    if (next.changed) target.changed = next.changed
+    if (next.repaint) target.repaint = true
+    if (next.scrolled?.length) target.scrolled = [...(target.scrolled ?? []), ...next.scrolled]
+    if (next.reveal !== undefined) target.reveal = next.reveal
+    if (next.animation) target.animation = next.animation
   }
 
   function conditionalStep(
@@ -308,16 +342,36 @@ export function createPlayScenes(
     sourceId: string,
     rootId: string
   ): PlayStep {
-    for (const block of action.blocks) {
-      if (block.condition) {
-        const result = evaluateVariable(block.condition, (id) => valueOf(id, rootId))
-        if (!result.ok) return { session, changed: null, variablesRefused: result.reason, action }
-        if (!truthy(result.value)) continue
-      }
-      if (block.actions.length === 0) return { session, changed: null, action }
-      return runAction(session, { sourceId, action: block.actions[0], transition: null }, rootId)
+    const branch = takenBranch(action, rootId)
+    if ('refused' in branch) {
+      return { session, changed: null, variablesRefused: branch.refused, action }
     }
-    return { session, changed: null, action }
+    if (branch.actions.length === 0) return { session, changed: null, action }
+    const merged: PlayStep = { session, changed: null, action }
+    let currentRoot = rootId
+    let primary: PrototypeAction | undefined
+    for (const item of branch.actions) {
+      const prevSession = merged.session
+      const transition = item.type === 'NODE' ? item.transition : null
+      const next = runAction(prevSession, { sourceId, action: item, transition }, currentRoot)
+      mergeStep(merged, next)
+      if (next.session !== prevSession) currentRoot = shownFrame(next.session)
+      const transitioned =
+        next.session !== prevSession ||
+        next.changed !== null ||
+        Boolean(next.animation) ||
+        Boolean(next.scrolled?.length)
+      if (next.action) {
+        merged.action = next.action
+        if (transitioned) primary = next.action
+      }
+      if (next.variablesRefused) {
+        merged.variablesRefused = next.variablesRefused
+        return merged
+      }
+    }
+    if (primary) merged.action = primary
+    return merged
   }
 
   function runAction(session: PlaySession, click: PlayClick, rootId: string): PlayStep {
@@ -345,6 +399,7 @@ export function createPlayScenes(
       return copy.graph
     },
     resolve: resolveAction,
+    resolveBranch,
     hasVariables: () => values.size > 0 || modes.size > 0,
     views: scenes,
     scroll,

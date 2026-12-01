@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
+
 import { SceneGraph } from '@pairdraw/scene-graph'
 import type { PrototypeNodeAction } from '@pairdraw/scene-graph'
+
 import { createPlayScenes } from '#core/prototype/scenes'
 import type { PlaySession } from '#core/prototype/session'
 
@@ -23,10 +25,14 @@ function document() {
           {
             type: 'SET_VARIABLE',
             variableId: count.id,
-            value: { kind: 'expression', fn: 'ADDITION', args: [
-              { kind: 'alias', variableId: count.id },
-              { kind: 'number', value: 1 }
-            ] }
+            value: {
+              kind: 'expression',
+              fn: 'ADDITION',
+              args: [
+                { kind: 'alias', variableId: count.id },
+                { kind: 'number', value: 1 }
+              ]
+            }
           }
         ]
       }
@@ -84,7 +90,10 @@ test('a conditional runs the branch its variable picks', () => {
                 condition: {
                   kind: 'expression',
                   fn: 'EQUALS',
-                  args: [{ kind: 'alias', variableId: count.id }, { kind: 'number', value: 1 }]
+                  args: [
+                    { kind: 'alias', variableId: count.id },
+                    { kind: 'number', value: 1 }
+                  ]
                 },
                 actions: [navigate(b.id)]
               },
@@ -143,4 +152,73 @@ test('resolves a conditional to the action it would run, or refuses its conditio
     blocks: [{ condition: { kind: 'alias', variableId: '9:9' }, actions: [navigate(b.id)] }]
   })
   expect(refused).toMatchObject({ refused: expect.stringContaining('9:9') })
+})
+
+test('a conditional runs every action in the taken branch in order', () => {
+  const { graph, count, a, b, button } = document()
+  const navigate = (nodeId: string): PrototypeNodeAction => ({
+    type: 'NODE',
+    nodeId,
+    navigation: 'NAVIGATE',
+    transition: { type: 'DISSOLVE', duration: 0.4 },
+    overlayPosition: 'CENTER'
+  })
+  const conditional = {
+    type: 'CONDITIONAL' as const,
+    blocks: [
+      {
+        condition: {
+          kind: 'expression' as const,
+          fn: 'EQUALS',
+          args: [
+            { kind: 'alias' as const, variableId: count.id },
+            { kind: 'number' as const, value: 0 }
+          ]
+        },
+        actions: [
+          {
+            type: 'SET_VARIABLE' as const,
+            variableId: count.id,
+            value: {
+              kind: 'expression' as const,
+              fn: 'ADDITION',
+              args: [
+                { kind: 'alias' as const, variableId: count.id },
+                { kind: 'number' as const, value: 1 }
+              ]
+            }
+          },
+          {
+            type: 'SET_VARIABLE' as const,
+            variableId: count.id,
+            value: {
+              kind: 'expression' as const,
+              fn: 'ADDITION',
+              args: [
+                { kind: 'alias' as const, variableId: count.id },
+                { kind: 'number' as const, value: 10 }
+              ]
+            }
+          },
+          navigate(b.id)
+        ]
+      },
+      { actions: [navigate(a.id)] }
+    ]
+  }
+  const play = createPlayScenes(() => graph)
+  const step = play.run(session(a.id), {
+    sourceId: button.id,
+    action: conditional,
+    transition: null
+  })
+  expect(step.repaint).toBe(true)
+  expect(step.session.frameId).toBe(b.id)
+  expect(step.action).toMatchObject({
+    type: 'NODE',
+    nodeId: b.id,
+    transition: { type: 'DISSOLVE', duration: 0.4 }
+  })
+  const updated = play.graphFor(b.id).variables.get(count.id)
+  expect(Object.values(updated?.valuesByMode ?? {})[0]).toBe(11)
 })

@@ -1,6 +1,5 @@
 import { escape } from 'es-toolkit/string'
 
-import { MAX_PROMPT_LENGTH } from '@pairdraw/harness'
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 
 export const MAX_REFERENCED_NODES = 20
@@ -104,6 +103,9 @@ export interface InvokedSkill {
 }
 
 const SKILL_CLOSE = '\n</skill>'
+/** Pi's prompt limit, `MAX_PROMPT_LENGTH` in the harness protocol; importing it here would pull
+ *  the Node harness into the web bundle, so the note keeps to the number instead. */
+const MAX_SKILL_NOTE_LENGTH = 256 * 1024
 
 /**
  * `content` cut to `room`, ending with a note that the rest was left out; empty when no room is
@@ -124,7 +126,7 @@ function fitSkillContent(content: string, room: number): string {
 export function appendSkillContext(text: string, skill: InvokedSkill | null): string {
   if (!skill) return text
   const opening = `${SKILL_CONTEXT_MARKER}<skill name="${escape(skill.name)}">\n`
-  const room = MAX_PROMPT_LENGTH - text.length - SKILL_CLOSE.length
+  const room = MAX_SKILL_NOTE_LENGTH - text.length - SKILL_CLOSE.length
   let note = opening + fitSkillContent(skill.instructions, room - opening.length)
   for (const file of skill.files ?? []) {
     const fence = fenceFor(file.content)

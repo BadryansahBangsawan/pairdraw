@@ -29,7 +29,9 @@ const NODE_LIST_FIELDS: ReadonlySet<string> = new Set([
   'editedFields',
   'symbolOverrides',
   'componentPropAssignments',
-  'derivedSymbolData'
+  'derivedSymbolData',
+  'annotations',
+  'measurements'
 ])
 
 const NODE_RECORD_FIELDS: ReadonlySet<string> = new Set([

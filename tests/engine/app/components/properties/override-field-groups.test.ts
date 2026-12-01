@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 
-import { INSTANCE_OVERRIDE_FIELDS } from '@pairdraw/scene-graph/instances'
-
 import * as groups from '@/app/editor/overrides/field-groups'
 
 /**

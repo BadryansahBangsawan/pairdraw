@@ -4,6 +4,9 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { h, nextTick, type Component } from 'vue'
+// The compiler is loaded from the bun store at runtime (its version is discovered there), so the
+// module can only be typed statically via vue's re-export.
+import type * as CompilerSfc from 'vue/compiler-sfc'
 
 import { repoPath } from '#tests/helpers/paths'
 import { createTestRenderer, hostNode } from '#tests/helpers/vue/renderer'
@@ -88,8 +91,8 @@ export default defineComponent({
 
 async function sectionComponent() {
   const loaded = (await import(pathToFileURL(SFC_PATH).href)) as {
-    default?: SfcModule
-  } & SfcModule
+    default?: typeof CompilerSfc
+  } & typeof CompilerSfc
   const sfc = loaded.default ?? loaded
   const source = readFileSync(
     repoPath('src/components/properties/component-properties/ComponentDocumentationSection.vue'),

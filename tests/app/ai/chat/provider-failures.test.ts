@@ -2,7 +2,11 @@ import { describe, expect, test } from 'bun:test'
 
 import { APICallError, StreamProviderError } from 'ai'
 
-import { classifyAIChatError, rateLimitWaitUnit } from '@/app/ai/chat/failure'
+import {
+  classifyAIChatError,
+  rateLimitWaitUnit,
+  type AIChatFailureReason
+} from '@/app/ai/chat/failure'
 
 function apiError(statusCode: number, message = ''): APICallError {
   return new APICallError({
@@ -16,17 +20,17 @@ function apiError(statusCode: number, message = ''): APICallError {
 
 describe('chat failures at the provider seam', () => {
   test('status codes map to the recovery the notice can offer', () => {
-    const cases: Array<[number, string, boolean]> = [
-      [401, 'authentication', true],
-      [403, 'forbidden', true],
-      [402, 'insufficient-credit', true],
-      [404, 'model-not-found', true],
-      [408, 'network', false],
-      [429, 'rate-limit', false],
-      [500, 'request-failed', false],
-      [503, 'request-failed', false]
+    const cases: Array<[number, AIChatFailureReason]> = [
+      [401, 'authentication'],
+      [403, 'forbidden'],
+      [402, 'insufficient-credit'],
+      [404, 'model-not-found'],
+      [408, 'network'],
+      [429, 'rate-limit'],
+      [500, 'request-failed'],
+      [503, 'request-failed']
     ]
-    for (const [status, reason, retryable] of cases) {
+    for (const [status, reason] of cases) {
       const failure = classifyAIChatError(apiError(status))
       expect(failure.reason).toBe(reason)
       expect(failure.statusCode).toBe(status)

@@ -11,6 +11,6 @@ describe('an image service failure at the provider seam', () => {
     expect(imageFailureReason(new ImageAIRequestError('x', 500))).toBe('request-failed')
     expect(imageFailureReason(new TypeError('Failed to fetch'))).toBe('network')
     expect(imageFailureReason(new ImageAIAuthError('OpenAI'))).toBe('authentication')
-    expect(imageFailureReason(new ImageAITimeoutError('cat.png'))).toBe('timeout')
+    expect(imageFailureReason(new ImageAITimeoutError())).toBe('timeout')
   })
 })

@@ -4,7 +4,8 @@ import {
   codeLayerCount,
   codeStylesheet,
   type PasteCodeKind,
-  type ReadCodeReport
+  type ReadCodeReport,
+  type ReadCodeResult
 } from '@pairdraw/core/io/formats/code'
 import {
   htmlClassNames,
@@ -169,12 +170,6 @@ async function loadTailwindStylesheet(): Promise<string> {
   return css
 }
 
-export interface CodeLayers {
-  graph: SceneGraph
-  report: ReadCodeReport
-  kind: PasteCodeKind
-}
-
 /**
  * The layers a pasted JSX or HTML source draws, styled by the browser and Tailwind, with the
  * document's tokens as the theme so `bg-primary` resolves to the document's own colour. Pasted
@@ -184,7 +179,7 @@ export async function buildCodeLayers(
   code: string,
   tokensSource: SceneGraph,
   kind: PasteCodeKind
-): Promise<CodeLayers> {
+): Promise<ReadCodeResult> {
   const tokens = await tokenStylesheet(tokensSource, { format: 'tailwind' })
   const stylesheet = codeStylesheet([tokens.css])
   const options: BrowserTailwindToDesignDocumentOptions = {

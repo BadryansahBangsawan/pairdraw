@@ -13,6 +13,7 @@ import type { EditorContext } from '#core/editor/types'
 import { bindCodeTokens, codeLayerNodes } from '#core/io/formats/code'
 import { computeAllLayouts, layoutAuthoredNodes } from '#core/layout'
 
+import type { PasteDependencies } from './paste-dependencies'
 import type { PasteHistoryOperation } from './paste/replace'
 
 /** What a pasted code layer tree could not keep, plus what the target document bound. */
@@ -33,25 +34,12 @@ export interface CodePasteResult {
   report: CodePasteReport
 }
 
-type PushCreatedNodesUndo = (
-  created: string[],
-  previousSelection: Set<string>,
-  label?: string,
-  operation?: PasteHistoryOperation
-) => void
-
-interface CodePasteDependencies {
-  pushCreatedNodesUndo: PushCreatedNodesUndo
-  placeForeignPaste: (nodeIds: string[], parentId: string, cursor?: Vector) => void
-  loadFontsForNodes: (nodeIds: string[]) => Promise<unknown>
-}
-
 /**
  * Paste of the layers a pasted JSX or HTML source draws: the target document's variables bind to
  * matching colours and numbers first, then the layers land as any foreign paste does, in one undo
  * step, and the report says what the paste could not keep.
  */
-export function createCodePasteActions(ctx: EditorContext, deps: CodePasteDependencies) {
+export function createCodePasteActions(ctx: EditorContext, deps: PasteDependencies) {
   async function pasteCode(
     source: SceneGraph,
     report: CodePasteReport,

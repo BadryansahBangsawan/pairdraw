@@ -13,6 +13,7 @@ import type { EditorContext } from '#core/editor/types'
 import { sceneGraphFromStyledHTML } from '#core/io/formats/html/layers'
 import { computeAllLayouts, layoutAuthoredNodes } from '#core/layout'
 
+import type { PasteDependencies } from './paste-dependencies'
 import type { PasteHistoryOperation } from './paste/replace'
 
 export interface StyledPasteOptions {
@@ -20,24 +21,11 @@ export interface StyledPasteOptions {
   name?: string
 }
 
-type PushCreatedNodesUndo = (
-  created: string[],
-  previousSelection: Set<string>,
-  label?: string,
-  operation?: PasteHistoryOperation
-) => void
-
-interface StyledPasteDependencies {
-  pushCreatedNodesUndo: PushCreatedNodesUndo
-  placeForeignPaste: (nodeIds: string[], parentId: string, cursor?: Vector) => void
-  loadFontsForNodes: (nodeIds: string[]) => Promise<unknown>
-}
-
 /**
  * Paste of a styled DOM, such as web HTML the app styled or a web capture: layers built by
  * `sceneGraphFromStyledHTML`, placed as a paste from another application is, in one undo step.
  */
-export function createStyledPasteActions(ctx: EditorContext, deps: StyledPasteDependencies) {
+export function createStyledPasteActions(ctx: EditorContext, deps: PasteDependencies) {
   /** Pastes the styled DOM as layers and returns their ids; none when it draws nothing. */
   async function pasteStyledDocument(
     styled: DesignDocument,

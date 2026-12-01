@@ -1,11 +1,16 @@
 import type { Editor } from '@pairdraw/core'
-import { CODE_TOO_LARGE, detectCode, type PasteCodeKind } from '@pairdraw/core/io/formats/code'
+import {
+  CODE_TOO_LARGE,
+  detectCode,
+  type PasteCodeKind,
+  type ReadCodeResult
+} from '@pairdraw/core/io/formats/code'
 import { CodeTooLargeError } from '@pairdraw/dom-css'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 import { filesMessages } from '@pairdraw/vue/i18n'
 
-import { buildCodeLayers, type CodeLayers } from '@/app/code/code-styler'
+import { buildCodeLayers } from '@/app/code/code-styler'
 import { toast } from '@/app/shell/ui'
 
 import { pastePoint } from './point'
@@ -17,7 +22,7 @@ export type CodeBuilder = (
   code: string,
   tokensSource: SceneGraph,
   kind: PasteCodeKind
-) => Promise<Pick<CodeLayers, 'graph' | 'report'>>
+) => Promise<Pick<ReadCodeResult, 'graph' | 'report'>>
 
 export interface PasteCodeOptions {
   /** Read the text as markup even when detection would keep it a text layer. */

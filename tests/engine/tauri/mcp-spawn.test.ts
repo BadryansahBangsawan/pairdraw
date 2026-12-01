@@ -10,6 +10,7 @@ import {
 import { diagnostics } from '@/app/diagnostics'
 
 import { fetchStub } from '#tests/helpers/fetch'
+import { saveGlobals } from '#tests/helpers/global-state'
 import { clearTauriMocks, installTauriMockWindow, mockTauriIPC } from '#tests/helpers/tauri/mocks'
 
 const DISCOVERY_PATH = '/mock/home/.pairdraw/mcp.json'
@@ -23,12 +24,12 @@ const DISCOVERY_JSON = JSON.stringify({
   startedAt: new Date().toISOString()
 })
 
+const restoreGlobals = saveGlobals('window', 'navigator', 'location')
+
 afterEach(async () => {
   await clearTauriMocks()
   vi.restoreAllMocks()
-  Reflect.deleteProperty(globalThis, 'window')
-  Reflect.deleteProperty(globalThis, 'navigator')
-  Reflect.deleteProperty(globalThis, 'location')
+  restoreGlobals()
 })
 
 describe('MCP health probe diagnostics', () => {

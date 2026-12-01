@@ -2,13 +2,15 @@ import { afterEach, describe, expect, test, vi } from 'bun:test'
 
 import { spawnACPProcess } from '@/app/ai/agents/acp/process'
 
+import { saveGlobals } from '#tests/helpers/global-state'
 import { clearTauriMocks, mockTauriIPC } from '#tests/helpers/tauri/mocks'
+
+const restoreGlobals = saveGlobals('window', 'navigator')
 
 afterEach(async () => {
   await clearTauriMocks()
   vi.restoreAllMocks()
-  Reflect.deleteProperty(globalThis, 'window')
-  Reflect.deleteProperty(globalThis, 'navigator')
+  restoreGlobals()
 })
 
 describe('Tauri process helpers', () => {

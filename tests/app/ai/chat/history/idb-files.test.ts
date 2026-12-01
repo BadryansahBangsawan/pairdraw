@@ -6,6 +6,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { createConversationStore } from '@/app/ai/chat/history/idb'
 
 import { asDouble } from '#tests/helpers/doubles'
+import { saveGlobals } from '#tests/helpers/global-state'
 
 /** The handle slice resolveFile reads: the file it describes and the entry it is. */
 function fakeHandle() {
@@ -35,6 +36,7 @@ function fileWithSize(size: number) {
 
 describe('chat file identity', () => {
   const sharedFactory = indexedDB
+  const restoreNavigator = saveGlobals('navigator')
 
   beforeEach(() => {
     globalThis.indexedDB = new IDBFactory()
@@ -49,7 +51,7 @@ describe('chat file identity', () => {
 
   afterAll(() => {
     globalThis.indexedDB = sharedFactory
-    Reflect.deleteProperty(globalThis, 'navigator')
+    restoreNavigator()
   })
 
   test('the same file is the same id within one session, and the row holds no live handle', async () => {

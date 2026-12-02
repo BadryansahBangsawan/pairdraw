@@ -14,11 +14,9 @@ export const chatUsageMessageDefaults = {
   usageOutput: 'Output',
   usageReasoning: 'Reasoning',
   usageCost: 'Estimated cost',
-  usageTurns: params('{count} replies'),
   usageHint:
     'Counted from the tokens each reply reported. Cost is an estimate at the model’s list price.',
-  usageNoCost: 'No price is listed for this model, so only tokens are shown.',
-  usageAgentHint: 'Counted from the tokens the agent reported. Coding agents carry no dollar price.'
+  usageNoCost: 'No price is listed for this model, so only tokens are shown.'
 } as const
 
 export const chatUsageMessages = i18n('chatUsage', chatUsageMessageDefaults)

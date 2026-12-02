@@ -25,6 +25,8 @@ Ein schneller Überblick über Seitenzahl, Gesamtzahl der Objekte, verwendete Sc
 pairdraw info design.fig
 ```
 
+`--json` ergänzt `diagnostics`, ein Array aus `{ kind, count }` für das, was der Figma-Leser nicht verwenden konnte, und `diagnosticComponents`, ein Array aus `{ id, name, count, reasons }`, das dieselben Einträge unter ihrer Komponente gruppiert. Eine Komponente, die nur über Ebenen aus einer nicht geladenen Bibliothek scheitert, trägt `library-not-loaded`. Ein Eigenschaftspfad, dessen Ebenen alle in der Datei vorhanden sind, aber nicht unter der Instanz, die ihn gespeichert hat, ist gespeicherter Zustand aus anderen Inhalten: `diagnostics` behält ihn mit dem Grund `stale-target`, während `diagnosticComponents` ihn aus dem Hinweis auslässt. Die Textansicht zeigt die Anzahlen und die wichtigsten Komponentennamen als `Reader notes`-Zeile. Warnungen lassen den Befehl nie fehlschlagen; sie sagen, dass eine Komponente, ein Slot oder eine Variable anders aussehen kann.
+
 ## Schriftdiagnose {#font-diagnostics}
 
 Meldet angeforderte Schriftschnitte, verfügbare Quellen, Ersetzungen und betroffene Ebenen:
@@ -149,6 +151,8 @@ Alle Seiten des Dokuments auflisten:
 pairdraw pages design.fig
 ```
 
+Befehle, die auf einer Seite arbeiten — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` und die `diff`-Befehle, die Ebenen vergleichen — nehmen sie als `--page` mit ihrem Namen oder `--page-id` mit ihrer ID aus `pairdraw pages`, aber nicht beides. Beides bedeutet dasselbe bei einer Datei und bei der laufenden App:
+
 ## Variablen
 
 Designvariablen und ihre Sammlungen auflisten:
@@ -183,6 +187,14 @@ pairdraw lint design.fig --fix -o fixed.fig
 ```
 
 `--json` liefert maschinenlesbare Ausgabe; jede Meldung enthält ihre `fix`- und `suggestions`-Angaben als Daten. `--fix` wendet die sicheren Korrekturen an – Farben werden an die passende Farbvariable gebunden und die Geometrie auf ganze Pixel gerundet – und schreibt das Ergebnis in die mit `-o` angegebene `.fig`-Datei.
+
+## Importwarnungen
+
+Wenn ein Befehl eine `.pen`-Datei öffnet, die etwas nennt, das er nicht auflösen kann, gibt er eine Warnung auf stderr aus und behält stdout für das Ergebnis: Variablen, die die Datei nicht definiert (als ihre Fallbacks gelesen), Bilddateien, die er nicht lesen kann (ihre Füllungen entfallen), und Knotentypen, die dieser Leser nicht kennt (als Platzhalter-Frames gelesen). Der Befehl ist trotzdem erfolgreich; prüfen Sie stderr, wenn eine Datei anders als erwartet dargestellt wird.
+
+```sh
+pairdraw info design.pen 2>warnings.txt
+```
 
 ## JSON-Ausgabe
 

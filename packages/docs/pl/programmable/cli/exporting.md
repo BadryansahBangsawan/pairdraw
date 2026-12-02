@@ -1,11 +1,11 @@
 ---
 title: Eksport
-description: Eksport zawartości dokumentu do obrazów, PDF, PowerPoint, draw.io, `.fig`, JSX, HTML lub historyjek Storybook, z zasadami zastępowania czcionek dla eksportu rastrowego i PDF.
+description: Eksport zawartości dokumentu do obrazów, PDF, PowerPoint, draw.io, `.fig`, JSX, HTML lub historyjek Storybook, nagrywanie prototypu jako wideo, z zasadami zastępowania czcionek dla eksportu rastrowego i PDF.
 ---
 
 # Eksport
 
-Eksportuj projekty z terminala — do obrazów rastrowych, grafiki wektorowej, PDF, edytowalnych prezentacji PowerPoint, diagramów draw.io, wycinków `.fig`, kodu JSX, HTML lub historyjek Storybook.
+Eksportuj projekty z terminala — do obrazów rastrowych, grafiki wektorowej, PDF, edytowalnych prezentacji PowerPoint, diagramów draw.io, wycinków `.fig`, kodu JSX, HTML, historyjek Storybook lub wideo prototypu.
 
 Aplikacja w kompilacjach Pairdraw nie oferuje już eksportu do PowerPoint ani draw.io; CLI nadal zapisuje oba formaty.
 
@@ -26,12 +26,34 @@ pairdraw export design.fig -f html --css tailwind    # export an HTML fragment w
 
 Opcje:
 
-- `-f` — format: `png`, `jpg`, `webp`, `svg`, `pdf`, `pptx`, `drawio`, `jsx`, `tailwind-jsx`, `html`, `fig`, `storybook`;
+- `-f` — format: `png`, `jpg`, `webp`, `svg`, `pdf`, `pptx`, `drawio`, `jsx`, `tailwind-jsx`, `html`, `fig`, `storybook`; `mp4`, `gif` lub `webm` nagrywają prototyp jako wideo ([Eksport wideo](#video-export));
 - `-s` — skala eksportu (domyślnie `1`);
 - `-q` — jakość od `0` do `100` (tylko JPG i WEBP);
 - `-o` — ścieżka pliku wynikowego;
 - `--page` — nazwa strony;
 - `--node` — identyfikator konkretnego obiektu.
+
+## Eksport wideo {#video-export}
+
+Nagraj prototyp strony jako wideo: odtwarza się od ramki najwyższego poziomu, podąża za każdą interakcją „Po opóźnieniu” i jej przejściem Roztapiaj lub Smart animate według własnego zegara, a nie w czasie rzeczywistym, i zapisuje każdą klatkę, więc klip jest taki sam przy każdym uruchomieniu.
+
+```sh
+pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
+pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
+pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
+pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
+```
+
+- `--start` — nazwa lub ID ramki najwyższego poziomu, od której zacząć (domyślnie: zaznaczona ramka albo pierwsza ramka strony)
+- `--fps` — klatki na sekundę (domyślnie: `30` lub `15` dla GIF-a, który odtwarza najwyżej `50`)
+- `-s` — rozmiar ramki początkowej w wideo (domyślnie: `1`); `--max-edge` — najdłuższy bok w pikselach (domyślnie: `1920`; GIF najwyżej `960`)
+- `--max-duration` — maksymalna długość klipu w sekundach (domyślnie: `30`, najwyżej `120`)
+- `--tail` — sekundy, przez które ostatnia klatka zostaje na końcu (domyślnie: `1`)
+- `--click` — `<seconds>:<layer name or ID>`, kliknięcie warstwy ramki pokazanej w danej chwili; powtórz dla kolejnych kliknięć
+
+Klip kończy się, gdy odtwarzanie wraca do ramki początkowej (GIF się wtedy zapętla), gdy nic więcej się nie dzieje lub przy `--max-duration`; polecenie wypisuje każdy zapisany krok. Późniejsza ramka innego kształtu jest wyśrodkowana na kolorze strony; nakładka pojawia się nad jej ramką za mgłą.
+
+GIF działa wszędzie. MP4 (H.264) i WebM (VP9) koduje uruchomiona aplikacja przez WebCodecs; z pliku CLI koduje je przez `ffmpeg`, gdy jest w PATH z `libx264` i `libvpx-vp9`, a w przeciwnym razie mówi, które formaty działają. Ustaw `PAIRDRAW_FFMPEG`, aby wskazać inny plik ffmpeg; pusta wartość lub same spacje wracają do `ffmpeg` z PATH. Agenci nagrywają to samo wideo przez narzędzie MCP `export_video`.
 
 ## Zasady zastępowania czcionek {#font-substitution-policy}
 
@@ -151,6 +173,26 @@ pairdraw tool call import_design_tokens design.fig --args-file args.json --write
 ```
 
 Narzędzie odczytuje plik na tryb pogrupowany w folderach, resolver z plikami, do których się odwołuje, albo plik Tokens Studio z `$themes`. Kolekcje i tryby o istniejących nazwach oraz zmienne i style o tych samych nazwach są aktualizowane; reszta jest dodawana, a nic nie jest usuwane. Wynik wymienia, co dodano, zaktualizowano i pominięto, z powodem każdego pominięcia.
+
+### Sprawdzanie tokenów względem kodu
+
+`--check` porównuje zmienne z arkuszem stylów lub folderem projektu i wymienia każdy różniący się token, nie zmieniając dokumentu. Kończy się kodem 1, gdy coś się różni, więc zadanie CI może zawieść, gdy projekt i kod się rozjadą:
+
+```sh
+pairdraw tokens design.fig --check src/app.css
+pairdraw tokens design.fig --check . --json
+```
+
+Folder jest czytany tak jak przez `--project`: Tailwind v4 `@theme`, shadcn/ui `:root` i `.dark` oraz arkusz stylów wskazany przez `components.json`. Każdy wiersz podaje kolekcję, zmienną i tryb, wartość w kodzie i na obszarze roboczym oraz czy token zmienił się w kodzie, na obszarze roboczym, w obu, jest nowy w kodzie albo zniknął z kodu. Narzędzie `token_drift` zgłasza to samo dla plików przekazanych jako argumenty.
+
+`--sync` przenosi zmiany z kodu do dokumentu i zapamiętuje powiązanie wraz ze ścieżką od folderu dokumentu, aby późniejsze sprawdzenia i synchronizacje wiedziały, która strona się zmieniła:
+
+```sh
+pairdraw tokens design.fig --sync src/app.css --write
+pairdraw tokens design.fig --sync src/app.css --conflicts code --write
+```
+
+Wartość zmieniona tylko w kodzie i token nowy w kodzie zawsze wchodzą. Wartość zmieniona także na obszarze roboczym od ostatniej synchronizacji pozostaje bez zmian i jest wymieniana, chyba że `--conflicts code` przyjmie wartość z kodu albo `--conflicts canvas` zachowa wartość z obszaru roboczego. Token usunięty z kodu zachowuje swoją zmienną. Narzędzie `sync_tokens` robi to samo dla plików przekazanych jako argumenty, a Pobierz w oknie zmiennych dla powiązanego arkusza stylów otwiera przegląd wartości, które może rozstrzygnąć tylko człowiek.
 
 ## Eksport do Storybook
 

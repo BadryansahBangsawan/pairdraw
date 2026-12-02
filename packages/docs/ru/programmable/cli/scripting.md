@@ -167,11 +167,16 @@ pairdraw eval design.fig -w -c '
 - `pairdraw.getStatus(node)` читает имя статуса, который показывает слой, или `null` — в том числе когда окружающая секция показывает собственный статус.
 - `pairdraw.setStatus(node, name)` задаёт статус по имени, а `null` снимает его. Статус принимают только секции, фреймы, компоненты, наборы компонентов и экземпляры, лежащие прямо на странице или в секции; для остальных возникает ошибка с объяснением, а неизвестное имя приводит к ошибке со списком существующих статусов.
 
+- `pairdraw.designMemory` — память дизайна документа или `null`: для `colors`, `fonts`, `fontSizes`, `spacing` и `radius` разрешённые значения (её переменные и стили плюс значения, разрешённые человеком, каждое с `name` переменной или стиля) и `enforce` (`refuse`, `warn` или `off`), затем `decisions` и закреплённые `examples`.
+- `pairdraw.checkDesignValues({ colors, fonts, fontSizes, spacing, radius })` проверяет значения до использования; каждое возвращается как `ok`, `warn`, `refuse` или `invalid`, с ближайшим разрешённым значением в `nearest`.
+- `pairdraw.recordDesignDecision(text, node?)` записывает решение и закрепляет `node` как пример. Он никогда не меняет то, что разрешает память, и завершается ошибкой в документе без памяти.
+
 Возможности слоёв, для которых в API Figma нет члена:
 
 - `pairdraw.getLayoutDirection(node)` / `setLayoutDirection(node, direction)` и `getTextDirection(node)` / `setTextDirection(node, direction)` читают и задают направление автоматической компоновки или текста: `AUTO`, `LTR` или `RTL`.
 - `pairdraw.getFillOkHCL(node, index?)` / `setFillOkHCL(node, color, index?)` и аналогичная пара для `Stroke` читают и задают цвет заливки или обводки в OkHCL, `{ h, c, l, a? }`; RGB пересчитывается в цветовом пространстве документа.
 - `pairdraw.exposeInstanceSwap(instances, candidates, name?)` выносит замену этих экземпляров в одно свойство замены экземпляра с компонентами-кандидатами и возвращает слой, который его содержит.
+- `pairdraw.createVariations(node, { count, labels? })` копирует слой от 1 до 8 раз в секцию вариантов рядом; каждая копия называется `V2 · <label>`, функция возвращает `{ set, versions }`; на варианте она копирует этот вариант в его набор. `pairdraw.getVariations(node)` читает набор, к которому принадлежит слой, или `null`, а `pairdraw.variations` перечисляет наборы текущей страницы. У набора есть `id`, `original`, `versions`, `use(version)`, который делает оригинал похожим на этот вариант, сохраняя id, имя и место, и удаляет набор, а также `discard()`.
 - `pairdraw.getFontStatus()` сообщает, доступны ли шрифты текущей страницы: запрошенные начертания, откуда загружено каждое, замены и затронутые слои.
 
 ## Доступный API
@@ -196,6 +201,7 @@ API намеренно близок к Figma Plugin API, но работает �
 - `figma.createPolygon()`
 - `figma.createStar()`
 - `figma.createVector()`
+- `figma.createSlice()`
 - `figma.createNodeFromSvg(svg)`
 - `figma.createComponent()`
 - `figma.createSection()`
@@ -257,6 +263,7 @@ API намеренно близок к Figma Plugin API, но работает �
 - Как в Figma, правка, после которой текст раскладывается заново, вызывает `Cannot write to node with unloaded font`, пока не загружены все шрифты текста: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, интервалы, регистр, оформление, выравнивание, `textAutoResize`, усечение и соответствующие методы `setRange…`. Новый `fontName` тоже нужно загрузить, но он заменяет собственный шрифт текста, поэтому текст с отсутствующим шрифтом может получить загруженный. Заливкам, ссылкам, размеру и трансформациям шрифт не нужен
 - `figma.getFontFamilyVariationAxes(family)` перечисляет теги осей вариативного семейства или возвращает `null` для статического; в отличие от Figma, семейство сначала нужно загрузить
 - Шрифт, заданный через `variationSettings` без начертания в `fontName` или `setRangeFontName`, получает ближайший именованный стиль, а ось, которой нет у семейства, вызывает ошибку Figma
+- Функции OpenType: `text.openTypeFeatures` и `text.getRangeOpenTypeFeatures(start, end)` читают явно заданные функции как карту тегов в логические значения. В API плагинов Figma нет сеттера; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` добавляет переключатели в функции всего текста, а `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` — в функции диапазона, сохраняя не указанные теги. Действуют только функции, которые есть в шрифте; панель текста перечисляет их.
 - `figma.listAvailableFontsAsync()` возвращает шрифты, предоставленные средой, когда они доступны
 - `figma.getNodeByIdAsync(id)` и `instance.getMainComponentAsync()` возвращают те же объекты, что `figma.getNodeById(id)` и `instance.mainComponent`, — для сценариев, написанных под режим динамических страниц Figma
 - `figma.setCurrentPageAsync(page)` переключает страницу так же, как присваивание `figma.currentPage`, а `page.loadAsync()` завершается сразу, потому что все страницы уже загружены, — для сценариев, написанных под режим динамических страниц Figma

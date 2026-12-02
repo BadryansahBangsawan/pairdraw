@@ -1,11 +1,11 @@
 ---
 title: Exportar desde la CLI
-description: Exportar el contenido de un documento a imágenes, PDF, PowerPoint, draw.io, `.fig`, JSX, HTML o historias de Storybook, con políticas de sustitución de fuentes para la salida raster y PDF.
+description: Exportar el contenido de un documento a imágenes, PDF, PowerPoint, draw.io, `.fig`, JSX, HTML o historias de Storybook, grabar un prototipo como vídeo, con políticas de sustitución de fuentes para la salida raster y PDF.
 ---
 
 # Exportar desde la CLI
 
-Exporta diseños desde el terminal: imágenes raster, vectores, PDF, PowerPoint editable, diagramas de draw.io, subconjuntos `.fig`, código JSX, HTML o historias de Storybook.
+Exporta diseños desde el terminal: imágenes raster, vectores, PDF, PowerPoint editable, diagramas de draw.io, subconjuntos `.fig`, código JSX, HTML, historias de Storybook o un vídeo de un prototipo.
 
 La aplicación de las compilaciones de Pairdraw ya no ofrece la exportación a PowerPoint ni a draw.io; la CLI sigue escribiendo ambos formatos.
 
@@ -26,7 +26,7 @@ pairdraw export design.fig -f html --css tailwind    # export an HTML fragment w
 
 Opciones:
 
-- `-f`: formato: `png`, `jpg`, `webp`, `svg`, `pdf`, `pptx`, `drawio`, `jsx`, `tailwind-jsx`, `html`, `fig`, `storybook`
+- `-f`: formato: `png`, `jpg`, `webp`, `svg`, `pdf`, `pptx`, `drawio`, `jsx`, `tailwind-jsx`, `html`, `fig`, `storybook`; `mp4`, `gif` o `webm` graban un prototipo como vídeo ([Exportar vídeo](#video-export))
 - `-s`: escala de exportación (predeterminada: `1`)
 - `-q`: calidad, de `0` a `100` (solo JPG/WEBP)
 - `-o`: ruta de salida
@@ -34,6 +34,28 @@ Opciones:
 - `--node`: ID de un objeto concreto
 
 SVG conserva la geometría vectorial y resulta útil para iconos, revisión y edición posterior.
+
+## Exportar vídeo {#video-export}
+
+Graba el prototipo de la página como vídeo: se reproduce desde un marco de nivel superior, sigue cada interacción «Después de un retraso» y su transición Disolver o Smart animate con su propio reloj en vez de en tiempo real, y escribe todos los fotogramas, así que el clip es igual en cada ejecución.
+
+```sh
+pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
+pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
+pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
+pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
+```
+
+- `--start` — nombre o ID del marco de nivel superior desde el que reproducir (predeterminado: el marco seleccionado o el primero de la página)
+- `--fps` — fotogramas por segundo (predeterminado: `30`, o `15` para GIF, que reproduce como máximo `50`)
+- `-s` — tamaño del marco inicial en el vídeo (predeterminado: `1`); `--max-edge` — el lado más largo en píxeles (predeterminado: `1920`; un GIF como máximo `960`)
+- `--max-duration` — segundos máximos que puede durar el clip (predeterminado: `30`, como máximo `120`)
+- `--tail` — segundos que se queda el último fotograma al terminar (predeterminado: `1`)
+- `--click` — `<seconds>:<layer name or ID>`, un clic en una capa del marco mostrado en ese momento; repítelo para más clics
+
+El clip termina cuando la reproducción vuelve al marco inicial (un GIF se repite), cuando no pasa nada más o al llegar a `--max-duration`; el comando imprime cada paso que grabó. Un marco posterior de otra forma se centra en el color de la página; una superposición aparece sobre su marco tras un velo.
+
+GIF funciona en todas partes. MP4 (H.264) y WebM (VP9) los codifica la aplicación en ejecución con WebCodecs; desde un archivo, la CLI los codifica con `ffmpeg` cuando está en el PATH con `libx264` y `libvpx-vp9`, y si no, indica qué formatos funcionan. Define `PAIRDRAW_FFMPEG` para indicar otro binario de ffmpeg; un valor vacío o solo con espacios recurre a `ffmpeg` del PATH. Los agentes graban el mismo vídeo con la herramienta MCP `export_video`.
 
 ## Política de sustitución de fuentes {#font-substitution-policy}
 
@@ -153,6 +175,26 @@ pairdraw tool call import_design_tokens design.fig --args-file args.json --write
 ```
 
 Lee un archivo por modo agrupado por carpetas, un resolver con los archivos a los que remite o un archivo de Tokens Studio con `$themes`. Las colecciones y los modos con nombres existentes, y las variables y los estilos por nombre, se actualizan; el resto se añade y no se elimina nada. El resultado enumera lo que se añadió, actualizó y omitió, con el motivo de cada omisión.
+
+### Comprobar tokens contra el código
+
+`--check` compara las variables con una hoja de estilos o una carpeta de proyecto y enumera cada token que difiere, sin cambiar el documento. Termina con estado 1 cuando algo difiere, así que un trabajo de CI puede fallar cuando el diseño y el código se separan:
+
+```sh
+pairdraw tokens design.fig --check src/app.css
+pairdraw tokens design.fig --check . --json
+```
+
+Una carpeta se lee como la lee `--project`: Tailwind v4 `@theme`, `:root` y `.dark` de shadcn/ui, y la hoja de estilos que indica `components.json`. Cada línea nombra la colección, la variable y el modo, el valor en el código y en el lienzo, y si el token cambió en el código, en el lienzo, en ambos, es nuevo en el código o ha desaparecido del código. La herramienta `token_drift` informa de lo mismo para los archivos que recibe como argumentos.
+
+`--sync` lleva los cambios del código al documento y recuerda el vínculo, con su ruta desde la carpeta del documento, para que las comprobaciones y sincronizaciones posteriores sepan qué lado cambió:
+
+```sh
+pairdraw tokens design.fig --sync src/app.css --write
+pairdraw tokens design.fig --sync src/app.css --conflicts code --write
+```
+
+Un valor cambiado solo en el código y un token nuevo en el código siempre entran. Un valor que también cambió en el lienzo desde la última sincronización se deja como está y se enumera, salvo que `--conflicts code` tome el valor del código o `--conflicts canvas` conserve el del lienzo. Un token que desaparece del código conserva su variable. La herramienta `sync_tokens` hace lo mismo para los archivos que recibe como argumentos, y Traer del diálogo de variables lo hace para una hoja de estilos vinculada, abriendo una revisión para los valores que solo una persona puede decidir.
 
 ## Exportar a Storybook
 

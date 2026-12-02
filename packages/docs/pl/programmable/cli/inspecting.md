@@ -25,6 +25,8 @@ Szybki przegląd — liczba stron, łączna liczba obiektów, używane czcionki,
 pairdraw info design.fig
 ```
 
+`--json` dodaje `diagnostics`, tablicę `{ kind, count }` tego, czego czytnik Figmy nie mógł użyć, oraz `diagnosticComponents`, tablicę `{ id, name, count, reasons }` grupującą te same rekordy pod ich komponentem. Komponent, który zawodzi tylko przez warstwy z niezaładowanej biblioteki, ma `library-not-loaded`. Ścieżka właściwości, której warstwy istnieją w pliku, ale nie pod instancją, która ją zapisała, to zapisany stan z innych treści: `diagnostics` zachowuje go z powodem `stale-target`, a `diagnosticComponents` pomija go w komunikacie. Widok tekstowy pokazuje liczby i nazwy najważniejszych komponentów jako wiersz `Reader notes`. Ostrzeżenia nigdy nie powodują błędu polecenia; mówią, że komponent, slot lub zmienna może wyglądać inaczej.
+
 ## Diagnostyka czcionek {#font-diagnostics}
 
 Raport o żądanych krojach czcionek, dostępnych źródłach, zamiennikach i warstwach, których to dotyczy:
@@ -147,6 +149,8 @@ Lista wszystkich stron dokumentu:
 pairdraw pages design.fig
 ```
 
+Polecenia pracujące na jednej stronie — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` oraz polecenia `diff` porównujące warstwy — przyjmują ją jako `--page` z nazwą albo `--page-id` z identyfikatorem z `pairdraw pages`, ale nie oba naraz. Oba znaczą to samo w pliku i w uruchomionej aplikacji:
+
 ## Zmienne
 
 Lista zmiennych projektu i ich kolekcji:
@@ -181,6 +185,14 @@ pairdraw lint design.fig --fix -o fixed.fig
 ```
 
 Użyj `--json`, aby otrzymać wynik do przetwarzania maszynowego; każdy komunikat zawiera swoje `fix` i `suggestions` jako dane. `--fix` stosuje bezpieczne poprawki — wiąże kolory z pasującą zmienną koloru i zaokrągla geometrię do pełnych pikseli — a wynik zapisuje w pliku `.fig` podanym w `-o`.
+
+## Ostrzeżenia importu
+
+Gdy polecenie otwiera plik `.pen`, który nazywa coś, czego nie można rozwiązać, wypisuje ostrzeżenie na stderr, a stdout zachowuje dla wyniku: zmienne, których plik nie definiuje (czytane z wartościami zastępczymi), pliki obrazów, których nie można odczytać (ich wypełnienia są pomijane), i typy węzłów, których ten czytnik nie zna (czytane jako ramki zastępcze). Polecenie nadal się udaje, więc sprawdź stderr, gdy plik wygląda inaczej niż oczekiwano.
+
+```sh
+pairdraw info design.pen 2>warnings.txt
+```
 
 ## Wyjście JSON
 

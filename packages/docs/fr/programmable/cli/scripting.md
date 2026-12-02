@@ -167,11 +167,16 @@ pairdraw eval design.fig -w -c '
 - `pairdraw.getStatus(node)` lit le nom du statut qu’affiche un calque, ou renvoie `null`, y compris lorsqu’une section qui l’entoure affiche le sien.
 - `pairdraw.setStatus(node, name)` en définit un par son nom, et `null` le retire. Seuls les sections, cadres, composants, ensembles de composants et instances placés directement sur une page ou dans une section en acceptent un ; tout autre calque échoue avec une erreur qui en donne la raison, et un nom inconnu liste les statuts existants.
 
+- `pairdraw.designMemory` est la mémoire de design du document, ou `null` : pour `colors`, `fonts`, `fontSizes`, `spacing` et `radius`, les valeurs autorisées (ses variables et styles, plus les valeurs que la personne a autorisées, chacune avec le `name` de sa variable ou de son style) et `enforce` (`refuse`, `warn` ou `off`), puis `decisions` et les `examples` épinglés.
+- `pairdraw.checkDesignValues({ colors, fonts, fontSizes, spacing, radius })` juge les valeurs avant leur utilisation ; chacune revient avec `ok`, `warn`, `refuse` ou `invalid`, et la valeur autorisée la plus proche dans `nearest`.
+- `pairdraw.recordDesignDecision(text, node?)` consigne une décision et épingle `node` comme exemple. Elle ne change jamais ce que la mémoire autorise et échoue dans un document sans mémoire.
+
 Fonctionnalités de calque pour lesquelles l’API de Figma n’a pas de membre :
 
 - `pairdraw.getLayoutDirection(node)` / `setLayoutDirection(node, direction)` et `getTextDirection(node)` / `setTextDirection(node, direction)` lisent et définissent le sens d’un auto layout ou d’un texte : `AUTO`, `LTR` ou `RTL`.
 - `pairdraw.getFillOkHCL(node, index?)` / `setFillOkHCL(node, color, index?)` et la paire `Stroke` lisent et définissent la couleur d’une peinture en OkHCL, `{ h, c, l, a? }` ; sa valeur RGB suit dans l’espace colorimétrique du document.
 - `pairdraw.exposeInstanceSwap(instances, candidates, name?)` expose l’échange de ces instances sous la forme d’une seule propriété d’échange d’instance proposant les composants candidats, et renvoie le calque qui la porte.
+- `pairdraw.createVariations(node, { count, labels? })` copie un calque de 1 à 8 fois dans une section de variantes à côté ; chaque copie s’appelle `V2 · <label>` et renvoie `{ set, versions }` ; sur une version, elle copie cette version dans son ensemble. `pairdraw.getVariations(node)` lit l’ensemble auquel appartient un calque, ou `null`, et `pairdraw.variations` liste les ensembles de la page actuelle. Un ensemble a `id`, `original`, `versions`, `use(version)`, qui fait ressembler l’original à cette version tout en gardant son id, son nom et sa place, et retire l’ensemble, ainsi que `discard()`.
 - `pairdraw.getFontStatus()` indique si les polices de la page courante sont disponibles : les styles demandés, la source de chacun, les substitutions et les calques concernés.
 
 ## API prise en charge
@@ -196,6 +201,7 @@ L’API reste volontairement proche de l’API des plugins Figma, mais elle s’
 - `figma.createPolygon()`
 - `figma.createStar()`
 - `figma.createVector()`
+- `figma.createSlice()`
 - `figma.createNodeFromSvg(svg)`
 - `figma.createComponent()`
 - `figma.createSection()`
@@ -257,6 +263,7 @@ Les propriétés courantes des objets sont lisibles et modifiables par le proxy,
 - Comme dans Figma, une modification qui remet le texte en page lève `Cannot write to node with unloaded font` tant que toutes les polices du texte ne sont pas chargées : `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, espacements, casse, décoration, alignement, `textAutoResize`, troncature et les méthodes `setRange…` correspondantes. Un nouveau `fontName` doit aussi être chargé, mais il remplace celui du texte, si bien qu’un texte dans une police manquante peut en recevoir une chargée. Les peintures, les liens, la taille et les transformations n’ont besoin d’aucune police
 - `figma.getFontFamilyVariationAxes(family)` liste les balises d’axes d’une famille variable, ou renvoie `null` pour une famille statique ; contrairement à Figma, la famille doit d’abord être chargée
 - Une police définie avec `variationSettings` et sans style, par `fontName` ou `setRangeFontName`, prend le style nommé le plus proche, et un axe absent de la famille lève l’erreur de Figma
+- Fonctionnalités OpenType : `text.openTypeFeatures` et `text.getRangeOpenTypeFeatures(start, end)` lisent les fonctionnalités définies explicitement, sous forme de table associant une balise à un booléen. L’API de plugin de Figma n’a pas de setter ; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` fusionne des bascules dans les fonctionnalités de tout le texte et `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` dans celles d’une plage, en gardant les balises non mentionnées. Seules les fonctionnalités que la police possède prennent effet ; le panneau de texte les liste.
 - `figma.listAvailableFontsAsync()` renvoie les polices fournies par l’hôte lorsqu’elles sont disponibles
 - `figma.getNodeByIdAsync(id)` et `instance.getMainComponentAsync()` renvoient les mêmes objets que `figma.getNodeById(id)` et `instance.mainComponent`, pour les scripts écrits pour le mode de pages dynamiques de Figma
 - `figma.setCurrentPageAsync(page)` change de page comme le fait l’affectation de `figma.currentPage`, et `page.loadAsync()` se résout aussitôt car toutes les pages sont déjà chargées, pour les scripts écrits pour le mode de pages dynamiques de Figma

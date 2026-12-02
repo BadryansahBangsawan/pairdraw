@@ -167,11 +167,16 @@ pairdraw eval design.fig -w -c '
 - `pairdraw.getStatus(node)` liest den Namen des Status, den eine Ebene zeigt, oder `null`, auch während ein umgebender Abschnitt seinen eigenen zeigt.
 - `pairdraw.setStatus(node, name)` setzt einen Status nach Namen, `null` entfernt ihn. Nur Abschnitte, Rahmen, Komponenten, Komponentensätze und Instanzen direkt auf einer Seite oder in einem Abschnitt nehmen einen an; alles andere schlägt mit einem Fehler fehl, der den Grund nennt, und ein unbekannter Name listet die vorhandenen Status auf.
 
+- `pairdraw.designMemory` ist das Design-Gedächtnis des Dokuments oder `null`: für `colors`, `fonts`, `fontSizes`, `spacing` und `radius` die erlaubten Werte (seine Variablen und Stile plus die vom Menschen erlaubten Werte, jeweils mit dem `name` der Variable oder des Stils) und `enforce` (`refuse`, `warn` oder `off`), dann `decisions` und die angehefteten `examples`.
+- `pairdraw.checkDesignValues({ colors, fonts, fontSizes, spacing, radius })` prüft Werte, bevor sie verwendet werden; jedes Ergebnis ist `ok`, `warn`, `refuse` oder `invalid`, mit dem `nearest` erlaubten Wert.
+- `pairdraw.recordDesignDecision(text, node?)` hält eine Entscheidung fest und heftet `node` als Beispiel an. Es ändert nie, was das Gedächtnis erlaubt, und schlägt in einem Dokument ohne Gedächtnis fehl.
+
 Ebenenfunktionen, für die Figmas API kein Mitglied hat:
 
 - `pairdraw.getLayoutDirection(node)` / `setLayoutDirection(node, direction)` und `getTextDirection(node)` / `setTextDirection(node, direction)` lesen und setzen, in welche Richtung eine automatische Anordnung oder ein Text läuft: `AUTO`, `LTR` oder `RTL`.
 - `pairdraw.getFillOkHCL(node, index?)` / `setFillOkHCL(node, color, index?)` und das entsprechende `Stroke`-Paar lesen und setzen die Farbe einer Füllung bzw. Kontur in OkHCL, `{ h, c, l, a? }`; ihr RGB-Wert folgt im Farbraum des Dokuments.
 - `pairdraw.exposeInstanceSwap(instances, candidates, name?)` stellt den Austausch dieser Instanzen als eine Instanztausch-Eigenschaft bereit, die die Kandidatenkomponenten anbietet, und gibt die Ebene zurück, die sie trägt.
+- `pairdraw.createVariations(node, { count, labels? })` kopiert eine Ebene 1 bis 8 Mal in einen Abschnitt mit Varianten daneben; jede Kopie heißt `V2 · <label>` und die Funktion gibt `{ set, versions }` zurück; auf einer Version kopiert sie diese Version in ihr Set. `pairdraw.getVariations(node)` liest das Set, zu dem eine Ebene gehört, oder `null`, und `pairdraw.variations` listet die Sets der aktuellen Seite auf. Ein Set hat `id`, `original`, `versions`, `use(version)`, das das Original wie diese Version aussehen lässt, während es ID, Namen und Platz behält, und das Set entfernt, sowie `discard()`.
 - `pairdraw.getFontStatus()` meldet, ob die Schriften der aktuellen Seite verfügbar sind: die angeforderten Schnitte, woher jeder geladen wurde, Ersetzungen und die betroffenen Ebenen.
 
 ## Unterstützte API
@@ -196,6 +201,7 @@ Die API ist bewusst nah an der Figma Plugin API, bildet aber auf den SceneGraph 
 - `figma.createPolygon()`
 - `figma.createStar()`
 - `figma.createVector()`
+- `figma.createSlice()`
 - `figma.createNodeFromSvg(svg)`
 - `figma.createComponent()`
 - `figma.createSection()`
@@ -257,6 +263,7 @@ Häufige Objekteigenschaften lassen sich über den Proxy lesen und schreiben, da
 - Wie in Figma wirft eine Änderung, die Text neu umbricht, `Cannot write to node with unloaded font`, bis jede Schrift des Textes geladen ist: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, Abstände, Groß-/Kleinschreibung, Dekoration, Ausrichtung, `textAutoResize`, Kürzung und die entsprechenden `setRange…`-Methoden. Ein neuer `fontName` muss ebenfalls geladen sein, ersetzt aber die bisherige Schrift des Textes, sodass Text in einer fehlenden Schrift eine geladene erhalten kann. Füllungen, Links, Größe und Transformationen brauchen keine Schrift
 - `figma.getFontFamilyVariationAxes(family)` listet die Achsenkennungen einer variablen Familie, oder `null` für eine statische; anders als in Figma muss die Familie zuerst geladen sein
 - Eine Schrift, die mit `variationSettings` und ohne Schnitt über `fontName` oder `setRangeFontName` gesetzt wird, erhält den nächstgelegenen benannten Schnitt, und eine Achse, die der Familie fehlt, wirft Figmas Fehler
+- OpenType-Funktionen: `text.openTypeFeatures` und `text.getRangeOpenTypeFeatures(start, end)` lesen die ausdrücklich gesetzten Funktionen als Zuordnung von Tag zu Boolean. Figmas Plugin-API hat keinen Setter dafür; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` mischt Umschaltungen in die Funktionen des ganzen Textes und `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` in die eines Bereichs, wobei die nicht genannten Tags erhalten bleiben. Nur Funktionen, die die Schrift hat, wirken; das Text-Panel listet sie auf.
 - `figma.listAvailableFontsAsync()` liefert die vom Host bereitgestellten Schriften, sofern verfügbar
 - `figma.getNodeByIdAsync(id)` und `instance.getMainComponentAsync()` lösen zu denselben Objekten auf wie `figma.getNodeById(id)` und `instance.mainComponent`, für Skripte, die für Figmas Modus mit dynamisch geladenen Seiten geschrieben sind
 - `figma.setCurrentPageAsync(page)` wechselt die Seite wie das Setzen von `figma.currentPage`, und `page.loadAsync()` löst sofort auf, weil jede Seite bereits geladen ist, ebenfalls für Skripte für Figmas Modus mit dynamisch geladenen Seiten

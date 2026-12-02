@@ -25,6 +25,8 @@ Obtenez un aperçu rapide : nombre de pages, nombre total d’objets, polices ut
 pairdraw info design.fig
 ```
 
+`--json` ajoute `diagnostics`, un tableau de `{ kind, count }` pour ce que le lecteur Figma n’a pas pu utiliser, et `diagnosticComponents`, un tableau de `{ id, name, count, reasons }` qui regroupe les mêmes enregistrements sous leur composant. Un composant qui n’échoue qu’à cause de calques d’une bibliothèque non chargée porte `library-not-loaded`. Un chemin de propriété dont tous les calques existent dans le fichier, mais pas sous l’instance qui l’a enregistré, est un état enregistré provenant d’un autre contenu : `diagnostics` le conserve avec la raison `stale-target`, tandis que `diagnosticComponents` le laisse hors de l’avertissement. La vue texte affiche les nombres et les noms des principaux composants sous forme de ligne `Reader notes`. Les avertissements ne font jamais échouer la commande ; ils indiquent qu’un composant, un slot ou une variable peut être différent.
+
 ## Diagnostic des polices {#font-diagnostics}
 
 Indique les styles de police demandés, les sources disponibles, les substitutions et les calques concernés :
@@ -149,6 +151,8 @@ Listez toutes les pages du document :
 pairdraw pages design.fig
 ```
 
+Les commandes qui travaillent sur une page — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` et les commandes `diff` qui comparent des calques — la prennent avec `--page` et son nom, ou `--page-id` et son identifiant donné par `pairdraw pages`, mais pas les deux. Les deux veulent dire la même chose avec un fichier et avec l’application en cours :
+
 ## Variables
 
 Listez les variables de design et leurs collections :
@@ -187,6 +191,14 @@ pairdraw lint design.fig --fix -o fixed.fig
 ```
 
 Utilisez `--json` pour une sortie exploitable par une machine ; chaque message porte ses `fix` et `suggestions` sous forme de données. `--fix` applique les corrections sûres — liaison des couleurs à la variable de couleur correspondante et arrondi de la géométrie au pixel entier — et écrit le résultat dans le fichier `.fig` indiqué avec `-o`.
+
+## Avertissements d’importation
+
+Quand une commande ouvre un fichier `.pen` qui nomme quelque chose qu’elle ne peut pas résoudre, elle imprime un avertissement sur stderr et garde stdout pour le résultat : variables que le fichier ne définit pas (lues avec leur valeur de repli), fichiers image qu’elle ne peut pas lire (leurs remplissages sont omis) et types de nœud que ce lecteur ne connaît pas (lus comme des cadres de remplacement). La commande réussit quand même ; vérifiez stderr quand un fichier s’affiche différemment de ce que vous attendiez.
+
+```sh
+pairdraw info design.pen 2>warnings.txt
+```
 
 ## Sortie JSON
 

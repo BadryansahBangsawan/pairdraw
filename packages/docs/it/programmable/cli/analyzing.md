@@ -54,6 +54,17 @@ Trova schemi di nodi ripetuti che potrebbero essere estratti in componenti:
      size: 48×48, structure: Instance > [Frame]
 ```
 
+## Memoria di design
+
+La memoria di design di un documento elenca i colori, i font, le dimensioni del carattere, le spaziature e i raggi degli angoli che gli agenti possono usare lì, se una modifica con un altro valore viene annullata o solo segnalata, le decisioni annotate e i frame fissati come esempi. Si imposta nel pannello design quando non c’è nulla di selezionato:
+
+```sh
+pairdraw design-memory design.fig
+pairdraw design-memory design.fig --json
+```
+
+`pairdraw lint` segnala i livelli i cui valori la violano. Poiché la CLI viene eseguita da una persona, `pairdraw tool call` e `pairdraw eval` non annullano mai una modifica per la memoria: i valori al di fuori di essa tornano come avvisi `design_memory` (per `eval`, su stderr), e il comando termina con 0. Passa `--enforce-design-memory` per far fallire la chiamata e non scrivere nulla quando usa un colore o un font che la memoria rifiuta, come in un controllo CI. Le esecuzioni di `pairdraw agent` rifiutano queste modifiche, come vengono rifiutati gli agenti nell’app.
+
 ## Output JSON
 
 Tutti i comandi `analyze` supportano `--json` per un output leggibile dalle macchine:

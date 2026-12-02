@@ -25,6 +25,8 @@ Ottieni un riepilogo rapido: numero di pagine, totale dei nodi, font usati e dim
 pairdraw info design.fig
 ```
 
+`--json` aggiunge `diagnostics`, un array di `{ kind, count }` per ciò che il lettore Figma non ha potuto usare, e `diagnosticComponents`, un array di `{ id, name, count, reasons }` che raggruppa gli stessi record sotto il loro componente. Un componente che fallisce solo per livelli di una libreria non caricata porta `library-not-loaded`. Un percorso di proprietà i cui livelli esistono tutti nel file, ma non sotto l’istanza che l’ha salvato, è stato salvato da altri contenuti: `diagnostics` lo conserva con il motivo `stale-target`, mentre `diagnosticComponents` lo esclude dall’avviso. La vista testuale mostra i conteggi e i nomi dei componenti principali come riga `Reader notes`. Gli avvisi non fanno mai fallire il comando; indicano che un componente, uno slot o una variabile può apparire diverso.
+
 ## Diagnostica dei font {#font-diagnostics}
 
 Riporta gli stili dei font richiesti, le fonti disponibili, le sostituzioni e i livelli interessati:
@@ -147,6 +149,8 @@ Elenca tutte le pagine del documento:
 pairdraw pages design.fig
 ```
 
+I comandi che lavorano su una pagina — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` e i comandi `diff` che confrontano livelli — la ricevono con `--page` e il suo nome oppure `--page-id` e il suo ID da `pairdraw pages`, ma non entrambi. Entrambi significano la stessa cosa con un file e con l’app in esecuzione:
+
 ## Variabili
 
 Elenca le variabili di design e le relative raccolte:
@@ -183,6 +187,14 @@ pairdraw lint design.fig --fix -o fixed.fig
 ```
 
 Usa `--json` per un output leggibile dalle macchine; ogni messaggio include `fix` e `suggestions` come dati. `--fix` applica le correzioni sicure (collega i colori alla variabile di colore corrispondente e arrotonda la geometria a pixel interi) e scrive il risultato nel file `.fig` indicato con `-o`.
+
+## Avvisi di importazione
+
+Quando un comando apre un file `.pen` che nomina qualcosa che non può risolvere, stampa un avviso su stderr e lascia stdout per il risultato: variabili che il file non definisce (lette con i loro fallback), file immagine che non può leggere (i loro riempimenti vengono omessi) e tipi di nodo che questo lettore non conosce (letti come frame segnaposto). Il comando riesce comunque; controlla stderr quando un file appare diverso da come te lo aspetti.
+
+```sh
+pairdraw info design.pen 2>warnings.txt
+```
 
 ## Output JSON
 

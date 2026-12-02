@@ -54,6 +54,17 @@ Encuentra patrones de objetos repetidos que podrían extraerse como componentes:
      size: 48×48, structure: Instance > [Frame]
 ```
 
+## Memoria de diseño
+
+La memoria de diseño de un documento enumera los colores, fuentes, tamaños de fuente, espaciados y radios de esquina que los agentes pueden usar allí, si una edición con otro valor se deshace o solo se advierte, las decisiones registradas y los marcos fijados como ejemplos. Se configura en el panel de diseño sin nada seleccionado:
+
+```sh
+pairdraw design-memory design.fig
+pairdraw design-memory design.fig --json
+```
+
+`pairdraw lint` informa de las capas cuyos valores la incumplen. Como la CLI la ejecuta una persona, `pairdraw tool call` y `pairdraw eval` nunca deshacen una edición por la memoria: los valores fuera de ella vuelven como advertencias `design_memory` (en `eval`, por stderr), y el comando termina con 0. Añade `--enforce-design-memory` para que la llamada falle y no escriba nada cuando use un color o una fuente que la memoria rechaza, como en una comprobación de CI. Las ejecuciones de `pairdraw agent` rechazan esas ediciones, igual que los agentes de la app.
+
 ## Salida JSON
 
 Todos los comandos de análisis admiten `--json` para obtener una salida legible por máquinas:

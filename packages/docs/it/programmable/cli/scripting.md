@@ -167,11 +167,16 @@ pairdraw eval design.fig -w -c '
 - `pairdraw.getStatus(node)` legge il nome dello stato mostrato da un livello, oppure `null`, anche mentre una sezione che lo contiene mostra il proprio.
 - `pairdraw.setStatus(node, name)` ne imposta uno per nome, e `null` lo rimuove. Lo accettano solo sezioni, frame, componenti, set di componenti e istanze che si trovano direttamente su una pagina o in una sezione; qualsiasi altro livello genera un errore che spiega il motivo, e un nome sconosciuto elenca gli stati esistenti.
 
+- `pairdraw.designMemory` è la memoria di design del documento, oppure `null`: per `colors`, `fonts`, `fontSizes`, `spacing` e `radius`, i valori consentiti (le sue variabili e stili più i valori che la persona ha consentito, ciascuno con il `name` della variabile o dello stile) e `enforce` (`refuse`, `warn` o `off`), poi `decisions` e gli `examples` fissati.
+- `pairdraw.checkDesignValues({ colors, fonts, fontSizes, spacing, radius })` valuta i valori prima che vengano usati; ciascuno torna `ok`, `warn`, `refuse` o `invalid`, con il valore consentito più vicino in `nearest`.
+- `pairdraw.recordDesignDecision(text, node?)` annota una decisione e fissa `node` come esempio. Non cambia mai ciò che la memoria consente e fallisce in un documento senza memoria.
+
 Funzionalità dei livelli per cui l'API di Figma non ha alcun membro:
 
 - `pairdraw.getLayoutDirection(node)` / `setLayoutDirection(node, direction)` e `getTextDirection(node)` / `setTextDirection(node, direction)` leggono e impostano la direzione di un Auto-layout o di un testo: `AUTO`, `LTR` o `RTL`.
 - `pairdraw.getFillOkHCL(node, index?)` / `setFillOkHCL(node, color, index?)` e la coppia `Stroke` leggono e impostano il colore di una pittura in OkHCL, `{ h, c, l, a? }`; il valore RGB segue nello spazio colore del documento.
 - `pairdraw.exposeInstanceSwap(instances, candidates, name?)` espone la sostituzione di quelle istanze come un'unica proprietà di sostituzione dell'istanza che offre i componenti candidati, e restituisce il livello che la contiene.
+- `pairdraw.createVariations(node, { count, labels? })` copia un livello da 1 a 8 volte in una sezione di varianti accanto; ogni copia si chiama `V2 · <label>` e restituisce `{ set, versions }`; su una versione, copia quella versione nel suo insieme. `pairdraw.getVariations(node)` legge l’insieme a cui appartiene un livello, o `null`, e `pairdraw.variations` elenca gli insiemi della pagina corrente. Un insieme ha `id`, `original`, `versions`, `use(version)`, che fa apparire l’originale come quella versione mantenendo id, nome e posizione, e rimuove l’insieme, e `discard()`.
 - `pairdraw.getFontStatus()` riporta se i font della pagina corrente sono disponibili: gli stili richiesti, da dove è stato caricato ciascuno, le sostituzioni e i livelli interessati.
 
 ## API supportata
@@ -196,6 +201,7 @@ L'API è volutamente vicina alla Plugin API di Figma, ma si appoggia al grafo de
 - `figma.createPolygon()`
 - `figma.createStar()`
 - `figma.createVector()`
+- `figma.createSlice()`
 - `figma.createNodeFromSvg(svg)`
 - `figma.createComponent()`
 - `figma.createSection()`
@@ -257,6 +263,7 @@ Le proprietà più comuni dei nodi sono leggibili e scrivibili tramite il proxy,
 - Come in Figma, una modifica che ridispone il testo genera `Cannot write to node with unloaded font` finché tutti i font usati dal testo non sono caricati: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, spaziatura, maiuscole/minuscole, decorazione, allineamento, `textAutoResize`, troncamento e i metodi `setRange…` corrispondenti. Anche un nuovo `fontName` deve essere caricato, ma sostituisce quello del testo, quindi un testo con un font mancante può ricevere un font caricato. Pitture, link, dimensione e trasformazioni non richiedono alcun font
 - `figma.getFontFamilyVariationAxes(family)` elenca i tag degli assi di una famiglia variabile, oppure `null` per una famiglia statica; a differenza di Figma, la famiglia deve essere caricata prima
 - Un font impostato con `variationSettings` e senza stile, tramite `fontName` o `setRangeFontName`, prende lo stile con nome più vicino, e un asse che la famiglia non ha genera l'errore di Figma
+- Funzionalità OpenType: `text.openTypeFeatures` e `text.getRangeOpenTypeFeatures(start, end)` leggono le funzionalità impostate esplicitamente come mappa da tag a booleano. L’API dei plugin di Figma non ha un setter; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` unisce gli interruttori alle funzionalità dell’intero testo e `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` a quelle di un intervallo, mantenendo i tag non indicati. Hanno effetto solo le funzionalità che il font possiede; il pannello del testo le elenca.
 - `figma.listAvailableFontsAsync()` restituisce i font forniti dall'host, quando disponibili
 - `figma.getNodeByIdAsync(id)` e `instance.getMainComponentAsync()` si risolvono negli stessi nodi di `figma.getNodeById(id)` e `instance.mainComponent`, per gli script scritti per la modalità a pagine dinamiche di Figma
 - `figma.setCurrentPageAsync(page)` cambia pagina come l'assegnazione di `figma.currentPage`, e `page.loadAsync()` si risolve subito perché ogni pagina è già caricata, per gli script scritti per la modalità a pagine dinamiche di Figma

@@ -54,6 +54,17 @@ Sucht wiederkehrende Objektstrukturen, die als Komponenten herausgelöst werden 
      size: 48×48, structure: Instance > [Frame]
 ```
 
+## Design-Gedächtnis
+
+Das Design-Gedächtnis eines Dokuments listet die Farben, Schriften, Schriftgrößen, Abstände und Eckenradien, die Agenten dort verwenden dürfen, ob eine Bearbeitung mit einem anderen Wert rückgängig gemacht oder nur gemeldet wird, die festgehaltenen Entscheidungen und die als Beispiele angehefteten Frames. Man legt es im Designbereich fest, wenn nichts ausgewählt ist:
+
+```sh
+pairdraw design-memory design.fig
+pairdraw design-memory design.fig --json
+```
+
+`pairdraw lint` meldet Ebenen, deren Werte dagegen verstoßen. Da ein Mensch die CLI ausführt, machen `pairdraw tool call` und `pairdraw eval` eine Bearbeitung wegen des Gedächtnisses nie rückgängig: Werte außerhalb davon kommen als `design_memory`-Warnungen zurück (bei `eval` auf stderr), und der Befehl endet mit 0. Mit `--enforce-design-memory` schlägt der Aufruf fehl und schreibt nichts, wenn er eine Farbe oder Schrift verwendet, die das Gedächtnis ablehnt, etwa in einer CI-Prüfung. `pairdraw agent`-Läufe lehnen solche Bearbeitungen ab, wie Agenten in der App abgelehnt werden.
+
 ## JSON-Ausgabe
 
 Alle Analysebefehle unterstützen `--json` für maschinenlesbare Ausgabe:

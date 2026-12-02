@@ -54,6 +54,17 @@ Trouve les structures d’objets répétées qui pourraient devenir des composan
      size: 48×48, structure: Instance > [Frame]
 ```
 
+## Mémoire de design
+
+La mémoire de design d’un document répertorie les couleurs, polices, tailles de police, espacements et rayons de coin que les agents peuvent y utiliser, si une modification avec une autre valeur est annulée ou seulement signalée, les décisions consignées et les cadres épinglés comme exemples. Elle se règle dans le panneau de design quand rien n’est sélectionné :
+
+```sh
+pairdraw design-memory design.fig
+pairdraw design-memory design.fig --json
+```
+
+`pairdraw lint` signale les calques dont les valeurs la contredisent. Comme la CLI est lancée par une personne, `pairdraw tool call` et `pairdraw eval` n’annulent jamais une modification à cause de la mémoire : les valeurs hors de celle-ci reviennent en avertissements `design_memory` (pour `eval`, sur stderr), et la commande se termine avec le code 0. Passez `--enforce-design-memory` pour faire échouer l’appel et ne rien écrire lorsqu’il utilise une couleur ou une police que la mémoire refuse, comme dans une vérification CI. Les exécutions de `pairdraw agent` refusent ces modifications, comme les agents dans l’app.
+
 ## Sortie JSON
 
 Toutes les commandes `analyze` acceptent `--json` pour une sortie exploitable par une machine :

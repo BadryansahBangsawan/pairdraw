@@ -167,11 +167,16 @@ pairdraw eval design.fig -w -c '
 - `pairdraw.getStatus(node)` odczytuje nazwę statusu, który pokazuje warstwa, albo `null`, także wtedy, gdy otaczająca ją sekcja pokazuje własny.
 - `pairdraw.setStatus(node, name)` ustawia status po nazwie, a `null` go usuwa. Status mogą mieć tylko sekcje, ramki, komponenty, zestawy komponentów i instancje leżące bezpośrednio na stronie lub w sekcji; dla innych obiektów funkcja zgłasza błąd z wyjaśnieniem, a nieznana nazwa wymienia istniejące statusy.
 
+- `pairdraw.designMemory` to pamięć projektu dokumentu albo `null`: dla `colors`, `fonts`, `fontSizes`, `spacing` i `radius` dozwolone wartości (jej zmienne i style oraz wartości dozwolone przez osobę, każda z `name` zmiennej lub stylu) i `enforce` (`refuse`, `warn` lub `off`), a następnie `decisions` i przypięte `examples`.
+- `pairdraw.checkDesignValues({ colors, fonts, fontSizes, spacing, radius })` ocenia wartości przed użyciem; każda wraca jako `ok`, `warn`, `refuse` lub `invalid`, z najbliższą dozwoloną wartością w `nearest`.
+- `pairdraw.recordDesignDecision(text, node?)` zapisuje decyzję i przypina `node` jako przykład. Nigdy nie zmienia tego, co dopuszcza pamięć, i zawodzi w dokumencie bez pamięci.
+
 Funkcje warstw, dla których API Figmy nie ma odpowiednika:
 
 - `pairdraw.getLayoutDirection(node)` / `setLayoutDirection(node, direction)` oraz `getTextDirection(node)` / `setTextDirection(node, direction)` odczytują i ustawiają kierunek automatycznego układu lub tekstu: `AUTO`, `LTR` lub `RTL`.
 - `pairdraw.getFillOkHCL(node, index?)` / `setFillOkHCL(node, color, index?)` i odpowiednia para dla `Stroke` odczytują i ustawiają kolor farby w OkHCL, `{ h, c, l, a? }`; jego RGB podąża za nim w przestrzeni barw dokumentu.
 - `pairdraw.exposeInstanceSwap(instances, candidates, name?)` udostępnia zamianę tych instancji jako jedną właściwość zamiany instancji z komponentami kandydującymi i zwraca warstwę, która ją przechowuje.
+- `pairdraw.createVariations(node, { count, labels? })` kopiuje warstwę od 1 do 8 razy do sekcji wariantów obok; każda kopia nazywa się `V2 · <label>` i zwraca `{ set, versions }`; na wariancie kopiuje ten wariant do jego zestawu. `pairdraw.getVariations(node)` odczytuje zestaw, do którego należy warstwa, albo `null`, a `pairdraw.variations` wymienia zestawy na bieżącej stronie. Zestaw ma `id`, `original`, `versions`, `use(version)`, które sprawia, że oryginał wygląda jak ten wariant, zachowując id, nazwę i miejsce, i usuwa zestaw, oraz `discard()`.
 - `pairdraw.getFontStatus()` raportuje, czy czcionki bieżącej strony są dostępne: żądane kroje, źródło każdego z nich, zamienniki i warstwy, których to dotyczy.
 
 ## Obsługiwane API
@@ -196,6 +201,7 @@ API jest celowo zbliżone do Figma Plugin API, ale odwzorowuje graf sceny i form
 - `figma.createPolygon()`
 - `figma.createStar()`
 - `figma.createVector()`
+- `figma.createSlice()`
 - `figma.createNodeFromSvg(svg)`
 - `figma.createComponent()`
 - `figma.createSection()`
@@ -257,6 +263,7 @@ Typowe właściwości obiektów można odczytywać i zapisywać przez pośrednik
 - Tak jak w Figmie zmiana, która ponownie rozmieszcza tekst, zgłasza `Cannot write to node with unloaded font`, dopóki nie zostaną wczytane wszystkie czcionki używane przez tekst: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, odstępy, wielkość liter, dekoracja, wyrównanie, `textAutoResize`, obcinanie i odpowiadające im metody `setRange…`. Nowy `fontName` również trzeba wczytać, ale zastępuje on czcionkę tekstu, więc tekst w brakującej czcionce może przyjąć wczytaną. Farby, linki, rozmiar i przekształcenia nie wymagają czcionki
 - `figma.getFontFamilyVariationAxes(family)` wymienia tagi osi rodziny zmiennej albo zwraca `null` dla statycznej; w przeciwieństwie do Figmy rodzinę trzeba najpierw wczytać
 - Czcionka ustawiona z `variationSettings` i bez stylu, przez `fontName` lub `setRangeFontName`, przyjmuje najbliższy nazwany styl, a oś, której rodzina nie ma, zgłasza błąd Figmy
+- Funkcje OpenType: `text.openTypeFeatures` i `text.getRangeOpenTypeFeatures(start, end)` czytają jawnie ustawione funkcje jako mapę tagów na wartość logiczną. API wtyczek Figmy nie ma settera; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` scala przełączenia w funkcje całego tekstu, a `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` w funkcje zakresu, zachowując tagi, których nie wymieniono. Działają tylko funkcje dostępne w czcionce; panel tekstu je wymienia.
 - `figma.listAvailableFontsAsync()` zwraca czcionki dostarczane przez środowisko, gdy są dostępne
 - `figma.getNodeByIdAsync(id)` i `instance.getMainComponentAsync()` zwracają te same obiekty co `figma.getNodeById(id)` i `instance.mainComponent` — dla skryptów pisanych pod tryb dynamicznych stron Figmy
 - `figma.setCurrentPageAsync(page)` przełącza strony tak jak ustawienie `figma.currentPage`, a `page.loadAsync()` kończy się od razu, ponieważ wszystkie strony są już wczytane — dla skryptów pisanych pod tryb dynamicznych stron Figmy

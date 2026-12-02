@@ -54,6 +54,17 @@ Polecenie znajduje powtarzające się układy obiektów, które można przekszta
      size: 48×48, structure: Instance > [Frame]
 ```
 
+## Pamięć projektu
+
+Pamięć projektu dokumentu wymienia kolory, czcionki, rozmiary czcionek, odstępy i promienie narożników, których agenci mogą tam używać, informację, czy edycja z inną wartością jest cofana, czy tylko ostrzegana, zapisane decyzje oraz przypięte jako przykłady ramki. Ustawia się ją w panelu projektu, gdy nic nie jest zaznaczone:
+
+```sh
+pairdraw design-memory design.fig
+pairdraw design-memory design.fig --json
+```
+
+`pairdraw lint` zgłasza warstwy, których wartości ją naruszają. Ponieważ CLI uruchamia człowiek, `pairdraw tool call` i `pairdraw eval` nigdy nie cofają edycji z powodu pamięci: wartości spoza niej wracają jako ostrzeżenia `design_memory` (dla `eval` na stderr), a polecenie kończy się kodem 0. Dodaj `--enforce-design-memory`, aby wywołanie zakończyło się błędem i niczego nie zapisało, gdy używa koloru lub czcionki odrzucanej przez pamięć, jak w kontroli CI. Uruchomienia `pairdraw agent` odrzucają takie edycje, tak jak agenci w aplikacji.
+
 ## Wyjście JSON
 
 Wszystkie polecenia `analyze` obsługują `--json`, które zwraca wynik do przetwarzania maszynowego:

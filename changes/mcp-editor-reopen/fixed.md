@@ -1,0 +1,1 @@
+- Clicking an MCP connection while its editor is closing now reopens the editor instead of doing nothing.

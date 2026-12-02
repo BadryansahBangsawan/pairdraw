@@ -57,7 +57,9 @@ const open = ref(false)
 const profiles = computed(designModelProfiles)
 /** The trigger wears the logo of the model the chat runs on, as its menu row does. */
 const currentLogo = computed(() =>
-  designModelProfile.value ? profileLogoSource(designModelProfile.value) : null
+  isConfigured.value && designModelProfile.value
+    ? profileLogoSource(designModelProfile.value)
+    : null
 )
 const ui = chatProfileTheme()
 const selectCls = useSelectUI({

@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { ACP_AGENTS, AI_PROVIDERS, HARNESS_PROVIDER_ID } from '@pairdraw/core/constants'
 import { useI18n } from '@pairdraw/vue/i18n'
 
+import { isConfigured } from '@/app/ai/chat/storage'
 import { designModelProfile, modelConnection } from '@/app/ai/models'
 import { providerLogo } from '@/app/ai/models/provider-logo'
 import ProviderLogo from '@/components/settings/provider/ProviderLogo.vue'
@@ -35,11 +36,13 @@ const modelName = computed(() => {
   // A coding agent can choose its own model, so an unknown ACP model adds no second chip.
   return known || (agentName.value ? null : profile.value?.name || ai.value.designModelName)
 })
-const logo = computed(() => providerLogo(providerID.value, modelID.value))
+const logo = computed(() =>
+  isConfigured.value ? providerLogo(providerID.value, modelID.value) : null
+)
 </script>
 
 <template>
-  <span v-if="providerID" data-slot="home-prompt-identity" :class="ui.root()">
+  <span v-if="isConfigured && providerID" data-slot="home-prompt-identity" :class="ui.root()">
     <span v-if="agentName" :class="[ui.chip(), ui.agent()]" data-slot="home-prompt-agent">
       <ProviderLogo :provider="providerID" :class="ui.logo()" />
       <span :class="ui.label()">{{ agentName }}</span>
@@ -48,6 +51,17 @@ const logo = computed(() => providerLogo(providerID.value, modelID.value))
     <span v-if="modelName" :class="ui.chip()">
       <ProviderLogo v-if="logo" :provider="providerID" :model="modelID" :class="ui.logo()" />
       <span :class="ui.label()">{{ modelName }}</span>
+    </span>
+  </span>
+  <span
+    v-else-if="providerID"
+    data-slot="home-prompt-identity"
+    data-configured="false"
+    :class="ui.root()"
+  >
+    <span :class="ui.chip()">
+      <icon-lucide-message-circle :class="ui.logo()" aria-hidden="true" />
+      <span :class="ui.label()">{{ ai.designModelName }}</span>
     </span>
   </span>
 </template>

@@ -49,7 +49,7 @@ function loadKnap(): Promise<PromptKnap> {
 }
 
 /** The engine that fills prompts. */
-export async function loadPromptEngine(): Promise<TemplateEngine> {
+async function loadPromptEngine(): Promise<TemplateEngine> {
   return (await loadKnap()).engine
 }
 

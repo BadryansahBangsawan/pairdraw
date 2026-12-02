@@ -5,16 +5,16 @@ import type { VNode } from 'vue'
 import type { ComponentUI } from '@/components/ui/types'
 import type theme from '@/theme/paint/field'
 
-export type PaintFieldUI = ComponentUI<typeof theme>
+type PaintFieldUI = ComponentUI<typeof theme>
 
-export interface PaintFieldProps {
+interface PaintFieldProps {
   opacity: number
   opacityLabel: string
   class?: ClassValue
   ui?: PaintFieldUI
 }
 
-export interface PaintFieldSlots {
+interface PaintFieldSlots {
   preview(): VNode[]
   value(): VNode[]
   binding?(): VNode[]

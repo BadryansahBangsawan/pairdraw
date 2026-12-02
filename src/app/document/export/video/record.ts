@@ -33,7 +33,7 @@ const FIT_EDGE_SCALE = 16
  * The sizes the dialog offers: the start frame at 1× or 2×, or its long edge fitted. A GIF stays
  * within `MAX_GIF_EDGE` whichever is chosen.
  */
-export const VIDEO_SIZE_PRESETS = {
+const VIDEO_SIZE_PRESETS = {
   '1x': { scale: 1, maxEdge: MAX_VIDEO_EDGE },
   '2x': { scale: 2, maxEdge: MAX_VIDEO_EDGE },
   '1920': { scale: FIT_EDGE_SCALE, maxEdge: 1920 },

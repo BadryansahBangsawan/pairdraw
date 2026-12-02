@@ -2,7 +2,7 @@ import type { FileFormat, Platform } from '#docs/theme/landing/download/releases
 
 import type { FeatureTab } from '../features'
 
-export interface TitledDetail {
+interface TitledDetail {
   title: string
   detail: string
 }

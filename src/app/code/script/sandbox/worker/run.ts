@@ -19,7 +19,7 @@ import {
 } from '@/app/code/script/sandbox/spec'
 import { SCRIPT_MAX_NODES } from '@/app/code/script/sandbox/types'
 
-export { SCRIPT_INVALID_OUTPUT_ERROR, SCRIPT_TOO_MANY_NODES_ERROR }
+export { SCRIPT_TOO_MANY_NODES_ERROR }
 
 export const SCRIPT_EMPTY_OUTPUT_ERROR = 'Script must return a layer or an array of layers.'
 

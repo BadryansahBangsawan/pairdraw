@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { BindingFieldUI } from '@/components/ui/binding'
 
-export interface VariableBindingPickerProps {
+interface VariableBindingPickerProps {
   triggerLabel: string
   searchPlaceholder: string
   emptyLabel: string

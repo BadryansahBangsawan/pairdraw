@@ -5,7 +5,7 @@ import {
 } from '../restart-policy'
 
 /** Why a child is left stopped. The dev server logs it; the app shows localized copy for its own. */
-export const RESTART_EXHAUSTED = 'restart-exhausted'
+const RESTART_EXHAUSTED = 'restart-exhausted'
 
 export interface RestartSchedulerOptions {
   /** Starts the child again. Called on the delay the policy gives. */

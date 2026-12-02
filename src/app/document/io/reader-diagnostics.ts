@@ -22,7 +22,7 @@ const ACTIONABLE: ReadonlySet<FigReaderDiagnostic['kind']> = new Set([
 ])
 
 /** The components whose records a person can act on, largest first. */
-export function actionableReaderDiagnosticComponents(
+function actionableReaderDiagnosticComponents(
   graph: SceneGraph
 ): readonly ReaderDiagnosticComponent[] {
   return readerDiagnosticComponents(graph, ACTIONABLE)

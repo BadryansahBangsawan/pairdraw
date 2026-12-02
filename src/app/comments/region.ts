@@ -3,7 +3,7 @@ import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 
 /** Points a stored stroke keeps; enough for a hand-drawn ring, small enough to save with a comment. */
-export const REGION_POINT_LIMIT = 128
+const REGION_POINT_LIMIT = 128
 
 /** Screen pixels a stroke is drawn at, before zoom turns it into canvas units. */
 const STROKE_SCREEN_WIDTH = 2

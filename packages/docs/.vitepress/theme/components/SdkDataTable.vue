@@ -1,11 +1,11 @@
 <script setup lang="ts">
-export type SdkDataTableColumn = {
+type SdkDataTableColumn = {
   key: string
   label: string
   kind?: 'code' | 'chip' | 'text' | 'description'
 }
 
-export type SdkDataTableRow = Record<string, string | boolean | undefined>
+type SdkDataTableRow = Record<string, string | boolean | undefined>
 
 defineProps<{
   columns: SdkDataTableColumn[]

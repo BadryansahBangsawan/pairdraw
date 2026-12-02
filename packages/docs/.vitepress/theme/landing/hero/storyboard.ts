@@ -31,7 +31,7 @@ export const DRAW_FRACTION = 0.43
 export type AgentAnchor = 'drawing' | 'end'
 
 /** Who acts on the layer row the strip highlights; violet for the agent, orange for a person. */
-export type Actor = 'agent' | 'human'
+type Actor = 'agent' | 'human'
 
 export interface HeroScene {
   agent: AgentAnchor

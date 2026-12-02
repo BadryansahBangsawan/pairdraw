@@ -4,7 +4,7 @@ import { tv } from 'tailwind-variants'
 import theme from '@/theme/figjam/swatches'
 
 /** A swatch for one colour of a palette, as sticky notes and shapes pick theirs. */
-export interface Swatch<T extends string> {
+interface Swatch<T extends string> {
   value: T
   hex: string
   label: string

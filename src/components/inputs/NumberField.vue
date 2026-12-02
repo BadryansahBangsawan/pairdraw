@@ -10,9 +10,9 @@ import type {
 import type { ComponentUI } from '@/components/ui/types'
 import type { NumberFieldTheme } from '@/theme/input/number-field'
 
-export type NumberFieldUI = ComponentUI<NumberFieldTheme>
+type NumberFieldUI = ComponentUI<NumberFieldTheme>
 
-export interface NumberFieldProps {
+interface NumberFieldProps {
   modelValue: number | symbol
   min?: number
   max?: number
@@ -33,7 +33,7 @@ export interface NumberFieldProps {
   ui?: NumberFieldUI
 }
 
-export interface NumberFieldSlots {
+interface NumberFieldSlots {
   icon?(): VNode[]
   suffix?(): VNode[]
   display?(props: NumberFieldSlotProps & { value: string }): VNode[]

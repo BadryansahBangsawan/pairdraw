@@ -37,7 +37,7 @@ export async function syncNativeSnappingMenu(preferences: SnappingPreferences): 
  * View → Rulers and View → Pixel Grid, which their keys and the zoom menu also toggle; on Linux
  * those keys never reach the native menu (`desktop/src/menu/mod.rs`), so it learns of them here.
  */
-export async function syncNativeCanvasViewMenu(view: {
+async function syncNativeCanvasViewMenu(view: {
   rulers: boolean
   pixelGrid: boolean
   layoutGrids: boolean

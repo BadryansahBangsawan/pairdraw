@@ -25,7 +25,7 @@ export function notifyClipboardImageResolution({
   )
 }
 
-export function notifyMissingPatternSources({ missing }: ClipboardPatternSources) {
+function notifyMissingPatternSources({ missing }: ClipboardPatternSources) {
   const messages = filesMessages.get()
   toast.warning(
     missing === 1

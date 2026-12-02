@@ -10,7 +10,7 @@ export const QUIET_TURN_MS = 3 * 60_000
 /** How often the quiet stretch's length refreshes while a turn runs. */
 const QUIET_TICK_MS = 1_000
 
-export type ChatTurnStatus = 'ready' | 'submitted' | 'streaming' | 'error'
+type ChatTurnStatus = 'ready' | 'submitted' | 'streaming' | 'error'
 
 export interface QuietTurnOptions {
   status: Ref<ChatTurnStatus>
@@ -31,7 +31,7 @@ export interface QuietTurn {
 }
 
 /** The quiet limit this session uses, from `?quiet-turn-ms` in a test run. */
-export function quietTurnLimitMs(): number {
+function quietTurnLimitMs(): number {
   return appRuntimeConfig.quietTurnMs ?? QUIET_TURN_MS
 }
 

@@ -78,7 +78,7 @@ export interface NotificationPreferences {
 }
 
 /** How the person's Design instructions meet Pairdraw's: added after them, or in their place. */
-export const DESIGN_PROMPT_MODES = ['add', 'replace'] as const
+const DESIGN_PROMPT_MODES = ['add', 'replace'] as const
 export type DesignPromptMode = (typeof DESIGN_PROMPT_MODES)[number]
 
 /**

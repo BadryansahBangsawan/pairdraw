@@ -2,7 +2,7 @@
  * How long starting a coding agent may take before its chat says it is not starting. An agent
  * that starts but never answers `initialize` sends no event, so only a deadline ends the wait.
  */
-export const AGENT_STARTUP_TIMEOUT_MS = 45_000
+const AGENT_STARTUP_TIMEOUT_MS = 45_000
 
 /** A coding agent that neither started nor exited in time. */
 export class AgentStartupTimeoutError extends Error {

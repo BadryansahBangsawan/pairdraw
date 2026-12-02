@@ -32,7 +32,7 @@ export async function presentCommittedPage(
  * it fails this wait, not the switch: the page is already in, so the document an open waits on
  * stays, and the failure is reported once. Returns whether the page was shown.
  */
-export async function waitForCommittedPage(
+async function waitForCommittedPage(
   waitForPresentation: () => Promise<void>,
   preparation: EditorPreparationHandle,
   signal: AbortSignal

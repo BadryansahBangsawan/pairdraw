@@ -7,7 +7,7 @@
 import type { ViewportInsets } from '@/app/document/io/types'
 
 /** The canvas sides a floating piece takes. */
-export type CanvasSide = 'top' | 'right' | 'bottom' | 'left'
+type CanvasSide = 'top' | 'right' | 'bottom' | 'left'
 
 /** One floating piece and the edges it sits against. */
 export interface ChromePiece {
@@ -17,7 +17,7 @@ export interface ChromePiece {
 }
 
 /** The attribute a floating piece carries, such as `data-canvas-inset="left"`. */
-export const CANVAS_INSET_ATTRIBUTE = 'data-canvas-inset'
+const CANVAS_INSET_ATTRIBUTE = 'data-canvas-inset'
 
 const SIDES: ReadonlySet<string> = new Set(['top', 'right', 'bottom', 'left'])
 

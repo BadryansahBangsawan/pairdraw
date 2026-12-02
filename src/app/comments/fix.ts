@@ -13,10 +13,10 @@ import type { EditorStore } from '@/app/editor/active-store'
 import { regionCanvasBounds } from './region'
 
 /** Context kept around a marked area in its crop, in canvas units. */
-export const REGION_CROP_MARGIN = 16
+const REGION_CROP_MARGIN = 16
 
 /** Longest edge of the crop sent with the prompt, in pixels; enough to judge contrast and spacing. */
-export const REGION_CROP_MAX_EDGE = 768
+const REGION_CROP_MAX_EDGE = 768
 
 /**
  * The part of the page a drawn thread's crop shows, and the scale it is rendered at. A page is an

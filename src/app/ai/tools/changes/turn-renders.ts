@@ -21,7 +21,7 @@ import {
 } from './turn-store'
 
 /** Quiet time after a reply's last edit before turn renders start, as per-call previews do. */
-export const TURN_RENDER_PAUSE_MS = 150
+const TURN_RENDER_PAUSE_MS = 150
 
 /** Longest stored edge of a turn render, in pixels. */
 const TURN_RENDER_MAX_EDGE = 320

@@ -227,7 +227,7 @@ function signInFailureReason(reason: AIChatFailureReason): AIChatFailureReason {
  * 2 147 483 647 ms (about 24.8 days) and fires almost at once, so Retry would return early; a day
  * is longer than any sensible pause and keeps the timer in range.
  */
-export const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000
+const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000
 
 /** The response headers an error or the error it wraps carried, if any. */
 function retryHeaders(error: unknown): Record<string, string | undefined> | undefined {

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, dirname, join, relative } from 'node:path'
 
 /** Catalog order, which is the source table order rather than alphabetical. */
-export const SKILL_ORDER = [
+const SKILL_ORDER = [
   'frontend-design',
   'impeccable',
   'design-taste-frontend',
@@ -53,7 +53,7 @@ const TEXT_EXTENSIONS: Readonly<Record<string, true>> = {
 
 const BUILTIN = 'src/app/ai/skills/builtin'
 const LOADERS = 'src/app/ai/skills/builtin-loaders'
-export const GENERATED_PATH = 'src/app/ai/skills/sources/builtin.generated.ts'
+const GENERATED_PATH = 'src/app/ai/skills/sources/builtin.generated.ts'
 
 function isTextFile(path: string): boolean {
   const name = basename(path)
@@ -73,7 +73,7 @@ function filesIn(folder: string): string[] {
 }
 
 /** Every skill folder present in the tree, whether or not `SKILL_ORDER` lists it. */
-export function skillFolders(builtin: string): string[] {
+function skillFolders(builtin: string): string[] {
   return readdirSync(builtin, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(join(builtin, entry.name, 'SKILL.md')))
     .map((entry) => entry.name)

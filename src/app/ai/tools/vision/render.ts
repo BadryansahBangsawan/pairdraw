@@ -4,7 +4,7 @@ import type { EditorStore } from '@/app/editor/active-store'
 
 import { boundedImageScale } from './inspect'
 
-export const DEFAULT_VISION_MAX_EDGE = 1280
+const DEFAULT_VISION_MAX_EDGE = 1280
 
 /** A render of layers for a model to look at: the encoded PNG, and the size it was drawn at. */
 export type ModelRender = EncodedPNG

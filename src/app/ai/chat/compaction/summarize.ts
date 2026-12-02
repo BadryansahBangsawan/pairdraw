@@ -11,7 +11,7 @@ const TOOL_LIMIT = 4000
 /** How much of one message's text it keeps: a prompt pasted whole still leaves room. */
 const TEXT_LIMIT = 16000
 /** How much of the conversation the summary request keeps, with no window known to fit. */
-export const SUMMARY_BUDGET = 400_000
+const SUMMARY_BUDGET = 400_000
 /**
  * The budget is counted at about four characters a token; text as dense as one a token, such as
  * Chinese or Japanese, can still overflow, and the request is tried again with a quarter of it.

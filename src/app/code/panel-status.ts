@@ -1,10 +1,10 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 
 /** What the Code panel says about the code and the canvas. */
-export type CodePanelStatus = 'idle' | 'updating' | 'updated' | 'error'
+type CodePanelStatus = 'idle' | 'updating' | 'updated' | 'error'
 
 /** The visible status line, independent of how the code arrived at its state. */
-export type CodePanelText = 'jsxUpToDate' | 'updating' | 'updatedLive' | 'previewFailed'
+type CodePanelText = 'jsxUpToDate' | 'updating' | 'updatedLive' | 'previewFailed'
 
 export interface PanelStatus {
   readonly status: Ref<CodePanelStatus>

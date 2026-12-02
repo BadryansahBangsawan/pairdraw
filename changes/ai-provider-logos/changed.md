@@ -1,0 +1,2 @@
+- Every AI the app names now wears the real mark of the coding agent or model that answers: the top bar, the chat header and typing state, canvas cursor labels, presence lists, and Home’s prompt.
+- The chat composer is an 8px inset-ring field, and agent status surfaces use the agent tint instead of the accent.

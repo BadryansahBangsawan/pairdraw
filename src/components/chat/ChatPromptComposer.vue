@@ -81,6 +81,7 @@ function onKeydown(event: KeyboardEvent) {
         :class="styles.field({ class: ui?.field })"
         @keydown="onKeydown"
       />
+      <template #model><slot name="model" /></template>
       <template #actions>
         <IconButton
           :label="ai.sendMessage"

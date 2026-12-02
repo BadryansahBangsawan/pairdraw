@@ -7,6 +7,7 @@ import { useI18n } from '@pairdraw/vue/i18n'
 import type { CreationKindId } from '@/app/home/creation'
 import ChatPromptComposer from '@/components/chat/ChatPromptComposer.vue'
 import HomeCreationKinds from '@/components/home/HomeCreationKinds.vue'
+import HomePromptIdentity from '@/components/home/HomePromptIdentity.vue'
 import theme from '@/theme/home/prompt-composer'
 
 /** Home's start from a prompt: what it sends opens a new design whose AI chat takes it. */
@@ -46,7 +47,9 @@ function chooseKind(next: CreationKindId) {
       :busy="busy"
       :ui="{ field: styles.field() }"
       @submit="emit('submit', $event)"
-    />
+    >
+      <template #model><HomePromptIdentity /></template>
+    </ChatPromptComposer>
     <p role="status" :class="styles.status()">
       <template v-if="status">
         <icon-lucide-loader-2 :class="styles.spinner()" aria-hidden="true" />

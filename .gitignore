@@ -99,3 +99,10 @@ dist-cloud/
 
 # SwiftPM output of desktop Swift packages built by hand
 desktop/swift/*/.build/
+
+# Patch, temp and cache leftovers
+*.orig
+*.rej
+*.bak
+*.tmp
+.cache/

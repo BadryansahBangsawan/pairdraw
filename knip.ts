@@ -43,15 +43,22 @@ const pageModules = (() => {
     [
       'grep',
       '-h',
-      '-o',
       '-E',
       '[\'"`]/(src|packages|tests)/[A-Za-z0-9_./-]+\\.(ts|vue)[\'"`]',
       'tests'
     ],
     { encoding: 'utf8' }
   )
+    .split('\n')
+    // A spec also names these URLs in module-graph filters, `.includes('/src/…')`; not an import.
+    .filter((line) => !line.includes('.includes('))
+    .flatMap((line) =>
+      [...line.matchAll(/[\'"`]\/(src|packages|tests)\/[A-Za-z0-9_./-]+\\.(ts|vue)[\'"`]/g)].map(
+        (match) => match[0]
+      )
+    )
   const byWorkspace = new Map<string, string[]>()
-  for (const url of new Set(urls.split('\n').filter(Boolean))) {
+  for (const url of new Set(urls)) {
     const path = url.slice(2, -1)
     const [, packageName] = /^packages\/([^/]+)\//.exec(path) ?? []
     const workspace = packageName ? `packages/${packageName}` : '.'

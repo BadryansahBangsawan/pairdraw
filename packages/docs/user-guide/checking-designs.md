@@ -9,7 +9,7 @@ While the Lint tab is open, Pairdraw checks the current page as you work and poi
 
 ## Lint Panel
 
-Open the **Lint** tab in the right panel. Its badge shows how many errors and warnings the page has.
+Open the **Lint** tab in the properties panel, in the left sidebar. Its badge shows how many errors and warnings the page has.
 
 - **Page** lists every issue on the current page; **Selection** narrows the list to the selected layers and everything inside them; **Document** lists every page's issues, tagging the ones on other pages. Clicking one of those switches to its page. Pages of a large `.fig` file that have not been opened yet are checked once you open them.
 - Issues are grouped by rule, most severe first. Errors and warnings start expanded; suggestions start collapsed.

@@ -9,7 +9,7 @@ Open-source design editor. Opens `.fig` and `.pen` design files, includes built-
 
 **[Download](https://github.com/BadryansahBangsawan/pairdraw/releases/latest)** · [Documentation](https://pairdraw.dev) · [Roadmap](packages/docs/development/roadmap.md)
 
-![Pairdraw editor: an AI agent designing a five-screen budgeting app on the canvas while the chat explains its work](packages/docs/public/screenshot.png)
+![Pairdraw editor: the Tour demo on the canvas with the Hero frame selected, beside the Layers and Design panels](packages/docs/public/screenshot.png)
 
 ## Installation
 
@@ -135,7 +135,7 @@ Every command supports `--json`. See the [CLI reference](packages/docs/reference
 
 ### Built-in chat
 
-Press <kbd>⌘</kbd><kbd>J</kbd> (<kbd>Ctrl</kbd><kbd>J</kbd> on Windows and Linux) to open the AI chat in its own column beside the properties panel. It has more than 130 tools that can create shapes, set fills and strokes, manage auto-layout, work with components and variables, run boolean operations, analyze design tokens, and export assets. Bring your own API key for OpenRouter, Anthropic, OpenAI, ChatGPT, Google AI, DeepSeek, Z.ai, MiniMax, xAI, Meta, Kimi For Coding, Moonshot AI, Together AI, Fireworks AI, OpenCode Zen and Go, Amazon Bedrock, Google Vertex AI, or an OpenAI- or Anthropic-compatible endpoint. No backend, no account.
+Press <kbd>⌘</kbd><kbd>J</kbd> (<kbd>Ctrl</kbd><kbd>J</kbd> on Windows and Linux) to open the AI chat in its own column beside the canvas. It has more than 130 tools that can create shapes, set fills and strokes, manage auto-layout, work with components and variables, run boolean operations, analyze design tokens, and export assets. Bring your own API key for OpenRouter, Anthropic, OpenAI, ChatGPT, Google AI, DeepSeek, Z.ai, MiniMax, xAI, Meta, Kimi For Coding, Moonshot AI, Together AI, Fireworks AI, OpenCode Zen and Go, Amazon Bedrock, Google Vertex AI, or an OpenAI- or Anthropic-compatible endpoint. No backend, no account.
 
 Not every provider works in the browser, and not every model streams tool calls correctly. See [BYOK provider & model compatibility](packages/docs/programmable/byok-provider-compatibility.md) for measured results — contributions welcome.
 

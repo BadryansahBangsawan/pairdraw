@@ -82,7 +82,7 @@ keeps on its own, and versions someone named (`document_version`, one per revisi
   uploads, shows the restored file it downloads, and joins the new room; a saver never overwrites a
   revision once its room has moved on.
 - In the editor, File → Show version history makes the document read-only and lists its versions in
-  the right sidebar, as Figma does. Choosing a version shows it in a read-only editor of its own in
+  the left sidebar, as Figma does. Choosing a version shows it in a read-only editor of its own in
   place of the document, whose room keeps syncing underneath; Save to version history (⌥⌘S) names
   the document once it is uploaded. A tab that does not save asks the room's saver on the `upload`
   channel, after its own edits, and names it when the saver answers that its upload finished. When

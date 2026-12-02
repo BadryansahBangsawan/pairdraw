@@ -556,6 +556,27 @@ pairdraw convert <file> [options]
 | `--format` | `-f` | Output format: `fig` (default), `pen`, or `drawio` |
 | `--font-policy` | | When a font of the document is missing: `warn`, `strict` (fail without writing), or `allow` (default: `warn`) |
 
+## lint
+
+```sh
+pairdraw lint <file> [options]
+```
+
+Check a `.fig` or `.pen` document for consistency, structure, and accessibility issues, without opening the app.
+
+- `--preset <name>` — `recommended` (default), `strict`, or `accessibility`
+- `--rule <name>` — run one rule only; repeat for several
+- `--fix` — apply safe fixes: bind colours that match a variable and round to whole pixels; write the result with `-o`
+- `-o, --output <file>` — where `--fix` writes the fixed `.fig`
+- `--list-rules` — list the rules and exit
+- `--json` — print the report as JSON
+
+```
+pairdraw lint design.fig
+pairdraw lint design.fig --preset strict --json
+pairdraw lint design.fig --fix -o design.fixed.fig
+```
+
 ## agent
 
 Drive a document from a model: run, and see which tools it may call.

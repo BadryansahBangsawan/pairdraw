@@ -22,6 +22,7 @@ In the app, press <kbd>?</kbd> or click the keyboard button at the end of the to
 | <kbd>H</kbd> | Hand | ✅ |
 | <kbd>F</kbd> or <kbd>A</kbd> | Frame | ✅ |
 | <kbd>⇧</kbd><kbd>S</kbd> | Section | ✅ |
+| <kbd>S</kbd> | Slice | ✅ |
 | <kbd>R</kbd> | Rectangle | ✅ |
 | <kbd>O</kbd> | Ellipse | ✅ |
 | <kbd>L</kbd> | Line | ✅ |

@@ -82,7 +82,7 @@ This happens when you edited a document offline, or before you joined a session,
 
 ## Version History
 
-Choose **File → Show version history** to list a document's versions in the right sidebar, newest first, as Figma does. While the list is open the document is read-only.
+Choose **File → Show version history** to list a document's versions in the left sidebar, newest first, as Figma does. While the list is open the document is read-only.
 
 - **Current version** is the document as it is now. Named versions show their title, description, who saved them, and when; autosaves, which the server keeps as you work, are titled by their time. The filter shows everyone's versions or only yours, and hides or shows autosaves.
 - Select a version to look at it. It opens read-only where the document was, while the document itself stays as it is; select **Current version** or close the list to go back.

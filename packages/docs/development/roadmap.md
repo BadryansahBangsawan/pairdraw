@@ -18,27 +18,28 @@ Pairdraw is moving toward production-grade Figma compatibility while keeping des
 
 ## Recently delivered
 
-v0.16.0 shipped work that earlier versions of this roadmap listed as in development:
+Releases since v0.16.0, from the changelog:
 
-- Comments pinned to layers, saved in the `.fig` file and readable by scripts, the AI chat, and MCP clients.
-- AI agents shown on the canvas with labelled cursors, and follow mode for people and agents.
-- Slots, component properties and variants edited from the properties panel, and behaviours that make components run as Reka UI controls in Preview.
-- Shader fills, a Lint tab with canvas markers and one-click fixes, variable modes on layers and pages, a pencil tool, and Vue and React code of the selection in the Code tab.
-- Variables modelled as design tokens, AI chat turns that can be reverted and edited, visual diff and patch tools, Storybook, HTML, and Tailwind JSX export, and a faster `.fig` reader that saves only what an edit changed.
-
-### Current development version
-
-Since v0.16.0, the development branch adds:
-
-- The editor and Home laid out as pen.dev's: the canvas alone with tools at its left and a prompt at its bottom, the AI chat in its own column, Home choosing what to create above the prompt, the dark theme by default, Goodies, and Find layers.
-- Coding agents found on the computer and used when no model is set up, a one-button Connect, and `pairdraw-connect`, which runs them for the web app.
-- Script layers that run JavaScript in a sandbox, shader code for fills and effects, mesh gradients, and fonts that travel inside the document.
-- A Prototype section with click, hover, press, mouse, and after-delay interactions, interactive components, and scrolling frames played in place and kept as Figma prototype reactions, and a Slides panel with Present.
-- The Scale and Zoom tools, image cropping, text links, equal-spacing snapping, and a deeper vector edit mode.
-- Image generation, background removal, and SVG generation with your own keys; HTML import and export for agents; CSS custom properties imported as variables and linked stylesheets.
-- Embed mode, web capture with a Chrome extension, a built-in browser in the desktop app, plugins with granted capabilities, and a VS Code extension.
-- The Pairdraw Basics library, `.pen` export and `.pen` libraries, and the CLI's `shell`, `models`, `agent`, `tokens --import`, and `libraries seed`.
-- Cloud snapshot links, a Can comment role, and public profiles; drafts and recovery of unsaved changes.
+- **0.17.0** — Imported HTML, `.fig`, `.pen`, draw.io, and Mermaid files open more faithfully; damaged files
+  fail with an error instead of freezing the app; rotated layers measure, align, and snap where they are
+  drawn; standalone HTML export can no longer carry live markup.
+- **0.18.0** — A save or export replaces a file only after the new copy is fully written; each agent stays on
+  the document it edits while tabs switch; a stalled provider ends with a notice; MCP failures name the
+  arguments they accept; plugins run under tighter limits; Hebrew, Thai, and Devanagari draw through
+  fallback fonts.
+- **0.19.0** — The properties panel moves into the left sidebar as the Design tab; large `.fig` files open
+  faster and in less memory; agents read and write prototype connections; an instance offers Reset all
+  changes; fill, stroke, and effect rows reorder by dragging; the token import can pick a resolver's folder.
+- **0.20.0** — Design memory that agents follow, variations to compare and keep, custom prompts and reviews,
+  and a token meter; interactive components, Smart animate, scrolling frames, and MP4/GIF/WebM video export;
+  the eyedropper, document colours, on-canvas auto-layout handles, image adjustments, noise and texture
+  effects, OpenType features, replace fonts, and push-to-main.
+- **0.21.0** — A 21-shader gallery that paints only while on screen; Display P3 documents that keep their
+  profile through exports; agents read a subtree as compact CSS with `get_css`; the Comment tool circles an
+  area for **Fix with agent**; `pairdraw check` reviews a pull request's design files in CI; `.pen` saves
+  design memory, statuses, and image fills; the interface is translated into Indonesian.
+- **0.21.1** — Saving or exporting lists what the chosen format could not hold (for example, draw.io's missing
+  variables and Pencil.dev's merged pages), with the round-trip fixes listed in its changelog.
 
 Pairdraw builds also leave out peer-to-peer rooms, new boards, PowerPoint and draw.io export in the app, design issue marks on the canvas and beside layers and pages, and every usage ping or statistic.
 

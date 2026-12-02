@@ -55,7 +55,7 @@ const problemCount = computed(() => {
       v-model="activeTab"
       class="flex min-h-0 flex-1 flex-col"
     >
-      <div :class="sideStyles.switcher()">
+      <div :class="sideStyles.switcher({ class: 'pt-0' })">
         <TabsList :class="tabStyles.list()">
           <TabsTrigger
             value="design"

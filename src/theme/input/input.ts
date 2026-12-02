@@ -3,7 +3,7 @@ import { panelField } from '@/theme/control'
 import { panelFieldBase, panelFieldState } from '../panel/field/base'
 
 const defaultInputBase =
-  'min-w-0 rounded-md border border-border bg-input text-surface outline-none hover:border-muted/60 focus:border-panel-focus focus:ring-1 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60'
+  'min-w-0 rounded-field border border-transparent ring-1 ring-inset ring-border bg-panel-field text-surface outline-none hover:bg-panel-field-hover focus:border-panel-focus focus:bg-panel-field-hover focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const inputAdornment = {
   root: 'relative flex min-w-0 shrink-0 items-center',

@@ -54,7 +54,7 @@ The CLI also connects to the running desktop app via RPC, so you can script the 
 
 ## MCP Server
 
-Connect Claude Code, Cursor, Windsurf, or any MCP-compatible client to Pairdraw. The server exposes 157 shared tools plus 20 MCP-only (177 in total) for reading, creating, and modifying designs — the same tools the built-in AI chat uses. Runs over stdio or HTTP with session support.
+Connect Claude Code, Cursor, Windsurf, or any MCP-compatible client to Pairdraw. The server exposes 157 shared tools plus 20 MCP-only (177 in total) for reading, creating, and modifying designs; the 157 shared tools are the same ones the built-in AI chat uses. Runs over stdio or HTTP with session support.
 
 [MCP Server →](./mcp-server)
 

@@ -11,7 +11,9 @@ import { useAIChat } from './use'
  */
 /** The chat's current AI, as its mark. */
 export function useChatIdentity() {
-  const { providerID, modelID, customModelID } = useAIChat()
-  const logo = computed(() => providerLogo(providerID.value, customModelID.value || modelID.value))
+  const { providerID, modelID, customModelID, isConfigured } = useAIChat()
+  const logo = computed(() =>
+    isConfigured.value ? providerLogo(providerID.value, customModelID.value || modelID.value) : null
+  )
   return { logo }
 }

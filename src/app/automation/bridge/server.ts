@@ -100,7 +100,6 @@ export function connectAutomation(
     }
 
     socket.onopen = () => {
-      console.debug('[Automation] WebSocket connected to MCP server')
       socket.send(JSON.stringify({ type: 'register', token, window: windowLabel() }))
       // Which window a tool call belongs to is decided by focus, so the server hears every change.
       void watchWindowFocus(() => {

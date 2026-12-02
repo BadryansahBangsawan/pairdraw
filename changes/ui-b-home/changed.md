@@ -1,0 +1,3 @@
+- Home opens on the dotted workspace, with the create prompt and recent files as separate surfaces instead of one card.
+- The Home prompt shows the current design model or coding agent with its real mark, and its kind chips and import tiles use the compact Home sizing.
+- Recent files group search, sort, grid or list, Open, and Design in a compact header; document cards show a real preview when one exists and a styled placeholder otherwise.

@@ -54,6 +54,7 @@ const styles = tv(theme)()
         {{ files.designSystems }}
       </button>
     </div>
+    <div v-if="$slots.start" :class="styles.start()"><slot name="start" /></div>
     <div v-if="$slots.default" :class="styles.more()"><slot /></div>
   </nav>
 </template>

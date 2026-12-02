@@ -2,7 +2,6 @@
 import { tv } from 'tailwind-variants'
 import { computed } from 'vue'
 
-import { useViewportKind } from '@pairdraw/vue/editor/viewport-kind'
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import { canSaveDocumentCopy, recentCopySource } from '@/app/home/save-copy'
@@ -16,9 +15,7 @@ import DocumentSelectionBar from '@/components/home/document/DocumentSelectionBa
 import type { DocumentEntryAction } from '@/components/home/document/types'
 import { useDocumentEntryMenu } from '@/components/home/document/useDocumentEntryMenu'
 import { useDocumentListKeys } from '@/components/home/document/useDocumentListKeys'
-import RecentFilesSortMenu from '@/components/home/recent/RecentFilesSortMenu.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
-import SegmentedControl from '@/components/ui/select/SegmentedControl.vue'
 import documentsTheme from '@/theme/home/documents'
 
 /**
@@ -37,11 +34,9 @@ const emit = defineEmits<{
   saveAs: [document: RecentDocument]
 }>()
 const view = defineModel<'grid' | 'list'>('view', { required: true })
-const { panels, files, locale } = useI18n()
-const { isTouch } = useViewportKind()
+const { files, locale } = useI18n()
 const dates = useDateFormat()
 const previewURL = workspace.previewURL
-const hasRecentFiles = computed(() => workspace.documents.value.length > 0)
 const styles = tv(documentsTheme)()
 
 const sorted = computed(() => sortRecentDocuments(documents, recentFilesSort.value, locale.value))
@@ -94,35 +89,6 @@ function removeSelected() {
 
 <template>
   <section :class="styles.section()" @keydown="onKeydown">
-    <div :class="styles.header()">
-      <div :class="styles.heading()">
-        <h1 :class="styles.title()">{{ files.recentFiles }}</h1>
-        <p :class="styles.description()">{{ files.recentFilesDescription }}</p>
-      </div>
-      <div :class="styles.actions()">
-        <RecentFilesSortMenu
-          v-if="hasRecentFiles"
-          v-model="recentFilesSort"
-          :size="isTouch ? 'lg' : 'sm'"
-        />
-        <SegmentedControl
-          v-model="view"
-          required
-          :label="files.recentFiles"
-          :size="isTouch ? 'touch' : 'md'"
-          :options="[
-            { value: 'grid', label: panels.gridView },
-            { value: 'list', label: panels.listView }
-          ]"
-        >
-          <template #option="{ option }">
-            <icon-lucide-layout-grid v-if="option.value === 'grid'" class="size-3.5" />
-            <icon-lucide-list v-else class="size-3.5" />
-          </template>
-        </SegmentedControl>
-      </div>
-    </div>
-
     <DocumentSelectionBar
       v-if="selection.count.value > 0"
       :count="selection.count.value"

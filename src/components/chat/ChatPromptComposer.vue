@@ -30,7 +30,7 @@ const {
   /** One line with the send button beside the field, as on the canvas. */
   inline?: boolean
   /** Per-instance classes merged over the theme, such as a taller field for a page's first ask. */
-  ui?: { field?: string }
+  ui?: { field?: string; group?: string; control?: string; toolbar?: string }
 }>()
 const emit = defineEmits<{ submit: [text: string] }>()
 const { ai } = useI18n()
@@ -70,7 +70,11 @@ function onKeydown(event: KeyboardEvent) {
   <form @submit.prevent="submit">
     <InputGroup
       size="md"
-      :ui="{ root: styles.group(), control: styles.control(), toolbar: styles.toolbar() }"
+      :ui="{
+        root: styles.group({ class: ui?.group }),
+        control: styles.control({ class: ui?.control }),
+        toolbar: styles.toolbar({ class: ui?.toolbar })
+      }"
     >
       <textarea
         ref="field"

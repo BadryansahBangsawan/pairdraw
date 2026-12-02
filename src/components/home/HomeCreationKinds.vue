@@ -11,7 +11,6 @@ import IconSmartphone from '~icons/lucide/smartphone'
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import { creationKinds, type CreationKindId } from '@/app/home/creation'
-import AppButton from '@/components/ui/button/AppButton.vue'
 import theme from '@/theme/home/creation'
 
 /**
@@ -35,20 +34,22 @@ const styles = tv(theme)()
 
 <template>
   <ul :aria-label="ai.creationKinds" :class="styles.kinds()">
-    <li v-for="choice in kinds" :key="choice.id" :class="styles.kind()">
-      <AppButton
-        :variant="choice.id === kind ? 'outline' : 'subtle'"
-        shape="pill"
-        size="sm"
+    <li v-for="choice in kinds" :key="choice.id">
+      <button
+        type="button"
+        :class="[styles.kind(), choice.id === kind && styles.kindActive()]"
         :disabled="disabled"
         :aria-pressed="choice.id === kind"
         :data-kind="choice.id"
         data-test-id="home-creation-kind"
         @click="kind = choice.id"
       >
-        <component :is="icons[choice.id]" :class="styles.kindIcon()" />
+        <component
+          :is="icons[choice.id]"
+          :class="[styles.kindIcon(), choice.id === kind && styles.kindIconActive()]"
+        />
         {{ choice.label }}
-      </AppButton>
+      </button>
     </li>
   </ul>
 </template>

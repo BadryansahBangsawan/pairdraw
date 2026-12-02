@@ -135,14 +135,21 @@ function click(event: MouseEvent) {
             <icon-lucide-file-image :class="styles.icon()" />
           </slot>
           <span data-slot="body" :class="styles.body()">
-            <span data-slot="title" :class="styles.title()">
-              <span data-slot="name" :class="styles.name()">{{ name }}</span>
-              <span v-if="$slots.status" data-slot="status" :class="styles.status()">
-                <slot name="status" />
-              </span>
+            <span v-if="view === 'grid'" data-slot="icon-tile" :class="styles.gridIcon()">
+              <slot name="icon">
+                <icon-lucide-file-image :class="styles.gridIconGlyph()" />
+              </slot>
             </span>
-            <span data-slot="metadata" :class="styles.metadata()">{{ metadata }}</span>
-            <span v-if="selected" class="sr-only">{{ files.documentSelected }}</span>
+            <span :class="styles.bodyText()">
+              <span data-slot="title" :class="styles.title()">
+                <span data-slot="name" :class="styles.name()">{{ name }}</span>
+                <span v-if="$slots.status" data-slot="status" :class="styles.status()">
+                  <slot name="status" />
+                </span>
+              </span>
+              <span data-slot="metadata" :class="styles.metadata()">{{ metadata }}</span>
+              <span v-if="selected" class="sr-only">{{ files.documentSelected }}</span>
+            </span>
           </span>
           <span v-if="view === 'list'" :class="styles.trailingMetadata()">{{ metadata }}</span>
         </button>

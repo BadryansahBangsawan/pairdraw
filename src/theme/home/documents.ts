@@ -5,7 +5,7 @@
  */
 export default {
   slots: {
-    section: 'flex min-w-0 flex-col gap-4',
+    section: 'flex min-w-0 flex-col gap-3',
     header: 'flex flex-wrap items-start gap-x-4 gap-y-2',
     heading: 'min-w-0 flex-1 basis-56',
     titleRow: 'flex items-center gap-2',
@@ -14,7 +14,7 @@ export default {
     details:
       'mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs whitespace-nowrap text-muted',
     actions: 'ml-auto flex shrink-0 items-center gap-1',
-    grid: 'grid grid-cols-1 gap-x-4 gap-y-5 @md/home:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]',
+    grid: 'grid grid-cols-1 gap-4 @3xl/home:grid-cols-3',
     list: 'overflow-hidden rounded-xl border border-border',
     empty:
       'rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted @2xl/home:py-8',

@@ -31,7 +31,10 @@ picker.onChange((files) => {
 </script>
 
 <template>
-  <div :class="styles.cards()">
+  <div
+    :class="styles.cards()"
+    :style="browser ? undefined : { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }"
+  >
     <button
       type="button"
       :class="styles.card()"

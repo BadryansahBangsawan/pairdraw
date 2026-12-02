@@ -31,11 +31,9 @@ const agentName = computed(() => {
 const modelID = computed(() => profile.value?.customModelID || profile.value?.modelID || '')
 const modelName = computed(() => {
   const provider = AI_PROVIDERS.find((candidate) => candidate.id === providerID.value)
-  return (
-    provider?.models.find((candidate) => candidate.id === modelID.value)?.name ||
-    profile.value?.name ||
-    ai.value.designModelName
-  )
+  const known = provider?.models.find((candidate) => candidate.id === modelID.value)?.name
+  // A coding agent can choose its own model, so an unknown ACP model adds no second chip.
+  return known || (agentName.value ? null : profile.value?.name || ai.value.designModelName)
 })
 const logo = computed(() => providerLogo(providerID.value, modelID.value))
 </script>
@@ -47,7 +45,7 @@ const logo = computed(() => providerLogo(providerID.value, modelID.value))
       <span :class="ui.label()">{{ agentName }}</span>
       <span :class="ui.live()" aria-hidden="true" />
     </span>
-    <span v-else-if="modelName" :class="ui.chip()">
+    <span v-if="modelName" :class="ui.chip()">
       <ProviderLogo v-if="logo" :provider="providerID" :model="modelID" :class="ui.logo()" />
       <span :class="ui.label()">{{ modelName }}</span>
     </span>

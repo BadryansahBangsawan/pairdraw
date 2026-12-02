@@ -56,12 +56,14 @@ import HomeImportCards from '@/components/home/HomeImportCards.vue'
 import HomeLayout from '@/components/home/HomeLayout.vue'
 import HomeLocationTabs from '@/components/home/HomeLocationTabs.vue'
 import HomePromptComposer from '@/components/home/HomePromptComposer.vue'
+import HomeRecentHeader from '@/components/home/recent/HomeRecentHeader.vue'
 import RecentFilesSection from '@/components/home/recent/RecentFilesSection.vue'
+import HomeJoinRoom from '@/components/home/search/HomeJoinRoom.vue'
 import HomeSearchActions from '@/components/home/search/HomeSearchActions.vue'
 import HomeLocationMenu from '@/components/home/sidebar/HomeLocationMenu.vue'
 import StorageWorkspaceSection from '@/components/home/storage/StorageWorkspaceSection.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
-import { IS_TAURI } from '@/constants'
+import { COLLABORATION_INCLUDED, IS_TAURI } from '@/constants'
 import documentsTheme from '@/theme/home/documents'
 
 const { ai, locale, storage, files, settings } = useI18n()
@@ -141,6 +143,7 @@ async function startFromScreenshot(file: File): Promise<void> {
 const workspace = useRecentFilesWorkspace()
 
 const documents = workspace.documents
+const hasRecentFiles = computed(() => documents.value.length > 0)
 
 const storageWorkspace = useDocumentWorkspace<StorageDocument>({
   source: createStorageWorkspaceSource((snapshot) => {
@@ -328,6 +331,20 @@ async function startWithDesignSystem(library: LibrarySummary): Promise<void> {
       @screenshot="startFromScreenshot"
     />
     <HomeLocationTabs :active="places.active.value" @select="places.select">
+      <template #start>
+        <HomeLocationMenu
+          :cloud="CLOUD_INCLUDED"
+          :active="places.active.value"
+          :account="places.account.value"
+          :checking="places.checking.value"
+          :workspaces="places.workspaces.value"
+          :storage="sidebarStorage"
+          @select="places.select"
+          @connect="places.connect"
+          @new-workspace="places.newWorkspace"
+        />
+      </template>
+      <HomeJoinRoom v-if="COLLABORATION_INCLUDED" size="md" />
       <IconButton
         :label="settings.title"
         data-test-id="home-settings"
@@ -335,19 +352,9 @@ async function startWithDesignSystem(library: LibrarySummary): Promise<void> {
       >
         <icon-lucide-settings class="size-4" />
       </IconButton>
-      <HomeLocationMenu
-        :cloud="CLOUD_INCLUDED"
-        :active="places.active.value"
-        :account="places.account.value"
-        :checking="places.checking.value"
-        :workspaces="places.workspaces.value"
-        :storage="sidebarStorage"
-        @select="places.select"
-        @connect="places.connect"
-        @new-workspace="places.newWorkspace"
-      />
     </HomeLocationTabs>
     <HomeSearchActions
+      v-if="places.location.value.kind !== 'recent'"
       v-model="query"
       :destination="newDesignTarget?.label ?? null"
       :creating-disabled="places.settling.value"
@@ -371,6 +378,15 @@ async function startWithDesignSystem(library: LibrarySummary): Promise<void> {
       :query="normalizedQuery"
     />
     <template v-else>
+      <HomeRecentHeader
+        v-if="places.location.value.kind === 'recent'"
+        v-model:query="query"
+        v-model:view="view"
+        :has-files="hasRecentFiles"
+        :destination="newDesignTarget?.label ?? null"
+        :creating-disabled="places.settling.value"
+        @new-document="newDocument"
+      />
       <p v-if="noSearchMatches" :class="styles.empty()">
         {{ files.noMatchingFiles({ query: query.trim() }) }}
       </p>

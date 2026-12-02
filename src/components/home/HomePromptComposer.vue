@@ -35,9 +35,10 @@ function chooseKind(next: CreationKindId) {
 
 <template>
   <section :aria-labelledby="headingId" :class="styles.root()">
-    <h2 :id="headingId" :class="styles.heading()">
+    <h1 :id="headingId" :class="styles.heading()">
       {{ ai.promptStartTitle }}
-    </h2>
+    </h1>
+    <p :class="styles.lede()">{{ ai.canvasPromptDescription }}</p>
     <HomeCreationKinds :model-value="kind" :disabled="busy" @update:model-value="chooseKind" />
     <ChatPromptComposer
       ref="composer"
@@ -45,10 +46,23 @@ function chooseKind(next: CreationKindId) {
       :label="ai.promptStartLabel"
       :placeholder="ai.promptStartPlaceholder"
       :busy="busy"
-      :ui="{ field: styles.field() }"
+      :rows="2"
+      :ui="{
+        field: styles.field(),
+        group: styles.group(),
+        control: styles.control(),
+        toolbar: styles.bar()
+      }"
       @submit="emit('submit', $event)"
     >
-      <template #model><HomePromptIdentity /></template>
+      <template #model>
+        <div class="flex min-w-0 flex-1 items-center gap-1">
+          <HomePromptIdentity />
+          <span class="ms-auto pe-1 text-[10px] tracking-wide text-muted" aria-hidden="true"
+            >↵</span
+          >
+        </div>
+      </template>
     </ChatPromptComposer>
     <p role="status" :class="styles.status()">
       <template v-if="status">

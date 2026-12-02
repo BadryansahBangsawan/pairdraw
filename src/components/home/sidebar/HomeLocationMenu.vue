@@ -58,9 +58,9 @@ const t = useCloudMessages()
 const files = useFileMessages()
 const recovery = useRecoveryMessages()
 const current = computed(() => {
-  if (active.kind === 'recent') return t.value.homeRecent
-  if (active.kind === 'drafts') return recovery.value.drafts
-  if (active.kind === 'libraries') return files.value.designSystems
+  if (active.kind === 'recent' || active.kind === 'drafts' || active.kind === 'libraries') {
+    return t.value.homeStorage
+  }
   if (active.kind === 'shared') return t.value.homeSharedWithYou
   if (active.kind === 'storage') return storage?.label ?? t.value.homeStorage
   return workspaces.find((workspace) => workspace.id === active.id)?.name ?? t.value.workspace
@@ -72,11 +72,16 @@ const isActive = (location: HomeLocation) =>
 <template>
   <DropdownMenuRoot>
     <DropdownMenuTrigger :class="ui.trigger()">
-      <icon-lucide-clock v-if="active.kind === 'recent'" :class="ui.icon()" />
-      <icon-lucide-file-pen-line v-else-if="active.kind === 'drafts'" :class="ui.icon()" />
-      <icon-lucide-library-big v-else-if="active.kind === 'libraries'" :class="ui.icon()" />
+      <icon-lucide-database
+        v-if="
+          active.kind === 'recent' ||
+          active.kind === 'drafts' ||
+          active.kind === 'libraries' ||
+          active.kind === 'storage'
+        "
+        :class="ui.icon()"
+      />
       <icon-lucide-users v-else-if="active.kind === 'shared'" :class="ui.icon()" />
-      <icon-lucide-database v-else-if="active.kind === 'storage'" :class="ui.icon()" />
       <icon-lucide-layers v-else :class="ui.icon()" />
       <span :class="ui.label()">{{ current }}</span>
       <icon-lucide-chevrons-up-down :class="ui.chevron()" />

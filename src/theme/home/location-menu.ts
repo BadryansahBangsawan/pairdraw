@@ -5,10 +5,10 @@
 export default {
   slots: {
     trigger:
-      'flex h-8 w-full items-center gap-2 rounded-lg border border-border bg-panel-field px-2.5 text-left text-xs text-surface outline-none pointer-coarse:h-10 pointer-coarse:rounded-xl pointer-coarse:px-3 pointer-coarse:text-sm hover:bg-panel-field-hover focus-visible:ring-2 focus-visible:ring-accent/50',
-    icon: 'size-3.5 shrink-0 text-muted pointer-coarse:size-4',
-    label: 'min-w-0 flex-1 truncate font-medium',
-    chevron: 'size-3.5 shrink-0 text-muted pointer-coarse:size-4',
+      'flex h-7 w-auto items-center gap-1.5 rounded-chip px-2 text-left text-[11.5px] text-muted outline-none hover:bg-hover hover:text-surface focus-visible:ring-2 focus-visible:ring-accent/50 pointer-coarse:h-10 pointer-coarse:rounded-xl pointer-coarse:px-3 pointer-coarse:text-sm',
+    icon: 'size-[13px] shrink-0 text-faint pointer-coarse:size-4',
+    label: 'min-w-0 flex-1 truncate',
+    chevron: 'size-3 shrink-0 text-faint pointer-coarse:size-4',
     content: 'w-64 min-w-[var(--reka-dropdown-menu-trigger-width)]',
     itemLabel: 'min-w-0 flex-1 truncate',
     count: 'shrink-0 text-[11px] text-muted tabular-nums',

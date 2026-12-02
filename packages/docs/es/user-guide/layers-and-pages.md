@@ -5,7 +5,7 @@ description: Gestionar las capas, las páginas y el panel de propiedades en Pair
 
 # Capas y páginas
 
-El editor se abre solo con el lienzo. Las herramientas están a la izquierda del lienzo, con el botón del panel de capas encima, y el zoom en la esquina inferior derecha. El panel de capas se abre a la izquierda, el de propiedades a la derecha y el chat con AI en una columna a su lado; todos se redimensionan arrastrando sus bordes. Consulta [Paneles laterales](./canvas-navigation#side-panels) para saber cuándo aparece cada panel.
+El editor se abre solo con el lienzo. Las herramientas están a la izquierda del lienzo, con el botón del panel de capas encima, y el zoom está en la esquina inferior derecha. La barra lateral se abre a la izquierda, con pestañas para Capas, Recursos, Diapositivas y Diseño, y el chat con AI se abre en una columna propia a la derecha; todo se redimensiona arrastrando sus bordes. Consulta [Paneles laterales](./canvas-navigation#side-panels) para saber cuándo aparece cada panel.
 
 Mientras el chat con AI está cerrado, una instrucción en la parte inferior del lienzo envía lo que escribes al chat; desactívala con **Instrucción en el lienzo** en **Ajustes → Modelos → Chat**. <kbd>Escape</kbd> en la instrucción vuelve al lienzo.
 
@@ -76,7 +76,7 @@ El botón del regalo de la barra superior, **Objeto → Extras…** o la paleta 
 
 ## Panel de propiedades
 
-El panel de propiedades, a la derecha, cambia entre **Diseño** y **Código**, con [Revisar](/user-guide/checking-designs) como pestaña de icono a su lado. El chat con AI se abre en su propia columna junto a él.
+La pestaña **Diseño** de la barra lateral izquierda contiene el panel de propiedades, que cambia entre Diseño y Código, con [Revisar](/user-guide/checking-designs) como pestaña de icono al lado. Sigue a la selección mientras está visible; seleccionar una capa nunca cambia la barra lateral a ella.
 
 ### Pestaña Diseño
 
@@ -104,7 +104,7 @@ Mientras la pestaña Código está abierta, también subraya los errores y aviso
 
 ## Columna del chat con AI
 
-El [chat con AI](/es/programmable/ai-chat) crea y cambia elementos de diseño a partir de peticiones en lenguaje natural. Se abre en una columna propia a la derecha del panel de propiedades, de modo que la pestaña Diseño sigue a la vista mientras trabaja un agente. Ábrelo y ciérralo con el botón de destellos entre las acciones del documento de la barra superior o con <kbd>⌘</kbd><kbd>J</kbd>; arrastra su borde para redimensionarlo. La columna se queda abierta o cerrada, con el ancho que le dejaste, entre recargas. Configura modelos reutilizables y conexiones con proveedores en Ajustes, y consulta las conversaciones guardadas localmente en el menú de historial del chat.
+El [chat con AI](../programmable/ai-chat) crea y cambia elementos de diseño a partir de peticiones en lenguaje natural. Se abre en una columna propia a la derecha, de modo que la pestaña Diseño sigue a la vista mientras trabaja un agente. Ábrelo y ciérralo con el botón de destellos entre las acciones del documento de la barra superior o con <kbd>⌘</kbd><kbd>J</kbd>; arrastra su borde para redimensionarlo. La columna permanece abierta o cerrada, con el ancho que le dejaste, entre recargas. Configura modelos reutilizables y conexiones con proveedores en Ajustes, y consulta las conversaciones guardadas localmente en el menú de historial del chat.
 
 ## Atajos de teclado
 

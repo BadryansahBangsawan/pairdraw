@@ -59,11 +59,11 @@ Po narysowaniu kształtu zaznacz go, aby edytować jego właściwości na karcie
 
 Każdy kształt może mieć wypełnienie. Sekcja Wypełnienie obsługuje:
 
-- **Kolor jednolity** — wybierany w próbniku HSV albo wpisywany jako wartość szesnastkowa.
+- **Kolor jednolity** — wybierz kolor w próbniku HSV albo wpisz wartość szesnastkową. Próbnik wymienia kolory dokumentu i jednolite kolory już używane na bieżącej stronie, od najczęściej używanych.
 - **Gradient** — liniowy, radialny, kątowy lub diamentowy, z edytowalnymi punktami gradientu. Gdy próbnik gradientu jest otwarty, obszar roboczy pokazuje jego uchwyty: przeciągnij koniec lub punkt promienia, aby go przesunąć, przytrzymaj <kbd>Shift</kbd>, aby obracać co 15°, i przeciągnij kwadrat punktu gradientu, aby przesunąć go wzdłuż linii.
 - **Siatka** — siatka kolorowych punktów, które przenikają się na warstwie. Karta Siatka pokazuje każdy punkt: zaznacz go, aby zmienić jego kolor, albo zmień **Kolumny** i **Wiersze**, aby próbkować siatkę od nowa (do 4 w każdym kierunku). Siatka działa w wypełnieniach i obrysach; pliki `.fig` zachowują siatkę i gdzie indziej pokazują jej własny kolor, a farby `mesh_gradient` z plików `.pen` są importowane.
 - **Obraz** — wybierz plik obrazu jako wypełnienie albo wklej adres w polu **Adres URL obrazu** i wybierz **Wczytaj**, aby pobrać z sieci obraz PNG, JPEG, GIF lub WebP (albo adres `data:`) o rozmiarze do 64 MB.
-- **Shader** — animowany shader GLSL: zacznij od galerii w wyborze wypełnienia shaderem, dodaj do niego efekty albo wklej preset skopiowany z shaders.com.
+- **Shader** — animowany shader GLSL: zacznij od jednego z 21 gotowych shaderów w galerii, dodaj do niego efekty, dostrój punkty efektu gradientu albo kształt, na którym rysuje, w panelu właściwości lub wklej preset skopiowany z shaders.com. Podgląd odtwarza shadery na ekranie; obszar roboczy, pliki i inne formaty zachowują nieruchomą klatkę.
 
 Wypełnienie obrazem ma jeden z pięciu trybów: **Wypełnij** pokrywa warstwę i przycina obraz, **Dopasuj** pokazuje cały obraz wewnątrz warstwy, **Rozciągnij** rozciąga cały obraz do proporcji warstwy, **Przytnij** pozwala wybrać widoczną część obrazu, a **Kafelki** powtarza obraz. Rozciągnięcie jest zapisywane jako przycięcie całego obrazu, tak jak zapisują je pliki `.pen` i odczytuje Figma.
 

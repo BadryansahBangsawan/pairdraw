@@ -59,11 +59,11 @@ Nach dem Zeichnen wählen Sie eine Form aus, um ihre Eigenschaften in der Regist
 
 Jede Form kann eine Füllung haben. Der Bereich „Füllung“ unterstützt:
 
-- **Volltonfarbe:** über den HSV-Farbwähler auswählen oder einen Hex-Wert eingeben.
+- **Volltonfarbe:** Wählen Sie die Farbe im HSV-Farbwähler oder geben Sie einen Hex-Wert ein. Der Wähler listet die Dokumentfarben und die bereits auf der aktuellen Seite verwendeten Volltonfarben, die häufigsten zuerst.
 - **Verlauf:** linear, radial, Winkel oder Diamant mit bearbeitbaren Farbstopps. Solange die Auswahl des Verlaufs geöffnet ist, zeigt die Arbeitsfläche seine Griffe: Ziehen Sie ein Ende oder einen Radiuspunkt, um ihn zu verschieben, halten Sie <kbd>Shift</kbd>, um in 15°-Schritten zu drehen, und ziehen Sie das Quadrat eines Farbstopps, um ihn entlang der Linie zu verschieben.
 - **Netz:** ein Raster farbiger Punkte, das über die Ebene ineinander übergeht. Der Netz-Reiter zeigt jeden Punkt: Wählen Sie einen zum Umfärben aus oder ändern Sie **Spalten** und **Zeilen**, um das Raster neu abzutasten (jeweils bis zu 4). Netze malen auf Füllungen und Konturen; `.fig`-Dateien behalten das Raster und zeigen anderswo dessen eigene Farbe, und `mesh_gradient`-Farben aus `.pen` werden importiert.
 - **Bild:** Wählen Sie eine Bilddatei als Füllung oder fügen Sie eine Adresse in **Bild-URL** ein und wählen Sie **Laden**, um ein PNG-, JPEG-, GIF- oder WebP-Bild aus dem Web (oder eine `data:`-URL) mit bis zu 64 MB zu laden.
-- **Shader:** ein animierter GLSL-Shader: Beginnen Sie mit der Galerie in der Shader-Füllungsauswahl, fügen Sie Effekte hinzu oder fügen Sie ein von shaders.com kopiertes Preset ein.
+- **Shader:** ein animierter GLSL-Shader: Beginnen Sie mit einem der 21 vollständigen Shader in der Galerie, fügen Sie Effekte hinzu, stimmen Sie die Stopps eines Gradienteneffekts oder die Form, auf die er zeichnet, im Eigenschaften-Panel ab, oder fügen Sie ein von shaders.com kopiertes Preset ein. Die Vorschau spielt die Shader auf dem Bildschirm ab; die Arbeitsfläche, Dateien und anderen Formate behalten ein Standbild.
 
 Eine Bildfüllung wird in einem von fünf Modi platziert: **Füllen** deckt die Ebene ab und beschneidet das Bild, **Einpassen** zeigt das ganze Bild innerhalb der Ebene, **Strecken** streckt das ganze Bild auf die Proportionen der Ebene, **Zuschneiden** lässt Sie den sichtbaren Bildausschnitt wählen, und **Kacheln** wiederholt das Bild. „Strecken“ wird als Zuschnitt des ganzen Bildes gespeichert, so wie `.pen`-Dateien es speichern und Figma es liest.
 

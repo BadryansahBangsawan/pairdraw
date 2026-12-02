@@ -59,11 +59,11 @@ Après avoir dessiné une forme, sélectionnez-la pour modifier ses propriétés
 
 Toute forme peut avoir un remplissage. La section Remplissage prend en charge :
 
-- **Couleur unie :** choisissez-la avec le sélecteur de couleur TSV ou saisissez une valeur hexadécimale.
+- **Couleur unie :** choisissez-la avec le sélecteur de couleur TSV ou saisissez une valeur hexadécimale. Le sélecteur liste les couleurs du document et les couleurs unies déjà utilisées sur la page actuelle, les plus utilisées d’abord.
 - **Dégradé :** linéaire, radial, angulaire ou diamant, avec des points de dégradé modifiables. Tant que le sélecteur du dégradé est ouvert, la zone de travail affiche ses poignées : faites glisser une extrémité ou un point de rayon pour le déplacer, maintenez <kbd>Shift</kbd> pour le faire tourner par pas de 15°, et faites glisser le carré d’un point pour le faire coulisser le long de la ligne.
 - **Maille :** une grille de points colorés qui se mélangent sur le calque. L’onglet de maille affiche chaque point : choisissez-en un pour changer sa couleur, ou modifiez **Colonnes** et **Lignes** pour rééchantillonner la grille (jusqu’à 4 dans chaque sens). La maille s’applique aux remplissages et aux contours ; les fichiers `.fig` conservent la grille et affichent ailleurs sa propre couleur, et les peintures `mesh_gradient` des fichiers `.pen` s’importent.
 - **Image :** choisissez un fichier image comme remplissage, ou collez une adresse dans **URL de l’image** et choisissez **Charger** pour récupérer depuis le web une image PNG, JPEG, GIF ou WebP (ou une URL `data:`) de 64 Mo au maximum.
-- **Shader :** un shader GLSL animé ; partez de la galerie du sélecteur de remplissage de shader, ajoutez-lui des effets, ou collez un préréglage copié depuis shaders.com.
+- **Shader :** un shader GLSL animé ; partez de l’un des 21 shaders complets de la galerie, ajoutez-lui des effets, réglez les points d’un effet de dégradé ou la forme sur laquelle il se dessine dans le panneau des propriétés, ou collez un préréglage copié depuis shaders.com. L’aperçu joue les shaders à l’écran ; la zone de travail, les fichiers et les autres formats conservent une image fixe.
 
 Un remplissage d’image se place selon l’un de cinq modes : **Remplir** couvre le calque et recadre l’image, **Ajuster** montre l’image entière dans le calque, **Étirer** étire l’image entière aux proportions du calque, **Recadrer** permet de choisir la partie de l’image à afficher, et **Mosaïque** répète l’image. Étirer est enregistré comme un recadrage de l’image entière, comme le font les fichiers `.pen` et comme Figma le lit.
 

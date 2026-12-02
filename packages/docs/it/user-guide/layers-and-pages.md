@@ -5,7 +5,7 @@ description: Gestire l’albero dei livelli, le pagine e il pannello delle propr
 
 # Livelli e pagine
 
-L’editor si apre con la sola area di lavoro. Gli strumenti stanno a sinistra dell’area di lavoro, con il pulsante del pannello dei livelli sopra, e lo zoom nell’angolo in basso a destra. Il pannello dei livelli si apre a sinistra, quello delle proprietà a destra e la chat con AI in una colonna accanto; tutti si ridimensionano trascinandone i bordi. Vedi [Pannelli laterali](./canvas-navigation#side-panels) per sapere quando compare ciascun pannello.
+L’editor si apre solo con l’area di lavoro. Gli strumenti stanno a sinistra dell’area di lavoro, con il pulsante del pannello dei livelli sopra, e lo zoom nell’angolo in basso a destra. La barra laterale si apre a sinistra, con le schede Livelli, Risorse, Diapositive e Design, e la chat con AI si apre in una colonna propria a destra; tutto si ridimensiona trascinando i bordi. Vedi [Pannelli laterali](./canvas-navigation#side-panels) per sapere quando compare ogni pannello.
 
 Mentre la chat con AI è chiusa, un prompt in fondo all’area di lavoro invia alla chat ciò che scrivi; disattivalo con **Prompt nell’area di lavoro** in **Impostazioni → Modelli → Chat**. <kbd>Escape</kbd> nel prompt torna all’area di lavoro.
 
@@ -76,7 +76,7 @@ Il pulsante con il regalo nella barra superiore, **Oggetto → Extra…** o la t
 
 ## Pannello delle proprietà
 
-Il pannello delle proprietà a destra passa tra **Design** e **Codice**, con [**Verifica**](/user-guide/checking-designs) come scheda a icona accanto. La chat con AI si apre in una colonna propria accanto a esso.
+La scheda **Design** della barra laterale sinistra contiene il pannello delle proprietà, che passa tra **Design** e **Codice**, con [**Verifica**](/user-guide/checking-designs) come scheda a icona accanto. Segue la selezione finché è visibile; selezionare un livello non fa mai passare la barra laterale a essa.
 
 ### Scheda Design
 
@@ -104,7 +104,7 @@ Mentre la scheda Codice è aperta, sottolinea anche errori e avvisi del controll
 
 ## Colonna della chat con AI
 
-La [chat con AI](../programmable/ai-chat) crea e modifica elementi del design a partire da richieste in linguaggio naturale. Si apre in una colonna propria a destra del pannello delle proprietà, così la scheda Design resta visibile mentre un agente lavora. Aprila e chiudila con il pulsante con le scintille tra le azioni del documento nella barra superiore o con <kbd>⌘</kbd><kbd>J</kbd>; trascinane il bordo per ridimensionarla. La colonna resta aperta o chiusa, alla larghezza in cui l’hai lasciata, anche dopo un ricaricamento. Configura modelli e connessioni ai provider riutilizzabili nelle Impostazioni, e sfoglia le conversazioni salvate localmente dal menu della cronologia della chat.
+La [chat con AI](../programmable/ai-chat) crea e modifica elementi del design a partire da richieste in linguaggio naturale. Si apre in una colonna propria a destra, così la scheda Design resta visibile mentre un agente lavora. Aprila e chiudila con il pulsante con le scintille tra le azioni del documento nella barra superiore o con <kbd>⌘</kbd><kbd>J</kbd>; trascinane il bordo per ridimensionarla. La colonna resta aperta o chiusa, alla larghezza in cui l’hai lasciata, anche dopo un ricaricamento. Configura modelli e connessioni ai provider riutilizzabili nelle Impostazioni, e sfoglia le conversazioni salvate localmente dal menu della cronologia della chat.
 
 ## Scorciatoie da tastiera
 

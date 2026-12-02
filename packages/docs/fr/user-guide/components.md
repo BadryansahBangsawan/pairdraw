@@ -140,6 +140,12 @@ Un calque dans une instance peut surcharger son nom, son texte, ses plages de st
 
 Les surcharges d’un fichier `.fig` reviennent comme surcharges à son ouverture, et sont enregistrées comme Figma les écrit.
 
+### Envoyer les modifications au composant principal
+
+Sélectionnez une instance, puis choisissez **Envoyer les modifications au composant principal** dans son en-tête, son menu contextuel ou **Objet › Envoyer les modifications au composant principal**. Les surcharges de l’instance passent au composant principal, toutes les autres instances suivent, et cette instance cesse de surcharger ces champs. Une autre instance qui surcharge le même champ conserve sa valeur. Une seule annulation restaure le composant principal et toutes les instances.
+
+Les modifications d’une instance imbriquée passent à son propre composant principal, et le composant englobant les récupère via la synchronisation. Une instance d’un composant de bibliothèque ne peut pas envoyer de modifications : le composant principal publié est en lecture seule ; modifiez plutôt la bibliothèque source.
+
 ### Nouveaux enfants {#new-children}
 
 Quand vous ajoutez un enfant à un composant, toutes les instances existantes en reçoivent automatiquement une copie. L’ordre des enfants dans les instances correspond toujours à celui du composant.

@@ -140,6 +140,12 @@ Eine Ebene innerhalb einer Instanz kann ihren Namen, ihren Text, formatierte Ber
 
 Überschreibungen in einer `.fig`-Datei kommen beim Öffnen als Überschreibungen zurück und werden so gespeichert, wie Figma sie schreibt.
 
+### Änderungen an die Hauptkomponente übertragen
+
+Wählen Sie eine Instanz aus und wählen Sie **Änderungen an Hauptkomponente übertragen** in ihrer Kopfzeile, ihrem Kontextmenü oder unter **Objekt › Änderungen an Hauptkomponente übertragen**. Die Überschreibungen der Instanz wandern in die Hauptkomponente, jede andere Instanz folgt, und diese Instanz überschreibt diese Felder nicht mehr. Eine andere Instanz, die dasselbe Feld überschreibt, behält ihren Wert. Ein Rückgängig-Schritt stellt die Hauptkomponente und jede Instanz wieder her.
+
+Die Änderungen einer verschachtelten Instanz wandern in ihre eigene Hauptkomponente, und die umgebende Komponente übernimmt sie über die Synchronisierung. Eine Instanz einer Bibliothekskomponente kann keine Änderungen übertragen: Die veröffentlichte Hauptkomponente ist schreibgeschützt; bearbeiten Sie stattdessen die Quellbibliothek.
+
 ### Neue Kinder
 
 Fügen Sie einer Komponente ein Kind hinzu, erhalten alle vorhandenen Instanzen automatisch eine Kopie. Die Reihenfolge der Kinder in Instanzen entspricht immer der Komponente.

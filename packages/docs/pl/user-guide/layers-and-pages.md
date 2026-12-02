@@ -5,7 +5,7 @@ description: Praca z warstwami, stronami i panelem właściwości w Pairdraw.
 
 # Warstwy i strony
 
-Edytor otwiera się z samym obszarem roboczym. Narzędzia znajdują się po lewej stronie obszaru roboczego, nad nimi przełącznik panelu warstw, a powiększenie w prawym dolnym rogu. Panel warstw otwiera się po lewej, panel właściwości po prawej, a czat AI w kolumnie obok; szerokość każdego z nich można zmieniać, przeciągając jego krawędź. Kiedy który panel jest widoczny, opisuje sekcja [Panele boczne](./canvas-navigation#side-panels).
+Edytor otwiera się z samym obszarem roboczym. Narzędzia stoją po lewej stronie obszaru roboczego, a nad nimi przycisk panelu warstw; powiększenie jest w prawym dolnym rogu. Pasek boczny otwiera się po lewej, z kartami Warstwy, Zasoby, Slajdy i Projekt, a czat AI otwiera się we własnej kolumnie po prawej; wszystkie można zmieniać, przeciągając ich krawędzie. Zobacz [Panele boczne](./canvas-navigation#side-panels), aby dowiedzieć się, kiedy pokazuje się każdy panel.
 
 Gdy czat AI jest zamknięty, pole polecenia u dołu obszaru roboczego wysyła to, co napiszesz, do czatu; wyłącza je opcja **Polecenie na obszarze roboczym** w **Ustawienia → Modele → Czat**. <kbd>Escape</kbd> w polu polecenia wraca do obszaru roboczego.
 
@@ -76,7 +76,7 @@ Przycisk z prezentem na górnym pasku, **Obiekt → Dodatki…** albo paleta pol
 
 ## Panel właściwości
 
-Panel właściwości po prawej przełącza się między kartami „Design” i „Kod”, a obok nich jest karta [„Sprawdź”](/user-guide/checking-designs) w postaci ikony. Czat AI otwiera się we własnej kolumnie obok.
+Karta **Projekt** lewego paska bocznego zawiera panel właściwości, który przełącza się między kartami „Design” i „Kod”, a obok nich jest karta [„Sprawdź”](/user-guide/checking-designs) w postaci ikony. Podąża za zaznaczeniem, gdy jest widoczny; zaznaczenie warstwy nigdy nie przełącza paska bocznego na tę kartę.
 
 ### Karta Design
 
@@ -104,7 +104,7 @@ Gdy karta Kod jest otwarta, podkreśla też błędy i ostrzeżenia sprawdzania p
 
 ## Kolumna czatu AI
 
-[Czat AI](/pl/programmable/ai-chat) tworzy i zmienia obiekty na podstawie poleceń w zwykłym języku. Otwiera się we własnej kolumnie po prawej stronie panelu właściwości, więc karta Design pozostaje widoczna, gdy agent pracuje. Kolumnę otwiera i zamyka przycisk z iskrami wśród działań dokumentu na górnym pasku albo skrót <kbd>⌘</kbd><kbd>J</kbd>; jej szerokość można zmienić, przeciągając krawędź. Kolumna pozostaje otwarta lub zamknięta, z ustawioną szerokością, także po przeładowaniu. Modele wielokrotnego użytku i połączenia z dostawcami konfiguruje się w Ustawieniach, a zapisane lokalnie rozmowy można przeglądać w menu historii czatu.
+[Czat AI](../programmable/ai-chat) tworzy i zmienia obiekty na podstawie poleceń w zwykłym języku. Otwiera się we własnej kolumnie po prawej stronie, więc karta Projekt pozostaje widoczna, gdy agent pracuje. Kolumnę otwiera i zamyka przycisk z iskrami wśród działań dokumentu na górnym pasku albo skrót <kbd>⌘</kbd><kbd>J</kbd>; jej szerokość można zmienić, przeciągając krawędź. Kolumna pozostaje otwarta lub zamknięta, z ustawioną szerokością, także po przeładowaniu. Modele wielokrotnego użytku i połączenia z dostawcami konfiguruje się w Ustawieniach, a zapisane lokalnie rozmowy można przeglądać w menu historii czatu.
 
 ## Skróty klawiaturowe
 

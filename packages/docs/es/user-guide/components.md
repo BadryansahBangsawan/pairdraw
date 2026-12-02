@@ -140,6 +140,12 @@ Una capa dentro de una instancia puede sustituir su nombre, su texto, sus interv
 
 Las sustituciones de un archivo `.fig` vuelven como sustituciones al abrirlo, y se guardan como las escribe Figma.
 
+### Enviar cambios al componente principal
+
+Selecciona una instancia y elige **Enviar cambios al componente principal** en su encabezado, su menú contextual o **Objeto › Enviar cambios al componente principal**. Las sustituciones de la instancia pasan al componente principal, todas las demás instancias siguen y esta instancia deja de sustituir esos campos. Otra instancia que sustituya el mismo campo conserva su valor. Un solo paso de deshacer restaura el componente principal y todas las instancias.
+
+Los cambios de una instancia anidada pasan a su propio componente principal, y el componente que la contiene los recoge mediante la sincronización. Una instancia de un componente de biblioteca no puede enviar cambios: el componente principal publicado es de solo lectura, así que edita la biblioteca de origen.
+
 ### Hijos nuevos
 
 Cuando añades un hijo a un componente, todas las instancias existentes reciben automáticamente una copia. El orden de los hijos en las instancias siempre coincide con el del componente.

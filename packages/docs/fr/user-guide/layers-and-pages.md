@@ -5,7 +5,7 @@ description: Gérer les calques, les pages et le panneau des propriétés dans P
 
 # Calques et pages
 
-L’éditeur s’ouvre sur la zone de travail seule. Les outils se trouvent à gauche de la zone de travail, avec le bouton du panneau des calques au-dessus, et le zoom dans le coin inférieur droit. Le panneau des calques s’ouvre à gauche, celui des propriétés à droite et le chat avec l’IA dans une colonne à côté ; tous se redimensionnent en faisant glisser leurs bords. Voir [Panneaux latéraux](./canvas-navigation#side-panels) pour savoir quand chaque panneau s’affiche.
+L’éditeur s’ouvre sur la zone de travail seule. Les outils se trouvent à gauche de la zone de travail, avec le bouton du panneau des calques au-dessus, et le zoom dans le coin inférieur droit. La barre latérale s’ouvre à gauche, avec des onglets Calques, Ressources, Diapositives et Design, et le chat avec l’IA s’ouvre dans une colonne à droite ; tout se redimensionne en faisant glisser leurs bords. Voir [Panneaux latéraux](./canvas-navigation#side-panels) pour savoir quand chaque panneau s’affiche.
 
 Tant que le chat avec l’IA est fermé, une consigne en bas de la zone de travail envoie ce que vous écrivez au chat ; désactivez-la avec **Consigne sur le canevas** dans **Paramètres → Modèles → Discussion**. <kbd>Escape</kbd> dans la consigne revient à la zone de travail.
 
@@ -76,7 +76,7 @@ Le bouton cadeau de la barre supérieure, **Objet → Bonus…** ou la palette d
 
 ## Panneau des propriétés
 
-Le panneau des propriétés, à droite, passe de Design à Code, avec [Vérifier](/user-guide/checking-designs) sous forme d’onglet à icône à côté. Le chat avec l’IA s’ouvre dans sa propre colonne à côté.
+L’onglet **Design** de la barre latérale gauche contient le panneau des propriétés, qui passe de Design à Code, avec [Vérifier](/user-guide/checking-designs) sous forme d’onglet à icône à côté. Il suit la sélection tant qu’il est visible ; sélectionner un calque ne fait jamais basculer la barre latérale dessus.
 
 ### Onglet Design
 
@@ -104,7 +104,7 @@ Tant que l’onglet Code est ouvert, il souligne aussi les erreurs et avertissem
 
 ## Colonne du chat avec l’IA
 
-Le [chat avec l’IA](/fr/programmable/ai-chat) crée et modifie des éléments de design à partir de demandes en langage naturel. Il s’ouvre dans sa propre colonne, à droite du panneau des propriétés, pour que l’onglet Design reste visible pendant qu’un agent travaille. Ouvrez-le et fermez-le avec le bouton à étincelles parmi les actions du document dans la barre supérieure ou avec <kbd>⌘</kbd><kbd>J</kbd> ; faites glisser son bord pour le redimensionner. La colonne reste ouverte ou fermée, à la largeur où vous l’avez laissée, d’un rechargement à l’autre. Configurez les modèles réutilisables et les connexions aux fournisseurs dans les Paramètres, et parcourez les conversations enregistrées localement depuis le menu d’historique du chat.
+Le [chat avec l’IA](../programmable/ai-chat) crée et modifie des éléments de design à partir de demandes en langage naturel. Il s’ouvre dans sa propre colonne à droite, pour que l’onglet Design reste visible pendant qu’un agent travaille. Ouvrez-le et fermez-le avec le bouton à étincelles parmi les actions du document dans la barre supérieure ou avec <kbd>⌘</kbd><kbd>J</kbd> ; faites glisser son bord pour le redimensionner. La colonne reste ouverte ou fermée, à la largeur où vous l’avez laissée, d’un rechargement à l’autre. Configurez les modèles réutilisables et les connexions aux fournisseurs dans les Paramètres, et parcourez les conversations enregistrées localement depuis le menu d’historique du chat.
 
 ## Raccourcis clavier
 

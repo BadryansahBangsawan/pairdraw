@@ -59,11 +59,11 @@ Dopo aver disegnato una forma, selezionala per modificarne le proprietà nella s
 
 Ogni forma può avere un riempimento. La sezione supporta:
 
-- **Colore uniforme**: sceglilo con il selettore HSV o digita un valore esadecimale.
+- **Colore pieno**: scegli il colore nel selettore HSV o inserisci un valore esadecimale. Il selettore elenca i colori del documento e i colori pieni già usati nella pagina corrente, prima i più usati.
 - **Sfumatura**: lineare, radiale, angolare o a diamante, con punti di colore modificabili. Mentre il selettore della sfumatura è aperto, la tela mostra le sue maniglie: trascina un’estremità o un punto del raggio per spostarlo, tieni premuto <kbd>Shift</kbd> per ruotarla a passi di 15° e trascina il quadratino di un punto di colore per farlo scorrere lungo la linea.
 - **Maglia**: una griglia di punti colorati che si fondono sul livello. La scheda **Maglia** mostra ogni punto: selezionane uno per cambiarne il colore, o modifica **Colonne** e **Righe** per ricampionare la griglia (fino a 4 per lato). La maglia si applica a riempimenti e contorni; i file `.fig` conservano la griglia e altrove mostrano il suo colore, e i riempimenti `mesh_gradient` dei file `.pen` vengono importati.
 - **Immagine**: scegli un file immagine come riempimento, o incolla un indirizzo in **URL dell'immagine** e scegli **Carica** per scaricare dal web un’immagine PNG, JPEG, GIF o WebP (o un URL `data:`) fino a 64 MB.
-- **Shader**: uno shader GLSL animato; parti dalla galleria del selettore di riempimento shader, aggiungigli effetti, o incolla un preset copiato da shaders.com.
+- **Shader**: uno shader GLSL animato; parti da uno dei 21 shader completi della galleria, aggiungigli effetti, regola le fermate di un effetto gradiente o la forma su cui disegna nel pannello delle proprietà, oppure incolla un preset copiato da shaders.com. L’anteprima riproduce gli shader sullo schermo; l’area di lavoro, i file e gli altri formati conservano un fotogramma.
 
 Un riempimento immagine si posiziona in una di cinque modalità: **Riempi** copre il livello e ritaglia l’immagine, **Adatta** mostra l’immagine intera dentro il livello, **Allunga** deforma l’immagine intera alle proporzioni del livello, **Ritaglia** permette di scegliere la parte dell’immagine da mostrare e **Affianca** ripete l’immagine. Allunga viene salvato come ritaglio dell’immagine intera, come lo salvano i file `.pen` e come lo legge Figma.
 

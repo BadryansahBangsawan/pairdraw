@@ -140,6 +140,12 @@ Un livello dentro un’istanza può sostituire nome, testo, intervalli con stile
 
 Le sostituzioni in un file `.fig` tornano come sostituzioni quando lo apri, e vengono salvate come le scrive Figma.
 
+### Inviare le modifiche al componente principale
+
+Seleziona un’istanza, poi scegli **Invia le modifiche al componente principale** nella sua intestazione, nel menu contestuale o in **Oggetto › Invia le modifiche al componente principale**. Le sostituzioni dell’istanza passano al componente principale, ogni altra istanza le segue e questa istanza smette di sostituire quei campi. Un’altra istanza che sostituisce lo stesso campo mantiene il suo valore. Un solo annullamento ripristina il componente principale e ogni istanza.
+
+Le modifiche di un’istanza annidata passano al suo componente principale e il componente che la contiene le riceve tramite la sincronizzazione. Un’istanza di un componente di libreria non può inviare modifiche: il componente principale pubblicato è di sola lettura, quindi modifica la libreria di origine.
+
 ### Nuovi figli
 
 Quando aggiungi un figlio a un componente, tutte le istanze esistenti ne ricevono automaticamente una copia. L’ordine dei figli nelle istanze corrisponde sempre a quello del componente.

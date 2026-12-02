@@ -5,7 +5,7 @@ description: Ebenen, Seiten und das Eigenschaften-Panel in Pairdraw verwalten.
 
 # Ebenen und Seiten
 
-Der Editor öffnet nur mit der Arbeitsfläche. Die Werkzeuge stehen am linken Rand der Arbeitsfläche, darüber der Schalter für das Ebenen-Panel, und der Zoom sitzt unten rechts. Das Ebenen-Panel öffnet sich links, das Eigenschaften-Panel rechts und der AI-Chat in einer Spalte daneben; alle lassen sich an ihren Rändern in der Breite ziehen. Wann welches Panel erscheint, beschreibt [Seitenleisten](./canvas-navigation#side-panels).
+Der Editor öffnet sich nur mit der Arbeitsfläche. Die Werkzeuge stehen am linken Rand der Arbeitsfläche, darüber der Schalter des Ebenen-Panels, und die Zoomsteuerung sitzt unten rechts. Die Seitenleiste öffnet sich links mit Registerkarten für Ebenen, Elemente, Folien und Design, und der AI-Chat öffnet sich rechts in einer eigenen Spalte; alle lassen sich durch Ziehen ihrer Ränder in der Größe ändern. Unter [Seitenleisten](./canvas-navigation#side-panels) steht, wann die einzelnen Bereiche erscheinen.
 
 Solange der AI-Chat geschlossen ist, schickt ein Prompt unten auf der Arbeitsfläche das Geschriebene an den Chat; **Prompt auf der Arbeitsfläche** unter **Einstellungen → Modelle → Chat** schaltet ihn aus. <kbd>Escape</kbd> im Prompt kehrt zur Arbeitsfläche zurück.
 
@@ -76,7 +76,7 @@ Die Geschenk-Schaltfläche in der oberen Leiste, **Objekt → Extras…** oder d
 
 ## Eigenschaften-Panel
 
-Das Eigenschaften-Panel rechts wechselt zwischen Design und Code, daneben steht [Prüfen](/user-guide/checking-designs) als Symbol-Registerkarte. Der AI-Chat öffnet sich in einer eigenen Spalte daneben.
+Die Registerkarte **Design** in der linken Seitenleiste enthält das Eigenschaften-Panel, das zwischen Design und Code wechselt; daneben steht [Prüfen](/user-guide/checking-designs) als Symbol-Registerkarte. Es folgt der Auswahl, solange es sichtbar ist; das Auswählen einer Ebene schaltet die Seitenleiste nie darauf um.
 
 ### Registerkarte „Design“
 
@@ -104,7 +104,7 @@ Solange der Code-Tab offen ist, unterstreicht er außerdem Fehler und Warnungen 
 
 ## Spalte des AI-Chats
 
-Der [AI-Chat](/de/programmable/ai-chat) erstellt und ändert Designelemente aus Anfragen in natürlicher Sprache. Er öffnet sich in einer eigenen Spalte rechts neben dem Eigenschaften-Panel, sodass die Registerkarte „Design“ sichtbar bleibt, während ein Agent arbeitet. Öffnen und schließen Sie ihn mit der Schaltfläche mit den Funkeln bei den Aktionen des Dokuments in der oberen Leiste oder mit <kbd>⌘</kbd><kbd>J</kbd>; ziehen Sie seinen Rand, um die Breite zu ändern. Die Spalte bleibt über Neuladen hinweg offen oder geschlossen, in der zuletzt eingestellten Breite. Wiederverwendbare Modelle und Anbieterverbindungen richten Sie in den Einstellungen ein, und lokal gespeicherte Unterhaltungen durchsuchen Sie über das Verlaufsmenü des Chats.
+Der [AI-Chat](../programmable/ai-chat) erstellt und ändert Designelemente aus Anfragen in natürlicher Sprache. Er öffnet sich rechts in einer eigenen Spalte, sodass die Registerkarte Design sichtbar bleibt, während ein Agent arbeitet. Öffnen und schließen Sie ihn mit dem Funken-Button bei den Dokumentaktionen in der oberen Leiste oder mit <kbd>⌘</kbd><kbd>J</kbd>; ziehen Sie seinen Rand, um ihn zu vergrößern. Die Spalte bleibt über Neuladevorgänge hinweg offen oder geschlossen, in der Breite, die Sie eingestellt haben. Konfigurieren Sie wiederverwendbare Modelle und Anbieterverbindungen in den Einstellungen und durchsuchen Sie lokal gespeicherte Unterhaltungen im Verlaufsmenü des Chats.
 
 ## Tastenkürzel
 

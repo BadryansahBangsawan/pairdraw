@@ -140,6 +140,12 @@ Warstwa wewnątrz instancji może nadpisać nazwę, tekst, zakresy stylów i czc
 
 Nadpisania w pliku `.fig` wracają jako nadpisania po jego otwarciu i są zapisywane tak, jak zapisuje je Figma.
 
+### Wypychanie zmian do komponentu głównego
+
+Zaznacz instancję, a następnie wybierz **Wypchnij zmiany do komponentu głównego** w jej nagłówku, menu kontekstowym lub w **Obiekt › Wypchnij zmiany do komponentu głównego**. Nadpisania instancji trafiają do komponentu głównego, wszystkie inne instancje podążają za nimi, a ta instancja przestaje nadpisywać te pola. Inna instancja, która nadpisuje to samo pole, zachowuje swoją wartość. Jedno cofnięcie przywraca komponent główny i wszystkie instancje.
+
+Zmiany zagnieżdżonej instancji trafiają do jej własnego komponentu głównego, a komponent nadrzędny przejmuje je przez synchronizację. Instancja komponentu biblioteki nie może wypychać zmian: opublikowany komponent główny jest tylko do odczytu, więc zmień bibliotekę źródłową.
+
 ### Nowe elementy
 
 Po dodaniu elementu do komponentu wszystkie istniejące instancje automatycznie dostają jego kopię. Kolejność elementów w instancjach zawsze odpowiada komponentowi.

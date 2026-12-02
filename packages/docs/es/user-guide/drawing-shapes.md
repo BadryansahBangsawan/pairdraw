@@ -59,11 +59,11 @@ Después de dibujar una forma, selecciónala para editar sus propiedades en la p
 
 Cualquier forma puede tener relleno. La sección de relleno admite:
 
-- **Color sólido:** elígelo en el selector de color HSV o escribe un valor hexadecimal.
+- **Color sólido:** elígelo en el selector de color HSV o escribe un valor hexadecimal. El selector muestra los colores del documento y los colores sólidos ya usados en la página actual, los más usados primero.
 - **Degradado:** lineal, radial, angular o diamante, con paradas editables. Mientras el selector del degradado está abierto, el lienzo muestra sus tiradores: arrastra un extremo o un punto de radio para moverlo, mantén <kbd>Shift</kbd> para girarlo en pasos de 15° y arrastra el cuadrado de una parada para deslizarla por la línea.
 - **Malla:** una cuadrícula de puntos de color que se mezcla sobre la capa. La pestaña **Malla** muestra cada punto: elige uno para cambiar su color, o cambia **Columnas** y **Filas** para remuestrear la cuadrícula (hasta 4 en cada sentido). La malla pinta rellenos y trazos; los archivos `.fig` conservan la cuadrícula y muestran su propio color en otros programas, y los rellenos `mesh_gradient` de `.pen` se importan.
 - **Imagen:** elige un archivo de imagen como relleno, o pega una dirección en **URL de la imagen** y pulsa **Cargar** para descargar de la web una imagen PNG, JPEG, GIF o WebP (o una URL `data:`) de hasta 64 MB.
-- **Shader:** un shader GLSL animado; empieza con la galería del selector de relleno de shader, añádele efectos o pega un preajuste copiado de shaders.com.
+- **Shader:** un shader GLSL animado; empieza con uno de los 21 shaders completos de la galería, añádele efectos, ajusta las paradas de un efecto de degradado o la forma sobre la que se dibuja en el panel de propiedades, o pega un preajuste copiado de shaders.com. La vista previa reproduce los shaders en pantalla; el lienzo, los archivos y otros formatos conservan un fotograma fijo.
 
 Un relleno de imagen se coloca en uno de cinco modos: **Rellenar** cubre la capa y recorta la imagen, **Ajustar** muestra la imagen entera dentro de la capa, **Estirar** estira la imagen entera a las proporciones de la capa, **Recortar** te deja elegir la parte de la imagen que se muestra y **Mosaico** repite la imagen. Estirar se guarda como un recorte de la imagen entera, tal como lo guardan los archivos `.pen` y lo lee Figma.
 

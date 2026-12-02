@@ -1,6 +1,7 @@
 const panelHeaderTheme = {
   slots: {
-    root: 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3.5 py-2.5 text-surface',
+    // The frame heading's own seam, inset from the card edges; the sections below draw none.
+    root: 'relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 min-h-9 text-surface after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-divider',
     icon: 'flex min-h-3.5 min-w-3.5 items-center justify-center text-muted',
     title: 'min-w-0 truncate text-xs font-semibold text-surface',
     actions:

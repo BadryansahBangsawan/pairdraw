@@ -6,9 +6,9 @@
  */
 export default {
   slots: {
-    list: '@container/tabs flex min-w-0 items-center gap-0.5 overflow-x-clip rounded-field bg-panel-field p-0.5',
+    list: '@container/tabs flex min-w-0 items-center gap-0.5 overflow-x-clip rounded-field bg-well p-0.5 ring-1 ring-inset ring-divider',
     trigger:
-      'relative flex h-6 min-w-0 items-center justify-center gap-1.5 rounded-[5px] px-2 text-xs text-muted outline-none hover:text-surface focus-visible:ring-1 focus-visible:ring-panel-focus data-[state=active]:bg-raised data-[state=active]:text-surface data-[state=active]:shadow-xs',
+      'relative flex h-6 min-w-0 items-center justify-center gap-1.5 rounded-chip px-2 text-xs text-muted outline-none hover:text-surface focus-visible:ring-1 focus-visible:ring-panel-focus data-[state=active]:bg-raised data-[state=active]:text-surface data-[state=active]:shadow-xs data-[state=active]:ring-1 data-[state=active]:ring-border',
     icon: 'size-3.5 shrink-0 data-[severity=error]:text-error data-[severity=warning]:text-warning',
     label: ''
   },

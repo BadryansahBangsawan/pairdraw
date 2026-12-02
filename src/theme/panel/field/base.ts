@@ -3,7 +3,7 @@ import { panelField } from '@/theme/control'
 export const panelFieldBase = [
   panelField.height,
   panelField.radius,
-  'min-w-0 border border-transparent bg-panel-field text-surface outline-none hover:bg-panel-field-hover focus:border-panel-focus focus:bg-panel-field-hover focus-visible:border-panel-focus focus-within:border-panel-focus focus-within:bg-panel-field-hover disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60'
+  'min-w-0 border border-border bg-panel-field text-surface outline-none hover:bg-panel-field-hover focus:border-panel-focus focus:bg-panel-field-hover focus-visible:border-panel-focus focus-within:border-panel-focus focus-within:bg-panel-field-hover disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60'
 ].join(' ')
 
 export const panelFieldState = {

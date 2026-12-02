@@ -85,7 +85,7 @@ function addSizeLimit(prop: string) {
       <SelectTrigger
         data-test-id="add-size-limit"
         :aria-label="panels.addSizeLimit"
-        class="flex h-6 cursor-pointer items-center gap-1 rounded-sm bg-surface px-1.5 text-[11px] text-muted outline-none hover:text-surface data-[state=open]:bg-accent/15"
+        class="flex h-6 cursor-pointer items-center gap-1 rounded-chip bg-well px-1.5 text-[11px] text-muted outline-none ring-1 ring-inset ring-divider hover:text-surface data-[state=open]:bg-accent/15"
       >
         <icon-lucide-plus class="size-3" />
         {{ panels.addSizeLimit }}

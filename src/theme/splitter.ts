@@ -2,8 +2,9 @@ const splitterTheme = {
   slots: {
     handle:
       'group relative z-10 shrink-0 touch-none outline-none focus-visible:ring-1 focus-visible:ring-panel-focus',
+    // The seam appears while a resize is possible, not at rest: the cards' edges draw the structure.
     divider:
-      'pointer-events-none absolute bg-border transition-colors group-data-[state=drag]:bg-accent group-data-[state=hover]:bg-accent group-focus-visible:bg-accent'
+      'pointer-events-none absolute bg-transparent transition-colors group-data-[state=drag]:bg-accent group-data-[state=hover]:bg-accent group-focus-visible:bg-accent'
   },
   variants: {
     direction: {

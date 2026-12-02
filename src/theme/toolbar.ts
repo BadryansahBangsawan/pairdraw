@@ -3,21 +3,21 @@ const toolbarTheme = {
     // The desktop toolbar stands at the left edge of the canvas, a card-like pill read top down.
     dock: 'absolute top-3 left-3 z-10 flex flex-col items-center gap-2',
     // What stands above the tools on the desktop bar, a pill of its own: the layers panel's toggle.
-    start: 'flex rounded-xl border border-border bg-panel p-1 elevation-card',
-    bar: 'flex flex-col gap-0.5 rounded-xl border border-border bg-panel p-1 elevation-card',
+    start: 'flex rounded-card bg-panel p-1 ring-1 ring-border elevation-card',
+    bar: 'flex flex-col gap-0.5 rounded-card bg-panel p-1.5 ring-1 ring-border elevation-card',
     // Above the mobile drawer's header, clear of the home indicator.
     mobileDock:
       'fixed bottom-[calc(56px+env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-20 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1.5',
     mobileBar:
-      'relative flex h-11 items-center overflow-hidden rounded-xl border border-border bg-panel px-2 elevation-card',
+      'relative flex h-11 items-center overflow-hidden rounded-card bg-panel px-2 ring-1 ring-border elevation-card',
     mobileGroup: 'flex gap-0.5',
     button:
-      'flex size-8 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-muted transition-colors outline-none focus-visible:ring-1 focus-visible:ring-panel-focus',
-    icon: 'size-4',
+      'flex size-[30px] cursor-pointer items-center justify-center rounded-chip border-none bg-transparent text-muted transition-colors outline-none focus-visible:ring-1 focus-visible:ring-panel-focus',
+    icon: 'size-4 [stroke-width:1.7]',
     // A tool with more behind it carries its chevron under the icon on the upright desktop bar.
     flyoutGroup: 'flex items-center',
     flyoutTrigger:
-      'flex h-8 w-3 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-muted transition-colors outline-none data-[state=open]:bg-hover data-[state=open]:text-surface focus-visible:ring-1 focus-visible:ring-panel-focus',
+      'flex h-8 w-3 cursor-pointer items-center justify-center rounded-chip border-none bg-transparent text-muted transition-colors outline-none data-[state=open]:bg-hover data-[state=open]:text-surface focus-visible:ring-1 focus-visible:ring-panel-focus',
     flyoutTriggerIcon: 'size-2.5',
     flyoutContent: '',
     flyoutItem: '',

@@ -1,1 +1,2 @@
 - The editor's panels and fields use a five-step surface ramp, a 14/8/6px radius ladder, and quieter section titles, and the interface is set in Instrument Sans.
+- Document tabs, the tool rail, and the zoom control now share the panels' island and chip shapes, with hover-only resize seams.

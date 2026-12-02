@@ -6,7 +6,7 @@ export default {
   slots: {
     root: 'flex h-11 shrink-0 items-center gap-2 bg-canvas px-2.5',
     brand:
-      'flex h-8 shrink-0 items-center gap-2 rounded-lg ps-1 pe-1.5 text-[13px] font-semibold text-surface outline-none select-none',
+      'flex h-8 shrink-0 items-center gap-2 rounded-chip ps-1 pe-1.5 text-[13px] font-semibold outline-none select-none text-surface',
     brandMark: 'size-6 shrink-0',
     // A phone keeps the mark alone, so the tabs keep the room.
     brandName: 'max-sm:hidden',

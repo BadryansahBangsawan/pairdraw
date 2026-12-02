@@ -280,7 +280,7 @@ The resources and the prompt stay available when `read_skill` is turned off in *
 
 ## Tools
 
-Pairdraw currently registers 157 shared design tools, plus MCP-only document, prompt, and browser operations.
+Pairdraw currently registers 157 shared design tools, plus 20 MCP-only document, history, settings, prompt, and browser operations (177 in total).
 
 ### Document
 

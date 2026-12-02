@@ -39,7 +39,7 @@ Releases since v0.16.0, from the changelog:
   area for **Fix with agent**; `pairdraw check` reviews a pull request's design files in CI; `.pen` saves
   design memory, statuses, and image fills; the interface is translated into Indonesian.
 - **0.21.1** — Saving or exporting lists what the chosen format could not hold (for example, draw.io's missing
-  variables and Pencil.dev's merged pages), with the round-trip fixes listed in its changelog.
+  variables and Pencil.dev's merged pages).
 
 Pairdraw builds also leave out peer-to-peer rooms, new boards, PowerPoint and draw.io export in the app, design issue marks on the canvas and beside layers and pages, and every usage ping or statistic.
 

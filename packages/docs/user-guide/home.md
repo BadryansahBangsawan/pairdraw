@@ -6,7 +6,7 @@ description: Start a design from a prompt, import something that exists, or reop
 # Home
 
 Home is the first tab when Pairdraw opens (the desktop app and the web app alike). It is where a new design
-starts and where recent work is one click away. Home is a tab, not a document: it stays in front until a
+starts and where recent files are listed. Home is a tab, not a document: it stays in front until a
 document opens, and closing every document brings it back.
 
 ## Start from a prompt

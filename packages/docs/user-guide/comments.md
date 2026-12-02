@@ -12,7 +12,7 @@ readable by scripts, the AI chat, and MCP clients.
 
 Choose the **Comment** tool (<kbd>C</kbd>) and click the canvas to pin a thread, or drag a ring around an
 area. Write the comment and send it. The left sidebar becomes the comments list while the tool is active, with
-the threads for the page.
+the document's threads; **Only current page** narrows the list.
 
 ## Read and reply
 

@@ -113,11 +113,11 @@ When the app is running, CLI commands given no file send RPC requests (`POST /rp
 
 ### Full Tool Set
 
-The MCP server exposes 157 tools. The gaps left against [figma-use](https://github.com/dannote/figma-use), a Figma MCP server kept as a reference, cover advanced layout constraints, prototype connections, advanced component property editing, and bulk document operations.
+The MCP server exposes 157 shared tools plus 20 MCP-only (177 in total). The gaps left against [figma-use](https://github.com/dannote/figma-use), a Figma MCP server kept as a reference, cover advanced layout constraints, prototype connections, advanced component property editing, and bulk document operations.
 
 ### CI Design Tooling
 
-The headless CLI already supports `analyze colors/typography/spacing/clusters`. Next: GitHub Actions integration for automated design linting and visual regression in PRs.
+The headless CLI supports `analyze colors/typography/spacing/clusters`, and `pairdraw check` with the `pairdraw-check` GitHub Action reviews a pull request's `.fig` and `.pen` files in CI.
 
 ### Prototyping
 
@@ -125,4 +125,4 @@ Preview already runs components with behaviours as live controls, and the Protot
 
 ### Code Signing
 
-Pairdraw 0.18.0 is published for macOS on Apple Silicon only, and that build is not signed or notarized. Next: a signed and notarized macOS build, and Windows releases with Authenticode signing to remove the SmartScreen warning.
+Pairdraw 0.21.1 is published for macOS on Apple Silicon only, and that build is not signed or notarized. Next: a signed and notarized macOS build, and Windows releases with Authenticode signing to remove the SmartScreen warning.

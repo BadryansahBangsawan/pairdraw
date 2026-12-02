@@ -26,12 +26,12 @@ beside Home. The window groups its tabs as the app does:
 ## AI
 
 - **Models** — the model profiles, the Design and Fast tasks, and reasoning and limit settings.
-- **Tool access** — which tools the built-in AI may call, and local MCP servers.
+- **Tool access** — which tools the built-in AI may call.
 - **Skills** — uploaded, folder, shared, and built-in skills and their switches, each with the files it reads;
   see [AI chat](/programmable/ai-chat).
 - **Prompts** — the prompts and reviews added to the chat.
 - **Image services** — the image generation, background removal, and vectorize services and their keys.
-- **MCP** — the MCP server, its authentication, and the browser-native WebMCP mode; see
+- **MCP** — the local MCP server and its tools, its authentication, and the browser-native WebMCP mode; see
   [MCP server](/programmable/mcp-server).
 - **Usage** — token and cost totals, when usage is shown.
 

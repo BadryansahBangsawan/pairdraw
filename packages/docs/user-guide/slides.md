@@ -17,7 +17,7 @@ slides in layer order; there is nothing to add but frames.
 
 ## Present
 
-**Present** (<kbd>⌘</kbd><kbd>↵</kbd> where the menu names it) starts from the first slide;
+**Present** (<kbd>⌘</kbd><kbd>↵</kbd> where the menu names it) starts from the selected slide, or the first;
 **Present from this slide** starts at the chosen one. The presentation takes the whole window:
 
 - Previous and next slide, with the position shown as "3 of 12".

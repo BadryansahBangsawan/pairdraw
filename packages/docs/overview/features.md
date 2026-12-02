@@ -99,7 +99,7 @@ On a board you already have, the same browser becomes research: the chat quotes 
 
 ## MCP Server
 
-Connect Claude Code, Cursor, Windsurf, or any MCP client to read and write `.fig` files headlessly, or the document open in the running editor. 157 tools. Two transports: stdio and HTTP.
+Connect Claude Code, Cursor, Windsurf, or any MCP client to read and write `.fig` files headlessly, or the document open in the running editor. 157 shared tools plus 20 MCP-only (177 in total). Two transports: stdio and HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

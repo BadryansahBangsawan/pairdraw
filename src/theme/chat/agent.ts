@@ -15,7 +15,7 @@ export default {
     card: 'flex flex-col gap-3 rounded-card border border-border bg-panel-secondary p-4',
     header: 'flex items-start gap-3',
     /** Tinted while looking; the offered agent's logo sits on a neutral tile, true to its colors. */
-    tile: 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent data-[logo]:border data-[logo]:border-border data-[logo]:bg-panel data-[logo]:text-surface',
+    tile: 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-agent/12 text-agent-text ring-1 ring-inset ring-agent/20 data-[logo]:ring-0 data-[logo]:border data-[logo]:border-border data-[logo]:bg-panel data-[logo]:text-surface',
     tileIcon: 'size-4',
     tileSpinner: `size-4 ${motionStyles.spinner}`,
     /** Takes focus when the button that had it goes, so the keyboard stays in the card. */

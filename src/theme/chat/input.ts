@@ -6,7 +6,8 @@ export default {
   slots: {
     root: '@container/composer shrink-0 px-3 pt-1 pb-3',
     /** Over the input group's own border, radius, and focus ring. */
-    group: 'bg-panel elevation-card',
+    group:
+      'rounded-lg border-0 bg-panel elevation-card ring-1 ring-inset ring-border focus-within:ring-2 focus-within:ring-accent/35',
     /** The first prompt's field and the bar holding its send button, stacked unless inline. */
     control: '',
     toolbar: '',
@@ -40,7 +41,7 @@ export default {
     /** A first prompt on one line, such as the canvas's: the field with its send button beside it. */
     inline: {
       true: {
-        group: 'flex items-end rounded-2xl',
+        group: 'flex items-end rounded-lg',
         control: 'flex-1',
         toolbar: 'h-auto py-1.5',
         field: 'max-h-40 min-h-0 py-2.5'

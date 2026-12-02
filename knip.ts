@@ -53,7 +53,7 @@ const pageModules = (() => {
     // A spec also names these URLs in module-graph filters, `.includes('/src/…')`; not an import.
     .filter((line) => !line.includes('.includes('))
     .flatMap((line) =>
-      [...line.matchAll(/[\'"`]\/(src|packages|tests)\/[A-Za-z0-9_./-]+\\.(ts|vue)[\'"`]/g)].map(
+      [...line.matchAll(/[\'"`]\/(src|packages|tests)\/[A-Za-z0-9_./-]+\.(ts|vue)[\'"`]/g)].map(
         (match) => match[0]
       )
     )

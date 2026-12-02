@@ -11,7 +11,8 @@
   src: url('/fonts/InstrumentSans-Variable.woff2') format('woff2');
   font-weight: 400 700;
   font-style: normal;
-  font-display: swap;
+  /* Preloaded in index.html, so waiting for it costs no first paint; swap would flash the fallback. */
+  font-display: block;
 }
 
 html,

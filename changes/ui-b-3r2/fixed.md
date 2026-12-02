@@ -1,0 +1,3 @@
+- AI brand marks stay neutral in the top bar, chat header, composer, and Home prompt until a provider or agent is configured.
+- While a coding agent works, its mark and live dot appear in the Following toggle and the Layers panel, and the top-bar chat button shows the live dot.
+- The chat and Home send buttons keep readable contrast when disabled.

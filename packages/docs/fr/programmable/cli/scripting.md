@@ -93,6 +93,14 @@ pairdraw eval design.fig --stdin --write --preview-output preview.png < transfor
 cat transform.js | pairdraw eval design.fig --stdin --write
 ```
 
+## Une page d’un fichier volumineux
+
+Un script `.fig` charge toutes les pages avant de s’exécuter, ce qui prend du temps pour un fichier de dizaines de pages. `--page` avec un nom de page, ou `--page-id` avec un ID fourni par `pairdraw pages design.fig`, charge uniquement cette page, en plus de la première page sur laquelle chaque fichier s’ouvre, et exécute le script dessus comme `figma.currentPage`. Les autres pages n’ont aucune couche tant que le script ne les charge pas, comme dans le mode pages dynamiques de Figma : `page.loadAsync()`, `figma.setCurrentPageAsync(page)`, `figma.getNodeByIdAsync(id)` et `figma.loadAllPagesAsync()` les chargent. `figma.getNodeById(id)` et les outils qui prennent des ID de calque ne trouvent des calques que sur les pages chargées, et `getNodeByIdAsync` ne trouve pas un calque dans une instance sur une page pas encore chargée. `--write` et `--output` enregistrent toutes les pages, chargées ou non. Supprimer une variable ne délie que les calques des pages chargées ; un script qui en supprime une doit donc charger toutes les pages d’abord.
+
+```sh
+pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
+```
+
 ## Mode application
 
 Omettez le chemin du fichier pour exécuter le script sur le document ouvert dans l’application de bureau :

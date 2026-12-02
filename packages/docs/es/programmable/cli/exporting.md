@@ -30,7 +30,7 @@ Opciones:
 - `-s`: escala de exportación (predeterminada: `1`)
 - `-q`: calidad, de `0` a `100` (solo JPG/WEBP)
 - `-o`: ruta de salida
-- `--page`: nombre de la página
+- `--page`: nombre de la página, o `--page-id`: ID de la página
 - `--node`: ID de un objeto concreto
 
 SVG conserva la geometría vectorial y resulta útil para iconos, revisión y edición posterior.

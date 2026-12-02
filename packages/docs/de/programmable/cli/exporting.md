@@ -30,7 +30,7 @@ Optionen:
 - `-s` – Exportmaßstab (Standard: `1`)
 - `-q` – Qualität: `0`–`100` (nur JPG/WEBP)
 - `-o` – Ausgabepfad
-- `--page` – Seitenname
+- `--page` – Seitenname, oder `--page-id` – Seiten-ID
 - `--node` – ID eines bestimmten Objekts
 
 ## Videoexport {#video-export}

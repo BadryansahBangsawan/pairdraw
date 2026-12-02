@@ -93,6 +93,14 @@ pairdraw eval design.fig --stdin --write --preview-output preview.png < transfor
 cat transform.js | pairdraw eval design.fig --stdin --write
 ```
 
+## Eine Seite einer großen Datei
+
+Ein `.fig`-Skript lädt jede Seite, bevor es läuft, was bei einer Datei mit Dutzenden Seiten eine Weile dauert. `--page` mit einem Seitennamen oder `--page-id` mit einer ID aus `pairdraw pages design.fig` lädt nur diese Seite — zusätzlich zu der ersten Seite, auf der jede Datei öffnet — und führt das Skript darauf als `figma.currentPage` aus. Andere Seiten haben keine Ebenen, bis das Skript sie lädt, wie im dynamischen Seitenmodus von Figma: `page.loadAsync()`, `figma.setCurrentPageAsync(page)`, `figma.getNodeByIdAsync(id)` und `figma.loadAllPagesAsync()` laden sie. `figma.getNodeById(id)` und Werkzeuge, die Ebenen-IDs nehmen, finden Ebenen nur auf geladenen Seiten, und `getNodeByIdAsync` findet keine Ebene in einer Instanz auf einer noch nicht geladenen Seite. `--write` und `--output` speichern jede Seite, geladen oder nicht. Das Entfernen einer Variable entbindet nur Ebenen auf geladenen Seiten; ein Skript, das eine entfernt, sollte daher zuerst alle Seiten laden.
+
+```sh
+pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
+```
+
 ## Geöffnetes Dokument
 
 Ohne Dateipfad läuft das Skript gegen das aktuell geöffnete Dokument der Desktop-App:

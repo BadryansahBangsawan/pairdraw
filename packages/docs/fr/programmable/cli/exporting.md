@@ -30,7 +30,7 @@ Options :
 - `-s` : échelle d’export (par défaut : `1`)
 - `-q` : qualité, de `0` à `100` (JPG et WEBP uniquement)
 - `-o` : chemin de sortie
-- `--page` : nom de la page
+- `--page` : nom de la page, ou `--page-id` : ID de la page
 - `--node` : identifiant d’un objet précis
 
 ## Exporter une vidéo {#video-export}

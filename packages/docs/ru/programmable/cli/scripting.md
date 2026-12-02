@@ -93,6 +93,14 @@ pairdraw eval design.fig --stdin --write --preview-output preview.png < transfor
 cat transform.js | pairdraw eval design.fig --stdin --write
 ```
 
+## Одна страница большого файла
+
+Сценарий `.fig` загружает все страницы перед запуском, что для файла с десятками страниц занимает время. `--page` с именем страницы или `--page-id` с ID из `pairdraw pages design.fig` загружает только эту страницу — вдобавок к первой странице, на которой открывается каждый файл, — и выполняет сценарий на ней как `figma.currentPage`. У других страниц нет слоёв, пока сценарий их не загрузит, как в режиме динамических страниц Figma: `page.loadAsync()`, `figma.setCurrentPageAsync(page)`, `figma.getNodeByIdAsync(id)` и `figma.loadAllPagesAsync()` загружают их. `figma.getNodeById(id)` и инструменты, принимающие ID слоёв, находят слои только на загруженных страницах, а `getNodeByIdAsync` не находит слой внутри экземпляра на ещё не загруженной странице. `--write` и `--output` сохраняют все страницы, загруженные или нет. Удаление переменной отвязывает только слои на загруженных страницах, поэтому сценарий, удаляющий переменную, должен сначала загрузить все страницы.
+
+```sh
+pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
+```
+
 ## Открытое приложение
 
 Не указывайте файл, чтобы выполнить сценарий для текущего документа в настольном приложении:

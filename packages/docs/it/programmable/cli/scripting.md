@@ -93,6 +93,14 @@ pairdraw eval design.fig --stdin --write --preview-output preview.png < transfor
 cat transform.js | pairdraw eval design.fig --stdin --write
 ```
 
+## Una pagina di un file grande
+
+Uno script `.fig` carica tutte le pagine prima di essere eseguito, il che richiede tempo per un file con decine di pagine. `--page` con il nome di una pagina, oppure `--page-id` con un ID da `pairdraw pages design.fig`, carica solo quella pagina, oltre alla prima pagina su cui si apre ogni file, ed esegue lo script su di essa come `figma.currentPage`. Le altre pagine non hanno livelli finché lo script non li carica, come nella modalità pagine dinamiche di Figma: `page.loadAsync()`, `figma.setCurrentPageAsync(page)`, `figma.getNodeByIdAsync(id)` e `figma.loadAllPagesAsync()` li caricano. `figma.getNodeById(id)` e gli strumenti che ricevono ID di livello trovano livelli solo sulle pagine caricate, e `getNodeByIdAsync` non trova un livello dentro un’istanza su una pagina non ancora caricata. `--write` e `--output` salvano tutte le pagine, caricate o no. Rimuovere una variabile scollega solo i livelli sulle pagine caricate, quindi uno script che ne rimuove una dovrebbe caricare prima tutte le pagine.
+
+```sh
+pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
+```
+
 ## Modalità app in esecuzione
 
 Ometti il percorso del file per eseguire lo script sul documento aperto nell'app desktop:

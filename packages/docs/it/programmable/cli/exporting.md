@@ -30,7 +30,7 @@ Opzioni:
 - `-s`: scala dell'esportazione (predefinita: `1`)
 - `-q`: qualità da `0` a `100` (solo JPG/WEBP)
 - `-o`: percorso di output
-- `--page`: nome della pagina
+- `--page`: nome della pagina, o `--page-id`: ID della pagina
 - `--node`: ID di un nodo specifico
 
 La CLI segnala formati errati, nodi mancanti e percorsi non validi invece di produrre risultati parziali in silenzio. Consulta `pairdraw export --help` per tutti i formati e le opzioni.

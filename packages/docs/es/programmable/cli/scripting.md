@@ -93,6 +93,14 @@ pairdraw eval design.fig --stdin --write --preview-output preview.png < transfor
 cat transform.js | pairdraw eval design.fig --stdin --write
 ```
 
+## Una página de un archivo grande
+
+Un script `.fig` carga todas las páginas antes de ejecutarse, lo que tarda un rato en un archivo con decenas de páginas. `--page` con un nombre de página, o `--page-id` con un ID de `pairdraw pages design.fig`, carga solo esa página, además de la primera página en la que se abre cada archivo, y ejecuta el script en ella como `figma.currentPage`. Las demás páginas no tienen capas hasta que el script las carga, como en el modo de páginas dinámicas de Figma: `page.loadAsync()`, `figma.setCurrentPageAsync(page)`, `figma.getNodeByIdAsync(id)` y `figma.loadAllPagesAsync()` las cargan. `figma.getNodeById(id)` y las herramientas que reciben IDs de capa encuentran capas solo en páginas cargadas, y `getNodeByIdAsync` no puede encontrar una capa dentro de una instancia en una página aún no cargada. `--write` y `--output` guardan todas las páginas, cargadas o no. Eliminar una variable solo desvincula capas de páginas cargadas, así que un script que elimine una debería cargar primero todas las páginas.
+
+```sh
+pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
+```
+
 ## Modo con la app en ejecución
 
 Omite la ruta del archivo para ejecutar el script sobre el documento abierto en la aplicación de escritorio:

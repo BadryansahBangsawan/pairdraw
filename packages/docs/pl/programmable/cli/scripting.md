@@ -93,6 +93,14 @@ pairdraw eval design.fig --stdin --write --preview-output preview.png < transfor
 cat transform.js | pairdraw eval design.fig --stdin --write
 ```
 
+## Jedna strona dużego pliku
+
+Skrypt `.fig` ładuje każdą stronę przed uruchomieniem, co przy pliku z dziesiątkami stron trochę trwa. `--page` z nazwą strony albo `--page-id` z identyfikatorem z `pairdraw pages design.fig` ładuje tylko tę stronę, obok pierwszej strony, na której otwiera się każdy plik, i uruchamia na niej skrypt jako `figma.currentPage`. Inne strony nie mają warstw, dopóki skrypt ich nie wczyta, jak w trybie dynamicznych stron Figmy: `page.loadAsync()`, `figma.setCurrentPageAsync(page)`, `figma.getNodeByIdAsync(id)` i `figma.loadAllPagesAsync()` ładują je. `figma.getNodeById(id)` i narzędzia przyjmujące identyfikatory warstw znajdują warstwy tylko na wczytanych stronach, a `getNodeByIdAsync` nie znajdzie warstwy wewnątrz instancji na stronie jeszcze niewczytanej. `--write` i `--output` zapisują każdą stronę, wczytaną lub nie. Usunięcie zmiennej odłącza tylko warstwy na wczytanych stronach, więc skrypt, który usuwa zmienną, powinien najpierw wczytać wszystkie strony.
+
+```sh
+pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
+```
+
 ## Praca z uruchomioną aplikacją
 
 Pomiń ścieżkę pliku, aby wykonać skrypt na dokumencie otwartym w aplikacji na komputer:

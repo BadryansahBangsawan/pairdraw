@@ -9,7 +9,7 @@ Open-source design editor. Opens `.fig` and `.pen` design files, includes built-
 
 **[Download](https://github.com/BadryansahBangsawan/pairdraw/releases/latest)** · [Documentation](https://pairdraw.dev) · [Roadmap](packages/docs/development/roadmap.md)
 
-![Pairdraw editor: the Tour demo on the canvas with the Hero frame selected, beside the Layers and Design panels](packages/docs/public/screenshot.png)
+![Pairdraw editor: the Tour demo's Hero artboard at 80% with the Player card selected, its appearance and effects in the Design panel, and the AI chat reporting the shadow, base, and height changes it made](packages/docs/public/screenshot.png)
 
 ## Installation
 

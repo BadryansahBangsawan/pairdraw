@@ -7,7 +7,7 @@ export default {
     root: '@container/composer shrink-0 px-3 pt-1 pb-3',
     /** Over the input group's own border, radius, and focus ring. */
     group:
-      'rounded-lg border-0 bg-panel elevation-card ring-1 ring-inset ring-border focus-within:ring-2 focus-within:ring-accent/35',
+      'rounded-field border-0 bg-panel elevation-card ring-1 ring-inset ring-border focus-within:ring-2 focus-within:ring-accent/35',
     /** The first prompt's field and the bar holding its send button, stacked unless inline. */
     control: '',
     toolbar: '',
@@ -22,7 +22,7 @@ export default {
     /** A first prompt's text field, which grows with what is written up to its maximum. */
     field:
       'block max-h-60 min-h-16 w-full resize-none bg-transparent px-3 pt-2.5 text-sm leading-relaxed text-surface outline-none field-sizing-content placeholder:text-muted',
-    send: 'rounded-lg bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent',
+    send: 'rounded-field! bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent disabled:bg-panel-field disabled:text-muted disabled:opacity-100 disabled:hover:bg-panel-field disabled:hover:text-muted',
     sendIcon: 'size-3.5',
     stop: 'rounded-lg border border-border',
     stopIcon: 'size-3',
@@ -41,7 +41,7 @@ export default {
     /** A first prompt on one line, such as the canvas's: the field with its send button beside it. */
     inline: {
       true: {
-        group: 'flex items-end rounded-lg',
+        group: 'flex items-end rounded-field',
         control: 'flex-1',
         toolbar: 'h-auto py-1.5',
         field: 'max-h-40 min-h-0 py-2.5'

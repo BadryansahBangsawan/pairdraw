@@ -3,7 +3,7 @@ import { tv, type VariantProps } from 'tailwind-variants'
 
 import type { ProviderLogoID } from '@/app/ai/models/provider-logo'
 import ProviderLogoMark from '@/components/settings/provider/ProviderLogoMark.vue'
-import theme from '@/theme/chat/agent-mark'
+import theme from '@/theme/chat/agent/mark'
 
 const ui = tv(theme)
 

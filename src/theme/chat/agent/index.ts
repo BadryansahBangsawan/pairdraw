@@ -1,4 +1,4 @@
-import { motionStyles } from '../motion/styles'
+import { motionStyles } from '../../motion/styles'
 
 /**
  * A coding agent on this computer in the chat column: the card that looks for one, offers it,

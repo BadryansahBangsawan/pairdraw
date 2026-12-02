@@ -2,7 +2,7 @@ import { HARNESS_PROVIDER_ID } from '@pairdraw/core/constants'
 
 import { modelVendorLogo, providerLogo, type ProviderLogoID } from '@/app/ai/models/provider-logo'
 
-import type { AgentPresence } from './types'
+import type { AgentPresence } from '../types'
 
 /**
  * Coding agents by the name their MCP client introduces itself with, which an MCP session
@@ -32,3 +32,5 @@ export function agentLogo(
   const client = MCP_CLIENT_PROVIDERS[model]
   return client ? providerLogo(client) : null
 }
+
+export { agentLogoBytes, loadAgentLogoBytes } from './image'

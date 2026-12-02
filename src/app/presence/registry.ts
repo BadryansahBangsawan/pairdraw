@@ -12,8 +12,7 @@ import { appPreferences } from '@/app/settings/preferences/store'
 
 import { pickCallsign } from './callsigns'
 import { glideViewTo, showCursors, stopViewGlide, type TrackedCursor } from './cursor-motion'
-import { agentLogo } from './logo'
-import { agentLogoBytes, loadAgentLogoBytes } from './logo-image'
+import { agentLogo, agentLogoBytes, loadAgentLogoBytes } from './logo'
 import { MAX_NAME_LENGTH } from './schema'
 import type { AgentKind, AgentPresence, FollowTarget, PersonPoint } from './types'
 

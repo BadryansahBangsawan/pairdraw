@@ -120,7 +120,8 @@ export function presenceByPage(store: EditorStore): Map<string, PagePresenceEntr
       id: `agent:${agent.id}`,
       kind: 'agent',
       name: agent.name,
-      color: AGENT_PRESENCE_COLOR
+      color: AGENT_PRESENCE_COLOR,
+      logo: agentLogo(agent)
     })
   }
   return byPage

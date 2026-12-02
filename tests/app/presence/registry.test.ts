@@ -55,6 +55,45 @@ test('hides idle agents and gives each a different callsign', () => {
   expect(store.state.presenceCursors).toEqual([])
 })
 
+test('a page shows the provider mark of our working agents and other people’s', () => {
+  const { store, pageId } = setup()
+  const own = addAgent(store, 'acp', 'claude-code', 'acp:claude-code')
+  own.update({ status: 'editing', pageId })
+  setPeers(store, [
+    {
+      clientId: 5,
+      name: 'Ana',
+      color: red,
+      agents: [
+        {
+          id: 'peer-agent',
+          name: 'Orbit',
+          kind: 'acp',
+          provider: 'acp:codex',
+          status: 'editing',
+          pageId
+        }
+      ]
+    }
+  ])
+
+  const entries = presenceByPage(store).get(pageId) ?? []
+  expect(entries.find((entry) => entry.id === 'agent:peer-agent')).toEqual({
+    id: 'agent:peer-agent',
+    kind: 'agent',
+    name: 'Orbit',
+    color: AGENT_PRESENCE_COLOR,
+    logo: 'codex'
+  })
+  expect(entries.find((entry) => entry.id === `agent:${own.id}`)).toEqual({
+    id: `agent:${own.id}`,
+    kind: 'agent',
+    name: own.name,
+    color: AGENT_PRESENCE_COLOR,
+    logo: 'claude-code'
+  })
+})
+
 test('draws people in their color and their agents in the agent violet', () => {
   const { store, pageId } = setup()
   setPeers(store, [
@@ -345,7 +384,8 @@ test("lists people and working agents by page, knowing an agent's page before it
       id: `agent:${thinking.id}`,
       kind: 'agent',
       name: thinking.name,
-      color: AGENT_PRESENCE_COLOR
+      color: AGENT_PRESENCE_COLOR,
+      logo: null
     }
   ])
 })

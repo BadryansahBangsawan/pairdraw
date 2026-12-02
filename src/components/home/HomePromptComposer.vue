@@ -47,6 +47,7 @@ function chooseKind(next: CreationKindId) {
       :placeholder="ai.promptStartPlaceholder"
       :busy="busy"
       :rows="2"
+      surface="card"
       :ui="{
         field: styles.field(),
         group: styles.group(),

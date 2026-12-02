@@ -19,6 +19,7 @@ const {
   busy = false,
   rows = 3,
   inline = false,
+  surface = 'field',
   ui
 } = defineProps<{
   /** The field's accessible name. */
@@ -29,12 +30,14 @@ const {
   rows?: number
   /** One line with the send button beside the field, as on the canvas. */
   inline?: boolean
+  /** The field surface, or the card a first prompt sits on. */
+  surface?: 'field' | 'card'
   /** Per-instance classes merged over the theme, such as a taller field for a page's first ask. */
   ui?: { field?: string; group?: string; control?: string; toolbar?: string }
 }>()
 const emit = defineEmits<{ submit: [text: string] }>()
 const { ai } = useI18n()
-const styles = computed(() => chatInputTheme({ inline }))
+const styles = computed(() => chatInputTheme({ inline, surface }))
 const prompt = computed(() => text.value.trim())
 const field = useTemplateRef<HTMLTextAreaElement>('field')
 /**
@@ -70,6 +73,7 @@ function onKeydown(event: KeyboardEvent) {
   <form @submit.prevent="submit">
     <InputGroup
       size="md"
+      :surface="surface"
       :ui="{
         root: styles.group({ class: ui?.group }),
         control: styles.control({ class: ui?.control }),

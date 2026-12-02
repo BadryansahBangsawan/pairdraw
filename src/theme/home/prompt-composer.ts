@@ -9,9 +9,8 @@ export default {
     lede: 'mx-auto mt-1.5 max-w-[420px] text-center text-[12.5px] leading-relaxed text-pretty text-muted',
     /** The prompt field inside the island; its padding belongs to the island. */
     field: 'min-h-11 px-0 pt-0 text-[13px] leading-relaxed',
-    /** The island around the field and its bar. */
-    group:
-      'rounded-[14px]! border-0 bg-panel p-[13px] pb-2.5 shadow-[var(--elevation-card)]! ring-1 ring-border ring-inset',
+    /** The island around the field and its bar; the card surface supplies its radius and elevation. */
+    group: 'border-0 bg-panel p-[13px] pb-2.5 ring-1 ring-border ring-inset',
     control: '',
     bar: 'px-0 pb-0',
     /**

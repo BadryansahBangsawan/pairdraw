@@ -12,15 +12,18 @@ type InputGroupUI = ComponentUI<typeof theme>
 
 const {
   size = 'sm',
+  surface = 'field',
   disabled = false,
   ui
 } = defineProps<{
   size?: NonNullable<InputGroupVariants['size']>
+  /** The input's own field surface, or the card a first prompt sits on. */
+  surface?: NonNullable<InputGroupVariants['surface']>
   disabled?: boolean
   ui?: InputGroupUI
 }>()
 
-const cls = computed(() => inputGroup({ size, disabled }))
+const cls = computed(() => inputGroup({ size, surface, disabled }))
 </script>
 
 <template>

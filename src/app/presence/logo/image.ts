@@ -1,10 +1,10 @@
 import type { ProviderLogoID } from '@/app/ai/models/provider-logo'
 import { createDeferred } from '@/app/runtime/deferred'
 
-type SvgLoader = () => Promise<string>
+type SVGLoader = () => Promise<string>
 
 const raw =
-  (load: () => Promise<{ default: string }>): SvgLoader =>
+  (load: () => Promise<{ default: string }>): SVGLoader =>
   () =>
     load().then((module) => module.default)
 
@@ -14,7 +14,7 @@ const raw =
  * draws those bytes in the label, so the canvas shows the real mark too. The raw files load on
  * the first label a provider needs; a document with no agent cursor carries none of them.
  */
-const SVG_LOADERS: Readonly<Partial<Record<ProviderLogoID, SvgLoader>>> = {
+const SVG_LOADERS: Readonly<Partial<Record<ProviderLogoID, SVGLoader>>> = {
   anthropic: raw(() => import('@lobehub/icons-static-svg/icons/claude-color.svg?raw')),
   openai: raw(() => import('@lobehub/icons-static-svg/icons/openai.svg?raw')),
   google: raw(() => import('@lobehub/icons-static-svg/icons/gemini-color.svg?raw')),

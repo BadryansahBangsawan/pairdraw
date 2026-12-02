@@ -2,9 +2,6 @@ import { expect, test } from '@playwright/test'
 
 import { CanvasHelper } from '#tests/helpers/canvas'
 
-// NOT RUN: written for the post-v0.21.0 gate; the release window allows single-file engine tests
-// only. Run this file with E2E.LOCK held once the tag is out.
-
 test('combines two components as variants and undoes as one step', async ({ page }) => {
   const canvas = new CanvasHelper(page)
   await page.goto('/?test')
@@ -57,7 +54,7 @@ test('combines two components as variants and undoes as one step', async ({ page
   expect(combined.definitions).toEqual([{ name: 'Property 1', options: ['Button', 'Card'] }])
   expect(combined.names).toEqual(['Button', 'Card'])
 
-  await page.keyboard.press('Control+z')
+  await page.keyboard.press('ControlOrMeta+z')
   const restored = await page.evaluate(({ a, b }) => {
     const store = window.pairdraw?.getStore?.()
     if (!store) throw new Error('Pairdraw store not initialized')

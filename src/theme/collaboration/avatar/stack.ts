@@ -1,6 +1,5 @@
 /**
- * People overlapping in a row, each with their agent count beside the agents' violet sparkle, then
- * "+N". Badges and the overflow ring take the panel's color, or the window backdrop's in a stack
+ * People overlapping in a row, each with their agent count beside a violet agent dot, then "+N". Badges and the overflow ring take the panel's color, or the window backdrop's in a stack
  * marked `data-surface="canvas"`; the overflow fill is opaque so the avatar under it does not show.
  */
 export default {
@@ -8,10 +7,10 @@ export default {
     root: 'flex items-center -space-x-1.5',
     person: 'relative inline-flex shrink-0',
     // The count is text, so it takes the surface color; the violet, under 4.5:1 on the panel and
-    // the backdrop, marks only the sparkle, which as an icon needs 3:1.
+    // the backdrop, marks only the dot, which as an icon needs 3:1.
     badge:
       'absolute -right-1.5 -bottom-1 flex items-center gap-px rounded-full border border-panel bg-panel px-0.5 text-[8px] leading-none font-semibold text-surface in-data-[surface=canvas]:border-canvas in-data-[surface=canvas]:bg-canvas',
-    badgeIcon: 'size-2 text-agent',
+    badgeDot: 'size-1.5 rounded-full bg-agent',
     /** On someone in the voice call with their microphone off. */
     muted:
       'absolute -bottom-1 -left-1 flex size-3 items-center justify-center rounded-full border border-panel bg-panel text-muted in-data-[surface=canvas]:border-canvas in-data-[surface=canvas]:bg-canvas',

@@ -36,6 +36,8 @@ export interface PresenceCursor {
   selection?: string[]
   /** Outlines in world coordinates of what is not a layer yet, such as streamed JSX. */
   outline?: Rect[]
+  /** PNG bytes of the mark of what an agent runs on, drawn in its label. */
+  logo?: Uint8Array
 }
 
 /**

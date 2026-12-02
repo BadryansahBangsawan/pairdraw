@@ -60,7 +60,7 @@ const voiceState = computed(() => {
       <icon-lucide-mic-off :class="ui.mutedIcon()" aria-hidden="true" />
     </span>
     <span v-if="agentCount > 0" :class="ui.badge()">
-      <icon-lucide-sparkle :class="ui.badgeIcon()" />{{ agentCount }}
+      <span :class="ui.badgeDot()" aria-hidden="true" />{{ agentCount }}
     </span>
   </span>
 </template>

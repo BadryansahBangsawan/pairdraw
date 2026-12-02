@@ -41,7 +41,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
       <span v-if="followed.logo" :class="ui.logoTile()">
         <ProviderLogoMark :logo="followed.logo" :class="ui.logo()" />
       </span>
-      <icon-lucide-sparkle v-else-if="followed.kind === 'agent'" :class="ui.icon()" />
+      <span v-else-if="followed.kind === 'agent'" :class="ui.agentDot()" aria-hidden="true" />
       <span :class="ui.label()">{{ text }}</span>
       <button type="button" data-test-id="follow-stop" :class="ui.stop()" @click="emit('stop')">
         {{ messages.stopFollowingShort }}

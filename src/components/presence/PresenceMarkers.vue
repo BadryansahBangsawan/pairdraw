@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { colorToCSS } from '@pairdraw/scene-graph/color'
 
 import type { PagePresenceEntry } from '@/app/presence/registry'
+import ProviderLogoMark from '@/components/settings/provider/ProviderLogoMark.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 import pageMarkersTheme from '@/theme/collaboration/page-markers'
 
@@ -25,10 +26,17 @@ const names = computed(() => entries.map((entry) => entry.name).join(', '))
   <Tip v-if="entries.length > 0" :label="names">
     <span data-test-id="presence-markers" :aria-label="names" role="img" :class="ui.root()">
       <template v-for="entry in shown" :key="entry.id">
-        <icon-lucide-sparkle
-          v-if="entry.kind === 'agent'"
+        <ProviderLogoMark
+          v-if="entry.kind === 'agent' && entry.logo"
+          :logo="entry.logo"
           :class="ui.agent()"
           :style="{ color: colorToCSS(entry.color) }"
+        />
+        <span
+          v-else-if="entry.kind === 'agent'"
+          :class="ui.agentDot()"
+          :style="{ background: colorToCSS(entry.color) }"
+          aria-hidden="true"
         />
         <span v-else :class="ui.person()" :style="{ background: colorToCSS(entry.color) }" />
       </template>

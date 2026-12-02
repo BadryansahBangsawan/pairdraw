@@ -89,7 +89,7 @@ function followLabel(name: string, target: FollowTarget): string {
       <ul v-if="person.agents.length > 0">
         <li v-for="agent in person.agents" :key="agent.id" data-slot="agent" :class="ui.agent()">
           <ProviderLogoMark v-if="agent.logo" :logo="agent.logo" :class="ui.agentLogo()" />
-          <icon-lucide-sparkle v-else :class="ui.agentIcon()" />
+          <span v-else :class="ui.agentDot()" aria-hidden="true" />
           <input
             v-if="rename.editingId.value === agent.id"
             :ref="focusRename"

@@ -13,6 +13,7 @@ import { appPreferences } from '@/app/settings/preferences/store'
 import { pickCallsign } from './callsigns'
 import { glideViewTo, showCursors, stopViewGlide, type TrackedCursor } from './cursor-motion'
 import { agentLogo } from './logo'
+import { agentLogoBytes, loadAgentLogoBytes } from './logo-image'
 import { MAX_NAME_LENGTH } from './schema'
 import type { AgentKind, AgentPresence, FollowTarget, PersonPoint } from './types'
 
@@ -80,6 +81,8 @@ export interface PagePresenceEntry {
   kind: 'person' | 'agent'
   name: string
   color: Color
+  /** The mark of what an agent runs on; null for a person or an agent nothing identifies. */
+  logo?: ProviderLogoID | null
 }
 
 /** The page an agent is working on, or undefined while it is idle. */
@@ -109,7 +112,8 @@ export function presenceByPage(store: EditorStore): Map<string, PagePresenceEntr
         id: `agent:${agent.id}`,
         kind: 'agent',
         name: agent.name,
-        color: AGENT_PRESENCE_COLOR
+        color: AGENT_PRESENCE_COLOR,
+        logo: agentLogo(agent)
       })
   }
   for (const agent of agents.value) {
@@ -123,8 +127,15 @@ export function presenceByPage(store: EditorStore): Map<string, PagePresenceEntr
   return byPage
 }
 
-function agentCursor(agent: AgentPresence, pageId: string): TrackedCursor[] {
+function agentCursor(store: EditorStore, agent: AgentPresence, pageId: string): TrackedCursor[] {
   if (agent.status === 'idle' || agent.cursor?.pageId !== pageId) return []
+  const logo = agentLogo(agent)
+  const logoBytes = logo ? agentLogoBytes(logo) : undefined
+  if (logo && !logoBytes)
+    void loadAgentLogoBytes(logo).then((bytes) => {
+      if (bytes) refreshCursors(store)
+      return bytes
+    })
   const { x, y } = agent.cursor
   return [
     {
@@ -135,7 +146,8 @@ function agentCursor(agent: AgentPresence, pageId: string): TrackedCursor[] {
       x,
       y,
       selection: agent.selection,
-      outline: agent.outline
+      outline: agent.outline,
+      logo: logoBytes
     }
   ]
 }
@@ -158,9 +170,9 @@ function refreshCursors(store: EditorStore): void {
             }
           ]
         : []),
-      ...peer.agents.flatMap((agent) => agentCursor(agent, pageId))
+      ...peer.agents.flatMap((agent) => agentCursor(store, agent, pageId))
     ]),
-    ...agents.value.flatMap((agent) => agentCursor(agent, pageId))
+    ...agents.value.flatMap((agent) => agentCursor(store, agent, pageId))
   ])
   autoFollow(store)
   keepFollowing(store)

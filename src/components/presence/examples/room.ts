@@ -40,7 +40,7 @@ export const room: PresencePersonRow[] = [
         renamable: false,
         logo: 'openai'
       },
-      // An agent nothing identifies, such as one from an older version, keeps the sparkle.
+      // An agent nothing identifies, such as one from an older version, keeps a neutral dot.
       { id: 'pixel', name: 'Pixel', status: 'idle', renamable: false, logo: null }
     ]
   },

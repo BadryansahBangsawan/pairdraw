@@ -1,4 +1,4 @@
-import type { Canvas } from 'canvaskit-wasm'
+import type { Canvas, Image } from 'canvaskit-wasm'
 
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
@@ -14,9 +14,12 @@ const LABEL_OFFSET_X = 12
 const LABEL_OFFSET_Y = 20
 /** Longer names end with an ellipsis. */
 const LABEL_MAX_WIDTH = 160
-/** The sparkle that marks an agent's name. */
-const LABEL_SPARKLE_RADIUS = 4
-const LABEL_SPARKLE_GAP = 3
+/** The provider mark before an agent's name, and the gap after it. */
+const LABEL_LOGO_SIZE = 9
+const LABEL_LOGO_GAP = 3
+
+/** Decoded once per logo byte array; the app keeps one array per provider, so this is tiny. */
+const labelLogoImages = new WeakMap<Uint8Array, Image | null>()
 
 function drawSelection(r: SkiaRenderer, canvas: Canvas, graph: SceneGraph, cursor: PresenceCursor) {
   if (!cursor.selection?.length && !cursor.outline?.length) return
@@ -77,22 +80,6 @@ function arrowPath(r: SkiaRenderer, x: number, y: number) {
   return builder.detachAndDelete()
 }
 
-/** A four-point sparkle of radius `R` centered on `cx`, `cy`. */
-function sparklePath(r: SkiaRenderer, cx: number, cy: number, R: number) {
-  const inner = R * 0.32
-  const builder = new r.ck.PathBuilder()
-  builder.moveTo(cx, cy - R)
-  builder.lineTo(cx + inner, cy - inner)
-  builder.lineTo(cx + R, cy)
-  builder.lineTo(cx + inner, cy + inner)
-  builder.lineTo(cx, cy + R)
-  builder.lineTo(cx - inner, cy + inner)
-  builder.lineTo(cx - R, cy)
-  builder.lineTo(cx - inner, cy - inner)
-  builder.close()
-  return builder.detachAndDelete()
-}
-
 /** The pointer, filled with a person's color, or for an agent its owner's, and outlined in white. */
 function drawArrow(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor: PresenceCursor) {
   const path = arrowPath(r, x, y)
@@ -106,9 +93,19 @@ function drawArrow(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor
   path.delete()
 }
 
+/** The provider's mark decoded for the canvas, or null while none is available. */
+function labelLogo(r: SkiaRenderer, bytes: Uint8Array | undefined): Image | null {
+  if (!bytes) return null
+  const cached = labelLogoImages.get(bytes)
+  if (cached !== undefined) return cached
+  const image = r.ck.MakeImageFromEncoded(bytes)
+  labelLogoImages.set(bytes, image)
+  return image
+}
+
 /**
- * A name pill: filled for people; for agents outlined in the owner's color, with a
- * sparkle before the name.
+ * A name pill: filled for people; for agents outlined in the owner's color, with the
+ * provider's real mark before the name when the app supplied one.
  */
 function drawLabel(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor: PresenceCursor) {
   const provider = r.fontProvider
@@ -116,7 +113,8 @@ function drawLabel(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor
   const { r: red, g, b } = cursor.color
   const color = r.ck.Color4f(red, g, b, 1)
   const agent = cursor.kind === 'agent'
-  const badge = agent ? LABEL_SPARKLE_RADIUS * 2 + LABEL_SPARKLE_GAP : 0
+  const logo = agent ? labelLogo(r, cursor.logo) : null
+  const badge = logo ? LABEL_LOGO_SIZE + LABEL_LOGO_GAP : 0
   const pillX = x + LABEL_OFFSET_X - LABEL_PADDING_X
   const pillY = y + LABEL_OFFSET_Y - LABEL_FONT_SIZE - LABEL_PADDING_Y + 2
   const pillHeight = LABEL_FONT_SIZE + LABEL_PADDING_Y * 2
@@ -142,15 +140,20 @@ function drawLabel(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor
         r.auxStroke.setStrokeWidth(1)
         r.auxStroke.setPathEffect(null)
         canvas.drawRRect(pill, r.auxStroke)
-        const sparkle = sparklePath(
-          r,
-          pillX + LABEL_PADDING_X + LABEL_SPARKLE_RADIUS,
-          pillY + pillHeight / 2,
-          LABEL_SPARKLE_RADIUS
-        )
-        r.auxFill.setColor(color)
-        canvas.drawPath(sparkle, r.auxFill)
-        sparkle.delete()
+        if (logo) {
+          r.auxFill.setColor(r.ck.Color4f(1, 1, 1, 1))
+          canvas.drawImageRect(
+            logo,
+            r.ck.XYWHRect(0, 0, logo.width(), logo.height()),
+            r.ck.XYWHRect(
+              pillX + LABEL_PADDING_X,
+              pillY + (pillHeight - LABEL_LOGO_SIZE) / 2,
+              LABEL_LOGO_SIZE,
+              LABEL_LOGO_SIZE
+            ),
+            r.auxFill
+          )
+        }
       }
       canvas.drawParagraph(
         paragraph,

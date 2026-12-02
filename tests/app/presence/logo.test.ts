@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { HARNESS_PROVIDER_ID } from '@pairdraw/core/constants'
+
 import { agentLogo } from '@/app/presence/logo'
 
 describe("an agent's logo", () => {
@@ -10,7 +12,10 @@ describe("an agent's logo", () => {
     expect(agentLogo({ kind: 'chat', provider: 'anthropic', model: 'claude-opus-5-5' })).toBe(
       'anthropic'
     )
+    expect(agentLogo({ kind: 'acp', provider: 'acp:codex' })).toBe('codex')
+    expect(agentLogo({ kind: 'acp', provider: 'acp:gemini-cli' })).toBe('gemini-cli')
     expect(agentLogo({ kind: 'acp', provider: 'acp:omp' })).toBe('omp')
+    expect(agentLogo({ kind: 'harness', provider: HARNESS_PROVIDER_ID })).toBe('pi')
   })
 
   test("shows the maker of a model a router serves, as the chat's model picker does", () => {
@@ -19,8 +24,15 @@ describe("an agent's logo", () => {
     ).toBe('anthropic')
   })
 
+  test('prefers the agent the person chose over the model it runs', () => {
+    expect(agentLogo({ kind: 'acp', provider: 'acp:claude-code', model: 'gpt-6.1-sol' })).toBe(
+      'claude-code'
+    )
+  })
+
   test('comes from what agents of older versions publish: the model, client, or kind', () => {
     expect(agentLogo({ kind: 'chat', model: 'gpt-6.1' })).toBe('openai')
+    expect(agentLogo({ kind: 'chat', model: 'claude-sonnet-5-5' })).toBe('anthropic')
     expect(agentLogo({ kind: 'mcp', model: 'claude-code' })).toBe('claude-code')
     expect(agentLogo({ kind: 'acp', model: 'codex-mcp-client' })).toBe('codex')
     expect(agentLogo({ kind: 'mcp', model: 'gemini-cli-mcp-client' })).toBe('gemini-cli')

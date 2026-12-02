@@ -2,14 +2,15 @@ import { describe, expect, test } from 'bun:test'
 
 import { chatReasoningTheme, chatThinkingTheme, chatTranscriptTheme } from '@/components/chat/ui'
 
-// The agent's typing and reasoning indicators draw in the agent violet: the shared `text-agent`
-// token, plus the thinking meter's violet stop levels.
+// The agent's typing and reasoning indicators draw in the agent violet: the shared agent text
+// token and tint, plus the thinking meter's violet stop levels.
 
 describe('agent violet chat indicators', () => {
   test('the typing indicator avatar uses the agent violet', () => {
     const classes = chatTranscriptTheme().typingAvatar()
-    expect(classes).toContain('text-agent')
-    expect(classes).toContain('bg-agent/15')
+    expect(classes).toContain('text-agent-text')
+    expect(classes).toContain('bg-agent/12')
+    expect(classes).toContain('ring-agent/20')
   })
 
   test('the reasoning indicator icon uses the agent violet', () => {

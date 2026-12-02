@@ -73,6 +73,7 @@ Apri più documenti in schede: <kbd>⌘</kbd><kbd>T</kbd> apre una nuova scheda,
 - **SVG:** forme, testo con intervalli di stile, gradienti, effetti e metodi di fusione.
 - **PDF:** un livello per pagina, oppure **File → Esporta cornici in PDF…** per i frame della pagina.
 - **HTML:** una pagina o un frammento con CSS semplice o classi Tailwind.
+- **React e JSX:** il codice sorgente di un componente con classi Tailwind o stili in linea, letto senza eseguirlo.
 - **Tailwind JSX:** HTML con classi Tailwind v4 per React o Vue.
 - **Copia come:** testo, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>) o JSX dal menu contestuale.
 

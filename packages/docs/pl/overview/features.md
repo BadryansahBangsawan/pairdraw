@@ -73,6 +73,7 @@ Wiele dokumentów można otworzyć w kartach. <kbd>⌘</kbd><kbd>T</kbd> otwiera
 - **SVG:** figury, tekst z zakresami stylów, gradienty, efekty i tryby mieszania.
 - **PDF:** jedna warstwa na stronę albo **Plik → Eksportuj ramki do PDF…** dla ramek strony.
 - **HTML:** strona lub fragment ze zwykłym CSS albo klasami Tailwind.
+- **React i JSX:** kod źródłowy komponentu z klasami Tailwind lub stylami inline, odczytywany bez uruchamiania.
 - **Tailwind JSX:** HTML z klasami Tailwind v4, gotowy dla React lub Vue.
 - **Kopiuj jako:** tekst, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>) albo JSX przez menu kontekstowe.
 

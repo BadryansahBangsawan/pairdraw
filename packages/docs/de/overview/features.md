@@ -73,6 +73,7 @@ Mehrere Dokumente lassen sich in Tabs öffnen: <kbd>⌘</kbd><kbd>T</kbd> öffne
 - **SVG:** Formen, Text mit Stilbereichen, Verläufe, Effekte und Mischmodi.
 - **PDF:** eine Ebene pro Seite, oder **Datei → Rahmen als PDF exportieren…** für die Frames der Seite.
 - **HTML:** eine Seite oder ein Fragment mit reinem CSS oder Tailwind-Klassen.
+- **React und JSX:** den Quelltext einer Komponente mit Tailwind-Klassen oder Inline-Stilen, gelesen, ohne ihn auszuführen.
 - **Tailwind JSX:** HTML mit Tailwind-v4-Utility-Klassen, bereit für React oder Vue.
 - **Kopieren als:** Text, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>) oder JSX über das Kontextmenü.
 

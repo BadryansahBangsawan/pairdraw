@@ -2,6 +2,8 @@
 
 Warum ein Vergleich? Pairdraw gibt es, weil geschlossene Designplattformen bestimmen, was möglich ist. Die Unterschiede in der Architektur zeigen, was eine offene, lokal arbeitende Alternative anders machen kann.
 
+Weitere Vergleiche mit Faktenstand vom 25.11.2026: [Pairdraw gegen Paper](/overview/comparison-paper), [gegen Figma](/overview/comparison-figma), [gegen pen.dev](/overview/comparison-pen-dev). Die Grundregeln dahinter stehen unter [Open by Design](/overview/open-by-design).
+
 ::: info WASM-Renderer in Penpot
 Penpot 2.x enthält einen Rust/Skia-WASM-Renderer (`render-wasm/v1`), der sich über Serveroptionen oder den URL-Parameter `?wasm=true` aktivieren lässt. Standardmäßig bleibt der alte SVG-Renderer im Einsatz. Diese Seite behandelt beide.
 :::

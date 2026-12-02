@@ -73,6 +73,7 @@ Se pueden abrir varios documentos en pestañas: <kbd>⌘</kbd><kbd>T</kbd> abre 
 - **SVG:** formas, texto con rangos de estilo, degradados, efectos y modos de fusión.
 - **PDF:** una capa por página, o **Archivo → Exportar marcos a PDF…** para los marcos de la página.
 - **HTML:** una página o un fragmento con CSS simple o clases de Tailwind.
+- **React y JSX:** el código fuente de un componente con clases de Tailwind o estilos en línea, leído sin ejecutarlo.
 - **Tailwind JSX:** HTML con clases Tailwind v4 para React o Vue.
 - **Copiar como:** texto, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>) o JSX desde el menú contextual.
 

@@ -2,6 +2,8 @@
 
 Perché un confronto? Pairdraw esiste perché le piattaforme di design chiuse decidono cosa è possibile fare. Capire le differenze di architettura mostra cosa può fare diversamente un’alternativa aperta e locale.
 
+Altri confronti, con dati verificati il 25/11/2026: [Pairdraw contro Paper](/overview/comparison-paper), [contro Figma](/overview/comparison-figma), [contro pen.dev](/overview/comparison-pen-dev). Le regole di base sono in [Open by Design](/overview/open-by-design).
+
 ::: info Motore WASM di Penpot
 Penpot 2.x include il motore Rust/Skia WASM `render-wasm/v1`, attivabile tramite opzioni del server o il parametro URL `?wasm=true`. Il vecchio motore SVG rimane quello predefinito. Questa pagina considera entrambe le modalità.
 :::

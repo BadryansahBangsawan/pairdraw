@@ -73,6 +73,7 @@ Plusieurs documents peuvent être ouverts dans des onglets. <kbd>⌘</kbd><kbd>T
 - **SVG :** formes, texte avec plages de style, dégradés, effets et modes de fusion.
 - **PDF :** un calque par page, ou **Fichier → Exporter les cadres en PDF…** pour les cadres de la page.
 - **HTML :** une page ou un fragment avec du CSS simple ou des classes Tailwind.
+- **React et JSX :** le code source d’un composant avec des classes Tailwind ou des styles en ligne, lu sans l’exécuter.
 - **Tailwind JSX :** HTML avec classes utilitaires Tailwind v4, prêt pour React ou Vue.
 - **Copier comme :** texte, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>) ou JSX depuis le menu contextuel.
 

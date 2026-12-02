@@ -107,6 +107,7 @@ function closeMenu(event: Event) {
 <template>
   <div :class="styles.root()">
     <div :class="styles.header()">
+      <slot name="leading" />
       <PopoverRoot v-model:open="open">
         <PopoverTrigger :class="styles.trigger()" :disabled="disabled" :aria-label="ai.chatHistory">
           <span :class="styles.title()">{{ selected?.title || ai.newChat }}</span>

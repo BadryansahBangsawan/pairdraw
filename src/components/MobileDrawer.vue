@@ -8,8 +8,10 @@ import { computed, defineAsyncComponent, ref } from 'vue'
 
 import { useI18n } from '@pairdraw/vue/i18n'
 
+import { useChatIdentity } from '@/app/ai/chat/identity'
 import { useEditorStore } from '@/app/editor/active-store'
 import { useMotionTransition } from '@/app/shell/motion/transitions'
+import ChatAgentMark from '@/components/chat/ChatAgentMark.vue'
 import ChatPanel from '@/components/chat/ChatPanel.vue'
 import {
   DRAWER_SPRING_DAMPING,
@@ -33,6 +35,7 @@ type Snap = 'closed' | 'half' | 'full'
 type DrawerTab = 'layers' | 'design' | 'code' | 'ai'
 
 const store = useEditorStore()
+const { logo: chatLogo } = useChatIdentity()
 const { settings, panels } = useI18n()
 const styles = tv(drawerTheme)()
 
@@ -174,7 +177,7 @@ const drawerTransition = useMotionTransition({
             :class="styles.trigger()"
             @click="toggleTab('ai')"
           >
-            <icon-lucide-sparkles :class="styles.triggerIcon()" />
+            <ChatAgentMark :logo="chatLogo" :class="styles.triggerIcon()" />
           </TabsTrigger>
         </TabsList>
       </nav>

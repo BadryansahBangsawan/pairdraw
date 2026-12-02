@@ -5,6 +5,7 @@ import { computed, type Component } from 'vue'
 import IconActivity from '~icons/lucide/activity'
 import IconBell from '~icons/lucide/bell'
 import IconBookOpen from '~icons/lucide/book-open'
+import IconBot from '~icons/lucide/bot'
 import IconChartNoAxesCombined from '~icons/lucide/chart-no-axes-combined'
 import IconCloud from '~icons/lucide/cloud'
 import IconDatabase from '~icons/lucide/database'
@@ -15,7 +16,6 @@ import IconPlug from '~icons/lucide/plug'
 import IconPuzzle from '~icons/lucide/puzzle'
 import IconSettings from '~icons/lucide/settings'
 import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal'
-import IconSparkles from '~icons/lucide/sparkles'
 import IconType from '~icons/lucide/type'
 
 import { useViewportKind } from '@pairdraw/vue/editor/viewport-kind'
@@ -93,7 +93,7 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
   {
     label: settings.value.groupAI,
     sections: [
-      { value: 'ai', label: settings.value.models, icon: IconSparkles },
+      { value: 'ai', label: settings.value.models, icon: IconBot },
       { value: 'tools', label: settings.value.toolAccess, icon: IconSlidersHorizontal },
       { value: 'skills', label: settings.value.skills, icon: IconBookOpen },
       { value: 'prompts', label: settings.value.prompts, icon: IconMessageSquareText },

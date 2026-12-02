@@ -10,10 +10,12 @@ import type { AttachmentPresentation } from '@/app/ai/attachment/presentation/ty
 import { compactionOf } from '@/app/ai/chat/compaction/marker'
 import { contextUsageOf } from '@/app/ai/chat/context-window/usage'
 import type { QueuedMessage } from '@/app/ai/chat/queue'
+import type { ProviderLogoID } from '@/app/ai/models/provider-logo'
 import { reviewOf } from '@/app/ai/review/message'
 import type { ReasoningDisplay } from '@/app/settings/preferences/store'
 import { CHAT_NODES_LIVE } from '@/components/chat/tool/context'
 import { chatTranscriptTheme } from '@/components/chat/ui'
+import ProviderLogoMark from '@/components/settings/provider/ProviderLogoMark.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppPlaceholder from '@/components/ui/feedback/AppPlaceholder.vue'
@@ -39,7 +41,8 @@ const {
   steers = false,
   compacting = false,
   reviewing = false,
-  reviewsActionable = false
+  reviewsActionable = false,
+  logo = null
 } = defineProps<{
   messages: UIMessage[]
   status: ChatStatus
@@ -49,6 +52,8 @@ const {
   interactive?: boolean
   /** False for a conversation from another document: its layer IDs are not this document's. */
   nodesLive?: boolean
+  /** The real mark of the AI that is thinking, beside its typing dots. */
+  logo?: ProviderLogoID | null
   /** Overrides the reasoning display preference, for a surface that always shows it. */
   reasoningDisplay?: ReasoningDisplay
   /** Messages written while the agent works, shown after its reply until it takes them in. */
@@ -203,7 +208,8 @@ const { arrivedState, resumeFollowing } = useScrollFollowing(
           <!-- Thinking indicator: shown when AI is working but no visible activity -->
           <div v-if="isThinking" data-test-id="chat-typing-indicator" :class="ui.typing()">
             <span :class="ui.typingAvatar()" aria-hidden="true">
-              <icon-lucide-sparkle :class="ui.typingIcon()" />
+              <ProviderLogoMark v-if="logo" :logo="logo" :class="ui.typingLogo()" />
+              <span v-else :class="ui.typingDot()" />
             </span>
             <span :class="ui.dots()">
               <span v-for="step in DOT_STEPS" :key="step" :class="ui.dot()" :data-step="step" />

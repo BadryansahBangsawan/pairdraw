@@ -9,8 +9,9 @@ export default {
     list: 'flex flex-col gap-3',
     typing: 'flex items-center gap-2',
     typingAvatar:
-      'flex size-6 shrink-0 items-center justify-center rounded-full bg-agent/15 text-agent',
-    typingIcon: 'size-3',
+      'flex size-6 shrink-0 items-center justify-center rounded-full bg-agent/12 text-agent-text ring-1 ring-inset ring-agent/20',
+    typingLogo: 'size-3.5',
+    typingDot: 'size-1.5 rounded-full bg-agent',
     dots: 'flex items-center gap-1 py-2',
     // Each dot bounces a beat after the one before it.
     dot: 'size-1.5 animate-bounce rounded-full bg-muted motion-reduce:animate-none data-[step=1]:[animation-delay:150ms] data-[step=2]:[animation-delay:300ms]',

@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import { formatShortcut } from '@pairdraw/vue/editor/commands'
 import { useI18n, useSlidesMessages } from '@pairdraw/vue/i18n'
 
+import { useChatIdentity } from '@/app/ai/chat/identity'
 import { CHAT_COLUMN_SHORTCUT, chatColumnOpen, toggleChatColumn } from '@/app/ai/chat/panel'
 import { useEditorStore } from '@/app/editor/active-store'
 import { openGoodies } from '@/app/goodies/actions'
+import { presenceOf } from '@/app/presence/registry'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { appMenuShortcut } from '@/app/shell/menu/shortcut'
 import { startPresentation } from '@/app/slides/present'
 import BrowserToolbar from '@/components/browser/BrowserToolbar.vue'
+import ChatAgentMark from '@/components/chat/ChatAgentMark.vue'
 import { CloudDocumentStatusHost } from '@/components/cloud/integration'
 import CollabPanel from '@/components/collab-panel/CollabPanel.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
@@ -19,6 +24,11 @@ import IconButton from '@/components/ui/button/IconButton.vue'
  * workspace's tab.
  */
 const store = useEditorStore()
+const { logo: chatLogo } = useChatIdentity()
+// The same live dot as the chat header: an agent is at work in this document.
+const chatWorking = computed(() =>
+  presenceOf(store).agents.value.some((agent) => agent.status !== 'idle')
+)
 const { editor, settings } = useI18n()
 const slides = useSlidesMessages()
 </script>
@@ -40,7 +50,7 @@ const slides = useSlidesMessages()
         class="data-[state=on]:ring-1 data-[state=on]:ring-border"
         @click="toggleChatColumn"
       >
-        <icon-lucide-sparkles class="size-4" />
+        <ChatAgentMark :logo="chatLogo" :working="chatWorking" surface="canvas" />
       </IconButton>
       <IconButton
         :label="editor.goodies"

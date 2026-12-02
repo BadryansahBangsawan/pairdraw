@@ -13,6 +13,7 @@ import { revokeImagePreviewURL } from '@/app/ai/attachment/image/prepare'
 import { compactCommand, useChatCompaction } from '@/app/ai/chat/compaction/use'
 import { chatDocumentId } from '@/app/ai/chat/history/document'
 import { sentPrompts } from '@/app/ai/chat/history/prompts'
+import { useChatIdentity } from '@/app/ai/chat/identity'
 import { chatColumnOpen } from '@/app/ai/chat/panel'
 import { hasPendingPrompt, setPendingPrompt, takePendingPrompt } from '@/app/ai/chat/pending-prompt'
 import {
@@ -51,6 +52,7 @@ import { useAgentNotices } from '@/components/chat/agent/useAgentNotices'
 import { useChatAgentSetup } from '@/components/chat/agent/useChatAgentSetup'
 import ChatFollowAgentsToggle from '@/components/chat/ChatFollowAgentsToggle.vue'
 import ChatHistory from '@/components/chat/ChatHistory.vue'
+import ChatIdentityAvatar from '@/components/chat/ChatIdentityAvatar.vue'
 import ChatInput from '@/components/chat/ChatInput.vue'
 import ChatPermissionDialog from '@/components/chat/ChatPermissionDialog.vue'
 import ChatQuietNotice from '@/components/chat/ChatQuietNotice.vue'
@@ -63,6 +65,7 @@ import { loadMarkdownContent } from '@/components/markdown/lazy'
 import { useImageDrop } from '@/components/ui/drop/useImageDrop'
 
 const { isConfigured, ensureChat, history, chatFailure, clearChatFailure, providerID } = useAIChat()
+const { logo: chatLogo } = useChatIdentity()
 const { ai } = useI18n()
 const dates = useDateFormat()
 const runLocation = useChatRunLocation()
@@ -477,6 +480,12 @@ function handleStop() {
       @save-trace="saveTrace"
       @delete="historyAction(() => history.remove($event))"
     >
+      <template #leading>
+        <ChatIdentityAvatar
+          :logo="chatLogo"
+          :working="status === 'streaming' || status === 'submitted'"
+        />
+      </template>
       <template #actions
         ><ChatContextBar :messages="messages" /><ChatProjectFolder
           @error="toast.error" /><ChatFollowAgentsToggle
@@ -525,6 +534,7 @@ function handleStop() {
       <ChatTranscript
         :messages="messages"
         :status="status"
+        :logo="chatLogo"
         :show-continue="showContinue"
         :queued="queued"
         :steers="!providerID.startsWith('acp:') && providerID !== 'harness:pi'"

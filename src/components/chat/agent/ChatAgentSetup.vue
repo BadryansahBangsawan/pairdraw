@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
       :ui="{ root: styles.placeholder() }"
     >
       <template #icon>
-        <icon-lucide-sparkles class="size-5" />
+        <icon-lucide-search class="size-5" />
       </template>
       <template #action>
         <div :class="styles.actions()">

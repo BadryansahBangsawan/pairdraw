@@ -52,17 +52,24 @@
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
-  /* The window backdrop: the top bar, the gaps around the side cards, and Home. */
-  --color-canvas: #141416;
-  --color-panel: #1c1c1f;
-  --color-panel-secondary: #19191c;
-  --color-panel-field: #26262a;
-  --color-panel-field-hover: #2c2c31;
+  /*
+   * Surface ramp, from the window backwards to a control raised out of it: backdrop, island,
+   * inset well, field, raised. Each step is a visible surface, not a 4-step tone.
+   */
+  --color-canvas: #0e0e10;
+  --color-panel: #1a1a1e;
+  --color-panel-secondary: #141417;
+  /* A recessed track or card: segmented tracks, quiet wells, page rows. */
+  --color-well: #141417;
+  --color-panel-field: #232328;
+  --color-panel-field-hover: #2a2a30;
   /* The active segment, tab, or toggle, raised above the field or bar it sits in. */
-  --color-raised: #303035;
-  --color-border: #2a2a2e;
+  --color-raised: #33333a;
+  --color-border: rgb(255 255 255 / 0.075);
+  /* A seam inside a panel, where structure changes; never between property sections. */
+  --color-divider: rgb(255 255 255 / 0.055);
   /* Translucent, so a hover reads the same on panels, fields, and the canvas-colored bar. */
-  --color-hover: rgb(255 255 255 / 0.06);
+  --color-hover: rgb(255 255 255 / 0.055);
   /*
    * The accent family, as src/app/shell/accent/palette.ts derives it for the default Pairdraw
    * preset in this theme; the palette writes the chosen accent's values over these at runtime.
@@ -72,14 +79,20 @@
   --color-panel-selected: #f76e52;
   --color-panel-selected-muted: #372421;
   --color-primary: #ffb4a9;
-  --color-on-accent: #17171c;
+  --color-on-accent: #1b0f0b;
   --color-on-primary: #17171c;
-  --color-surface: #ededef;
+  --color-surface: #ededf0;
   /* AA 4.5:1 on hover rows, error and warning tints, and surface/5 chips, not just panels. */
-  --color-muted: #98989f;
+  --color-muted: #94949d;
+  /* Icons and dividers only: below AA as text. */
+  --color-faint: #7c7c86;
   --color-input: #141416;
   /* AI agents at work: their cursors, labels, and presence. */
   --color-agent: #7c5cff;
+  /* An agent label background, dark enough for white text at AA. */
+  --color-agent-strong: #6240ea;
+  /* Agent-coloured small text, light enough on a panel. */
+  --color-agent-text: #b7a5ff;
   --color-component: #bb8cff;
   --color-slot: #f45cc4;
   /*
@@ -113,10 +126,17 @@
   --color-code-number: #e5bc8b;
   --color-code-comment: #969eaa;
 
-  /* Corner radii: side and Home cards, property fields, and dialogs. */
+  /*
+   * Corner radii, one ladder: island (cards, dialogs), field (inputs, tracks), chip (tabs,
+   * segments, tool buttons).
+   */
   --radius-card: 14px;
-  --radius-field: 7px;
+  --radius-field: 8px;
+  --radius-chip: 6px;
   --radius-dialog: 16px;
+
+  /* The UI face; document content keeps its own fonts. */
+  --font-ui: 'Instrument Sans', Inter, system-ui, -apple-system, sans-serif;
 }
 
 /*
@@ -124,33 +144,45 @@
  * override would never apply; these are plain variables read by the `elevation-*` utilities.
  */
 :root {
-  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px rgb(0 0 0 / 0.35);
-  --elevation-floating: 0 2px 4px rgb(0 0 0 / 0.35), 0 12px 32px rgb(0 0 0 / 0.45);
-  --elevation-dialog: 0 4px 8px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
+  --elevation-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.4),
+    0 14px 32px rgb(0 0 0 / 0.28);
+  --elevation-floating:
+    inset 0 1px 0 rgb(255 255 255 / 0.045), 0 2px 6px rgb(0 0 0 / 0.4),
+    0 16px 40px rgb(0 0 0 / 0.45);
+  --elevation-dialog:
+    inset 0 1px 0 rgb(255 255 255 / 0.045), 0 4px 10px rgb(0 0 0 / 0.4),
+    0 28px 72px rgb(0 0 0 / 0.55);
 }
 
 html[data-theme='light'] {
-  --color-canvas: #f4f4f2;
+  --color-canvas: #ebebe8;
   --color-panel: #ffffff;
-  --color-panel-secondary: #fafaf9;
-  --color-panel-field: #f4f4f2;
-  --color-panel-field-hover: #e9e8e5;
+  --color-panel-secondary: #f7f7f3;
+  --color-well: #efefeb;
+  --color-panel-field: #f3f3f0;
+  --color-panel-field-hover: #ecece8;
   --color-raised: #ffffff;
-  --color-border: #e8e7e4;
-  --color-hover: rgb(23 23 28 / 0.05);
+  --color-border: rgb(24 24 28 / 0.09);
+  --color-divider: rgb(24 24 28 / 0.07);
+  --color-hover: rgb(24 24 28 / 0.05);
   --color-accent: #ff5b2e;
   --color-panel-focus: #ff5b2e;
   --color-panel-selected: #ff5b2e;
   --color-panel-selected-muted: #ffebe6;
   --color-primary: #d42e00;
-  --color-on-accent: #17171c;
+  --color-on-accent: #1b0f0b;
   --color-on-primary: #ffffff;
   --color-inverted: #ffffff;
   --color-surface: #17171c;
   /* AA 4.5:1 on error and warning tints, hover rows, and surface/5 chips, not just panels. */
-  --color-muted: #64646b;
+  --color-muted: #616168;
+  /* Icons and dividers only: below AA as text. */
+  --color-faint: #77777f;
   --color-input: #ffffff;
   --color-agent: #7c5cff;
+  --color-agent-strong: #5936d9;
+  --color-agent-text: #5b34e0;
   --color-component: #7c3aed;
   --color-slot: #db2777;
   --color-warning: #8f5500;
@@ -172,9 +204,9 @@ html[data-theme='light'] {
   --color-code-string: #276b3b;
   --color-code-number: #965212;
   --color-code-comment: #69727f;
-  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.05);
-  --elevation-floating: 0 1px 3px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.1);
-  --elevation-dialog: 0 2px 6px rgb(0 0 0 / 0.06), 0 16px 48px rgb(0 0 0 / 0.14);
+  --elevation-card: 0 1px 2px rgb(20 20 24 / 0.05), 0 10px 24px rgb(20 20 24 / 0.06);
+  --elevation-floating: 0 1px 3px rgb(20 20 24 / 0.07), 0 12px 30px rgb(20 20 24 / 0.1);
+  --elevation-dialog: 0 2px 6px rgb(20 20 24 / 0.07), 0 20px 56px rgb(20 20 24 / 0.14);
 }
 
 /*

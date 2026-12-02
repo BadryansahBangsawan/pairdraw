@@ -5,6 +5,15 @@
 
 @import './theme/tokens.css';
 
+/* The UI face, served from the app itself: no runtime font request. OFL beside the file. */
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/InstrumentSans-Variable.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 html,
 body,
 #app {
@@ -20,8 +29,9 @@ body {
 }
 
 body {
-  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ui, 'Instrument Sans', Inter, system-ui, -apple-system, sans-serif);
   font-size: 12px;
+  letter-spacing: -0.003em;
   color: var(--color-surface);
   background: var(--color-canvas);
   user-select: none;

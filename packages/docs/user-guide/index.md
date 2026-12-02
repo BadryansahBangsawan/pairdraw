@@ -14,6 +14,7 @@ Throughout this guide, keyboard shortcuts use Mac notation: <kbd>⌘</kbd> = <kb
 
 ## Getting Around
 
+- [Home](./home) — start from a prompt or an existing file, and reopen recent work
 - [Canvas Navigation](./canvas-navigation) — panning, zooming, and the hand tool
 - [Selection & Manipulation](./selection-and-manipulation) — selecting, moving, resizing, rotating, and organizing nodes
 
@@ -23,6 +24,8 @@ Throughout this guide, keyboard shortcuts use Mac notation: <kbd>⌘</kbd> = <kb
 - [Text Editing](./text-editing) — creating and editing text with rich formatting
 - [Pen Tool](./pen-tool) — drawing vector paths with bezier curves
 - [Icons](./icons) — searching icon sets, inserting icons, and swapping or recoloring them
+- [Slides](./slides) — arrange a page's frames as slides, present, and export them
+- [Shader Mode](./shader-mode) — play, scrub, and tune one shader on its own
 
 ## Organizing & Managing
 
@@ -38,3 +41,7 @@ Throughout this guide, keyboard shortcuts use Mac notation: <kbd>⌘</kbd> = <kb
 - [Components](./components) — reusable components, instances, and overrides
 - [Variables](./variables) — design variables, collections, modes, and fill bindings
 - [Checking Designs](./checking-designs) — the Lint panel, one-click fixes, and lint rules
+- [Comments](./comments) — threads pinned to the canvas, replies, and Fix with agent
+- [Statuses](./statuses) — a document's status workflow and what each layer shows
+- [Agent notes](./agent-notes) — context and a ready-to-run prompt on a layer for agents
+- [Settings](./settings) — the Settings window and its tabs

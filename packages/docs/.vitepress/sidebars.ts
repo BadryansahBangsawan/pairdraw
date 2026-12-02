@@ -25,10 +25,12 @@ export const userGuideSidebar = (
   {
     text: labels.gettingAround,
     items: [
+      { text: 'Home', link: '/user-guide/home' },
       { text: labels.canvasNav, link: `${prefix}/user-guide/canvas-navigation` },
       { text: labels.selection, link: `${prefix}/user-guide/selection-and-manipulation` },
       { text: labels.contextMenu, link: `${prefix}/user-guide/context-menu` },
       { text: labels.windows, link: '/user-guide/windows' },
+      { text: 'Settings', link: '/user-guide/settings' },
     ],
   },
   {
@@ -45,6 +47,8 @@ export const userGuideSidebar = (
       { text: labels.script, link: '/user-guide/script-layers' },
       { text: labels.snapshot, link: '/user-guide/page-snapshots' },
       { text: labels.variations, link: '/user-guide/variations' },
+      { text: 'Slides', link: '/user-guide/slides' },
+      { text: 'Shader Mode', link: '/user-guide/shader-mode' },
     ],
   },
   {
@@ -66,6 +70,9 @@ export const userGuideSidebar = (
       { text: labels.designSystem, link: `${prefix}/user-guide/design-system` },
       // English only until translated; locales link to the canonical page.
       { text: labels.checkingDesigns, link: '/user-guide/checking-designs' },
+      { text: 'Comments', link: '/user-guide/comments' },
+      { text: 'Statuses', link: '/user-guide/statuses' },
+      { text: 'Agent notes', link: '/user-guide/agent-notes' },
       { text: labels.research, link: '/user-guide/research' },
       { text: labels.prototype, link: '/user-guide/playing-a-prototype' },
       { text: labels.plugins, link: '/user-guide/plugins' },

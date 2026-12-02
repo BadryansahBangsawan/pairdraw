@@ -13,6 +13,9 @@ const layerTreeTheme = {
     disclosurePlaceholder: 'w-4 shrink-0',
     icon: 'size-3 shrink-0',
     label: 'flex min-w-0 flex-1 items-center gap-1.5',
+    agentEditing: 'flex shrink-0 items-center gap-1 pe-1',
+    agentLogo: 'size-3',
+    agentDot: 'size-1.5 shrink-0 rounded-full bg-agent',
     actions: 'flex shrink-0 items-center gap-0.5',
     action:
       'flex size-4 items-center justify-center rounded text-current outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-panel-focus',

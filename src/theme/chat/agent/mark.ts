@@ -13,6 +13,7 @@ export default {
     surface: {
       panel: { live: 'ring-panel' },
       canvas: { live: 'ring-canvas' },
+      raised: { live: 'ring-raised' },
       field: { live: 'ring-panel-field' }
     }
   },

@@ -50,7 +50,11 @@ const slides = useSlidesMessages()
         class="data-[state=on]:ring-1 data-[state=on]:ring-border"
         @click="toggleChatColumn"
       >
-        <ChatAgentMark :logo="chatLogo" :working="chatWorking" surface="canvas" />
+        <ChatAgentMark
+          :logo="chatLogo"
+          :working="chatWorking"
+          :surface="chatColumnOpen ? 'raised' : 'canvas'"
+        />
       </IconButton>
       <IconButton
         :label="editor.goodies"

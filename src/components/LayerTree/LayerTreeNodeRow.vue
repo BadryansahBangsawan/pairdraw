@@ -5,7 +5,10 @@ import { computed } from 'vue'
 import type { LayerNode } from '@pairdraw/vue/primitives/LayerTree'
 
 import { useEditorStore } from '@/app/editor/active-store'
+import { agentLogo } from '@/app/presence/logo'
+import { presenceOf } from '@/app/presence/registry'
 import { COMPONENT_TYPES, nodeIcon } from '@/components/icons'
+import ProviderLogoMark from '@/components/settings/provider/ProviderLogoMark.vue'
 import layerTreeTheme from '@/theme/layer-tree'
 
 import LayerTreeActions from './LayerTreeActions.vue'
@@ -33,6 +36,14 @@ const emit = defineEmits<{
 
 const ui = useLayerTreeUI()
 const store = useEditorStore()
+const editingAgent = computed(() => {
+  const presence = presenceOf(store)
+  const agents = [...presence.agents.value, ...presence.peers.value.flatMap((peer) => peer.agents)]
+  return (
+    agents.find((agent) => agent.status !== 'idle' && agent.selection?.includes(node.id)) ?? null
+  )
+})
+const editingLogo = computed(() => (editingAgent.value ? agentLogo(editingAgent.value) : null))
 const modeNames = computed(() => layerModeNames(store.graph, node.modeIds))
 const layerTree = tv(layerTreeTheme)
 const styles = computed(() =>
@@ -96,6 +107,21 @@ const styles = computed(() =>
 
     <template #end>
       <span data-slot="trailing" :class="styles.trailing({ class: ui?.trailing })">
+        <span
+          v-if="editingAgent"
+          data-slot="agent-editing"
+          data-test-id="layers-agent-mark"
+          :aria-label="editingAgent.name"
+          role="img"
+          :class="styles.agentEditing({ class: ui?.agentEditing })"
+        >
+          <ProviderLogoMark
+            v-if="editingLogo"
+            :logo="editingLogo"
+            :class="styles.agentLogo({ class: ui?.agentLogo })"
+          />
+          <span :class="styles.agentDot({ class: ui?.agentDot })" aria-hidden="true" />
+        </span>
         <LayerTreeActions
           :node="node"
           :ui="{

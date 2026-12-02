@@ -13,8 +13,8 @@ document opens, and closing every document brings it back.
 
 The field at the top takes a sentence: "A sign-in screen for a banking app, a pricing section, a
 dashboard…". Choose what it is going to make first — **Landing page**, **Mobile app**, **Web app**,
-**Slides**, **Dashboard**, or **Something else…** — then write the prompt and press <kbd>⌘</kbd><kbd>↵</kbd>
-or the send button. The choice adds that kind's guide when the prompt is sent.
+**Slides**, **Dashboard**, or **Something else…** — then write the prompt and press <kbd>Enter</kbd>
+(the send button does the same; <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line). The choice adds that kind's guide when the prompt is sent.
 
 The prompt opens a new design and hands the text to its AI chat, so the design arrives on the canvas with
 the conversation beside it. See [AI chat](/programmable/ai-chat) for models, skills, and prompts.

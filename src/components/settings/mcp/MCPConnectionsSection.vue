@@ -6,6 +6,7 @@ import { useAutomationMessages, useCommonMessages, useSettingsMessages } from '@
 
 import { mcpConnectionSettings, type MCPConnection } from '@/app/integrations/mcp'
 import { useMCPConnectionAccess } from '@/app/integrations/mcp/settings/access'
+import { createMCPEditorOpen } from '@/app/integrations/mcp/settings/editor-open'
 import { useMCPConnectionForm } from '@/app/integrations/mcp/settings/form'
 import { useMCPConnectionSettings } from '@/app/integrations/mcp/settings/use'
 import { parseMCPEnvironment } from '@/app/integrations/mcp/stdio/env'
@@ -24,7 +25,8 @@ import MCPConnectionEditor from './MCPConnectionEditor.vue'
 
 const automation = useAutomationMessages()
 const common = useCommonMessages()
-const editing = ref(false)
+const editor = createMCPEditorOpen()
+const editing = editor.editing
 const tokenDraft = ref('')
 const deleteOpen = ref(false)
 
@@ -71,10 +73,10 @@ function startAdd() {
   editing.value = true
 }
 async function startEdit(id: string) {
-  if (await connection.startEdit(id)) editing.value = true
+  await editor.open(() => connection.startEdit(id))
 }
 function cancel() {
-  editing.value = false
+  editor.close()
 }
 /** The row's second line: where a remote server answers, or the command a local one runs. */
 function connectionTarget(item: MCPConnection): string {
@@ -88,7 +90,7 @@ function connectionTarget(item: MCPConnection): string {
  * an editor opened again meanwhile has set its own.
  */
 function closed() {
-  if (!editing.value) connection.cancel()
+  editor.closed(() => connection.cancel())
 }
 const submit = form.handleSubmit(async () => {
   if ((await connection.save()) === 'saved') cancel()

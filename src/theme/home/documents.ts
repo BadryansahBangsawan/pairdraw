@@ -14,7 +14,7 @@ export default {
     details:
       'mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs whitespace-nowrap text-muted',
     actions: 'ml-auto flex shrink-0 items-center gap-1',
-    grid: 'grid grid-cols-1 gap-4 @3xl/home:grid-cols-3',
+    grid: 'grid grid-cols-1 gap-4 @3xl/home:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]',
     list: 'overflow-hidden rounded-xl border border-border',
     empty:
       'rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted @2xl/home:py-8',

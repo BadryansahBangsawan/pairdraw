@@ -388,4 +388,21 @@ describe('MCP runtime service', () => {
     expect(service.state.version).toBe('0.15.0')
     expect(service.state.failure).toBeNull()
   })
+
+  test('a restart that cannot stop the old server reports the failure instead of adopting it', async () => {
+    let failing = false
+    const { service } = setup({
+      readHealth: async () => ({ status: 'ok', version: '0.14.0' }),
+      getStartupFailure: () => (failing ? { code: 'restart-exhausted' } : null),
+      spawn: async () =>
+        failing ? null : { authToken: 'token', managed: true, disconnect: () => undefined }
+    })
+    expect(await service.start(getStore)).toEqual({ ok: true })
+
+    failing = true
+    expect((await service.restart()).ok).toBe(false)
+    // The old server still answers health, but the app must not present it as running.
+    expect(service.state.failure).toEqual({ code: 'restart-exhausted' })
+    expect(service.state.status).toBe('error')
+  })
 })

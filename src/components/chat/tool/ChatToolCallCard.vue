@@ -164,8 +164,9 @@ function json(value: unknown): string {
     </CollapsibleTrigger>
     <CollapsibleContent :class="collapsibleContentMotion">
       <div :class="ui.body()">
-        <pre v-if="command" :class="ui.command()" data-slot="chat-tool-command">{{ command }}</pre>
         <pre v-if="command" :class="ui.command()" tabindex="0" data-slot="chat-tool-command">{{
+          command
+        }}</pre>
         <AppAlert v-if="error" tone="error" :heading="ai.toolError">
           <span class="block whitespace-pre-wrap break-words" data-slot="chat-tool-error-text">
             {{ showAllError ? error : errorPreview }}

@@ -169,6 +169,11 @@
           ]
         },
         { "name": "pairdraw-mcp-http", "cmd": "pairdraw-mcp-http", "args": false },
+        {
+          "name": "pairdraw-mcp-http-stop",
+          "cmd": "pairdraw-mcp-http",
+          "args": ["--stop", { "validator": "^[1-9][0-9]*$" }]
+        },
         { "name": "pairdraw-harness", "cmd": "pairdraw-harness", "args": false },
         { "name": "cmd-claude-agent-acp", "cmd": "cmd", "args": ["/c", "claude-agent-acp"] },
         {
@@ -208,6 +213,11 @@
           ]
         },
         { "name": "cmd-pairdraw-mcp-http", "cmd": "cmd", "args": ["/c", "pairdraw-mcp-http"] },
+        {
+          "name": "cmd-pairdraw-mcp-http-stop",
+          "cmd": "cmd",
+          "args": ["/c", "pairdraw-mcp-http", "--stop", { "validator": "^[1-9][0-9]*$" }]
+        },
         { "name": "cmd-pairdraw-harness", "cmd": "cmd", "args": ["/c", "pairdraw-harness"] }
       ]
     },

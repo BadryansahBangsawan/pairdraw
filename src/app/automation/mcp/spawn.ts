@@ -3,7 +3,6 @@ import { compact } from 'es-toolkit/array'
 import * as v from 'valibot'
 
 import { AUTOMATION_HTTP_PORT } from '@pairdraw/core/constants'
-import type { DiscoveryInfo } from '@pairdraw/mcp/discovery'
 import {
   parseToolDescriptor,
   serializeDisabledTools,
@@ -13,9 +12,10 @@ import { randomHex } from '@pairdraw/scene-graph/random'
 
 import { companion, type CompanionConnection } from '@/app/automation/companion/connection'
 import { recordMCPServerExit } from '@/app/diagnostics/events'
+import { createDeferred } from '@/app/runtime/deferred'
 import { APP_VERSION } from '@/app/runtime/version'
 import { decodeTauriStderr } from '@/app/shell/ui'
-import { resolvePlatformCommand } from '@/app/tauri/command'
+import { resolvePlatformCommand, resolveScopedCommand } from '@/app/tauri/command'
 import { isTauri } from '@/app/tauri/env'
 import { APP_NAME } from '@/constants'
 
@@ -148,24 +148,43 @@ function rememberStartupError(error: unknown): null {
   return null
 }
 
-/** The one discovery-file field the app reads; the MCP package validates the whole file. */
-const discoveryTokenSchema = v.pipe(
+/** The discovery-file fields the app reads; the MCP package validates the whole file. */
+const discoveryInfoSchema = v.pipe(
   v.string(),
   v.parseJson(),
-  v.looseObject({ authToken: v.optional(v.nullable(v.string())) })
-) satisfies v.GenericSchema<string, Partial<Pick<DiscoveryInfo, 'authToken'>>>
+  v.looseObject({
+    pid: v.pipe(v.number(), v.integer(), v.minValue(1)),
+    version: v.string(),
+    httpPort: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(65535)),
+    authToken: v.optional(v.nullable(v.string()))
+  })
+)
+
+/** The server a discovery file names, and how to reach it. */
+interface ServerDiscovery {
+  pid: number
+  version: string
+  httpPort: number
+  authToken: string | null
+}
 
 /**
- * Reads the auth token from the MCP discovery file via Tauri's FS plugin.
- * The discovery file path is computed locally (not from the /health endpoint)
- * to prevent an unauthenticated /health response from directing file reads
- * to an attacker-controlled path.
+ * Reads the server's PID, version, port, and auth token from the MCP discovery file via Tauri's
+ * FS plugin. The discovery file path is computed locally (not from the /health endpoint) to
+ * prevent an unauthenticated /health response from directing file reads to an attacker-controlled
+ * path.
  */
-async function readDiscoveryToken(discoveryPath: string): Promise<string | null> {
+async function readDiscovery(discoveryPath: string): Promise<ServerDiscovery | null> {
   try {
     const { readTextFile } = await import('@tauri-apps/plugin-fs')
-    const info = v.safeParse(discoveryTokenSchema, await readTextFile(discoveryPath))
-    return info.success ? (info.output.authToken ?? null) : null
+    const parsed = v.safeParse(discoveryInfoSchema, await readTextFile(discoveryPath))
+    if (!parsed.success) return null
+    return {
+      pid: parsed.output.pid,
+      version: parsed.output.version,
+      httpPort: parsed.output.httpPort,
+      authToken: parsed.output.authToken ?? null
+    }
   } catch {
     return null
   }
@@ -356,20 +375,107 @@ function parseMajorMinor(version: string): string | null {
   return match ? `${match[1]}.${match[2]}` : null
 }
 
-function assertCompatibleMCPVersion(health: AutomationHealth): void {
+/** How long to wait for a killed child to exit before a restart starts its replacement. */
+const CHILD_EXIT_WAIT_MS = 2_000
+/** How long the installed entry may take to stop the server a previous app version left running. */
+const STOP_COMMAND_TIMEOUT_MS = 8_000
+/** How long to wait for a stopped server's port to stop answering. */
+const STOP_WAIT_MS = 5_000
+
+function isCompatibleMCPVersion(health: AutomationHealth): boolean {
   const runningMajorMinor = health.version ? parseMajorMinor(health.version) : null
   const oursMajorMinor = parseMajorMinor(APP_VERSION)
-  if (!oursMajorMinor) return
-  if (runningMajorMinor === oursMajorMinor) return
+  return !oursMajorMinor || runningMajorMinor === oursMajorMinor
+}
+
+function assertCompatibleMCPVersion(health: AutomationHealth): void {
+  if (isCompatibleMCPVersion(health)) return
   const runningVersion = health.version ? `v${health.version}` : 'an older version'
   // The running server's own install command names its own version, so the fix always
   // comes from this app's version.
   throw new MCPStartupError(
-    `${APP_NAME} desktop v${APP_VERSION} requires ${MCP_PACKAGE_NAME} v${oursMajorMinor}.x ` +
+    `${APP_NAME} desktop v${APP_VERSION} requires ${MCP_PACKAGE_NAME} v${parseMajorMinor(APP_VERSION)}.x ` +
       `(major.minor compatibility), but the running MCP server is ${runningVersion}. ` +
       `Run: ${MCP_INSTALL_COMMAND}, then restart the MCP server.`,
     mcpFailure('outdated', health.version)
   )
+}
+
+/**
+ * Stops a server found through Pairdraw's own discovery file by starting the installed entry
+ * with `--stop <pid>`. That entry stops the PID only when the discovery file names it and the
+ * server at the file's port reports the file's version, so an unrelated process is never killed.
+ */
+async function stopExistingServer(
+  discovery: ServerDiscovery,
+  discoveryPath: string
+): Promise<boolean> {
+  try {
+    const { Command } = await import('@tauri-apps/plugin-shell')
+    const resolved = resolveScopedCommand('pairdraw-mcp-http-stop', MCP_EXECUTABLE, [
+      '--stop',
+      String(discovery.pid)
+    ])
+    const command = Command.create(resolved.command, resolved.args, {
+      env: { PAIRDRAW_MCP_DISCOVERY_PATH: discoveryPath }
+    })
+    const { promise: closed, resolve: exited } = createDeferred<number | null>()
+    command.on('close', (event) => exited(event.code))
+    const child = await command.spawn()
+    const code = await Promise.race([
+      closed,
+      promiseTimeout(STOP_COMMAND_TIMEOUT_MS).then(() => 'timeout' as const)
+    ])
+    if (code === 'timeout') {
+      await child.kill().catch(() => undefined)
+      return false
+    }
+    return code === 0
+  } catch {
+    return false
+  }
+}
+
+/** Waits, bounded, until the replaced server's port stops answering health. */
+async function waitForServerStop(): Promise<void> {
+  const deadline = Date.now() + STOP_WAIT_MS
+  while (Date.now() < deadline) {
+    if (!(await readAutomationHealth())) return
+    await promiseTimeout(100)
+  }
+}
+
+/**
+ * The server already running at the app's port, if it answered health. A restart replaces it
+ * with the installed version even when it still matches, and a launch replaces one left by a
+ * previous app version; either way it is stopped through its own discovery file first.
+ */
+async function readExistingServerHandle(
+  replaceExisting = false
+): Promise<AutomationServerHandle | null> {
+  const expectedDiscoveryPath = await computeExpectedDiscoveryPath()
+  if (!(await discoveryFileExists(expectedDiscoveryPath))) return null
+
+  const health = await readAutomationHealth()
+  if (!health) return null
+  if (replaceExisting || !isCompatibleMCPVersion(health)) {
+    const discovery = await readDiscovery(expectedDiscoveryPath)
+    if (discovery && (await stopExistingServer(discovery, expectedDiscoveryPath))) {
+      await waitForServerStop()
+      return null
+    }
+    assertCompatibleMCPVersion(health)
+  }
+  const discoveryPath = await resolveDiscoveryPath(health.discoveryPath)
+  const token = (await readDiscovery(discoveryPath))?.authToken ?? null
+  if (health.authRequired && !token) {
+    throw new Error(
+      'MCP server requires authentication but the discovery token could not be read. ' +
+        'Ensure the discovery file is accessible and contains an auth token.'
+    )
+  }
+  runtimeAutomationAuthToken = token
+  return { disconnect: noop, authToken: token, managed: false }
 }
 
 async function pollHealth(
@@ -429,7 +535,7 @@ export async function getAutomationAuthToken(): Promise<string | null> {
   }
   assertCompatibleMCPVersion(health)
   const discoveryPath = await resolveDiscoveryPath(health.discoveryPath)
-  const token = await readDiscoveryToken(discoveryPath)
+  const token = (await readDiscovery(discoveryPath))?.authToken ?? null
   if (health.authRequired && !token) {
     throw new Error(
       'MCP server requires authentication but the discovery token could not be read. ' +
@@ -452,25 +558,6 @@ export async function getAutomationAuthToken(): Promise<string | null> {
   }
   runtimeAutomationAuthToken = token
   return runtimeAutomationAuthToken
-}
-
-async function readExistingServerHandle(): Promise<AutomationServerHandle | null> {
-  const expectedDiscoveryPath = await computeExpectedDiscoveryPath()
-  if (!(await discoveryFileExists(expectedDiscoveryPath))) return null
-
-  const health = await readAutomationHealth()
-  if (!health) return null
-  assertCompatibleMCPVersion(health)
-  const discoveryPath = await resolveDiscoveryPath(health.discoveryPath)
-  const token = await readDiscoveryToken(discoveryPath)
-  if (health.authRequired && !token) {
-    throw new Error(
-      'MCP server requires authentication but the discovery token could not be read. ' +
-        'Ensure the discovery file is accessible and contains an auth token.'
-    )
-  }
-  runtimeAutomationAuthToken = token
-  return { disconnect: noop, authToken: token, managed: false }
 }
 
 async function configureDevMCP(): Promise<AutomationServerHandle> {
@@ -536,7 +623,10 @@ export function pairedCompanionServer(
   return { disconnect: noop, authToken: token, managed: false }
 }
 
-async function startMCPIfNeeded(timing: MCPStartupTiming): Promise<AutomationServerHandle | null> {
+async function startMCPIfNeeded(
+  timing: MCPStartupTiming,
+  replaceExisting: boolean
+): Promise<AutomationServerHandle | null> {
   runtimeAutomationStartupError = null
   runtimeAutomationStartupFailure = null
   const paired = pairedCompanionServer()
@@ -544,7 +634,7 @@ async function startMCPIfNeeded(timing: MCPStartupTiming): Promise<AutomationSer
   if (import.meta.env.DEV) return configureDevMCP()
   if (!isTauri()) return null
 
-  const existing = await readExistingServerHandle()
+  const existing = await readExistingServerHandle(replaceExisting)
   if (existing) {
     return existing
   }
@@ -632,7 +722,7 @@ async function startMCPIfNeeded(timing: MCPStartupTiming): Promise<AutomationSer
     try {
       assertCompatibleMCPVersion(health)
       const discoveryPath = await resolveDiscoveryPath(health.discoveryPath)
-      const discovered = await readDiscoveryToken(discoveryPath)
+      const discovered = (await readDiscovery(discoveryPath))?.authToken ?? null
       const token = health.authRequired ? (discovered ?? authToken) : null
       spawnedToken = token
       runtimeAutomationAuthToken = token
@@ -645,6 +735,12 @@ async function startMCPIfNeeded(timing: MCPStartupTiming): Promise<AutomationSer
           await child.kill().catch((e) => {
             console.error('[MCP] Failed to kill server:', e)
           })
+          // A restart starts the next server on the same port, so wait, bounded, until this one
+          // has really exited instead of reading its discovery file while it shuts down.
+          await Promise.race([
+            childClosed,
+            promiseTimeout(CHILD_EXIT_WAIT_MS).catch(() => undefined)
+          ])
           if (runtimeAutomationAuthToken === token) {
             runtimeAutomationAuthToken = null
           }
@@ -680,10 +776,11 @@ async function startMCPIfNeeded(timing: MCPStartupTiming): Promise<AutomationSer
 }
 
 export async function spawnMCPIfNeeded(
-  timing: MCPStartupTiming = DEFAULT_STARTUP_TIMING
+  timing: MCPStartupTiming = DEFAULT_STARTUP_TIMING,
+  { replaceExisting = false }: { replaceExisting?: boolean } = {}
 ): Promise<AutomationServerHandle | null> {
   try {
-    return await startMCPIfNeeded(timing)
+    return await startMCPIfNeeded(timing, replaceExisting)
   } catch (error) {
     return rememberStartupError(error)
   }

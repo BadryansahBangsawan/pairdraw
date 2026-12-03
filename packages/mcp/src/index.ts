@@ -3,7 +3,18 @@ import { devAgentBridgeFromEnv } from '#mcp/agents/index'
 import { resolveMCPRoot } from '#mcp/root'
 import { MCP_VERSION, startServer } from '#mcp/server'
 import { readToolPolicyFromEnv } from '#mcp/tool/policy'
+import { stopDiscoveredServer } from '#mcp/transport/discovery'
 import { resolveCORSOrigins } from '#mcp/transport/origins'
+
+// Replaces a server a previous app version left running: the app starts the installed entry with
+// the PID its own discovery file names, and this process stops it only when the file and the
+// answering server agree (see stopDiscoveredServer).
+const stopAt = process.argv.indexOf('--stop')
+if (stopAt !== -1) {
+  const pid = Number(process.argv[stopAt + 1])
+  const stopped = Number.isSafeInteger(pid) && pid > 0 ? await stopDiscoveredServer(pid) : false
+  process.exit(stopped ? 0 : 2)
+}
 
 if (process.argv.includes('--version')) {
   process.stdout.write(`${MCP_VERSION}\n`)

@@ -2,7 +2,8 @@ import { describe, expect, mock, test, type Mock } from 'bun:test'
 
 import { ref, type Ref } from 'vue'
 
-import type { Companion, PackageManager } from '@/app/ai/agents/setup/companions'
+import type { AgentInstallOptions } from '@/app/ai/agents/host/types'
+import type { Companion } from '@/app/ai/agents/setup/companions'
 import type { AgentLookup } from '@/app/ai/agents/setup/native'
 import {
   COMPANION_UPDATE_MAX_ATTEMPTS,
@@ -57,12 +58,11 @@ const harness = (version: string | null, path = '/usr/local/bin/pairdraw-harness
 type Install = { companion: string; manager: string }
 
 type InstallTarget = { kind: 'adapter' } | { kind: 'companion'; companion: Companion }
-type InstallOptions = { searchPath: string; manager: PackageManager }
 
 interface ComputerHost {
   installs: Install[]
   detect: Mock<() => Promise<AgentLookup>>
-  install: Mock<(target: InstallTarget, options: InstallOptions) => Promise<void>>
+  install: Mock<(target: InstallTarget, options: AgentInstallOptions) => Promise<void>>
 }
 
 /**
@@ -81,7 +81,7 @@ function host(before: AgentLookup, { failures = {} as Record<string, number> } =
   return {
     installs,
     detect: mock(async () => structuredClone(current)),
-    install: mock(async (target: InstallTarget, { manager }: InstallOptions) => {
+    install: mock(async (target: InstallTarget, { manager }: AgentInstallOptions) => {
       if (target.kind !== 'companion') throw new Error('Only companions update.')
       installs.push({ companion: target.companion, manager })
       if ((remaining[target.companion] ?? 0) > 0) {

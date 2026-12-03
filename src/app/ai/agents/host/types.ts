@@ -31,7 +31,7 @@ type AgentInstallTarget =
   | { kind: 'adapter'; agent: ACPAgentDef }
   | { kind: 'companion'; companion: Companion }
 
-interface AgentInstallOptions {
+export interface AgentInstallOptions {
   /** The search path the last detection reported, so the package manager finds its tools. */
   searchPath: string
   manager: PackageManager

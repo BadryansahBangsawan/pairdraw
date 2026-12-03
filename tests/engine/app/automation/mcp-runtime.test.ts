@@ -365,4 +365,27 @@ describe('MCP runtime service', () => {
     expect(service.state.status).toBe('running')
     expect(calls).toEqual(['connect', 'disconnect-bridge', 'disconnect-server', 'connect'])
   })
+
+  test('a restart replaces the server it adopted and clears the failure it showed', async () => {
+    let version = '0.14.0'
+    let spawns = 0
+    const replacements: boolean[] = []
+    const { service } = setup({
+      readHealth: async () => ({ status: 'ok', version }),
+      spawn: async (replaceExisting) => {
+        replacements.push(replaceExisting === true)
+        spawns += 1
+        if (spawns > 1) version = '0.15.0'
+        return { authToken: 'token', managed: spawns > 1, disconnect: () => undefined }
+      }
+    })
+    expect(await service.start(getStore)).toEqual({ ok: true })
+    // What Settings showed while the old server answered: an app update is being installed.
+    service.state.failure = { code: 'outdated', detail: '0.14.0' }
+
+    expect(await service.restart()).toEqual({ ok: true })
+    expect(replacements).toEqual([false, true])
+    expect(service.state.version).toBe('0.15.0')
+    expect(service.state.failure).toBeNull()
+  })
 })

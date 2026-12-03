@@ -1,6 +1,14 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'bun:test'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-import { parseDiscoveryInfo } from '@pairdraw/mcp/discovery'
+import {
+  isDiscoveredServer,
+  parseDiscoveryInfo,
+  stopDiscoveredServer,
+  type DiscoveryInfo
+} from '@pairdraw/mcp/discovery'
 
 const VALID = {
   pid: 4242,
@@ -34,5 +42,50 @@ describe('parseDiscoveryInfo', () => {
     ['non-string disabled tools', JSON.stringify({ ...VALID, disabledTools: [1] })]
   ])('rejects %s', (_label, raw) => {
     expect(parseDiscoveryInfo(raw)).toBeNull()
+  })
+})
+
+/** The discovery info a healthy server writes, with fields a test can change. */
+function discovered(overrides: Partial<DiscoveryInfo> = {}): DiscoveryInfo {
+  return { ...VALID, disabledTools: [], scope: 'document', ...overrides }
+}
+
+describe('isDiscoveredServer', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  test('refuses a PID the discovery file does not name', async () => {
+    expect(await isDiscoveredServer(1, discovered())).toBe(false)
+  })
+
+  test('matches the server answering the recorded port with the recorded version', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(JSON.stringify({ status: 'ok', version: VALID.version }), { status: 200 })
+      )
+    expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(true)
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ok', version: '0.9.0' }), { status: 200 })
+    )
+    expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(false)
+  })
+
+  test('uses the discovery file alone for a socket-only server', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    expect(await isDiscoveredServer(VALID.pid, discovered({ httpPort: 0 }))).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  test('refuses to stop a PID Pairdraw’s discovery file does not name', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'pairdraw-stop-'))
+    const discoveryPath = join(directory, 'mcp.json')
+    await writeFile(discoveryPath, JSON.stringify({ ...VALID, pid: process.pid, version: '1.0.0' }))
+    process.env.PAIRDRAW_MCP_DISCOVERY_PATH = discoveryPath
+    try {
+      expect(await stopDiscoveredServer(process.pid + 1)).toBe(false)
+    } finally {
+      delete process.env.PAIRDRAW_MCP_DISCOVERY_PATH
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 })

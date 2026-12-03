@@ -45,7 +45,7 @@ export interface MCPRuntimeDependencies {
   canConnect: () => boolean
   readHealth: (authToken?: string | null) => Promise<AutomationHealth | null>
   setToolDescriptors: (tools: NonNullable<AutomationHealth['tools']>) => void
-  spawn: () => Promise<AutomationServerHandle | null>
+  spawn: (replaceExisting?: boolean) => Promise<AutomationServerHandle | null>
   /** Diagnostics for the most recent spawn/health attempt. */
   getStartupFailure: () => MCPFailure | null
   getHealthFailure: () => MCPFailure | null
@@ -253,7 +253,7 @@ export function createMCPRuntimeService(dependencies: MCPRuntimeDependencies) {
     }
   }
 
-  async function startOperation(): Promise<MCPRuntimeResult> {
+  async function startOperation(replaceExisting = false): Promise<MCPRuntimeResult> {
     // A restart that was already waiting must not close the server this start brings up.
     clearRestartTimer()
     // Whatever this replaces is closed first, so a restart does not leave a connection behind.
@@ -267,7 +267,7 @@ export function createMCPRuntimeService(dependencies: MCPRuntimeDependencies) {
     let failure: MCPFailure | null
     let thrown: Error | null = null
     try {
-      server = await dependencies.spawn()
+      server = await dependencies.spawn(replaceExisting)
       const health = await dependencies.readHealth(server?.authToken)
       if (health) {
         state.externallyManaged = server?.managed === false
@@ -335,7 +335,7 @@ export function createMCPRuntimeService(dependencies: MCPRuntimeDependencies) {
           state.failure = null
           return { ok: false, error }
         }
-        return startOperation()
+        return startOperation(true)
       })
   }
 }
@@ -354,7 +354,7 @@ const appMCPRuntime = createMCPRuntimeService({
   canConnect: localMCPAvailable,
   readHealth: readAutomationHealth,
   setToolDescriptors: setMCPToolDescriptors,
-  spawn: spawnMCPIfNeeded,
+  spawn: (replaceExisting) => spawnMCPIfNeeded(undefined, { replaceExisting }),
   getStartupFailure: getAutomationStartupFailure,
   getHealthFailure: getAutomationHealthFailure
 })

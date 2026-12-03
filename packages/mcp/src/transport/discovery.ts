@@ -218,7 +218,7 @@ export async function removeStaleSocket(socketPathOverride?: string): Promise<vo
  * Uses process.kill(pid, 0) which doesn't send a signal, just checks existence.
  * Works on both Unix and Windows.
  */
-function isProcessAlive(pid: number): boolean {
+export function isProcessAlive(pid: number): boolean {
   try {
     process.kill(pid, 0)
     return true
@@ -228,6 +228,63 @@ function isProcessAlive(pid: number): boolean {
     }
     return true
   }
+}
+
+/** Resolves after `ms`, for polling a process that is shutting down. */
+function sleep(ms: number): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<undefined>()
+  setTimeout(() => resolve(undefined), ms)
+  return promise
+}
+
+/**
+ * Whether the process to stop is the server Pairdraw's discovery file names. A stale file can
+ * outlive its server and a reused PID would then name another process, so the server at the
+ * recorded port must still answer health with the version the file recorded.
+ */
+export async function isDiscoveredServer(pid: number, info: DiscoveryInfo): Promise<boolean> {
+  if (info.pid !== pid) return false
+  // A socket-only server has no TCP port to probe; the 0o600 file at Pairdraw's own path is
+  // then the identity, as it is the only record of the server this user started.
+  if (info.httpPort <= 0) return true
+  try {
+    const response = await fetch(`http://127.0.0.1:${info.httpPort}/health`, {
+      signal: AbortSignal.timeout(2000)
+    })
+    if (!response.ok) return false
+    const health: unknown = await response.json()
+    return (
+      health !== null &&
+      typeof health === 'object' &&
+      'status' in health &&
+      'version' in health &&
+      health.version === info.version
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Stops the server recorded in Pairdraw's discovery file, after checking it is the process the
+ * file names. Used by `pairdraw-mcp-http --stop <pid>` so the app can replace a server a previous
+ * app version left running without killing an unrelated process. Returns false when the file and
+ * the answering server do not agree, or the process is still running after `waitMs`.
+ */
+export async function stopDiscoveredServer(pid: number, waitMs = 5000): Promise<boolean> {
+  const info = await readDiscoveryFile()
+  if (!info || !(await isDiscoveredServer(pid, info))) return false
+  try {
+    process.kill(pid, 'SIGTERM')
+  } catch {
+    return false
+  }
+  const deadline = Date.now() + waitMs
+  while (isProcessAlive(pid)) {
+    if (Date.now() >= deadline) return false
+    await sleep(50)
+  }
+  return true
 }
 
 function isEnoent(e: unknown): boolean {

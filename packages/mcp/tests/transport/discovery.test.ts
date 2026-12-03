@@ -83,6 +83,55 @@ describe('isDiscoveredServer', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  test('rejects a foreign server that answers only status and version', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ok', version: VALID.version }), { status: 200 })
+    )
+    expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(false)
+  })
+
+  test('authenticates the health check and rejects a wrong token', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_input: string | URL | Request, init?: RequestInit) => {
+        const authorization = new Headers(init?.headers).get('authorization')
+        if (authorization !== `Bearer ${VALID.authToken}`) return new Response('', { status: 401 })
+        return new Response(
+          JSON.stringify({
+            status: 'ok',
+            version: VALID.version,
+            authRequired: true,
+            agentSessionEvents: true,
+            tools: []
+          }),
+          { status: 200 }
+        )
+      })
+    expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(true)
+    expect(fetchMock).toHaveBeenCalledWith(
+      `http://127.0.0.1:${VALID.httpPort}/health`,
+      expect.objectContaining({ headers: { Authorization: `Bearer ${VALID.authToken}` } })
+    )
+    expect(await isDiscoveredServer(VALID.pid, discovered({ authToken: 'another-token' }))).toBe(
+      false
+    )
+  })
+
+  test('requires the authenticated payload to carry the tools list', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 'ok',
+          version: VALID.version,
+          authRequired: true,
+          agentSessionEvents: true
+        }),
+        { status: 200 }
+      )
+    )
+    expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(false)
+  })
+
   test('refuses to stop a PID Pairdraw’s discovery file does not name', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'pairdraw-stop-'))
     const discoveryPath = join(directory, 'mcp.json')

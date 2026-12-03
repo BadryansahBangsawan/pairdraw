@@ -5,7 +5,9 @@ import { fromUint8Array } from 'js-base64'
 import {
   displayedToolOutput,
   groupMessageParts,
+  toolCommand,
   toolDesignRefusals,
+  toolDisplayName,
   toolErrorText,
   toolHasInput,
   toolImage,
@@ -172,6 +174,49 @@ describe('tool call display', () => {
         group.kind === 'tools' ? group.parts.map(({ index }) => index) : group.index
       )
     ).toEqual([[0, 2], 4])
+  })
+})
+
+describe('tool step text', () => {
+  const command = `Mcp pairdraw get_current_page && echo "---SEL---" && echo '$PATH'; Mcp pairdraw export_image --help | head -5`
+
+  test('keeps a step title an agent wrote exactly as it is', () => {
+    expect(toolDisplayName(call({ type: 'tool-Run ls' }))).toBe('Run ls')
+    expect(toolDisplayName(call({ type: `tool-$ ${command}` }))).toBe(`$ ${command}`)
+  })
+
+  test('keeps a one-word command exact when the call carries it as its input', () => {
+    expect(toolDisplayName(call({ type: 'tool-ls', input: { command: 'ls' } }))).toBe('ls')
+  })
+
+  test('names Pairdraw’s and another server’s tools in title case', () => {
+    expect(toolDisplayName(call({ type: 'tool-find_nodes' }))).toBe('Find Nodes')
+    expect(toolDisplayName(call({ type: 'tool-mcp__playwriter__execute' }))).toBe('Execute')
+  })
+
+  test('a command argument does not turn a tool name into a command', () => {
+    expect(
+      toolDisplayName(call({ type: 'tool-mcp__playwriter__execute', input: { command: 'go' } }))
+    ).toBe('Execute')
+  })
+
+  test('reads a shell command from the call exactly, with its flags, quotes, and operators', () => {
+    expect(toolCommand(call({ type: 'tool-Bash', input: { command } }))).toBe(command)
+  })
+
+  test('reads a command the agent puts in the title as the command itself', () => {
+    expect(toolCommand(call({ type: `tool-$ ${command}` }))).toBe(`$ ${command}`)
+  })
+
+  test('a step that runs no command has none', () => {
+    expect(toolCommand(call({ type: 'tool-find_nodes', input: { query: 'Button' } }))).toBeNull()
+    expect(toolCommand(call({ type: 'tool-Run ls' }))).toBeNull()
+  })
+
+  test('summarizes a command by its first line', () => {
+    expect(
+      toolSummary(call({ type: 'tool-Bash', input: { command: `${command}\necho done` } }))
+    ).toBe(command.length > 60 ? `${command.slice(0, 59)}…` : command)
   })
 })
 

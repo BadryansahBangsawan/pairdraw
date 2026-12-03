@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect } from 'storybook/test'
+import { expect, userEvent, waitFor } from 'storybook/test'
 
 import type { ToolCallPart } from '@/app/ai/chat/tool-calls/display'
 
@@ -109,4 +109,52 @@ export const FailedLongOutput: Story = {
 }
 export const LongRun: Story = {
   args: { parts: [described, rendered, failed, exported, { ...streaming, toolCallId: 'last' }] }
+}
+
+/** A command long enough to run past the chat column, as an agent titles an execute call. */
+const LONG_COMMAND = `$ mcp pairdraw get_current_page && echo "---SEL---" && mcp pairdraw get_selection && echo "---END---" && mcp pairdraw get_node --id 12:4 --depth 2 | head -40`
+
+const longCommand = part({
+  type: `tool-${LONG_COMMAND}`,
+  toolCallId: 'long-command',
+  title: LONG_COMMAND,
+  state: 'output-available',
+  input: { command: LONG_COMMAND },
+  output: { text: 'ok' }
+})
+
+/**
+ * The whole command stays in the row, ellipsized, and the card keeps the chat column's width:
+ * hovering the row names the full command, and opening it shows the exact text.
+ */
+export const LongCommand: Story = {
+  args: { parts: [longCommand] },
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('[data-slot="chat-tool-call"]')
+    const name = canvasElement.querySelector('[data-slot="chat-tool-name"]')
+    await expect(card).not.toBeNull()
+    await expect(name).not.toBeNull()
+    // Title case would change what the command says.
+    await expect(name).toHaveTextContent(LONG_COMMAND)
+    await userEvent.hover(name as HTMLElement)
+    await waitFor(
+      () => {
+        const tooltip = canvasElement.ownerDocument.querySelector('[role="tooltip"]')
+        if (!(tooltip instanceof HTMLElement) || tooltip.textContent !== LONG_COMMAND) {
+          throw new Error('hovering the clipped command shows no full text')
+        }
+      },
+      { timeout: 2_000 }
+    )
+    const element = card as HTMLElement
+    await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth)
+    await userEvent.click(element.querySelector('button') as HTMLButtonElement)
+    const commandElement = await waitFor(() => {
+      const command = canvasElement.querySelector('[data-slot="chat-tool-command"]')
+      if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
+      return command
+    })
+    await expect(commandElement).toHaveTextContent(LONG_COMMAND)
+    await expect(commandElement.scrollWidth).toBeLessThanOrEqual(commandElement.clientWidth)
+  }
 }

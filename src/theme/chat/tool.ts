@@ -10,7 +10,9 @@ export default {
     status:
       'flex size-4 shrink-0 items-center justify-center rounded-full data-[state=done]:bg-success/20 data-[state=done]:text-success-action data-[state=error]:bg-error/15 data-[state=error]:text-error data-[state=pending]:bg-agent/15 data-[state=pending]:text-agent',
     statusIcon: 'size-3',
-    name: 'shrink-0 text-[11px] font-medium text-surface',
+    name: 'min-w-0 shrink truncate text-[11px] font-medium text-surface',
+    // An agent's title can be a whole shell command, which stays monospaced and never gains case.
+    commandName: 'min-w-0 shrink truncate font-mono text-[10px] text-muted',
     summary: 'min-w-0 flex-1 truncate font-mono text-[10px] text-muted',
     // The line a failed call ends on, such as an exit status, readable before opening the call.
     errorLine: 'max-w-[45%] shrink-0 truncate font-mono text-[10px] text-error',
@@ -19,6 +21,9 @@ export default {
     chevron:
       'ml-auto size-3 shrink-0 text-muted transition-transform motion-reduce:transition-none [[data-state=open]>&]:rotate-180',
     body: 'space-y-2 border-t border-border px-2.5 py-2 text-[10px]',
+    // The row ellipsizes a command; opening the card shows every character, wrapped.
+    command:
+      'max-h-40 overflow-auto rounded border border-border bg-input px-2 py-1.5 font-mono whitespace-pre-wrap break-words text-muted',
     nodes: 'flex flex-wrap gap-1',
     node: 'inline-flex max-w-40 cursor-pointer items-center gap-1 rounded-md border border-border bg-panel px-1.5 py-0.5 text-[10px] text-surface hover:border-accent hover:text-primary disabled:cursor-default disabled:opacity-50 disabled:hover:border-border disabled:hover:text-surface',
     nodeIcon: 'size-3 shrink-0 text-muted',

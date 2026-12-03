@@ -6,6 +6,7 @@ import { useI18n } from '@pairdraw/vue/i18n'
 
 import {
   displayedToolOutput,
+  toolCommand,
   toolDesignRefusals,
   toolDisplayName,
   toolErrorText,
@@ -25,6 +26,7 @@ import { loadCodeViewer } from '@/components/code-editor/lazy'
 import CodeViewer from '@/components/code-editor/LazyCodeViewer.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import AppAlert from '@/components/ui/feedback/AppAlert.vue'
+import Tip from '@/components/ui/overlay/Tip.vue'
 import SegmentedControl from '@/components/ui/select/SegmentedControl.vue'
 import { collapsibleContentMotion } from '@/theme/collapsible/collapsible'
 
@@ -37,7 +39,10 @@ const ui = chatToolTheme()
 
 const state = computed(() => toolCallState(part))
 const name = computed(() => toolDisplayName(part))
-const summary = computed(() => toolSummary(part))
+const command = computed(() => toolCommand(part))
+// A command the agent put in the title is the row's text already; showing it twice is noise.
+const nameIsCommand = computed(() => command.value !== null && command.value === name.value)
+const summary = computed(() => (nameIsCommand.value ? '' : toolSummary(part)))
 const source = computed(() => toolSource(part))
 const error = computed(() => toolErrorText(part))
 // A failed command can print a whole file; the card shows its head and the line it failed on.
@@ -78,7 +83,10 @@ type DetailView = 'changes' | 'input' | 'output'
 const views = computed(() => {
   const available: { value: DetailView; label: string }[] = []
   if (change.value) available.push({ value: 'changes', label: ai.value.toolChanges })
-  if (hasInput.value) available.push({ value: 'input', label: ai.value.toolInput })
+  // A command's input is the command itself, which the body shows in full.
+  if (hasInput.value && !nameIsCommand.value) {
+    available.push({ value: 'input', label: ai.value.toolInput })
+  }
   if (hasOutput.value) available.push({ value: 'output', label: ai.value.toolOutput })
   return available
 })
@@ -128,8 +136,14 @@ function json(value: unknown): string {
         <icon-lucide-check v-else-if="state === 'done'" :class="ui.statusIcon()" />
         <icon-lucide-triangle-alert v-else :class="ui.statusIcon()" />
       </span>
-      <span :class="ui.name()">{{ name }}</span>
-      <span :class="ui.summary()">{{ summary }}</span>
+      <Tip :label="nameIsCommand ? name : undefined" truncated>
+        <span :class="nameIsCommand ? ui.commandName() : ui.name()" data-slot="chat-tool-name">{{
+          name
+        }}</span>
+      </Tip>
+      <Tip :label="command ?? undefined" truncated>
+        <span :class="ui.summary()" data-slot="chat-tool-summary">{{ summary }}</span>
+      </Tip>
       <span
         v-if="errorLine && state === 'error'"
         :class="ui.errorLine()"
@@ -145,6 +159,9 @@ function json(value: unknown): string {
     </CollapsibleTrigger>
     <CollapsibleContent :class="collapsibleContentMotion">
       <div :class="ui.body()">
+        <pre v-if="nameIsCommand && command" :class="ui.command()" data-slot="chat-tool-command">{{
+          command
+        }}</pre>
         <AppAlert v-if="error" tone="error" :heading="ai.toolError">
           <span class="block whitespace-pre-wrap break-words" data-slot="chat-tool-error-text">
             {{ showAllError ? error : errorPreview }}

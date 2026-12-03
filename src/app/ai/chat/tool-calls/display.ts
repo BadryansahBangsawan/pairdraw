@@ -12,6 +12,10 @@ export type ToolCallPart = Extract<ChatMessagePart, { toolCallId: string }>
 const MCP_PREFIX = /^mcp__[^_]+__/
 const SUMMARY_LENGTH = 60
 const IMAGE_MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
+/** A tool name, which is an identifier; an agent's own title is prose or a command. */
+const TOOL_IDENTIFIER = /^[\w.-]+$/
+/** Text shaped like a shell command: a prompt, or a separator shell syntax uses. */
+const SHELL_TEXT = /^\$\s|[;&|]/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -26,10 +30,24 @@ function toolName(part: ToolCallPart): string {
   return getToolName(part).replace(MCP_PREFIX, '')
 }
 
+/**
+ * The exact text of a shell command a step runs, or null for any other step. Coding agents
+ * report the command as the call's input or, failing that, as its title.
+ */
+export function toolCommand(part: ToolCallPart): string | null {
+  const { input } = part
+  if (isRecord(input) && typeof input.command === 'string' && input.command.trim()) {
+    return input.command
+  }
+  const name = toolName(part)
+  return SHELL_TEXT.test(name) ? name : null
+}
+
 export function toolDisplayName(part: ToolCallPart): string {
-  return toolName(part)
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+  const name = toolName(part)
+  // An agent's own tools are titled by the agent, and a shell command must keep every character.
+  if (!TOOL_IDENTIFIER.test(name) || toolCommand(part) === name) return name
+  return name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 /** The root element's opening tag, which may still be streaming in. */
@@ -45,7 +63,7 @@ function jsxSummary(jsx: string): string {
   return name ? `${element} “${truncate(name)}”` : element
 }
 
-const SUMMARY_FIELDS = ['name', 'query', 'text', 'question', 'path', 'id'] as const
+const SUMMARY_FIELDS = ['name', 'query', 'text', 'question', 'path', 'id', 'command'] as const
 
 /** A one-line description of what a call does, read from its (possibly partial) input. */
 export function toolSummary(part: ToolCallPart): string {

@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test'
 
 import type { CompanionUpdateState } from '@/app/ai/agents/setup/update'
 import type { MCPFailure } from '@/app/automation/mcp/failure'
-import { mcpFailureAlertMode } from '@/components/settings/mcp/failure-alert'
+import {
+  mcpFailureAlertMode,
+  mcpFailureAlertShowsManualInstall
+} from '@/components/settings/mcp/failure-alert'
 
 const outdated: MCPFailure = { code: 'outdated', detail: '0.21.1' }
 
@@ -22,5 +25,11 @@ describe('mcpFailureAlertMode', () => {
     for (const state of states) {
       expect(mcpFailureAlertMode({ code: 'not-installed' }, state)).toBe('error')
     }
+  })
+
+  test('hides the manual install details while the automatic update runs', () => {
+    expect(mcpFailureAlertShowsManualInstall('updating')).toBe(false)
+    expect(mcpFailureAlertShowsManualInstall('error')).toBe(true)
+    expect(mcpFailureAlertShowsManualInstall('update-failed')).toBe(true)
   })
 })

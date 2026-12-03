@@ -22,7 +22,7 @@ import AppAlert from '@/components/ui/feedback/AppAlert.vue'
 import AppCopyField from '@/components/ui/input/AppCopyField.vue'
 import { NODE_DOWNLOAD_URL } from '@/constants'
 
-import { mcpFailureAlertMode } from './failure-alert'
+import { mcpFailureAlertMode, mcpFailureAlertShowsManualInstall } from './failure-alert'
 
 /** Where one-click installation is unavailable, only the manual fallback applies. */
 const MANUAL_SETUP: MCPServerSetupState = {
@@ -61,6 +61,7 @@ const restartFixes = computed(() => restartFixesMCPFailure(failure))
 const mode = computed(() => mcpFailureAlertMode(failure, updateState))
 const updating = computed(() => mode.value === 'updating')
 const updateFailed = computed(() => mode.value === 'update-failed')
+const showsManualInstall = computed(() => mcpFailureAlertShowsManualInstall(mode.value))
 
 const automation = useAutomationMessages()
 const { ai, common } = useI18n()
@@ -177,19 +178,22 @@ async function copyDetails(): Promise<void> {
     :description="copy$.description"
     data-test-id="settings-mcp-failure"
   >
-    <template v-if="problem || manualCommand || detail || updateFailureReason" #details>
+    <template
+      v-if="(showsManualInstall && (problem || manualCommand)) || detail || updateFailureReason"
+      #details
+    >
       <!-- Guidance reads like the description; only the heading carries the error colour. -->
       <div class="flex flex-col gap-2 leading-relaxed text-surface">
         <p v-if="updateFailureReason" data-test-id="settings-mcp-update-reason">
           {{ automation.mcpFailureUpdateFailedReason({ reason: updateFailureReason }) }}
         </p>
-        <p v-if="problem" data-test-id="settings-mcp-install-problem">
+        <p v-if="problem && showsManualInstall" data-test-id="settings-mcp-install-problem">
           {{ setupProblemMessage(problem) }}
           <SettingsLink v-if="problem === 'needs-npm'" :href="NODE_DOWNLOAD_URL"
             >Node.js</SettingsLink
           >
         </p>
-        <template v-if="manualCommand">
+        <template v-if="manualCommand && showsManualInstall">
           <p>{{ automation.mcpInstallByHand }}</p>
           <AppCopyField
             :value="manualCommand"

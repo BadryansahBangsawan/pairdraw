@@ -17,3 +17,11 @@ export function mcpFailureAlertMode(
   if (updateState === 'failed') return 'update-failed'
   return 'error'
 }
+
+/**
+ * Whether the alert shows the manual install fallback. While an automatic update runs, the
+ * problem and its terminal command describe the state the update is already fixing.
+ */
+export function mcpFailureAlertShowsManualInstall(mode: MCPFailureAlertMode): boolean {
+  return mode !== 'updating'
+}

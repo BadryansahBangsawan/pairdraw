@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTimeoutFn } from '@vueuse/core'
-import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
-import { computed, ref, watch } from 'vue'
+import { CollapsibleContent, CollapsibleRoot } from 'reka-ui'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 
 import type { ReasoningDisplay } from '@/app/settings/preferences/store'
 import ChatMarkdown from '@/components/chat/ChatMarkdown.vue'
@@ -32,6 +32,9 @@ const open = ref(display === 'expanded' || (display === 'while-thinking' && stre
  * one measured and laid out the whole reply again while it streamed.
  */
 const hasOpened = ref(open.value)
+/** The disclosure's state, as reka names it; the trigger draws this, not the open source. */
+const state = computed(() => (open.value ? 'open' : 'closed'))
+const bodyId = `chat-reasoning-body-${useId()}`
 watch(open, (value) => {
   if (value) hasOpened.value = true
 })
@@ -82,26 +85,50 @@ function updateOpen(value: boolean): void {
   userChangedOpen.value = true
   cancelClose()
 }
+
+/**
+ * Mounts the content folded for one tick before opening it, so reka sees a closed content and
+ * plays its enter animation; mounting it already open would skip that first animation.
+ */
+function toggleOpen(): void {
+  if (open.value) {
+    updateOpen(false)
+    return
+  }
+  userChangedOpen.value = true
+  cancelClose()
+  hasOpened.value = true
+  void nextTick(() => {
+    open.value = true
+  })
+}
 </script>
 
 <template>
   <CollapsibleRoot :open="open" :class="ui.root()" @update:open="updateOpen">
-    <CollapsibleTrigger
+    <!-- Own button: reka's trigger names a content id that does not exist until the content
+         mounts, so a folded block exposed an empty aria-controls. -->
+    <button
+      type="button"
       data-slot="chat-reasoning-trigger"
       :data-streaming="streaming || undefined"
+      :data-state="state"
+      :aria-expanded="state === 'open'"
+      :aria-controls="hasOpened ? bodyId : undefined"
       :class="ui.trigger()"
+      @click="toggleOpen"
     >
       <icon-lucide-brain :class="ui.icon()" aria-hidden="true" />
       <span :class="ui.label()">{{ streaming ? thinkingLabel : finishedLabel }}</span>
       <icon-lucide-loader-circle v-if="streaming" :class="ui.spinner()" aria-hidden="true" />
       <icon-lucide-chevron-down v-else :class="ui.chevron()" aria-hidden="true" />
-    </CollapsibleTrigger>
+    </button>
     <CollapsibleContent
       v-if="hasOpened"
       data-slot="chat-reasoning-content"
       :class="collapsibleContentMotion"
     >
-      <div :class="ui.body()">
+      <div :id="bodyId" :class="ui.body()">
         <ChatMarkdown :content="text" :mode="markdownMode" />
       </div>
     </CollapsibleContent>

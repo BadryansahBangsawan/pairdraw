@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
-import { computed, ref, watch } from 'vue'
+import { CollapsibleContent, CollapsibleRoot } from 'reka-ui'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 
 import { useI18n } from '@pairdraw/vue/i18n'
 
@@ -92,9 +92,26 @@ const change = computed(() => readToolChange(part.toolCallId))
  */
 const open = ref(false)
 const hasOpened = ref(false)
+const bodyId = `chat-tool-body-${useId()}`
 watch(open, (value) => {
   if (value) hasOpened.value = true
 })
+
+/**
+ * Mounts the detail folded for one tick before opening it, so reka sees a closed content and
+ * plays its enter animation.
+ */
+function toggleDetail(): void {
+  if (!expandable.value) return
+  if (open.value) {
+    open.value = false
+    return
+  }
+  hasOpened.value = true
+  void nextTick(() => {
+    open.value = true
+  })
+}
 
 type DetailView = 'changes' | 'input' | 'output'
 const views = computed(() => {
@@ -139,12 +156,18 @@ function json(value: unknown): string {
     :data-undone="undone"
     data-slot="chat-tool-call"
   >
-    <!-- Start loading CodeMirror on hover, so it is ready by the time the call opens. -->
-    <CollapsibleTrigger
+    <!-- Start loading CodeMirror on hover, so it is ready by the time the call opens. Own button:
+         reka's trigger names a content id that does not exist until the detail mounts. -->
+    <button
+      type="button"
       :class="ui.trigger()"
       :disabled="!expandable"
+      :data-state="open ? 'open' : 'closed'"
+      :aria-expanded="open"
+      :aria-controls="hasOpened ? bodyId : undefined"
       @pointerenter="loadCodeViewer"
       @focus="loadCodeViewer"
+      @click="toggleDetail"
     >
       <span :class="ui.status()" :data-state="state" :aria-label="stateLabel" role="img">
         <icon-lucide-loader-circle
@@ -174,9 +197,9 @@ function json(value: unknown): string {
         {{ ai.toolUndone }}
       </span>
       <icon-lucide-chevron-down v-if="expandable" :class="ui.chevron()" aria-hidden="true" />
-    </CollapsibleTrigger>
+    </button>
     <CollapsibleContent v-if="hasOpened" :class="collapsibleContentMotion">
-      <div :class="ui.body()">
+      <div :id="bodyId" :class="ui.body()">
         <pre v-if="command" :class="ui.command()" tabindex="0" data-slot="chat-tool-command">{{
           command
         }}</pre>

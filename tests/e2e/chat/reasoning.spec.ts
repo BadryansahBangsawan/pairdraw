@@ -111,3 +111,28 @@ test('collapsed reasoning mounts its content only when opened', async ({
   await expect(content).toBeVisible()
   await expect(content).toContainText('Inspecting the selected layout.')
 })
+
+test('a folded reasoning trigger controls nothing until its content mounts, and first open animates', async ({
+  configuredChat: chat,
+  page
+}) => {
+  await installReasoningTransport(page)
+  await chat.submit('Inspect the layout')
+  const trigger = page.locator('[data-slot="chat-reasoning-trigger"]').last()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  // A trigger pointing at no element is worse than one that names its target later.
+  await expect(trigger).not.toHaveAttribute('aria-controls')
+
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  const content = page.locator('[data-slot="chat-reasoning-content"]').last()
+  await expect(content).toBeVisible()
+  const controls = await trigger.getAttribute('aria-controls')
+  expect(controls).toBeTruthy()
+  // The trigger names the body it controls, which exists only while the block is open.
+  await expect(content.locator(`[id="${controls}"]`)).toBeVisible()
+  // Mounting the content after it opened would skip reka's enter animation.
+  expect(await content.evaluate((element) => getComputedStyle(element).animationName)).toBe(
+    'collapsible-down'
+  )
+})

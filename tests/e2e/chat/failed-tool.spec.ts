@@ -53,9 +53,22 @@ test('a failed agent tool call with long output stays a compact card', async ({
     await expect(card).toContainText('not found')
     await expect(card.getByText('README line 400')).toBeHidden()
 
+    // A folded card names no control until its detail mounts, and its first open still animates.
+    await expect(card.getByRole('button', { expanded: false })).not.toHaveAttribute('aria-controls')
     // Opening the call keeps its output to a few lines until the person asks for all of it.
     await card.getByRole('button', { expanded: false }).click()
     await expect(card).toHaveAttribute('data-state', 'open')
+    const controls = await card
+      .getByRole('button', { expanded: true })
+      .getAttribute('aria-controls')
+    expect(controls).toBeTruthy()
+    const detail = card.locator(`[id="${controls}"]`)
+    await expect(detail).toBeVisible()
+    expect(
+      await detail.evaluate((element) =>
+        element.parentElement ? getComputedStyle(element.parentElement).animationName : 'none'
+      )
+    ).toBe('collapsible-down')
     const errorText = card.locator('[data-slot="chat-tool-error-text"]')
     const errorLines = async () => ((await errorText.textContent()) ?? '').trim().split('\n').length
     await expect.poll(errorLines).toBe(8)

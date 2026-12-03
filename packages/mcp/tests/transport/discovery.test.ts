@@ -80,11 +80,13 @@ describe('isDiscoveredServer', () => {
     const directory = await mkdtemp(join(tmpdir(), 'pairdraw-stop-'))
     const discoveryPath = join(directory, 'mcp.json')
     await writeFile(discoveryPath, JSON.stringify({ ...VALID, pid: process.pid, version: '1.0.0' }))
+    const previous = process.env.PAIRDRAW_MCP_DISCOVERY_PATH
     process.env.PAIRDRAW_MCP_DISCOVERY_PATH = discoveryPath
     try {
       expect(await stopDiscoveredServer(process.pid + 1)).toBe(false)
     } finally {
-      delete process.env.PAIRDRAW_MCP_DISCOVERY_PATH
+      if (previous === undefined) delete process.env.PAIRDRAW_MCP_DISCOVERY_PATH
+      else process.env.PAIRDRAW_MCP_DISCOVERY_PATH = previous
       await rm(directory, { recursive: true, force: true })
     }
   })

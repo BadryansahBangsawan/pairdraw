@@ -127,6 +127,10 @@ describe('shell scope', () => {
   const signIns = ACP_AGENTS.flatMap((agent): [string, string, string[]][] =>
     agent.signIn?.via === 'terminal' ? [[signInScope(agent), agent.command, agent.signIn.args]] : []
   )
+  // The entry that replaces a server left by a previous app version stops it by PID.
+  const stops: [string, string, string[]][] = [
+    ['pairdraw-mcp-http-stop', 'pairdraw-mcp-http', ['--stop', '4242']]
+  ]
   const spawns: [string, string[]][] = [
     ...ACP_AGENTS.map((agent): [string, string[]] => [agent.command, agent.args]),
     ['pairdraw-mcp-http', []],
@@ -162,10 +166,24 @@ describe('shell scope', () => {
     }
   }
 
+  for (const userAgent of [WINDOWS_UA, MAC_UA]) {
+    for (const [scope, program, args] of stops) {
+      test(`allows exactly ${program} ${args.join(' ')} as ${scope} on ${userAgent === MAC_UA ? 'macOS' : 'Windows'}`, () => {
+        const resolved = resolveScopedCommand(scope, program, args, userAgent)
+        const entry = spawnScope().find((candidate) => candidate.name === resolved.command)
+        expect(entry?.cmd).toBe(userAgent === WINDOWS_UA ? 'cmd' : program)
+        expect(allowedArgs(entry?.args, resolved.args)).toEqual(resolved.args)
+      })
+    }
+  }
+
   test('allows nothing but those programs', () => {
     const expected = [WINDOWS_UA, MAC_UA].flatMap((userAgent) => [
       ...spawns.map(([name, args]) => resolvePlatformCommand(name, args, userAgent).command),
       ...signIns.map(
+        ([scope, program, args]) => resolveScopedCommand(scope, program, args, userAgent).command
+      ),
+      ...stops.map(
         ([scope, program, args]) => resolveScopedCommand(scope, program, args, userAgent).command
       )
     ])

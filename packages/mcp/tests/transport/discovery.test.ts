@@ -125,6 +125,12 @@ describe('isDiscoveredServer', () => {
     )
   })
 
+  test('refuses an entry that needs auth but carries no token', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    expect(await isDiscoveredServer(VALID.pid, discovered({ authToken: null }))).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   test('requires the authenticated payload to carry the tools list', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(

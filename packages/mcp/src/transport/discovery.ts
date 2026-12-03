@@ -261,6 +261,8 @@ export async function isDiscoveredServer(pid: number, info: DiscoveryInfo): Prom
   if (info.pid !== pid) return false
   if (info.httpPort <= 0) return false
   const token = info.authToken?.trim() || null
+  // A server that needs auth cannot be identified without the token, so never probe it blind.
+  if (info.authRequired && !token) return false
   try {
     const response = await fetch(`http://127.0.0.1:${info.httpPort}/health`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,

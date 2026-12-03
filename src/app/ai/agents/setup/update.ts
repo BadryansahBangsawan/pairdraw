@@ -177,6 +177,52 @@ export function createCompanionUpdate(
     )
   }
 
+  /** Finishes a run with nothing to install; an earlier failed restart is retried first. */
+  async function settleWithoutUpdates(
+    lookup: AgentLookup,
+    outdated: OutdatedCompanion[]
+  ): Promise<void> {
+    if (outdated.length) {
+      settleState()
+      return
+    }
+    const previous = options.progress.value
+    // The version is installed; an earlier attempt that failed to restart the server is still
+    // owed, and a launch (or a due check) tries it again before marking success.
+    if (
+      previous?.version === appVersion &&
+      !previous.succeeded &&
+      lookup.executables[MCP_EXECUTABLE]
+    ) {
+      try {
+        await options.restartBridge()
+      } catch (caught) {
+        state.value = 'failed'
+        error.value = failureReason(caught)
+        record(attemptsFor() + 1, previous.lastAttemptAt, false)
+        return
+      }
+    }
+    // Nothing is behind: the version is settled, so later launches need not look again.
+    record(0, now(), true)
+    error.value = null
+    if (state.value === 'failed') state.value = 'updated'
+  }
+
+  /** Restarts the server after a successful install; returns why it failed, if it did. */
+  async function restartIfInstalled(
+    updates: OutdatedCompanion[],
+    failed: Set<Companion>
+  ): Promise<string | null> {
+    if (!updates.some(({ companion }) => companion === 'mcp') || failed.has('mcp')) return null
+    try {
+      await options.restartBridge()
+      return null
+    } catch (caught) {
+      return failureReason(caught)
+    }
+  }
+
   async function update(): Promise<void> {
     const lookup = await host.detect().catch(() => null)
     if (!lookup) {
@@ -187,14 +233,7 @@ export function createCompanionUpdate(
     const outdated = outdatedCompanions(lookup, appVersion)
     const updates = outdated.filter((entry) => entry.updatable)
     if (!updates.length) {
-      // Nothing is behind: the version is settled, so later launches need not look again.
-      if (!outdated.length) {
-        record(0, now(), true)
-        error.value = null
-        if (state.value === 'failed') state.value = 'updated'
-      } else {
-        settleState()
-      }
+      await settleWithoutUpdates(lookup, outdated)
       return
     }
     const attempts = attemptsFor() + 1
@@ -204,6 +243,7 @@ export function createCompanionUpdate(
     state.value = 'updating'
     error.value = null
     let failure: string | null = null
+    const failed = new Set<Companion>()
     for (const { companion, manager } of updates) {
       try {
         await host.install(
@@ -211,6 +251,7 @@ export function createCompanionUpdate(
           { searchPath: lookup.searchPath, manager }
         )
       } catch (caught) {
+        failed.add(companion)
         failure ??= failureReason(caught)
       }
     }
@@ -218,15 +259,17 @@ export function createCompanionUpdate(
     const after = await host.detect().catch(() => null)
     const remaining = after ? outdatedCompanions(after, appVersion) : outdated
     const attempted = new Set(updates.map(({ companion }) => companion))
+    for (const left of remaining) {
+      if (attempted.has(left.companion)) failed.add(left.companion)
+    }
     if (remaining.some((left) => attempted.has(left.companion))) {
       failure ??= 'The installed version did not change.'
     }
     await options.refresh().catch(() => undefined)
-    if (updates.some(({ companion }) => companion === 'mcp')) {
-      await options.restartBridge().catch((caught: unknown) => {
-        console.error('[Companions] Could not restart the updated MCP server:', caught)
-      })
-    }
+    // A restart of an install that failed would leave the old server answering; the update is
+    // reported as failed, and the next run installs it before restarting.
+    const restartFailure = await restartIfInstalled(updates, failed)
+    if (restartFailure) failure ??= restartFailure
     if (failure) {
       state.value = 'failed'
       error.value = failure

@@ -101,11 +101,13 @@ function update(
   {
     progress = ref<CompanionUpdateProgress | null>(null),
     now = () => 1_000_000,
-    enabled = true
+    enabled = true,
+    restartBridge = async () => undefined
   }: {
     progress?: Ref<CompanionUpdateProgress | null>
     now?: () => number
     enabled?: boolean
+    restartBridge?: () => Promise<void>
   } = {}
 ) {
   return createCompanionUpdate(computerHost, {
@@ -114,7 +116,7 @@ function update(
     progress,
     now,
     refresh: async () => undefined,
-    restartBridge: async () => undefined
+    restartBridge
   })
 }
 
@@ -307,6 +309,41 @@ describe('companion update', () => {
     await update(computerHost, { enabled: false, progress }).run()
     expect(computerHost.detect).not.toHaveBeenCalled()
     expect(progress.value).toBeNull()
+  })
+
+  test('does not restart the bridge when the MCP install failed', async () => {
+    const computerHost = host(computer([npm, mcp('0.18.0')]), { failures: { mcp: 1 } })
+    const restarts: number[] = []
+    const companions = update(computerHost, {
+      restartBridge: async () => {
+        restarts.push(1)
+      }
+    })
+    await companions.run()
+    expect(restarts).toEqual([])
+    expect(companions.state.value).toBe('failed')
+  })
+
+  test('reports a restart that throws as a failed run and retries it', async () => {
+    let restartFails = true
+    const progress = ref<CompanionUpdateProgress | null>(null)
+    const computerHost = host(computer([npm, mcp('0.18.0')]))
+    const companions = update(computerHost, {
+      progress,
+      restartBridge: async () => {
+        if (restartFails) throw new Error('pairdraw-mcp-http --stop failed')
+      }
+    })
+    await companions.run()
+    expect(companions.state.value).toBe('failed')
+    expect(companions.error.value).toContain('--stop failed')
+    expect(progress.value).toMatchObject({ version: APP, succeeded: false })
+    // Nothing is left to install, but the failed restart is tried again for this version.
+    restartFails = false
+    await companions.run()
+    expect(progress.value).toMatchObject({ version: APP, succeeded: true })
+    expect(companions.state.value).toBe('updated')
+    expect(companions.error.value).toBeNull()
   })
 })
 

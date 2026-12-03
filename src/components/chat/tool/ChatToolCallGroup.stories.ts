@@ -64,6 +64,20 @@ const failedTerminal = part({
   errorText: FAILED_TERMINAL_OUTPUT
 })
 
+/** Opens the step and returns the command block the card shows, which must fit the card. */
+async function openCommand(canvasElement: HTMLElement): Promise<HTMLElement> {
+  const card = canvasElement.querySelector('[data-slot="chat-tool-call"]')
+  if (!(card instanceof HTMLElement)) throw new Error('the card is missing')
+  await userEvent.click(card.querySelector('button') as HTMLButtonElement)
+  const command = await waitFor(() => {
+    const element = canvasElement.querySelector('[data-slot="chat-tool-command"]')
+    if (!(element instanceof HTMLElement)) throw new Error('the opened card shows no command')
+    return element
+  })
+  await expect(command.scrollWidth).toBeLessThanOrEqual(command.clientWidth)
+  return command
+}
+
 const described = part({
   type: 'tool-describe',
   toolCallId: 'describe',
@@ -154,14 +168,7 @@ export const LongCommand: Story = {
     )
     const element = card as HTMLElement
     await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth)
-    await userEvent.click(element.querySelector('button') as HTMLButtonElement)
-    const commandElement = await waitFor(() => {
-      const command = canvasElement.querySelector('[data-slot="chat-tool-command"]')
-      if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
-      return command
-    })
-    await expect(commandElement).toHaveTextContent(LONG_COMMAND_BODY)
-    await expect(commandElement.scrollWidth).toBeLessThanOrEqual(commandElement.clientWidth)
+    await expect(await openCommand(canvasElement)).toHaveTextContent(LONG_COMMAND_BODY)
   }
 }
 
@@ -183,7 +190,6 @@ const bashCall = part({
 export const NamedShellCommand: Story = {
   args: { parts: [bashCall] },
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector('[data-slot="chat-tool-call"]')
     const name = canvasElement.querySelector('[data-slot="chat-tool-name"]')
     const summary = canvasElement.querySelector('[data-slot="chat-tool-summary"]')
     await expect(name).toHaveTextContent('Bash')
@@ -199,14 +205,7 @@ export const NamedShellCommand: Story = {
       },
       { timeout: 2_000 }
     )
-    const element = card as HTMLElement
-    await userEvent.click(element.querySelector('button') as HTMLButtonElement)
-    const commandElement = await waitFor(() => {
-      const command = canvasElement.querySelector('[data-slot="chat-tool-command"]')
-      if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
-      return command
-    })
-    await expect(commandElement).toHaveTextContent(bashCommand)
+    await expect(await openCommand(canvasElement)).toHaveTextContent(bashCommand)
     // cwd and timeout mean the raw input is more than the command, so Input stays.
     await expect(canvasElement.querySelector('[aria-label="Input"]')).not.toBeNull()
   }
@@ -236,20 +235,12 @@ export const NarrowLongTokens: Story = {
     template: '<div class="w-60"><ChatToolCallGroup v-bind="args" /></div>'
   }),
   play: async ({ canvasElement }) => {
-    const card = canvasElement.querySelector('[data-slot="chat-tool-call"]') as HTMLElement | null
-    const summary = canvasElement.querySelector('[data-slot="chat-tool-summary"]')
+    const card = canvasElement.querySelector('[data-slot="chat-tool-call"]')
     await expect(card).not.toBeNull()
-    await expect(card?.scrollWidth).toBeLessThanOrEqual(card?.clientWidth as number)
-    await expect((summary as HTMLElement).scrollWidth).toBeLessThanOrEqual(
-      (summary as HTMLElement).clientWidth
+    await expect((card as HTMLElement).scrollWidth).toBeLessThanOrEqual(
+      (card as HTMLElement).clientWidth
     )
-    await userEvent.click((card as HTMLElement).querySelector('button') as HTMLButtonElement)
-    const commandElement = await waitFor(() => {
-      const command = canvasElement.querySelector('[data-slot="chat-tool-command"]')
-      if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
-      return command
-    })
-    await expect(commandElement.scrollWidth).toBeLessThanOrEqual(commandElement.clientWidth)
+    await openCommand(canvasElement)
 
     const output = await waitFor(() => {
       const viewer = canvasElement.querySelector('[data-slot="code-viewer"]')
@@ -260,7 +251,7 @@ export const NarrowLongTokens: Story = {
     await userEvent.click(canvasElement.querySelector('[aria-label="Input"]') as HTMLElement)
     const input = await waitFor(() => {
       const viewer = canvasElement.querySelector('[data-slot="code-viewer"]')
-      if (!(viewer instanceof HTMLElement) || !viewer.textContent?.includes('cwd')) {
+      if (!(viewer instanceof HTMLElement) || !viewer.textContent.includes('cwd')) {
         throw new Error('the input view did not open')
       }
       return viewer

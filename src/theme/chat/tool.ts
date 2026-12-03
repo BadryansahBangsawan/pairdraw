@@ -23,7 +23,7 @@ export default {
     body: 'space-y-2 border-t border-border px-2.5 py-2 text-[10px]',
     // The row ellipsizes a command; opening the card shows every character, wrapped.
     command:
-      'max-h-40 overflow-auto rounded border border-border bg-input px-2 py-1.5 font-mono whitespace-pre-wrap break-words text-muted',
+      'max-h-40 overflow-auto rounded border border-border bg-input px-2 py-1.5 font-mono whitespace-pre-wrap break-words text-muted outline-none focus-visible:ring-1 focus-visible:ring-panel-focus',
     nodes: 'flex flex-wrap gap-1',
     node: 'inline-flex max-w-40 cursor-pointer items-center gap-1 rounded-md border border-border bg-panel px-1.5 py-0.5 text-[10px] text-surface hover:border-accent hover:text-primary disabled:cursor-default disabled:opacity-50 disabled:hover:border-border disabled:hover:text-surface',
     nodeIcon: 'size-3 shrink-0 text-muted',

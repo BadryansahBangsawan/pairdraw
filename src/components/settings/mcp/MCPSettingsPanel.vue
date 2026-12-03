@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 
 import {
   useAIMessages,
@@ -9,6 +9,7 @@ import {
 } from '@pairdraw/vue/i18n'
 
 import { useMCPServerSetup } from '@/app/ai/agents/setup/mcp-server'
+import { companionUpdate } from '@/app/ai/agents/setup/update'
 import { restartFixesMCPFailure } from '@/app/automation/mcp/failure'
 import {
   mcpAuthenticationEnabled,
@@ -68,6 +69,16 @@ const { restart, chooseRootDirectory } = useMCPSettings()
 // Checked only while the failure is one an install fixes.
 const serverSetup = useMCPServerSetup(() =>
   Boolean(mcpRuntime.failure && needsMCPInstall(mcpRuntime.failure))
+)
+const updateState = computed(() => companionUpdate.state.value)
+const updateError = computed(() => companionUpdate.error.value)
+// Settings finding a mismatched server retries the automatic update unless one just failed.
+watch(
+  () => mcpRuntime.failure?.code === 'outdated' || serverSetup.state.value.bridgeOutdated,
+  (outdated) => {
+    if (outdated) void companionUpdate.run({ reason: 'check' })
+  },
+  { immediate: true }
 )
 </script>
 
@@ -183,6 +194,8 @@ const serverSetup = useMCPServerSetup(() =>
         :setup="serverSetup.state.value"
         :restarting="restarting"
         :externally-managed="mcpRuntime.externallyManaged"
+        :update-state="updateState"
+        :update-error="updateError"
         @install="serverSetup.install"
         @restart="restart"
         @check="serverSetup.check"

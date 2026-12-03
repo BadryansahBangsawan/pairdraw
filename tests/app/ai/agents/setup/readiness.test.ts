@@ -67,7 +67,7 @@ describe('assertAgentReady', () => {
     const ready = assertAgentReady(
       'acp',
       discovery(() => installed({ '@pairdraw/mcp': version }, 'pairdraw-mcp-http')()),
-      { settled: () => updating.promise }
+      { run: () => updating.promise }
     )
     // The lookup reads the version only once the update finished.
     version = '0.0.0-test'

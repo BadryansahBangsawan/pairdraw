@@ -1,5 +1,5 @@
 import { StorageSerializers, useLocalStorage } from '@vueuse/core'
-import { readonly, ref, type Ref } from 'vue'
+import { computed, readonly, ref, type Ref } from 'vue'
 
 import { IS_TAURI } from '@pairdraw/core/constants'
 
@@ -27,14 +27,15 @@ const COMPANIONS: { companion: Companion; executable: string; packageName: strin
   { companion: 'cli', executable: CLI_EXECUTABLE, packageName: CLI_PACKAGE }
 ]
 
-type CompanionUpdate = { companion: Companion; manager: PackageManager }
+/** One installed companion that does not match the app, and whether the app can update it. */
+type OutdatedCompanion = { companion: Companion; manager: PackageManager; updatable: boolean }
 
 /**
  * The installed companions whose version is not the app's, each with the package manager that
- * installed it. Those that manager is missing for, or could update only with administrator
- * rights, are left to guided setup, which names the command.
+ * installed it, marked updatable unless that manager is missing or needs administrator rights;
+ * those are left to guided setup, which names the command.
  */
-function outdatedCompanions(lookup: AgentLookup, appVersion: string): CompanionUpdate[] {
+function outdatedCompanions(lookup: AgentLookup, appVersion: string): OutdatedCompanion[] {
   return COMPANIONS.flatMap(({ companion, executable, packageName }) => {
     const path = lookup.executables[executable]
     if (!path) return []
@@ -43,28 +44,99 @@ function outdatedCompanions(lookup: AgentLookup, appVersion: string): CompanionU
     if (companion === 'cli' && version === null) return []
     if (version === appVersion) return []
     const manager = companionPackageManager(path)
-    if (!lookup.executables[manager]) return []
-    if (manager === 'npm' && lookup.npmGlobalWritable === false) return []
-    return [{ companion, manager }]
+    const updatable =
+      Boolean(lookup.executables[manager]) &&
+      !(manager === 'npm' && lookup.npmGlobalWritable === false)
+    return [{ companion, manager, updatable }]
   })
 }
 
 /** Whether an update is running, finished, or failed; idle when there was nothing to update. */
-type CompanionUpdateState = 'idle' | 'updating' | 'updated' | 'failed'
+export type CompanionUpdateState = 'idle' | 'updating' | 'updated' | 'failed'
+
+/** What earlier launches did for one app version, kept so a failure is retried but a crash is not. */
+export interface CompanionUpdateProgress {
+  version: string
+  /** Automatic attempts started for this version, including ones that did not finish. */
+  attempts: number
+  /** When the last attempt started, in milliseconds since the epoch. */
+  lastAttemptAt: number
+  /** The last attempt brought every outdated companion it tried to the app's version. */
+  succeeded: boolean
+}
+
+/** Automatic attempts per app version; after these, guided setup updates by hand. */
+export const COMPANION_UPDATE_MAX_ATTEMPTS = 5
+
+/** How long a chat or Settings waits before retrying a failed automatic update. */
+export const COMPANION_UPDATE_RETRY_INTERVAL_MS = 15 * 60 * 1000
+
+/** Longest package-manager message the alert shows as the reason an update failed. */
+const FAILURE_REASON_LIMIT = 300
+
+const PROGRESS_PREFIX = 'v1'
+
+/** A compact storage value: the app version, attempts, the last attempt, and whether it worked. */
+export function encodeCompanionUpdateProgress(progress: CompanionUpdateProgress): string {
+  return [
+    PROGRESS_PREFIX,
+    encodeURIComponent(progress.version),
+    progress.attempts,
+    progress.lastAttemptAt,
+    progress.succeeded ? '1' : '0'
+  ].join(':')
+}
+
+/** Reads what `encodeCompanionUpdateProgress` wrote, or null for a value it cannot recognize. */
+export function decodeCompanionUpdateProgress(
+  value: string | null
+): CompanionUpdateProgress | null {
+  if (!value) return null
+  const [prefix, version, attempts, lastAttemptAt, succeeded, ...rest] = value.split(':')
+  if (prefix !== PROGRESS_PREFIX || rest.length || !version) return null
+  const parsedAttempts = Number(attempts)
+  const parsedLastAttemptAt = Number(lastAttemptAt)
+  if (!Number.isSafeInteger(parsedAttempts) || parsedAttempts < 0) return null
+  if (!Number.isSafeInteger(parsedLastAttemptAt) || parsedLastAttemptAt < 0) return null
+  if (succeeded !== '0' && succeeded !== '1') return null
+  try {
+    return {
+      version: decodeURIComponent(version),
+      attempts: parsedAttempts,
+      lastAttemptAt: parsedLastAttemptAt,
+      succeeded: succeeded === '1'
+    }
+  } catch {
+    return null
+  }
+}
+
+function failureReason(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  const trimmed = message.replaceAll(/\s+/g, ' ').trim()
+  return (trimmed || 'The package manager failed.').slice(0, FAILURE_REASON_LIMIT)
+}
+
+/** Why an update runs: a launch always retries until the cap, a check waits out the interval. */
+export interface CompanionUpdateRunOptions {
+  reason?: 'launch' | 'check'
+}
 
 /**
- * Updates the companions already installed on this computer to the app's version, once per
- * app version, so an app that updated itself does not leave its MCP server, CLI, or Harness
- * behind. It installs nothing that is not there, and a failure is not retried until the next
- * version; guided setup still updates by hand.
+ * Updates the companions already installed on this computer to the app's version. A failed or
+ * partial update is retried on later launches and, after a pause, when a chat or Settings sees a
+ * companion out of date; the attempt is recorded before it starts, so a crash counts, and the app
+ * stops after a bounded number of attempts per version. A success is recorded for the version, and
+ * nothing not already installed is installed; guided setup still updates by hand.
  */
 export function createCompanionUpdate(
   host: Pick<AgentHost, 'detect' | 'install'>,
   options: {
     enabled: boolean
     appVersion?: string
-    /** The app version the last update ran for, kept across launches. */
-    updatedFor: Ref<string | null>
+    /** What earlier launches did for this app version, kept across launches. */
+    progress: Ref<CompanionUpdateProgress | null>
+    now?: () => number
     /** Looks the companions up again for the rest of setup. */
     refresh: () => Promise<void>
     /** Restarts the app's MCP server, so the updated one runs. */
@@ -72,49 +144,115 @@ export function createCompanionUpdate(
   }
 ) {
   const appVersion = options.appVersion ?? APP_VERSION
-  const state = ref<CompanionUpdateState>('idle')
+  const now = options.now ?? Date.now
+  const state = ref<CompanionUpdateState>(initialState(options.progress.value, appVersion))
+  const error = ref<string | null>(null)
   let running: Promise<void> | null = null
 
+  function record(attempts: number, lastAttemptAt: number, succeeded: boolean): void {
+    options.progress.value = { version: appVersion, attempts, lastAttemptAt, succeeded }
+  }
+
+  function attemptsFor(): number {
+    const progress = options.progress.value
+    return progress?.version === appVersion ? progress.attempts : 0
+  }
+
+  /** Keeps a recorded failure visible, without showing last version's success as this one's. */
+  function settleState(): void {
+    const progress = options.progress.value
+    if (progress?.version !== appVersion || progress.attempts === 0) return
+    if (!progress.succeeded) state.value = 'failed'
+    else if (state.value === 'failed') state.value = 'updated'
+  }
+
+  function retryAllowed(reason: 'launch' | 'check'): boolean {
+    const progress = options.progress.value
+    if (progress?.version !== appVersion) return true
+    if (progress.succeeded) return false
+    if (progress.attempts >= COMPANION_UPDATE_MAX_ATTEMPTS) return false
+    // A launch is a fresh chance; Settings and chats retry only after the pause.
+    return (
+      reason === 'launch' || now() - progress.lastAttemptAt >= COMPANION_UPDATE_RETRY_INTERVAL_MS
+    )
+  }
+
   async function update(): Promise<void> {
-    // Marked before it starts, so an update that fails or quits the app is not tried again.
-    options.updatedFor.value = appVersion
     const lookup = await host.detect().catch(() => null)
-    if (!lookup) return
-    const updates = outdatedCompanions(lookup, appVersion)
-    if (!updates.length) return
+    if (!lookup) {
+      state.value = 'failed'
+      error.value = 'Could not check the installed companions.'
+      return
+    }
+    const outdated = outdatedCompanions(lookup, appVersion)
+    const updates = outdated.filter((entry) => entry.updatable)
+    if (!updates.length) {
+      // Nothing is behind: the version is settled, so later launches need not look again.
+      if (!outdated.length) {
+        record(0, now(), true)
+        error.value = null
+        if (state.value === 'failed') state.value = 'updated'
+      } else {
+        settleState()
+      }
+      return
+    }
+    const attempts = attemptsFor() + 1
+    const startedAt = now()
+    // Recorded before the first install, so an attempt that crashes the app still counts.
+    record(attempts, startedAt, false)
     state.value = 'updating'
-    let failed = false
+    error.value = null
+    let failure: string | null = null
     for (const { companion, manager } of updates) {
       try {
         await host.install(
           { kind: 'companion', companion },
           { searchPath: lookup.searchPath, manager }
         )
-      } catch {
-        failed = true
+      } catch (caught) {
+        failure ??= failureReason(caught)
       }
     }
     // Another copy earlier on the search path would still answer with its old version.
     const after = await host.detect().catch(() => null)
-    const remaining = after ? outdatedCompanions(after, appVersion) : updates
-    if (remaining.some((left) => updates.some((done) => done.companion === left.companion))) {
-      failed = true
+    const remaining = after ? outdatedCompanions(after, appVersion) : outdated
+    const attempted = new Set(updates.map(({ companion }) => companion))
+    if (remaining.some((left) => attempted.has(left.companion))) {
+      failure ??= 'The installed version did not change.'
     }
     await options.refresh().catch(() => undefined)
-    if (updates.some((done) => done.companion === 'mcp')) {
-      await options.restartBridge().catch((error: unknown) => {
-        console.error('[Companions] Could not restart the updated MCP server:', error)
+    if (updates.some(({ companion }) => companion === 'mcp')) {
+      await options.restartBridge().catch((caught: unknown) => {
+        console.error('[Companions] Could not restart the updated MCP server:', caught)
       })
     }
-    state.value = failed ? 'failed' : 'updated'
+    if (failure) {
+      state.value = 'failed'
+      error.value = failure
+      return
+    }
+    record(attempts, startedAt, true)
+    state.value = 'updated'
   }
 
   return {
     state: readonly(state),
-    /** Updates outdated companions unless this app version already tried. */
-    run(): Promise<void> {
-      if (!options.enabled || options.updatedFor.value === appVersion) return Promise.resolve()
-      running ??= update().finally(() => {
+    /** Why the last automatic update failed, when this session knows; null otherwise. */
+    error: readonly(error),
+    /**
+     * Updates outdated companions unless this app version already succeeded or used its
+     * attempts, and unless a check is inside the retry pause.
+     */
+    run({ reason = 'launch' }: CompanionUpdateRunOptions = {}): Promise<void> {
+      if (!options.enabled) return Promise.resolve()
+      // A running update already covers any reason to run; a check must wait for it, not race it.
+      if (running) return running
+      if (!retryAllowed(reason)) {
+        settleState()
+        return Promise.resolve()
+      }
+      running = update().finally(() => {
         running = null
       })
       return running
@@ -124,6 +262,16 @@ export function createCompanionUpdate(
       return running ?? Promise.resolve()
     }
   }
+}
+
+function initialState(
+  progress: CompanionUpdateProgress | null,
+  appVersion: string
+): CompanionUpdateState {
+  if (progress?.version === appVersion && progress.attempts > 0 && !progress.succeeded) {
+    return 'failed'
+  }
+  return 'idle'
 }
 
 /**
@@ -136,12 +284,22 @@ export const companionUpdate = createCompanionUpdate(agentHost(), {
     !import.meta.env.DEV &&
     import.meta.env.MODE !== 'native-test' &&
     !appRuntimeConfig.test,
-  updatedFor: IS_TAURI
-    ? useLocalStorage<string | null>('pairdraw:companions-updated-for', null, {
-        serializer: StorageSerializers.string,
-        writeDefaults: false
-      })
-    : ref<string | null>(null),
+  progress: progressStore(),
   refresh: () => agentDiscovery.refresh(true),
   restartBridge: restartAppMCPServer
 })
+
+/** The attempts earlier launches made, kept in local storage on the desktop. */
+function progressStore(): Ref<CompanionUpdateProgress | null> {
+  if (!IS_TAURI) return ref<CompanionUpdateProgress | null>(null)
+  const stored = useLocalStorage<string | null>('pairdraw:companions-update', null, {
+    serializer: StorageSerializers.string,
+    writeDefaults: false
+  })
+  return computed({
+    get: () => decodeCompanionUpdateProgress(stored.value),
+    set: (progress) => {
+      stored.value = progress ? encodeCompanionUpdateProgress(progress) : null
+    }
+  })
+}

@@ -15,8 +15,16 @@ export const automationMessageDefaults = {
     'To keep the Pairdraw download small, the MCP server is installed separately.',
   mcpFailureOutdated: 'MCP server does not match this version of Pairdraw',
   mcpFailureOutdatedHint: params(
-    'The installed MCP server is {running}, and this version of Pairdraw needs {version}. The server is installed separately to keep the download small, so it does not update with the app.'
+    'The installed MCP server is {running}, and this version of Pairdraw needs {version}. Pairdraw updates installed companions automatically when the app updates; press Update to try now, or install it from a terminal.'
   ),
+  mcpUpdateInProgress: 'Updating the MCP server…',
+  mcpUpdateInProgressHint:
+    'Pairdraw is updating the MCP server to match this version. It restarts when the update finishes.',
+  mcpFailureUpdateFailed: 'MCP server could not be updated automatically',
+  mcpFailureUpdateFailedHint: params(
+    'Pairdraw tried to update the MCP server to {version} but could not. Press Update to try again, or install it from a terminal.'
+  ),
+  mcpFailureUpdateFailedReason: params('The package manager reported: {reason}'),
   mcpInstallByHand: 'Install it from a terminal, or copy a prompt that asks your agent to do it.',
   mcpCopyAgentPrompt: 'Copy prompt for your agent',
   mcpUpdating: 'Updating…',

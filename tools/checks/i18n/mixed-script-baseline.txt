@@ -119,6 +119,10 @@ ja:automation.mcpFailureRestartExhausted
 ja:automation.mcpFailureTimeout
 ja:automation.mcpFailureUnknown
 ja:automation.mcpFailureUnreachable
+ja:automation.mcpFailureUpdateFailed
+ja:automation.mcpFailureUpdateFailedHint
+ja:automation.mcpUpdateInProgress
+ja:automation.mcpUpdateInProgressHint
 ja:automation.noConnections
 ja:automation.restart
 ja:automation.rootDirectory
@@ -356,6 +360,10 @@ zh-cn:automation.mcpFailureRestartExhausted
 zh-cn:automation.mcpFailureTimeout
 zh-cn:automation.mcpFailureUnknown
 zh-cn:automation.mcpFailureUnreachable
+zh-cn:automation.mcpFailureUpdateFailed
+zh-cn:automation.mcpFailureUpdateFailedHint
+zh-cn:automation.mcpUpdateInProgress
+zh-cn:automation.mcpUpdateInProgressHint
 zh-cn:automation.noConnections
 zh-cn:automation.restart
 zh-cn:automation.rootDirectory

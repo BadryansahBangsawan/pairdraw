@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 
 import { useAutomationMessages, useI18n } from '@pairdraw/vue/i18n'
 
+import type { CompanionUpdateState } from '@/app/ai/agents/setup/update'
 import { mcpServerSetupView, type MCPServerSetupState } from '@/app/ai/agents/setup/view'
 import {
   restartFixesMCPFailure,
@@ -20,6 +21,8 @@ import AppCollapsible from '@/components/ui/collapsible/AppCollapsible.vue'
 import AppAlert from '@/components/ui/feedback/AppAlert.vue'
 import AppCopyField from '@/components/ui/input/AppCopyField.vue'
 import { NODE_DOWNLOAD_URL } from '@/constants'
+
+import { mcpFailureAlertMode } from './failure-alert'
 
 /** Where one-click installation is unavailable, only the manual fallback applies. */
 const MANUAL_SETUP: MCPServerSetupState = {
@@ -39,16 +42,25 @@ const {
   failure,
   setup,
   restarting = false,
-  externallyManaged = false
+  externallyManaged = false,
+  updateState = 'idle',
+  updateError = null
 } = defineProps<{
   failure: MCPFailure
   /** The MCP server's install state, for one-click installation on the desktop. */
   setup?: MCPServerSetupState
   restarting?: boolean
   externallyManaged?: boolean
+  /** What the automatic companion update is doing, so a running update is not shown as an error. */
+  updateState?: CompanionUpdateState
+  /** Why the automatic update failed, when this session knows. */
+  updateError?: string | null
 }>()
 const emit = defineEmits<{ install: []; restart: []; check: [] }>()
 const restartFixes = computed(() => restartFixesMCPFailure(failure))
+const mode = computed(() => mcpFailureAlertMode(failure, updateState))
+const updating = computed(() => mode.value === 'updating')
+const updateFailed = computed(() => mode.value === 'update-failed')
 
 const automation = useAutomationMessages()
 const { ai, common } = useI18n()
@@ -79,6 +91,15 @@ const manualCommand = computed(() => installView.value?.manualCommand ?? null)
 /** Translated copy for each reason; the technical detail stays secondary. */
 const copy$ = computed(() => {
   const messages = automation.value
+  if (updating.value) {
+    return { heading: messages.mcpUpdateInProgress, description: messages.mcpUpdateInProgressHint }
+  }
+  if (updateFailed.value) {
+    return {
+      heading: messages.mcpFailureUpdateFailed,
+      description: messages.mcpFailureUpdateFailedHint({ version: `v${APP_VERSION}` })
+    }
+  }
   const map: Record<MCPFailureCode, { heading: string; description: string }> = {
     'not-installed': {
       heading: messages.mcpFailureNotInstalled,
@@ -120,6 +141,11 @@ const copy$ = computed(() => {
   return map[failure.code]
 })
 
+/** What the package manager reported when the automatic update failed, if this session saw it. */
+const updateFailureReason = computed(() =>
+  updateFailed.value ? (updateError?.trim() ?? null) : null
+)
+
 /**
  * Reasons whose cause already appears in the guidance, so repeating the same
  * value under Details would only add noise.
@@ -146,14 +172,17 @@ async function copyDetails(): Promise<void> {
 
 <template>
   <AppAlert
-    tone="error"
+    :tone="updating ? 'info' : 'error'"
     :heading="copy$.heading"
     :description="copy$.description"
     data-test-id="settings-mcp-failure"
   >
-    <template v-if="problem || manualCommand || detail" #details>
+    <template v-if="problem || manualCommand || detail || updateFailureReason" #details>
       <!-- Guidance reads like the description; only the heading carries the error colour. -->
       <div class="flex flex-col gap-2 leading-relaxed text-surface">
+        <p v-if="updateFailureReason" data-test-id="settings-mcp-update-reason">
+          {{ automation.mcpFailureUpdateFailedReason({ reason: updateFailureReason }) }}
+        </p>
         <p v-if="problem" data-test-id="settings-mcp-install-problem">
           {{ setupProblemMessage(problem) }}
           <SettingsLink v-if="problem === 'needs-npm'" :href="NODE_DOWNLOAD_URL"
@@ -185,7 +214,7 @@ async function copyDetails(): Promise<void> {
     </template>
     <template #actions>
       <AppButton
-        v-if="installAction"
+        v-if="installAction && !updating"
         size="xs"
         color="primary"
         variant="solid"
@@ -195,7 +224,7 @@ async function copyDetails(): Promise<void> {
         >{{ installAction }}</AppButton
       >
       <AppButton
-        v-if="manualCommand"
+        v-if="manualCommand && !updating"
         size="xs"
         :color="installAction ? 'neutral' : 'primary'"
         :variant="installAction ? 'outline' : 'solid'"
@@ -209,7 +238,7 @@ async function copyDetails(): Promise<void> {
         {{ promptCopied ? common.copied : automation.mcpCopyAgentPrompt }}
       </AppButton>
       <AppButton
-        v-if="restartFixes"
+        v-if="restartFixes && !updating"
         size="xs"
         color="primary"
         variant="solid"
@@ -220,7 +249,7 @@ async function copyDetails(): Promise<void> {
         >{{ externallyManaged ? automation.externallyManaged : automation.restart }}</AppButton
       >
       <AppButton
-        v-if="problem === 'needs-npm'"
+        v-if="problem === 'needs-npm' && !updating"
         size="xs"
         variant="outline"
         data-test-id="settings-mcp-check-again"

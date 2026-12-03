@@ -29,16 +29,16 @@ type AgentDiscovery = Pick<
 
 /**
  * Checks the companions an agent chat starts, so a missing or mismatched one fails with a fix
- * instead of an opaque process error. A failed lookup does not block the chat. Companions
- * updating with the app are checked once that update finished.
+ * instead of an opaque process error. A failed lookup does not block the chat. Companions that
+ * update with the app are updated first when a retry is due, so only a failed update is reported.
  */
 export async function assertAgentReady(
   agent: 'acp' | 'pi',
   discovery: AgentDiscovery = agentDiscovery,
-  update: Pick<typeof companionUpdate, 'settled'> = companionUpdate
+  update: Pick<typeof companionUpdate, 'run'> = companionUpdate
 ): Promise<void> {
   if (!discovery.supported) return
-  await update.settled()
+  await update.run({ reason: 'check' })
   await discovery.refresh(true)
   if (discovery.error.value === 'lookup') return
   if (agent === 'pi' && !discovery.harnessAvailable.value) {

@@ -1,9 +1,17 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, mock, test, type Mock } from 'bun:test'
 
-import { ref } from 'vue'
+import { ref, type Ref } from 'vue'
 
+import type { Companion, PackageManager } from '@/app/ai/agents/setup/companions'
 import type { AgentLookup } from '@/app/ai/agents/setup/native'
-import { createCompanionUpdate } from '@/app/ai/agents/setup/update'
+import {
+  COMPANION_UPDATE_MAX_ATTEMPTS,
+  COMPANION_UPDATE_RETRY_INTERVAL_MS,
+  createCompanionUpdate,
+  decodeCompanionUpdateProgress,
+  encodeCompanionUpdateProgress,
+  type CompanionUpdateProgress
+} from '@/app/ai/agents/setup/update'
 import { createDeferred } from '@/app/runtime/deferred'
 
 const APP = '0.19.0'
@@ -48,9 +56,22 @@ const harness = (version: string | null, path = '/usr/local/bin/pairdraw-harness
 
 type Install = { companion: string; manager: string }
 
-/** A computer whose installs set the companion to the app's version, unless told to fail. */
-function host(before: AgentLookup, { fails = [] as string[] } = {}) {
+type InstallTarget = { kind: 'adapter' } | { kind: 'companion'; companion: Companion }
+type InstallOptions = { searchPath: string; manager: PackageManager }
+
+interface ComputerHost {
+  installs: Install[]
+  detect: Mock<() => Promise<AgentLookup>>
+  install: Mock<(target: InstallTarget, options: InstallOptions) => Promise<void>>
+}
+
+/**
+ * A computer whose installs set the companion to the app's version, unless told to fail: each
+ * entry in `failures` is the number of installs of that companion to reject.
+ */
+function host(before: AgentLookup, { failures = {} as Record<string, number> } = {}): ComputerHost {
   let current = structuredClone(before)
+  const remaining = { ...failures }
   const installs: Install[] = []
   const packages: Record<string, string> = {
     mcp: '@pairdraw/mcp',
@@ -60,28 +81,38 @@ function host(before: AgentLookup, { fails = [] as string[] } = {}) {
   return {
     installs,
     detect: mock(async () => structuredClone(current)),
-    install: mock(
-      async (
-        target: { kind: 'adapter' } | { kind: 'companion'; companion: 'mcp' | 'cli' | 'harness' },
-        { manager }: { searchPath: string; manager: 'npm' | 'bun' }
-      ) => {
-        if (target.kind !== 'companion') throw new Error('Only companions update.')
-        installs.push({ companion: target.companion, manager })
-        if (fails.includes(target.companion)) throw new Error('npm failed')
-        current = {
-          ...current,
-          versions: { ...current.versions, [packages[target.companion]]: APP }
-        }
+    install: mock(async (target: InstallTarget, { manager }: InstallOptions) => {
+      if (target.kind !== 'companion') throw new Error('Only companions update.')
+      installs.push({ companion: target.companion, manager })
+      if ((remaining[target.companion] ?? 0) > 0) {
+        remaining[target.companion] -= 1
+        throw new Error('npm failed')
       }
-    )
+      current = {
+        ...current,
+        versions: { ...current.versions, [packages[target.companion]]: APP }
+      }
+    })
   }
 }
 
-function update(computerHost: ReturnType<typeof host>, updatedFor = ref<string | null>(null)) {
+function update(
+  computerHost: ComputerHost,
+  {
+    progress = ref<CompanionUpdateProgress | null>(null),
+    now = () => 1_000_000,
+    enabled = true
+  }: {
+    progress?: Ref<CompanionUpdateProgress | null>
+    now?: () => number
+    enabled?: boolean
+  } = {}
+) {
   return createCompanionUpdate(computerHost, {
-    enabled: true,
+    enabled,
     appVersion: APP,
-    updatedFor,
+    progress,
+    now,
     refresh: async () => undefined,
     restartBridge: async () => undefined
   })
@@ -128,21 +159,80 @@ describe('companion update', () => {
     expect(companions.state.value).toBe('idle')
   })
 
-  test('runs once per app version, even after it failed', async () => {
-    const updatedFor = ref<string | null>(null)
-    const computerHost = host(computer([npm, mcp('0.18.0'), cli('0.18.0')]), { fails: ['mcp'] })
-    const companions = update(computerHost, updatedFor)
+  test('retries a failed update on the next launch and marks the version once it succeeds', async () => {
+    const progress = ref<CompanionUpdateProgress | null>(null)
+    const computerHost = host(computer([npm, mcp('0.18.0')]), { failures: { mcp: 1 } })
+    const companions = update(computerHost, { progress })
     await companions.run()
-    // One failure does not stop the others.
-    expect(computerHost.installs.map(({ companion }) => companion)).toEqual(['mcp', 'cli'])
+    expect(companions.state.value).toBe('failed')
+    expect(companions.error.value).toContain('npm failed')
+    expect(progress.value).toMatchObject({ version: APP, attempts: 1, succeeded: false })
+    await companions.run()
+    expect(computerHost.installs).toHaveLength(2)
+    expect(progress.value).toMatchObject({ version: APP, attempts: 2, succeeded: true })
+    expect(companions.state.value).toBe('updated')
+    expect(companions.error.value).toBeNull()
+    await companions.run()
+    expect(computerHost.installs).toHaveLength(2)
+  })
+
+  test('retries only the companion still outdated after a partial update', async () => {
+    const computerHost = host(computer([npm, mcp('0.18.0'), cli('0.18.0')]), {
+      failures: { cli: 1 }
+    })
+    const companions = update(computerHost)
+    await companions.run()
     expect(companions.state.value).toBe('failed')
     await companions.run()
-    await update(computerHost, updatedFor).run()
+    expect(computerHost.installs).toEqual([
+      { companion: 'mcp', manager: 'npm' },
+      { companion: 'cli', manager: 'npm' },
+      { companion: 'cli', manager: 'npm' }
+    ])
+    expect(companions.state.value).toBe('updated')
+  })
+
+  test('stops retrying after a bounded number of attempts for one version', async () => {
+    const progress = ref<CompanionUpdateProgress | null>(null)
+    const computerHost = host(computer([npm, mcp('0.18.0')]), { failures: { mcp: 99 } })
+    const companions = update(computerHost, { progress })
+    for (let attempt = 0; attempt < COMPANION_UPDATE_MAX_ATTEMPTS + 2; attempt += 1) {
+      await companions.run()
+    }
+    expect(computerHost.installs).toHaveLength(COMPANION_UPDATE_MAX_ATTEMPTS)
+    expect(progress.value?.attempts).toBe(COMPANION_UPDATE_MAX_ATTEMPTS)
+    expect(companions.state.value).toBe('failed')
+  })
+
+  test('a check waits out the retry interval while a launch tries at once', async () => {
+    let now = 1_000
+    const computerHost = host(computer([npm, mcp('0.18.0')]), { failures: { mcp: 99 } })
+    const companions = update(computerHost, {
+      progress: ref<CompanionUpdateProgress | null>(null),
+      now: () => now
+    })
+    await companions.run()
+    await companions.run({ reason: 'check' })
+    now += COMPANION_UPDATE_RETRY_INTERVAL_MS - 1
+    await companions.run({ reason: 'check' })
+    expect(computerHost.installs).toHaveLength(1)
+    now += 1
+    await companions.run({ reason: 'check' })
     expect(computerHost.installs).toHaveLength(2)
-    // The next version tries again.
-    updatedFor.value = '0.18.0'
-    await update(computerHost, updatedFor).run()
+    await companions.run()
     expect(computerHost.installs).toHaveLength(3)
+  })
+
+  test('shows the failure a previous launch recorded before it tries again', () => {
+    const companions = update(host(computer([npm, mcp('0.18.0')])), {
+      progress: ref<CompanionUpdateProgress | null>({
+        version: APP,
+        attempts: 1,
+        lastAttemptAt: 0,
+        succeeded: false
+      })
+    })
+    expect(companions.state.value).toBe('failed')
   })
 
   test('fails when the old copy still answers after the install', async () => {
@@ -159,7 +249,8 @@ describe('companion update', () => {
       createCompanionUpdate(host(lookup), {
         enabled: true,
         appVersion: APP,
-        updatedFor: ref<string | null>(null),
+        progress: ref<CompanionUpdateProgress | null>(null),
+        now: () => 1_000_000,
         refresh: async () => {
           calls.push('refresh')
         },
@@ -194,8 +285,17 @@ describe('companion update', () => {
     await started.promise
     expect(companions.state.value).toBe('updating')
     expect(settled).toBe(false)
+    // A chat checking while it runs waits for the same update instead of reading the old version.
+    let checked = false
+    const check = companions.run({ reason: 'check' })
+    void check.then(() => {
+      checked = true
+      return undefined
+    })
+    await Promise.resolve()
+    expect(checked).toBe(false)
     finish.resolve(undefined)
-    await running
+    await Promise.all([running, check])
     await companions.settled()
     expect(settled).toBe(true)
     expect(companions.state.value).toBe('updated')
@@ -203,15 +303,32 @@ describe('companion update', () => {
 
   test('does nothing where companions cannot be installed', async () => {
     const computerHost = host(computer([npm, mcp('0.18.0')]))
-    const updatedFor = ref<string | null>(null)
-    await createCompanionUpdate(computerHost, {
-      enabled: false,
-      appVersion: APP,
-      updatedFor,
-      refresh: async () => undefined,
-      restartBridge: async () => undefined
-    }).run()
+    const progress = ref<CompanionUpdateProgress | null>(null)
+    await update(computerHost, { enabled: false, progress }).run()
     expect(computerHost.detect).not.toHaveBeenCalled()
-    expect(updatedFor.value).toBeNull()
+    expect(progress.value).toBeNull()
+  })
+})
+
+describe('companion update progress', () => {
+  test('survives a round trip through storage', () => {
+    const progress = {
+      version: '0.22.0',
+      attempts: 2,
+      lastAttemptAt: 1_700_000_000_000,
+      succeeded: false
+    }
+    expect(decodeCompanionUpdateProgress(encodeCompanionUpdateProgress(progress))).toEqual(progress)
+    expect(
+      decodeCompanionUpdateProgress(encodeCompanionUpdateProgress({ ...progress, succeeded: true }))
+    ).toEqual({ ...progress, succeeded: true })
+  })
+
+  test('ignores a value it cannot read', () => {
+    expect(decodeCompanionUpdateProgress(null)).toBeNull()
+    expect(decodeCompanionUpdateProgress('')).toBeNull()
+    expect(decodeCompanionUpdateProgress('garbage')).toBeNull()
+    expect(decodeCompanionUpdateProgress('v1:0.22.0:many:1:0')).toBeNull()
+    expect(decodeCompanionUpdateProgress('v1:0.22.0:1:1:yes')).toBeNull()
   })
 })

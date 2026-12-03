@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 
+import type { CompanionUpdateState } from '@/app/ai/agents/setup/update'
 import type { MCPServerSetupState } from '@/app/ai/agents/setup/view'
 import {
   MCP_INSTALL_COMMAND,
@@ -50,7 +51,7 @@ const oneClick: MCPServerSetupState = {
 const meta = {
   title: 'App/Settings/MCP/Failure Alert',
   component: MCPFailureAlert,
-  args: { failure: reasons.timeout, setup: oneClick, restarting: false },
+  args: { failure: reasons.timeout, setup: oneClick, restarting: false, updateState: 'idle' },
   render: (args) => ({
     components: { MCPFailureAlert },
     setup: () => ({ args }),
@@ -60,6 +61,8 @@ const meta = {
           :failure="args.failure"
           :setup="args.setup"
           :restarting="args.restarting"
+          :update-state="args.updateState"
+          :update-error="args.updateError"
         />
       </div>`
   })
@@ -67,6 +70,8 @@ const meta = {
   failure: MCPFailure
   setup: MCPServerSetupState
   restarting: boolean
+  updateState?: CompanionUpdateState
+  updateError?: string | null
 }>
 
 export default meta
@@ -98,6 +103,33 @@ export const Outdated: Story = {
 
 export const Updating: Story = {
   args: { failure: reasons.outdated, setup: { ...oneClick, installingBridge: true } }
+}
+
+/** While the app updates the server itself, it says so instead of offering Install. */
+export const UpdatingAutomatically: Story = {
+  args: { failure: reasons.outdated, updateState: 'updating' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('status')).toHaveAttribute('data-tone', 'info')
+    await expect(canvas.queryByRole('button', { name: 'Update MCP server' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Install MCP server' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Restart MCP server' })).toBeNull()
+  }
+}
+
+/** A failed automatic update keeps the retry and shows what the package manager reported. */
+export const AutomaticUpdateFailed: Story = {
+  args: {
+    failure: reasons.outdated,
+    updateState: 'failed',
+    updateError: 'npm error 404 Not Found - GET https://registry.npmjs.org/@pairdraw%2fmcp'
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('alert')).toHaveAttribute('data-tone', 'error')
+    await expect(canvas.getByRole('button', { name: 'Update MCP server' })).toBeVisible()
+    await expect(canvas.getByText(/npm error 404/)).toBeVisible()
+  }
 }
 
 /** Without npm the app cannot install, so the command and the agent prompt take over. */

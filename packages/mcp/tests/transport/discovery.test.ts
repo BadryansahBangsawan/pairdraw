@@ -10,6 +10,14 @@ import {
   type DiscoveryInfo
 } from '@pairdraw/mcp/discovery'
 
+// A package's `imports` cannot leave its folder, so this mirrors tests/helpers/fetch.ts: Bun's
+// global fetch carries `preconnect`, which a stub needs to satisfy `typeof fetch`.
+function fetchStub(
+  handler: (input: string | URL | Request, init?: BunFetchRequestInit) => Promise<Response>
+): typeof fetch {
+  return Object.assign(handler, { preconnect: fetch.preconnect })
+}
+
 const VALID = {
   pid: 4242,
   socketPath: '/tmp/pairdraw.sock',
@@ -91,9 +99,8 @@ describe('isDiscoveredServer', () => {
   })
 
   test('authenticates the health check and rejects a wrong token', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async (_input: string | URL | Request, init?: RequestInit) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      fetchStub(async (_input, init) => {
         const authorization = new Headers(init?.headers).get('authorization')
         if (authorization !== `Bearer ${VALID.authToken}`) return new Response('', { status: 401 })
         return new Response(
@@ -107,6 +114,7 @@ describe('isDiscoveredServer', () => {
           { status: 200 }
         )
       })
+    )
     expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(true)
     expect(fetchMock).toHaveBeenCalledWith(
       `http://127.0.0.1:${VALID.httpPort}/health`,

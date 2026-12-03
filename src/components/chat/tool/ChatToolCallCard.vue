@@ -12,6 +12,8 @@ import {
   toolErrorText,
   toolHasInput,
   toolImage,
+  toolInputIsCommand,
+  toolNameIsCommand,
   toolNodeIds,
   toolSource,
   toolSummary,
@@ -41,8 +43,11 @@ const state = computed(() => toolCallState(part))
 const name = computed(() => toolDisplayName(part))
 const command = computed(() => toolCommand(part))
 // A command the agent put in the title is the row's text already; showing it twice is noise.
-const nameIsCommand = computed(() => command.value !== null && command.value === name.value)
+const nameIsCommand = computed(() => toolNameIsCommand(part))
+const inputIsCommand = computed(() => toolInputIsCommand(part))
 const summary = computed(() => (nameIsCommand.value ? '' : toolSummary(part)))
+// A JS-truncated summary is shortened even when its DOM box fits, so it still needs the tip.
+const summaryIsShortened = computed(() => command.value !== null && summary.value !== command.value)
 const source = computed(() => toolSource(part))
 const error = computed(() => toolErrorText(part))
 // A failed command can print a whole file; the card shows its head and the line it failed on.
@@ -83,8 +88,8 @@ type DetailView = 'changes' | 'input' | 'output'
 const views = computed(() => {
   const available: { value: DetailView; label: string }[] = []
   if (change.value) available.push({ value: 'changes', label: ai.value.toolChanges })
-  // A command's input is the command itself, which the body shows in full.
-  if (hasInput.value && !nameIsCommand.value) {
+  // A command's input is the command itself, which the body shows in full; other fields stay.
+  if (hasInput.value && !inputIsCommand.value) {
     available.push({ value: 'input', label: ai.value.toolInput })
   }
   if (hasOutput.value) available.push({ value: 'output', label: ai.value.toolOutput })
@@ -141,7 +146,7 @@ function json(value: unknown): string {
           name
         }}</span>
       </Tip>
-      <Tip :label="command ?? undefined" truncated>
+      <Tip :label="summary && command ? command : undefined" :truncated="!summaryIsShortened">
         <span :class="ui.summary()" data-slot="chat-tool-summary">{{ summary }}</span>
       </Tip>
       <span
@@ -159,9 +164,7 @@ function json(value: unknown): string {
     </CollapsibleTrigger>
     <CollapsibleContent :class="collapsibleContentMotion">
       <div :class="ui.body()">
-        <pre v-if="nameIsCommand && command" :class="ui.command()" data-slot="chat-tool-command">{{
-          command
-        }}</pre>
+        <pre v-if="command" :class="ui.command()" data-slot="chat-tool-command">{{ command }}</pre>
         <AppAlert v-if="error" tone="error" :heading="ai.toolError">
           <span class="block whitespace-pre-wrap break-words" data-slot="chat-tool-error-text">
             {{ showAllError ? error : errorPreview }}

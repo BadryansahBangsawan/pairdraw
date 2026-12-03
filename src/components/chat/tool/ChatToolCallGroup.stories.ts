@@ -111,15 +111,18 @@ export const LongRun: Story = {
   args: { parts: [described, rendered, failed, exported, { ...streaming, toolCallId: 'last' }] }
 }
 
-/** A command long enough to run past the chat column, as an agent titles an execute call. */
-const LONG_COMMAND = `$ mcp pairdraw get_current_page && echo "---SEL---" && mcp pairdraw get_selection && echo "---END---" && mcp pairdraw get_node --id 12:4 --depth 2 | head -40`
+/** The command a step runs, as a coding agent reports it in the call's input. */
+const LONG_COMMAND_BODY = `mcp pairdraw get_current_page && echo "---SEL---" && mcp pairdraw get_selection && echo "---END---" && mcp pairdraw get_node --id 12:4 --depth 2 | head -40`
+
+/** The same command as the step's title, which carries the `$ ` prompt the input omits. */
+const LONG_COMMAND = `$ ${LONG_COMMAND_BODY}`
 
 const longCommand = part({
   type: `tool-${LONG_COMMAND}`,
   toolCallId: 'long-command',
   title: LONG_COMMAND,
   state: 'output-available',
-  input: { command: LONG_COMMAND },
+  input: { command: LONG_COMMAND_BODY },
   output: { text: 'ok' }
 })
 
@@ -132,10 +135,13 @@ export const LongCommand: Story = {
   play: async ({ canvasElement }) => {
     const card = canvasElement.querySelector('[data-slot="chat-tool-call"]')
     const name = canvasElement.querySelector('[data-slot="chat-tool-name"]')
+    const summary = canvasElement.querySelector('[data-slot="chat-tool-summary"]')
     await expect(card).not.toBeNull()
     await expect(name).not.toBeNull()
-    // Title case would change what the command says.
+    // Title case would change what the command says, and the input repeats it without the prompt.
     await expect(name).toHaveTextContent(LONG_COMMAND)
+    await expect(name).toHaveClass(/font-mono/)
+    await expect(summary).toHaveTextContent('')
     await userEvent.hover(name as HTMLElement)
     await waitFor(
       () => {
@@ -154,7 +160,114 @@ export const LongCommand: Story = {
       if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
       return command
     })
-    await expect(commandElement).toHaveTextContent(LONG_COMMAND)
+    await expect(commandElement).toHaveTextContent(LONG_COMMAND_BODY)
     await expect(commandElement.scrollWidth).toBeLessThanOrEqual(commandElement.clientWidth)
+  }
+}
+
+/** A named shell tool whose command the collapsed row truncates but the card keeps whole. */
+const bashCommand = `bun run test:e2e -- --project=pairdraw tests/e2e/canvas/fill-placement-visual.spec.ts --repeat-each=2`
+
+const bashCall = part({
+  type: 'tool-Bash',
+  toolCallId: 'bash-command',
+  state: 'output-available',
+  input: { command: bashCommand, cwd: '/Users/ada/Projects/pairdraw', timeout: 300_000 },
+  output: { text: '2 passed' }
+})
+
+/**
+ * A tool name still reads as a name, while its whole command stays reachable on hover and when
+ * the step opens, even though the step has output and other input fields.
+ */
+export const NamedShellCommand: Story = {
+  args: { parts: [bashCall] },
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('[data-slot="chat-tool-call"]')
+    const name = canvasElement.querySelector('[data-slot="chat-tool-name"]')
+    const summary = canvasElement.querySelector('[data-slot="chat-tool-summary"]')
+    await expect(name).toHaveTextContent('Bash')
+    // The summary is JS-truncated, so the tip must show even though its box fits.
+    await expect(summary).not.toHaveTextContent(bashCommand)
+    await userEvent.hover(summary as HTMLElement)
+    await waitFor(
+      () => {
+        const tooltip = canvasElement.ownerDocument.querySelector('[role="tooltip"]')
+        if (!(tooltip instanceof HTMLElement) || tooltip.textContent !== bashCommand) {
+          throw new Error('hovering the shortened command shows no full text')
+        }
+      },
+      { timeout: 2_000 }
+    )
+    const element = card as HTMLElement
+    await userEvent.click(element.querySelector('button') as HTMLButtonElement)
+    const commandElement = await waitFor(() => {
+      const command = canvasElement.querySelector('[data-slot="chat-tool-command"]')
+      if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
+      return command
+    })
+    await expect(commandElement).toHaveTextContent(bashCommand)
+    // cwd and timeout mean the raw input is more than the command, so Input stays.
+    await expect(canvasElement.querySelector('[aria-label="Input"]')).not.toBeNull()
+  }
+}
+
+/** A path and a URL with no spaces, long enough to widen any card that does not wrap them. */
+const LONG_TOKEN_PATH = `/Users/ada/Projects/${'deeply-nested-folder/'.repeat(10)}design-system.pen`
+const LONG_TOKEN_URL = `https://example.com/${'unbroken-segment'.repeat(11)}?query=${'value'.repeat(30)}`
+
+const narrowCall = part({
+  type: 'tool-Bash',
+  toolCallId: 'narrow-command',
+  state: 'output-available',
+  input: { command: `cat ${LONG_TOKEN_PATH} && curl -sS "${LONG_TOKEN_URL}"`, cwd: '/' },
+  output: { text: `${LONG_TOKEN_PATH}\n${LONG_TOKEN_URL}` }
+})
+
+/**
+ * At 240px, an unbroken path and URL stay inside the card in the collapsed row and in the
+ * expanded command, input, and output views.
+ */
+export const NarrowLongTokens: Story = {
+  args: { parts: [narrowCall] },
+  render: (args) => ({
+    components: { ChatToolCallGroup },
+    setup: () => ({ args }),
+    template: '<div class="w-60"><ChatToolCallGroup v-bind="args" /></div>'
+  }),
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('[data-slot="chat-tool-call"]') as HTMLElement | null
+    const summary = canvasElement.querySelector('[data-slot="chat-tool-summary"]')
+    await expect(card).not.toBeNull()
+    await expect(card?.scrollWidth).toBeLessThanOrEqual(card?.clientWidth as number)
+    await expect((summary as HTMLElement).scrollWidth).toBeLessThanOrEqual(
+      (summary as HTMLElement).clientWidth
+    )
+    await userEvent.click((card as HTMLElement).querySelector('button') as HTMLButtonElement)
+    const commandElement = await waitFor(() => {
+      const command = canvasElement.querySelector('[data-slot="chat-tool-command"]')
+      if (!(command instanceof HTMLElement)) throw new Error('the opened card shows no command')
+      return command
+    })
+    await expect(commandElement.scrollWidth).toBeLessThanOrEqual(commandElement.clientWidth)
+
+    const output = await waitFor(() => {
+      const viewer = canvasElement.querySelector('[data-slot="code-viewer"]')
+      if (!(viewer instanceof HTMLElement)) throw new Error('the opened card shows no output')
+      return viewer
+    })
+    await expect(output.scrollWidth).toBeLessThanOrEqual(output.clientWidth)
+    await userEvent.click(canvasElement.querySelector('[aria-label="Input"]') as HTMLElement)
+    const input = await waitFor(() => {
+      const viewer = canvasElement.querySelector('[data-slot="code-viewer"]')
+      if (!(viewer instanceof HTMLElement) || !viewer.textContent?.includes('cwd')) {
+        throw new Error('the input view did not open')
+      }
+      return viewer
+    })
+    await expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth)
+    await expect((card as HTMLElement).scrollWidth).toBeLessThanOrEqual(
+      (card as HTMLElement).clientWidth
+    )
   }
 }

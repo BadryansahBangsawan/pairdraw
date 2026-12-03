@@ -12,10 +12,8 @@ export type ToolCallPart = Extract<ChatMessagePart, { toolCallId: string }>
 const MCP_PREFIX = /^mcp__[^_]+__/
 const SUMMARY_LENGTH = 60
 const IMAGE_MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
-/** A tool name, which is an identifier; an agent's own title is prose or a command. */
-const TOOL_IDENTIFIER = /^[\w.-]+$/
-/** Text shaped like a shell command: a prompt, or a separator shell syntax uses. */
-const SHELL_TEXT = /^\$\s|[;&|]/
+/** A title that opens a shell command, which is the one prompt shape agents use. */
+const COMMAND_PROMPT = '$ '
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -32,7 +30,8 @@ function toolName(part: ToolCallPart): string {
 
 /**
  * The exact text of a shell command a step runs, or null for any other step. Coding agents
- * report the command as the call's input or, failing that, as its title.
+ * report the command as the call's input or, failing that, as a `$ `-prefixed title. Prose
+ * titles that merely contain shell punctuation stay prose.
  */
 export function toolCommand(part: ToolCallPart): string | null {
   const { input } = part
@@ -40,13 +39,36 @@ export function toolCommand(part: ToolCallPart): string | null {
     return input.command
   }
   const name = toolName(part)
-  return SHELL_TEXT.test(name) ? name : null
+  return name.startsWith(COMMAND_PROMPT) ? name : null
+}
+
+/** Whether the step shows the command itself as the row's name rather than a tool name. */
+export function toolNameIsCommand(part: ToolCallPart): boolean {
+  const command = toolCommand(part)
+  if (command === null) return false
+  const name = toolName(part)
+  // The title may carry the `$ ` prompt while the input holds the command without it.
+  return (
+    command === name ||
+    (name.startsWith(COMMAND_PROMPT) && command === name.slice(COMMAND_PROMPT.length))
+  )
+}
+
+/** Whether the input carries nothing but the command the row already shows. */
+export function toolInputIsCommand(part: ToolCallPart): boolean {
+  const { input } = part
+  return (
+    isRecord(input) &&
+    toolCommand(part) !== null &&
+    Object.keys(input).length === 1 &&
+    typeof input.command === 'string'
+  )
 }
 
 export function toolDisplayName(part: ToolCallPart): string {
   const name = toolName(part)
-  // An agent's own tools are titled by the agent, and a shell command must keep every character.
-  if (!TOOL_IDENTIFIER.test(name) || toolCommand(part) === name) return name
+  // An agent's own shell command keeps every character; every other title keeps its formatting.
+  if (toolNameIsCommand(part)) return name
   return name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 

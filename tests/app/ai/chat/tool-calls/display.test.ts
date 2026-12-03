@@ -11,6 +11,8 @@ import {
   toolErrorText,
   toolHasInput,
   toolImage,
+  toolInputIsCommand,
+  toolNameIsCommand,
   toolNodeIds,
   toolSource,
   toolSummary,
@@ -181,8 +183,33 @@ describe('tool step text', () => {
   const command = `Mcp pairdraw get_current_page && echo "---SEL---" && echo '$PATH'; Mcp pairdraw export_image --help | head -5`
 
   test('keeps a step title an agent wrote exactly as it is', () => {
-    expect(toolDisplayName(call({ type: 'tool-Run ls' }))).toBe('Run ls')
     expect(toolDisplayName(call({ type: `tool-$ ${command}` }))).toBe(`$ ${command}`)
+  })
+
+  test('title-cases a prose title with spaces as before, shell punctuation or not', () => {
+    expect(toolDisplayName(call({ type: 'tool-Run ls' }))).toBe('Run Ls')
+    expect(toolDisplayName(call({ type: 'tool-Search & Replace' }))).toBe('Search & Replace')
+    expect(toolDisplayName(call({ type: 'tool-Read a | b docs' }))).toBe('Read A | B Docs')
+  })
+
+  test('does not mistake a prose title with shell punctuation for a command', () => {
+    expect(toolCommand(call({ type: 'tool-Search & Replace' }))).toBeNull()
+    expect(toolCommand(call({ type: 'tool-Read a | b docs' }))).toBeNull()
+    expect(toolCommand(call({ type: 'tool-Run ls' }))).toBeNull()
+  })
+
+  test('treats a `$ ` title and its unprefixed command input as one command', () => {
+    const step = call({ type: `tool-$ ${command}`, input: { command } })
+    expect(toolCommand(step)).toBe(command)
+    expect(toolDisplayName(step)).toBe(`$ ${command}`)
+    expect(toolNameIsCommand(step)).toBe(true)
+  })
+
+  test('a named shell tool runs a command without becoming one', () => {
+    const bash = call({ type: 'tool-Bash', input: { command } })
+    expect(toolCommand(bash)).toBe(command)
+    expect(toolDisplayName(bash)).toBe('Bash')
+    expect(toolNameIsCommand(bash)).toBe(false)
   })
 
   test('keeps a one-word command exact when the call carries it as its input', () => {
@@ -216,7 +243,19 @@ describe('tool step text', () => {
   test('summarizes a command by its first line', () => {
     expect(
       toolSummary(call({ type: 'tool-Bash', input: { command: `${command}\necho done` } }))
-    ).toBe(command.length > 60 ? `${command.slice(0, 59)}…` : command)
+    ).toBe(`Mcp pairdraw get_current_page && echo "---SEL---" && echo '…`)
+  })
+})
+
+describe('toolInputIsCommand', () => {
+  test('hides the Input tab only when the input is the command alone', () => {
+    expect(toolInputIsCommand(call({ type: 'tool-Bash', input: { command: 'ls' } }))).toBe(true)
+    expect(
+      toolInputIsCommand(call({ type: 'tool-Bash', input: { command: 'ls', cwd: '/tmp' } }))
+    ).toBe(false)
+    expect(toolInputIsCommand(call({ type: 'tool-find_nodes', input: { query: 'Button' } }))).toBe(
+      false
+    )
   })
 })
 

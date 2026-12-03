@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.22.1 — 2026-12-03
+
+### Fixed
+
+- Pairdraw now updates its installed MCP server, CLI, and Harness companions with the app, retrying automatically when the first attempt fails, and when Pairdraw restarts it replaces an MCP server left running by the previous version, so Settings no longer asks you to install a matching version by hand and the server that matches the app answers again.
+- Shell commands in agent chat steps keep their exact text, stay monospaced, and no longer push the step card past the chat column.
+- Pairdraw no longer freezes in short bursts while an AI agent streams a long reply or loads fonts for new text: each reply updates in small batches instead of once per token, and reasoning that stays folded no longer builds and lays out its text.
+
 ## 0.22.0 — 2026-12-03
 
 This release makes agent work easier to follow and keep: real provider marks appear on every AI surface, a layer takes a Markdown annotation, and pasting code creates editable layers. Grid and auto layout gain cell alignment, spans, wrap alignment, and first-on-top stacking; more values bind to variables; slices become their own layer type; `.pen` saves carry more of a file; boolean flattens and image exports draw what Figma does; and the editor and Home take the refined interface.

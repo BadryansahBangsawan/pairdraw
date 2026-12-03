@@ -1,2 +1,0 @@
-- Pairdraw now updates its installed MCP server, CLI, and Harness companions with the app, retrying automatically when the first attempt fails, so Settings no longer asks you to install a matching version by hand.
-- Restarting Pairdraw now replaces an MCP server left running by the previous app version, so the server that matches the app answers again without a manual restart.

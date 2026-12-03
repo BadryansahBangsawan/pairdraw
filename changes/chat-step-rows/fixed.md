@@ -1,1 +1,0 @@
-- Shell commands in agent chat steps keep their exact text, stay monospaced, and no longer push the step card past the chat column.

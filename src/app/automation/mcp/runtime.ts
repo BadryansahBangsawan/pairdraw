@@ -268,7 +268,12 @@ export function createMCPRuntimeService(dependencies: MCPRuntimeDependencies) {
     let thrown: Error | null = null
     try {
       server = await dependencies.spawn(replaceExisting)
-      const health = await dependencies.readHealth(server?.authToken)
+      // A failed start must not adopt the server it could not replace: the recorded failure is
+      // what the app reports, not the old server that still answers health.
+      const health =
+        !server && dependencies.getStartupFailure()
+          ? null
+          : await dependencies.readHealth(server?.authToken)
       if (health) {
         state.externallyManaged = server?.managed === false
         if (activeStore && dependencies.canConnect()) {

@@ -502,8 +502,265 @@ describe('Tauri MCP spawning', () => {
     expect(handle?.managed).toBe(true)
     expect(spawns).toHaveLength(2)
     expect(spawns[0].args).toEqual(expect.arrayContaining(['--stop', '4242']))
-    expect(spawns[0].env).toMatchObject({ PAIRDRAW_MCP_DISCOVERY_PATH: macDiscoveryPath })
+    expect(spawns[0].env).toMatchObject({
+      PAIRDRAW_MCP_DISCOVERY_PATH: macDiscoveryPath,
+      PAIRDRAW_MCP_EXIT_ON_STDIN_CLOSE: '1'
+    })
     expect(getAutomationStartupFailure()).toBeNull()
     await handle?.disconnect()
+  })
+
+  test('replaces a server whose patch version differs from the installed one on launch', async () => {
+    installTauriMockWindow()
+    Object.assign(globalThis.window, { location: { origin: 'tauri://localhost' } })
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { platform: 'MacIntel', userAgent: 'Macintosh' }
+    })
+
+    const macDiscoveryPath = '/mock/home/Library/Application Support/Pairdraw/mcp.json'
+    const oldDiscovery = JSON.stringify({
+      ...DISCOVERY_INFO,
+      pid: 4242,
+      version: '0.0.0-old'
+    })
+    let stopped = false
+    let started = false
+    const spawns: { args: string[]; env?: Record<string, string> }[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      fetchStub(async () => {
+        if (started) {
+          return new Response(
+            JSON.stringify({
+              status: 'ok',
+              version: '0.0.0-test',
+              authRequired: true,
+              discoveryPath: macDiscoveryPath
+            }),
+            { status: 200 }
+          )
+        }
+        if (stopped) return new Response('', { status: 404 })
+        return new Response(
+          JSON.stringify({
+            status: 'ok',
+            version: '0.0.0-old',
+            authRequired: true,
+            discoveryPath: macDiscoveryPath
+          }),
+          { status: 200 }
+        )
+      })
+    )
+    await mockTauriIPC((cmd, args) => {
+      if (cmd === 'mcp_lookup')
+        return { available: true, path: '/mock/bin/pairdraw-mcp-http', searched: ['/mock/bin'] }
+      if (cmd === 'plugin:path|resolve_directory') return '/mock/home'
+      if (cmd === 'plugin:path|join') {
+        const paths =
+          args && typeof args === 'object' && 'paths' in args && Array.isArray(args.paths)
+            ? args.paths
+            : []
+        return paths.filter((part): part is string => typeof part === 'string').join('/')
+      }
+      const raw = args as {
+        path?: string
+        args?: string[]
+        options?: { env?: Record<string, string> }
+        onEvent?: { onmessage: (event: unknown) => void }
+      }
+      if (cmd === 'plugin:fs|exists') return raw.path === macDiscoveryPath
+      if (cmd === 'plugin:fs|read_text_file') {
+        return raw.path === macDiscoveryPath ? new TextEncoder().encode(oldDiscovery) : null
+      }
+      if (cmd === 'plugin:shell|spawn') {
+        spawns.push({ args: raw.args ?? [], env: raw.options?.env })
+        const onEvent = raw.onEvent?.onmessage
+        if ((raw.args ?? []).includes('--stop')) {
+          queueMicrotask(() => {
+            stopped = true
+            onEvent?.({ event: 'Terminated', payload: { code: 0, signal: null } })
+          })
+        } else {
+          started = true
+        }
+        return 100 + spawns.length
+      }
+      return null
+    })
+
+    const handle = await spawnMCPIfNeeded({ earlyExitMs: 5, healthPollMs: 5 })
+    expect(handle?.managed).toBe(true)
+    expect(spawns).toHaveLength(2)
+    expect(spawns[0].args).toEqual(expect.arrayContaining(['--stop', '4242']))
+    expect(spawns[0].env).toMatchObject({
+      PAIRDRAW_MCP_DISCOVERY_PATH: macDiscoveryPath,
+      PAIRDRAW_MCP_EXIT_ON_STDIN_CLOSE: '1'
+    })
+    expect(spawns[1].args).not.toContain('--stop')
+    expect(getAutomationStartupFailure()).toBeNull()
+    await handle?.disconnect()
+  })
+
+  test('adopts a server already at the installed version on launch', async () => {
+    installTauriMockWindow()
+    Object.assign(globalThis.window, { location: { origin: 'tauri://localhost' } })
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { platform: 'MacIntel', userAgent: 'Macintosh' }
+    })
+
+    const macDiscoveryPath = '/mock/home/Library/Application Support/Pairdraw/mcp.json'
+    const discovery = JSON.stringify({ ...DISCOVERY_INFO, pid: 4242 })
+    const spawns: string[][] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      fetchStub(async () =>
+        Response.json({
+          status: 'ok',
+          version: '0.0.0-test',
+          authRequired: true,
+          discoveryPath: macDiscoveryPath
+        })
+      )
+    )
+    await mockTauriIPC((cmd, args) => {
+      if (cmd === 'plugin:path|resolve_directory') return '/mock/home'
+      if (cmd === 'plugin:path|join') {
+        const paths =
+          args && typeof args === 'object' && 'paths' in args && Array.isArray(args.paths)
+            ? args.paths
+            : []
+        return paths.filter((part): part is string => typeof part === 'string').join('/')
+      }
+      const raw = args as { path?: string; args?: string[] }
+      if (cmd === 'plugin:fs|exists') return raw.path === macDiscoveryPath
+      if (cmd === 'plugin:fs|read_text_file') {
+        return raw.path === macDiscoveryPath ? new TextEncoder().encode(discovery) : null
+      }
+      if (cmd === 'plugin:shell|spawn') spawns.push(raw.args ?? [])
+      return null
+    })
+
+    const handle = await spawnMCPIfNeeded({ earlyExitMs: 5, healthPollMs: 5 })
+    expect(handle?.managed).toBe(false)
+    expect(handle?.authToken).toBe('discovery-token')
+    expect(spawns).toEqual([])
+    expect(getAutomationStartupFailure()).toBeNull()
+  })
+
+  test('fails a restart when the server it must replace cannot be stopped', async () => {
+    installTauriMockWindow()
+    Object.assign(globalThis.window, { location: { origin: 'tauri://localhost' } })
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { platform: 'MacIntel', userAgent: 'Macintosh' }
+    })
+
+    const macDiscoveryPath = '/mock/home/Library/Application Support/Pairdraw/mcp.json'
+    const discovery = JSON.stringify({
+      ...DISCOVERY_INFO,
+      pid: 4242,
+      version: '0.0.0-old'
+    })
+    const spawns: string[][] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      fetchStub(async () =>
+        Response.json({
+          status: 'ok',
+          version: '0.0.0-old',
+          authRequired: true,
+          discoveryPath: macDiscoveryPath
+        })
+      )
+    )
+    await mockTauriIPC((cmd, args) => {
+      if (cmd === 'plugin:path|resolve_directory') return '/mock/home'
+      if (cmd === 'plugin:path|join') {
+        const paths =
+          args && typeof args === 'object' && 'paths' in args && Array.isArray(args.paths)
+            ? args.paths
+            : []
+        return paths.filter((part): part is string => typeof part === 'string').join('/')
+      }
+      const raw = args as {
+        path?: string
+        args?: string[]
+        onEvent?: { onmessage: (event: unknown) => void }
+      }
+      if (cmd === 'plugin:fs|exists') return raw.path === macDiscoveryPath
+      if (cmd === 'plugin:fs|read_text_file') {
+        return raw.path === macDiscoveryPath ? new TextEncoder().encode(discovery) : null
+      }
+      if (cmd === 'plugin:shell|spawn') {
+        spawns.push(raw.args ?? [])
+        const onEvent = raw.onEvent?.onmessage
+        if ((raw.args ?? []).includes('--stop')) {
+          queueMicrotask(() =>
+            onEvent?.({ event: 'Terminated', payload: { code: 1, signal: null } })
+          )
+        }
+        return 100 + spawns.length
+      }
+      return null
+    })
+
+    expect(
+      await spawnMCPIfNeeded({ earlyExitMs: 5, healthPollMs: 5 }, { replaceExisting: true })
+    ).toBeNull()
+    // The failed stop is reported, and nothing starts over the server that still answers.
+    expect(spawns).toHaveLength(1)
+    expect(getAutomationStartupFailure()?.code).toBe('restart-exhausted')
+  })
+
+  test('never stops a server the discovery file does not name', async () => {
+    installTauriMockWindow()
+    Object.assign(globalThis.window, { location: { origin: 'tauri://localhost' } })
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { platform: 'MacIntel', userAgent: 'Macintosh' }
+    })
+
+    const macDiscoveryPath = '/mock/home/Library/Application Support/Pairdraw/mcp.json'
+    // A stale socket-only entry names a different server than the one answering health.
+    const discovery = JSON.stringify({
+      ...DISCOVERY_INFO,
+      pid: 4242,
+      httpPort: 0,
+      socketPath: '/mock/home/Library/Application Support/Pairdraw/mcp.sock'
+    })
+    const spawns: string[][] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      fetchStub(async () =>
+        Response.json({
+          status: 'ok',
+          version: '0.0.0-test',
+          authRequired: true,
+          discoveryPath: macDiscoveryPath
+        })
+      )
+    )
+    await mockTauriIPC((cmd, args) => {
+      if (cmd === 'plugin:path|resolve_directory') return '/mock/home'
+      if (cmd === 'plugin:path|join') {
+        const paths =
+          args && typeof args === 'object' && 'paths' in args && Array.isArray(args.paths)
+            ? args.paths
+            : []
+        return paths.filter((part): part is string => typeof part === 'string').join('/')
+      }
+      const raw = args as { path?: string; args?: string[] }
+      if (cmd === 'plugin:fs|exists') return raw.path === macDiscoveryPath
+      if (cmd === 'plugin:fs|read_text_file') {
+        return raw.path === macDiscoveryPath ? new TextEncoder().encode(discovery) : null
+      }
+      if (cmd === 'plugin:shell|spawn') spawns.push(raw.args ?? [])
+      return null
+    })
+
+    expect(
+      await spawnMCPIfNeeded({ earlyExitMs: 5, healthPollMs: 5 }, { replaceExisting: true })
+    ).toBeNull()
+    expect(spawns).toEqual([])
+    expect(getAutomationStartupFailure()?.code).toBe('restart-exhausted')
   })
 })

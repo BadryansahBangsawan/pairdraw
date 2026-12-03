@@ -417,7 +417,12 @@ async function stopExistingServer(
       String(discovery.pid)
     ])
     const command = Command.create(resolved.command, resolved.args, {
-      env: { PAIRDRAW_MCP_DISCOVERY_PATH: discoveryPath }
+      env: {
+        PAIRDRAW_MCP_DISCOVERY_PATH: discoveryPath,
+        // On Windows the stop entry runs under `cmd /c`; killing the wrapper closes this pipe,
+        // and the entry exits on it even when an old copy ignores `--stop`.
+        PAIRDRAW_MCP_EXIT_ON_STDIN_CLOSE: '1'
+      }
     })
     const { promise: closed, resolve: exited } = createDeferred<number | null>()
     command.on('close', (event) => exited(event.code))
@@ -458,13 +463,27 @@ async function readExistingServerHandle(
 
   const health = await readAutomationHealth()
   if (!health) return null
-  if (replaceExisting || !isCompatibleMCPVersion(health)) {
+  // A restart always replaces the running server, and a launch replaces one left by a previous
+  // app version even when only the patch differs: the app ships one exact companion version.
+  const outdated = health.version !== APP_VERSION
+  if (replaceExisting || outdated) {
     const discovery = await readDiscovery(expectedDiscoveryPath)
-    if (discovery && (await stopExistingServer(discovery, expectedDiscoveryPath))) {
+    // Only an entry naming the port and version that answered can be the server to stop; a
+    // stale file, such as a socket-only one, may name a PID the OS reused for another process.
+    const identified =
+      discovery?.httpPort === AUTOMATION_HTTP_PORT && discovery.version === health.version
+    if (identified && (await stopExistingServer(discovery, expectedDiscoveryPath))) {
       await waitForServerStop()
       return null
     }
-    assertCompatibleMCPVersion(health)
+    // Keeping the old server would answer as the new version; report the failure instead.
+    if (!isCompatibleMCPVersion(health)) assertCompatibleMCPVersion(health)
+    throw new MCPStartupError(
+      `Could not stop the MCP server v${health.version ?? 'an unknown version'} running at ` +
+        `${automationHTTPURL()}, so the installed v${APP_VERSION} could not start. ` +
+        `Kill it and restart ${APP_NAME}.`,
+      mcpFailure('restart-exhausted', health.version)
+    )
   }
   const discoveryPath = await resolveDiscoveryPath(health.discoveryPath)
   const token = (await readDiscovery(discoveryPath))?.authToken ?? null

@@ -13,6 +13,8 @@ export interface FontFaceBatch<T> {
 
 export interface FontFaceBatchOptions<T> {
   add: (item: T) => void
+  /** Gets an item whose add failed; the rest of the batch is still added. */
+  onError?: (item: T, error: unknown) => void
   /** Runs `flush` once after the caller's batch window, which a test drives by hand. */
   schedule: (run: () => void) => void
 }
@@ -22,6 +24,7 @@ export const FONT_FACE_BATCH_DELAY_MS = 120
 
 export function createFontFaceBatch<T>({
   add,
+  onError,
   schedule
 }: FontFaceBatchOptions<T>): FontFaceBatch<T> {
   let queued: T[] = []
@@ -32,7 +35,15 @@ export function createFontFaceBatch<T>({
     if (queued.length === 0) return
     const batch = queued
     queued = []
-    for (const item of batch) add(item)
+    // One face the page refuses must not take the rest of the burst with it, or throw from the
+    // timer that called this.
+    for (const item of batch) {
+      try {
+        add(item)
+      } catch (error) {
+        onError?.(item, error)
+      }
+    }
   }
 
   return {

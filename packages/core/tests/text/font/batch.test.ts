@@ -51,3 +51,26 @@ test('an empty batch adds nothing', () => {
   expect(added).toEqual([])
   expect(scheduled).toHaveLength(0)
 })
+
+test('one face that fails to add does not lose the rest of the batch', () => {
+  const added: string[] = []
+  const failures: Array<[string, unknown]> = []
+  const scheduled: Array<() => void> = []
+  const batch = createFontFaceBatch<string>({
+    add: (face) => {
+      if (face === 'broken') throw new Error('No space for the face')
+      added.push(face)
+    },
+    onError: (face, error) => failures.push([face, error]),
+    schedule: (run) => scheduled.push(run)
+  })
+
+  batch.push('first')
+  batch.push('broken')
+  batch.push('after')
+
+  // A timer that throws would break the page; the other faces still reach it.
+  expect(() => scheduled[0]?.()).not.toThrow()
+  expect(added).toEqual(['first', 'after'])
+  expect(failures.map(([face]) => face)).toEqual(['broken'])
+})

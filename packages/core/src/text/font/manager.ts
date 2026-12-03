@@ -1132,6 +1132,7 @@ export const fontManager = new FontManager()
 const browserFaces = IS_BROWSER
   ? createFontFaceBatch<FontFace>({
       add: (face) => document.fonts.add(face),
+      onError: (face) => console.warn(`Failed to add font "${face.family}" to the page`),
       schedule: (run) => {
         setTimeout(run, FONT_FACE_BATCH_DELAY_MS)
       }

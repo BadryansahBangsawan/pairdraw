@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { CanvasHelper } from '#tests/helpers/canvas'
 
-test('streaming lists and code lines fade in and respect reduced motion and settled state', async ({
+test('streaming lists and code blocks fade in, but not each code line, and respect reduced motion', async ({
   page
 }) => {
   await page.goto('/?test')
@@ -45,8 +45,10 @@ test('streaming lists and code lines fade in and respect reduced motion and sett
     const code = markdown.locator('[data-stream-markdown="code-block"]')
     await expect(code).toBeVisible()
     await expect(code).toHaveCSS('animation-name', 'enter')
+    // A code block fades in once; its lines must not each own an animation, which every style
+    // resolver rebuild walks for each @property rule.
     const line = markdown.locator('[data-stream-markdown="code-line"]').first()
-    await expect(line).toHaveCSS('animation-name', 'enter')
+    await expect(line).toHaveCSS('animation-name', 'none')
     await fixture.evaluate((state) => state.append('const b = 2\n```'))
     await expect(code).toContainText('const b = 2')
     await page.emulateMedia({ reducedMotion: 'reduce' })

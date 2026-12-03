@@ -1,0 +1,1 @@
+- Pairdraw no longer freezes in short bursts while an AI agent streams a long reply or loads fonts for new text.

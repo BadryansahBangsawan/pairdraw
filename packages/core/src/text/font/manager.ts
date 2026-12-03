@@ -25,6 +25,7 @@ import {
   type FontFallbackScript,
   type LetterFallbackScript
 } from '#core/text/fallbacks'
+import { createFontFaceBatch, FONT_FACE_BATCH_DELAY_MS } from '#core/text/font/batch'
 import { BundledFonts, type BundledFontLocator } from '#core/text/font/bundled'
 import { FamilyFaceCatalog, type HostFontFamily } from '#core/text/font/catalog'
 import { makeParagraphBuilder, resetFontCollection } from '#core/text/font/collection'
@@ -1104,7 +1105,7 @@ export class FontManager {
     const face = new FontFace(family, data, browserFaceDescriptors(style, data))
     face
       .load()
-      .then(() => document.fonts.add(face))
+      .then(() => browserFaces?.push(face))
       .catch(() => {
         console.warn(`Failed to load font "${family}" (${style})`)
       })
@@ -1122,6 +1123,20 @@ function pageDrawsByName(source: FontLoadedSource | undefined): boolean {
 }
 
 export const fontManager = new FontManager()
+
+/**
+ * Faces loaded for the page's own text, added once per burst. Each `document.fonts.add` makes
+ * WebKit rebuild its style resolver, and a rebuild registers every `@property` rule across every
+ * live animation, so a burst of font loads must not clear the resolver once per face.
+ */
+const browserFaces = IS_BROWSER
+  ? createFontFaceBatch<FontFace>({
+      add: (face) => document.fonts.add(face),
+      schedule: (run) => {
+        setTimeout(run, FONT_FACE_BATCH_DELAY_MS)
+      }
+    })
+  : null
 
 function isLetterFallbackScript(script: FontFallbackScript): script is LetterFallbackScript {
   return LETTER_FALLBACK_SCRIPTS.some((letter) => letter === script)

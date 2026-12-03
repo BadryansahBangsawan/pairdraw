@@ -57,9 +57,11 @@
   --shiki-dark-bg: var(--color-input);
 
   &[data-markdown-mode='streaming'] {
+    /* A code block fades in once as it starts; its lines must not each own an animation, since
+       every live animation is walked for each @property rule whenever a font load rebuilds the
+       style resolver. */
     [data-stream-markdown='li'],
-    [data-stream-markdown='code-block'],
-    [data-stream-markdown='code-line'] {
+    [data-stream-markdown='code-block'] {
       @apply animate-in fade-in duration-200 motion-reduce:animate-none;
     }
   }

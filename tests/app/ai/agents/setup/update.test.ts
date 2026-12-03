@@ -345,6 +345,37 @@ describe('companion update', () => {
     expect(companions.state.value).toBe('updated')
     expect(companions.error.value).toBeNull()
   })
+
+  test('pauses between checks after a failed owed restart', async () => {
+    let now = 1_000_000
+    const progress = ref<CompanionUpdateProgress | null>({
+      version: APP,
+      attempts: 1,
+      lastAttemptAt: now - COMPANION_UPDATE_RETRY_INTERVAL_MS,
+      succeeded: false
+    })
+    let restarts = 0
+    const computerHost = host(computer([npm, mcp(APP)]))
+    const companions = update(computerHost, {
+      progress,
+      now: () => now,
+      restartBridge: async () => {
+        restarts += 1
+        throw new Error('stop failed')
+      }
+    })
+    await companions.run({ reason: 'check' })
+    expect(restarts).toBe(1)
+    // The failed retry records its own time, so checks inside the pause wait instead of retrying.
+    expect(progress.value).toMatchObject({ attempts: 2, lastAttemptAt: now, succeeded: false })
+    now += COMPANION_UPDATE_RETRY_INTERVAL_MS - 1
+    await companions.run({ reason: 'check' })
+    await companions.run({ reason: 'check' })
+    expect(restarts).toBe(1)
+    now += 1
+    await companions.run({ reason: 'check' })
+    expect(restarts).toBe(2)
+  })
 })
 
 describe('companion update progress', () => {

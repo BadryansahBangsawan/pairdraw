@@ -199,7 +199,9 @@ export function createCompanionUpdate(
       } catch (caught) {
         state.value = 'failed'
         error.value = failureReason(caught)
-        record(attemptsFor() + 1, previous.lastAttemptAt, false)
+        // The retry itself is the attempt: recording the previous time would let every later
+        // check retry at once instead of waiting out the pause.
+        record(attemptsFor() + 1, now(), false)
         return
       }
     }

@@ -476,11 +476,19 @@ async function readExistingServerHandle(
       await waitForServerStop()
       return null
     }
-    // Keeping the old server would answer as the new version; report the failure instead.
-    if (!isCompatibleMCPVersion(health)) assertCompatibleMCPVersion(health)
+    // Keeping the old server would answer as the new version; report the failure instead. A
+    // server from a previous version is what the automatic update replaces, so it reads as
+    // outdated until the update succeeds, not as a red error while the update runs.
+    const running = health.version ? `v${health.version}` : 'an older version'
+    if (health.version !== APP_VERSION) {
+      throw new MCPStartupError(
+        `Could not stop the ${running} MCP server running at ${automationHTTPURL()}, so the ` +
+          `installed v${APP_VERSION} could not start yet; the app updates it and retries.`,
+        mcpFailure('outdated', health.version)
+      )
+    }
     throw new MCPStartupError(
-      `Could not stop the MCP server v${health.version ?? 'an unknown version'} running at ` +
-        `${automationHTTPURL()}, so the installed v${APP_VERSION} could not start. ` +
+      `Could not stop the MCP server v${APP_VERSION} running at ${automationHTTPURL()}. ` +
         `Kill it and restart ${APP_NAME}.`,
       mcpFailure('restart-exhausted', health.version)
     )

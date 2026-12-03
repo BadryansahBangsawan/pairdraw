@@ -160,7 +160,7 @@ export const LongCommand: Story = {
     await waitFor(
       () => {
         const tooltip = canvasElement.ownerDocument.querySelector('[role="tooltip"]')
-        if (!(tooltip instanceof HTMLElement) || tooltip.textContent !== LONG_COMMAND) {
+        if (!(tooltip instanceof HTMLElement) || tooltip.textContent !== LONG_COMMAND_BODY) {
           throw new Error('hovering the clipped command shows no full text')
         }
       },
@@ -168,6 +168,42 @@ export const LongCommand: Story = {
     )
     const element = card as HTMLElement
     await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth)
+    await expect(await openCommand(canvasElement)).toHaveTextContent(LONG_COMMAND_BODY)
+  }
+}
+
+/** A `$ ` title cut to its first line and an ellipsis, while the input keeps the whole command. */
+const SHORTENED_COMMAND = `$ mcp pairdraw get_current_page && echo "---SEL---"…`
+
+const shortenedCommand = part({
+  type: `tool-${SHORTENED_COMMAND}`,
+  toolCallId: 'shortened-command',
+  title: SHORTENED_COMMAND,
+  state: 'output-available',
+  input: { command: LONG_COMMAND_BODY },
+  output: { text: 'ok' }
+})
+
+/**
+ * A shortened title that fits its row still reveals the whole command on hover, because the tip
+ * knows the title is not the command; opening the step shows the command wrapped.
+ */
+export const ShortenedCommand: Story = {
+  args: { parts: [shortenedCommand] },
+  play: async ({ canvasElement }) => {
+    const name = canvasElement.querySelector('[data-slot="chat-tool-name"]')
+    await expect(name).toHaveTextContent(SHORTENED_COMMAND)
+    await expect(name).toHaveClass(/font-mono/)
+    await userEvent.hover(name as HTMLElement)
+    await waitFor(
+      () => {
+        const tooltip = canvasElement.ownerDocument.querySelector('[role="tooltip"]')
+        if (!(tooltip instanceof HTMLElement) || tooltip.textContent !== LONG_COMMAND_BODY) {
+          throw new Error('hovering the shortened title shows no full command')
+        }
+      },
+      { timeout: 2_000 }
+    )
     await expect(await openCommand(canvasElement)).toHaveTextContent(LONG_COMMAND_BODY)
   }
 }

@@ -51,6 +51,19 @@ export function toolNameIsCommand(part: ToolCallPart): boolean {
   return name.startsWith(COMMAND_PROMPT) || command === name
 }
 
+/**
+ * Whether the row's name is only a shortened form of the command it runs, such as its first line
+ * or a cut, so the full command must stay reachable on hover. An exact `$ cmd` title is not
+ * shortened: its text differs from the command only by the prompt.
+ */
+export function toolNameIsShortened(part: ToolCallPart): boolean {
+  if (!toolNameIsCommand(part)) return false
+  const command = toolCommand(part)
+  if (command === null) return false
+  const name = toolName(part)
+  return name !== command && name !== `${COMMAND_PROMPT}${command}`
+}
+
 /** Whether the input carries nothing but the command the row already shows. */
 export function toolInputIsCommand(part: ToolCallPart): boolean {
   const { input } = part

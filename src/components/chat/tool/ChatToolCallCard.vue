@@ -14,6 +14,7 @@ import {
   toolImage,
   toolInputIsCommand,
   toolNameIsCommand,
+  toolNameIsShortened,
   toolNodeIds,
   toolSource,
   toolSummary,
@@ -44,6 +45,7 @@ const name = computed(() => toolDisplayName(part))
 const command = computed(() => toolCommand(part))
 // A command the agent put in the title is the row's text already; showing it twice is noise.
 const nameIsCommand = computed(() => toolNameIsCommand(part))
+const nameIsShortened = computed(() => toolNameIsShortened(part))
 const inputIsCommand = computed(() => toolInputIsCommand(part))
 const summary = computed(() => (nameIsCommand.value ? '' : toolSummary(part)))
 // A JS-truncated summary is shortened even when its DOM box fits, so it still needs the tip.
@@ -141,7 +143,7 @@ function json(value: unknown): string {
         <icon-lucide-check v-else-if="state === 'done'" :class="ui.statusIcon()" />
         <icon-lucide-triangle-alert v-else :class="ui.statusIcon()" />
       </span>
-      <Tip :label="nameIsCommand ? name : undefined" truncated>
+      <Tip :label="nameIsCommand ? (command ?? name) : undefined" :truncated="!nameIsShortened">
         <span :class="nameIsCommand ? ui.commandName() : ui.name()" data-slot="chat-tool-name">{{
           name
         }}</span>

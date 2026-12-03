@@ -13,6 +13,7 @@ import {
   toolImage,
   toolInputIsCommand,
   toolNameIsCommand,
+  toolNameIsShortened,
   toolNodeIds,
   toolSource,
   toolSummary,
@@ -211,6 +212,14 @@ describe('tool step text', () => {
     expect(toolCommand(step)).toBe(full)
     expect(toolDisplayName(step)).toBe(`$ ${command.slice(0, 40)}…`)
     expect(toolNameIsCommand(step)).toBe(true)
+    expect(toolNameIsShortened(step)).toBe(true)
+  })
+
+  test('an exact `$ ` command is not shortened, a prose title is not a command', () => {
+    expect(toolNameIsShortened(call({ type: `tool-$ ${command}`, input: { command } }))).toBe(false)
+    expect(toolNameIsShortened(call({ type: 'tool-$ ls', input: { command: 'ls' } }))).toBe(false)
+    expect(toolNameIsShortened(call({ type: `tool-$ ${command}` }))).toBe(false)
+    expect(toolNameIsShortened(call({ type: 'tool-find_nodes' }))).toBe(false)
   })
 
   test('a named shell tool runs a command without becoming one', () => {

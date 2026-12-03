@@ -205,6 +205,14 @@ describe('tool step text', () => {
     expect(toolNameIsCommand(step)).toBe(true)
   })
 
+  test('keeps a shortened `$ ` title exact while the input holds the whole command', () => {
+    const full = `${command}\necho done`
+    const step = call({ type: `tool-$ ${command.slice(0, 40)}…`, input: { command: full } })
+    expect(toolCommand(step)).toBe(full)
+    expect(toolDisplayName(step)).toBe(`$ ${command.slice(0, 40)}…`)
+    expect(toolNameIsCommand(step)).toBe(true)
+  })
+
   test('a named shell tool runs a command without becoming one', () => {
     const bash = call({ type: 'tool-Bash', input: { command } })
     expect(toolCommand(bash)).toBe(command)

@@ -47,11 +47,8 @@ export function toolNameIsCommand(part: ToolCallPart): boolean {
   const command = toolCommand(part)
   if (command === null) return false
   const name = toolName(part)
-  // The title may carry the `$ ` prompt while the input holds the command without it.
-  return (
-    command === name ||
-    (name.startsWith(COMMAND_PROMPT) && command === name.slice(COMMAND_PROMPT.length))
-  )
+  // A `$ ` title is a command even when it is only the command's shortened or first line.
+  return name.startsWith(COMMAND_PROMPT) || command === name
 }
 
 /** Whether the input carries nothing but the command the row already shows. */

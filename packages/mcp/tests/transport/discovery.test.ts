@@ -58,11 +58,18 @@ describe('isDiscoveredServer', () => {
   })
 
   test('matches the server answering the recorded port with the recorded version', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(
-        new Response(JSON.stringify({ status: 'ok', version: VALID.version }), { status: 200 })
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 'ok',
+          version: VALID.version,
+          authRequired: true,
+          agentSessionEvents: true,
+          tools: []
+        }),
+        { status: 200 }
       )
+    )
     expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(true)
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ status: 'ok', version: '0.9.0' }), { status: 200 })
@@ -70,9 +77,9 @@ describe('isDiscoveredServer', () => {
     expect(await isDiscoveredServer(VALID.pid, discovered())).toBe(false)
   })
 
-  test('uses the discovery file alone for a socket-only server', async () => {
+  test('refuses a socket-only entry, which cannot prove identity over HTTP', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
-    expect(await isDiscoveredServer(VALID.pid, discovered({ httpPort: 0 }))).toBe(true)
+    expect(await isDiscoveredServer(VALID.pid, discovered({ httpPort: 0 }))).toBe(false)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

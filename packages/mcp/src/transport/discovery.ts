@@ -238,28 +238,42 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * The fields that prove a `/health` answer comes from Pairdraw's own MCP server. `tools` is
+ * present only when the request carried the token, so a tokenless probe leaves it out.
+ */
+const discoveredServerHealthSchema = v.object({
+  status: v.picklist(['ok', 'no_app']),
+  version: v.string(),
+  authRequired: v.boolean(),
+  agentSessionEvents: v.literal(true),
+  tools: v.optional(v.array(v.unknown()))
+})
+
+/**
  * Whether the process to stop is the server Pairdraw's discovery file names. A stale file can
  * outlive its server and a reused PID would then name another process, so the server at the
  * recorded port must still answer health with the version the file recorded.
+ *
+ * A socket-only entry (no TCP port) is refused: the desktop app talks HTTP, and a socket
+ * connection cannot authenticate the version the way `/health` does.
  */
 export async function isDiscoveredServer(pid: number, info: DiscoveryInfo): Promise<boolean> {
   if (info.pid !== pid) return false
-  // A socket-only server has no TCP port to probe; the 0o600 file at Pairdraw's own path is
-  // then the identity, as it is the only record of the server this user started.
-  if (info.httpPort <= 0) return true
+  if (info.httpPort <= 0) return false
+  const token = info.authToken?.trim() || null
   try {
     const response = await fetch(`http://127.0.0.1:${info.httpPort}/health`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       signal: AbortSignal.timeout(2000)
     })
     if (!response.ok) return false
-    const health: unknown = await response.json()
-    return (
-      health !== null &&
-      typeof health === 'object' &&
-      'status' in health &&
-      'version' in health &&
-      health.version === info.version
-    )
+    const parsed = v.safeParse(discoveredServerHealthSchema, await response.json())
+    if (!parsed.success) return false
+    const health = parsed.output
+    if (health.version !== info.version) return false
+    if (health.authRequired !== info.authRequired) return false
+    if (token && health.tools === undefined) return false
+    return true
   } catch {
     return false
   }

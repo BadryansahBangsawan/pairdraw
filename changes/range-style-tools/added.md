@@ -1,1 +1,0 @@
-- `set_text_range_style` sets line height, letter spacing, letter case, or decoration on a text range, so an agent can style part of a layer; the other range fonts, sizes, colours and links stay with `set_font_range`.

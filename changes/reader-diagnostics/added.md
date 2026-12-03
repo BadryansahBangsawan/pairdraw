@@ -1,1 +1,0 @@
-- A Figma file the reader could only partly use now says what it skipped: `pairdraw info` and MCP `open_file` report the diagnostics, and the app shows one notice after opening.

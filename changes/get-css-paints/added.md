@@ -1,1 +1,0 @@
-- `set_fill` takes a CSS gradient string from `get_css` — `linear-gradient(<angle>deg, …)` or `diamond-gradient(…)` — carrying its own stops, and refuses a colour beside it, a radial or conic gradient, a token stop, or a layer with no size.

@@ -1,1 +1,0 @@
-- Picking a boolean operation with a boolean group selected changes that group in place, keeping its children, instead of wrapping it in another boolean; the menu marks the group's current operation.

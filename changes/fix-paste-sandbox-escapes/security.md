@@ -1,1 +1,0 @@
-- Pasting JSX code no longer loads remote images, fonts, or stylesheets through escaped, commented, or nested CSS in the styling sandbox.

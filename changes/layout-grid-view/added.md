@@ -1,1 +1,0 @@
-- View › Layout Grids hides every layout grid at once, with Ctrl+Shift+4 (Control+G on macOS); the choice carries across tabs and sessions, without changing the grids on any frame.

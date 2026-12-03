@@ -1,1 +1,0 @@
-- A shared style's name, description, and its paint, effect, text, or grid values can be edited from its picker; the linked layers, including instance children, update in one undo step while detached layers stay untouched.

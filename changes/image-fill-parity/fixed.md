@@ -1,1 +1,0 @@
-- A cropped image fill with a rotation but no crop transform no longer turns: the canvas places it by the crop alone, as Figma does.

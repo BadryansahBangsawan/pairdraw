@@ -1,1 +1,0 @@
-- The properties panel marks a row whose value an instance overrides and resets just that property, leaving the instance's other changes alone.

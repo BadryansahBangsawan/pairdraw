@@ -1,1 +1,0 @@
-- Saving a `.fig` after editing a layer inside a component slot now uses the patch save instead of a whole-document write that decodes every page, so a large file no longer spikes by gigabytes for that save.

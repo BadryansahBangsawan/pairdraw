@@ -1,1 +1,0 @@
-- Slot content frames from an outside `.fig` file no longer open with two owners when the file names one frame from more than one instance; the reader keeps the first owner and skips the extra assignment.

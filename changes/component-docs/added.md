@@ -1,1 +1,0 @@
-- A component or component set has an editable description and one documentation link in the Design panel; an instance shows its main component's description read-only. Component proxies expose Figma's `description`, `descriptionMarkdown`, and `documentationLinks`.

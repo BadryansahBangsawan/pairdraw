@@ -1,1 +1,0 @@
-- Hold Alt while dragging a resize handle to resize a frame from its centre, and Ctrl or Command to keep its layers where they are instead of placing them by their constraints.

@@ -1,1 +1,0 @@
-- The CLI's MP4 and WebM export now takes the ffmpeg binary from `PAIRDRAW_FFMPEG` when it is set, falling back to `ffmpeg` on the path.

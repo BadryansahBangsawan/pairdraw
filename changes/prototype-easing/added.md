@@ -1,1 +1,0 @@
-- Prototype transitions play and export every easing Figma offers: the Back bezier presets, the four spring presets, and custom bezier or spring curves, with the panel editing the custom values.

@@ -1,1 +1,0 @@
-- HTML and JSX imported outside a browser apply Tailwind utilities with arbitrary values, such as `w-[1024px]` and `bg-[#4F46E5]`, whose escaped selectors the headless CSS runtime did not match.

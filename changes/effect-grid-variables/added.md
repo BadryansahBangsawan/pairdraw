@@ -1,1 +1,0 @@
-- Number variables can now bind a shadow effect's radius, spread or offset, and a layout grid's count, gutter, offset or section size, from the effect and layout grid panels; the binding saves as Figma's own variable alias, so it survives reopening and shows as bound in Figma too.

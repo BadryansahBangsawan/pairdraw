@@ -1,1 +1,0 @@
-- Holding Option (Alt) with nothing hovered now measures the selection against its frame's edges, not only against a hovered layer.

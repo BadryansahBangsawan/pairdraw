@@ -1,1 +1,0 @@
-- `pairdraw import --format json`, `pairdraw tokens --out`, and `pairdraw diff visual` now replace their output files in one step, so an interrupted run leaves the previous file instead of a half-written one.

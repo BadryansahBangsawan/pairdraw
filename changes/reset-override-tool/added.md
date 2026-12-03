@@ -1,1 +1,0 @@
-- Agents can reset individual overridden properties of a layer inside an instance, using the property panel's field names, without clearing the rest of the instance's changes.

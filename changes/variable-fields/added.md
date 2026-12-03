@@ -1,1 +1,0 @@
-- The grid column and row gap fields, and paragraph spacing and indent, bind a variable from the properties panel, as the size, padding, radius, opacity, typography and paint fields already did.

@@ -1,1 +1,0 @@
-- Align a layer inside its grid cell with the horizontal and vertical alignment controls, kept through a save and reopen.

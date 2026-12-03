@@ -1,1 +1,0 @@
-- A layer inside an instance resets its own changes to the component, leaving the rest of the instance as it is.

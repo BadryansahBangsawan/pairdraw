@@ -1,4 +1,0 @@
-- Flattening a Boolean operation outlines its result into a vector instead of leaving the Boolean unchanged.
-- Flattening a layer outside a container keeps that layer's strokes, effects, opacity and blend mode on the vector, as Figma does, instead of drawing only a filled silhouette of it; several layers still merge into one silhouette painted with the topmost layer's fills.
-- Flattening a single container now merges its visible children and keeps the topmost child's fills, instead of producing an empty vector.
-- A mask inside a flattened container shapes the merged outline but adds no paint: the result takes its fills from the topmost child that is not a mask.

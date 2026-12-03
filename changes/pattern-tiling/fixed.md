@@ -1,1 +1,0 @@
-- Pattern fills anchor their tiles into the layer at START, CENTER, and END, and wrap the tile across its edges the way Figma does.

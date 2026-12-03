@@ -1,1 +1,0 @@
-- Saving a `.pen` file reports a tiled image fill it cannot hold instead of silently writing it as a filled image.

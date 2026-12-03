@@ -1,1 +1,0 @@
-- Prototype interactions can set a variable (a literal, another variable, or an expression), change a collection's mode, and branch on a condition with if / else-if / else, played in place and exported as video without changing the document.

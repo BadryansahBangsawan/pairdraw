@@ -1,1 +1,0 @@
-- Counted notifications and save warnings now use each language's plural rules, so Russian and Polish read the 2–4 form instead of the 5+ form.

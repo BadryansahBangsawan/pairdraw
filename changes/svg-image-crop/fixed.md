@@ -1,1 +1,0 @@
-- A cropped image fill now exports to SVG at the same placement the canvas draws, and a crop with a rotation but no crop transform no longer turns.

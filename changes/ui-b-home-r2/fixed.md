@@ -1,1 +1,0 @@
-- Recent files keep cards at least 300px wide, so mid-size windows show two cards instead of squeezing three.

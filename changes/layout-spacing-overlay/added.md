@@ -1,1 +1,0 @@
-- Hovering or editing an auto layout padding or gap field now shows every padding area and the gaps between children on the canvas, with their values.

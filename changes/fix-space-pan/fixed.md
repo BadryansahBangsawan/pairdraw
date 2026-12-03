@@ -1,1 +1,0 @@
-- Space pans after a mouse click on a toolbar or panel button, instead of activating that button; focus reached by the keyboard still activates it.

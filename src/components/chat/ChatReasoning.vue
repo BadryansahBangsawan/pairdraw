@@ -35,6 +35,8 @@ const hasOpened = ref(open.value)
 /** The disclosure's state, as reka names it; the trigger draws this, not the open source. */
 const state = computed(() => (open.value ? 'open' : 'closed'))
 const bodyId = `chat-reasoning-body-${useId()}`
+// Set between a first click and the deferred open it scheduled, so a second click can cancel it.
+let pendingOpen = false
 watch(open, (value) => {
   if (value) hasOpened.value = true
 })
@@ -87,7 +89,7 @@ function updateOpen(value: boolean): void {
 }
 
 /**
- * Mounts the content folded for one tick before opening it, so reka sees a closed content and
+ * Mounts the content folded for one tick before its first open, so reka sees a closed content and
  * plays its enter animation; mounting it already open would skip that first animation.
  */
 function toggleOpen(): void {
@@ -95,10 +97,22 @@ function toggleOpen(): void {
     updateOpen(false)
     return
   }
+  // A second click before the deferred first open lands leaves the block closed.
+  if (pendingOpen) {
+    pendingOpen = false
+    return
+  }
+  if (hasOpened.value) {
+    updateOpen(true)
+    return
+  }
   userChangedOpen.value = true
   cancelClose()
   hasOpened.value = true
+  pendingOpen = true
   void nextTick(() => {
+    if (!pendingOpen) return
+    pendingOpen = false
     open.value = true
   })
 }
@@ -114,7 +128,7 @@ function toggleOpen(): void {
       :data-streaming="streaming || undefined"
       :data-state="state"
       :aria-expanded="state === 'open'"
-      :aria-controls="hasOpened ? bodyId : undefined"
+      :aria-controls="state === 'open' ? bodyId : undefined"
       :class="ui.trigger()"
       @click="toggleOpen"
     >

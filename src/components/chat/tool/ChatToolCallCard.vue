@@ -93,12 +93,14 @@ const change = computed(() => readToolChange(part.toolCallId))
 const open = ref(false)
 const hasOpened = ref(false)
 const bodyId = `chat-tool-body-${useId()}`
+// Set between a first click and the deferred open it scheduled, so a second click can cancel it.
+let pendingOpen = false
 watch(open, (value) => {
   if (value) hasOpened.value = true
 })
 
 /**
- * Mounts the detail folded for one tick before opening it, so reka sees a closed content and
+ * Mounts the detail folded for one tick before its first open, so reka sees a closed content and
  * plays its enter animation.
  */
 function toggleDetail(): void {
@@ -107,8 +109,20 @@ function toggleDetail(): void {
     open.value = false
     return
   }
+  // A second click before the deferred first open lands leaves the card closed.
+  if (pendingOpen) {
+    pendingOpen = false
+    return
+  }
+  if (hasOpened.value) {
+    open.value = true
+    return
+  }
   hasOpened.value = true
+  pendingOpen = true
   void nextTick(() => {
+    if (!pendingOpen) return
+    pendingOpen = false
     open.value = true
   })
 }
@@ -164,7 +178,7 @@ function json(value: unknown): string {
       :disabled="!expandable"
       :data-state="open ? 'open' : 'closed'"
       :aria-expanded="open"
-      :aria-controls="hasOpened ? bodyId : undefined"
+      :aria-controls="open ? bodyId : undefined"
       @pointerenter="loadCodeViewer"
       @focus="loadCodeViewer"
       @click="toggleDetail"

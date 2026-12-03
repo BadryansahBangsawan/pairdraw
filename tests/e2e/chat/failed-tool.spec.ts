@@ -55,6 +55,14 @@ test('a failed agent tool call with long output stays a compact card', async ({
 
     // A folded card names no control until its detail mounts, and its first open still animates.
     await expect(card.getByRole('button', { expanded: false })).not.toHaveAttribute('aria-controls')
+    // Two clicks in one tick cancel the deferred first open and leave the card closed.
+    await card.getByRole('button', { expanded: false }).evaluate((element) => {
+      if (!(element instanceof HTMLElement)) throw new Error('The trigger is not a button')
+      element.click()
+      element.click()
+    })
+    await expect(card).toHaveAttribute('data-state', 'closed')
+    await expect(card.getByRole('button', { expanded: false })).not.toHaveAttribute('aria-controls')
     // Opening the call keeps its output to a few lines until the person asks for all of it.
     await card.getByRole('button', { expanded: false }).click()
     await expect(card).toHaveAttribute('data-state', 'open')
@@ -74,6 +82,12 @@ test('a failed agent tool call with long output stays a compact card', async ({
     await expect.poll(errorLines).toBe(8)
     await card.getByRole('button', { name: 'Show all' }).click()
     await expect.poll(errorLines).toBe(401)
+
+    // Closing again takes the name away with the detail it named.
+    await card.getByRole('button', { expanded: true }).click()
+    await expect(card).toHaveAttribute('data-state', 'closed')
+    await expect(card.getByRole('button', { expanded: false })).not.toHaveAttribute('aria-controls')
+    await expect(card.locator(`[id="${controls}"]`)).toHaveCount(0)
   } finally {
     companion.child.kill('SIGINT')
     rmSync(dir, { recursive: true, force: true })

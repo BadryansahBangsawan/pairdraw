@@ -135,4 +135,30 @@ test('a folded reasoning trigger controls nothing until its content mounts, and 
   expect(await content.evaluate((element) => getComputedStyle(element).animationName)).toBe(
     'collapsible-down'
   )
+
+  // Closing again takes the name away with the body it named.
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).not.toHaveAttribute('aria-controls')
+  await expect(content).toBeHidden()
+  await expect(page.locator(`[id="${controls}"]`)).toHaveCount(0)
+})
+
+test('two clicks in one tick leave a folded reasoning block closed', async ({
+  configuredChat: chat,
+  page
+}) => {
+  await installReasoningTransport(page)
+  await chat.submit('Inspect the layout')
+  const trigger = page.locator('[data-slot="chat-reasoning-trigger"]').last()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+  // Both clicks land before the deferred first open runs; the second cancels it.
+  await trigger.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) throw new Error('The trigger is not a button')
+    element.click()
+    element.click()
+  })
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-slot="chat-reasoning-content"]')).toBeHidden()
 })

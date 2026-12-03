@@ -27,6 +27,14 @@ const {
 
 const ui = chatReasoningTheme()
 const open = ref(display === 'expanded' || (display === 'while-thinking' && streaming))
+/**
+ * Content mounts only once the block opens: a long run's blocks start folded, and mounting each
+ * one measured and laid out the whole reply again while it streamed.
+ */
+const hasOpened = ref(open.value)
+watch(open, (value) => {
+  if (value) hasOpened.value = true
+})
 const userChangedOpen = ref(false)
 const markdownMode = computed(() => (streaming ? 'streaming' : 'static'))
 const startedAt = ref(streaming ? performance.now() : null)
@@ -77,12 +85,7 @@ function updateOpen(value: boolean): void {
 </script>
 
 <template>
-  <CollapsibleRoot
-    :open="open"
-    :unmount-on-hide="false"
-    :class="ui.root()"
-    @update:open="updateOpen"
-  >
+  <CollapsibleRoot :open="open" :class="ui.root()" @update:open="updateOpen">
     <CollapsibleTrigger
       data-slot="chat-reasoning-trigger"
       :data-streaming="streaming || undefined"
@@ -93,7 +96,11 @@ function updateOpen(value: boolean): void {
       <icon-lucide-loader-circle v-if="streaming" :class="ui.spinner()" aria-hidden="true" />
       <icon-lucide-chevron-down v-else :class="ui.chevron()" aria-hidden="true" />
     </CollapsibleTrigger>
-    <CollapsibleContent data-slot="chat-reasoning-content" :class="collapsibleContentMotion">
+    <CollapsibleContent
+      v-if="hasOpened"
+      data-slot="chat-reasoning-content"
+      :class="collapsibleContentMotion"
+    >
       <div :class="ui.body()">
         <ChatMarkdown :content="text" :mode="markdownMode" />
       </div>

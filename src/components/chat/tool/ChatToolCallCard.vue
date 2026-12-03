@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { useI18n } from '@pairdraw/vue/i18n'
 
@@ -86,6 +86,16 @@ const expandable = computed(() => state.value !== 'pending' || source.value !== 
 
 const change = computed(() => readToolChange(part.toolCallId))
 
+/**
+ * Detail mounts only once the card opens: a long run mounts a card per step, and mounting each
+ * closed one measured and laid out the whole reply again while the agent worked.
+ */
+const open = ref(false)
+const hasOpened = ref(false)
+watch(open, (value) => {
+  if (value) hasOpened.value = true
+})
+
 type DetailView = 'changes' | 'input' | 'output'
 const views = computed(() => {
   const available: { value: DetailView; label: string }[] = []
@@ -123,6 +133,7 @@ function json(value: unknown): string {
 
 <template>
   <CollapsibleRoot
+    v-model:open="open"
     :class="ui.root()"
     :data-tool-state="state"
     :data-undone="undone"
@@ -164,7 +175,7 @@ function json(value: unknown): string {
       </span>
       <icon-lucide-chevron-down v-if="expandable" :class="ui.chevron()" aria-hidden="true" />
     </CollapsibleTrigger>
-    <CollapsibleContent :class="collapsibleContentMotion">
+    <CollapsibleContent v-if="hasOpened" :class="collapsibleContentMotion">
       <div :class="ui.body()">
         <pre v-if="command" :class="ui.command()" tabindex="0" data-slot="chat-tool-command">{{
           command

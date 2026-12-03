@@ -26,6 +26,7 @@ import { PAIRDRAW_AI_PROVIDER } from '@/app/ai/providers/pairdraw/provider'
 import { settleMessage } from '@/app/ai/reply/settle'
 import { currentRun } from '@/app/ai/tools'
 import type { AgentTurnUsage } from '@/app/ai/transports/acp'
+import { coalesceDeltaStream } from '@/app/ai/transports/coalesce'
 import { createToolLoopTransport } from '@/app/ai/transports/tool-loop'
 import { restAgents } from '@/app/automation/agents'
 import { diagnosticErrorDetails } from '@/app/diagnostics'
@@ -314,11 +315,16 @@ export function createChatSessionManager({
       }
       const created: Chat<UIMessage> = new Chat<UIMessage>({
         transport: {
-          sendMessages: (options) => {
+          sendMessages: async (options) => {
             diagnosticContext.runId = crypto.randomUUID()
-            return transport.sendMessages(options)
+            // Every transport's deltas reach the chat in windows, so a long reply renders a few
+            // times a frame instead of once per token.
+            return coalesceDeltaStream(await transport.sendMessages(options))
           },
-          reconnectToStream: (options) => transport.reconnectToStream(options)
+          reconnectToStream: async (options) => {
+            const stream = await transport.reconnectToStream(options)
+            return stream ? coalesceDeltaStream(stream) : null
+          }
         },
         messages,
         onError: (error) => {

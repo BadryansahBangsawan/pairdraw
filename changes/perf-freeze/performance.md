@@ -1,0 +1,1 @@
+- Long agent replies no longer stutter the chat while they stream: each reply updates in small batches instead of once per token, and reasoning that stays folded no longer builds and lays out its text.

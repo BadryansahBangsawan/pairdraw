@@ -91,3 +91,23 @@ test('reasoning preferences use AI settings and persist across reload', async ({
   await page.getByTestId('provider-settings-trigger').click()
   await expect(display).toContainText('Expanded by default')
 })
+
+test('collapsed reasoning mounts its content only when opened', async ({
+  configuredChat: chat,
+  page
+}) => {
+  await installReasoningTransport(page)
+  await chat.submit('Inspect the layout')
+  const trigger = page.locator('[data-slot="chat-reasoning-trigger"]').last()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  // A run's folded blocks must not build their Markdown: each mount measured and laid out the
+  // growing reply again, which is what made long agent runs hitch.
+  await expect(page.locator('[data-slot="chat-reasoning-content"]')).toHaveCount(0)
+  await finishReasoning(page)
+  await expect(chat.assistantMessage()).toContainText('Finished inspecting')
+  await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  const content = page.locator('[data-slot="chat-reasoning-content"]').last()
+  await expect(content).toBeVisible()
+  await expect(content).toContainText('Inspecting the selected layout.')
+})

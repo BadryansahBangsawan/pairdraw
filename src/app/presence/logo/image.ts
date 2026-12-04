@@ -38,6 +38,7 @@ const SVG_LOADERS: Readonly<Partial<Record<ProviderLogoID, SVGLoader>>> = {
   'claude-code': raw(() => import('@lobehub/icons-static-svg/icons/claudecode-color.svg?raw')),
   codex: raw(() => import('@lobehub/icons-static-svg/icons/codex-color.svg?raw')),
   'gemini-cli': raw(() => import('@lobehub/icons-static-svg/icons/geminicli-color.svg?raw')),
+  antigravity: raw(() => import('@lobehub/icons-static-svg/icons/antigravity-color.svg?raw')),
   pi: raw(() => import('@lobehub/icons-static-svg/icons/pi.svg?raw'))
 }
 

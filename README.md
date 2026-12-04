@@ -27,7 +27,7 @@ Pairdraw sends no usage data: no daily ping, analytics, or usage statistics. The
 - **Goodies** — styles, design systems, scripts, and shaders to start from, one click from the top bar
 - **Built-in browser** — open `http` and `https` pages in a separate desktop window that shares nothing with the editor, import the whole page or one picked element as layers, place a screenshot on the canvas, and let the chat read the page, mark an element, and click, type, or scroll on it with approval
 - **Research on a board** — on a board you already have (Pairdraw does not create new ones), quote the page open in the built-in browser as a sticky note that keeps its address, title, quote, and read time ([Research on a board](packages/docs/user-guide/research.md))
-- **Fully programmable** — headless CLI, XPath queries, Figma Plugin API plus a `pairdraw` API via `eval`, MCP server for AI agents, and agent integrations for Claude Code, Codex, Gemini CLI, omp, and Pi in the desktop app and, through a local companion, the browser
+- **Fully programmable** — headless CLI, XPath queries, Figma Plugin API plus a `pairdraw` API via `eval`, MCP server for AI agents, and agent integrations for Claude Code, Codex, Gemini CLI, agy, omp, and Pi in the desktop app and, through a local companion, the browser
 - **Lint, convert, and extract tokens** — inspect documents, lint naming/layout/accessibility, convert between supported formats, analyze colors/typography/spacing/clusters, and extract design tokens
 - **Components and variants** — create reusable components, group variants into component sets, insert local assets as instances, and switch variants from the inspector
 - **Working controls** — give a component a Reka UI behaviour (switch, slider, tabs, text field, …) and preview it live over the canvas, with real inputs, focus, and keyboard
@@ -141,9 +141,9 @@ Not every provider works in the browser, and not every model streams tool calls 
 
 ### Coding agents
 
-Use Claude Code, Codex, Gemini CLI, omp, or Pi as the design agent in the chat panel. It runs with your own subscription and reaches the canvas through the editor's MCP server. The desktop app runs them itself; in the web app, run `npx -p @pairdraw/mcp pairdraw-connect` and open the link it prints so a companion on your computer runs Claude Code, Codex, Gemini CLI, or omp ([Coding agents in the browser](packages/docs/programmable/browser-agents.md)).
+Use Claude Code, Codex, Gemini CLI, agy, omp, or Pi as the design agent in the chat panel. It runs with your own subscription and reaches the canvas through the editor's MCP server. The desktop app runs them itself; in the web app, run `npx -p @pairdraw/mcp pairdraw-connect` and open the link it prints so a companion on your computer runs Claude Code, Codex, Gemini CLI, agy, or omp ([Coding agents in the browser](packages/docs/programmable/browser-agents.md)).
 
-When no model is set up, the chat uses Claude Code, Codex, Gemini CLI, or omp if one is already installed, and offers a sign-in or its connector with one button when the agent needs one. In the desktop app, **Connect** installs the agent's adapter and Pairdraw's MCP server, signs the agent in, and checks that it reaches Pairdraw's tools, showing each step; **Retry** continues from a step that failed. Pi runs through the `@pairdraw/harness` companion. See [Coding agents](packages/docs/programmable/coding-agents.md) for each agent's install command.
+When no model is set up, the chat uses Claude Code, Codex, Gemini CLI, agy, or omp if one is already installed, and offers a sign-in or its connector with one button when the agent needs one. In the desktop app, **Connect** installs the agent's adapter and Pairdraw's MCP server, signs the agent in, and checks that it reaches Pairdraw's tools, showing each step; **Retry** continues from a step that failed. Pi runs through the `@pairdraw/harness` companion. See [Coding agents](packages/docs/programmable/coding-agents.md) for each agent's install command.
 
 ### MCP server
 

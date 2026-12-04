@@ -12,6 +12,7 @@ const CLIENTS = [
   'claude-desktop',
   'codex',
   'gemini-cli',
+  'agy',
   'opencode',
   'kiro',
   'cursor',
@@ -50,7 +51,7 @@ describe('MCP client config commands', () => {
       )
       assert.ok(config.displayPath.length > 0, `${client} has no file`)
       // These have no environment override, so their files are always in the home folder.
-      if (client === 'cursor' || client === 'gemini-cli' || client === 'kiro') {
+      if (client === 'cursor' || client === 'gemini-cli' || client === 'agy' || client === 'kiro') {
         assert.match(config.displayPath, /^~[/\\]/, `${client} resolved outside the home folder`)
       }
     }

@@ -14,6 +14,7 @@ const EXECUTABLES: &[&str] = &[
     "codex",
     "codex-acp",
     "gemini",
+    "agy",
     "omp",
     "pairdraw-mcp-http",
     "pairdraw-harness",

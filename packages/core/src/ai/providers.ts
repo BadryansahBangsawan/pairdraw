@@ -2,7 +2,7 @@
 
 import { OPENAI_COMPATIBLE_PRESETS } from './presets'
 
-export type ACPAgentID = 'claude-code' | 'codex' | 'gemini-cli' | 'omp'
+export type ACPAgentID = 'claude-code' | 'codex' | 'gemini-cli' | 'agy' | 'omp'
 
 export interface ACPAgentDef {
   id: ACPAgentID
@@ -63,6 +63,15 @@ export const ACP_AGENTS: ACPAgentDef[] = [
     args: ['--acp'],
     setupURL: 'https://geminicli.com/docs/get-started/installation/',
     installCommand: 'npm i -g @google/gemini-cli'
+  },
+  {
+    id: 'agy',
+    name: 'agy',
+    command: 'agy',
+    args: ['acp'],
+    setupURL: 'https://antigravity.google/docs/cli/overview',
+    installCommand: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    signIn: { via: 'acp', method: 'oauth-personal' }
   },
   {
     id: 'omp',

@@ -2,6 +2,7 @@
 import { tv } from 'tailwind-variants'
 import type { Component } from 'vue'
 import { computed } from 'vue'
+import IconAntigravity from '~icons/ai/antigravity-color'
 import IconBedrock from '~icons/ai/bedrock-color'
 import IconClaude from '~icons/ai/claude-color'
 import IconClaudeCode from '~icons/ai/claudecode-color'
@@ -72,6 +73,7 @@ const ICONS: Record<Exclude<ProviderLogoID, 'pairdraw'>, Component> = {
   'claude-code': IconClaudeCode,
   codex: IconCodex,
   'gemini-cli': IconGeminiCLI,
+  antigravity: IconAntigravity,
   omp: IconOmp,
   pi: IconPi
 }

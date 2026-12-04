@@ -34,6 +34,7 @@ pub enum McpClient {
     Kiro,
     Cursor,
     VsCode,
+    Agy,
     Omp,
 }
 
@@ -155,6 +156,13 @@ fn client_file(client: McpClient, at: &Locations) -> ClientFile {
             let dir = at.app_config.join("Code").join("User");
             ClientFile {
                 path: dir.join("mcp.json"),
+                marker: dir,
+            }
+        }
+        McpClient::Agy => {
+            let dir = at.home.join(".gemini");
+            ClientFile {
+                path: dir.join("config").join("mcp_config.json"),
                 marker: dir,
             }
         }

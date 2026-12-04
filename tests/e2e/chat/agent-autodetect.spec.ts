@@ -141,3 +141,14 @@ test('an ACP design model shows both chips on Home and switches there', async ({
   await choose(/Claude Code/)
   await expect(agentChip).toContainText('Claude Code')
 })
+test('Antigravity CLI joins the design agents Home offers', async ({ page, baseURL }) => {
+  test.setTimeout(120_000)
+  await openPaired(page, baseURL, { agent: true })
+  await addProfile(page, 'agy', 'acp:agy')
+  await setDesignProfile(page, 'agy')
+  const home = page.getByTestId('recent-files-home')
+  const identity = home.getByTestId('home-model-selector')
+  // A coding agent that cannot name a session model yet shows its agent chip alone.
+  await expect(home.locator('[data-slot="home-prompt-agent"]')).toContainText('agy')
+  await expect(identity).toHaveAccessibleName('Model: agy')
+})

@@ -11,6 +11,7 @@ const MCP_CLIENT_IDS = [
   'claude-desktop',
   'codex',
   'gemini-cli',
+  'agy',
   'opencode',
   'kiro',
   'cursor',
@@ -62,6 +63,11 @@ export const MCP_CLIENTS: readonly MCPClient[] = [
   {
     id: 'gemini-cli',
     name: 'Gemini CLI',
+    format: { kind: 'json', container: MCP_SERVERS, entry: { command: MCP_CLIENT_COMMAND } }
+  },
+  {
+    id: 'agy',
+    name: 'agy',
     format: { kind: 'json', container: MCP_SERVERS, entry: { command: MCP_CLIENT_COMMAND } }
   },
   {

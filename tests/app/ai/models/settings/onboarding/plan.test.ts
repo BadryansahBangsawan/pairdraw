@@ -384,10 +384,17 @@ describe('coding agent availability in onboarding', () => {
       'acp:claude-code',
       'acp:codex',
       'acp:gemini-cli',
+      'acp:agy',
       'acp:omp',
       'harness:pi'
     ])
-    for (const agent of ['acp:claude-code', 'acp:codex', 'acp:gemini-cli', 'acp:omp'] as const) {
+    for (const agent of [
+      'acp:claude-code',
+      'acp:codex',
+      'acp:gemini-cli',
+      'acp:agy',
+      'acp:omp'
+    ] as const) {
       expect(isOnboardingAgent(agent)).toBe(true)
       expect(needsDesktop(agent)).toBe(false)
       expect(accessAvailable(agent, companion)).toBe(true)
@@ -408,11 +415,13 @@ describe('coding agent availability in onboarding', () => {
 
   test('offers ACP coding agents in a companion session and ignores Pi there', () => {
     const plan = planOnboarding(
-      answers({ access: ['acp:claude-code', 'acp:codex', 'acp:gemini-cli', 'harness:pi'] }),
+      answers({
+        access: ['acp:claude-code', 'acp:codex', 'acp:gemini-cli', 'acp:agy', 'harness:pi']
+      }),
       companion
     )
     expect(plan.design).toMatchObject({ providerID: 'acp:claude-code', modelID: '' })
-    expect(plan.connections).toEqual(['acp:claude-code', 'acp:codex', 'acp:gemini-cli'])
+    expect(plan.connections).toEqual(['acp:claude-code', 'acp:codex', 'acp:gemini-cli', 'acp:agy'])
   })
 
   test('plans an ACP coding agent selected in a companion session without another access', () => {

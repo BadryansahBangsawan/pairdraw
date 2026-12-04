@@ -31,7 +31,7 @@ fn json_entry(client: McpClient) -> Option<(&'static str, Value)> {
             "mcpServers",
             json!({ "type": "stdio", "command": ENTRY_COMMAND, "args": [] }),
         ),
-        McpClient::ClaudeDesktop | McpClient::GeminiCli | McpClient::Cursor => {
+        McpClient::ClaudeDesktop | McpClient::GeminiCli | McpClient::Agy | McpClient::Cursor => {
             ("mcpServers", json!({ "command": ENTRY_COMMAND }))
         }
         McpClient::Kiro => (

@@ -14,6 +14,7 @@ export const ONBOARDING_AGENTS = [
   'acp:claude-code',
   'acp:codex',
   'acp:gemini-cli',
+  'acp:agy',
   'acp:omp',
   'harness:pi'
 ] as const

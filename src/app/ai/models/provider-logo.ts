@@ -30,6 +30,7 @@ const PROVIDER_LOGOS = [
   'claude-code',
   'codex',
   'gemini-cli',
+  'antigravity',
   'omp',
   'pi',
   'pairdraw'
@@ -62,6 +63,7 @@ const PROVIDER_BRANDS: Readonly<Partial<Record<string, ProviderLogoID>>> = {
   'acp:claude-code': 'claude-code',
   'acp:codex': 'codex',
   'acp:gemini-cli': 'gemini-cli',
+  'acp:agy': 'antigravity',
   'acp:omp': 'omp',
   [HARNESS_PROVIDER_ID]: 'pi',
   [PAIRDRAW_AI_PROVIDER]: 'pairdraw'

@@ -105,6 +105,49 @@ describe('an agent cursor at rest', () => {
     expect(cursor()?.y).toBeCloseTo(60)
   })
 
+  test('stops every frame and timer when the store is disposed', () => {
+    const repaint = spyOn(store, 'requestRepaint')
+    showCursors(store, [AGENT])
+    jest.advanceTimersByTime(CURSOR_IDLE_MS + 500)
+    expect(repaint).toHaveBeenCalled()
+
+    store.dispose()
+    repaint.mockClear()
+    jest.advanceTimersByTime(5000)
+    expect(repaint).not.toHaveBeenCalled()
+    expect(store.state.presenceCursors).toEqual([])
+  })
+
+  test('a person cursor never floats, gains no status, and schedules no idle wake', () => {
+    const person = { id: 'person-1', kind: 'person' as const, name: 'Ana', x: 30, y: 40 }
+    showCursors(store, [{ ...person, color: AGENT.color }])
+    const repaint = spyOn(store, 'requestRepaint')
+    jest.advanceTimersByTime(5000)
+    expect(cursor()).toMatchObject({ x: 30, y: 40 })
+    expect(cursor()?.status).toBeUndefined()
+    expect(repaint).not.toHaveBeenCalled()
+  })
+
+  test('a move starts from the float it was drawn at, so the cursor never snaps', () => {
+    showCursors(store, [AGENT])
+    jest.advanceTimersByTime(CURSOR_IDLE_MS + 500)
+    const floating = { x: cursor()?.x, y: cursor()?.y }
+
+    showCursors(store, [{ ...AGENT, x: 80 }])
+    expect(cursor()?.x).toBeCloseTo(floating.x ?? 0)
+    expect(cursor()?.y).toBeCloseTo(floating.y ?? 0)
+    expect(cursor()?.status).toBeUndefined()
+  })
+
+  test('keeps idle repaints near 30 a second', () => {
+    showCursors(store, [AGENT])
+    jest.advanceTimersByTime(CURSOR_IDLE_MS)
+    const repaint = spyOn(store, 'requestRepaint')
+    jest.advanceTimersByTime(1000)
+    expect(repaint.mock.calls.length).toBeGreaterThan(25)
+    expect(repaint.mock.calls.length).toBeLessThanOrEqual(31)
+  })
+
   test('stops asking for frames once no idle agent cursor is visible', () => {
     const repaint = spyOn(store, 'requestRepaint')
     showCursors(store, [AGENT])

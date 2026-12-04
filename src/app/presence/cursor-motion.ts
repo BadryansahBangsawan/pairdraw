@@ -274,3 +274,14 @@ export function glideViewTo(
 export function stopViewGlide(store: EditorStore): void {
   motionOf(store).view = null
 }
+
+/** Stop every cursor frame and timer, as when the store is disposed. */
+export function stopCursorMotion(store: EditorStore): void {
+  const motion = motionOf(store)
+  stopFrame(motion)
+  motion.targets = []
+  motion.glides.clear()
+  motion.idles.clear()
+  motion.view = null
+  store.state.presenceCursors = []
+}

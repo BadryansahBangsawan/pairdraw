@@ -6,6 +6,7 @@ import { registerComponentCatalog, isAtomicTool, toolsToAI } from '@pairdraw/cor
 
 import {
   currentRun,
+  markRunActivity,
   markRunWork,
   runBaseline,
   runPageId,
@@ -25,6 +26,7 @@ export {
   currentRun,
   didHitStepLimit,
   endRun,
+  markRunActivity,
   markRunPreview,
   recordStep,
   runAgentId,
@@ -71,10 +73,15 @@ export function createAITools(
         const run = currentRun(store)
         const approval = approve ? await approve(def, args, toolCallId) : 'allowed'
         if (approval !== 'allowed') return { error: actionRefusal(approval) }
-        return withUndoNote(
-          await runEditorTool({ store, figma, def, args, reply: { run, toolCallId } }),
-          takeRunUndoNote(store)
-        )
+        markRunActivity(store, def.name)
+        try {
+          return withUndoNote(
+            await runEditorTool({ store, figma, def, args, reply: { run, toolCallId } }),
+            takeRunUndoNote(store)
+          )
+        } finally {
+          markRunActivity(store, undefined)
+        }
       },
       onAfterExecute: (def) => {
         if (def.mutates && !isAtomicTool(def)) store.requestRender()

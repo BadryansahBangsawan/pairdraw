@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
 
+import { endRun, markRunActivity, startRun } from '@/app/ai/tools'
 import {
   agentFinished,
   agentSessionOpened,
@@ -84,6 +85,18 @@ describe('MCP sessions as agents', () => {
     expect(agents()[0]).toMatchObject({ activity: 'writing' })
     agentFinished(store, claude, { pageId: pageId(), nodeIds: [], edited: false, reply })
     expect(agents()[0]?.activity).toBeUndefined()
+  })
+
+  test("a tool names the built-in chat's agent while it runs, and clears when it ends", () => {
+    startRun(store, 10)
+    markRunActivity(store, 'generate_image')
+    expect(agents()[0]).toMatchObject({ activity: 'placingImage' })
+    markRunActivity(store, undefined)
+    expect(agents()[0]?.activity).toBeUndefined()
+
+    markRunActivity(store, 'create_shape')
+    endRun(store)
+    expect(agents()[0]).toMatchObject({ status: 'idle', activity: undefined })
   })
 
   test('the agent works on the page of the layers it touched', () => {

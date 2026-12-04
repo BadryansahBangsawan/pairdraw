@@ -7,6 +7,7 @@ import type { PreviewFocus } from '@/app/ai/preview/canvas'
 import { DEFAULT_AGENT_STEPS, resolveAgentStepLimit } from '@/app/ai/reply/step-limit'
 import { getActiveEditorStore } from '@/app/editor/active-store'
 import type { EditorStore } from '@/app/editor/active-store'
+import { agentActivity } from '@/app/presence/activity'
 import { addAgent, agentPlacement, type AgentHandle } from '@/app/presence/registry'
 
 /**
@@ -172,6 +173,7 @@ export function endRun(store: EditorStore, run = currentRun(store)): void {
   if (!run.presence) return
   state.agent?.update({
     status: 'idle',
+    activity: undefined,
     cursor: undefined,
     selection: undefined,
     outline: undefined
@@ -200,6 +202,11 @@ export function markRunPreview(store: EditorStore, focus: PreviewFocus): void {
     selection: undefined,
     outline: focus.outline
   })
+}
+
+/** Name the work a tool does while the built-in chat runs it, and clear it when the call ends. */
+export function markRunActivity(store: EditorStore, tool: string | undefined): void {
+  agentAtWork(store)?.update({ activity: tool ? agentActivity(tool) : undefined })
 }
 
 /** Point the run's agent at nodes a tool just created or changed. */

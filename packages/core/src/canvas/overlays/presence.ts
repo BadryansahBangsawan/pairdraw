@@ -1,4 +1,4 @@
-import type { Canvas, Image } from 'canvaskit-wasm'
+import type { Canvas, Image, Paint } from 'canvaskit-wasm'
 
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
@@ -34,6 +34,19 @@ export interface FocusTransition {
 }
 
 export const NO_FOCUS: FocusTransition = { current: null, previous: null, since: 0 }
+
+/** Draw a world-space rectangle in the overlay's screen coordinates. */
+function drawWorldRect(r: SkiaRenderer, canvas: Canvas, rect: Rect, paint: Paint) {
+  canvas.drawRect(
+    r.ck.XYWHRect(
+      rect.x * r.zoom + r.panX,
+      rect.y * r.zoom + r.panY,
+      rect.width * r.zoom,
+      rect.height * r.zoom
+    ),
+    paint
+  )
+}
 
 function sameRect(a: Rect, b: Rect): boolean {
   return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
@@ -87,15 +100,7 @@ function drawFocus(r: SkiaRenderer, canvas: Canvas, cursor: PresenceCursor) {
   for (const { rect, alpha } of focusOutlines(state, cursor.pulse, now)) {
     if (alpha <= 0) continue
     r.auxStroke.setColor(r.ck.Color4f(red, g, b, alpha))
-    canvas.drawRect(
-      r.ck.XYWHRect(
-        rect.x * r.zoom + r.panX,
-        rect.y * r.zoom + r.panY,
-        rect.width * r.zoom,
-        rect.height * r.zoom
-      ),
-      r.auxStroke
-    )
+    drawWorldRect(r, canvas, rect, r.auxStroke)
   }
 }
 
@@ -106,15 +111,7 @@ function drawSheen(r: SkiaRenderer, canvas: Canvas, cursor: PresenceCursor) {
   if (age < 0 || age >= SHEEN_MS) return
   const { rect } = cursor.sheen
   r.auxFill.setColor(r.ck.Color4f(1, 1, 1, 0.07 * Math.sin((age / SHEEN_MS) * Math.PI)))
-  canvas.drawRect(
-    r.ck.XYWHRect(
-      rect.x * r.zoom + r.panX,
-      rect.y * r.zoom + r.panY,
-      rect.width * r.zoom,
-      rect.height * r.zoom
-    ),
-    r.auxFill
-  )
+  drawWorldRect(r, canvas, rect, r.auxFill)
 }
 
 function drawSelection(r: SkiaRenderer, canvas: Canvas, graph: SceneGraph, cursor: PresenceCursor) {
@@ -126,17 +123,7 @@ function drawSelection(r: SkiaRenderer, canvas: Canvas, graph: SceneGraph, curso
   r.auxStroke.setStrokeWidth(1.5)
   r.auxStroke.setPathEffect(null)
   // Outlines of what is not a layer yet, such as JSX an agent is still streaming.
-  for (const rect of cursor.outline ?? []) {
-    canvas.drawRect(
-      r.ck.XYWHRect(
-        rect.x * r.zoom + r.panX,
-        rect.y * r.zoom + r.panY,
-        rect.width * r.zoom,
-        rect.height * r.zoom
-      ),
-      r.auxStroke
-    )
-  }
+  for (const rect of cursor.outline ?? []) drawWorldRect(r, canvas, rect, r.auxStroke)
   for (const nodeId of cursor.selection ?? []) {
     const node = graph.getNode(nodeId)
     if (!node) continue

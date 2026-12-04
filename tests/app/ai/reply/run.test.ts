@@ -237,7 +237,8 @@ test('the agent moves through streamed JSX, then onto the layers the tool made',
     startRun(store, 10)
     markRunPreview(store, {
       cursor: { x: 40, y: 60 },
-      outline: [{ x: 40, y: 60, width: 100, height: 20 }]
+      outline: [{ x: 40, y: 60, width: 100, height: 20 }],
+      focus: { x: 40, y: 60, width: 100, height: 20 }
     })
     const agent = () => expectDefined(presenceOf(store).agents.value[0], 'agent')
     expect(agent()).toMatchObject({

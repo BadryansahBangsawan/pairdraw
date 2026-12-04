@@ -2,6 +2,7 @@ import type { CanvasKit, SkPicture } from 'canvaskit-wasm'
 import { uniq } from 'es-toolkit/array'
 import { watch } from 'vue'
 
+import type { TransientCanvasPreview } from '@pairdraw/core/canvas'
 import {
   createJSXPreviewRecorder,
   stageJSXPreview,
@@ -49,16 +50,6 @@ interface RecordedFrame {
 interface PreviousStage {
   staged: StagedJSXPreview
   starts: ReadonlySet<number>
-}
-
-interface PreviewEntry {
-  graph: SceneGraph
-  pageId: string
-  picture?: SkPicture
-  replaceId?: string
-  insertIndex?: number
-  entrance?: { pictures: SkPicture[]; progress: number }
-  fade?: number
 }
 
 const MAX_RENDERED_PREVIEW_NODES = 500
@@ -278,7 +269,7 @@ export function createCanvasJSXPreview(
     )
     stages.set(callId, { staged, starts })
     const id = crypto.randomUUID()
-    const entries = new Map<EditorStore['canvasRenderers'][number], PreviewEntry>()
+    const entries = new Map<EditorStore['canvasRenderers'][number], TransientCanvasPreview>()
     let disposed = false
     let handedOff = false
     let stopEntrance: (() => void) | null = null
@@ -303,7 +294,7 @@ export function createCanvasJSXPreview(
           const frame = frames.get(canvasRenderer.ck)
           if (!frame) continue
           const enteringFrame = frame.entrance.length > 0
-          const entry: PreviewEntry = {
+          const entry: TransientCanvasPreview = {
             ...target,
             picture: enteringFrame ? (frame.base ?? undefined) : frame.full,
             replaceId: staged.replaceId,

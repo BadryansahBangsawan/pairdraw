@@ -1,1 +1,0 @@
-- A model added in Settings becomes the design model when no usable one is chosen yet, and the empty starter model leaves the model list, so a new OpenAI- or Anthropic-compatible provider can start a chat.

@@ -1,2 +1,0 @@
-- Use Antigravity CLI (`agy`) as a coding agent beside Claude Code, Codex, Gemini CLI, and omp.
-- Add Pairdraw’s MCP server to agy from Settings → MCP → Other apps.

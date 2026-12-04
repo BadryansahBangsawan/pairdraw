@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.22.3 — 2026-12-05
+
+### Added
+
+- Use Antigravity CLI (`agy`) as a coding agent beside Claude Code, Codex, Gemini CLI, and omp.
+- Add Pairdraw’s MCP server to agy from Settings → MCP → Other apps.
+
+### Fixed
+
+- After you add an OpenAI- or Anthropic-compatible provider in Settings, sending a prompt starts a chat instead of opening AI setup again: the new model becomes the design model when no usable one is chosen yet, and the empty starter model leaves the model list.
+
 ## 0.22.2 — 2026-12-04
 
 ### Added

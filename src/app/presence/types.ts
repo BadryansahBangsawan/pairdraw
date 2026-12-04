@@ -8,6 +8,10 @@ export type AgentKind = (typeof AGENT_KINDS)[number]
 export const AGENT_STATUSES = ['thinking', 'editing', 'idle'] as const
 export type AgentStatus = (typeof AGENT_STATUSES)[number]
 
+/** What an agent is doing with its current tool call, for the word its cursor label shows. */
+export const AGENT_ACTIVITIES = ['thinking', 'writing', 'placingImage', 'reading'] as const
+export type AgentActivity = (typeof AGENT_ACTIVITIES)[number]
+
 /** A person's pointer, with the zoom they view it at so followers can match it. */
 export interface PersonPoint extends PagePoint {
   zoom?: number
@@ -33,6 +37,8 @@ export interface AgentPresence {
    */
   provider?: string
   status: AgentStatus
+  /** The running tool's work, while one runs; absent when the agent only thinks. */
+  activity?: AgentActivity
   /** The page the agent works on, known before its first edit. */
   pageId?: string
   /** Where the agent last worked, derived from the nodes it touched. */

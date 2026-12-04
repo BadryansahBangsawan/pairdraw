@@ -5,7 +5,7 @@ import { MAX_PRESENCE_NAME_LENGTH } from '@pairdraw/cloud/contract'
 import type { RemotePeer } from '@/app/collab/types'
 import { PEER_COLORS } from '@/constants'
 
-import { AGENT_KINDS, AGENT_STATUSES } from './types'
+import { AGENT_ACTIVITIES, AGENT_KINDS, AGENT_STATUSES } from './types'
 
 /** Bounds on what a peer can publish, so a broken or hostile peer cannot flood rendering. */
 export const MAX_AGENTS_PER_PEER = 16
@@ -49,6 +49,7 @@ const agentSchema = v.object({
   model: lenient(v.pipe(v.string(), v.maxLength(MAX_NAME_LENGTH))),
   provider: lenient(idSchema),
   status: v.picklist(AGENT_STATUSES),
+  activity: lenient(v.picklist(AGENT_ACTIVITIES)),
   pageId: lenient(idSchema),
   cursor: lenient(pointSchema),
   selection: lenient(selectionSchema),

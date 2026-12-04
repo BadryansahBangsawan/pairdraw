@@ -79,6 +79,13 @@ describe('MCP sessions as agents', () => {
     expect(agents()[0]).toMatchObject({ status: 'editing', selection: [made.id] })
   })
 
+  test('a session shows the work its running tool does, and stops when the call ends', () => {
+    const reply = agentStarted(store, claude, pageId(), 'create_shape')
+    expect(agents()[0]).toMatchObject({ activity: 'writing' })
+    agentFinished(store, claude, { pageId: pageId(), nodeIds: [], edited: false, reply })
+    expect(agents()[0]?.activity).toBeUndefined()
+  })
+
   test('the agent works on the page of the layers it touched', () => {
     const other = store.graph.addPage('Other')
     const node = store.graph.createNode('RECTANGLE', other.id, {})

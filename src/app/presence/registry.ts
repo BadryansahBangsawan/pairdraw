@@ -143,6 +143,7 @@ function agentCursor(store: EditorStore, agent: AgentPresence, pageId: string): 
       kind: 'agent',
       name: agent.name,
       color: AGENT_PRESENCE_COLOR,
+      activity: agent.activity,
       x,
       y,
       selection: agent.selection,

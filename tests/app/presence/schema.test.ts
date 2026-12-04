@@ -54,6 +54,20 @@ describe('parsePeer', () => {
     ])
   })
 
+  test('reads the work an agent shows, and keeps one whose work it cannot name', () => {
+    const peer = parsePeer(7, {
+      user,
+      agents: [
+        { ...agent, activity: 'writing' },
+        { ...agent, id: 'a2', activity: 'dancing' }
+      ]
+    })
+    expect(peer?.agents.map((entry) => [entry.id, entry.activity])).toEqual([
+      ['a1', 'writing'],
+      ['a2', undefined]
+    ])
+  })
+
   test('reads an agent from a peer that publishes no provider', () => {
     expect(parsePeer(7, { user, agents: [agent] })?.agents[0]?.provider).toBeUndefined()
   })

@@ -115,6 +115,8 @@ function drawLabel(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor
   const agent = cursor.kind === 'agent'
   const logo = agent ? labelLogo(r, cursor.logo) : null
   const badge = logo ? LABEL_LOGO_SIZE + LABEL_LOGO_GAP : 0
+  // The status climbs through its dots while the agent rests; the name stays first.
+  const label = cursor.status ? `${cursor.name} ${cursor.status}` : cursor.name
   const pillX = x + LABEL_OFFSET_X - LABEL_PADDING_X
   const pillY = y + LABEL_OFFSET_Y - LABEL_FONT_SIZE - LABEL_PADDING_Y + 2
   const pillHeight = LABEL_FONT_SIZE + LABEL_PADDING_Y * 2
@@ -122,7 +124,7 @@ function drawLabel(r: SkiaRenderer, canvas: Canvas, x: number, y: number, cursor
   r.labelParagraphCache.use(
     r.ck,
     provider,
-    cursor.name,
+    label,
     LABEL_FONT_SIZE,
     LABEL_MAX_WIDTH,
     agent ? color : r.ck.WHITE,

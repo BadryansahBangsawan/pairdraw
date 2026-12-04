@@ -4,10 +4,29 @@ import type { Vector } from '@pairdraw/scene-graph/primitives'
 import type { EditorStore } from '@/app/editor/active-store'
 import { animationsEnabled } from '@/app/shell/motion'
 
-import { CURSOR_GLIDE_MS, FOLLOW_GLIDE_MS, glideAt, retarget, type Glide } from './motion'
+import { agentActivityLabel } from './activity'
+import {
+  CURSOR_FLOAT_FRAME_MS,
+  CURSOR_FLOAT_STOP_MS,
+  CURSOR_IDLE_MS,
+  NO_FLOAT,
+  cursorFloat,
+  cursorStatus,
+  isCursorIdle,
+  type FloatOffset
+} from './idle'
+import {
+  CURSOR_GLIDE_MS,
+  FOLLOW_GLIDE_MS,
+  easeOutCubic,
+  glideAt,
+  retarget,
+  type Glide
+} from './motion'
+import type { AgentActivity } from './types'
 
 /** A cursor with the identity it keeps between updates, so it can glide rather than jump. */
-export type TrackedCursor = PresenceCursor & { id: string }
+export type TrackedCursor = PresenceCursor & { id: string; activity?: AgentActivity }
 
 interface ViewGlide {
   center: Glide
@@ -17,11 +36,29 @@ interface ViewGlide {
   move: (x: number, y: number, zoom: number) => void
 }
 
+/** A resting agent cursor's float: when it last moved, and what it shows now. */
+interface IdleCursor {
+  /** When its position last changed, which starts the wait before the float. */
+  movedAt: number
+  /** The float offset drawn most recently, so a move eases it out rather than snapping. */
+  offset: FloatOffset
+  /** The offset a move started from, easing to zero as the glide runs. */
+  stopFrom: FloatOffset | null
+  stopAt: number
+}
+
+/** One scheduled wake: a display frame for a glide, or a timed tick for a slow float. */
+interface Frame {
+  handle: ReturnType<typeof setTimeout>
+  timed: boolean
+}
+
 interface Motion {
   targets: TrackedCursor[]
   glides: Map<string, Glide>
+  idles: Map<string, IdleCursor>
   view: ViewGlide | null
-  frame: number | null
+  frame: Frame | null
 }
 
 const motions = new WeakMap<EditorStore, Motion>()
@@ -29,7 +66,7 @@ const motions = new WeakMap<EditorStore, Motion>()
 function motionOf(store: EditorStore): Motion {
   let motion = motions.get(store)
   if (!motion) {
-    motion = { targets: [], glides: new Map(), view: null, frame: null }
+    motion = { targets: [], glides: new Map(), idles: new Map(), view: null, frame: null }
     motions.set(store, motion)
   }
   return motion
@@ -39,26 +76,98 @@ function canAnimate(): boolean {
   return animationsEnabled.value && typeof requestAnimationFrame === 'function'
 }
 
-function schedule(store: EditorStore, motion: Motion): void {
-  if (motion.frame !== null) return
-  motion.frame = requestAnimationFrame(() => {
-    motion.frame = null
-    step(store, motion, performance.now())
-  })
+/** The cursor state the canvas draws, without the tracking fields the glide and float keep. */
+function cursorAt(target: TrackedCursor, x: number, y: number, status?: string): PresenceCursor {
+  const cursor: PresenceCursor = {
+    id: target.id,
+    kind: target.kind,
+    name: target.name,
+    color: target.color,
+    x,
+    y
+  }
+  if (target.selection) cursor.selection = target.selection
+  if (target.outline) cursor.outline = target.outline
+  if (target.logo) cursor.logo = target.logo
+  if (status) cursor.status = status
+  return cursor
 }
 
-/** Draws every cursor where its glide is now, moves a following view, and asks for the next frame. */
+function stopFrame(motion: Motion): void {
+  const frame = motion.frame
+  if (!frame) return
+  motion.frame = null
+  if (frame.timed) clearTimeout(frame.handle)
+  else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame.handle)
+}
+
+/** Wakes at `delay` ms for a float tick, or on the next display frame for a glide. */
+function schedule(store: EditorStore, motion: Motion, delay = 0): void {
+  // A display frame needs the browser's frame loop; a timed wake works anywhere.
+  if (motion.frame || (delay <= 0 && !canAnimate())) return
+  const wake = (): void => {
+    motion.frame = null
+    step(store, motion, performance.now())
+  }
+  if (delay > 0) motion.frame = { handle: setTimeout(wake, delay), timed: true }
+  else
+    motion.frame = {
+      handle: requestAnimationFrame(wake),
+      timed: false
+    }
+}
+
+/**
+ * Draws every cursor where its glide is now, floats an agent's resting cursor, moves a following
+ * view, and asks for the next frame. Display frames serve glides; a resting agent's float ticks
+ * near 30 fps, and no frame is scheduled when nothing moves or rests.
+ */
 function step(store: EditorStore, motion: Motion, now: number): void {
-  let moving = false
-  const cursors = motion.targets.map((cursor) => {
-    const glide = motion.glides.get(cursor.id)
-    if (!glide) return cursor
-    const { point, done } = glideAt(glide, now)
-    if (!done) moving = true
-    return { ...cursor, x: point.x, y: point.y }
+  const animate = canAnimate()
+  const visible = store.state.showRemoteCursors
+  const progress = { moving: false, animating: false }
+  let wake = Number.POSITIVE_INFINITY
+  const cursors = motion.targets.map((target) => {
+    const glide = motion.glides.get(target.id)
+    let x = target.x
+    let y = target.y
+    if (glide) {
+      const current = glideAt(glide, now)
+      x = current.point.x
+      y = current.point.y
+      if (!current.done) progress.moving = true
+    }
+    if (target.kind !== 'agent' || !visible) return cursorAt(target, x, y)
+    const idle = motion.idles.get(target.id)
+    if (!idle) return cursorAt(target, x, y)
+    let offset = NO_FLOAT
+    let status: string | undefined
+    const elapsed = now - idle.movedAt
+    if (isCursorIdle(elapsed)) {
+      const idleFor = elapsed - CURSOR_IDLE_MS
+      status = cursorStatus(agentActivityLabel(target.activity), idleFor, animate)
+      if (animate) {
+        offset = cursorFloat(idleFor)
+        progress.animating = true
+      }
+    } else {
+      // Wake once when it becomes idle, so the label appears even with motion off.
+      wake = Math.min(wake, idle.movedAt + CURSOR_IDLE_MS - now)
+      if (animate && idle.stopFrom) {
+        const age = now - idle.stopAt
+        if (age < CURSOR_FLOAT_STOP_MS) {
+          const ramp = 1 - easeOutCubic(age / CURSOR_FLOAT_STOP_MS)
+          offset = { x: idle.stopFrom.x * ramp, y: idle.stopFrom.y * ramp }
+          progress.animating = true
+        }
+      }
+    }
+    idle.offset = offset
+    const zoom = store.state.zoom || 1
+    return cursorAt(target, x + offset.x / zoom, y + offset.y / zoom, status)
   })
   // View → Multiplayer cursors hides people's and agents' cursors; they keep moving underneath.
-  store.state.presenceCursors = store.state.showRemoteCursors ? cursors : []
+  store.state.presenceCursors = visible ? cursors : []
   store.requestRepaint()
   const view = motion.view
   if (view) {
@@ -68,9 +177,11 @@ function step(store: EditorStore, motion: Motion, now: number): void {
     const zoom = view.fromZoom * (view.toZoom / view.fromZoom) ** Math.min(1, Math.max(0, t))
     view.move(point.x, point.y, zoom)
     if (done) motion.view = null
-    else moving = true
+    else progress.moving = true
   }
-  if (moving) schedule(store, motion)
+  if (progress.moving) schedule(store, motion)
+  else if (progress.animating) schedule(store, motion, CURSOR_FLOAT_FRAME_MS)
+  else if (wake !== Number.POSITIVE_INFINITY) schedule(store, motion, Math.max(1, wake))
 }
 
 /**
@@ -83,11 +194,29 @@ export function showCursors(store: EditorStore, targets: TrackedCursor[]): void 
   const animate = canAnimate()
   const ids = new Set(targets.map((cursor) => cursor.id))
   for (const id of motion.glides.keys()) if (!ids.has(id)) motion.glides.delete(id)
+  for (const id of motion.idles.keys()) if (!ids.has(id)) motion.idles.delete(id)
   for (const cursor of targets) {
     const to = { x: cursor.x, y: cursor.y }
     const previous = animate ? motion.glides.get(cursor.id) : undefined
     motion.glides.set(cursor.id, retarget(previous, to, now, CURSOR_GLIDE_MS))
+    if (cursor.kind !== 'agent') continue
+    const was = motion.targets.find((entry) => entry.id === cursor.id)
+    const idle = motion.idles.get(cursor.id)
+    if (!idle) {
+      motion.idles.set(cursor.id, {
+        movedAt: now,
+        offset: NO_FLOAT,
+        stopFrom: null,
+        stopAt: now
+      })
+    } else if (!was || was.x !== cursor.x || was.y !== cursor.y) {
+      // A new position ends the float from where it is drawn, and the glide takes over.
+      idle.movedAt = now
+      idle.stopFrom = idle.offset
+      idle.stopAt = now
+    }
   }
+  stopFrame(motion)
   motion.targets = targets
   step(store, motion, now)
 }
@@ -95,7 +224,9 @@ export function showCursors(store: EditorStore, targets: TrackedCursor[]): void 
 /** Show or hide people's and agents' cursors (View → Multiplayer cursors). */
 export function toggleRemoteCursors(store: EditorStore): void {
   store.state.showRemoteCursors = !store.state.showRemoteCursors
-  step(store, motionOf(store), performance.now())
+  const motion = motionOf(store)
+  stopFrame(motion)
+  step(store, motion, performance.now())
 }
 
 /** The world point at the center of the view. */
@@ -134,6 +265,8 @@ export function glideViewTo(
     toZoom: zoom,
     move
   }
+  // A float tick waiting in the background must not delay the view's first frame.
+  stopFrame(motion)
   schedule(store, motion)
 }
 

@@ -7,6 +7,7 @@ import {
 } from '@/app/automation/bridge/session-document'
 import { MCP_AGENT_GONE_MS, MCP_AGENT_IDLE_MS } from '@/app/automation/lifetime'
 import type { EditorStore } from '@/app/editor/active-store'
+import { agentActivity } from '@/app/presence/activity'
 import { addAgent, agentPlacement, type AgentHandle } from '@/app/presence/registry'
 import { MAX_NAME_LENGTH } from '@/app/presence/schema'
 import { createDeferred } from '@/app/runtime/deferred'
@@ -97,7 +98,12 @@ function restartTimers(store: EditorStore, sessionId: string, agent: SessionAgen
   clearTimeout(agent.idleTimer)
   clearTimeout(agent.goneTimer)
   agent.idleTimer = setTimeout(() => {
-    agent.handle.update({ status: 'idle', cursor: undefined, selection: undefined })
+    agent.handle.update({
+      status: 'idle',
+      activity: undefined,
+      cursor: undefined,
+      selection: undefined
+    })
   }, MCP_AGENT_IDLE_MS)
   agent.goneTimer = setTimeout(() => remove(sessionId, store), MCP_AGENT_GONE_MS)
 }
@@ -137,9 +143,14 @@ export function touchedNodeIds(store: EditorStore, args: unknown, result: unknow
  * A session started a tool call on `pageId`: its agent shows it is at work there. Returns the
  * reply the call belongs to, for `agentFinished`.
  */
-export function agentStarted(store: EditorStore, session: AgentSession, pageId: string): number {
+export function agentStarted(
+  store: EditorStore,
+  session: AgentSession,
+  pageId: string,
+  tool?: string
+): number {
   const agent = sessionAgent(store, session)
-  agent.handle.update({ status: 'thinking', pageId })
+  agent.handle.update({ status: 'thinking', activity: agentActivity(tool), pageId })
   restartTimers(store, session.session, agent)
   return agent.replies
 }
@@ -160,6 +171,7 @@ export function agentFinished(
   const placement = agentPlacement(store, work.nodeIds, work.pageId)
   agent.handle.update({
     status: work.edited ? 'editing' : 'thinking',
+    activity: undefined,
     pageId: work.pageId,
     ...placement
   })
@@ -177,7 +189,12 @@ export function restAgents(kind: Exclude<AgentSession['kind'], 'mcp'>): void {
       if (agent.kind !== kind) continue
       clearTimeout(agent.idleTimer)
       agent.replies++
-      agent.handle.update({ status: 'idle', cursor: undefined, selection: undefined })
+      agent.handle.update({
+        status: 'idle',
+        activity: undefined,
+        cursor: undefined,
+        selection: undefined
+      })
     }
   }
 }

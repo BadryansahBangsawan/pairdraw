@@ -38,7 +38,7 @@ export function createAutomationToolHandler(
 
     // A call from an MCP session shows as that session's agent, working where the call works.
     const session = readAgentSession((args as { agent?: unknown }).agent)
-    const reply = session ? agentStarted(target.store, session, target.pageId) : 0
+    const reply = session ? agentStarted(target.store, session, target.pageId, toolName) : 0
     const response = await runTool(
       target,
       toolName,

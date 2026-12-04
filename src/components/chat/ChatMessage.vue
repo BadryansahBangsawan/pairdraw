@@ -102,6 +102,11 @@ const groups = computed(() => groupMessageParts(message.parts.map((part) => ({ .
 function groupKey(group: MessagePartGroup): string {
   return group.kind === 'tools' ? `tools-${group.parts[0]?.index}` : `part-${group.index}`
 }
+
+/** Stable across renders: a new function prop would re-render every reasoning block per chunk. */
+function durationLabel(seconds: number): string {
+  return ai.value.thoughtFor({ seconds })
+}
 </script>
 
 <template>
@@ -124,7 +129,7 @@ function groupKey(group: MessagePartGroup): string {
               :streaming="streaming && group.part.state === 'streaming'"
               :thinking-label="ai.thinking"
               :reasoning-label="ai.reasoning"
-              :duration-label="(seconds) => ai.thoughtFor({ seconds })"
+              :duration-label="durationLabel"
             />
 
             <!-- Text: the reply reads as plain text on the panel. -->

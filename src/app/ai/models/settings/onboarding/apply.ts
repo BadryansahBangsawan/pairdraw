@@ -1,5 +1,6 @@
 import { AI_PROVIDERS } from '@pairdraw/core/constants'
 
+import { isPlaceholderModelProfile } from '@/app/ai/models'
 import type {
   AIModelConnection,
   AIModelProfile,
@@ -10,15 +11,12 @@ import type {
 import {
   isOnboardingAccess,
   isOnboardingAgent,
-  ONBOARDING_SERVER_PROVIDER,
   type OnboardingAccess,
   type OnboardingPlan,
   type PlannedModel
 } from './plan'
 
 const DEFAULT_MAX_OUTPUT_TOKENS = 16_384
-/** The profile a fresh install starts with before anything is configured. */
-const PLACEHOLDER_PROFILE_ID = 'model-default'
 
 /** Details entered while connecting; only a server needs an address and its own model ID. */
 interface OnboardingConnectionDetails {
@@ -50,21 +48,16 @@ function recommendedMaxOutputTokens(providerID: string, modelID: string): number
   return model?.recommendedMaxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS
 }
 
-function isPlaceholder(settings: AIModelSettings, profile: AIModelProfile): boolean {
-  if (profile.id !== PLACEHOLDER_PROFILE_ID || effectiveModelID(profile)) return false
-  const connection = settings.connections.find((candidate) => candidate.id === profile.connectionId)
-  return connection?.providerID === ONBOARDING_SERVER_PROVIDER && !connection.customBaseURL
-}
-
 function isUnusedPlaceholder(settings: AIModelSettings, profile: AIModelProfile): boolean {
   return (
-    isPlaceholder(settings, profile) && !Object.values(settings.assignments).includes(profile.id)
+    isPlaceholderModelProfile(settings, profile) &&
+    !Object.values(settings.assignments).includes(profile.id)
   )
 }
 
 /** True while the settings hold only the empty profile a fresh install starts with. */
 export function isUnconfiguredModelSettings(settings: AIModelSettings): boolean {
-  return settings.models.length === 1 && isPlaceholder(settings, settings.models[0])
+  return settings.models.length === 1 && isPlaceholderModelProfile(settings, settings.models[0])
 }
 
 function isAgentConnection(

@@ -280,6 +280,31 @@ export function isDesignModelProfile(profile: AIModelProfile): boolean {
   return profile.capabilities.includes('tools')
 }
 
+/**
+ * Whether a model saved in Settings should take the Design role: it is new and can design, and
+ * the role is empty or still the unusable profile a fresh install starts with. A configured
+ * Design model keeps its place.
+ */
+function takesDesignRole(
+  settings: AIModelSettings,
+  profile: AIModelProfile,
+  isNew: boolean
+): boolean {
+  if (!isNew || !isDesignModelProfile(profile)) return false
+  return isPlaceholderModelProfile(settings, modelProfile(settings.assignments.design))
+}
+
+/** The empty profile a fresh install starts with, before any model is configured. */
+export function isPlaceholderModelProfile(
+  settings: AIModelSettings,
+  profile: AIModelProfile | null
+): boolean {
+  if (!profile || profile.id !== LEGACY_MODEL_ID) return false
+  if (profile.customModelID || profile.modelID) return false
+  const connection = settings.connections.find((candidate) => candidate.id === profile.connectionId)
+  return connection?.providerID === DEFAULT_AI_PROVIDER && !connection.customBaseURL
+}
+
 export function designModelProfiles(): AIModelProfile[] {
   return aiModelSettings.value.models.filter(isDesignModelProfile)
 }
@@ -423,9 +448,11 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
       draft.providerID === 'harness:pi' ? draft.harnessPermissionMode : undefined,
     capabilities: uniq(draft.capabilities)
   }
-  const index = aiModelSettings.value.models.findIndex((model) => model.id === profile.id)
-  if (index === -1) aiModelSettings.value.models.push(profile)
-  else aiModelSettings.value.models[index] = profile
+  const settings = aiModelSettings.value
+  const index = settings.models.findIndex((model) => model.id === profile.id)
+  if (index === -1) settings.models.push(profile)
+  else settings.models[index] = profile
+  if (takesDesignRole(settings, profile, index === -1)) settings.assignments.design = profile.id
   if (
     aiModelSettings.value.assignments.vision === null &&
     aiModelSettings.value.assignments.design === profile.id &&

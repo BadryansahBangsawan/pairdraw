@@ -1,0 +1,1 @@
+- A model added in Settings becomes the design model when none is chosen yet, so a new OpenAI- or Anthropic-compatible provider can start a chat.

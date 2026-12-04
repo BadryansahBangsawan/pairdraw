@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
-import { parseAIModelSettings } from '@/app/ai/models/store'
+import {
+  aiModelSettings,
+  modelSettingsSnapshot,
+  parseAIModelSettings,
+  replaceAIModelSettings,
+  saveModelProfileDraft,
+  type AIModelProfileDraft
+} from '@/app/ai/models'
 import type { AIModelConnection } from '@/app/ai/models/types'
 
 const connection = {
@@ -134,5 +141,92 @@ describe('parseAIModelSettings', () => {
   test('keeps a name the person gave a profile', () => {
     const parsed = parseAIModelSettings(settings())
     expect(parsed?.models[0].name).toBe('Design')
+  })
+})
+
+const placeholderSettings = {
+  version: 1,
+  connections: [
+    {
+      id: 'connection-default',
+      providerID: 'openai-compatible',
+      customBaseURL: '',
+      customAPIType: 'completions',
+      credentialProfileId: 'default'
+    }
+  ],
+  models: [
+    {
+      id: 'model-default',
+      name: '',
+      connectionId: 'connection-default',
+      modelID: '',
+      customModelID: '',
+      maxOutputTokens: 16_384,
+      thinkingLevel: 'default',
+      capabilities: ['tools']
+    }
+  ],
+  assignments: { design: 'model-default', review: 'design', fast: 'design', vision: null }
+}
+
+function draft(overrides: Partial<AIModelProfileDraft> = {}): AIModelProfileDraft {
+  return {
+    profileId: null,
+    sourceConnectionId: null,
+    name: 'Custom Gateway',
+    providerID: 'openai-compatible',
+    modelID: '',
+    customModelID: 'custom-model',
+    customBaseURL: 'http://127.0.0.1:9000/v1',
+    customAPIType: 'completions',
+    maxOutputTokens: 16_384,
+    thinkingLevel: 'default',
+    harnessPermissionMode: 'allow-edits',
+    capabilities: ['tools'],
+    ...overrides
+  }
+}
+
+describe('saving a model profile', () => {
+  function withSettings(stored: unknown, run: () => void): void {
+    const previous = modelSettingsSnapshot()
+    const parsed = parseAIModelSettings(stored)
+    if (!parsed) throw new Error('The test settings could not be parsed')
+    replaceAIModelSettings(parsed)
+    try {
+      run()
+    } finally {
+      replaceAIModelSettings(previous)
+    }
+  }
+
+  test('the first saved model takes the Design role from the empty placeholder', () => {
+    withSettings(placeholderSettings, () => {
+      const saved = saveModelProfileDraft(draft())
+      expect(aiModelSettings.value.assignments.design).toBe(saved.id)
+    })
+  })
+
+  test('saving another model keeps a configured Design model', () => {
+    withSettings(
+      {
+        ...placeholderSettings,
+        connections: [...placeholderSettings.connections, connection],
+        models: [...placeholderSettings.models, profile],
+        assignments: { ...placeholderSettings.assignments, design: 'model-a' }
+      },
+      () => {
+        saveModelProfileDraft(draft({ customBaseURL: 'http://127.0.0.1:9001/v1' }))
+        expect(aiModelSettings.value.assignments.design).toBe('model-a')
+      }
+    )
+  })
+
+  test('a model that cannot do design work does not take the Design role', () => {
+    withSettings(placeholderSettings, () => {
+      saveModelProfileDraft(draft({ capabilities: ['vision'] }))
+      expect(aiModelSettings.value.assignments.design).toBe('model-default')
+    })
   })
 })

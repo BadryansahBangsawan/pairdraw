@@ -17,11 +17,109 @@ const LABEL_MAX_WIDTH = 160
 /** The provider mark before an agent's name, and the gap after it. */
 const LABEL_LOGO_SIZE = 9
 const LABEL_LOGO_GAP = 3
+/** The newest outline's soft pulse, and how long a replaced one takes to fade. */
+const FOCUS_PULSE_MS = 1200
+const FOCUS_FADE_MS = 200
+/** One sheen across what a finished preview built. */
+const SHEEN_MS = 400
 
 /** Decoded once per logo byte array; the app keeps one array per provider, so this is tiny. */
 const labelLogoImages = new WeakMap<Uint8Array, Image | null>()
+/** What a cursor's focus outline showed, so a newer element fades the old one out. */
+export interface FocusTransition {
+  current: Rect | null
+  previous: Rect | null
+  /** When the previous outline was replaced. */
+  since: number
+}
+
+export const NO_FOCUS: FocusTransition = { current: null, previous: null, since: 0 }
+
+function sameRect(a: Rect, b: Rect): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+}
+
+/** Move the outline to `focus`, keeping the one it replaces for its fade. */
+export function nextFocus(
+  state: FocusTransition,
+  focus: Rect | undefined,
+  now: number
+): FocusTransition {
+  if (!focus) return NO_FOCUS
+  if (state.current && sameRect(state.current, focus)) return state
+  return { current: focus, previous: state.current, since: now }
+}
+
+/** The outline to draw now: the current one, pulsing, and the replaced one fading out. */
+export function focusOutlines(
+  state: FocusTransition,
+  pulse: boolean | undefined,
+  now: number
+): Array<{ rect: Rect; alpha: number }> {
+  const outlines: Array<{ rect: Rect; alpha: number }> = []
+  const age = now - state.since
+  if (state.previous && age < FOCUS_FADE_MS) {
+    outlines.push({ rect: state.previous, alpha: 0.75 * (1 - age / FOCUS_FADE_MS) })
+  }
+  if (state.current) {
+    const alpha = pulse
+      ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin((now / FOCUS_PULSE_MS) * 2 * Math.PI))
+      : 0.75
+    outlines.push({ rect: state.current, alpha })
+  }
+  return outlines
+}
+
+/** The focus a cursor shows, advanced once per draw so taking over fades the old outline. */
+const focusHistory = new Map<string, FocusTransition>()
+
+/** The element being written, pulsing in the accent color, and the one it replaced fading out. */
+function drawFocus(r: SkiaRenderer, canvas: Canvas, cursor: PresenceCursor) {
+  if (cursor.kind !== 'agent') return
+  const key = cursor.id ?? cursor.name
+  const now = performance.now()
+  const state = nextFocus(focusHistory.get(key) ?? NO_FOCUS, cursor.focus, now)
+  if (state === NO_FOCUS) focusHistory.delete(key)
+  else focusHistory.set(key, state)
+  const { r: red, g, b } = cursor.color
+  r.auxStroke.setStrokeWidth(2)
+  r.auxStroke.setPathEffect(null)
+  for (const { rect, alpha } of focusOutlines(state, cursor.pulse, now)) {
+    if (alpha <= 0) continue
+    r.auxStroke.setColor(r.ck.Color4f(red, g, b, alpha))
+    canvas.drawRect(
+      r.ck.XYWHRect(
+        rect.x * r.zoom + r.panX,
+        rect.y * r.zoom + r.panY,
+        rect.width * r.zoom,
+        rect.height * r.zoom
+      ),
+      r.auxStroke
+    )
+  }
+}
+
+/** One soft pass of light across what a finished preview built. */
+function drawSheen(r: SkiaRenderer, canvas: Canvas, cursor: PresenceCursor) {
+  if (!cursor.sheen) return
+  const age = performance.now() - cursor.sheen.at
+  if (age < 0 || age >= SHEEN_MS) return
+  const { rect } = cursor.sheen
+  r.auxFill.setColor(r.ck.Color4f(1, 1, 1, 0.07 * Math.sin((age / SHEEN_MS) * Math.PI)))
+  canvas.drawRect(
+    r.ck.XYWHRect(
+      rect.x * r.zoom + r.panX,
+      rect.y * r.zoom + r.panY,
+      rect.width * r.zoom,
+      rect.height * r.zoom
+    ),
+    r.auxFill
+  )
+}
 
 function drawSelection(r: SkiaRenderer, canvas: Canvas, graph: SceneGraph, cursor: PresenceCursor) {
+  drawSheen(r, canvas, cursor)
+  drawFocus(r, canvas, cursor)
   if (!cursor.selection?.length && !cursor.outline?.length) return
   const { r: red, g, b } = cursor.color
   r.auxStroke.setColor(r.ck.Color4f(red, g, b, 0.6))

@@ -8,11 +8,16 @@ import type { RenderOverlays, SkiaRenderer } from '#core/canvas/renderer'
 export interface TransientCanvasPreview {
   graph: SceneGraph
   pageId: string
-  picture: SkPicture
+  /** The settled preview; absent while every element enters for the first time. */
+  picture?: SkPicture
   /** Substitute a whole page child, including its proposed descendant layout. */
   replaceId?: string
   /** Insert before this page-child index, or append when omitted. */
   insertIndex?: number
+  /** New elements fading in over the picture, with how far their entrance has come (0 to 1). */
+  entrance?: { pictures: SkPicture[]; progress: number }
+  /** How opaque the whole preview is while a finished call hands off to the committed nodes. */
+  fade?: number
 }
 
 function activePreviews(r: SkiaRenderer, graph: SceneGraph): TransientCanvasPreview[] {
@@ -23,6 +28,31 @@ function activePreviews(r: SkiaRenderer, graph: SceneGraph): TransientCanvasPrev
 
 export function hasTransientPreviews(r: SkiaRenderer, graph: SceneGraph): boolean {
   return activePreviews(r, graph).length > 0
+}
+
+/** One preview picture, with new elements easing up 4 screen pixels while they fade in. */
+function drawPreview(r: SkiaRenderer, canvas: Canvas, preview: TransientCanvasPreview): void {
+  const fade = preview.fade ?? 1
+  if (fade <= 0) return
+  try {
+    if (preview.picture) {
+      r.auxFill.setAlphaf(fade)
+      canvas.saveLayer(r.auxFill)
+      canvas.drawPicture(preview.picture)
+      canvas.restore()
+    }
+    const entrance = preview.entrance
+    if (!entrance || entrance.progress <= 0) return
+    r.auxFill.setAlphaf(fade * entrance.progress)
+    canvas.save()
+    canvas.translate(0, ((1 - entrance.progress) * 4) / (r.zoom || 1))
+    canvas.saveLayer(r.auxFill)
+    for (const picture of entrance.pictures) canvas.drawPicture(picture)
+    canvas.restore()
+    canvas.restore()
+  } finally {
+    r.auxFill.setAlphaf(1)
+  }
 }
 
 /** Draw at the normal scene z-order, not over the top of unchanged originals. Never used for export. */
@@ -48,11 +78,11 @@ export function renderPageWithPreviews(
     }
   }
   for (let index = 0; index <= children.length; index++) {
-    for (const preview of insertions.get(index) ?? []) canvas.drawPicture(preview.picture)
+    for (const preview of insertions.get(index) ?? []) drawPreview(r, canvas, preview)
     const id = children[index]
     if (!id) continue
     const replacement = replacements.get(id)
-    if (replacement) canvas.drawPicture(replacement.picture)
+    if (replacement) drawPreview(r, canvas, replacement)
     else r.renderNode(canvas, graph, id, overlays)
   }
   return true

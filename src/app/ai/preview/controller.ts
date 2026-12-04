@@ -10,6 +10,8 @@ const MAX_PREVIEW_CALLS = 4
 
 export interface PreviewArtifact {
   show(): void
+  /** The call finished: hand the picture over to the committed nodes, then dispose. */
+  handOff?(): void
   dispose(): void
 }
 
@@ -21,7 +23,8 @@ interface PreviewDependencies<Target> {
     target: Target,
     tree: JSXPreviewNode,
     input: RenderPreviewInput,
-    signal: AbortSignal
+    signal: AbortSignal,
+    callId: string
   ): Promise<PreviewArtifact | null>
 }
 
@@ -43,18 +46,19 @@ interface PreviewCall<Target> {
 export function createJSXPreviewController<Target>(deps: PreviewDependencies<Target>) {
   const calls = new Map<string, PreviewCall<Target>>()
 
-  function finish(id: string): void {
+  function finish(id: string, handOff = true): void {
     const call = calls.get(id)
     if (!call) return
     calls.delete(id)
     call.abort.abort()
     call.stopAbortListener()
-    call.artifact?.dispose()
+    if (handOff && call.artifact?.handOff) call.artifact.handOff()
+    else call.artifact?.dispose()
     if (calls.size === 0) deps.onIdle?.()
   }
 
   function clear(): void {
-    for (const id of calls.keys()) finish(id)
+    for (const id of calls.keys()) finish(id, false)
   }
 
   /** The document changed under the previews: drop what they show and rebuild, keeping the calls. */
@@ -68,7 +72,7 @@ export function createJSXPreviewController<Target>(deps: PreviewDependencies<Tar
   }
 
   function start(id: string, signal?: AbortSignal): void {
-    finish(id)
+    finish(id, false)
     if (signal?.aborted || calls.size >= MAX_PREVIEW_CALLS) return
     const target = deps.capture()
     if (!target) return
@@ -86,7 +90,7 @@ export function createJSXPreviewController<Target>(deps: PreviewDependencies<Tar
       schedule: () => void scheduledFlush(),
       abort: new AbortController(),
       stopAbortListener: signal
-        ? useEventListener(signal, 'abort', () => finish(id), { once: true })
+        ? useEventListener(signal, 'abort', () => finish(id, false), { once: true })
         : noop
     })
   }
@@ -95,7 +99,7 @@ export function createJSXPreviewController<Target>(deps: PreviewDependencies<Tar
     const call = calls.get(id)
     if (!call) return
     if (!deps.isCurrent(call.target) || call.input.length + chunk.length > MAX_INPUT_LENGTH) {
-      finish(id)
+      finish(id, false)
       return
     }
     call.input += chunk
@@ -107,7 +111,7 @@ export function createJSXPreviewController<Target>(deps: PreviewDependencies<Tar
     const call = calls.get(id)
     if (!call || call.busy) return
     if (!deps.isCurrent(call.target)) {
-      finish(id)
+      finish(id, false)
       return
     }
     const input = readPreviewInput(call.input)
@@ -123,7 +127,7 @@ export function createJSXPreviewController<Target>(deps: PreviewDependencies<Tar
       const snapshot = call.parser.append(input.jsx.slice(call.jsx.length))
       call.jsx = input.jsx
       if (!snapshot.tree) return
-      const artifact = await deps.build(call.target, snapshot.tree, input, call.abort.signal)
+      const artifact = await deps.build(call.target, snapshot.tree, input, call.abort.signal, id)
       if (!artifact) return
       // A newer revision still shows this artifact; `finally` renders the newer one next.
       if (calls.get(id) !== call || call.abort.signal.aborted || !deps.isCurrent(call.target)) {
@@ -135,7 +139,7 @@ export function createJSXPreviewController<Target>(deps: PreviewDependencies<Tar
       artifact.show()
     } catch {
       // Disable this speculative call; authoritative execution still reports any actual error.
-      finish(id)
+      finish(id, false)
     } finally {
       call.busy = false
       if (calls.get(id) === call && revision !== call.revision) call.schedule()

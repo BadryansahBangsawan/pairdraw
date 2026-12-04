@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 
 import { createEditorStore } from '@/app/editor/session/create'
-import { showCursors } from '@/app/presence/cursor-motion'
+import { animateFrames, showCursors } from '@/app/presence/cursor-motion'
 import { CURSOR_IDLE_MS } from '@/app/presence/idle'
 import { updateAnimationPreference } from '@/app/settings/preferences/store'
 
@@ -146,6 +146,20 @@ describe('an agent cursor at rest', () => {
     jest.advanceTimersByTime(1000)
     expect(repaint.mock.calls.length).toBeGreaterThan(25)
     expect(repaint.mock.calls.length).toBeLessThanOrEqual(31)
+  })
+
+  test('serves other animations on the same loop, only while they ask', () => {
+    const repaint = spyOn(store, 'requestRepaint')
+    let frames = 0
+    animateFrames(store, () => {
+      frames++
+      return frames < 3
+    })
+    jest.advanceTimersByTime(200)
+    expect(frames).toBe(3)
+    repaint.mockClear()
+    jest.advanceTimersByTime(1000)
+    expect(repaint).not.toHaveBeenCalled()
   })
 
   test('stops asking for frames once no idle agent cursor is visible', () => {

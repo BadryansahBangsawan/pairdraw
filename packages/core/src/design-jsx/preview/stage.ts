@@ -1,4 +1,4 @@
-import type { RenderResult, TreeNode } from '@pairdraw/design-jsx'
+import type { JSXPreviewNode, RenderResult, TreeNode } from '@pairdraw/design-jsx'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import {
@@ -21,6 +21,8 @@ export interface StagedJSXPreview {
   replaceId?: string
   /** Page insertion slot when the preview adds new top-level nodes. */
   insertIndex?: number
+  /** The source position each rendered layer came from, so restages keep an element's identity. */
+  sources: ReadonlyMap<string, number>
 }
 
 function contextFits(graph: SceneGraph, rootId: string): boolean {
@@ -57,10 +59,15 @@ export async function stageJSXPreview(
   graph.variables = structuredClone(source.variables)
   graph.variableCollections = structuredClone(source.variableCollections)
   const results: RenderResult[] = []
+  const sources = new Map<string, number>()
+  const onNode = (element: TreeNode, node: { id: string }) => {
+    const sourceStart = (element as JSXPreviewNode).sourceStart
+    if (typeof sourceStart === 'number') sources.set(node.id, sourceStart)
+  }
   for (const root of tree.type === '' ? tree.children : [tree]) {
     if (typeof root === 'string') continue
     signal?.throwIfAborted()
-    results.push(await renderTree(graph, root, placement))
+    results.push(await renderTree(graph, root, { ...placement, onNode }))
   }
   signal?.throwIfAborted()
   if (results.length === 0) return null
@@ -71,6 +78,7 @@ export async function stageJSXPreview(
     nodeIds: owner && graph.getNode(owner) ? [owner] : results.map((result) => result.id),
     renderedIds: results.map((result) => result.id),
     replaceId: owner,
-    insertIndex: placement.insertIndex
+    insertIndex: placement.insertIndex,
+    sources
   }
 }

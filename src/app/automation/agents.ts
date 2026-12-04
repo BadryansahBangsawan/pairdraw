@@ -102,7 +102,9 @@ function restartTimers(store: EditorStore, sessionId: string, agent: SessionAgen
       status: 'idle',
       activity: undefined,
       cursor: undefined,
-      selection: undefined
+      selection: undefined,
+      outline: undefined,
+      focus: undefined
     })
   }, MCP_AGENT_IDLE_MS)
   agent.goneTimer = setTimeout(() => remove(sessionId, store), MCP_AGENT_GONE_MS)
@@ -172,6 +174,7 @@ export function agentFinished(
   agent.handle.update({
     status: work.edited ? 'editing' : 'thinking',
     activity: undefined,
+    focus: undefined,
     pageId: work.pageId,
     ...placement
   })
@@ -193,7 +196,9 @@ export function restAgents(kind: Exclude<AgentSession['kind'], 'mcp'>): void {
         status: 'idle',
         activity: undefined,
         cursor: undefined,
-        selection: undefined
+        selection: undefined,
+        outline: undefined,
+        focus: undefined
       })
     }
   }

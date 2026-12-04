@@ -35,12 +35,13 @@ const personPointSchema = v.object({
 })
 const selectionSchema = v.pipe(v.array(idSchema), v.maxLength(MAX_SELECTION))
 const extentSchema = v.pipe(finiteSchema, v.minValue(0))
-const outlineSchema = v.pipe(
-  v.array(
-    v.object({ x: finiteSchema, y: finiteSchema, width: extentSchema, height: extentSchema })
-  ),
-  v.maxLength(MAX_OUTLINE)
-)
+const rectSchema = v.object({
+  x: finiteSchema,
+  y: finiteSchema,
+  width: extentSchema,
+  height: extentSchema
+})
+const outlineSchema = v.pipe(v.array(rectSchema), v.maxLength(MAX_OUTLINE))
 
 const agentSchema = v.object({
   id: idSchema,
@@ -53,7 +54,8 @@ const agentSchema = v.object({
   pageId: lenient(idSchema),
   cursor: lenient(pointSchema),
   selection: lenient(selectionSchema),
-  outline: lenient(outlineSchema)
+  outline: lenient(outlineSchema),
+  focus: lenient(rectSchema)
 })
 
 const peerStateSchema = v.object({

@@ -1,7 +1,7 @@
 import { useEventListener } from '@vueuse/core'
 
 import { createCanvasJSXPreview } from '@/app/ai/preview/canvas'
-import { markRunPreview, runAgentId, runPageId } from '@/app/ai/reply/run'
+import { markRunPreview, markRunSheen, runAgentId, runPageId } from '@/app/ai/reply/run'
 import type { EditorStore } from '@/app/editor/active-store'
 import { publishAgentPreview } from '@/app/presence/preview-stream'
 
@@ -11,7 +11,8 @@ import { publishAgentPreview } from '@/app/presence/preview-stream'
  */
 export function createRunPreview(store: EditorStore) {
   const preview = createCanvasJSXPreview(store, () => runPageId(store), {
-    onFocus: (focus) => markRunPreview(store, focus)
+    onFocus: (focus) => markRunPreview(store, focus),
+    onSheen: (rect) => markRunSheen(store, rect)
   })
 
   /** Stops each call's abort listener; the request's signal outlives the calls it covers. */

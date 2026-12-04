@@ -38,6 +38,12 @@ export interface PresenceCursor {
   status?: string
   /** Outlines in world coordinates of what is not a layer yet, such as streamed JSX. */
   outline?: Rect[]
+  /** The element being written, outlined with a soft pulse while the agent rests on it. */
+  focus?: Rect
+  /** Whether the focus outline may pulse; false under reduced motion. */
+  pulse?: boolean
+  /** One sheen over what a finished preview built, drawn once at `at`. */
+  sheen?: { rect: Rect; at: number }
   /** PNG bytes of the mark of what an agent runs on, drawn in its label. */
   logo?: Uint8Array
 }

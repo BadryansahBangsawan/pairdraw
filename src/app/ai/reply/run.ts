@@ -1,13 +1,16 @@
 import type { DocumentChange, PageSnapshot } from '@pairdraw/core'
 import type { StepBudget } from '@pairdraw/core/tools'
+import type { Rect } from '@pairdraw/scene-graph/primitives'
 import type { UndoEntry } from '@pairdraw/scene-graph/undo'
 
 import { describeUndoneCalls, type CallRef } from '@/app/ai/chat/context'
 import type { PreviewFocus } from '@/app/ai/preview/canvas'
+import { BUILD_SHEEN_MS } from '@/app/ai/preview/focus'
 import { DEFAULT_AGENT_STEPS, resolveAgentStepLimit } from '@/app/ai/reply/step-limit'
 import { getActiveEditorStore } from '@/app/editor/active-store'
 import type { EditorStore } from '@/app/editor/active-store'
 import { agentActivity } from '@/app/presence/activity'
+import { animateFrames } from '@/app/presence/cursor-motion' 
 import { addAgent, agentPlacement, type AgentHandle } from '@/app/presence/registry'
 
 /**
@@ -200,7 +203,22 @@ export function markRunPreview(store: EditorStore, focus: PreviewFocus): void {
     status: 'editing',
     cursor: { ...focus.cursor, pageId: runPageId(store) },
     selection: undefined,
-    outline: focus.outline
+    outline: focus.outline,
+    focus: focus.focus
+  })
+}
+
+/** One sheen across what a finished preview built, drawn once as the committed nodes appear. */
+export function markRunSheen(store: EditorStore, rect: Rect): void {
+  const agent = agentAtWork(store)
+  if (!agent) return
+  agent.update({ sheen: { rect, at: performance.now() } })
+  const startedAt = performance.now()
+  animateFrames(store, (now) => {
+    store.requestRepaint()
+    if (now - startedAt < BUILD_SHEEN_MS) return true
+    agent.update({ sheen: undefined })
+    return false
   })
 }
 

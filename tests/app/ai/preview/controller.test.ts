@@ -82,6 +82,30 @@ describe('JSX tool preview controller', () => {
     }
   })
 
+  it('hands a finished preview over instead of removing it at once', async () => {
+    const log: string[] = []
+    const { controller } = fixture(async () => ({
+      show: () => log.push('show'),
+      handOff: () => log.push('handOff'),
+      dispose: () => log.push('dispose')
+    }))
+    try {
+      controller.start('call')
+      controller.delta('call', opening)
+      await controller.flush('call')
+      controller.finish('call')
+      expect(log).toEqual(['show', 'handOff'])
+      // A stopped call has nothing to hand over to.
+      controller.start('gone')
+      controller.delta('gone', opening)
+      await controller.flush('gone')
+      controller.finish('gone', false)
+      expect(log).toEqual(['show', 'handOff', 'show', 'dispose'])
+    } finally {
+      controller.clear()
+    }
+  })
+
   it('previews a lone delta once the interval passes, without an explicit flush', async () => {
     jest.useFakeTimers()
     try {

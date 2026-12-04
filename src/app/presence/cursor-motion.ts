@@ -59,6 +59,8 @@ interface Motion {
   idles: Map<string, IdleCursor>
   view: ViewGlide | null
   frame: Frame | null
+  /** Previews and other callers that need frames for as long as they animate. */
+  tasks: Set<(now: number) => boolean>
 }
 
 const motions = new WeakMap<EditorStore, Motion>()
@@ -66,7 +68,14 @@ const motions = new WeakMap<EditorStore, Motion>()
 function motionOf(store: EditorStore): Motion {
   let motion = motions.get(store)
   if (!motion) {
-    motion = { targets: [], glides: new Map(), idles: new Map(), view: null, frame: null }
+    motion = {
+      targets: [],
+      glides: new Map(),
+      idles: new Map(),
+      view: null,
+      frame: null,
+      tasks: new Set()
+    }
     motions.set(store, motion)
   }
   return motion
@@ -166,6 +175,9 @@ function step(store: EditorStore, motion: Motion, now: number): void {
     const zoom = store.state.zoom || 1
     return cursorAt(target, x + offset.x / zoom, y + offset.y / zoom, status)
   })
+  // Previews animate their own frame state; the loop stops once every task is done.
+  for (const task of motion.tasks) if (!task(now)) motion.tasks.delete(task)
+  if (motion.tasks.size > 0) progress.animating = true
   // View → Multiplayer cursors hides people's and agents' cursors; they keep moving underneath.
   store.state.presenceCursors = visible ? cursors : []
   store.requestRepaint()
@@ -219,6 +231,20 @@ export function showCursors(store: EditorStore, targets: TrackedCursor[]): void 
   stopFrame(motion)
   motion.targets = targets
   step(store, motion, now)
+}
+
+/**
+ * Ask for frames while `tick` returns true, on the same loop as the cursors. Callers own their
+ * state: the tick updates it and asks for a repaint; returning false lets the loop go quiet.
+ */
+export function animateFrames(store: EditorStore, tick: (now: number) => boolean): () => void {
+  const motion = motionOf(store)
+  motion.tasks.add(tick)
+  stopFrame(motion)
+  step(store, motion, performance.now())
+  return () => {
+    motion.tasks.delete(tick)
+  }
 }
 
 /** Show or hide people's and agents' cursors (View → Multiplayer cursors). */

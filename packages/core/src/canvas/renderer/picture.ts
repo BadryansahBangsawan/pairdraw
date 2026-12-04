@@ -1,5 +1,6 @@
 import type { Canvas, SkPicture } from 'canvaskit-wasm'
 
+import type { SceneGraph } from '@pairdraw/scene-graph'
 import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
 
 import type { SkiaRenderer } from '#core/canvas/renderer'
@@ -18,6 +19,22 @@ export function withWorldViewport<T>(r: SkiaRenderer, bounds: VisualBounds, draw
   } finally {
     r.worldViewport = previous
   }
+}
+
+/** Record one node, its children included, into a picture of world-space `bounds`. */
+export function recordNodePicture(
+  r: SkiaRenderer,
+  graph: SceneGraph,
+  nodeId: string,
+  bounds: VisualBounds,
+  signal?: AbortSignal
+): SkPicture {
+  return recordWorldPicture(r, bounds, (canvas) => {
+    signal?.throwIfAborted()
+    const parentId = graph.getNode(nodeId)?.parentId
+    const parent = parentId ? graph.getAbsolutePosition(parentId) : { x: 0, y: 0 }
+    r.renderNode(canvas, graph, nodeId, {}, parent.x, parent.y)
+  })
 }
 
 /** Record `draw` into a picture of world-space `bounds`. The caller owns the picture. */

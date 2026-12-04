@@ -9,6 +9,7 @@ import type { ProviderLogoID } from '@/app/ai/models/provider-logo'
 import type { RemotePeer } from '@/app/collab/types'
 import type { EditorStore } from '@/app/editor/active-store'
 import { appPreferences } from '@/app/settings/preferences/store'
+import { animationsEnabled } from '@/app/shell/motion'
 
 import { pickCallsign } from './callsigns'
 import { glideViewTo, showCursors, stopViewGlide, type TrackedCursor } from './cursor-motion'
@@ -148,6 +149,9 @@ function agentCursor(store: EditorStore, agent: AgentPresence, pageId: string): 
       y,
       selection: agent.selection,
       outline: agent.outline,
+      focus: agent.focus,
+      pulse: animationsEnabled.value,
+      sheen: agent.sheen,
       logo: logoBytes
     }
   ]

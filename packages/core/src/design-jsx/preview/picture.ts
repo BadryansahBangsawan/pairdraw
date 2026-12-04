@@ -1,9 +1,10 @@
 import type { CanvasKit, SkPicture } from 'canvaskit-wasm'
 
+import type { SceneGraph } from '@pairdraw/scene-graph'
 import { computeDescendantVisualBounds, type VisualBounds } from '@pairdraw/scene-graph/geometry'
 
 import { SkiaRenderer } from '#core/canvas/renderer'
-import { recordWorldPicture } from '#core/canvas/renderer/picture'
+import { recordNodePicture, recordWorldPicture } from '#core/canvas/renderer/picture'
 
 import type { StagedJSXPreview } from './stage'
 
@@ -43,6 +44,13 @@ async function recordStaged(
 export interface JSXPreviewRecorder {
   /** Record `staged` as a picture the caller owns, even when its request becomes stale. */
   record(staged: StagedJSXPreview, signal: AbortSignal): Promise<SkPicture | null>
+  /** Record one layer of a staged graph, for an entrance drawn apart from the rest. */
+  recordNode(
+    graph: SceneGraph,
+    nodeId: string,
+    bounds: VisualBounds,
+    signal: AbortSignal
+  ): Promise<SkPicture | null>
   /** Free the private renderer once the records already asked for finish. */
   destroy(): void
 }
@@ -89,9 +97,27 @@ export function createJSXPreviewRecorder(ck: CanvasKit): JSXPreviewRecorder {
     return recordStaged(current, staged, signal)
   }
 
+  async function recordNodeNext(
+    graph: SceneGraph,
+    nodeId: string,
+    bounds: VisualBounds,
+    signal: AbortSignal
+  ): Promise<SkPicture | null> {
+    signal.throwIfAborted()
+    const current = destroyed ? null : await rendererFor()
+    if (!current) return null
+    signal.throwIfAborted()
+    return recordNodePicture(current, graph, nodeId, bounds, signal)
+  }
+
   return {
     record(staged, signal) {
       const result = queue.then(() => recordNext(staged, signal))
+      queue = result.catch(() => undefined)
+      return result
+    },
+    recordNode(graph, nodeId, bounds, signal) {
+      const result = queue.then(() => recordNodeNext(graph, nodeId, bounds, signal))
       queue = result.catch(() => undefined)
       return result
     },

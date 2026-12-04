@@ -290,8 +290,23 @@ watch(
   },
   { immediate: true }
 )
-/** What was sent in this conversation, for Up and Down in the composer. */
-const prompts = computed(() => sentPrompts(messages.value))
+/**
+ * What was sent in this conversation, for Up and Down in the composer. A streamed chunk makes a
+ * new messages array; the composer must not re-render unless the prompts themselves changed.
+ */
+let lastPrompts: string[] = []
+const prompts = computed(() => {
+  const next = sentPrompts(messages.value)
+  const previous = lastPrompts
+  if (
+    previous.length === next.length &&
+    previous.every((prompt, index) => prompt === next[index])
+  ) {
+    return previous
+  }
+  lastPrompts = next
+  return next
+})
 const historyOptions = computed(() => {
   const current = history.current.value
   const rows = [...history.conversations.value]

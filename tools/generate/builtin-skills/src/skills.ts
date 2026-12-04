@@ -4,31 +4,12 @@ import { basename, dirname, join, relative } from 'node:path'
 /** Catalog order, which is the source table order rather than alphabetical. */
 const SKILL_ORDER = [
   'frontend-design',
-  'impeccable',
-  'design-taste-frontend',
-  'ui-ux-pro-max',
-  'design',
   'design-system',
-  'ui-styling',
   'brand',
-  'banner-design',
-  'slides',
   'emil-design-eng',
-  'animate',
-  'improve-animations',
-  'review-animations',
-  'remove-animations',
-  'find-animation-opportunities',
-  'animation-performance',
-  'animation-vocabulary',
-  'choreograph',
-  'gestures',
-  'apple-design',
   'break-ui',
-  'prototype',
   'learn-taste',
-  'mobile-native',
-  'ask-emil'
+  'mobile-native'
 ] as const
 
 /**

@@ -12,42 +12,58 @@ import { skillFixture } from '#tests/helpers/chat/skills'
 const none: SkillPreferences = { sources: {}, skills: {}, trustedFolders: {}, pickedSources: {} }
 const callOptions = { toolCallId: 'call', messages: [], context: {} }
 
-/** The popular design skills Pairdraw ships verbatim, in catalog order. */
+/** The design skills Pairdraw ships verbatim, one keeper per area, in catalog order. */
 const EXPECTED = [
   'frontend-design',
-  'impeccable',
-  'design-taste-frontend',
-  'ui-ux-pro-max',
-  'design',
   'design-system',
-  'ui-styling',
   'brand',
-  'banner-design',
-  'slides',
   'emil-design-eng',
-  'animate',
-  'improve-animations',
-  'review-animations',
-  'remove-animations',
-  'find-animation-opportunities',
-  'animation-performance',
-  'animation-vocabulary',
-  'choreograph',
-  'gestures',
-  'apple-design',
   'break-ui',
-  'prototype',
   'learn-taste',
-  'mobile-native',
-  'ask-emil'
+  'mobile-native'
 ]
 
 /** Upstream marks these user-only; the rest are offered to the model too. */
 const USER_ONLY: Record<string, true> = {
-  'review-animations': true,
-  prototype: true,
-  'learn-taste': true,
-  'ask-emil': true
+  'learn-taste': true
+}
+
+/**
+ * Skills the bundle removed, or once routed to and never shipped. A keeper may still describe
+ * itself in their terms, but it must not point at one: `/animate` and `../choreograph/SKILL.md`
+ * both name a skill the model cannot load.
+ */
+const GONE = [
+  'animate',
+  'animation-performance',
+  'animation-vocabulary',
+  'apple-design',
+  'ask-emil',
+  'ask-sonner',
+  'animate-expo',
+  'banner-design',
+  'choreograph',
+  'design',
+  'design-taste-frontend',
+  'find-animation-opportunities',
+  'gestures',
+  'impeccable',
+  'improve-animations',
+  'pick-ui-library',
+  'prototype',
+  'remove-animations',
+  'review-animations',
+  'slides',
+  'ui-styling',
+  'ui-ux-pro-max',
+  'write-swift'
+]
+
+/** Whether `text` names `name` as a skill path: `/name` or `../name/`. */
+function namesSkill(text: string, name: string): boolean {
+  const absolute = new RegExp(`(?:^|[^\\w-])\\/${name}(?![\\w-])`)
+  const sibling = new RegExp(`\\.\\.\\/${name}(?![\\w-])`)
+  return absolute.test(text) || sibling.test(text)
 }
 
 describe('built-in skills', () => {
@@ -65,6 +81,26 @@ describe('built-in skills', () => {
       expect(skill.modelInvocable).toBe(USER_ONLY[skill.name] !== true)
       expect(skill.userInvocable).toBe(true)
     }
+  })
+
+  test('never point at a skill that does not ship', async () => {
+    const shipped = new Set(skills.map((skill) => skill.name))
+    const missing = GONE.filter((name) => !shipped.has(name))
+    const pointers: string[] = []
+    for (const skill of skills.filter((skill) => EXPECTED.includes(skill.name))) {
+      const texts: { path: string; text: string }[] = [
+        { path: 'SKILL.md', text: skill.instructions }
+      ]
+      for (const path of skill.files) {
+        if (path.endsWith('.md')) texts.push({ path, text: await skill.readFile(path) })
+      }
+      for (const { path, text } of texts) {
+        for (const name of missing) {
+          if (namesSkill(text, name)) pointers.push(`${skill.name}/${path} → ${name}`)
+        }
+      }
+    }
+    expect(pointers).toEqual([])
   })
 
   test('are read once, as the same list every time', () => {

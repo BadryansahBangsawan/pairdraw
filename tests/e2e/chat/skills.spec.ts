@@ -37,8 +37,8 @@ test('Pick a skill starts the message with the skill, replacing one picked befor
   await expect(chat.input).toBeFocused()
 
   await picker.click()
-  await page.getByRole('menuitem', { name: /^impeccable/ }).click()
-  await expect(chat.input).toHaveText('/skill:impeccable tidy the hero')
+  await page.getByRole('menuitem', { name: /^design-system/ }).click()
+  await expect(chat.input).toHaveText('/skill:design-system tidy the hero')
 })
 
 test('Pick a skill leads to the skills in Settings', async ({ configuredChat: chat }) => {

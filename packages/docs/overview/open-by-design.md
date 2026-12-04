@@ -1,6 +1,6 @@
 ---
 title: Open by design
-description: "Pairdraw's ground rules: no MCP call caps, no account, no seats, local files, MIT, and your own agent and key. Copy-paste setup for Claude Code, Codex, Cursor, and Pi."
+description: "Pairdraw's ground rules: no MCP call caps, no account, no seats, local files, MIT, and your own agent and key. Copy-paste setup for Claude Code, Codex, Cursor, agy, and Pi."
 ---
 
 # Open by design
@@ -12,7 +12,7 @@ This page states the rules Pairdraw is built on, so you can check them against t
 | MCP call caps | None | An agent can read, edit, and re-read as often as the task needs. Your provider's rate limit is the only meter ([MCP server](/programmable/mcp-server)). |
 | Account | None | Nothing to sign in to, and no document upload. A local document never leaves the machine ([README](https://github.com/BadryansahBangsawan/pairdraw#readme)). |
 | Seats | None | Everyone who opens the app runs the whole editor. |
-| Agent | Yours | Claude Code, Codex, Cursor, Pi, or anything that speaks MCP. The built-in chat uses your own key. |
+| Agent | Yours | Claude Code, Codex, Cursor, agy, Pi, or anything that speaks MCP. The built-in chat uses your own key. |
 | Key | Yours | BYOK for any OpenAI- or Anthropic-compatible endpoint; no markup and no credit pool ([BYOK compatibility](/programmable/byok-provider-compatibility)). |
 | Files | Local | `.fig` and `.pen` files on disk, opened and saved without a server. |
 | Licence | MIT | Editor, CLI, and packages. Pairdraw Cloud is Apache-2.0 ([LICENSE](https://github.com/BadryansahBangsawan/pairdraw/blob/main/LICENSE)). |

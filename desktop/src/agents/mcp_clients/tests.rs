@@ -60,7 +60,7 @@ fn resolves_each_client_inside_its_own_folder() {
         client_file(McpClient::Agy, &at),
         ClientFile {
             path: home.join(".gemini/config/mcp_config.json"),
-            marker: home.join(".gemini"),
+            marker: home.join(".gemini/config"),
         }
     );
     assert_eq!(
@@ -90,6 +90,15 @@ fn resolves_each_client_inside_its_own_folder() {
     );
 }
 
+#[test]
+fn does_not_report_agy_set_up_for_a_gemini_cli_only_home() {
+    let scratch = Scratch::new();
+    fs::create_dir_all(scratch.0.join(".gemini")).unwrap();
+    fs::write(scratch.0.join(".gemini/settings.json"), "{}").unwrap();
+    let config = read_client_config(McpClient::Agy, &scratch.at()).unwrap();
+    assert!(!config.installed);
+    assert_eq!(config.content, None);
+}
 #[test]
 fn opencode_keeps_a_jsonc_file_it_already_has() {
     let scratch = Scratch::new();

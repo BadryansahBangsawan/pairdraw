@@ -51,7 +51,8 @@ describe('JSON clients', () => {
     for (const { id, key } of [
       { id: 'vs-code', key: 'servers' },
       { id: 'opencode', key: 'mcp' },
-      { id: 'cursor', key: 'mcpServers' }
+      { id: 'cursor', key: 'mcpServers' },
+      { id: 'agy', key: 'mcpServers' }
     ] as const) {
       const text = edited(id, null, true)
       expect(Object.keys(valueOf(text) as object)).toEqual([key])

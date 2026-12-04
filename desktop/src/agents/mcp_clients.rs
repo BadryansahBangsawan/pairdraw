@@ -160,9 +160,9 @@ fn client_file(client: McpClient, at: &Locations) -> ClientFile {
             }
         }
         McpClient::Agy => {
-            let dir = at.home.join(".gemini");
+            let dir = at.home.join(".gemini").join("config");
             ClientFile {
-                path: dir.join("config").join("mcp_config.json"),
+                path: dir.join("mcp_config.json"),
                 marker: dir,
             }
         }

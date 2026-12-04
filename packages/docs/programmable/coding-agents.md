@@ -64,7 +64,7 @@ Gemini CLI speaks ACP itself, so there is no separate program, and guided setup 
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
 
-agy is [Antigravity CLI](https://antigravity.google/docs/cli/overview). It speaks ACP itself (`agy acp`), and guided setup cannot install or sign in to it for you: when it is missing, **Connect** stops at the install step with the command above; once it is installed, the card shows `agy` to run once in a terminal and use `/login`. Its MCP servers live in `~/.gemini/config/mcp_config.json`, which **Settings → MCP → Other apps** can add Pairdraw's server to.
+agy is [Antigravity CLI](https://antigravity.google/docs/cli/overview). It speaks ACP itself (`agy acp`), and guided setup cannot install it for you: when it is missing, **Connect** stops at the install step with the command above; once it is installed, the card signs it in with Google through ACP, like Codex. Its MCP servers live in `~/.gemini/config/mcp_config.json`, which **Settings → MCP → Other apps** can add Pairdraw's server to.
 
 ## omp
 

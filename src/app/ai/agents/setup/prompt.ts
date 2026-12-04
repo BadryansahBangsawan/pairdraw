@@ -18,6 +18,10 @@ const SIGN_IN: Record<ACPAgentID, string> = {
 export function installsWithBun(command: string): boolean {
   return /^bun\b/.test(command)
 }
+/** Whether an agent's install command runs npm, whose global folder needs its own permissions. */
+export function installsWithNpm(command: string): boolean {
+  return /^npm\b/.test(command)
+}
 
 export function codingAgentGuideURL(agentID: ACPAgentID): string {
   return `${CODING_AGENTS_GUIDE_URL}#${agentID}`
@@ -37,16 +41,18 @@ export function codingAgentSetupPrompt(agentID: ACPAgentID): string {
   const agent = ACP_AGENTS.find((candidate) => candidate.id === agentID)
   if (!agent) return ''
   const install = agent.installCommand ?? `Install ${agent.name}`
-  // An agent installed with Bun is not an npm install, so npm's permission advice would not apply.
-  const npm = !installsWithBun(install)
-  const manager = npm ? 'npm' : 'npm or Bun, whichever this computer has'
+  // An agent installed with curl or Bun is not an npm install, so npm's permission advice would not apply.
+  const npm = installsWithNpm(install)
+  let manager = ''
+  if (npm) manager = ' with npm'
+  else if (installsWithBun(install)) manager = ' with npm or Bun, whichever this computer has'
   const faults = npm ? NPM_PERMISSIONS : ADMIN_RIGHTS
   return dedent`
     Help me connect ${agent.name} to ${APP_NAME}, an open-source design editor. ${APP_NAME} starts ${agent.name} through the Agent Client Protocol and gives it canvas tools through ${APP_NAME}'s local MCP server, so both need to be installed on this computer.
 
     Please do this for me:
 
-    1. If \`${agent.command}\` is not on my PATH, install it with ${manager}: \`${install}\`
+    1. If \`${agent.command}\` is not on my PATH, install it${manager}: \`${install}\`
     2. If \`pairdraw-mcp-http\` is not on my PATH, install ${APP_NAME}'s MCP server: \`${MCP_INSTALL_COMMAND}\`
     ${faults}
     4. Confirm both commands are found, for example with \`which ${agent.command}\` and \`which pairdraw-mcp-http\` (\`where\` on Windows). If a global ${npm ? 'npm' : 'package'} folder is missing from my PATH, tell me how to add it.

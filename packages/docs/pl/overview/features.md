@@ -85,7 +85,7 @@ pairdraw export design.fig -f jsx --style tailwind
 
 ## Czat AI
 
-Naciśnij <kbd>⌘</kbd><kbd>J</kbd>, aby otworzyć asystenta AI we własnej kolumnie obok panelu właściwości, albo napisz w polu u dołu obszaru roboczego lub na ekranie startowym. Bez skonfigurowanego modelu czat korzysta z agenta programistycznego zainstalowanego już na tym komputerze: Claude Code, Codex lub Gemini CLI. 142 narzędzia tworzą figury, zmienia style i układ, pracuje z komponentami i zmiennymi, wykonuje operacje logiczne, analizuje tokeny projektu i eksportuje zasoby. Można podłączyć Anthropic, OpenAI, Google AI, OpenRouter, dowolny zgodny punkt końcowy albo AI oferowane przez Twój serwer [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud). Każdy dostawca, model i agent ma logo swojego twórcy.
+Naciśnij <kbd>⌘</kbd><kbd>J</kbd>, aby otworzyć asystenta AI we własnej kolumnie obok panelu właściwości, albo napisz w polu u dołu obszaru roboczego lub na ekranie startowym. Bez skonfigurowanego modelu czat korzysta z agenta programistycznego zainstalowanego już na tym komputerze: Claude Code, Codex, Gemini CLI lub agy. 142 narzędzia tworzą figury, zmienia style i układ, pracuje z komponentami i zmiennymi, wykonuje operacje logiczne, analizuje tokeny projektu i eksportuje zasoby. Można podłączyć Anthropic, OpenAI, Google AI, OpenRouter, dowolny zgodny punkt końcowy albo AI oferowane przez Twój serwer [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud). Każdy dostawca, model i agent ma logo swojego twórcy.
 
 Wywołania narzędzi pojawiają się na zwijanej osi czasu. Kontrola wizualna: asystent renderuje swoją pracę i porównuje ją z poleceniem. Wszystkie zmiany AI można cofnąć.
 

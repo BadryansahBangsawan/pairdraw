@@ -85,7 +85,7 @@ pairdraw export design.fig -f jsx --style tailwind
 
 ## Chat AI
 
-Premi <kbd>⌘</kbd><kbd>J</kbd> per aprire l’assistente AI nella sua colonna accanto al pannello delle proprietà, oppure scrivi nel prompt in fondo all’area di lavoro o in Home. Senza un modello configurato, la chat usa un agente di programmazione già installato sul computer: Claude Code, Codex o Gemini CLI. Più di 130 strumenti creano forme, cambiano stili e disposizione, lavorano con componenti e variabili, eseguono operazioni booleane, analizzano token di design ed esportano risorse. Puoi collegare Anthropic, OpenAI, Google AI, OpenRouter, qualsiasi endpoint compatibile o l’AI offerta dal tuo server [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud). Ogni provider, modello e agente mostra il logo del suo produttore.
+Premi <kbd>⌘</kbd><kbd>J</kbd> per aprire l’assistente AI nella sua colonna accanto al pannello delle proprietà, oppure scrivi nel prompt in fondo all’area di lavoro o in Home. Senza un modello configurato, la chat usa un agente di programmazione già installato sul computer: Claude Code, Codex, Gemini CLI o agy. Più di 130 strumenti creano forme, cambiano stili e disposizione, lavorano con componenti e variabili, eseguono operazioni booleane, analizzano token di design ed esportano risorse. Puoi collegare Anthropic, OpenAI, Google AI, OpenRouter, qualsiasi endpoint compatibile o l’AI offerta dal tuo server [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud). Ogni provider, modello e agente mostra il logo del suo produttore.
 
 Le chiamate degli strumenti appaiono come voci comprimibili di una sequenza. Per la verifica visiva, l’assistente renderizza il risultato e lo confronta con la richiesta. Tutte le modifiche AI possono essere annullate.
 

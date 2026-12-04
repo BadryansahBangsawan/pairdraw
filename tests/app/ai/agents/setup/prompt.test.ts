@@ -9,11 +9,12 @@ describe('codingAgentSetupPrompt', () => {
     expect(prompt).toContain('EACCES')
   })
 
-  test('gives the install command for Antigravity CLI', () => {
+  test('gives the install command for Antigravity CLI without npm advice', () => {
     const prompt = codingAgentSetupPrompt('agy')
     expect(prompt).toContain('curl -fsSL https://antigravity.google/cli/install.sh | bash')
     expect(prompt).toContain('`agy`')
-    expect(prompt).toContain('EACCES')
+    expect(prompt).not.toContain('EACCES')
+    expect(prompt).not.toContain('with npm')
   })
   test('gives no npm advice for an agent installed with Bun', () => {
     const prompt = codingAgentSetupPrompt('omp')

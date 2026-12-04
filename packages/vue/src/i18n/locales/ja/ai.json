@@ -156,6 +156,7 @@
   "modelCapabilityToolsShort": "ツール",
   "modelCapabilityVisionShort": "ビジョン",
   "selectDesignModel": "デザインモデルを選択",
+  "modelSelectionLabel": "モデル: {model}",
   "designModelName": "デザインモデル",
   "modelNeedsCredential": "キーが必要",
   "modelAgentConnection": "エージェント",

@@ -51,6 +51,18 @@ import { useSelectUI } from '@/components/ui/select/select'
 
 import { chatProfileTheme } from './ui'
 
+const {
+  disabled = false,
+  leading = true,
+  label
+} = defineProps<{
+  /** No switch can start, such as while a Home prompt is on its way. */
+  disabled?: boolean
+  /** Show the current profile's mark before the value, as the chat's trigger does. */
+  leading?: boolean
+  /** The trigger's accessible name, when the caller names it after what it shows. */
+  label?: string
+}>()
 const { ai, common } = useI18n()
 const { history } = useAIChat()
 const open = ref(false)
@@ -187,14 +199,14 @@ defineExpose({
 </script>
 
 <template>
-  <SelectRoot v-model="selectedProfileId" v-model:open="open">
+  <SelectRoot v-model="selectedProfileId" v-model:open="open" :disabled="disabled">
     <SelectTrigger
       data-test-id="chat-profile-selector"
-      :aria-label="ai.selectDesignModel"
+      :aria-label="label ?? ai.selectDesignModel"
       :class="selectCls.trigger"
     >
-      <ProviderLogo v-if="currentLogo" v-bind="currentLogo" :class="ui.triggerIcon()" />
-      <icon-lucide-bot v-else :class="ui.triggerIcon()" />
+      <ProviderLogo v-if="leading && currentLogo" v-bind="currentLogo" :class="ui.triggerIcon()" />
+      <icon-lucide-bot v-else-if="leading" :class="ui.triggerIcon()" />
       <span :class="ui.triggerValue()"><slot name="value" /></span>
       <icon-lucide-chevron-down :class="ui.triggerChevron()" />
     </SelectTrigger>

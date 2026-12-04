@@ -156,6 +156,7 @@
   "modelCapabilityToolsShort": "Herramientas",
   "modelCapabilityVisionShort": "Visión",
   "selectDesignModel": "Seleccionar modelo de diseño",
+  "modelSelectionLabel": "Modelo: {model}",
   "designModelName": "Modelo de diseño",
   "modelNeedsCredential": "Falta la clave",
   "modelAgentConnection": "Agente",

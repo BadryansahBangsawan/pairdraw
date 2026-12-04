@@ -243,6 +243,7 @@
   "modelCapabilityToolsShort": "Alat",
   "modelCapabilityVisionShort": "Vision",
   "selectDesignModel": "Pilih model desain",
+  "modelSelectionLabel": "Model AI: {model}",
   "designModelName": "Model desain",
   "modelNeedsCredential": "Perlu kunci",
   "modelAgentConnection": "Agent",

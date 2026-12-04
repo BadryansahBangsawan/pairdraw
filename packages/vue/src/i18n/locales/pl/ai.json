@@ -156,6 +156,7 @@
   "modelCapabilityToolsShort": "Narzędzia",
   "modelCapabilityVisionShort": "Wizja",
   "selectDesignModel": "Wybierz model projektowy",
+  "modelSelectionLabel": "Model AI: {model}",
   "designModelName": "Model projektowy",
   "modelNeedsCredential": "Brak klucza",
   "modelAgentConnection": "Agent",

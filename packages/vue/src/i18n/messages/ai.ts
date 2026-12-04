@@ -294,6 +294,7 @@ export const aiMessageDefaults = {
   modelCapabilityToolsShort: 'Tools',
   modelCapabilityVisionShort: 'Vision',
   selectDesignModel: 'Select design model',
+  modelSelectionLabel: params('Model: {model}'),
   designModelName: 'Design model',
   modelNeedsCredential: 'Needs key',
   modelAgentConnection: 'Agent',

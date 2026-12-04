@@ -156,6 +156,7 @@
   "modelCapabilityToolsShort": "Werkzeuge",
   "modelCapabilityVisionShort": "Vision",
   "selectDesignModel": "Designmodell auswählen",
+  "modelSelectionLabel": "Modell: {model}",
   "designModelName": "Designmodell",
   "modelNeedsCredential": "Schlüssel fehlt",
   "modelAgentConnection": "Agent",

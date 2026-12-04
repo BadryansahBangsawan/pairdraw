@@ -1,0 +1,1 @@
+- Choose the design model from the Home prompt composer before starting a design.

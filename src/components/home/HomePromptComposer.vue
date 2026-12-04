@@ -58,7 +58,7 @@ function chooseKind(next: CreationKindId) {
     >
       <template #model>
         <div class="flex min-w-0 flex-1 items-center gap-1">
-          <HomePromptIdentity />
+          <HomePromptIdentity :disabled="busy" />
           <span class="ms-auto pe-1 text-[10px] tracking-wide text-muted" aria-hidden="true"
             >↵</span
           >

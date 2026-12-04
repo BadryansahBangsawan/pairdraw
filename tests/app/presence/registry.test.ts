@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, expect, spyOn, test } from 'bun:test'
+import { afterEach, expect, jest, spyOn, test } from 'bun:test'
 
 import { createEditorStore } from '@/app/editor/session/create'
 import {
@@ -7,6 +7,7 @@ import {
   AGENT_PRESENCE_COLOR,
   follow,
   followedLabel,
+  markPeerSheen,
   releaseFollow,
   presenceByPage,
   presenceOf,
@@ -42,7 +43,8 @@ test('draws active agents on their page in the agent violet', () => {
       x: 5,
       y: 6,
       selection: undefined,
-      outline: undefined
+      outline: undefined,
+      pulse: true
     }
   ])
 })
@@ -413,4 +415,27 @@ test('without animation frames, cursors and following move at once', () => {
 
   follow(store, { kind: 'agent', agentId: agent.id })
   expect(centered(store)).toEqual({ x: 50, y: 60 })
+})
+
+test("a peer agent's finished build sheens through this client's own frames", () => {
+  const { store, pageId } = setup()
+  setPeers(store, [
+    {
+      clientId: 4,
+      name: 'Ana',
+      color: red,
+      agents: [
+        { id: 'a', name: 'Orbit', kind: 'mcp', status: 'editing', cursor: { x: 3, y: 4, pageId } }
+      ]
+    }
+  ])
+  const rect = { x: 20, y: 30, width: 120, height: 80 }
+  markPeerSheen(store, '4', 'a', rect)
+  expect(
+    store.state.presenceCursors.find((cursor) => cursor.id === 'agent:a')?.sheen
+  ).toMatchObject({ rect })
+
+  // A peer that leaves takes its local sheen with it.
+  setPeers(store, [])
+  expect(store.state.presenceCursors).toEqual([])
 })

@@ -4,6 +4,7 @@ import { createCanvasJSXPreview } from '@/app/ai/preview/canvas'
 import type { CollabRoomConnection } from '@/app/collab/room/connection'
 import type { EditorStore } from '@/app/editor/active-store'
 import { onAgentPreview, type AgentPreviewEvent } from '@/app/presence/preview-stream'
+import { markPeerSheen } from '@/app/presence/registry'
 
 /** Bounds on what a peer can send, so a broken or hostile one cannot flood the preview. */
 const MAX_ID_LENGTH = 64
@@ -121,7 +122,13 @@ export function shareAgentPreviews(
   connection: Pick<CollabRoomConnection, 'agentPreview' | 'onPeerLeave'>,
   /** Draws remote previews; the canvas preview the chat run uses unless a test supplies one. */
   createController: (pageId: () => string) => RemotePreviewController = (pageId) =>
-    createCanvasJSXPreview(store, pageId, { activeTabOnly: false })
+    createCanvasJSXPreview(store, pageId, {
+      activeTabOnly: false,
+      onSheen: (rect, callKey) => {
+        const [peerId, agentId] = callKey.split('\u0000')
+        if (peerId && agentId) markPeerSheen(store, peerId, agentId, rect)
+      }
+    })
 ): () => void {
   const [send, receive] = connection.agentPreview
   let page = store.state.currentPageId

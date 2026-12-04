@@ -114,7 +114,7 @@ export interface CanvasJSXPreviewOptions {
   /** Told where each shown preview is being built, so the agent can point there. */
   onFocus?: (focus: PreviewFocus) => void
   /** Told once a finished preview has handed off, for the done sheen over what it built. */
-  onSheen?: (rect: Rect) => void
+  onSheen?: (rect: Rect, callId: string) => void
   /**
    * Show previews only while this document is the active tab, and drop them when another tab
    * becomes active, as the chat's own preview does. A room shows its peers' previews whenever
@@ -355,7 +355,7 @@ export function createCanvasJSXPreview(
           if (progress < 1) return true
           dispose()
           stages.delete(callId)
-          if (sheen) queueMicrotask(() => onSheen?.(sheen))
+          if (sheen) queueMicrotask(() => onSheen?.(sheen, callId))
           return false
         })
       },

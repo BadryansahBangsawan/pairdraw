@@ -6,13 +6,20 @@ import type { Color } from '@pairdraw/scene-graph/primitives'
 import { randomHex } from '@pairdraw/scene-graph/random'
 
 import type { ProviderLogoID } from '@/app/ai/models/provider-logo'
+import { BUILD_SHEEN_MS } from '@/app/ai/preview/focus'
 import type { RemotePeer } from '@/app/collab/types'
 import type { EditorStore } from '@/app/editor/active-store'
 import { appPreferences } from '@/app/settings/preferences/store'
 import { animationsEnabled } from '@/app/shell/motion'
 
 import { pickCallsign } from './callsigns'
-import { glideViewTo, showCursors, stopViewGlide, type TrackedCursor } from './cursor-motion'
+import {
+  animateFrames,
+  glideViewTo,
+  showCursors,
+  stopViewGlide,
+  type TrackedCursor
+} from './cursor-motion'
 import { agentLogo, agentLogoBytes, loadAgentLogoBytes } from './logo'
 import { MAX_NAME_LENGTH } from './schema'
 import type { AgentKind, AgentPresence, FollowTarget, PersonPoint } from './types'
@@ -41,6 +48,8 @@ interface Presence {
   declined: Set<string>
   /** The agent Follow agents started following, which ends when it rests; null for one picked. */
   autoFollowed: string | null
+  /** One sheen per peer agent, drawn locally after that agent's preview hands off. */
+  peerSheens: Map<string, { rect: Rect; at: number }>
   /** Where the view was when a person picked someone to follow, for stopping to return to it. */
   returnTo: { pageId: string; panX: number; panY: number; zoom: number } | null
 }
@@ -59,6 +68,7 @@ export function presenceOf(store: EditorStore): Presence {
     moving: false,
     declined: new Set(),
     autoFollowed: null,
+    peerSheens: new Map(),
     returnTo: null
   }
   presences.set(store, presence)
@@ -128,7 +138,12 @@ export function presenceByPage(store: EditorStore): Map<string, PagePresenceEntr
   return byPage
 }
 
-function agentCursor(store: EditorStore, agent: AgentPresence, pageId: string): TrackedCursor[] {
+function agentCursor(
+  store: EditorStore,
+  agent: AgentPresence,
+  pageId: string,
+  sheen?: { rect: Rect; at: number }
+): TrackedCursor[] {
   if (agent.status === 'idle' || agent.cursor?.pageId !== pageId) return []
   const logo = agentLogo(agent)
   const logoBytes = logo ? agentLogoBytes(logo) : undefined
@@ -151,7 +166,7 @@ function agentCursor(store: EditorStore, agent: AgentPresence, pageId: string): 
       outline: agent.outline,
       focus: agent.focus,
       pulse: animationsEnabled.value,
-      sheen: agent.sheen,
+      sheen: sheen ?? agent.sheen,
       logo: logoBytes
     }
   ]
@@ -159,7 +174,8 @@ function agentCursor(store: EditorStore, agent: AgentPresence, pageId: string): 
 
 /** Draw everyone working on the page on screen: people, their agents, and ours. */
 function refreshCursors(store: EditorStore): void {
-  const { agents, peers } = presenceOf(store)
+  const presence = presenceOf(store)
+  const { agents, peers } = presence
   const pageId = store.state.currentPageId
   showCursors(store, [
     ...peers.value.flatMap((peer): TrackedCursor[] => [
@@ -175,7 +191,14 @@ function refreshCursors(store: EditorStore): void {
             }
           ]
         : []),
-      ...peer.agents.flatMap((agent) => agentCursor(store, agent, pageId))
+      ...peer.agents.flatMap((agent) =>
+        agentCursor(
+          store,
+          agent,
+          pageId,
+          presence.peerSheens.get(peerSheenKey(String(peer.clientId), agent.id))
+        )
+      )
     ]),
     ...agents.value.flatMap((agent) => agentCursor(store, agent, pageId))
   ])
@@ -415,8 +438,42 @@ export function renameAgent(store: EditorStore, agentId: string, name: string): 
 }
 
 export function setPeers(store: EditorStore, peers: readonly RemotePeer[]): void {
-  presenceOf(store).peers.value = peers
+  const presence = presenceOf(store)
+  presence.peers.value = peers
+  const alive = new Set(
+    peers.flatMap((peer) =>
+      peer.agents.map((agent) => peerSheenKey(String(peer.clientId), agent.id))
+    )
+  )
+  for (const key of presence.peerSheens.keys()) if (!alive.has(key)) presence.peerSheens.delete(key)
   refreshCursors(store)
+}
+
+function peerSheenKey(peerId: string, agentId: string): string {
+  return `${peerId}\u0000${agentId}`
+}
+
+/** A peer's agent finished building: draw its sheen through this client's own frame loop. */
+export function markPeerSheen(
+  store: EditorStore,
+  peerId: string,
+  agentId: string,
+  rect: Rect
+): void {
+  const presence = presenceOf(store)
+  const peer = presence.peers.value.find((entry) => String(entry.clientId) === peerId)
+  if (!peer?.agents.some((agent) => agent.id === agentId)) return
+  const key = peerSheenKey(peerId, agentId)
+  presence.peerSheens.set(key, { rect, at: performance.now() })
+  refreshCursors(store)
+  const start = performance.now()
+  animateFrames(store, (now) => {
+    store.requestRepaint()
+    if (now - start < BUILD_SHEEN_MS) return true
+    presence.peerSheens.delete(key)
+    refreshCursors(store)
+    return false
+  })
 }
 
 export interface AgentHandle {

@@ -97,6 +97,9 @@ function cursorAt(target: TrackedCursor, x: number, y: number, status?: string):
   }
   if (target.selection) cursor.selection = target.selection
   if (target.outline) cursor.outline = target.outline
+  if (target.focus) cursor.focus = target.focus
+  if (target.pulse !== undefined) cursor.pulse = target.pulse
+  if (target.sheen) cursor.sheen = target.sheen
   if (target.logo) cursor.logo = target.logo
   if (status) cursor.status = status
   return cursor

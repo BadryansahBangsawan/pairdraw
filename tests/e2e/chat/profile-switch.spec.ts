@@ -1,38 +1,6 @@
-import type { Page } from '@playwright/test'
-
 import { expect, test } from '#tests/helpers/chat/fixture'
 import type { ChatHarness } from '#tests/helpers/chat/harness'
-
-/**
- * Adds a second model beside the configured OpenRouter one: another built-in model, or a coding
- * agent, which keeps its conversation in its own session.
- */
-async function addProfile(page: Page, name: string, providerID: string) {
-  await page.evaluate(
-    async ({ name, providerID }) => {
-      const storePath = '/src/app/ai/models/store.ts'
-      const store = await import(storePath)
-      const settings = store.modelSettingsSnapshot()
-      const [profile] = settings.models
-      // The configured model's own connection, which holds its key; a fresh install also keeps an
-      // unused default connection first.
-      const connection = settings.connections.find(
-        (entry: { id: string }) => entry.id === profile?.connectionId
-      )
-      if (!connection || !profile) throw new Error('Expected a configured model')
-      const suffix = name.toLowerCase().replaceAll(/\W+/g, '-')
-      settings.connections.push({ ...connection, id: `connection-${suffix}`, providerID })
-      settings.models.push({
-        ...profile,
-        id: `model-${suffix}`,
-        name,
-        connectionId: `connection-${suffix}`
-      })
-      store.replaceAIModelSettings(settings)
-    },
-    { name, providerID }
-  )
-}
+import { addProfile } from '#tests/helpers/chat/profiles'
 
 async function chooseProfile(chat: ChatHarness, name: string) {
   await chat.profileTrigger.click()

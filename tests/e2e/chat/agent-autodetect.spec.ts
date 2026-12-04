@@ -12,6 +12,7 @@ import {
 } from '#tests/helpers/agents/companion'
 import { waitForHome } from '#tests/helpers/boot'
 import { ChatHarness } from '#tests/helpers/chat/harness'
+import { addProfile, setDesignProfile } from '#tests/helpers/chat/profiles'
 import { EDITOR_SETUP_TIMEOUT_MS } from '#tests/helpers/timeouts'
 
 /**
@@ -115,4 +116,28 @@ test('without an agent on this computer, a prompt on Home opens guided setup and
   await expect(setup).toBeHidden()
   await expect(home).toBeVisible()
   await expect(prompt).toHaveValue('A sign-in screen')
+})
+test('an ACP design model shows both chips on Home and switches there', async ({
+  page,
+  baseURL
+}) => {
+  test.setTimeout(120_000)
+  await openPaired(page, baseURL, { agent: true })
+  await addProfile(page, 'Claude Code', 'acp:claude-code')
+  await addProfile(page, 'Codex', 'acp:codex')
+  await setDesignProfile(page, 'Claude Code')
+  const home = page.getByTestId('recent-files-home')
+  const identity = home.getByTestId('home-model-selector')
+  const agentChip = home.locator('[data-slot="home-prompt-agent"]')
+  await expect(agentChip).toContainText('Claude Code')
+  await expect(identity).toHaveAccessibleName('Model: Claude Code')
+  const choose = async (name: RegExp) => {
+    await identity.click()
+    await page.getByRole('option', { name }).click()
+  }
+  await choose(/Codex/)
+  await expect(agentChip).toContainText('Codex')
+  await expect(identity).toHaveAccessibleName('Model: Codex')
+  await choose(/Claude Code/)
+  await expect(agentChip).toContainText('Claude Code')
 })

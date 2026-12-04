@@ -1,1 +1,2 @@
-- Choose the design model from the Home prompt composer before starting a design.
+- Choose the design model or coding agent from the Home prompt composer before starting a design.
+- Switching the model from Home no longer warns about losing a document conversation, which Home never uses.

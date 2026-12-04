@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
 import type { Page, Route } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { CanvasHelper } from '#tests/helpers/canvas'
 import { CATALOG_ONLY_MODEL, routeModelCatalog } from '#tests/helpers/chat/catalog'
@@ -31,6 +31,16 @@ async function answerOpenRouter(route: Route, sent: object[]): Promise<void> {
       chunk({ role: 'assistant', content: 'Done' }, null) + chunk({}, 'stop') + 'data: [DONE]\n\n'
   })
 }
+/** A fresh editor with the catalog mocked, and a first OpenRouter model saved through Settings. */
+async function configureEditor(page: Page): Promise<ChatHarness> {
+  await routeModelCatalog(page)
+  const chat = new ChatHarness(page)
+  await chat.open()
+  await new CanvasHelper(page).waitForInit()
+  await chat.configureOpenRouter('sk-or-test-key-12345')
+  await chat.closeChat()
+  return chat
+}
 /** Adds a second OpenRouter model beside the configured one, with its own model ID. */
 async function addBackupModel(page: Page, modelID: string): Promise<void> {
   await page.getByTestId('app-settings-trigger').click()
@@ -47,22 +57,23 @@ async function addBackupModel(page: Page, modelID: string): Promise<void> {
   await page.getByRole('button', { name: 'Save model' }).click()
   await page.getByTestId('app-settings-done').click()
 }
+/** Opens Home's own picker, not the chat column's, and chooses `name`. */
+async function chooseHomeModel(page: Page, name: RegExp): Promise<void> {
+  const home = page.getByTestId('recent-files-home')
+  await home.getByTestId('home-model-selector').click()
+  await page.getByRole('option', { name }).click()
+}
 test('Home switches the design model and sends the next prompt to it', async ({ page }) => {
   const sent: object[] = []
   await page.route('https://openrouter.ai/api/v1/chat/completions', (route) =>
     answerOpenRouter(route, sent)
   )
-  await routeModelCatalog(page)
-  const chat = new ChatHarness(page)
-  await chat.open()
-  await new CanvasHelper(page).waitForInit()
-  await chat.configureOpenRouter('sk-or-test-key-12345')
-  await chat.closeChat()
+  const chat = await configureEditor(page)
   const backupModelID = 'meta-llama/llama-3.3-70b-instruct'
   await addBackupModel(page, backupModelID)
   await page.getByTestId('tabbar-new').click()
   const home = page.getByTestId('recent-files-home')
-  const identity = home.getByRole('combobox', { name: /^Model: / })
+  const identity = home.getByTestId('home-model-selector')
   await expect(identity).toHaveAccessibleName(/^Model: .+/)
   // Enter opens the shared picker and Escape closes it without changing the choice.
   await identity.focus()
@@ -85,4 +96,20 @@ test('Home switches the design model and sends the next prompt to it', async ({ 
   await expect(chat.userMessage()).toContainText('A pricing page with three plans')
   await expect.poll(() => sent.length, { timeout: 15_000 }).toBeGreaterThan(0)
   expect(sent[0]).toMatchObject({ model: backupModelID })
+})
+test('Home does not warn about losing a document chat context', async ({ page }) => {
+  const chat = await configureEditor(page)
+  await addBackupModel(page, 'meta-llama/llama-3.3-70b-instruct')
+  // Leave a message in the document's chat, which still sits mounted while Home shows.
+  await page.route('https://openrouter.ai/api/v1/chat/completions', (route) =>
+    answerOpenRouter(route, [])
+  )
+  await chat.openChat()
+  await chat.submit('Draw a card')
+  await expect(chat.assistantMessage()).toContainText('Done', { timeout: 15_000 })
+  await page.getByTestId('tabbar-new').click()
+  const home = page.getByTestId('recent-files-home')
+  await chooseHomeModel(page, /Backup Model/)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(home.getByTestId('home-model-selector')).toHaveAccessibleName('Model: Backup Model')
 })

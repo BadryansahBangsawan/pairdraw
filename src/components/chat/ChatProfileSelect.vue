@@ -54,7 +54,9 @@ import { chatProfileTheme } from './ui'
 const {
   disabled = false,
   leading = true,
-  label
+  label,
+  surface = 'chat',
+  warnContextLoss = true
 } = defineProps<{
   /** No switch can start, such as while a Home prompt is on its way. */
   disabled?: boolean
@@ -62,10 +64,20 @@ const {
   leading?: boolean
   /** The trigger's accessible name, when the caller names it after what it shows. */
   label?: string
+  /** Where the picker sits, which names its trigger for tests: Home and the chat mount together. */
+  surface?: 'chat' | 'home'
+  /**
+   * Whether a switch that would drop part of the open conversation asks first. Home starts a new
+   * design, so its picker never uses the conversation the chat column still holds.
+   */
+  warnContextLoss?: boolean
 }>()
 const { ai, common } = useI18n()
 const { history } = useAIChat()
 const open = ref(false)
+const triggerTestId = computed(() =>
+  surface === 'home' ? 'home-model-selector' : 'chat-profile-selector'
+)
 const profiles = computed(designModelProfiles)
 /** The trigger wears the logo of the model the chat runs on, as its menu row does. */
 const currentLogo = computed(() =>
@@ -108,6 +120,7 @@ function profileChoice(profile: AIModelProfile): ChatModelChoice {
 
 /** What of the open conversation's context switching to `to` would leave behind. */
 function contextLoss(to: ChatModelChoice): ContextLoss {
+  if (!warnContextLoss) return 'none'
   const current = designModelProfile.value
   const hasMessages =
     history.messages.value.length > 0 || (history.current.value?.messages.length ?? 0) > 0
@@ -201,7 +214,7 @@ defineExpose({
 <template>
   <SelectRoot v-model="selectedProfileId" v-model:open="open" :disabled="disabled">
     <SelectTrigger
-      data-test-id="chat-profile-selector"
+      :data-test-id="triggerTestId"
       :aria-label="label ?? ai.selectDesignModel"
       :class="selectCls.trigger"
     >

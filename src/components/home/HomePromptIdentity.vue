@@ -45,7 +45,10 @@ const logo = computed(() =>
   isConfigured.value ? providerLogo(providerID.value, modelID.value) : null
 )
 /** What the trigger shows, worn as its accessible name. */
-const identityName = computed(() => agentName.value ?? modelName.value ?? ai.value.designModelName)
+const identityName = computed(() => {
+  if (agentName.value && modelName.value) return `${agentName.value} · ${modelName.value}`
+  return agentName.value ?? modelName.value ?? ai.value.designModelName
+})
 const label = computed(() => ai.value.modelSelectionLabel({ model: identityName.value }))
 </script>
 
@@ -55,6 +58,8 @@ const label = computed(() => ai.value.modelSelectionLabel({ model: identityName.
     :disabled="disabled"
     :leading="false"
     :label="label"
+    surface="home"
+    :warn-context-loss="false"
   >
     <template #value>
       <span data-slot="home-prompt-identity" :class="ui.root()">

@@ -11,6 +11,8 @@ metadata:
 
 Brand identity, voice, messaging, asset management, and consistency frameworks.
 
+For banner formats, safe zones, and art-direction styles, read `references/banner-sizes-and-styles.md`.
+
 ## When to Use
 
 - Brand voice definition and content tone guidance

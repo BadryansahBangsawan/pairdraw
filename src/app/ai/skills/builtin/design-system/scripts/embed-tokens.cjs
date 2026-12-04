@@ -2,7 +2,7 @@
 /**
  * embed-tokens.cjs
  * Reads design-tokens.css and outputs embeddable inline CSS.
- * Use when generating standalone HTML files (infographics, slides, etc.)
+ * Use when generating standalone HTML files (infographics, etc.)
  *
  * Usage:
  *   node embed-tokens.cjs           # Output full CSS
@@ -37,7 +37,7 @@ if (!projectRoot) {
 
 const tokensPath = path.join(projectRoot, 'assets', 'design-tokens.css');
 
-// Minimal tokens commonly used in infographics/slides
+// Minimal tokens commonly used in infographics
 const MINIMAL_TOKENS = [
   '--primitive-spacing-',
   '--primitive-fontSize-',

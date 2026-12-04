@@ -36,7 +36,7 @@ export interface BuiltinSkillFolder {
 export const BUILTIN_SKILL_FOLDERS = {
   "frontend-design": {
     skillFile: skill0,
-    files: ["LICENSE.txt", "SOURCE", "THIRD_PARTY_NOTICES.md"],
+    files: ["LICENSE.txt", "SOURCE", "THIRD_PARTY_NOTICES.md", "references/craft-floor-LICENSE", "references/craft-floor-SOURCE", "references/craft-floor.md"],
     loadFiles: () => import('../builtin-loaders/frontend-design')
   },
   "impeccable": {
@@ -61,7 +61,7 @@ export const BUILTIN_SKILL_FOLDERS = {
   },
   "design-system": {
     skillFile: skill5,
-    files: ["LICENSE", "SOURCE", "data/slide-backgrounds.csv", "data/slide-charts.csv", "data/slide-color-logic.csv", "data/slide-copy.csv", "data/slide-layout-logic.csv", "data/slide-layouts.csv", "data/slide-strategies.csv", "data/slide-typography.csv", "references/component-specs.md", "references/component-tokens.md", "references/primitive-tokens.md", "references/semantic-tokens.md", "references/states-and-variants.md", "references/tailwind-integration.md", "references/token-architecture.md", "scripts/embed-tokens.cjs", "scripts/fetch-background.py", "scripts/generate-slide.py", "scripts/generate-tokens.cjs", "scripts/html-token-validator.py", "scripts/search-slides.py", "scripts/slide-token-validator.py", "scripts/slide_search_core.py", "scripts/tests/test_utf8_io.py", "scripts/tests/test_validate_tokens.py", "scripts/validate-tokens.cjs", "templates/design-tokens-starter.json"],
+    files: ["LICENSE", "SOURCE", "references/component-specs.md", "references/component-tokens.md", "references/primitive-tokens.md", "references/semantic-tokens.md", "references/states-and-variants.md", "references/tailwind-integration.md", "references/token-architecture.md", "scripts/embed-tokens.cjs", "scripts/generate-tokens.cjs", "scripts/tests/test_validate_tokens.py", "scripts/validate-tokens.cjs", "templates/design-tokens-starter.json"],
     loadFiles: () => import('../builtin-loaders/design-system')
   },
   "ui-styling": {
@@ -71,7 +71,7 @@ export const BUILTIN_SKILL_FOLDERS = {
   },
   "brand": {
     skillFile: skill7,
-    files: ["LICENSE", "SOURCE", "references/approval-checklist.md", "references/asset-organization.md", "references/brand-guideline-template.md", "references/color-palette-management.md", "references/consistency-checklist.md", "references/logo-usage-rules.md", "references/messaging-framework.md", "references/typography-specifications.md", "references/update.md", "references/visual-identity.md", "references/voice-framework.md", "scripts/extract-colors.cjs", "scripts/inject-brand-context.cjs", "scripts/sync-brand-to-tokens.cjs", "scripts/tests/test_sync_brand_to_tokens.py", "scripts/validate-asset.cjs", "templates/brand-guidelines-starter.md"],
+    files: ["LICENSE", "SOURCE", "references/approval-checklist.md", "references/asset-organization.md", "references/banner-sizes-and-styles-LICENSE", "references/banner-sizes-and-styles-SOURCE", "references/banner-sizes-and-styles.md", "references/brand-guideline-template.md", "references/color-palette-management.md", "references/consistency-checklist.md", "references/logo-usage-rules.md", "references/messaging-framework.md", "references/typography-specifications.md", "references/update.md", "references/visual-identity.md", "references/voice-framework.md", "scripts/extract-colors.cjs", "scripts/inject-brand-context.cjs", "scripts/sync-brand-to-tokens.cjs", "scripts/tests/test_sync_brand_to_tokens.py", "scripts/validate-asset.cjs", "templates/brand-guidelines-starter.md"],
     loadFiles: () => import('../builtin-loaders/brand')
   },
   "banner-design": {
@@ -86,7 +86,7 @@ export const BUILTIN_SKILL_FOLDERS = {
   },
   "emil-design-eng": {
     skillFile: skill10,
-    files: ["LICENSE", "SOURCE"],
+    files: ["LICENSE", "SOURCE", "references/review-standards-LICENSE", "references/review-standards-SOURCE", "references/review-standards.md", "references/spring-values-LICENSE", "references/spring-values-SOURCE", "references/spring-values.md"],
     loadFiles: () => import('../builtin-loaders/emil-design-eng')
   },
   "animate": {

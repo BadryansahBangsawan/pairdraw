@@ -59,11 +59,26 @@ const GONE = [
   'write-swift'
 ]
 
-/** Whether `text` names `name` as a skill path: `/name` or `../name/`. */
+/** A backticked name that is also an ordinary word: a tag or a verb, not a skill reference. */
+const ORDINARY: Record<string, true> = {
+  animate: true,
+  design: true,
+  gestures: true,
+  prototype: true,
+  slides: true
+}
+
+/**
+ * Whether `text` names `name` as a skill: a `/name` or `../name/` link, a `scripts/name` tool, or
+ * a backticked bare name. The script path is the one that slipped past `/name`, because the
+ * character before the slash is a word character.
+ */
 function namesSkill(text: string, name: string): boolean {
   const absolute = new RegExp(`(?:^|[^\\w-])\\/${name}(?![\\w-])`)
   const sibling = new RegExp(`\\.\\.\\/${name}(?![\\w-])`)
-  return absolute.test(text) || sibling.test(text)
+  const script = new RegExp(`scripts\\/${name}(?![\\w-])`)
+  const bare = ORDINARY[name] !== true && new RegExp(`\`${name}\``).test(text)
+  return absolute.test(text) || sibling.test(text) || script.test(text) || bare
 }
 
 describe('built-in skills', () => {

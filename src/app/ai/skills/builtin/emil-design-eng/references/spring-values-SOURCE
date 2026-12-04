@@ -1,4 +1,5 @@
 Source: https://github.com/emilkowalski/skills
 Path: skills/apple-design
 Commit: cdc447ac47ade70daa931b5134a56f9ba0b26e95
-License: MIT (see LICENSE in this folder)
+License: MIT (see spring-values-LICENSE)
+Modified: extracted section 4 (Apple's spring parameters) into this reference file.

@@ -21,6 +21,24 @@ export function sentPrompts(messages: readonly UIMessage[]): string[] {
 }
 
 /**
+ * The prompts a conversation has sent, recomputed for a composer. A streamed reply makes a new
+ * messages array on every chunk; the composer only needs a new list when the prompts themselves
+ * change, so this returns the previous array while its contents are equal. Keep one reader per
+ * composer: the cached list belongs to that conversation's composer.
+ */
+export function createPromptHistory(readMessages: () => readonly UIMessage[]): () => string[] {
+  let last: string[] = []
+  return () => {
+    const next = sentPrompts(readMessages())
+    if (last.length === next.length && last.every((prompt, index) => prompt === next[index])) {
+      return last
+    }
+    last = next
+    return next
+  }
+}
+
+/**
  * Steps through sent prompts from the composer, as a shell's history does: `older` from an empty
  * field shows the latest prompt, and each further `older` the one before; `newer` walks back and
  * past the latest empties the field again. Once the shown prompt is edited, the walk ends, so

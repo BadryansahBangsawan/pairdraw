@@ -12,7 +12,7 @@ import { carriesAttachableFile, isAttachableFile } from '@/app/ai/attachment/acc
 import { revokeImagePreviewURL } from '@/app/ai/attachment/image/prepare'
 import { compactCommand, useChatCompaction } from '@/app/ai/chat/compaction/use'
 import { chatDocumentId } from '@/app/ai/chat/history/document'
-import { sentPrompts } from '@/app/ai/chat/history/prompts'
+import { createPromptHistory } from '@/app/ai/chat/history/prompts'
 import { useChatIdentity } from '@/app/ai/chat/identity'
 import { chatColumnOpen } from '@/app/ai/chat/panel'
 import { hasPendingPrompt, setPendingPrompt, takePendingPrompt } from '@/app/ai/chat/pending-prompt'
@@ -290,23 +290,8 @@ watch(
   },
   { immediate: true }
 )
-/**
- * What was sent in this conversation, for Up and Down in the composer. A streamed chunk makes a
- * new messages array; the composer must not re-render unless the prompts themselves changed.
- */
-let lastPrompts: string[] = []
-const prompts = computed(() => {
-  const next = sentPrompts(messages.value)
-  const previous = lastPrompts
-  if (
-    previous.length === next.length &&
-    previous.every((prompt, index) => prompt === next[index])
-  ) {
-    return previous
-  }
-  lastPrompts = next
-  return next
-})
+/** What was sent in this conversation, for Up and Down in the composer. */
+const prompts = computed(createPromptHistory(() => messages.value))
 const historyOptions = computed(() => {
   const current = history.current.value
   const rows = [...history.conversations.value]

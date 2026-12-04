@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { UIMessage } from 'ai'
+import { computed, nextTick, ref } from 'vue'
 
 import { appendFileContext, appendSkillContext } from '@/app/ai/chat/context'
-import { createPromptRecall, sentPrompts } from '@/app/ai/chat/history/prompts'
+import { createPromptHistory, createPromptRecall, sentPrompts } from '@/app/ai/chat/history/prompts'
 import { setVisibleMessageText } from '@/app/ai/chat/presentation'
 
 function user(id: string, text: string): UIMessage {
@@ -84,5 +85,72 @@ describe('prompt recall', () => {
     expect(recall.older('')).toBe('First')
     sent.push('Second')
     expect(recall.older('')).toBe('Second')
+  })
+})
+
+describe('prompt history for the composer', () => {
+  test('keeps the same array while only a reply streams', async () => {
+    const messages = ref<UIMessage[]>([user('u1', 'Draw a card')])
+    const prompts = computed(createPromptHistory(() => messages.value))
+    const first = prompts.value
+    messages.value = [...messages.value, assistant('a1', 'Working')]
+    await nextTick()
+    expect(prompts.value).toBe(first)
+    messages.value = [...messages.value.slice(0, -1), assistant('a1', 'Done')]
+    await nextTick()
+    expect(prompts.value).toBe(first)
+  })
+
+  test('hands over a new array after a new prompt is sent', async () => {
+    const messages = ref<UIMessage[]>([user('u1', 'Draw a card')])
+    const prompts = computed(createPromptHistory(() => messages.value))
+    const first = prompts.value
+    messages.value = [...messages.value, user('u2', 'Make it blue'), assistant('a1', 'Done')]
+    await nextTick()
+    expect(prompts.value).not.toBe(first)
+    expect(prompts.value).toEqual(['Draw a card', 'Make it blue'])
+  })
+
+  test('hands over a new array after a prompt is edited', async () => {
+    const messages = ref<UIMessage[]>([user('u1', 'Draw a card'), assistant('a1', 'Done')])
+    const prompts = computed(createPromptHistory(() => messages.value))
+    const first = prompts.value
+    messages.value = [user('u1', 'Draw a blue card'), assistant('a1', 'Done')]
+    await nextTick()
+    expect(prompts.value).not.toBe(first)
+    expect(prompts.value).toEqual(['Draw a blue card'])
+  })
+
+  test('hands over a new array after a prompt is deleted', async () => {
+    const messages = ref<UIMessage[]>([
+      user('u1', 'Draw a card'),
+      assistant('a1', 'Done'),
+      user('u2', 'Make it blue')
+    ])
+    const prompts = computed(createPromptHistory(() => messages.value))
+    const first = prompts.value
+    messages.value = [user('u1', 'Draw a card'), assistant('a1', 'Done')]
+    await nextTick()
+    expect(prompts.value).not.toBe(first)
+    expect(prompts.value).toEqual(['Draw a card'])
+  })
+
+  test('hands over the prompts of a conversation switched to', async () => {
+    const messages = ref<UIMessage[]>([user('u1', 'Draw a card')])
+    const prompts = computed(createPromptHistory(() => messages.value))
+    const first = prompts.value
+    messages.value = [user('u2', 'Make it blue')]
+    await nextTick()
+    expect(prompts.value).not.toBe(first)
+    expect(prompts.value).toEqual(['Make it blue'])
+  })
+
+  test('keeps the array when a conversation switch shows the same prompts', async () => {
+    const messages = ref<UIMessage[]>([user('u1', 'Draw a card'), assistant('a1', 'Done')])
+    const prompts = computed(createPromptHistory(() => messages.value))
+    const first = prompts.value
+    messages.value = [user('u2', 'Draw a card')]
+    await nextTick()
+    expect(prompts.value).toBe(first)
   })
 })

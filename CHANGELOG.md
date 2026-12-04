@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.22.2 — 2026-12-04
+
+### Added
+
+- An agent working on the canvas shows what it is doing: its cursor drifts gently and its label names the step while it thinks or waits on a tool, so a session no longer looks stuck.
+- A page an agent builds while its reply streams moves into place: new elements rise, the element being written pulses, and the finished frame catches one sheen, without changing the committed document.
+- Choose the design model or coding agent from the Home prompt composer before starting a design.
+
+### Changed
+
+- The built-in skills are now one per area: `frontend-design`, `design-system`, `brand`, `emil-design-eng`, `break-ui`, `learn-taste`, and `mobile-native`. The overlapping page, banner, slide, logo, and animation skills are gone.
+
+### Performance
+
+- Long agent replies stream without redrawing the composer or finished reasoning blocks.
+
 ## 0.22.1 — 2026-12-03
 
 ### Fixed

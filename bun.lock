@@ -184,7 +184,7 @@
     },
     "packages/cli": {
       "name": "@pairdraw/cli",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "bin": {
         "pairdraw": "./bin/pairdraw.js",
       },
@@ -209,7 +209,7 @@
     },
     "packages/cloud": {
       "name": "@pairdraw/cloud",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "bin": {
         "pairdraw-ai-relay": "./dist/bin/ai-relay.mjs",
         "pairdraw-cloud": "./dist/bin/server.mjs",
@@ -266,7 +266,7 @@
     },
     "packages/core": {
       "name": "@pairdraw/core",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@iconify/utils": "^3.1.4",
         "@pairdraw/design-jsx": "workspace:*",
@@ -329,7 +329,7 @@
     },
     "packages/design-jsx": {
       "name": "@pairdraw/design-jsx",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@lezer/common": "^1.5.2",
         "@lezer/javascript": "^1.5.4",
@@ -386,7 +386,7 @@
     },
     "packages/dom-css": {
       "name": "@pairdraw/dom-css",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@acemir/cssom": "^0.9.31",
         "@pairdraw/emit": "workspace:*",
@@ -427,7 +427,7 @@
     },
     "packages/drawio": {
       "name": "@pairdraw/drawio",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@xmldom/xmldom": "^0.9.12",
         "fflate": "^0.8.3",
@@ -442,7 +442,7 @@
     },
     "packages/emit": {
       "name": "@pairdraw/emit",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@sveltejs/acorn-typescript": "^1.0.13",
         "acorn": "^8.18.0",
@@ -458,7 +458,7 @@
     },
     "packages/fig": {
       "name": "@pairdraw/fig",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "es-toolkit": "^1.52.0",
         "fflate": "^0.8.3",
@@ -477,7 +477,7 @@
     },
     "packages/harness": {
       "name": "@pairdraw/harness",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "bin": {
         "pairdraw-harness": "./dist/stdio.mjs",
       },
@@ -497,7 +497,7 @@
     },
     "packages/kiwi": {
       "name": "@pairdraw/kiwi",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@hpcc-js/wasm-zstd": "^1.16.2",
         "fflate": "^0.8.3",
@@ -510,7 +510,7 @@
     },
     "packages/mcp": {
       "name": "@pairdraw/mcp",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "bin": {
         "pairdraw-mcp": "./dist/stdio.mjs",
         "pairdraw-mcp-http": "./dist/index.mjs",
@@ -535,7 +535,7 @@
     },
     "packages/mermaid": {
       "name": "@pairdraw/mermaid",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "entities": "^8.0.0",
         "parse5": "^8.0.1",
@@ -550,7 +550,7 @@
     },
     "packages/pen": {
       "name": "@pairdraw/pen",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "es-toolkit": "^1.52.0",
         "js-base64": "^3.9.3",
@@ -567,7 +567,7 @@
     },
     "packages/scene-graph": {
       "name": "@pairdraw/scene-graph",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@noble/hashes": "^2.4.0",
         "culori": "^4.0.2",
@@ -588,7 +588,7 @@
     },
     "packages/vue": {
       "name": "@pairdraw/vue",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@atlaskit/pragmatic-drag-and-drop": "^1.8.1",
         "@atlaskit/pragmatic-drag-and-drop-hitbox": "^1.2.0",
@@ -620,7 +620,7 @@
     },
     "packages/web-capture": {
       "name": "@pairdraw/web-capture",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "entities": "^8.0.0",
         "es-toolkit": "^1.52.0",

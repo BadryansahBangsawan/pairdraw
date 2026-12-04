@@ -1,1 +1,0 @@
-- The built-in skills are narrowed to one per area: visual design, design tokens, brand, motion and interaction, robustness, mobile, and taste learning. The overlapping page, banner, slide, logo, and animation skills are gone.

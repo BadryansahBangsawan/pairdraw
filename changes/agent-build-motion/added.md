@@ -1,1 +1,0 @@
-- A page an agent builds while its reply streams now moves: new elements rise into place, the element being written pulses, and the finished frame catches one sheen, without changing the committed document.

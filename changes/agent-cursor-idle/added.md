@@ -1,1 +1,0 @@
-- An agent's cursor drifts gently and its label shows what it is doing while it thinks or waits on a tool, so a working session no longer looks stuck.

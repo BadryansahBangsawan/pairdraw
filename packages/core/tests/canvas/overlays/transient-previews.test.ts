@@ -10,21 +10,26 @@ import {
   type TransientCanvasPreview
 } from '#core/canvas/renderer/transient-previews'
 
+/** A single widening cast, the pattern package tests use instead of `as unknown as`. */
+function asDouble<T>(double: object): T {
+  return double as T
+}
+
 /** A renderer that records the order in which previews and committed nodes reach the canvas. */
 function renderer(drawn: string[]) {
-  const graph = {
+  const graph = asDouble<SceneGraph>({
     getNode: (id: string) =>
       id === 'page' ? { id, type: 'CANVAS', childIds: ['frame'] } : { id, type: 'FRAME' }
-  } as unknown as SceneGraph
-  const canvas = {
+  })
+  const canvas = asDouble<Canvas>({
     drawPicture: () => drawn.push('preview'),
     saveLayer: () => undefined,
     save: () => undefined,
     restore: () => undefined,
     translate: () => undefined
-  } as unknown as Canvas
-  const paint = { setAlphaf: () => undefined } as unknown as Paint
-  const r = {
+  })
+  const paint = asDouble<Paint>({ setAlphaf: () => undefined })
+  const r = asDouble<SkiaRenderer>({
     pageId: 'page',
     zoom: 1,
     panX: 0,
@@ -32,11 +37,11 @@ function renderer(drawn: string[]) {
     auxFill: paint,
     transientPreviews: new Map<string, TransientCanvasPreview>(),
     renderNode: () => drawn.push('node:frame')
-  } as unknown as SkiaRenderer
+  })
   return { graph, canvas, r, preview: (fade?: number): TransientCanvasPreview => ({
     graph,
     pageId: 'page',
-    picture: {} as SkPicture,
+    picture: asDouble<SkPicture>({}),
     replaceId: 'frame',
     fade
   }) }
@@ -64,7 +69,7 @@ describe('a replacement preview handing off', () => {
     second.r.transientPreviews.set('call', {
       graph: second.graph,
       pageId: 'page',
-      picture: {} as SkPicture,
+      picture: asDouble<SkPicture>({}),
       insertIndex: 1
     })
     renderPageWithPreviews(second.r, second.canvas, second.graph, {})

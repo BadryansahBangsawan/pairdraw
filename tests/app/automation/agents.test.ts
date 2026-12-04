@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 
+import type { Awareness } from 'y-protocols/awareness'
+
 import { SceneGraph } from '@pairdraw/scene-graph'
 
 import { markRunSheen, markRunWork } from '@/app/ai/reply/run'
@@ -23,6 +25,7 @@ import { createEditorStore, type EditorStore } from '@/app/editor/session'
 import { presenceOf } from '@/app/presence/registry'
 
 import { expectDefined } from '#tests/helpers/assert'
+import { asDouble } from '#tests/helpers/doubles'
 
 const claude: AgentSession = { session: 'session-1', kind: 'mcp', client: 'claude-code' }
 const pi: AgentSession = { session: 'session-pi', kind: 'harness', client: 'pi' }
@@ -120,12 +123,10 @@ describe('MCP sessions as agents', () => {
     startRun(store, 10)
     const agent = expectDefined(agents()[0], 'agent')
     const fields: unknown[] = []
-    const stop = publishLocalAgents(
-      store,
-      () =>
-        ({
-          setLocalStateField: (_name: string, value: unknown) => fields.push(value)
-        }) as unknown as Awareness
+    const stop = publishLocalAgents(store, () =>
+      asDouble<Awareness>({
+        setLocalStateField: (_name: string, value: unknown) => fields.push(value)
+      })
     )
     try {
       markRunSheen(store, { x: 10, y: 10, width: 100, height: 50 })

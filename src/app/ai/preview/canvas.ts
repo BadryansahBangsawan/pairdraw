@@ -383,7 +383,7 @@ export function createCanvasJSXPreview(
   const clear = controller.clear
   controller.clear = () => {
     clear()
-    for (const cancel of [...handOffs]) cancel()
+    for (const cancel of handOffs) cancel()
   }
   return controller
 }

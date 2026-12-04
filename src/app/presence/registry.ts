@@ -2,7 +2,7 @@ import { shallowRef, type ShallowRef } from 'vue'
 
 import { computeContentBounds } from '@pairdraw/core/io/formats/raster'
 import { parseColor } from '@pairdraw/scene-graph/color'
-import type { Color } from '@pairdraw/scene-graph/primitives'
+import type { Color, Rect } from '@pairdraw/scene-graph/primitives'
 import { randomHex } from '@pairdraw/scene-graph/random'
 
 import type { ProviderLogoID } from '@/app/ai/models/provider-logo'

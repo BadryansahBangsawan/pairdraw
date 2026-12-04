@@ -57,6 +57,13 @@ fn resolves_each_client_inside_its_own_folder() {
         home.join("app-config/Code/User/mcp.json")
     );
     assert_eq!(
+        client_file(McpClient::Agy, &at),
+        ClientFile {
+            path: home.join(".gemini/config/mcp_config.json"),
+            marker: home.join(".gemini"),
+        }
+    );
+    assert_eq!(
         client_file(McpClient::Omp, &at),
         ClientFile {
             path: home.join(".omp/agent/mcp.json"),

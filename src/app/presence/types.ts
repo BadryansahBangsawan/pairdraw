@@ -41,8 +41,6 @@ export interface AgentPresence {
   activity?: AgentActivity
   /** The element a streamed preview is writing now, outlined in the accent color. */
   focus?: Rect
-  /** One sheen over what a finished preview built, drawn once. */
-  sheen?: { rect: Rect; at: number }
   /** The page the agent works on, known before its first edit. */
   pageId?: string
   /** Where the agent last worked, derived from the nodes it touched. */

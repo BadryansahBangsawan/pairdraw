@@ -82,8 +82,12 @@ export function renderPageWithPreviews(
     const id = children[index]
     if (!id) continue
     const replacement = replacements.get(id)
-    if (replacement) drawPreview(r, canvas, replacement)
-    else r.renderNode(canvas, graph, id, overlays)
+    if (replacement) {
+      // A fading replacement uncovers the committed node it replaced, so no frame is blank.
+      if (replacement.fade !== undefined && replacement.fade < 1)
+        r.renderNode(canvas, graph, id, overlays)
+      drawPreview(r, canvas, replacement)
+    } else r.renderNode(canvas, graph, id, overlays)
   }
   return true
 }

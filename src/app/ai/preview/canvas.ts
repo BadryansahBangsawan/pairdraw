@@ -137,6 +137,8 @@ export function createCanvasJSXPreview(
   const recorders = new Map<CanvasKit, JSXPreviewRecorder>()
   // What each call showed last, keyed by call id, so a restage knows its new elements.
   const stages = new Map<string, PreviousStage>()
+  // Fading hand-offs outlive their call, so clear() must reach and cancel them too.
+  const handOffs = new Set<() => void>()
 
   function recorderFor(ck: CanvasKit): JSXPreviewRecorder {
     const existing = recorders.get(ck)
@@ -267,19 +269,24 @@ export function createCanvasJSXPreview(
         (id) => nodeRect(staged.graph, id) ?? []
       )
     )
-    stages.set(callId, { staged, starts })
+    const stage: PreviousStage = { staged, starts }
+    stages.set(callId, stage)
     const id = crypto.randomUUID()
     const entries = new Map<EditorStore['canvasRenderers'][number], TransientCanvasPreview>()
     let disposed = false
     let handedOff = false
     let stopEntrance: (() => void) | null = null
     let stopPulse: (() => void) | null = null
+    let stopHandOff: (() => void) | null = null
+    let cancelled = false
 
     function dispose(): void {
       if (disposed) return
       disposed = true
       stopEntrance?.()
       stopPulse?.()
+      stopHandOff?.()
+      if (stages.get(callId) === stage) stages.delete(callId)
       for (const canvasRenderer of entries.keys())
         if (canvasRenderer.transientPreviews.get(id)) canvasRenderer.transientPreviews.delete(id)
       entries.clear()
@@ -334,6 +341,12 @@ export function createCanvasJSXPreview(
         handedOff = true
         stopEntrance?.()
         stopPulse?.()
+        if (stages.get(callId) === stage) stages.delete(callId)
+        const cancel = (): void => {
+          cancelled = true
+          dispose()
+        }
+        handOffs.add(cancel)
         for (const [canvasRenderer, entry] of entries) {
           const frame = frames.get(canvasRenderer.ck)
           if (frame) entry.picture = frame.full
@@ -341,20 +354,23 @@ export function createCanvasJSXPreview(
         }
         // Reduced motion hands over at once, and keeps no sheen.
         if (!animate || entries.size === 0) {
+          handOffs.delete(cancel)
           dispose()
-          stages.delete(callId)
           return
         }
         const start = performance.now()
-        animateFrames(store, (now) => {
-          if (disposed) return false
+        stopHandOff = animateFrames(store, (now) => {
+          if (cancelled || disposed) {
+            handOffs.delete(cancel)
+            return false
+          }
           const progress = easedProgress(now - start, PREVIEW_HANDOFF_MS)
           const fade = 1 - progress
           for (const entry of entries.values()) entry.fade = fade
           store.requestRepaint()
           if (progress < 1) return true
+          handOffs.delete(cancel)
           dispose()
-          stages.delete(callId)
           if (sheen) queueMicrotask(() => onSheen?.(sheen, callId))
           return false
         })
@@ -364,5 +380,10 @@ export function createCanvasJSXPreview(
   }
 
   const controller = createJSXPreviewController({ capture, isCurrent, build, onIdle: unsubscribe })
+  const clear = controller.clear
+  controller.clear = () => {
+    clear()
+    for (const cancel of [...handOffs]) cancel()
+  }
   return controller
 }

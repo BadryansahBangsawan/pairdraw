@@ -5,13 +5,11 @@ import type { UndoEntry } from '@pairdraw/scene-graph/undo'
 
 import { describeUndoneCalls, type CallRef } from '@/app/ai/chat/context'
 import type { PreviewFocus } from '@/app/ai/preview/canvas'
-import { BUILD_SHEEN_MS } from '@/app/ai/preview/focus'
 import { DEFAULT_AGENT_STEPS, resolveAgentStepLimit } from '@/app/ai/reply/step-limit'
 import { getActiveEditorStore } from '@/app/editor/active-store'
 import type { EditorStore } from '@/app/editor/active-store'
 import { agentActivity } from '@/app/presence/activity'
-import { animateFrames } from '@/app/presence/cursor-motion'
-import { addAgent, agentPlacement, type AgentHandle } from '@/app/presence/registry'
+import { addAgent, agentPlacement, markAgentSheen, type AgentHandle } from '@/app/presence/registry'
 
 /**
  * One reply's run: the page it works on, its step budget, and the edits it made. It ends once,
@@ -179,7 +177,8 @@ export function endRun(store: EditorStore, run = currentRun(store)): void {
     activity: undefined,
     cursor: undefined,
     selection: undefined,
-    outline: undefined
+    outline: undefined,
+    focus: undefined
   })
 }
 
@@ -211,14 +210,7 @@ export function markRunPreview(store: EditorStore, focus: PreviewFocus): void {
 /** One sheen across what a finished preview built, drawn once as the committed nodes appear. */
 export function markRunSheen(store: EditorStore, rect: Rect): void {
   const agent = agentAtWork(store)
-  if (!agent) return
-  agent.update({ sheen: { rect, at: performance.now() } })
-  const startedAt = performance.now()
-  animateFrames(store, (now) => {
-    store.requestRepaint()
-    // The sheen fades itself by age, so finishing the frames needs no restage.
-    return now - startedAt < BUILD_SHEEN_MS
-  })
+  if (agent) markAgentSheen(store, agent.id, rect)
 }
 
 /** Name the work a tool does while the built-in chat runs it, and clear it when the call ends. */
@@ -231,7 +223,7 @@ export function markRunWork(store: EditorStore, nodeIds: string[]): void {
   const agent = agentAtWork(store)
   const placement = agentPlacement(store, nodeIds, runPageId(store))
   if (!agent || !placement) return
-  agent.update({ status: 'editing', ...placement })
+  agent.update({ status: 'editing', focus: undefined, ...placement })
 }
 
 /**

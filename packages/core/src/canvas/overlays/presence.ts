@@ -71,7 +71,7 @@ export function focusOutlines(
 ): Array<{ rect: Rect; alpha: number }> {
   const outlines: Array<{ rect: Rect; alpha: number }> = []
   const age = now - state.since
-  if (state.previous && age < FOCUS_FADE_MS) {
+  if (pulse && state.previous && age < FOCUS_FADE_MS) {
     outlines.push({ rect: state.previous, alpha: 0.75 * (1 - age / FOCUS_FADE_MS) })
   }
   if (state.current) {
@@ -83,17 +83,26 @@ export function focusOutlines(
   return outlines
 }
 
-/** The focus a cursor shows, advanced once per draw so taking over fades the old outline. */
-const focusHistory = new Map<string, FocusTransition>()
+/** Each canvas keeps its own focus transitions, so two documents' agents never collide. */
+const focusHistories = new WeakMap<SkiaRenderer, Map<string, FocusTransition>>()
+
+function focusHistoryFor(r: SkiaRenderer): Map<string, FocusTransition> {
+  const existing = focusHistories.get(r)
+  if (existing) return existing
+  const history = new Map<string, FocusTransition>()
+  focusHistories.set(r, history)
+  return history
+}
 
 /** The element being written, pulsing in the accent color, and the one it replaced fading out. */
 function drawFocus(r: SkiaRenderer, canvas: Canvas, cursor: PresenceCursor) {
   if (cursor.kind !== 'agent') return
   const key = cursor.id ?? cursor.name
+  const history = focusHistoryFor(r)
   const now = performance.now()
-  const state = nextFocus(focusHistory.get(key) ?? NO_FOCUS, cursor.focus, now)
-  if (state === NO_FOCUS) focusHistory.delete(key)
-  else focusHistory.set(key, state)
+  const state = nextFocus(history.get(key) ?? NO_FOCUS, cursor.focus, now)
+  if (state === NO_FOCUS) history.delete(key)
+  else history.set(key, state)
   const { r: red, g, b } = cursor.color
   r.auxStroke.setStrokeWidth(2)
   r.auxStroke.setPathEffect(null)
@@ -258,11 +267,16 @@ export function drawPresenceCursors(
   graph: SceneGraph,
   cursors?: PresenceCursor[]
 ): void {
+  const history = focusHistoryFor(r)
+  const drawn = new Set<string>()
   for (const cursor of cursors ?? []) {
+    drawn.add(cursor.id ?? cursor.name)
     const x = cursor.x * r.zoom + r.panX
     const y = cursor.y * r.zoom + r.panY
     drawSelection(r, canvas, graph, cursor)
     drawArrow(r, canvas, x, y, cursor)
     drawLabel(r, canvas, x, y, cursor)
   }
+  // A cursor no longer drawn (an agent at rest) leaves no outline to flash on its return.
+  for (const key of history.keys()) if (!drawn.has(key)) history.delete(key)
 }

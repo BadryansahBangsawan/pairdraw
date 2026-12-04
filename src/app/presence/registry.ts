@@ -48,6 +48,8 @@ interface Presence {
   declined: Set<string>
   /** The agent Follow agents started following, which ends when it rests; null for one picked. */
   autoFollowed: string | null
+  /** One sheen per own agent, kept local so awareness never carries it. */
+  sheens: Map<string, { rect: Rect; at: number }>
   /** One sheen per peer agent, drawn locally after that agent's preview hands off. */
   peerSheens: Map<string, { rect: Rect; at: number }>
   /** Where the view was when a person picked someone to follow, for stopping to return to it. */
@@ -68,6 +70,7 @@ export function presenceOf(store: EditorStore): Presence {
     moving: false,
     declined: new Set(),
     autoFollowed: null,
+    sheens: new Map(),
     peerSheens: new Map(),
     returnTo: null
   }
@@ -166,7 +169,7 @@ function agentCursor(
       outline: agent.outline,
       focus: agent.focus,
       pulse: animationsEnabled.value,
-      sheen: sheen ?? agent.sheen,
+      sheen,
       logo: logoBytes
     }
   ]
@@ -177,6 +180,8 @@ function refreshCursors(store: EditorStore): void {
   const presence = presenceOf(store)
   const { agents, peers } = presence
   const pageId = store.state.currentPageId
+  const ownIds = new Set(agents.value.map((agent) => agent.id))
+  for (const id of presence.sheens.keys()) if (!ownIds.has(id)) presence.sheens.delete(id)
   showCursors(store, [
     ...peers.value.flatMap((peer): TrackedCursor[] => [
       ...(peer.cursor?.pageId === pageId
@@ -200,7 +205,9 @@ function refreshCursors(store: EditorStore): void {
         )
       )
     ]),
-    ...agents.value.flatMap((agent) => agentCursor(store, agent, pageId))
+    ...agents.value.flatMap((agent) =>
+      agentCursor(store, agent, pageId, presence.sheens.get(agent.id))
+    )
   ])
   autoFollow(store)
   keepFollowing(store)
@@ -451,6 +458,21 @@ export function setPeers(store: EditorStore, peers: readonly RemotePeer[]): void
 
 function peerSheenKey(peerId: string, agentId: string): string {
   return `${peerId}\u0000${agentId}`
+}
+
+/** Our agent finished building: draw its sheen through this client's own frame loop. */
+export function markAgentSheen(store: EditorStore, agentId: string, rect: Rect): void {
+  const presence = presenceOf(store)
+  if (!presence.agents.value.some((agent) => agent.id === agentId)) return
+  presence.sheens.set(agentId, { rect, at: performance.now() })
+  refreshCursors(store)
+  const start = performance.now()
+  animateFrames(store, (now) => {
+    store.requestRepaint()
+    if (now - start < BUILD_SHEEN_MS) return true
+    presence.sheens.delete(agentId)
+    return false
+  })
 }
 
 /** A peer's agent finished building: draw its sheen through this client's own frame loop. */

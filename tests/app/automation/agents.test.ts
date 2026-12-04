@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
 
-import { endRun, markRunActivity, startRun } from '@/app/ai/tools'
+import { markRunSheen, markRunWork } from '@/app/ai/reply/run'
+import { endRun, markRunActivity, markRunPreview, startRun } from '@/app/ai/tools'
 import {
   agentFinished,
   agentSessionOpened,
@@ -17,6 +18,7 @@ import {
   watchChatAgent
 } from '@/app/automation/agents'
 import { MCP_AGENT_GONE_MS, MCP_AGENT_IDLE_MS } from '@/app/automation/lifetime'
+import { publishLocalAgents } from '@/app/collab/local-awareness'
 import { createEditorStore, type EditorStore } from '@/app/editor/session'
 import { presenceOf } from '@/app/presence/registry'
 
@@ -97,6 +99,42 @@ describe('MCP sessions as agents', () => {
     markRunActivity(store, 'create_shape')
     endRun(store)
     expect(agents()[0]).toMatchObject({ status: 'idle', activity: undefined })
+  })
+
+  test('a streamed focus clears when the tool commits and when the reply ends', () => {
+    startRun(store, 10)
+    const card = store.graph.createNode('FRAME', pageId(), { x: 40, y: 60, width: 100, height: 80 })
+    const focus = { x: 40, y: 60, width: 100, height: 80 }
+    markRunPreview(store, { cursor: { x: 40, y: 60 }, outline: [], focus })
+    expect(agents()[0]?.focus).toEqual(focus)
+
+    markRunWork(store, [card.id])
+    expect(agents()[0]?.focus).toBeUndefined()
+
+    markRunPreview(store, { cursor: { x: 40, y: 60 }, outline: [], focus })
+    endRun(store)
+    expect(agents()[0]?.focus).toBeUndefined()
+  })
+
+  test('a done sheen stays local and never reaches awareness', () => {
+    startRun(store, 10)
+    const agent = expectDefined(agents()[0], 'agent')
+    const fields: unknown[] = []
+    const stop = publishLocalAgents(
+      store,
+      () =>
+        ({
+          setLocalStateField: (_name: string, value: unknown) => fields.push(value)
+        }) as unknown as Awareness
+    )
+    try {
+      markRunSheen(store, { x: 10, y: 10, width: 100, height: 50 })
+      expect(presenceOf(store).agents.value[0]).not.toHaveProperty('sheen')
+      expect(presenceOf(store).sheens.has(agent.id)).toBe(true)
+      expect(JSON.stringify(fields.at(-1))).not.toContain('sheen')
+    } finally {
+      stop()
+    }
   })
 
   test('the agent works on the page of the layers it touched', () => {

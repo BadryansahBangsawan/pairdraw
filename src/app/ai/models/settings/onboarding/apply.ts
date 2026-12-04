@@ -1,6 +1,6 @@
 import { AI_PROVIDERS } from '@pairdraw/core/constants'
 
-import { isPlaceholderModelProfile } from '@/app/ai/models'
+import { isPlaceholderModelProfile, removeUnusedPlaceholderModel } from '@/app/ai/models'
 import type {
   AIModelConnection,
   AIModelProfile,
@@ -48,13 +48,6 @@ function recommendedMaxOutputTokens(providerID: string, modelID: string): number
   return model?.recommendedMaxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS
 }
 
-function isUnusedPlaceholder(settings: AIModelSettings, profile: AIModelProfile): boolean {
-  return (
-    isPlaceholderModelProfile(settings, profile) &&
-    !Object.values(settings.assignments).includes(profile.id)
-  )
-}
-
 /** True while the settings hold only the empty profile a fresh install starts with. */
 export function isUnconfiguredModelSettings(settings: AIModelSettings): boolean {
   return settings.models.length === 1 && isPlaceholderModelProfile(settings, settings.models[0])
@@ -88,17 +81,6 @@ function enforceRoleRules(settings: AIModelSettings): void {
     ) {
       settings.assignments[role] = null
     }
-  }
-}
-
-function removeUnusedPlaceholder(settings: AIModelSettings): void {
-  const placeholder = settings.models.find((profile) => isUnusedPlaceholder(settings, profile))
-  if (!placeholder) return
-  settings.models = settings.models.filter((profile) => profile !== placeholder)
-  if (!settings.models.some((profile) => profile.connectionId === placeholder.connectionId)) {
-    settings.connections = settings.connections.filter(
-      (connection) => connection.id !== placeholder.connectionId
-    )
   }
 }
 
@@ -178,7 +160,7 @@ export function applyOnboardingPlan({
   }
 
   enforceRoleRules(settings)
-  removeUnusedPlaceholder(settings)
+  removeUnusedPlaceholderModel(settings)
 
   return { settings, connectionIds }
 }

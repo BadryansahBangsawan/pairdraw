@@ -281,17 +281,14 @@ export function isDesignModelProfile(profile: AIModelProfile): boolean {
 }
 
 /**
- * Whether a model saved in Settings should take the Design role: it is new and can design, and
- * the role is empty or still the unusable profile a fresh install starts with. A configured
- * Design model keeps its place.
+ * Whether a model saved in Settings should take the Design role: it can design, and the role
+ * holds no usable model yet (the empty profile a fresh install starts with, or one that cannot
+ * design). A configured Design model keeps its place.
  */
-function takesDesignRole(
-  settings: AIModelSettings,
-  profile: AIModelProfile,
-  isNew: boolean
-): boolean {
-  if (!isNew || !isDesignModelProfile(profile)) return false
-  return isPlaceholderModelProfile(settings, modelProfile(settings.assignments.design))
+function takesDesignRole(settings: AIModelSettings, profile: AIModelProfile): boolean {
+  if (!isDesignModelProfile(profile)) return false
+  const design = settings.models.find((model) => model.id === settings.assignments.design)
+  return !design || !isDesignModelProfile(design) || isPlaceholderModelProfile(settings, design)
 }
 
 /** The empty profile a fresh install starts with, before any model is configured. */
@@ -303,6 +300,22 @@ export function isPlaceholderModelProfile(
   if (profile.customModelID || profile.modelID) return false
   const connection = settings.connections.find((candidate) => candidate.id === profile.connectionId)
   return connection?.providerID === DEFAULT_AI_PROVIDER && !connection.customBaseURL
+}
+
+/** Drops the fresh-install placeholder, and its connection, once no role names it. */
+export function removeUnusedPlaceholderModel(settings: AIModelSettings): void {
+  const placeholder = settings.models.find(
+    (profile) =>
+      isPlaceholderModelProfile(settings, profile) &&
+      !Object.values(settings.assignments).includes(profile.id)
+  )
+  if (!placeholder) return
+  settings.models = settings.models.filter((profile) => profile !== placeholder)
+  if (!settings.models.some((profile) => profile.connectionId === placeholder.connectionId)) {
+    settings.connections = settings.connections.filter(
+      (connection) => connection.id !== placeholder.connectionId
+    )
+  }
 }
 
 export function designModelProfiles(): AIModelProfile[] {
@@ -452,7 +465,10 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
   const index = settings.models.findIndex((model) => model.id === profile.id)
   if (index === -1) settings.models.push(profile)
   else settings.models[index] = profile
-  if (takesDesignRole(settings, profile, index === -1)) settings.assignments.design = profile.id
+  if (takesDesignRole(settings, profile)) {
+    settings.assignments.design = profile.id
+    removeUnusedPlaceholderModel(settings)
+  }
   if (
     aiModelSettings.value.assignments.vision === null &&
     aiModelSettings.value.assignments.design === profile.id &&

@@ -229,4 +229,27 @@ describe('saving a model profile', () => {
       expect(aiModelSettings.value.assignments.design).toBe('model-default')
     })
   })
+
+  test('the replaced placeholder leaves the model list with its connection', () => {
+    withSettings(placeholderSettings, () => {
+      const saved = saveModelProfileDraft(draft())
+      expect(aiModelSettings.value.models.map((model) => model.id)).toEqual([saved.id])
+      expect(aiModelSettings.value.connections.map((item) => item.id)).toEqual([saved.connectionId])
+    })
+  })
+
+  test('a model edited to design later takes the Design role from the placeholder', () => {
+    withSettings(placeholderSettings, () => {
+      const saved = saveModelProfileDraft(draft({ capabilities: ['vision'] }))
+      saveModelProfileDraft(draft({ profileId: saved.id, capabilities: ['tools', 'vision'] }))
+      expect(aiModelSettings.value.assignments.design).toBe(saved.id)
+    })
+  })
+
+  test('a saved model replaces a Design model that cannot design', () => {
+    withSettings(settings({ models: [{ ...profile, capabilities: ['vision'] }] }), () => {
+      const saved = saveModelProfileDraft(draft())
+      expect(aiModelSettings.value.assignments.design).toBe(saved.id)
+    })
+  })
 })

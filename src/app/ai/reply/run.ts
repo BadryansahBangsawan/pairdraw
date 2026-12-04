@@ -216,9 +216,8 @@ export function markRunSheen(store: EditorStore, rect: Rect): void {
   const startedAt = performance.now()
   animateFrames(store, (now) => {
     store.requestRepaint()
-    if (now - startedAt < BUILD_SHEEN_MS) return true
-    agent.update({ sheen: undefined })
-    return false
+    // The sheen fades itself by age, so finishing the frames needs no restage.
+    return now - startedAt < BUILD_SHEEN_MS
   })
 }
 

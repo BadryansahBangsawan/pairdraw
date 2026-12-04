@@ -470,8 +470,8 @@ export function markPeerSheen(
   animateFrames(store, (now) => {
     store.requestRepaint()
     if (now - start < BUILD_SHEEN_MS) return true
+    // The drawn sheen already knows its age; dropping the map entry needs no restage.
     presence.peerSheens.delete(key)
-    refreshCursors(store)
     return false
   })
 }

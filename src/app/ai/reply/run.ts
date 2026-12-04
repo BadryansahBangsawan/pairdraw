@@ -10,7 +10,7 @@ import { DEFAULT_AGENT_STEPS, resolveAgentStepLimit } from '@/app/ai/reply/step-
 import { getActiveEditorStore } from '@/app/editor/active-store'
 import type { EditorStore } from '@/app/editor/active-store'
 import { agentActivity } from '@/app/presence/activity'
-import { animateFrames } from '@/app/presence/cursor-motion' 
+import { animateFrames } from '@/app/presence/cursor-motion'
 import { addAgent, agentPlacement, type AgentHandle } from '@/app/presence/registry'
 
 /**

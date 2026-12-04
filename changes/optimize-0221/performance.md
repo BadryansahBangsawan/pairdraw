@@ -1,1 +1,1 @@
-- Long agent replies stream without redrawing the composer and the steps that already finished.
+- Long agent replies stream without redrawing the composer or finished reasoning blocks.

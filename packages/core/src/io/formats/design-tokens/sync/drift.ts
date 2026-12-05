@@ -184,7 +184,7 @@ interface PreparedBundle {
   plan: TokenImportPlan
   positions: Position[]
   /** Variables and modes the code adds, by plan position for whole variables. */
-  added: Array<{ drift: TokenDrift; at?: string }>
+  added: Array<{ drift: TokenDrift; at?: string; key?: string }>
   inCode: Set<string>
   /** Token names the file declares, in any collection. */
   names: Set<string>
@@ -208,6 +208,7 @@ function prepareBundle(graph: SceneGraph, bundle: DesignTokenBundle): PreparedBu
         const first = planned.values.at(at)
         prepared.added.push({
           at: positionKey(c, v),
+          key: plannedTokenKey(collection, planned),
           drift: {
             kind: 'added',
             collection: collection.name,
@@ -283,11 +284,21 @@ function canvasCache(graph: SceneGraph): CanvasCache {
   }
 }
 
+/** Whether `id` still exists as a live variable (not removed and not a deleted tombstone). */
+function isLiveVariable(graph: SceneGraph, id: string): boolean {
+  const variable = graph.variables.get(id)
+  return (
+    !!variable &&
+    !variable.deleted &&
+    !graph.variableCollections.get(variable.collectionId)?.deleted
+  )
+}
+
 /** The id a deleted variable had, where the last sync recorded the token under this name. */
 function deletedIds(graph: SceneGraph, base: TokenSyncBase | undefined): Map<string, string> {
   const ids = new Map<string, string>()
   for (const [id, key] of Object.entries(base?.names ?? {}))
-    if (!graph.variables.has(id)) ids.set(key, id)
+    if (!isLiveVariable(graph, id)) ids.set(key, id)
   return ids
 }
 
@@ -306,10 +317,11 @@ function classifyBundle(
   const drift: TokenDrift[] = []
   const decisions = new Map<string, TokenDrift>()
   const deleted = deletedIds(graph, base)
-  for (const { drift: entry, at } of prepared.added) {
+  for (const { drift: entry, at, key } of prepared.added) {
     const id =
       entry.variableId === null
-        ? deleted.get(tokenKey(entry.collection, entry.variable))
+        ? ((key ? deleted.get(key) : undefined) ??
+          deleted.get(tokenKey(entry.collection, entry.variable)))
         : undefined
     const found: TokenDrift = id ? { ...entry, kind: 'deleted', variableId: id } : entry
     if (at) decisions.set(at, found)
@@ -318,6 +330,7 @@ function classifyBundle(
     drift.push(found)
   }
   for (const position of prepared.positions) {
+    if (!isLiveVariable(graph, position.variableId)) continue
     const variable = graph.variables.get(position.variableId)
     if (!variable) continue
     const current = canvas.get(variable, position.modeId)
@@ -445,6 +458,7 @@ function goneFromCode(
 ): TokenDrift[] {
   const drift: TokenDrift[] = []
   for (const variableId of Object.keys(base?.snapshot ?? {})) {
+    if (!isLiveVariable(graph, variableId)) continue
     const variable = graph.variables.get(variableId)
     if (!variable || prepared.some((bundle) => bundle.inCode.has(variableId))) continue
     if (prepared.some((bundle) => bundle.names.has(variable.name))) continue
@@ -525,7 +539,7 @@ function keepDeleted(
   )
   const current = new Set(Object.values(record.names))
   for (const [id, key] of Object.entries(previous.names ?? {})) {
-    if (graph.variables.has(id) || current.has(key) || !declared.has(key)) continue
+    if (isLiveVariable(graph, id) || current.has(key) || !declared.has(key)) continue
     record.names[id] = key
     record.snapshot[id] =
       waiting.has(id) && Object.hasOwn(previous.snapshot, id) ? { ...previous.snapshot[id] } : {}

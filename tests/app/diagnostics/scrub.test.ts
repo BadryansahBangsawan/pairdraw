@@ -191,11 +191,60 @@ describe('scrubDiagnosticText', () => {
       ['my', 'secret', '987654'].join('_')
     ],
     [
+      'a JSON-quoted access_token',
+      `{"access_token":"${['tok', 'short', '456'].join('_')}"}`,
+      ['tok', 'short', '456'].join('_')
+    ],
+    [
+      'a JSON-quoted apiKey',
+      `{"apiKey":"${['camel', 'key', '789'].join('_')}"}`,
+      ['camel', 'key', '789'].join('_')
+    ],
+    [
+      'a JSON-quoted client_secret',
+      `{"client_secret":"${['cli', 'sec', '012'].join('_')}"}`,
+      ['cli', 'sec', '012'].join('_')
+    ],
+    [
+      'a JSON-quoted token',
+      `{"token":"${['bare', 'tok', '345'].join('_')}"}`,
+      ['bare', 'tok', '345'].join('_')
+    ],
+    [
+      'a JSON-quoted x-api-key',
+      `{"x-api-key":"${['hdr', 'key', '678'].join('_')}"}`,
+      ['hdr', 'key', '678'].join('_')
+    ],
+    [
+      'a Set-Cookie header value',
+      `Set-Cookie: sid=${['99aa88bb77cc', '66dd55ee44ff'].join('')}; Path=/; HttpOnly`,
+      ['99aa88bb77cc', '66dd55ee44ff'].join('')
+    ],
+    [
       'a lowercase Windows user folder name',
       'at c:\\users\\alice\\secret-project\\index.ts:1:1',
       'alice'
     ]
   ])('redacts %s', (_case, text, secret) => {
     expect(scrubDiagnosticText(text)).not.toContain(secret)
+  })
+
+  test('preserves surrounding structure when redacting JSON headers, schemes, and cookies', () => {
+    const secret = ['my', 'secret', '987654'].join('_')
+    expect(scrubDiagnosticText(`Authorization: ApiKey ${secret}`)).toBe(
+      'Authorization: ApiKey [redacted]'
+    )
+    expect(scrubDiagnosticText(`Authorization: Bearer ${fake.jwt}`)).toBe(
+      'Authorization: Bearer [redacted]'
+    )
+    expect(scrubDiagnosticText(`Cookie: session=${secret}\nHost: api.example.com`)).toBe(
+      'Cookie: [redacted]\nHost: api.example.com'
+    )
+    expect(scrubDiagnosticText(`{"cookie":"session=${secret}","ok":true}`)).toBe(
+      '{"cookie":[redacted],"ok":true}'
+    )
+    expect(scrubDiagnosticText('at c:\\users\\alice\\secret-project\\index.ts:1:1')).toBe(
+      'at c:\\users\\~\\secret-project\\index.ts:1:1'
+    )
   })
 })

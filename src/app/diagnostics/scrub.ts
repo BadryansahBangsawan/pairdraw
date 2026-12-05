@@ -78,16 +78,30 @@ const CREDENTIAL_RULES: ScrubRule[] = [
   ],
   [/\beyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/g, REDACTED],
   [/\b(?:A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[A-Z2-7]{16}\b/g, REDACTED],
+  [/\bAIza[0-9A-Za-z_-]{30,}/g, REDACTED],
   // An `Authorization` header value in any scheme; a bearer token anywhere.
-  [/(\bAuthorization["']?\s*[:=]\s*["']?(?:Basic|Bearer|Token)?\s*)[^\s"',]+/gi, `$1${REDACTED}`],
-  [/\bBearer\s+(?!\[redacted\])\S+/gi, `Bearer ${REDACTED}`],
-  // Assignments such as `api_key=…` or `password: …`. A bare `key` or `token` counts only
-  // with `=`, since messages such as `Missing key: fills` name code, not secrets.
   [
-    /\b((?:api[_-]?key|(?:access|refresh)[_-]?token|(?:client[_-]?)?secret|passw(?:or)?d)\s*[=:]\s*)["']?[^\s&,"']+["']?/gi,
+    /(\bAuthorization["']?\s*[:=]\s*["']?(?:[A-Za-z][A-Za-z-]{0,24}\d?[ \t]+)?)(?:\[redacted\]|[^\s"',}\]]+)/gi,
     `$1${REDACTED}`
   ],
-  [/\b((?:key|token)\s*=\s*)["']?[^\s&,"']+["']?/gi, `$1${REDACTED}`],
+  [/\bBearer\s+(?!\[redacted\])\S+/gi, `Bearer ${REDACTED}`],
+  // `Cookie` and `Set-Cookie` headers carry session identifiers and tokens.
+  [/\b((?:Set-)?Cookie["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n]+)/gi, `$1${REDACTED}`],
+  // Assignments such as `api_key=…`, `password: …`, or JSON `"api_key":"…"`. A bare `key` or
+  // `token` counts only with `=` or when quoted as an object key, since prose such as
+  // `Missing key: fills` names code, not secrets.
+  [
+    /\b((?:api[_-]?key|(?:access|refresh)[_-]?token|(?:client[_-]?)?secret|passw(?:or)?d)["']?\s*[=:]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
+    `$1${REDACTED}`
+  ],
+  [
+    /\b((?:key|token)["']?\s*=\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
+    `$1${REDACTED}`
+  ],
+  [
+    /(["'](?:key|token)["']\s*:\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
+    `$1${REDACTED}`
+  ],
   // Prefixed keys such as `sk-ant-…`, `sk-proj-…`, `sk_live_…`, and `rk_live_…`.
   [/\b(?:sk|pk|rk|key|token|secret)[-_][\w-]{8,}/gi, REDACTED],
   [/[A-Za-z0-9+/_-]{40,}={0,2}/g, redactLongRun]
@@ -101,8 +115,10 @@ const PERSONAL_RULES: ScrubRule[] = [
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g, REDACTED],
   [/(\/(?:Users|home)\/)[\w .-]{1,64}?(?=\/)/g, '$1~'],
   [/(\/(?:Users|home)\/)[^/\s]+/g, '$1~'],
-  [/([A-Za-z]:\\Users\\)[\w .-]{1,64}?(?=\\)/g, '$1~'],
-  [/([A-Za-z]:\\Users\\)[^\\\s]+/g, '$1~']
+  [/([A-Za-z]:\\Users\\)[\w .-]{1,64}?(?=\\)/gi, '$1~'],
+  [/([A-Za-z]:\\Users\\)[^\\\s]+/gi, '$1~'],
+  [/([A-Za-z]:\/Users\/)[\w .-]{1,64}?(?=\/)/gi, '$1~'],
+  [/([A-Za-z]:\/Users\/)[^/\s]+/gi, '$1~']
 ]
 
 // URL rules run first, so that `user:pass@host` is not left half-redacted as an email.

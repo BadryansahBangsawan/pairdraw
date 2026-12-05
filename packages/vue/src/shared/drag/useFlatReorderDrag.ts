@@ -94,11 +94,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
     registered.delete(id)
   }
 
-  function setupItem(
-    element: HTMLElement | null,
-    item: () => FlatReorderItem,
-    enabled = true
-  ) {
+  function setupItem(element: HTMLElement | null, item: () => FlatReorderItem, enabled = true) {
     const { id } = item()
     // A caller can turn an item's drag off while its element stays mounted, as a document
     // becoming read-only does; null alone is ambiguous with Vue's stale unmount callbacks.

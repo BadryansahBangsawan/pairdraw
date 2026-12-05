@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { Window as HappyWindow } from 'happy-dom'
 import { reactive, toRaw } from 'vue'
 
+import { chatColumnOpen } from '@/app/ai/chat/panel'
 import {
   alwaysAllow,
   animateAIEdits,
@@ -14,7 +15,6 @@ import {
   showTokenUsage,
   turnRenders
 } from '@/app/ai/chat/preferences'
-import { chatColumnOpen } from '@/app/ai/chat/panel'
 import type { ToolbarLayout } from '@/app/editor/toolbar/layout'
 import { recentFilesLimit } from '@/app/recent-files/preferences'
 import { updateAutomationSettings } from '@/app/settings/automation'

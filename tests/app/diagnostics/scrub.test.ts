@@ -252,9 +252,7 @@ describe('scrubDiagnosticText', () => {
   })
 
   test('redacts common token and secret keys and escaped JSON', () => {
-    expect(scrubDiagnosticText('x-auth-token: fake_header_token')).toBe(
-      'x-auth-token: [redacted]'
-    )
+    expect(scrubDiagnosticText('x-auth-token: fake_header_token')).toBe('x-auth-token: [redacted]')
     expect(scrubDiagnosticText('{"auth_token":"fake_auth"}')).toBe('{"auth_token":[redacted]}')
     expect(scrubDiagnosticText('{"id_token":"fake_id"}')).toBe('{"id_token":[redacted]}')
     expect(scrubDiagnosticText('{"session_token":"fake_session"}')).toBe(

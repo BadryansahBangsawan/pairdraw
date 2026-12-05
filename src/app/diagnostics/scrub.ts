@@ -12,10 +12,7 @@ const URL_RULES: ScrubRule[] = [
   // A query on a bare path or file name, such as `/Designs/app.fig?token=…`. It needs a
   // `name=` after the `?`, so optional chaining such as `a.b?.c` in a message stays. The match
   // starts at a token boundary so a long token without a path cannot make the scan quadratic.
-  [
-    /(^|[\s('"[{,;=])([^\s?'"(]*[/.][^\s?#'")]*)\?[\w.~%-]+=[^\s'")]*/g,
-    '$1$2'
-  ],
+  [/(^|[\s('"[{,;=])([^\s?'"(]*[/.][^\s?#'")]*)\?[\w.~%-]+=[^\s'")]*/g, '$1$2'],
   [/(\/\/)[^/\s:@]+:[^/\s@]+@/g, `$1${REDACTED}@`]
 ]
 

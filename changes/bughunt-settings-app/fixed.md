@@ -20,3 +20,4 @@
 - Diagnostics reports no longer slow down on a huge line of equals signs, semicolons, commas, or braces.
 - Diagnostics reports now redact every value of a Digest or AWS signature authorization header instead of leaving the rest behind.
 - Diagnostics reports scrub very long lines quickly, and a private key header without its footer no longer stalls them.
+- Diagnostics reports redact serialized and semicolon-separated authorization values, every cookie in a Cookie header, and secrets saved under camelCase or x_ key names.

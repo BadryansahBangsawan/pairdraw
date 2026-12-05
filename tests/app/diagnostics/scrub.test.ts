@@ -389,4 +389,100 @@ describe('scrubDiagnosticText', () => {
     })
     expect(slow).toEqual([])
   })
+
+  test('redacts serialized and semicolon-separated authorization values', () => {
+    const serialized = (header: string) => JSON.stringify({ Authorization: header, status: 401 })
+    expect(
+      scrubDiagnosticText(
+        serialized(
+          'Digest username="Mufasa", realm="host", nonce="abc123", response="6629fae49393a05397450978507c4ef1"'
+        )
+      )
+    ).toBe('{"Authorization":"Digest [redacted]","status":401}')
+    expect(
+      scrubDiagnosticText(serialized('OAuth oauth_consumer_key="abc", oauth_signature="xyz123"'))
+    ).toBe('{"Authorization":"OAuth [redacted]","status":401}')
+    expect(
+      scrubDiagnosticText(
+        'Authorization: Digest username=Mufasa; realm=host; nonce=abc123; response=6629fae49393a05397450978507c4ef1'
+      )
+    ).toBe('Authorization: Digest [redacted]')
+    expect(
+      scrubDiagnosticText(
+        'Authorization: AWS4-HMAC-SHA256 Credential=MYKEY123456/20261206/us-east-1/s3/aws4_request; SignedHeaders=host; Signature=abc123def4567890'
+      )
+    ).toBe('Authorization: AWS4-HMAC-SHA256 [redacted]')
+  })
+
+  test('redacts escaped-JSON authorization headers at every nesting level', () => {
+    const scrubbed = (body: string) =>
+      scrubDiagnosticText(JSON.stringify({ headers: JSON.stringify(JSON.parse(body)) }))
+    expect(scrubbed('{"Authorization":"Basic dXNlcjpwYXNz","ok":false}')).not.toContain(
+      'dXNlcjpwYXNz'
+    )
+    expect(scrubbed('{"Authorization":"ApiKey my_secret_987654"}')).not.toContain(
+      'my_secret_987654'
+    )
+    const aws = scrubbed(
+      `{"Authorization":"AWS4-HMAC-SHA256 Credential=${fake.aws}/20261206/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=abc123def4567890"}`
+    )
+    expect(aws).not.toContain('20261206')
+    expect(aws).not.toContain('abc123def4567890')
+    const bearer = scrubbed('{"Authorization":"Bearer my_secret_token_123","status":401}')
+    expect(bearer).not.toContain('my_secret_token_123')
+    expect(scrubDiagnosticText('Authorization: HMAC_SHA256 sig_fake_123456')).toBe(
+      'Authorization: HMAC_SHA256 [redacted]'
+    )
+  })
+
+  test('redacts every cookie pair and keeps Set-Cookie attributes', () => {
+    expect(scrubDiagnosticText('Cookie: a=secret1; b=secret2')).toBe('Cookie: [redacted]')
+    expect(scrubDiagnosticText('Request failed (Cookie: a=secret1; b=secret2) at /index.js')).toBe(
+      'Request failed (Cookie: [redacted]) at /index.js'
+    )
+    expect(scrubDiagnosticText('Set-Cookie: a="secret;123"; Path=/; HttpOnly')).toBe(
+      'Set-Cookie: [redacted]; Path=/; HttpOnly'
+    )
+    const escaped = JSON.stringify({ headers: '{"Cookie":"a=secret1; b=secret2"}' })
+    expect(scrubDiagnosticText(escaped)).not.toContain('secret1')
+    expect(scrubDiagnosticText(escaped)).not.toContain('secret2')
+    const escapedSetCookie = JSON.stringify({
+      headers: '{"Set-Cookie":"a=secret; Path=/; HttpOnly"}'
+    })
+    expect(scrubDiagnosticText(escapedSetCookie)).not.toContain('secret')
+    expect(scrubDiagnosticText(escapedSetCookie)).toContain('Path=/; HttpOnly')
+  })
+
+  test('redacts common key variants and escaped JSON secret values', () => {
+    for (const key of [
+      'x_api_key',
+      'accessToken',
+      'refreshToken',
+      'clientSecret',
+      'apiSecret',
+      'secretKey'
+    ]) {
+      const short = 's1'
+      expect(scrubDiagnosticText(`{"${key}":"${short}","ok":true}`)).not.toContain(short)
+    }
+    const escapedQuote = JSON.stringify({ body: '{"api_key":"sec\\"ret","ok":true}' })
+    expect(scrubDiagnosticText(escapedQuote)).not.toContain('ret')
+    const doubleEscaped = JSON.stringify({ outer: '{"body":"{\\"api_key\\":\\"sec123\\"}"}' })
+    expect(scrubDiagnosticText(doubleEscaped)).not.toContain('sec123')
+  })
+
+  test('keeps home folder redaction inside JSON strings', () => {
+    expect(scrubDiagnosticText('{"dir":"/Users/alice","ok":true}')).toBe(
+      '{"dir":"/Users/~","ok":true}'
+    )
+    expect(scrubDiagnosticText('{"dir":"/home/alice","ok":true}')).toBe(
+      '{"dir":"/home/~","ok":true}'
+    )
+    expect(scrubDiagnosticText('{"dir":"C:/Users/alice","ok":true}')).toBe(
+      '{"dir":"C:/Users/~","ok":true}'
+    )
+    expect(scrubDiagnosticText('{"path":"C:\\\\Users\\\\alice\\\\app\\\\x.ts"}')).not.toContain(
+      'alice'
+    )
+  })
 })

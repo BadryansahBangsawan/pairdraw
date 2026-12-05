@@ -1,8 +1,9 @@
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
-import { computeDescendantVisualBounds, nodeVisualBounds } from '@pairdraw/scene-graph/geometry'
 import TransformMatrix, { type Mat3 } from '@pairdraw/scene-graph/matrix'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
+
+import { computeContentBounds, selectionRenderGraph } from '#core/io/formats/raster/render'
 
 import { clampRot, round2 } from './style'
 import type { PPTXRasterizeOptions } from './types'
@@ -64,20 +65,21 @@ export function nodeBox(ctx: PPTXGeometryContext, node: SceneNode): SlideBox {
 
 /**
  * Slide placement for a rasterized fallback image. `renderNodesToImage` renders
- * the node's world-space visual bounds (already rotated, flipped, and padded
- * for strokes, shadows, and descendants), so the picture maps those world
- * bounds through `ctx.toSlideSpace` without re-applying the node's own
- * rotation or flip.
+ * the node's world-space visual bounds (already rotated and flipped with its
+ * ancestors, and padded for strokes, shadows, and descendants), so the picture
+ * measures the node the same way and maps those world bounds through
+ * `ctx.toSlideSpace` without re-applying the node's own rotation or flip.
  */
 export function visualBox(
   ctx: PPTXGeometryContext,
   node: SceneNode,
   options?: PPTXRasterizeOptions
 ): SlideBox {
-  const getAbsolutePosition = (id: string) => ctx.graph.getAbsolutePosition(id)
-  const bounds = options?.paintOnly
-    ? nodeVisualBounds(node, getAbsolutePosition)
-    : computeDescendantVisualBounds([node.id], (id) => ctx.graph.getNode(id), getAbsolutePosition)
+  const prepared = selectionRenderGraph(ctx.graph, [node.id])
+  const measured = prepared?.graph.getNode(node.id)
+  // A paint-only render draws the node without its children, so they add nothing to its box.
+  if (measured && options?.paintOnly) measured.childIds = []
+  const bounds = prepared ? computeContentBounds(prepared.graph, [node.id]) : null
   if (!bounds) return nodeBox(ctx, node)
 
   const transform = decomposeTransform(ctx.toSlideSpace)

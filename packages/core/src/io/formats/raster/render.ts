@@ -326,6 +326,18 @@ export function prepareSelectionRenderGraph(
   renderGraph.clearAbsPosCache()
 }
 
+/**
+ * A copy of the graph holding only `nodeIds`, each moved onto the page with its ancestors' turns
+ * and flips taken into its own transform, as `renderNodesToImage` draws them. Bounds measured in
+ * it are where the nodes really are, also inside a turned or flipped parent.
+ */
+export function selectionRenderGraph(graph: SceneGraph, nodeIds: string[]) {
+  const extracted = extractExportGraph(graph, { scope: 'selection', nodeIds })
+  if (!extracted.pageId) return null
+  prepareSelectionRenderGraph(graph, extracted.graph, extracted.pageId, nodeIds)
+  return extracted
+}
+
 function applyWorldTransform(node: SceneNode, matrix: Mat3): void {
   const determinant = matrix[0] * matrix[4] - matrix[1] * matrix[3]
   const flipX = determinant < 0
@@ -367,7 +379,10 @@ export function renderNodesToImage(
     })
   }
 
-  const bounds = computeContentBounds(graph, nodeIds)
+  // Figma exports a layer by itself, without the page behind it, even when it blends.
+  const extracted = selectionRenderGraph(graph, nodeIds)
+  if (!extracted?.pageId) return null
+  const bounds = computeContentBounds(extracted.graph, nodeIds)
   if (!bounds) return null
 
   const contentW = bounds.maxX - bounds.minX
@@ -378,11 +393,6 @@ export function renderNodesToImage(
   const pixelH = Math.ceil(contentH * options.scale)
   if (pixelW <= 0 || pixelH <= 0) return null
   assertExportSize(pixelW, pixelH)
-
-  // Figma exports a layer by itself, without the page behind it, even when it blends.
-  const extracted = extractExportGraph(graph, { scope: 'selection', nodeIds })
-  if (!extracted.pageId) return null
-  prepareSelectionRenderGraph(graph, extracted.graph, extracted.pageId, nodeIds)
 
   const quality = options.quality ?? (options.format === 'PNG' ? 100 : 90)
   return renderToSurface(

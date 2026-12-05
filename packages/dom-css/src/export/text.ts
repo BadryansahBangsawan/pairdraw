@@ -8,6 +8,7 @@ import type {
   SceneNode,
   TextLength
 } from '@pairdraw/scene-graph'
+import { formatCSSFontFamily } from '@pairdraw/scene-graph/css'
 import {
   hasTextList,
   listNumberFormat,
@@ -22,7 +23,7 @@ import {
 } from '@pairdraw/scene-graph/text'
 
 import type { DesignElement, DesignNode, DesignStyleDeclaration } from '../types'
-import { fillToCSS, fontFamilyToCSS, letterSpacingToCSS, lineHeightToCSS } from './css'
+import { fillToCSS, letterSpacingToCSS, lineHeightToCSS } from './css'
 
 /** The character styles CSS writes, as a text layer and its runs hold them. */
 type CharacterStyle = Pick<
@@ -189,7 +190,7 @@ function characterCSS(
 ): DesignStyleDeclaration {
   return {
     color: fillToCSS(style.fills.at(0), profile) ?? '',
-    'font-family': fontFamilyToCSS(style.fontFamily),
+    'font-family': formatCSSFontFamily(style.fontFamily),
     'font-size': px(style.fontSize),
     'font-weight': String(style.fontWeight),
     'font-style': style.italic ? 'italic' : 'normal',

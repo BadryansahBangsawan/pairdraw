@@ -3,6 +3,7 @@ import { fromUint8Array } from 'js-base64'
 
 import type { ColorProfile, SceneGraph, SceneNode, Stroke } from '@pairdraw/scene-graph'
 import { BLACK } from '@pairdraw/scene-graph/constants'
+import { formatCSSFontFamily } from '@pairdraw/scene-graph/css'
 import { readIcon } from '@pairdraw/scene-graph/icons'
 import {
   imageMimeType,
@@ -20,7 +21,6 @@ import {
   cssColor,
   effectsToCSS,
   fillToCSS,
-  fontFamilyToCSS,
   gradientFillsToCSS,
   letterSpacingRoomCSS,
   letterSpacingToCSS,
@@ -502,7 +502,7 @@ function styleFromTextNode(
   if (resolveNodeTextDirection(node) === 'RTL') style.direction = 'rtl'
   const color = fillToCSS(node.fills.at(0), profile)
   style.color = color ? css('fills/0/color', color) : cssColor(BLACK, profile)
-  style['font-family'] = fontFamilyToCSS(node.fontFamily)
+  style['font-family'] = formatCSSFontFamily(node.fontFamily)
   style['font-size'] = css('fontSize', px(node.fontSize))
   style['font-weight'] = String(node.fontWeight)
   if (node.italic) style['font-style'] = 'italic'

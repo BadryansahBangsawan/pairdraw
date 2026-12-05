@@ -3,3 +3,4 @@
 - SVG export of text holding a control character, such as a vertical tab pasted from Word, writes a file browsers and Illustrator open.
 - HTML and Tailwind export quote font names such as "Source Sans 3" or "M PLUS 1p", so browsers use the font instead of dropping it.
 - A `.fig` file or a Figma paste whose schema would unpack to far more than it holds is refused with an error instead of running out of memory.
+- SVG export quotes font names such as "Source Sans 3", so browsers and other apps draw the text in its font.

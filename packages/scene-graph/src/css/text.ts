@@ -46,6 +46,52 @@ export function parseCSSFontFamily(value: string | undefined): string | null {
   return words.trim().replace(/\s+/gu, ' ') || null
 }
 
+/** A CSS identifier: what an unquoted font family's words must each be. */
+const CSS_IDENTIFIER = /^(?:--|-?[A-Za-z_\u0080-\u{10FFFF}])[\w\-\u0080-\u{10FFFF}]*$/u
+
+/** Words a family must be quoted to mean as a name: CSS-wide keywords and generic families. */
+const FONT_FAMILY_KEYWORDS = new Set([
+  'inherit',
+  'initial',
+  'unset',
+  'revert',
+  'revert-layer',
+  'default',
+  'serif',
+  'sans-serif',
+  'cursive',
+  'fantasy',
+  'monospace',
+  'system-ui',
+  'emoji',
+  'math',
+  'fangsong',
+  'ui-serif',
+  'ui-sans-serif',
+  'ui-monospace',
+  'ui-rounded'
+])
+
+/**
+ * A font family as a CSS `font-family` value. Words that are all identifiers stay unquoted, as
+ * `Open Sans`; any other name is a CSS string, as `'Source Sans 3'`, since a browser drops a
+ * declaration whose unquoted family has a word such as `3` that is no identifier. Single quotes
+ * keep the string readable in a `style` attribute and a Tailwind class.
+ */
+export function formatCSSFontFamily(family: string): string {
+  const words = family.split(' ')
+  const plain = words.every(
+    (word) => CSS_IDENTIFIER.test(word) && !FONT_FAMILY_KEYWORDS.has(word.toLowerCase())
+  )
+  if (plain) return family
+  const escaped = family.replaceAll(/[\p{Cc}'\\]/gu, (char) => {
+    if (char === '\0') return '\uFFFD'
+    if (char === "'" || char === '\\') return `\\${char}`
+    return `\\${char.charCodeAt(0).toString(16)} `
+  })
+  return `'${escaped}'`
+}
+
 /**
  * Every family of a CSS `font-family` list, in order, without quotes and escapes. A quoted family
  * is one name; an unquoted one joins its words with single spaces.

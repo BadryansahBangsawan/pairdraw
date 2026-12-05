@@ -108,7 +108,8 @@ describe('SVG text with font aliases', () => {
     })
     expect(spanTags(svg ?? '').map((tag) => tag.match(/font-family="([^"]*)"/)?.[1])).toEqual([
       undefined,
-      'Noto Sans SC/Regular'
+      // An alias that is not plain identifiers is written as a CSS string, as any family is.
+      '&apos;Noto Sans SC/Regular&apos;'
     ])
     // The paragraph draws every font it falls back to at the axes of the text's own.
     const request = requests.find((font) => font.family === 'Noto Sans SC')

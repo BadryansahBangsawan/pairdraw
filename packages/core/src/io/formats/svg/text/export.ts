@@ -1,4 +1,5 @@
 import type { CharacterStyleOverride, ColorProfile, SceneNode } from '@pairdraw/scene-graph'
+import { formatCSSFontFamily } from '@pairdraw/scene-graph/css'
 import { parseFontStyle } from '@pairdraw/scene-graph/font-style'
 import { textLengthPixels } from '@pairdraw/scene-graph/text'
 import { resolveNodeTextDirection } from '@pairdraw/scene-graph/text/direction'
@@ -31,7 +32,7 @@ function styleOverrideToTspanAttrs(
   node: Pick<SceneNode, 'fontSize' | 'letterSpacing'>
 ): Record<string, string | number | undefined> {
   const attrs: Record<string, string | number | undefined> = {}
-  if (style.fontFamily) attrs['font-family'] = style.fontFamily
+  if (style.fontFamily) attrs['font-family'] = formatCSSFontFamily(style.fontFamily)
   if (style.fontSize) attrs['font-size'] = style.fontSize
   if (style.fontWeight) attrs['font-weight'] = style.fontWeight
   if (style.italic) attrs['font-style'] = 'italic'
@@ -76,9 +77,15 @@ function aliasedFontAttrs(
   fontAlias: SVGFontAlias
 ): Record<string, string | number> {
   const alias = fontAlias(face)
-  if (alias) return { 'font-family': alias, 'font-weight': 'normal', 'font-style': 'normal' }
+  if (alias) {
+    return {
+      'font-family': formatCSSFontFamily(alias),
+      'font-weight': 'normal',
+      'font-style': 'normal'
+    }
+  }
   return {
-    'font-family': face.family,
+    'font-family': formatCSSFontFamily(face.family),
     'font-weight': face.weight,
     'font-style': face.italic ? 'italic' : 'normal'
   }
@@ -95,7 +102,7 @@ function spanFontAttrs(
   fontAlias: SVGFontAlias | undefined
 ): Record<string, string | number> {
   if (fontAlias) return aliasedFontAttrs(fontRequest(node, style, fallback), fontAlias)
-  return fallback ? { 'font-family': fallback.family } : {}
+  return fallback ? { 'font-family': formatCSSFontFamily(fallback.family) } : {}
 }
 
 /**
@@ -215,7 +222,7 @@ export function renderTextNode(
   const letterSpacing = textLengthPixels(node.letterSpacing, node.fontSize)
 
   const attrs: Record<string, string | number | undefined> = {
-    'font-family': node.fontFamily || undefined,
+    'font-family': node.fontFamily ? formatCSSFontFamily(node.fontFamily) : undefined,
     'font-size': node.fontSize || undefined,
     'font-weight': node.fontWeight !== 400 ? node.fontWeight : undefined,
     'font-style': node.italic ? 'italic' : undefined,

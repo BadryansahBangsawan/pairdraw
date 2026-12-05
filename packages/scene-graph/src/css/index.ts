@@ -8,6 +8,7 @@ export {
 } from './layout'
 export { parseCSSShadows } from './shadows'
 export {
+  formatCSSFontFamily,
   parseCSSFontFamilies,
   parseCSSFontFamily,
   parseCSSLetterSpacing,

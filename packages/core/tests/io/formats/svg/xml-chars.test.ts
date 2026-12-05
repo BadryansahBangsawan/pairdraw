@@ -46,7 +46,8 @@ describe('SVG export writes valid XML characters', () => {
 
   test('an attribute value with control characters is still an XML document', () => {
     const svg = exportText('ok', 'Inter\u0001\u001F')
-    expect(svg).toContain('font-family="Inter"')
+    // The family is a CSS string, its controls written as CSS escapes, which XML can hold.
+    expect(svg).toContain('font-family="&apos;Inter\\1 \\1f &apos;"')
     expect(firstNonXMLChar(svg)).toBeUndefined()
   })
 })

@@ -90,6 +90,11 @@ export function buildIndexMeta(
   }
 }
 
+/** Whether the row's bytes are already stored remotely, so dropping the local copy loses nothing. */
+export function isUploadedCopy(row: LocalCanvasMeta): boolean {
+  return row.syncStatus === 'synced' && !row.tombstoned
+}
+
 /** Whether a row is still in the state a caller read it in. */
 export function sameLocalCanvasState(row: LocalCanvasMeta, state: LocalCanvasState): boolean {
   return (

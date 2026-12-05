@@ -32,7 +32,11 @@ export type LocalCanvasStore = {
     options?: UpdateLocalCanvasMetaOptions
   ): Promise<LocalCanvasMeta | null>
   tombstone(id: string): Promise<LocalCanvasMeta | null>
-  /** Drop only the cached fig blob (eviction) — meta and thumb stay. */
+  /**
+   * Drop only the cached fig blob (eviction) — meta and thumb stay. Only a synced, not deleted
+   * copy is dropped, checked in the same transaction, so an edit saved meanwhile is kept; returns
+   * null when nothing was dropped.
+   */
   clearFig(id: string): Promise<LocalCanvasMeta | null>
   /** Removes the copy, and says whether it did; a changed row stays under `unchangedFrom`. */
   remove(id: string, options?: RemoveLocalCanvasOptions): Promise<boolean>

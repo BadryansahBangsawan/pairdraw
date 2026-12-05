@@ -12,6 +12,7 @@ import {
 import {
   buildIndexMeta,
   buildWriteMeta,
+  isUploadedCopy,
   sameLocalCanvasState,
   sortAndFilterMetas
 } from '@/app/storage/local-store/meta'
@@ -118,7 +119,7 @@ export function createIdbLocalCanvasStore(): LocalCanvasStore {
       const transaction = (await database.open()).transaction(['meta', 'thumb'], 'readwrite')
       const metaStore = transaction.objectStore('meta')
       const existing = await metaStore.get(id)
-      if (!existing) {
+      if (!existing || !isUploadedCopy(existing)) {
         await transaction.done
         return null
       }

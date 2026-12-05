@@ -42,7 +42,8 @@ export async function evictLocalFigCache(
   let evicted = 0
   for (const candidate of candidates) {
     if (totalBytes <= budgetBytes) break
-    await local.clearFig(candidate.id)
+    // A copy edited since it was listed is no longer synced and stays.
+    if (!(await local.clearFig(candidate.id))) continue
     totalBytes -= candidate.size
     evicted += 1
   }

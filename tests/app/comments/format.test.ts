@@ -77,3 +77,10 @@ describe('comment formatting', () => {
     ).toBe('Make this bigger, see docs one two')
   })
 })
+
+describe('comment formatting on already formatted text', () => {
+  test('italic on bold text makes it bold italic instead of dropping the bold', () => {
+    const bold = formatComment(edit('make [this] bold'), 'bold')
+    expect(show(formatComment(bold, 'italic'))).toBe('make ***[this]*** bold')
+  })
+})

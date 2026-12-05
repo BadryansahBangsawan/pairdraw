@@ -51,4 +51,22 @@ describe('code import detection for arrow components and fragments', () => {
     expect(detectCode(`When A => B, wrap it in <div>Hello</div>.`)).toBeNull()
     expect(detectCode(`export => <b>bold</b>`)).toBeNull()
   })
+
+  test('detects a one-line class component as JSX', () => {
+    expect(detectCode(`class A extends React.Component { render() { return <div>x</div> } }`)).toBe(
+      'jsx'
+    )
+  })
+
+  test('does not detect a bare arrow expression the JSX reader cannot read', () => {
+    expect(detectCode(`() => <div>x</div>`)).toBeNull()
+  })
+
+  test('does not take plain script or prose with tags for JSX', () => {
+    expect(
+      detectCode(`const el = '<div>x</div>'\nitems.forEach((item) => { console.log(item) })`)
+    ).toBeNull()
+    expect(detectCode(`function keys (F1) open <b>help</b>`)).toBeNull()
+    expect(detectCode(`<p>Use <> and </> for fragments</p>`)).toBe('html')
+  })
 })

@@ -22,12 +22,13 @@ const IMPORT_STATEMENT =
   /^\s*import\s+(?:['"]|(?:type\s+)?(?:[A-Za-z_$][\w$]*|\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\})(?:\s*,\s*(?:\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\}))?\s+from\s+['"])/m
 const EXPORT_STATEMENT =
   /^\s*export\s+(?:default\b|async\s+function\b|function\b|const\b|let\b|var\b|class\b|type\b|interface\b|\{|\*)/m
-const FUNCTION_DECLARATION = /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\(/m
+const FUNCTION_DECLARATION =
+  /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\([^)]*\)\s*(?::[^{\n]*)?\{/m
+const CLASS_DECLARATION = /^\s*class\s+[A-Za-z_$][\w$]*\s+extends\b/m
 const VARIABLE_DECLARATION = /^\s*(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*(?:=|:)/m
 const RETURN_MARKUP = /^\s*return\s*(?:\(\s*)?</m
 const INLINE_RETURN_MARKUP = /\breturn\s*(?:\(\s*)?</
-const ARROW_BODY = /=>\s*(?:\(|<|\{)/
-const BARE_ARROW_MARKUP = /^(?:async\s+)?\([^)]*\)\s*=>\s*(?:\(\s*)?</
+const ARROW_MARKUP = /=>\s*(?:\(\s*)?</
 
 /** The end of a paste too long to read whole, where its closing markup still is. */
 const STRUCTURE_TAIL = 4096
@@ -43,14 +44,14 @@ function hasComponentCode(trimmed: string): boolean {
     IMPORT_STATEMENT.test(trimmed) ||
     EXPORT_STATEMENT.test(trimmed) ||
     FUNCTION_DECLARATION.test(trimmed) ||
-    RETURN_MARKUP.test(trimmed) ||
-    BARE_ARROW_MARKUP.test(trimmed)
+    RETURN_MARKUP.test(trimmed)
   ) {
     return true
   }
+  // A component declared on one line: markup an arrow or a method returns, not a string of it.
   return (
-    VARIABLE_DECLARATION.test(trimmed) &&
-    (ARROW_BODY.test(trimmed) || INLINE_RETURN_MARKUP.test(trimmed))
+    (VARIABLE_DECLARATION.test(trimmed) || CLASS_DECLARATION.test(trimmed)) &&
+    (ARROW_MARKUP.test(trimmed) || INLINE_RETURN_MARKUP.test(trimmed))
   )
 }
 
@@ -64,7 +65,8 @@ function looksLikeCode(trimmed: string, tail: string): PasteCodeKind | null {
   if (!trimmed.startsWith('<')) {
     return hasComponentCode(trimmed) ? 'jsx' : null
   }
-  if (fragment || JSX_MARKUP.test(trimmed)) return 'jsx'
+  // Only a paste that opens with a fragment is JSX; `<>` inside HTML text is just text.
+  if ((fragment && trimmed.startsWith('<>')) || JSX_MARKUP.test(trimmed)) return 'jsx'
   return 'html'
 }
 

@@ -5,3 +5,4 @@
 - A `.fig` file or a Figma paste whose schema would unpack to far more than it holds is refused with an error instead of running out of memory.
 - SVG export quotes font names such as "Source Sans 3", so browsers and other apps draw the text in its font.
 - A Pairdraw paste whose data would unpack to far more than it holds is refused instead of running out of memory.
+- A font stack such as `Inter, sans-serif` in the `font` prop of `render` sets its first family, so the text draws and exports in that font.

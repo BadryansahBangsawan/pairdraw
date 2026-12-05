@@ -103,3 +103,18 @@ describe('paints written as objects', () => {
     )
   })
 })
+
+describe('font family', () => {
+  // A text holds one family, as the canvas draws it and every export writes it. A CSS font stack
+  // stored whole names a font that does not exist, such as `'Inter, sans-serif'` in CSS export.
+  test('a CSS font stack sets its first family', () => {
+    const family = (font: unknown) => propsToOverrides({ font }, true, 'NONE').fontFamily
+
+    expect(family('Inter, sans-serif')).toBe('Inter')
+    expect(family("'Helvetica Neue', Arial, sans-serif")).toBe('Helvetica Neue')
+    expect(
+      propsToOverrides({ fontFamily: '"Source Sans 3", system-ui' }, true, 'NONE')
+    ).toMatchObject({ fontFamily: 'Source Sans 3' })
+    expect(family('Source Sans 3')).toBe('Source Sans 3')
+  })
+})

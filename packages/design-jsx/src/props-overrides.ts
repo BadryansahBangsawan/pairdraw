@@ -1,6 +1,6 @@
 import type { DocumentColorSpace, Fill, SceneNode, ArcData, NodeType } from '@pairdraw/scene-graph'
 import { colorToFill, tryParseColor } from '@pairdraw/scene-graph/color'
-import { parseCSSGridTracks, parseCSSNumber } from '@pairdraw/scene-graph/css'
+import { parseCSSFontFamilies, parseCSSGridTracks, parseCSSNumber } from '@pairdraw/scene-graph/css'
 import {
   autoLayoutSizingFields,
   fillSizingFields,
@@ -349,6 +349,16 @@ function applyLayoutOverrides(
   if (props.grow !== undefined) o.layoutGrow = props.grow as number
 }
 
+/**
+ * The family a `font` value names. A text holds one family, as the canvas draws it and every
+ * export writes it, so a CSS font stack such as `'Helvetica Neue', Arial, sans-serif` sets its
+ * first family; a name without a comma is taken as written.
+ */
+function firstFontFamily(value: string): string {
+  if (!value.includes(',')) return value
+  return parseCSSFontFamilies(value)[0] ?? value
+}
+
 function applyTextStyleOverrides(
   props: LayerProps,
   o: Partial<SceneNode>,
@@ -358,7 +368,7 @@ function applyTextStyleOverrides(
   if (typeof fontSize === 'number') o.fontSize = fontSize
 
   const fontFamily = designJSXProp(props, 'font')
-  if (typeof fontFamily === 'string') o.fontFamily = fontFamily
+  if (typeof fontFamily === 'string') o.fontFamily = firstFontFamily(fontFamily)
 
   const weight = designJSXProp(props, 'weight')
   if (typeof props.italic === 'boolean') o.italic = props.italic

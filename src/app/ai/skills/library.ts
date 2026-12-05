@@ -4,7 +4,7 @@ import { IS_TAURI } from '@pairdraw/core/constants'
 
 import { getActiveEditorStoreOrNull } from '@/app/editor/active-store'
 
-import { enabledSkillsFrom, skillPreferences } from './preferences'
+import { enabledSkillsFrom, skillPreferenceKey, skillPreferences } from './preferences'
 import { readBuiltinSkills } from './sources/builtin'
 import { nativeHomeSkillReader, readHomeSkills } from './sources/home'
 import {
@@ -133,6 +133,10 @@ export async function uploadSkill(file: File): Promise<SkillUpload> {
 
 export async function removeUploadedSkill(name: string): Promise<void> {
   await uploadedSkillStore().remove(name)
+  // Its switch goes with it, so an upload under the same name later starts on like any upload.
+  const { [skillPreferenceKey({ source: 'pairdraw', name })]: _removed, ...kept } =
+    skillPreferences.value.skills
+  skillPreferences.value = { ...skillPreferences.value, skills: kept }
   // Gone at once, even if the read that follows fails and keeps the rest of the last one.
   const { skills, problems } = foundSkills.value
   const removed = (entry: { source: string; location: string }) =>

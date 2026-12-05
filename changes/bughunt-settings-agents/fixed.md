@@ -1,1 +1,2 @@
 - A local MCP connection's variables box holding only `#` comments keeps the saved variables, as an empty box does, instead of erasing them.
+- A skill uploaded again after it was switched off and deleted is on, as new uploads are.

@@ -157,6 +157,13 @@ class PageBuilder {
         name: layerName(cell.style, label.text, 'Rectangle')
       })
     }
+    if (kind.type === 'ELLIPSE') {
+      return graph.createNode('ELLIPSE', parentId, {
+        ...box,
+        ...shapePaint(cell.style),
+        name: layerName(cell.style, label.text, 'Ellipse')
+      })
+    }
     if (kind.type === 'SECTION') {
       return graph.createNode('SECTION', parentId, {
         ...box,
@@ -167,7 +174,7 @@ class PageBuilder {
     if (kind.type === 'GROUP') {
       const group = graph.createNode('GROUP', parentId, {
         ...box,
-        name: nameOf(label.text, 'Group')
+        name: layerName(cell.style, label.text, 'Group')
       })
       this.groups.push(group.id)
       return group
@@ -192,7 +199,7 @@ class PageBuilder {
         shapeTruncates: true,
         ...shapePaint(cell.style),
         // A stencil FigJam has no shape for keeps its name, so it can be found and replaced.
-        name: kind.stencil ? known : nameOf(label.text, 'Shape with text')
+        name: kind.stencil ? known : layerName(cell.style, label.text, 'Shape with text')
       },
       { ...labelFields(cell.style, label.format), text: label.text, styleRuns: label.runs }
     )

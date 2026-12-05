@@ -97,10 +97,18 @@ function override(format: LabelFormat, base: LabelFormat): CharacterStyleOverrid
   return Object.keys(style).length > 0 ? style : null
 }
 
+/** Whether an element's inline CSS keeps the spaces inside it, as `white-space: pre` does. */
+function keepsSpaces(element: Element, inherited: boolean): boolean {
+  const value = declarations(attribute(element, 'style') ?? '').get('white-space')
+  if (!value) return inherited
+  return value.startsWith('pre') || value === 'break-spaces'
+}
+
 /**
  * A cell's label as text and style runs. An HTML label, as `html=1` makes it, reads as a browser
- * would show it: its whitespace collapsed, a line for each `<br>` and block, and the bold,
- * italic, underline, size, colour and font its tags give a stretch. A plain label is its text.
+ * would show it: its whitespace collapsed unless a `white-space` keeps it, a line for each `<br>`
+ * and block, and the bold, italic, underline, size, colour and font its tags give a stretch. A
+ * plain label is its text.
  */
 export function readLabel(value: string, html: boolean, base: LabelFormat): Label {
   if (!html) return { text: value, runs: [] }
@@ -109,10 +117,11 @@ export function readLabel(value: string, html: boolean, base: LabelFormat): Labe
   const lineBreak = () => {
     if (text !== '' && !text.endsWith('\n')) text += '\n'
   }
-  const visit = (node: Node, format: LabelFormat) => {
+  const visit = (node: Node, format: LabelFormat, pre: boolean) => {
     if (node.nodeName === '#text' && 'value' in node) {
-      let piece = node.value.replace(/[ \t\r\n]+/g, ' ')
-      if (text === '' || text.endsWith('\n') || text.endsWith(' ')) piece = piece.replace(/^ /, '')
+      let piece = pre ? node.value : node.value.replace(/[ \t\r\n]+/g, ' ')
+      if (!pre && (text === '' || text.endsWith('\n') || text.endsWith(' ')))
+        piece = piece.replace(/^ /, '')
       if (!piece) return
       const style = override(format, base)
       if (style) runs.push({ start: text.length, length: piece.length, style })
@@ -127,10 +136,11 @@ export function readLabel(value: string, html: boolean, base: LabelFormat): Labe
     const block = BLOCK_TAGS.has(node.tagName)
     if (block) lineBreak()
     const inner = formatOf(node, format)
-    for (const child of node.childNodes) visit(child, inner)
+    const keeps = keepsSpaces(node, pre)
+    for (const child of node.childNodes) visit(child, inner, keeps)
     if (block) lineBreak()
   }
-  for (const node of parseFragment(value).childNodes) visit(node, base)
+  for (const node of parseFragment(value).childNodes) visit(node, base, false)
   // A line break the last block adds ends nothing.
   const trimmed = text.replace(/[ \n]+$/, '')
   return {

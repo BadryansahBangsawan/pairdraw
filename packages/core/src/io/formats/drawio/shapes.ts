@@ -9,6 +9,7 @@ export type VertexKind =
   | { type: 'FRAME' }
   | { type: 'SECTION' }
   | { type: 'RECTANGLE' }
+  | { type: 'ELLIPSE' }
   | { type: 'GROUP' }
 
 /**
@@ -83,17 +84,24 @@ const DIRECTION_TURN = new Map([
   ['south', -90]
 ])
 
+/** The layer a style Pairdraw wrote says it drew: a rectangle or an ellipse. */
+function writtenKind(style: DrawIOStyle): VertexKind | undefined {
+  const type = style.values.pairdrawType
+  return type === 'RECTANGLE' || type === 'ELLIPSE' ? { type } : undefined
+}
+
 /**
  * What a vertex becomes. Text stays text; a swimlane becomes a section holding its cells, and
  * any other vertex its style makes a container becomes a frame, as Pairdraw writes one; a group
- * stays a group. A style Pairdraw wrote says when it drew a rectangle, which draw.io has no
- * style of its own for. A shape draw.io turns by `direction` keeps its turn. Any other shape, a
+ * stays a group. A style Pairdraw wrote says when it drew a rectangle or an ellipse, which
+ * draw.io would otherwise read as a shape with text. A shape draw.io turns by `direction` keeps its turn. Any other shape, a
  * stencil FigJam has no shape for among them, becomes a shape named after the stencil.
  */
 export function vertexKind(style: DrawIOStyle, hasChildren: boolean): VertexKind {
   const name = shapeName(style)
   if (name === 'text') return { type: 'TEXT' }
-  if (style.values.pairdrawType === 'RECTANGLE') return { type: 'RECTANGLE' }
+  const written = writtenKind(style)
+  if (written) return written
   if (name === 'swimlane') return { type: 'SECTION' }
   if (name === 'group') return { type: 'GROUP' }
   if (style.values.container === '1') return { type: 'FRAME' }

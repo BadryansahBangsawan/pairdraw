@@ -36,7 +36,7 @@ import { computeContentBounds } from '#core/io/formats/raster'
 import { renderNodesToSVG } from '#core/io/formats/svg'
 
 import { keptEdge } from './edges'
-import { DEFAULT_FONT_FAMILY } from './paint'
+import { DEFAULT_FONT_FAMILY, paintOpacity } from './paint'
 import { EMPTY_GEOMETRY, placed, placedValues, round, type Placed } from './placement'
 import { drawioShapeValues } from './shapes'
 
@@ -72,7 +72,9 @@ function paintValues(node: SceneNode): Record<string, string | undefined> {
   const dash = stroke?.dashPattern ?? node.dashPattern
   return {
     fillColor: fillColor(node),
+    fillOpacity: paintOpacity(node.fills.find((paint) => paint.visible)),
     strokeColor: stroke ? colorToHex(stroke.color) : 'none',
+    strokeOpacity: paintOpacity(stroke),
     strokeWidth: stroke && weight !== 1 ? String(weight) : undefined,
     dashed: dash.length > 0 ? '1' : undefined,
     dashPattern: dash.length > 0 ? dash.map((n) => round(n / (weight || 1))).join(' ') : undefined,
@@ -111,6 +113,16 @@ function fontValues(text: SceneNode): Record<string, string | undefined> {
 }
 
 /**
+ * Characters as label HTML: a line break for each new line, and a run of spaces, which HTML
+ * would show as one, in a span that keeps them as they are.
+ */
+function labelText(characters: string): string {
+  return escapeText(characters)
+    .replaceAll(/ {2,}/g, (spaces) => `<span style="white-space: pre-wrap">${spaces}</span>`)
+    .replaceAll('\n', '<br>')
+}
+
+/**
  * A text layer's characters as an HTML label: each style run in a span that sets what it
  * changes, and a line break for each new line.
  */
@@ -119,7 +131,7 @@ function labelHTML(text: SceneNode): string {
   let html = ''
   let at = 0
   const plain = (to: number) => {
-    html += escapeText(characters.slice(at, to)).replaceAll('\n', '<br>')
+    html += labelText(characters.slice(at, to))
     at = to
   }
   for (const run of [...styleRuns].sort((a, b) => a.start - b.start)) {
@@ -134,10 +146,7 @@ function labelHTML(text: SceneNode): string {
     if (s.fontFamily) css.push(`font-family: ${s.fontFamily}`)
     const fill = s.fills?.find((paint) => paint.type === 'SOLID')
     if (fill?.type === 'SOLID') css.push(`color: ${colorToHex(fill.color)}`)
-    const inner = escapeText(characters.slice(run.start, run.start + run.length)).replaceAll(
-      '\n',
-      '<br>'
-    )
+    const inner = labelText(characters.slice(run.start, run.start + run.length))
     html += css.length > 0 ? `<span style="${css.join('; ')}">${inner}</span>` : inner
     at = run.start + run.length
   }
@@ -350,7 +359,7 @@ class PageWriter {
         this.push(node, parent, {
           kind: 'vertex',
           value: '',
-          style: style(['group'], {}),
+          style: style(['group'], nameValues(node)),
           // A group draws nothing, so it holds what it groups square to the page.
           geometry: this.bounds(node, parent)
         })
@@ -375,7 +384,7 @@ class PageWriter {
           kind: 'vertex',
           value: '',
           style: style(node.type === 'ELLIPSE' ? ['ellipse'] : [], {
-            ...(node.type === 'RECTANGLE' ? { pairdrawType: 'RECTANGLE' } : {}),
+            pairdrawType: node.type,
             rounded: node.cornerRadius > 0 ? '1' : undefined,
             pairdrawCornerRadius: node.cornerRadius > 0 ? String(node.cornerRadius) : undefined,
             ...nameValues(node),

@@ -62,6 +62,17 @@ export function shapePaint(style: DrawIOStyle): Partial<SceneNode> {
   }
 }
 
+/**
+ * How opaque a paint draws its colour, as draw.io's 0–100 `fillOpacity` or `strokeOpacity`:
+ * the paint's opacity times its colour's alpha, or the first stop's for a gradient. None when opaque.
+ */
+export function paintOpacity(paint: Fill | undefined): string | undefined {
+  if (!paint) return undefined
+  const color = paint.type === 'SOLID' ? paint.color : paint.gradientStops?.at(0)?.color
+  const alpha = paint.opacity * (color?.a ?? 1)
+  return alpha < 1 ? String(Math.round(alpha * 100)) : undefined
+}
+
 /** The dash a style draws its line with: `dashPattern` in widths, or 3-on-3 for `dashed=1`. */
 export function dashOf(style: DrawIOStyle, weight: number): number[] {
   if (style.values.dashed !== '1') return []

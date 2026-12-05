@@ -532,7 +532,7 @@ function scrubLine(line: string): string {
 /** A credential header or scheme whose value was wrapped onto the next line. */
 const FOLDED_BEARER = /(?<![A-Za-z0-9])Bearer[ \t]*(\r\n|\r|\n)[ \t]*[^\r\n]*/gi
 const FOLDED_AUTH =
-  /(\bAuthorization[ \t]*[:=][ \t]*(?:[A-Za-z][A-Za-z0-9_-]*[ \t]+)?)(\r\n|\r|\n)[ \t]*[^\r\n]*/gi
+  /(\bAuthorization[ \t]*[:=][ \t]*(?:[A-Za-z][A-Za-z0-9_-]*[ \t]*)?)(\r\n|\r|\n)[ \t]*[^\r\n]*/gi
 const FOLDED_KEY =
   /(?<![A-Za-z0-9])([A-Za-z0-9_-]{1,48})[ \t]*(\r\n|\r|\n)[ \t]*([=:])[ \t]*[^\r\n]*/g
 const FOLDED_HEADER =

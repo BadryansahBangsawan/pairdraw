@@ -180,7 +180,14 @@ export function openRoomSession({
       ? (payload) => connection.comments[0](payload, RELAY_SERVER_PEER)
       : undefined
   })
-  const variableSync = bindVariableSync({ store, ydoc, yvariables, ycollections, meta })
+  const variableSync = bindVariableSync({
+    store,
+    ydoc,
+    yvariables,
+    ycollections,
+    meta,
+    holdsDocument
+  })
   const adopt = (apply: () => void) => (holdsDocument ? store.adoptChanges(apply) : apply())
 
   const peers = shallowRef<RemotePeer[]>([])

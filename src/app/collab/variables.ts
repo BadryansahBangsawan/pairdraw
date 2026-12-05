@@ -20,6 +20,8 @@ type VariableSyncOptions = {
   ycollections: YRecords
   /** The room's meta map; when given, follow() reconciles local variables once the room's root is shown. */
   meta?: YMeta
+  /** Whether the tab already holds the room's document, so pre-sync variable edits are kept on follow(). */
+  holdsDocument?: boolean
 }
 
 function isVariable(value: unknown): value is Variable {
@@ -54,7 +56,8 @@ export function bindVariableSync({
   ydoc,
   yvariables,
   ycollections,
-  meta
+  meta,
+  holdsDocument = false
 }: VariableSyncOptions) {
   const graph = () => store.graph
   // What the room holds as this peer last wrote or read it, so only what changed since is sent.
@@ -88,7 +91,6 @@ export function bindVariableSync({
 
   /** Writes every variable and collection, as Share does with the layers. */
   function share() {
-    if (store.state.hostRestrictions.readOnly) return
     followedRoot = graph().rootId
     sentVariables = new Map()
     sentCollections = new Map()
@@ -96,8 +98,10 @@ export function bindVariableSync({
   }
 
   /**
-   * Once the tab shows the room's document, takes the room's variables and collections in whole,
-   * dropping any stale local variables that were already deleted in the room.
+   * Once the tab shows the room's document, reconciles local variables and collections against the
+   * room. For a tab that already holds the document, records edited locally before the room arrived
+   * are kept and sent while unchanged records follow the room (dropping variables deleted there); a
+   * plain joiner takes the room in whole.
    */
   function follow() {
     if (!holdsRoomRoot() || followedRoot === graph().rootId) return
@@ -105,6 +109,25 @@ export function bindVariableSync({
     const { variables, variableCollections } = graph()
     const variableIds = new Set([...yvariables.keys(), ...variables.keys()])
     const collectionIds = new Set([...ycollections.keys(), ...variableCollections.keys()])
+    if (holdsDocument) {
+      const localVariables = new Set<string>()
+      const localCollections = new Set<string>()
+      for (const id of variableIds) {
+        if (!isEqual(sentVariables.get(id), variables.get(id))) localVariables.add(id)
+      }
+      for (const id of collectionIds) {
+        if (!isEqual(sentCollections.get(id), variableCollections.get(id))) localCollections.add(id)
+      }
+      const roomVariables = new Set([...variableIds].filter((id) => !localVariables.has(id)))
+      const roomCollections = new Set([...collectionIds].filter((id) => !localCollections.has(id)))
+      takeAll(yvariables, variables, isVariable, roomVariables)
+      takeAll(ycollections, variableCollections, isCollection, roomCollections)
+      if (roomVariables.size > 0 || roomCollections.size > 0) {
+        settle(roomVariables, roomCollections)
+      }
+      if (localVariables.size > 0 || localCollections.size > 0) send()
+      return
+    }
     takeAll(yvariables, variables, isVariable, variableIds)
     takeAll(ycollections, variableCollections, isCollection, collectionIds)
     if (variableIds.size > 0 || collectionIds.size > 0) settle(variableIds, collectionIds)

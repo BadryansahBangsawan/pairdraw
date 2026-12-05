@@ -382,4 +382,106 @@ describe('variables in a room', () => {
       guest.preparationController.dispose()
     }
   })
+
+  test('sharing a read-only tab keeps its variables and shares them with the room', async () => {
+    const rooms = createMemoryRooms()
+    const sessions: RoomSession[] = []
+    const host = createEditorStore(new SceneGraph())
+    const guest = createEditorStore(new SceneGraph())
+    try {
+      const col = host.graph.createCollection('Theme')
+      const brand = host.graph.createVariable('Brand', 'COLOR', col.id, RED)
+      host.setReadOnly(true)
+
+      const hostSession = openRoomSession({
+        roomId: ROOM,
+        store: host,
+        origin: 'shared',
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(hostSession)
+      hostSession.shareDocument()
+
+      const guestSession = openRoomSession({
+        roomId: ROOM,
+        store: guest,
+        origin: 'joined',
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(guestSession)
+      await rooms.settle()
+
+      expect(host.graph.variables.has(brand.id)).toBe(true)
+      expect(host.graph.variableCollections.has(col.id)).toBe(true)
+      expect(guest.graph.variables.has(brand.id)).toBe(true)
+      expect(guest.graph.variableCollections.has(col.id)).toBe(true)
+    } finally {
+      for (const session of sessions) session.dispose()
+      host.preparationController.dispose()
+      guest.preparationController.dispose()
+    }
+  })
+
+  test('a stored document tab keeps variable edits made before the room arrives', async () => {
+    const rooms = createMemoryRooms()
+    const sessions: RoomSession[] = []
+    const host = createEditorStore(new SceneGraph())
+    const lateTab = createEditorStore(new SceneGraph())
+    try {
+      for (const store of [host, lateTab]) {
+        const col = store.graph.createCollection('Theme')
+        col.id = 'col:theme'
+        store.graph.variableCollections.clear()
+        store.graph.variableCollections.set(col.id, col)
+        const brand = store.graph.createVariable('Brand', 'COLOR', col.id, RED)
+        brand.id = 'var:brand'
+        store.graph.variables.clear()
+        store.graph.variables.set(brand.id, brand)
+        col.variableIds = [brand.id]
+      }
+
+      const hostSession = openRoomSession({
+        roomId: ROOM,
+        store: host,
+        origin: 'shared',
+        holdsDocument: true,
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(hostSession)
+      hostSession.shareDocument()
+      await rooms.settle()
+
+      const lateSession = openRoomSession({
+        roomId: ROOM,
+        store: lateTab,
+        origin: 'shared',
+        holdsDocument: true,
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(lateSession)
+
+      // Edit before the room's state settles on lateTab.
+      lateTab.renameVariable('var:brand', 'Brand2')
+      const mine = lateTab.graph.createVariable('Mine', 'COLOR', 'col:theme', BLUE)
+      lateTab.graph.variables.delete(mine.id)
+      const theme = expectDefined(lateTab.graph.variableCollections.get('col:theme'), 'Theme')
+      theme.variableIds = theme.variableIds.filter((id) => id !== mine.id)
+      lateTab.addVariable(mine)
+
+      await rooms.settle()
+
+      expect(lateTab.graph.variables.get('var:brand')?.name).toBe('Brand2')
+      expect(host.graph.variables.get('var:brand')?.name).toBe('Brand2')
+      expect(lateTab.graph.variables.has(mine.id)).toBe(true)
+      expect(host.graph.variables.has(mine.id)).toBe(true)
+    } finally {
+      for (const session of sessions) session.dispose()
+      host.preparationController.dispose()
+      lateTab.preparationController.dispose()
+    }
+  })
 })

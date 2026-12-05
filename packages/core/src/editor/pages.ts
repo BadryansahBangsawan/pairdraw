@@ -370,8 +370,7 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     const page = ctx.graph.addPage(pageName)
     setDefaultPageBackground(ctx.graph, page, ctx.state.theme)
     const previousPageId = ctx.state.currentPageId
-    const index = ctx.graph.getPages().findIndex((entry) => entry.id === page.id)
-    const entry = pageEntry(page.id, index)
+    const entry = pageEntry(page.id)
     void switchPage(page.id)
     ctx.undo.push({
       label: 'Add page',
@@ -388,12 +387,20 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     return page.id
   }
 
+  /**
+   * A page's place among the root's children, which also hold canvases the pages panel does not
+   * list, such as Figma's internal one.
+   */
+  function rootIndex(pageId: string) {
+    return ctx.graph.getNode(ctx.graph.rootId)?.childIds.indexOf(pageId) ?? -1
+  }
+
   /** A page, its layers and its place in the list, as undo restores them. */
-  function pageEntry(pageId: string, index: number) {
+  function pageEntry(pageId: string) {
     return {
       id: pageId,
       parentId: ctx.graph.rootId,
-      index,
+      index: rootIndex(pageId),
       subtree: snapshotSubtree(ctx.graph, pageId)
     }
   }
@@ -410,7 +417,7 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     if (index === -1) return
     if (isReaderPagePending(ctx.graph, pageId)) await loadPageNodes(pageId)
     if (ctx.graph.getNode(pageId)?.type !== 'CANVAS') return
-    const entry = pageEntry(pageId, index)
+    const entry = pageEntry(pageId)
     const previousPageId = ctx.state.currentPageId
     const remaining = pages.filter((page) => page.id !== pageId)
     const nextPageId = remaining[Math.min(index, remaining.length - 1)].id
@@ -436,16 +443,19 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
 
     const nextIndex = Math.max(0, Math.min(index, pages.length - 1))
     if (nextIndex === currentIndex) return
+    // The page takes the root slot of the page now at the target, past any unlisted canvas.
+    const from = rootIndex(pageId)
+    const to = rootIndex(pages[nextIndex].id)
 
     const move = (to: number) => {
       ctx.graph.insertChildAt(pageId, ctx.graph.rootId, to)
       ctx.requestRender()
     }
-    move(nextIndex)
+    move(to)
     ctx.undo.push({
       label: 'Move page',
-      forward: () => move(nextIndex),
-      inverse: () => move(currentIndex)
+      forward: () => move(to),
+      inverse: () => move(from)
     })
   }
 

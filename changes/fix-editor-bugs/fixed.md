@@ -1,1 +1,2 @@
 - Undoing a delete or cut of several layers puts them back in their stacking order, whatever order they were selected in.
+- Moving a page in a Figma file whose internal canvas sits between pages moves it, and undoing a page delete puts the page back where it was.

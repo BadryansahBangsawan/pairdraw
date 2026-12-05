@@ -135,8 +135,7 @@ export function bindVariableSync({
       const collection = variableCollections.get(id)
       if (!collection) continue
       const existing = collection.variableIds.filter(
-        (variableId) =>
-          variables.get(variableId)?.collectionId === id || yvariables.has(variableId)
+        (variableId) => variables.get(variableId)?.collectionId === id || yvariables.has(variableId)
       )
       const listed = new Set(existing)
       const missing = [...variables.values()]

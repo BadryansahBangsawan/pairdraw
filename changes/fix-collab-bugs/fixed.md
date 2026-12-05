@@ -1,0 +1,6 @@
+- Reordering or adding pages in a shared room keeps an orphaned layer on the same page for every collaborator instead of moving it onto the new first page for remote peers.
+- Opening a saved Cloud document into an active room drops variables that were already deleted in the room instead of keeping them locally.
+- Variable edits on a joining tab before the room's document arrives stay out of the shared room, and read-only viewers no longer write variable changes into the room.
+- Deleting a variable while another collaborator adds one to the same collection no longer leaves the deleted variable's entry in the collection.
+- In rooms with external image storage, an image left out of a store response stays in the room as bytes so other collaborators still receive it, and image fills inside vector regions and text decorations now sync their bytes too.
+- Malformed presence or sync packets from a peer are ignored instead of throwing errors in the room connection.

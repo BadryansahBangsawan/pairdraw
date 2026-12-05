@@ -57,6 +57,13 @@ export function useRecentDiagnostics(
     limit.value = DIAGNOSTICS_PAGE_SIZE
   })
 
+  // Clearing or pruning can remove the selected category; fall back to all so later events stay visible.
+  watch(categories, (available) => {
+    if (category.value !== 'all' && !available.includes(category.value)) {
+      category.value = 'all'
+    }
+  })
+
   const unsubscribe = diagnostics.subscribe(() => {
     void refresh()
     void refreshStats()

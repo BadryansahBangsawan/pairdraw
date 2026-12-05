@@ -47,3 +47,53 @@ test('resets a filtered category to all after Clear removes it so later events s
     scope.stop()
   }
 })
+
+test('resets a filtered category to all when retention pruning removes its events', async () => {
+  recordToolCompleted({ tool: 'render', durationMs: 12, mutates: false, failed: false }, {})
+  await flush()
+  recordRuntimeError(new Error('newer event'), 'window')
+
+  const scope = effectScope()
+  try {
+    const recent = scope.run(() =>
+      useRecentDiagnostics(summarizeDiagnosticEvent, async () => undefined)
+    )
+    if (!recent) throw new Error('Expected scope result')
+    await flush()
+
+    recent.category.value = 'ai'
+    await flush()
+    expect(recent.total.value).toBe(1)
+
+    await diagnostics.prune(1)
+    await flush()
+
+    expect(recent.category.value).toBe('all')
+    expect(recent.total.value).toBe(1)
+  } finally {
+    scope.stop()
+  }
+})
+
+test('keeps the selected category when other categories are recorded', async () => {
+  recordToolCompleted({ tool: 'render', durationMs: 12, mutates: false, failed: false }, {})
+  const scope = effectScope()
+  try {
+    const recent = scope.run(() =>
+      useRecentDiagnostics(summarizeDiagnosticEvent, async () => undefined)
+    )
+    if (!recent) throw new Error('Expected scope result')
+    await flush()
+
+    recent.category.value = 'ai'
+    await flush()
+
+    recordRuntimeError(new Error('unrelated runtime event'), 'window')
+    await flush()
+
+    expect(recent.category.value).toBe('ai')
+    expect(recent.total.value).toBe(1)
+  } finally {
+    scope.stop()
+  }
+})

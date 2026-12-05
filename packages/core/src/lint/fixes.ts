@@ -63,7 +63,9 @@ function canBind(graph: SceneGraph, node: SceneNode, path: string, variableId: s
   const paint = node[target.list].at(target.index)
   const color = graph.resolveColorVariableForNode(node.id, variableId)
   if (!paint || !color || ('type' in paint && paint.type !== 'SOLID')) return false
-  return colorToHex8(paint.color) === colorToHex8(color)
+  // Binding writes the variable's alpha into the paint's opacity, so compare what the paint shows.
+  const shown = { ...paint.color, a: paint.opacity * paint.color.a }
+  return colorToHex8(shown) === colorToHex8(color)
 }
 
 function* ancestors(graph: SceneGraph, node: SceneNode): Generator<SceneNode> {

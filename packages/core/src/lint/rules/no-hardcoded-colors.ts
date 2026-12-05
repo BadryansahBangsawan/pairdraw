@@ -27,6 +27,7 @@ export default defineRule({
     const checkPaints = (
       paints: ReadonlyArray<{
         visible: boolean
+        opacity: number
         color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }
         type?: string
       }>,
@@ -38,7 +39,8 @@ export default defineRule({
           (field === 'fills' && paint.type !== 'SOLID') ||
           !paint.visible ||
           !paint.color ||
-          (paint.color.a ?? 1) < 1
+          // Binding shows the variable's alpha, and only opaque variables are candidates.
+          paint.opacity * (paint.color.a ?? 1) < 1
         )
           continue
         // Check indexed binding (e.g. "fills/0/color") — the format the renderer actually reads

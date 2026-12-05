@@ -7,6 +7,7 @@ import { parseColor } from '@pairdraw/scene-graph/color'
 
 import { getActiveEditorStoreOrNull, useActiveEditorStoreRef } from '@/app/editor/active-store'
 import {
+  APP_THEMES,
   DEFAULT_THEME,
   resolveAppTheme,
   THEME_STORAGE_KEY,
@@ -15,7 +16,21 @@ import {
 import { useAccentPalette } from '@/app/shell/accent'
 import { ACCENT_TOKENS, type AccentPalette } from '@/app/shell/accent/palette'
 
-const theme = useLocalStorage<AppTheme>(THEME_STORAGE_KEY, DEFAULT_THEME)
+function parseStoredTheme(value: string): AppTheme {
+  return APP_THEMES.find((candidate) => candidate === value) ?? DEFAULT_THEME
+}
+
+export function createAppThemeStorage(targetWindow?: Window) {
+  return useLocalStorage<AppTheme>(THEME_STORAGE_KEY, DEFAULT_THEME, {
+    window: targetWindow,
+    serializer: {
+      read: parseStoredTheme,
+      write: (value) => parseStoredTheme(value)
+    }
+  })
+}
+
+const theme = createAppThemeStorage()
 const prefersDark = usePreferredDark()
 /** The theme in effect. */
 export const resolvedAppTheme = computed(() => resolveAppTheme(theme.value, prefersDark.value))

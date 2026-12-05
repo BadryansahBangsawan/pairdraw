@@ -115,9 +115,24 @@ function capLength(delta: WheelPanDelta, max: number): WheelPanDelta {
   return { dx: (delta.dx * max) / length, dy: (delta.dy * max) / length }
 }
 
+function hasLegacyWheelNotch(event: WheelInput): boolean {
+  return (
+    event.deltaX === 0 &&
+    event.wheelDeltaX === 0 &&
+    event.wheelDeltaY !== undefined &&
+    event.wheelDeltaY !== 0 &&
+    event.wheelDeltaY % WHEEL_NOTCH === 0
+  )
+}
+
 /** Whole wheel notches in deltaY's direction, when this event is a mouse wheel notch. */
 function wheelNotches(event: WheelInput): WheelPanDelta | null {
-  if (!Number.isInteger(event.deltaX) || !Number.isInteger(event.deltaY)) return null
+  if (
+    !hasLegacyWheelNotch(event) &&
+    (!Number.isInteger(event.deltaX) || !Number.isInteger(event.deltaY))
+  ) {
+    return null
+  }
   const notches =
     event.wheelDeltaX !== undefined && event.wheelDeltaY !== undefined
       ? { dx: -event.wheelDeltaX, dy: -event.wheelDeltaY }

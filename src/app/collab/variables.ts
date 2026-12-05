@@ -69,7 +69,7 @@ export function bindVariableSync({
     return rootId !== undefined && rootId === graph().rootId
   }
 
-  function send() {
+  function write() {
     const { variables, variableCollections } = graph()
     if (isEqual(sentVariables, variables) && isEqual(sentCollections, variableCollections)) return
     ydoc.transact(() => {
@@ -80,12 +80,19 @@ export function bindVariableSync({
     sentCollections = structuredClone(variableCollections)
   }
 
+  function send() {
+    // A read-only tab or a joining tab not yet showing the room's document never writes to it.
+    if (store.state.hostRestrictions.readOnly || !holdsRoomRoot()) return
+    write()
+  }
+
   /** Writes every variable and collection, as Share does with the layers. */
   function share() {
+    if (store.state.hostRestrictions.readOnly) return
     followedRoot = graph().rootId
     sentVariables = new Map()
     sentCollections = new Map()
-    send()
+    write()
   }
 
   /**
@@ -184,13 +191,13 @@ export function bindVariableSync({
 
   // This peer's own writes are already in its graph.
   function onVariables(events: Y.YEvent<Y.Map<unknown>>[], transaction: Y.Transaction) {
-    if (transaction.local) return
+    if (transaction.local || !holdsRoomRoot()) return
     const ids = receive(yvariables, graph().variables, isVariable, events)
     if (ids.size > 0) settle(ids, new Set())
   }
 
   function onCollections(events: Y.YEvent<Y.Map<unknown>>[], transaction: Y.Transaction) {
-    if (transaction.local) return
+    if (transaction.local || !holdsRoomRoot()) return
     const ids = receive(ycollections, graph().variableCollections, isCollection, events)
     if (ids.size > 0) settle(new Set(), ids)
   }

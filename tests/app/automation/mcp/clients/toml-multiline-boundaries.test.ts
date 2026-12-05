@@ -86,4 +86,20 @@ describe('Codex config.toml preserves unrelated tables around triple quotes', ()
     expect(result.text).not.toContain('[mcp_servers.pairdraw]')
     expect(result.text).toContain('[mcp_servers.github]')
   })
+
+  test('turning off Pairdraw when its env table ends the file after a blank line, with no final newline', () => {
+    const toml = [
+      'model = "gpt-5"',
+      '',
+      '[mcp_servers.pairdraw]',
+      'command = "pairdraw-mcp"',
+      '',
+      '[mcp_servers.pairdraw.env]'
+    ].join('\n')
+
+    const result = editEntry(codexClient(), toml, false)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.text).toBe('model = "gpt-5"')
+  })
 })

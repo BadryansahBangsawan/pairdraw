@@ -223,8 +223,10 @@ function lineBreak(text: string): string {
 /** The file without the server's tables; comments just above the next table stay with it. */
 export function removeServerTables(text: string, scan: TOMLServerScan): string {
   const lines = text.split(/\r?\n/)
+  // Collapsing blank lines can take the last lines of the block before; it ends no later.
+  let limit = lines.length
   for (const [start, blockEnd] of scan.blocks.toReversed()) {
-    let end = blockEnd
+    let end = Math.min(blockEnd, limit)
     while (end > start + 1 && isBlankOrComment(lines[end - 1])) end--
     lines.splice(start, end - start)
     // Keep one blank line where the removed tables were, and none at the end of the file.
@@ -240,6 +242,7 @@ export function removeServerTables(text: string, scan: TOMLServerScan): string {
     if (at === 0) {
       while (lines.length > 1 && lines[0].trim() === '') lines.splice(0, 1)
     }
+    limit = at
   }
   return lines.join(lineBreak(text))
 }

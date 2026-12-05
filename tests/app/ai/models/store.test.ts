@@ -6,8 +6,10 @@ import {
   parseAIModelSettings,
   replaceAIModelSettings,
   saveModelProfileDraft,
+  setModelRoleAssignment,
   type AIModelProfileDraft
 } from '@/app/ai/models'
+import { createAIModelRuntime } from '@/app/ai/models/runtime'
 import type { AIModelConnection } from '@/app/ai/models/types'
 
 const connection = {
@@ -251,5 +253,37 @@ describe('saving a model profile', () => {
       const saved = saveModelProfileDraft(draft())
       expect(aiModelSettings.value.assignments.design).toBe(saved.id)
     })
+  })
+})
+
+describe('switching the Design model to a coding agent', () => {
+  const agentConnection = {
+    ...connection,
+    id: 'connection-agent',
+    providerID: 'acp:claude-code'
+  } satisfies AIModelConnection
+  const agentProfile = { ...profile, id: 'model-agent', connectionId: 'connection-agent' }
+  const stored = settings({
+    connections: [connection, agentConnection],
+    models: [profile, agentProfile],
+    assignments: { design: 'model-a', review: 'design', fast: 'design', vision: null }
+  })
+
+  test('leaves Review without a model, as the same settings read after a restart do', async () => {
+    const previous = modelSettingsSnapshot()
+    const parsed = parseAIModelSettings(stored)
+    if (!parsed) throw new Error('The test settings could not be parsed')
+    replaceAIModelSettings(parsed)
+    try {
+      // Settings > Models, the Home model picker, or a coding agent switched on.
+      setModelRoleAssignment('design', 'model-agent')
+      const reloaded = parseAIModelSettings(modelSettingsSnapshot())
+      expect(reloaded?.assignments.review).toBeNull()
+      // The running app should agree: no Review model, not one that cannot answer.
+      expect(aiModelSettings.value.assignments.review).toBe(reloaded?.assignments.review ?? null)
+      expect(await createAIModelRuntime('review')).toBeNull()
+    } finally {
+      replaceAIModelSettings(previous)
+    }
   })
 })

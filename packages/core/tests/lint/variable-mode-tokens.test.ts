@@ -52,3 +52,42 @@ test('no-hardcoded-colors resolves variables in the node’s explicit variable m
   expect(applyLintFixes(graphFixTarget(graph), fixes)).toBe(1)
   expect(graph.getNode(whiteCard.id)?.boundVariables['fills/0/color']).toBeUndefined()
 })
+
+test('an empty mode on a layer inherits its parent mode when matching tokens', () => {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  const collection = graph.createCollection('Theme')
+  const lightModeId = collection.defaultModeId
+  graph.addMode(collection.id, 'dark', 'Dark')
+  const surface = graph.createVariable('surface', 'COLOR', collection.id, parseColor('#FFFFFF'))
+  graph.addVariable({
+    ...surface,
+    valuesByMode: { [lightModeId]: parseColor('#FFFFFF'), dark: parseColor('#111111') }
+  })
+  const solid = (hex: string) => [
+    { type: 'SOLID' as const, color: parseColor(hex), opacity: 1, visible: true }
+  ]
+  // An empty mode id sets no mode: this frame uses the default (Light) mode.
+  const light = graph.createNode('FRAME', page.id, {
+    name: 'Light Screen',
+    variableModes: { [collection.id]: '' }
+  })
+  const lightCard = graph.createNode('RECTANGLE', light.id, { fills: solid('#FFFFFF') })
+  // Inside a Dark frame, an empty mode id keeps Dark: #111111 is `surface` here.
+  const dark = graph.createNode('FRAME', page.id, {
+    name: 'Dark Screen',
+    variableModes: { [collection.id]: 'dark' }
+  })
+  const section = graph.createNode('FRAME', dark.id, {
+    name: 'Section',
+    variableModes: { [collection.id]: '' }
+  })
+  const darkCard = graph.createNode('RECTANGLE', section.id, { fills: solid('#111111') })
+
+  const result = createLinter({
+    rules: ['no-hardcoded-colors'],
+    config: { rules: { 'no-hardcoded-colors': 'warning' } }
+  }).lintGraph(graph, [page.id])
+
+  expect(result.messages.map((m) => m.nodeId)).toEqual([lightCard.id, darkCard.id])
+})

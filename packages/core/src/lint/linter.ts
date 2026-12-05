@@ -341,6 +341,8 @@ function nodeModeKey(graph: SceneGraph, nodeId: string): string {
     current = current.parentId ? graph.getNode(current.parentId) : undefined
   ) {
     for (const [collectionId, modeId] of Object.entries(current.variableModes)) {
+      // An empty mode sets nothing, as in variable resolution: the parent's mode still applies.
+      if (!modeId) continue
       modes ??= new Map()
       if (!modes.has(collectionId)) modes.set(collectionId, modeId)
     }

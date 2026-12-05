@@ -9,9 +9,13 @@ import { CLOUD_STORAGE_PROVIDER_ID } from './token'
 /**
  * Forgets what this device kept of the account signed in to a server, so the next account here
  * does not find it in Recent: the server's recent documents, and its copies already uploaded.
- * A copy with changes not yet uploaded stays, to upload once its account signs back in.
+ * A copy with changes not yet uploaded stays, to upload once its account signs back in, unless
+ * `discardUnsent` drops it too (Disconnect, whose dialog says those changes are discarded).
  */
-export async function forgetCloudAccountCopies(serverId: string): Promise<void> {
+export async function forgetCloudAccountCopies(
+  serverId: string,
+  { discardUnsent = false } = {}
+): Promise<void> {
   forgetRecentStorageProfile(CLOUD_STORAGE_PROVIDER_ID, serverId)
   const store = getLocalCanvasStore()
   const copies = await store.listMetas(true)
@@ -21,7 +25,7 @@ export async function forgetCloudAccountCopies(serverId: string): Promise<void> 
         (copy) =>
           copy.providerId === CLOUD_STORAGE_PROVIDER_ID &&
           (copy.profileId ?? 'default') === serverId &&
-          copy.syncStatus === 'synced' &&
+          (discardUnsent || copy.syncStatus === 'synced') &&
           !copy.tombstoned
       )
       .map((copy) => store.remove(copy.id, { unchangedFrom: copy }))

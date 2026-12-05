@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { addCloudServer, cloudServers, removeCloudServer } from '@/app/cloud/servers/store'
-import { signOutOfCloud } from '@/app/cloud/sessions/sign-out'
+import { disconnectCloudServer } from '@/app/cloud/sessions/disconnect'
 import { CLOUD_STORAGE_PROVIDER_ID } from '@/app/cloud/sessions/token'
 import { clearRecentFiles, recentFiles, rememberRecentStorageDocument } from '@/app/recent-files'
 import {
@@ -26,17 +26,11 @@ async function keepCopy(id: string, profileId: string, syncStatus: 'synced' | 'p
   })
 }
 
-/** What Settings > Cloud > Disconnect runs (CloudSettingsSection.vue `remove`), minus the toast. */
-async function disconnect(serverId: string, revoke: () => Promise<void>) {
-  try {
-    await signOutOfCloud(serverId, cloudDiscoveryFixture(URL), {
-      revoke,
-      clear: () => Promise.resolve()
-    })
-  } catch {
-    // the section shows a toast and goes on
-  }
-  removeCloudServer(serverId)
+function disconnect(serverId: string, revoke: () => Promise<void>) {
+  return disconnectCloudServer(serverId, cloudDiscoveryFixture(URL), {
+    revoke,
+    clear: () => Promise.resolve()
+  })
 }
 
 beforeEach(async () => {

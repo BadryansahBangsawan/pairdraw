@@ -15,6 +15,10 @@ const TEMPLATES: ((value: string) => string)[] = [
   (value) => `Authorization: Digest username="${value}", response="6629fae"`,
   (value) =>
     `Authorization: AWS4-HMAC-SHA256 Credential=${value}/20261206/us-east-1/s3/aws4_request, Signature=abc`,
+  (value) => `Authorization: Negotiate ${value}`,
+  (value) => `Authorization: NTLM ${value}`,
+  (value) => `Authorization: OAuth ${value}`,
+  (value) => `Proxy-Authorization: Basic ${value}`,
   (value) => `Authorization: Bot ${value}`,
   (value) => `Authorization: ${value}`,
   (value) => `X-Custom-Token: Bearer ${value}`,
@@ -31,6 +35,8 @@ const TEMPLATES: ((value: string) => string)[] = [
   (value) => `${value}@example.com`
 ]
 
+const SCHEME_SPACE =
+  /^((?:Proxy-)?Authorization: (?:Bearer|Basic|Digest|Negotiate|NTLM|OAuth|AWS4-HMAC-SHA256)) /
 /** The containers a credential line arrives in. */
 const WRAPPERS: ((line: string) => string)[] = [
   (line) => line,
@@ -48,7 +54,11 @@ const WRAPPERS: ((line: string) => string)[] = [
   (line) => line.replace(' ', '\n'),
   (line) => line.replace(' ', '\r\n'),
   (line) => line.replace(/[=:]/, (separator) => `\n${separator}`),
-  (line) => JSON.stringify({ msg: line.replace(' ', '\n') })
+  (line) => JSON.stringify({ msg: line.replace(' ', '\n') }),
+  // A known scheme word folded onto its own line before the value.
+  (line) => line.replace(SCHEME_SPACE, '$1\n'),
+  (line) => line.replace(SCHEME_SPACE, '$1\r\n'),
+  (line) => JSON.stringify({ msg: line.replace(SCHEME_SPACE, '$1\n') })
 ]
 
 /** Every generated case where the base scrubber redacted the secret. */
@@ -67,7 +77,7 @@ function cases(): { text: string; secret: string }[] {
 }
 
 /** The exact number of cases the base already redacts; an empty corpus must fail. */
-const EXPECTED_CASES = 316
+const EXPECTED_CASES = 424
 
 describe('leak regression against the base scrubber', () => {
   test('never keeps a secret the base scrubber redacted', () => {

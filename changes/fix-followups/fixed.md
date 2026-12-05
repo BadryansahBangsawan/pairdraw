@@ -1,0 +1,1 @@
+- Refused plugin pointer requests no longer pause and stretch a plugin run's execution deadline.

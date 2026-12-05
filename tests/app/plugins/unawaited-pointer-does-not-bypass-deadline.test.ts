@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
-import { PLUGIN_POINTER_BUSY_MESSAGE } from '@/app/plugins/messages'
+import {
+  PLUGIN_POINTER_BUSY_MESSAGE,
+  PLUGIN_POINTER_CANCELLED_MESSAGE
+} from '@/app/plugins/messages'
 import { runPluginInFrame } from '@/app/plugins/sandbox/evaluate'
 import type { PluginHost } from '@/app/plugins/sandbox/host'
 import {
@@ -189,5 +192,57 @@ describe('plugin sandbox deadline with unawaited pointer call', () => {
     send({ type: PLUGIN_SANDBOX_RESULT, id: runIdFrom(sent), ok: true, result: '"drawn"' })
 
     expect(await run).toEqual({ ok: true, result: 'drawn' })
+  })
+
+  test('flooding refused pointer requests does not stretch the run deadline', async () => {
+    const now = { value: 10_000 }
+    const originalNow = Date.now
+    Date.now = () => now.value
+    const { frame, sent, send, disposed } = openFrame()
+    const toolCalls: string[] = []
+    const host: PluginHost = {
+      call(name) {
+        if (name === PLUGIN_POINTER_CALL) {
+          return Promise.reject(new Error(PLUGIN_POINTER_CANCELLED_MESSAGE))
+        }
+        toolCalls.push(name)
+        return Promise.resolve({ selection: [] })
+      },
+      finish: () => undefined
+    }
+    try {
+      const run = runPluginInFrame(
+        frame,
+        'while (true) { await plugin.pointer().catch(() => {}) }',
+        {
+          timeoutMs: 50,
+          host
+        }
+      )
+      await Promise.resolve()
+
+      for (let i = 0; i < 6; i += 1) {
+        send({ type: PLUGIN_SANDBOX_CALL, callId: `p-${i}`, name: PLUGIN_POINTER_CALL, args: {} })
+        // Time spent between requesting and receiving the refusal must count against the deadline.
+        now.value += 10
+        await Promise.resolve()
+        await Promise.resolve()
+      }
+
+      // 60 ms have elapsed against a 50 ms deadline; any further document call or result must fail.
+      send({ type: PLUGIN_SANDBOX_CALL, callId: 'c-late', name: 'get_selection', args: {} })
+      send({
+        type: PLUGIN_SANDBOX_RESULT,
+        id: runIdFrom(sent),
+        ok: true,
+        result: '"escaped-deadline"'
+      })
+
+      expect(await run).toEqual({ ok: false, error: 'Plugin timed out.' })
+      expect(toolCalls).not.toContain('get_selection')
+      expect(disposed()).toBe(true)
+    } finally {
+      Date.now = originalNow
+    }
   })
 })

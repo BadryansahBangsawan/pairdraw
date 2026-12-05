@@ -147,6 +147,7 @@ export function runPluginInFrame(
         deadline?.pause()
       }
       void (async () => {
+        let refused = false
         try {
           const result = await host.call(call.name, call.args)
           // A result that cannot cross as JSON text is a failed call, not a silent `undefined`.
@@ -164,6 +165,7 @@ export function runPluginInFrame(
           }
           answer({ callId: call.callId, ok: true, result: crossing.text })
         } catch (error) {
+          refused = true
           answer({
             callId: call.callId,
             ok: false,
@@ -172,7 +174,7 @@ export function runPluginInFrame(
         } finally {
           if (waiting) {
             pointerPending = false
-            deadline?.resume()
+            deadline?.resume({ charge: refused })
           }
         }
       })()

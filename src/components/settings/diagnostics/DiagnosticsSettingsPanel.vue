@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { useClipboard } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import { diagnostics } from '@/app/diagnostics'
-import { diagnosticsEnvironment } from '@/app/diagnostics/environment'
+import { useCopyDiagnostics } from '@/app/diagnostics/copy'
 import { saveDiagnosticsReport } from '@/app/diagnostics/save'
 import {
   DIAGNOSTICS_RETENTION_DEFAULT,
@@ -26,7 +25,9 @@ import PresetNumberField from '@/components/ui/input/PresetNumberField.vue'
 import AppSwitch from '@/components/ui/toggle/AppSwitch.vue'
 
 const { common, diagnostics: diagnosticMessages } = useI18n()
-const { copy: copyText, copied } = useClipboard({ copiedDuring: 1500 })
+const { copied, copyDiagnostics: exportDiagnostics } = useCopyDiagnostics(() => {
+  toast.error(diagnosticMessages.value.copyFailed)
+})
 const clearOpen = ref(false)
 
 const {
@@ -60,14 +61,6 @@ async function clearDiagnostics() {
   await refreshDiagnosticsStats()
   clearOpen.value = false
   toast.info(diagnosticMessages.value.cleared)
-}
-
-async function exportDiagnostics() {
-  try {
-    await copyText(await diagnostics.export(diagnosticsEnvironment()))
-  } catch {
-    toast.error(diagnosticMessages.value.copyFailed)
-  }
 }
 
 async function saveDiagnostics() {

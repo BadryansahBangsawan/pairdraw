@@ -184,3 +184,33 @@ test('File › Diagnostics opens its own page, and usage history is switched on 
     .getByRole('switch', { name: 'Usage history' })
   await expect(history).toHaveAttribute('data-state', 'checked')
 })
+
+test('Copy diagnostics reports an error instead of Copied when the clipboard rejects', async ({
+  page
+}) => {
+  await page.goto('/?test')
+  await new CanvasHelper(page).waitForInit()
+  await page.evaluate(() => {
+    const denied = () =>
+      Promise.reject(new DOMException('Clipboard write denied', 'NotAllowedError'))
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: denied, write: denied }
+    })
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: () => false
+    })
+  })
+  await openDiagnostics(page)
+
+  await page.getByRole('button', { name: 'Copy diagnostics', exact: true }).click()
+
+  await expect(
+    page
+      .locator('[data-slot="toast"][data-tone="error"]')
+      .filter({ hasText: 'Could not copy diagnostics to the clipboard.' })
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copied', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Copy diagnostics', exact: true })).toBeVisible()
+})

@@ -1,0 +1,13 @@
+- Toggling Preserve unsaved work in Settings no longer crashes, preference updates keep saved settings clean, toolbar settings from newer builds are kept, and preference updates synced from another tab fall back to defaults when malformed.
+- Diagnostics reports now redact JSON-formatted credentials, cookies, Google API keys, custom authorization header tokens, and lowercase Windows user folder names.
+- Clicking the label of a changed setting no longer resets it instead of focusing or toggling its control.
+- Clearing the downloaded font cache now shows an empty cache right away, and simultaneous font downloads no longer overwrite each other's cache entries.
+- Bunny Fonts and Fontshare font downloads now work in the web app when enabled in Font settings.
+- Font settings now reports denial when local font permission is not granted, hides the request button in browsers without local font access, and uses readable provider names in status messages.
+- Toolbar flyouts no longer show or activate a previously selected tool after it is hidden, ungrouped, or reset.
+- Clearing or pruning diagnostics now resets the category filter so new events remain visible.
+- Invert zoom direction now applies to Ctrl+scroll mouse wheel zooming on Windows and Linux displays with fractional scaling.
+- Tools grouped into a flyout under Shape now remain reachable in both desktop and mobile toolbars.
+- In Customize toolbar, moving a row upward into an earlier group keeps it draggable, and dropping the first or last tool of a flyout onto the gap outside its group detaches it into a standalone button.
+- An unrecognized saved theme value now falls back to the default dark theme instead of leaving the theme setting corrupted.
+- Copy diagnostics now reports an error instead of showing Copied when writing to the clipboard fails.

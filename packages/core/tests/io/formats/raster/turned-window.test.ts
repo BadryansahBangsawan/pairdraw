@@ -2,7 +2,12 @@ import { expect, setDefaultTimeout, test } from 'bun:test'
 
 import { expectDefined } from '#core-tests/helpers/assert'
 
-import { initCanvasKit, renderRegionToImage } from '@pairdraw/core/io/formats/raster'
+import { SkiaRenderer } from '@pairdraw/core/canvas'
+import {
+  initCanvasKit,
+  renderNodesToImage,
+  renderRegionToImage
+} from '@pairdraw/core/io/formats/raster'
 import { computeContentBounds, selectionRenderGraph } from '@pairdraw/core/io/formats/raster/render'
 import { SceneGraph, type Effect } from '@pairdraw/scene-graph'
 import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
@@ -238,4 +243,51 @@ test('children overflowing a frame in a turned parent are exported where they ar
   })
   graph.createNode('RECTANGLE', frame.id, { x: 70, y: 50, width: 90, height: 60, fills: RED })
   await expectWindowMatchesDrawing(graph, pageId, frame.id)
+})
+
+/** The 1x export width of `nodeId`, as `renderNodesToImage` sizes it. */
+function exportedWidth(graph: SceneGraph, nodeId: string): number {
+  const surface = expectDefined(ck.MakeSurface(1, 1), 'surface')
+  const renderer = new SkiaRenderer(ck, surface)
+  try {
+    const png = expectDefined(
+      renderNodesToImage(ck, renderer, graph, graph.getPages()[0]?.id ?? '', [nodeId], {
+        scale: 1,
+        format: 'PNG'
+      }),
+      'png'
+    )
+    const image = expectDefined(ck.MakeImageFromEncoded(png), 'image')
+    const width = image.width()
+    image.delete()
+    return width
+  } finally {
+    renderer.destroy()
+  }
+}
+
+// Earlier releases measured this layer exactly 22 wide; a 22.000000000000004 window exports 23 px.
+test('an unturned layer with fractional sizes keeps its exact export width', () => {
+  const decimalShadow = shadow(-3.3, 0, 1.3, 8)
+  const { graph, pageId } = pageGraph()
+  const rect = graph.createNode('RECTANGLE', pageId, {
+    x: 0.1,
+    width: 0.1,
+    height: 10,
+    fills: RED,
+    effects: [decimalShadow]
+  })
+  const frame = graph.createNode('FRAME', pageId, { x: 0.1, width: 0.1, height: 10, fills: [] })
+  graph.createNode('RECTANGLE', frame.id, {
+    width: 0.1,
+    height: 10,
+    fills: RED,
+    effects: [decimalShadow]
+  })
+
+  for (const nodeId of [rect.id, frame.id]) {
+    const window = exportWindow(graph, nodeId)
+    expect(window.maxX - window.minX).toBe(22)
+    expect(exportedWidth(graph, nodeId)).toBe(22)
+  }
 })

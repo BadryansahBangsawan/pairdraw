@@ -513,6 +513,20 @@ function unturnedTopLeft(node: TurnedBox, origin: Vector): Vector {
   return { x: origin.x - offset.x, y: origin.y - offset.y }
 }
 
+function isTurned(node: TurnedBox): boolean {
+  return (node.rotation ?? 0) !== 0 || Boolean(node.flipX) || Boolean(node.flipY)
+}
+
+function hasCastingEffect(effects: Effect[] | undefined): boolean {
+  return (effects ?? []).some(
+    (effect) =>
+      effect.visible &&
+      (effect.type === 'DROP_SHADOW' ||
+        effect.type === 'LAYER_BLUR' ||
+        effect.type === 'FOREGROUND_BLUR')
+  )
+}
+
 /** The turn and flips of a node's ancestors, without moves: (x, y) goes to (a·x + b·y, c·x + d·y). */
 type AncestorTurn = readonly [number, number, number, number]
 const UNTURNED: AncestorTurn = [1, 0, 0, 1]
@@ -526,6 +540,7 @@ function applyTurn(turn: AncestorTurn, vector: Vector): Vector {
 
 /** The turn its children inherit: the ancestors' turn followed by the node's own turn and flips. */
 function childrenTurn(node: TurnedBox, ancestors: AncestorTurn): AncestorTurn {
+  if (!isTurned(node)) return ancestors
   const origin = transformLocalPoint(node, { x: 0, y: 0 })
   const alongX = transformLocalPoint(node, { x: 1, y: 0 })
   const alongY = transformLocalPoint(node, { x: 0, y: 1 })
@@ -590,6 +605,18 @@ function turnedVisualBox(
   ancestors: AncestorTurn = UNTURNED
 ): VisualBounds {
   const stroke = strokeOverflow(node.strokes, node.strokeCap, node.vectorNetwork, node)
+  if (ancestors === UNTURNED && (!isTurned(node) || !hasCastingEffect(node.effects))) {
+    // Nothing turns a margin here: add them in the order earlier releases did, so fractional
+    // sizes give the same last bit and an export keeps its pixel size.
+    const bbox = rotatedBBox(abs.x, abs.y, node.width, node.height, node.rotation ?? 0)
+    const effects = effectOverflow(node.effects)
+    return {
+      minX: bbox.left - stroke - effects.left,
+      minY: bbox.top - stroke - effects.top,
+      maxX: bbox.right + stroke + effects.right,
+      maxY: bbox.bottom + stroke + effects.bottom
+    }
+  }
   const box = { x: 0, y: 0, width: node.width, height: node.height }
   let bounds = grownBounds(transformedLocalBounds(node, box, abs, ancestors), stroke)
   for (const effect of node.effects ?? []) {
@@ -628,7 +655,14 @@ export function nodeVisualBounds(
   ancestors: AncestorTurn = UNTURNED
 ): VisualBounds {
   const abs = unturnedTopLeft(node, getAbsolutePosition(node.id))
-  let bounds = turnedVisualBox(node, abs, ancestors)
+  let bounds: VisualBounds
+  if (ancestors === UNTURNED) {
+    // Through the same box form as earlier releases, so the sums round to the same bits.
+    const base = computeVisualBounds([node], getAbsolutePosition)
+    bounds = { minX: base.x, minY: base.y, maxX: base.x + base.width, maxY: base.y + base.height }
+  } else {
+    bounds = turnedVisualBox(node, abs, ancestors)
+  }
 
   const hasNonInsideStroke = node.strokes?.some(
     (stroke) => stroke.visible && stroke.align !== 'INSIDE'

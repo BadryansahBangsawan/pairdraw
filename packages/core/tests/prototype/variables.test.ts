@@ -101,3 +101,32 @@ test('aliases read from the session and unknown functions are refused', () => {
   })
   expect(evaluateVariable(expression('KEYFRAME'))).toMatchObject({ ok: false })
 })
+
+test('AND and OR stop at the first value that decides them, and TERNARY needs a boolean', () => {
+  const fails = expression('DIVIDE', number(1), number(0))
+  expect(evaluateVariable(expression('AND', bool(false), fails))).toEqual({
+    ok: true,
+    value: false
+  })
+  expect(evaluateVariable(expression('OR', bool(true), fails))).toEqual({ ok: true, value: true })
+  expect(evaluateVariable(expression('AND', bool(true), fails))).toEqual({
+    ok: false,
+    reason: 'DIVIDE by zero'
+  })
+  expect(evaluateVariable(expression('OR', bool(false), number(1)))).toEqual({
+    ok: false,
+    reason: 'OR needs booleans'
+  })
+  expect(evaluateVariable(expression('TERNARY', bool(true), number(1), fails))).toEqual({
+    ok: true,
+    value: 1
+  })
+  expect(evaluateVariable(expression('TERNARY', number(1), number(1), number(2)))).toEqual({
+    ok: false,
+    reason: 'TERNARY needs booleans'
+  })
+  expect(evaluateVariable(expression('TERNARY', bool(true), number(1)))).toEqual({
+    ok: false,
+    reason: 'TERNARY needs three values'
+  })
+})

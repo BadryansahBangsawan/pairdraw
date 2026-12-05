@@ -94,18 +94,15 @@ function comparison(
   return { ok: true, value: a >= b }
 }
 
-function logic(fn: 'AND' | 'NOT' | 'OR', values: PrototypeResolvedValue[]): PrototypeEvaluation {
-  const operands = booleans(fn, ...values)
+function not(values: PrototypeResolvedValue[]): PrototypeEvaluation {
+  const operands = booleans('NOT', ...values)
   if (typeof operands === 'string') return { ok: false, reason: operands }
-  if (fn === 'NOT') {
-    if (operands.length < 1) return { ok: false, reason: 'NOT needs a value' }
-    return { ok: true, value: !operands[0] }
-  }
-  return { ok: true, value: fn === 'AND' ? operands.every(Boolean) : operands.some(Boolean) }
+  if (operands.length < 1) return { ok: false, reason: 'NOT needs a value' }
+  return { ok: true, value: !operands[0] }
 }
 
 function conversion(
-  fn: 'COMPOSE_COLOR' | 'IS_TRUTHY' | 'NEGATE' | 'STRINGIFY' | 'TERNARY',
+  fn: 'COMPOSE_COLOR' | 'IS_TRUTHY' | 'NEGATE' | 'STRINGIFY',
   values: PrototypeResolvedValue[]
 ): PrototypeEvaluation {
   if (values.length < 1) return { ok: false, reason: `${fn} needs a value` }
@@ -123,19 +120,12 @@ function conversion(
       ? { ok: false, reason: number }
       : { ok: true, value: -number[0] }
   }
-  if (fn === 'COMPOSE_COLOR') {
-    if (!isColor(first) || values.length < 2)
-      return { ok: false, reason: 'COMPOSE_COLOR needs a colour and an opacity' }
-    const opacity = numbers(fn, values[1])
-    return typeof opacity === 'string'
-      ? { ok: false, reason: opacity }
-      : { ok: true, value: { ...first, a: opacity[0] / 100 } }
-  }
-  if (values.length < 3) return { ok: false, reason: 'TERNARY needs three values' }
-  const condition = booleans(fn, first)
-  return typeof condition === 'string'
-    ? { ok: false, reason: condition }
-    : { ok: true, value: condition[0] ? values[1] : values[2] }
+  if (!isColor(first) || values.length < 2)
+    return { ok: false, reason: 'COMPOSE_COLOR needs a colour and an opacity' }
+  const opacity = numbers(fn, values[1])
+  return typeof opacity === 'string'
+    ? { ok: false, reason: opacity }
+    : { ok: true, value: { ...first, a: opacity[0] / 100 } }
 }
 
 function evaluateFunction(fn: string, values: PrototypeResolvedValue[]): PrototypeEvaluation {
@@ -150,16 +140,35 @@ function evaluateFunction(fn: string, values: PrototypeResolvedValue[]): Prototy
     fn === 'GREATER_THAN_OR_EQUAL'
   )
     return comparison(fn, values)
-  if (fn === 'AND' || fn === 'OR' || fn === 'NOT') return logic(fn, values)
-  if (
-    fn === 'IS_TRUTHY' ||
-    fn === 'STRINGIFY' ||
-    fn === 'NEGATE' ||
-    fn === 'TERNARY' ||
-    fn === 'COMPOSE_COLOR'
-  )
+  if (fn === 'NOT') return not(values)
+  if (fn === 'IS_TRUTHY' || fn === 'STRINGIFY' || fn === 'NEGATE' || fn === 'COMPOSE_COLOR')
     return conversion(fn, values)
   return { ok: false, reason: `Unsupported expression function ${fn}` }
+}
+
+/**
+ * TERNARY, AND and OR evaluate only the arguments their result needs, so a guard such as
+ * `x != 0 ? 10 / x : 0` never fails on the branch it does not take.
+ */
+function evaluateLazily(
+  fn: 'AND' | 'OR' | 'TERNARY',
+  args: readonly PrototypeVariableValue[],
+  resolveAlias: PrototypeAliasResolver
+): PrototypeEvaluation {
+  if (fn === 'TERNARY') {
+    if (args.length < 3) return { ok: false, reason: 'TERNARY needs three values' }
+    const condition = evaluateVariable(args[0], resolveAlias)
+    if (!condition.ok) return condition
+    if (typeof condition.value !== 'boolean') return { ok: false, reason: 'TERNARY needs booleans' }
+    return evaluateVariable(condition.value ? args[1] : args[2], resolveAlias)
+  }
+  for (const argument of args) {
+    const result = evaluateVariable(argument, resolveAlias)
+    if (!result.ok) return result
+    if (typeof result.value !== 'boolean') return { ok: false, reason: `${fn} needs booleans` }
+    if (result.value === (fn === 'OR')) return result
+  }
+  return { ok: true, value: fn === 'AND' }
 }
 
 /**
@@ -178,6 +187,8 @@ export function evaluateVariable(
       : { ok: true, value: resolved }
   }
   if (value.kind !== 'expression') return { ok: true, value: value.value }
+  if (value.fn === 'TERNARY' || value.fn === 'AND' || value.fn === 'OR')
+    return evaluateLazily(value.fn, value.args, resolveAlias)
 
   const evaluated: PrototypeResolvedValue[] = []
   for (const argument of value.args) {

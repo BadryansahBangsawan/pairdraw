@@ -2,3 +2,4 @@
 - Restarting or leaving a prototype in Play starts its variables over from their designed values and modes, instead of keeping what the last run set.
 - Setting a variable or a variable mode in Play updates every screen already visited, and a screen set to its own mode shows the new value.
 - Prototype conditions and Set variable actions in Play read variables that point to other variables, instead of refusing them as having no value.
+- A prototype expression such as `x != 0 ? 10 / x : 0` works in Play: a condition's untaken branch, and the rest of an And or Or once its result is known, are no longer evaluated.

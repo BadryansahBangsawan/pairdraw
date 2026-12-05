@@ -32,3 +32,19 @@ test('a key can be saved after the browser failed to create its encryption key o
   await store.write(reference, 'second-try')
   expect(await store.read(reference)).toBe('second-try')
 })
+
+test('concurrent fresh stores share a single master key instead of overwriting each other', async () => {
+  globalThis.indexedDB = new IDBFactory()
+  const storeA = new BrowserCredentialStore()
+  const storeB = new BrowserCredentialStore()
+  const refA = credentialRef('openai', 'api-key')
+  const refB = credentialRef('pexels', 'api-key')
+
+  await Promise.all([storeA.write(refA, 'secret-a'), storeB.write(refB, 'secret-b')])
+
+  const reloaded = new BrowserCredentialStore()
+  expect(await reloaded.read(refA)).toBe('secret-a')
+  expect(await reloaded.read(refB)).toBe('secret-b')
+  expect(await storeA.read(refB)).toBe('secret-b')
+  expect(await storeB.read(refA)).toBe('secret-a')
+})

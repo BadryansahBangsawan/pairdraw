@@ -151,12 +151,28 @@ export class BrowserCredentialStore implements CredentialStore {
     const existing = await database.get('metadata', MASTER_KEY_ID)
     if (existing) return existing
 
+    // Generate before the transaction: a readwrite transaction closes as soon as it is left to
+    // wait on work that is not IndexedDB's own.
     const generated = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
       'encrypt',
       'decrypt'
     ])
-    await database.put('metadata', generated, MASTER_KEY_ID)
-    return generated
+    // One transaction decides the key: another store that got here first has already committed
+    // its key, and this one uses that instead of overwriting it.
+    const transaction = database.transaction('metadata', 'readwrite')
+    try {
+      const current = await transaction.store.get(MASTER_KEY_ID)
+      if (current) {
+        await transaction.done
+        return current
+      }
+      await transaction.store.put(generated, MASTER_KEY_ID)
+      await transaction.done
+      return generated
+    } catch (error) {
+      transaction.done.catch(() => undefined)
+      throw error
+    }
   }
 
   #additionalData(key: string): ArrayBuffer {

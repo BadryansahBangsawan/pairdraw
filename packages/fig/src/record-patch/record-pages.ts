@@ -1,7 +1,6 @@
-import { inflateSync } from 'fflate'
-
 import type { GUID } from '@pairdraw/kiwi/fig'
 import type { NodeChange } from '@pairdraw/kiwi/fig/codec'
+import { inflateFigKiwiChunk } from '@pairdraw/kiwi/fig/container'
 import { guidToString } from '@pairdraw/kiwi/fig/guid'
 import {
   ByteBuffer,
@@ -56,7 +55,7 @@ export function scanRecord(
 }
 
 function archiveCodec(schemaDeflated: Uint8Array): RuntimeCodec {
-  return compileSchema(decodeBinarySchema(new ByteBuffer(inflateSync(schemaDeflated))))
+  return compileSchema(decodeBinarySchema(new ByteBuffer(inflateFigKiwiChunk(schemaDeflated))))
 }
 
 /** An encoded archive's records with only the fields the page lookups read. */

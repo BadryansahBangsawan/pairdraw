@@ -1,5 +1,3 @@
-import { inflateSync } from 'fflate'
-
 import {
   decodeBinarySchema,
   compileSchema,
@@ -8,7 +6,12 @@ import {
   type RuntimeMessage
 } from '../schema-runtime'
 import type { NodeChange } from './codec'
-import { decompressFigKiwiData, figFileKind, type FigFileKind } from './container'
+import {
+  decompressFigKiwiData,
+  figFileKind,
+  inflateFigKiwiChunk,
+  type FigFileKind
+} from './container'
 import { extractFigPageManifest, type FigPageManifestEntry } from './page-manifest'
 
 /**
@@ -101,7 +104,7 @@ export function decodeFigKiwiCanvas(
   const payload = parseFigKiwiContainer(data)
   if (!payload) throw new Error('Invalid fig-kiwi container')
 
-  const schemaBytes = inflateSync(payload.schemaDeflated)
+  const schemaBytes = inflateFigKiwiChunk(payload.schemaDeflated)
   const compiled = compileSchema(decodeBinarySchema(new ByteBuffer(schemaBytes)), headers)
   if (onPages) {
     try {

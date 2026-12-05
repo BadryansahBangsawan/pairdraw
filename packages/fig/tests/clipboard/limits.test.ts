@@ -7,14 +7,9 @@ import { parseFigmaClipboard } from '@pairdraw/fig/clipboard'
 import { getSchemaBytes } from '@pairdraw/kiwi/fig/codec'
 import { buildFigKiwi, FIG_KIWI_DEFAULT_VERSION } from '@pairdraw/kiwi/fig/container'
 
-/** Clipboard HTML in Figma's markers around a canvas whose data chunk is `data`, as stored. */
-function clipboardHTML(data: Uint8Array): string {
-  const binary = buildFigKiwi(
-    deflateSync(getSchemaBytes()),
-    new Uint8Array(0),
-    FIG_KIWI_DEFAULT_VERSION,
-    () => data
-  )
+/** Clipboard HTML in Figma's markers around a canvas of `schema` and `data` chunks, as stored. */
+function clipboardHTML(data: Uint8Array, schema = deflateSync(getSchemaBytes())): string {
+  const binary = buildFigKiwi(schema, new Uint8Array(0), FIG_KIWI_DEFAULT_VERSION, () => data)
   const meta = encode(JSON.stringify({ fileKey: 'page', pasteID: 1, dataType: 'scene' }))
   return `<span data-metadata="<!--(figmeta)${meta}(/figmeta)-->"></span><span data-buffer="<!--(figma)${fromUint8Array(binary)}(/figma)-->"></span>`
 }
@@ -29,5 +24,14 @@ describe('Figma clipboard limits', () => {
   test('still reads a paste within the limits', async () => {
     const html = clipboardHTML(deflateSync(new Uint8Array(1)))
     expect(await parseFigmaClipboard(html)).not.toBeNull()
+  })
+
+  test('refuses a paste whose schema chunk is a deflate bomb instead of unpacking it', async () => {
+    // A real schema followed by 80 MiB of zeros still decodes as that schema once unpacked.
+    const schema = getSchemaBytes()
+    const padded = new Uint8Array(schema.length + 80 * 1024 * 1024)
+    padded.set(schema)
+    const html = clipboardHTML(deflateSync(new Uint8Array(1)), deflateSync(padded))
+    expect(await parseFigmaClipboard(html)).toBeNull()
   })
 })

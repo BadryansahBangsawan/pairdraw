@@ -2,7 +2,13 @@ import { describe, expect, test } from 'bun:test'
 
 import { deflateSync } from 'fflate'
 
-import { decompressFigKiwiData, decompressFigKiwiDataAsync } from '@pairdraw/kiwi/fig/container'
+import { getCompiledSchema, getSchemaBytes } from '@pairdraw/kiwi/fig/codec'
+import {
+  buildFigKiwi,
+  decompressFigKiwiData,
+  decompressFigKiwiDataAsync
+} from '@pairdraw/kiwi/fig/container'
+import { decodeFigKiwiCanvas } from '@pairdraw/kiwi/fig/parse'
 
 const BLOCK = 128 * 1024
 
@@ -58,5 +64,24 @@ describe('fig-kiwi data chunk limits', () => {
   test('still opens a chunk within the limits', () => {
     expect(decompressFigKiwiData(zstdZeroFrame(1024 * 1024)).length).toBe(1024 * 1024)
     expect(decompressFigKiwiData(deflateSync(new Uint8Array(1024))).length).toBe(1024)
+  })
+})
+
+describe('fig-kiwi schema chunk limits', () => {
+  /**
+   * A real schema followed by 80 MiB of zeros, deflated to about 80 KiB: a reader that unpacks
+   * it all still finds a valid schema, since the schema decoder ignores what follows it.
+   */
+  function bombSchema(): Uint8Array {
+    const schema = getSchemaBytes()
+    const padded = new Uint8Array(schema.length + 80 * 1024 * 1024)
+    padded.set(schema)
+    return deflateSync(padded)
+  }
+
+  test('refuses a .fig canvas whose schema chunk is a deflate bomb', () => {
+    const message = getCompiledSchema().encodeMessage({ type: 'NODE_CHANGES', nodeChanges: [] })
+    const canvas = buildFigKiwi(bombSchema(), message)
+    expect(() => decodeFigKiwiCanvas(canvas)).toThrow(/expands \d+ times/)
   })
 })

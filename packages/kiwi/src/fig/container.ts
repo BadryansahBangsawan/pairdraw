@@ -90,7 +90,7 @@ export async function loadFigDataCompressor(
 export async function loadWasmFigDataDecompressor(): Promise<FigDataDecompressor> {
   const zstd = await loadWasmZstd()
   return (data) => {
-    if (!isZstdCompressed(data)) return inflate(data)
+    if (!isZstdCompressed(data)) return inflateFigKiwiChunk(data)
     assertZstdAllowed(data)
     return zstd.decompress(data)
   }
@@ -137,8 +137,11 @@ function assertDataSizeAllowed(bytes: number, compressed: number): void {
 /** Input fed per step; deflate expands at most about 1032 times, so each step stays small. */
 const INFLATE_STEP_BYTES = 4096
 
-/** Deflate, stopped as soon as its output breaks `FIG_DATA_LIMITS`. */
-function inflate(compressed: Uint8Array): Uint8Array {
+/**
+ * A deflated fig-kiwi chunk, the schema or the data, unpacked and stopped as soon as its output
+ * breaks `FIG_DATA_LIMITS`.
+ */
+export function inflateFigKiwiChunk(compressed: Uint8Array): Uint8Array {
   const chunks: Uint8Array[] = []
   let size = 0
   const inflater = new Inflate((chunk) => {
@@ -265,7 +268,7 @@ export function parseFigKiwiChunks(binary: Uint8Array): Uint8Array[] | null {
 
 /** A data chunk decompressed at once; a zstd chunk needs `loadFigDataDecompressor` first. */
 export function decompressFigKiwiData(compressed: Uint8Array): Uint8Array {
-  return isZstdCompressed(compressed) ? decompressZstd(compressed) : inflate(compressed)
+  return isZstdCompressed(compressed) ? decompressZstd(compressed) : inflateFigKiwiChunk(compressed)
 }
 
 export async function decompressFigKiwiDataAsync(compressed: Uint8Array): Promise<Uint8Array> {

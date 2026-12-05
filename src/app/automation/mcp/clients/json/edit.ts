@@ -196,9 +196,14 @@ function removeMember(text: string, object: JSONObjectNode, member: JSONMember):
   const previous = object.members[index - 1]
   if (startsItsLine(text, member.keyStart)) {
     // The line break before the member goes with it, so the closing brace keeps its own line.
+    // When the closing brace follows on the member's line, the break stays: it may end a comment.
     const breakStart = lineStart(text, member.keyStart) - 1
-    const from = text[breakStart - 1] === '\r' ? breakStart - 1 : breakStart
-    const end = lineEndAfter(text, trailingComma ? afterValue + 1 : member.value.end)
+    let end = lineEndAfter(text, trailingComma ? afterValue + 1 : member.value.end)
+    let from = text[breakStart - 1] === '\r' ? breakStart - 1 : breakStart
+    if (!endsLine(text, end)) {
+      from = member.keyStart
+      while (text[end] === ' ' || text[end] === '\t') end++
+    }
     const without = splice(text, from, end)
     if (trailingComma) return without
     const comma = skipBlank(without, previous.value.end)

@@ -1,0 +1,1 @@
+- Turning off Pairdraw for an MCP client in Settings no longer reports a valid config file as invalid when a comment ends the line before the Pairdraw entry and the closing brace sits on the entry's line.

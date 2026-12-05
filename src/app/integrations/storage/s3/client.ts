@@ -4,6 +4,7 @@ import { asFetch, storageFetch } from '@/app/integrations/storage/s3/fetch'
 import type * as S3SDK from '@/app/integrations/storage/s3/sdk'
 import type { S3CompatibleConfig } from '@/app/integrations/storage/s3/types'
 import type { LibraryObjectWriteOptions } from '@/app/integrations/storage/types'
+import { isTauri } from '@/app/tauri/env'
 
 /** Error name the SDK gives a reply it could not parse. */
 const UNPARSED_ERROR_NAME = 'Unknown'
@@ -184,7 +185,7 @@ export async function putObject(
 ): Promise<{ etag: string | null }> {
   const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : body
   const customFetch =
-    onUploadProgress && typeof XMLHttpRequest !== 'undefined'
+    !isTauri() && onUploadProgress && typeof XMLHttpRequest !== 'undefined'
       ? xhrFetch(onUploadProgress)
       : storageFetch
   const output = await send(

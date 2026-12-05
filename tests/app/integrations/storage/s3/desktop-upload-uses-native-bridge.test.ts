@@ -101,8 +101,8 @@ describe('S3 uploads on the desktop app', () => {
     expect(saved.revision).toBe('"v1"')
     expect(xhrURLs).toEqual([])
     expect(proxiedURLs).toEqual([
-      'PUT https://storage.example.com/designs/pairdraw_storage/canvases/doc-desktop.fig',
-      'PUT https://storage.example.com/designs/pairdraw_storage/canvases/doc-desktop.meta.json'
+      'PUT https://storage.example.com/designs/pairdraw_storage/canvases/doc-desktop.fig?x-id=PutObject',
+      'PUT https://storage.example.com/designs/pairdraw_storage/canvases/doc-desktop.meta.json?x-id=PutObject'
     ])
   })
 })

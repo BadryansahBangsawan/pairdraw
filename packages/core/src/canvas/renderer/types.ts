@@ -120,6 +120,7 @@ export interface RenderOverlays {
     }>
     dragTangent: Vector | null
     oppositeDragTangent?: Vector | null
+    closingStartTangent?: Vector | null
     closingToFirst: boolean
     pendingClose?: boolean
     cursorX?: number

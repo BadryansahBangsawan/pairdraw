@@ -1,1 +1,2 @@
 - Refused plugin pointer requests no longer pause and stretch a plugin run's execution deadline.
+- Closing a curved Pen path previews the last vertex outgoing curve and handles accurately while pressing or dragging on the first point.

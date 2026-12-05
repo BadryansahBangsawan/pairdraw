@@ -13,6 +13,10 @@ import type { SkiaRenderer, RenderOverlays } from './renderer'
 
 type ToScreenFn = (x: number, y: number) => Vector
 
+function isNonZero(v: Vector | null | undefined): v is Vector {
+  return v != null && (v.x !== 0 || v.y !== 0)
+}
+
 /** Build a CanvasKit Path from pen state segments */
 function buildSegmentsPath(
   r: SkiaRenderer,
@@ -59,13 +63,22 @@ function buildCursorPath(
 
   if (penState.pendingClose && vertices.length > 2) {
     const path = new r.ck.PathBuilder()
-    const last = toScreen(vertices[vertices.length - 1].x, vertices[vertices.length - 1].y)
-    const first = toScreen(vertices[0].x, vertices[0].y)
+    const lastVertex = vertices[vertices.length - 1]
+    const firstVertex = vertices[0]
+    const last = toScreen(lastVertex.x, lastVertex.y)
+    const first = toScreen(firstVertex.x, firstVertex.y)
     path.moveTo(last.x, last.y)
-    if (dragTangent) {
-      // Closing preview: segment last -> first, active handle belongs to first vertex.
-      const cp2 = toScreen(vertices[0].x + dragTangent.x, vertices[0].y + dragTangent.y)
-      path.cubicTo(last.x, last.y, cp2.x, cp2.y, first.x, first.y)
+    const startTangent = isNonZero(penState.closingStartTangent)
+      ? penState.closingStartTangent
+      : null
+    const endDrag = isNonZero(dragTangent) ? dragTangent : null
+    if (startTangent || endDrag) {
+      // Closing preview matches penCommit: tangentStart from last vertex, negated dragTangent at vertex 0.
+      const cp1 = startTangent
+        ? toScreen(lastVertex.x + startTangent.x, lastVertex.y + startTangent.y)
+        : last
+      const cp2 = endDrag ? toScreen(firstVertex.x - endDrag.x, firstVertex.y - endDrag.y) : first
+      path.cubicTo(cp1.x, cp1.y, cp2.x, cp2.y, first.x, first.y)
     } else {
       path.lineTo(first.x, first.y)
     }
@@ -149,19 +162,33 @@ function drawPenTangentHandles(
     }
   }
 
+  if (penState.pendingClose && isNonZero(penState.closingStartTangent) && vertices.length > 0) {
+    const last = vertices[vertices.length - 1]
+    const lastS = toScreen(last.x, last.y)
+    const cp = toScreen(
+      last.x + penState.closingStartTangent.x,
+      last.y + penState.closingStartTangent.y
+    )
+    canvas.drawLine(lastS.x, lastS.y, cp.x, cp.y, handlePaint)
+    drawPenHandlePoint(canvas, cp.x, cp.y, vertexFill, handlePaint)
+  }
+
   if (dragTangent && vertices.length > 0) {
-    // During closing, handles are on vertex 0; otherwise on the last vertex
+    // During closing, the incoming closing handle is on vertex 0; otherwise on the last vertex
     const anchor = penState.pendingClose ? vertices[0] : vertices[vertices.length - 1]
     const anchorS = toScreen(anchor.x, anchor.y)
-    const cp1 = toScreen(anchor.x + dragTangent.x, anchor.y + dragTangent.y)
-    const opposite = penState.oppositeDragTangent ?? { x: -dragTangent.x, y: -dragTangent.y }
-    const cp2 = toScreen(anchor.x + opposite.x, anchor.y + opposite.y)
+    const active = penState.pendingClose ? { x: -dragTangent.x, y: -dragTangent.y } : dragTangent
+    const cp1 = toScreen(anchor.x + active.x, anchor.y + active.y)
+    const opposite = penState.pendingClose
+      ? penState.oppositeDragTangent
+      : (penState.oppositeDragTangent ?? { x: -dragTangent.x, y: -dragTangent.y })
     canvas.drawLine(anchorS.x, anchorS.y, cp1.x, cp1.y, handlePaint)
-    if (opposite.x !== 0 || opposite.y !== 0) {
-      canvas.drawLine(anchorS.x, anchorS.y, cp2.x, cp2.y, handlePaint)
-    }
     drawPenHandlePoint(canvas, cp1.x, cp1.y, vertexFill, handlePaint)
-    drawPenHandlePoint(canvas, cp2.x, cp2.y, vertexFill, handlePaint)
+    if (isNonZero(opposite)) {
+      const cp2 = toScreen(anchor.x + opposite.x, anchor.y + opposite.y)
+      canvas.drawLine(anchorS.x, anchorS.y, cp2.x, cp2.y, handlePaint)
+      drawPenHandlePoint(canvas, cp2.x, cp2.y, vertexFill, handlePaint)
+    }
   }
 }
 

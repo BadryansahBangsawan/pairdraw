@@ -1,11 +1,14 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, test } from 'bun:test'
 
+import { resolveEditorProfile } from '@pairdraw/core'
+
 import {
   closeVersionHistory,
   isVersionHistoryOpen,
   openVersionDialog,
   openVersionHistory,
+  showCurrentVersion,
   shownEditorStore,
   versionDialog,
   versionListRevision,
@@ -37,6 +40,23 @@ describe('version history', () => {
     openVersionHistory(store)
     closeVersionHistory(store)
     expect(store.state.hostRestrictions.readOnly).toBe(true)
+  })
+
+  test('restores a commenter’s comment permission and Comment tool after closing', () => {
+    const store = createEditorStore()
+    store.setReadOnly(true, { comments: true })
+    expect(resolveEditorProfile(store.state).tools).toContain('COMMENT')
+
+    openVersionHistory(store)
+    expect(store.state.hostRestrictions).toMatchObject({ readOnly: true, comments: false })
+    expect(resolveEditorProfile(store.state).tools).not.toContain('COMMENT')
+
+    showCurrentVersion(store)
+    expect(store.state.hostRestrictions).toMatchObject({ readOnly: true, comments: false })
+
+    closeVersionHistory(store)
+    expect(store.state.hostRestrictions).toMatchObject({ readOnly: true, comments: true })
+    expect(resolveEditorProfile(store.state).tools).toContain('COMMENT')
   })
 
   test('reloads only the list of the document whose history changed', () => {

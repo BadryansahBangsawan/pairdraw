@@ -271,4 +271,43 @@ describe('collab layer tree', () => {
       }
     )
   })
+
+  test('an orphaned layer stays on the same page on every peer after pages are reordered', async () => {
+    await withSyncedStores(
+      async (stores) => {
+        const { hostStore, peerStore, hostSync, hostDoc, peerDoc } = stores
+        const page1 = expectDefined(hostStore.graph.getPages()[0], 'page 1').id
+        const page2 = hostStore.graph.addPage('Page 2').id
+        hostStore.graph.createNode('FRAME', page2, { id: 'frame:1' })
+        hostSync.syncAllNodesToYjs()
+
+        let disconnect = connectYDocs(hostDoc, peerDoc)
+        await settleGraphSync()
+        disconnect()
+
+        // While disconnected, host creates a child in frame:1 while peer deletes Page 2 (and frame:1).
+        hostStore.graph.createNode('RECTANGLE', 'frame:1', { id: 'orphan:1' })
+        peerStore.graph.deleteNode(page2)
+        await settleGraphSync()
+
+        // Reconnect: orphan:1 has neither frame:1 nor Page 2 left, so both peers place it on Page 1.
+        disconnect = connectYDocs(hostDoc, peerDoc)
+        try {
+          await settleGraphSync()
+          expect(getNodeOrThrow(hostStore.graph, 'orphan:1').parentId).toBe(page1)
+          expect(getNodeOrThrow(peerStore.graph, 'orphan:1').parentId).toBe(page1)
+
+          // Host adds a new page and moves it before Page 1; both peers must still agree on orphan:1.
+          const page0 = hostStore.graph.addPage('Page 0').id
+          hostStore.graph.insertChildAt(page0, hostStore.graph.rootId, 0)
+          await settleGraphSync()
+
+          expectSameLayerTree(stores, [page0, page1])
+        } finally {
+          disconnect()
+        }
+      },
+      { bindGraphEvents: true, connectImmediately: false }
+    )
+  })
 })

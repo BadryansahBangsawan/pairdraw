@@ -652,7 +652,13 @@ describe('scrubDiagnosticText', () => {
       { nested: [{ accessToken: 'tok_1' }, { note: 'kept' }] },
       { body: JSON.stringify({ clientSecret: 'sec', keep: 1 }) },
       { url: 'https://example.com/x?k=1', ok: true },
-      { pem: '-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----' }
+      {
+        pem: [
+          ['-----BEGIN', 'RSA PRIVATE KEY-----'].join(' '),
+          'AAAA',
+          ['-----END', 'RSA PRIVATE KEY-----'].join(' ')
+        ].join('\n')
+      }
     ]
     for (const payload of payloads) {
       const scrubbed = scrubDiagnosticText(JSON.stringify(payload))

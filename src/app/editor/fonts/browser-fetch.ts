@@ -2,10 +2,13 @@ import type { FetchFunction } from '@/app/http/types'
 
 const MAX_WEB_FONT_RESPONSE_BYTES = 8 * 1024 * 1024
 const ALLOWED_WEB_FONT_HOSTS = new Set([
+  'api.fontshare.com',
   'api.fontsource.org',
+  'cdn.fontshare.com',
   'cdn.jsdelivr.net',
-  'fonts.googleapis.com',
+  'fonts.bunny.net',
   'fonts.google.com',
+  'fonts.googleapis.com',
   'fonts.gstatic.com'
 ])
 

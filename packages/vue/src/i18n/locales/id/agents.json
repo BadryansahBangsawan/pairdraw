@@ -15,12 +15,6 @@
   "projectFolderConfirm": "Gunakan folder",
   "projectFolderCancel": "Batal",
   "projectFolderFailed": "Tidak dapat membuka pemilih folder.",
-  "approveActions": "Tanya sebelum mengubah",
-  "approveActionsHint": "AI bawaan bertanya sebelum setiap tindakan yang mengubah dokumen atau memakai alat server MCP yang tidak ditandai read-only. Agent coding bertanya melalui permintaan izinnya sendiri.",
-  "approvalRequest": "AI ingin menjalankan {tool}, yang mengubah dokumen.",
-  "approvalRequestExternal": "AI ingin menjalankan {tool} dari server MCP {server}.",
-  "approvalRequestPage": "AI ingin menjalankan {tool} pada {page}, yang mengubah halaman tersebut.",
-  "approveOnce": "Izinkan",
-  "approveAlways": "Selalu izinkan {tool} di chat ini",
-  "approveReject": "Tolak"
+  "alwaysAllow": "Selalu izinkan",
+  "alwaysAllowHint": "Mengizinkan setiap permintaan izin agent tanpa bertanya, jadi agent coding langsung menjalankan perintah dan mengubah file. Matikan untuk menjawab sendiri setiap permintaan."
 }

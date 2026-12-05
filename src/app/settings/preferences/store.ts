@@ -108,8 +108,8 @@ export interface AppPreferences {
     canvasPrompt: boolean
     /** Whether layers an agent adds trace in and the frames it works in shimmer. */
     animateEdits: boolean
-    /** Whether the built-in chat asks before each tool call that changes the document. */
-    approveActions: boolean
+    /** Whether every agent's permission request is allowed without asking the person. */
+    alwaysAllow: boolean
     /** Whether a reply that changed top-level frames shows their before and after renders. */
     turnRenders: boolean
     /** Whether a long chat is compacted into a summary before the context fills up. */
@@ -174,8 +174,8 @@ export const DEFAULT_APP_PREFERENCES: Readonly<AppPreferences> = {
     canvasPrompt: true,
     // Edits play on the canvas unless the app's motion is off; Settings → AI turns them off.
     animateEdits: true,
-    // Edits are undoable and reviewable per reply, so asking before each one is opt-in.
-    approveActions: false,
+    // Coding agents ask before they run commands or change files until the person turns this on.
+    alwaysAllow: false,
     // A reply shows the frames it changed, in small before and after renders, unless turned off.
     turnRenders: true,
     // A long chat summarizes itself before the window fills; Settings → AI turns it off.
@@ -257,7 +257,7 @@ const appPreferencesSchema = section(
       columnOpen: v.fallback(v.boolean(), defaults.chat.columnOpen),
       canvasPrompt: v.fallback(v.boolean(), defaults.chat.canvasPrompt),
       animateEdits: v.fallback(v.boolean(), defaults.chat.animateEdits),
-      approveActions: v.fallback(v.boolean(), defaults.chat.approveActions),
+      alwaysAllow: v.fallback(v.boolean(), defaults.chat.alwaysAllow),
       turnRenders: v.fallback(v.boolean(), defaults.chat.turnRenders),
       compactAutomatically: v.fallback(v.boolean(), defaults.chat.compactAutomatically),
       showTokenUsage: v.fallback(v.boolean(), defaults.chat.showTokenUsage)

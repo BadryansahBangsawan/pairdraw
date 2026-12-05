@@ -33,10 +33,7 @@ const toolCall = computed(
 )
 
 const toolName = computed(() => toolCall.value.title ?? ai.value.unknownTool)
-/** The app's own requests say what is asked in the person's language; an agent's name the tool. */
-const description = computed(
-  () => permission.value?.description ?? ai.value.permissionRequest({ tool: toolName.value })
-)
+const description = computed(() => ai.value.permissionRequest({ tool: toolName.value }))
 
 const toolInput = computed(() => {
   const raw = toolCall.value.rawInput

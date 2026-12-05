@@ -15,12 +15,6 @@
   "projectFolderConfirm": "Ordner verwenden",
   "projectFolderCancel": "Abbrechen",
   "projectFolderFailed": "Die Ordnerauswahl konnte nicht geöffnet werden.",
-  "approveActions": "Vor Änderungen fragen",
-  "approveActionsHint": "Die integrierte KI fragt vor jeder Aktion nach, die das Dokument ändert oder ein Tool eines MCP-Servers nutzt, das nicht als nur lesend gekennzeichnet ist. Coding-Agenten fragen über ihre eigenen Berechtigungsanfragen.",
-  "approvalRequest": "Die KI möchte {tool} ausführen, was das Dokument ändert.",
-  "approvalRequestExternal": "Die KI möchte {tool} vom MCP-Server {server} ausführen.",
-  "approvalRequestPage": "Die KI möchte {tool} auf {page} ausführen. Das ändert diese Seite.",
-  "approveOnce": "Erlauben",
-  "approveAlways": "{tool} in diesem Chat immer erlauben",
-  "approveReject": "Ablehnen"
+  "alwaysAllow": "Immer erlauben",
+  "alwaysAllowHint": "Erlaubt jede Berechtigungsanfrage eines Agenten ohne Nachfrage, sodass Coding-Agenten sofort Befehle ausführen und Dateien ändern. Schalte es aus, um jede Anfrage selbst zu beantworten."
 }

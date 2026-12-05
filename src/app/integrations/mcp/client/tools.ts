@@ -20,23 +20,6 @@ export interface MCPServerTools {
   tools: MCPTool[]
 }
 
-/** A call the person may be asked to approve first, as per-action approval does. */
-export interface MCPToolCallRequest {
-  /** The name the model calls, `mcp__<server>__<tool>`. */
-  name: string
-  server: string
-  tool: string
-  input: Record<string, unknown>
-  toolCallId: string
-  /** Whether the server says the tool only reads. */
-  readOnly: boolean
-}
-
-export interface MCPChatToolOptions {
-  /** Resolves false to decline the call; every call runs when it is absent. */
-  approve?: (request: MCPToolCallRequest) => Promise<boolean>
-}
-
 /** Prefix of every external tool's name; the chat's tool rows strip it (`tool-calls/display.ts`). */
 const MCP_TOOL_PREFIX = 'mcp__'
 /** The longest tool name every provider accepts. */
@@ -44,10 +27,6 @@ const MAX_TOOL_NAME_LENGTH = 64
 const MAX_SERVER_SLUG_LENGTH = 20
 /** Longer text from a server is cut, so one result cannot fill the model's context. */
 const MAX_RESULT_TEXT_LENGTH = 50_000
-
-/** What the model reads when the person declined a call. */
-const MCP_TOOL_DECLINED =
-  'The user declined this action, so nothing was done. Do not retry it; ask what to do instead.'
 
 /** The server's part of a tool name: lowercase letters, digits, and dashes, never underscores. */
 function mcpServerSlug(name: string): string {
@@ -166,10 +145,7 @@ export function mcpModelOutput(result: unknown): ModelOutput {
  * `mcp__<server>__<tool>`. A call goes to that server; a result it marks as an error fails the
  * call, so the model sees it as one.
  */
-export function buildMCPChatTools(
-  servers: MCPServerTools[],
-  { approve }: MCPChatToolOptions = {}
-): ToolSet {
+export function buildMCPChatTools(servers: MCPServerTools[]): ToolSet {
   const tools: ToolSet = {}
   const taken = new Set<string>()
   for (const { connection, client, tools: serverTools } of servers) {
@@ -180,19 +156,8 @@ export function buildMCPChatTools(
       tools[name] = dynamicTool({
         description: `${description}\n\n(Tool “${tool.name}” of the MCP server “${connection.name}”.)`,
         inputSchema: jsonSchema(inputSchema(tool)),
-        execute: async (input, { abortSignal, toolCallId }) => {
+        execute: async (input, { abortSignal }) => {
           const args = isRecord(input) ? input : {}
-          const allowed = approve
-            ? await approve({
-                name,
-                server: connection.name,
-                tool: tool.name,
-                input: args,
-                toolCallId,
-                readOnly: tool.annotations?.readOnlyHint === true
-              })
-            : true
-          if (!allowed) return { content: [{ type: 'text', text: MCP_TOOL_DECLINED }] }
           const result = await client.callTool(
             { name: tool.name, arguments: args },
             abortSignal ? { signal: abortSignal } : undefined

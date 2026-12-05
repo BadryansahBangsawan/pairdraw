@@ -60,15 +60,15 @@ export const canvasPrompt = computed({
 })
 
 /**
- * Whether the built-in chat asks before each call that changes the document; Settings → AI turns
- * it on. Coding agents ask through their own permission requests instead.
+ * Whether every agent's permission request is allowed without asking; Settings → AI turns it on.
+ * One setting for all agents, so no agent's dialog interrupts the person while it is on.
  */
-export const approveActions = computed({
-  get: () => appPreferences.value.chat.approveActions,
-  set: (approveActions: boolean) => {
+export const alwaysAllow = computed({
+  get: () => appPreferences.value.chat.alwaysAllow,
+  set: (alwaysAllow: boolean) => {
     appPreferences.value = {
       ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, approveActions }
+      chat: { ...appPreferences.value.chat, alwaysAllow }
     }
   }
 })

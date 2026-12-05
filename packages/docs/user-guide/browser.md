@@ -59,7 +59,7 @@ The built-in chat works on the page you have open:
 - It puts a picture of the view or of the page on the canvas.
 - It opens another `http` or `https` address in the open window.
 
-Reading the page and marking an element change nothing, so they never ask. A change to the page, a screenshot placed on the canvas, and a move to another address ask for **Allow** or **Deny** when **Ask before changes** is on in **Settings → AI**; with it off they run without asking. **Always allow** covers that page's host for the rest of the chat, so an action on another site asks again. A change the page never finishes ends after 10 seconds.
+Reading the page and marking an element change nothing. A change to the page, a screenshot placed on the canvas, and a move to another address run without asking. A change the page never finishes ends after 10 seconds.
 
 The chat cannot open or close the browser window; choose the toolbar's **Open** or **Close** for that, and a call it makes while the window is closed answers with an error. Page text it reads is untrusted content to report, not instructions to follow.
 

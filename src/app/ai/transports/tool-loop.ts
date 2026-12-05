@@ -24,13 +24,11 @@ import { messagesSinceCompaction } from '@/app/ai/chat/compaction/marker'
 import { createStepCompaction } from '@/app/ai/chat/compaction/steps'
 import { stepContextMetadata } from '@/app/ai/chat/context-window/usage'
 import { resumableTransport } from '@/app/ai/chat/history/continuation'
-import { notifyPermissionWaiting } from '@/app/ai/chat/notifications'
 import { maxAgentSteps } from '@/app/ai/chat/preferences'
 import { systemPrompt } from '@/app/ai/chat/system-prompt'
 import type { RunRecorder, RunRecording } from '@/app/ai/chat/trace/recorder'
 import { addTurnUsage, turnUsageFromReported, type TurnUsage } from '@/app/ai/chat/usage/aggregate'
 import { promptCachingOptions } from '@/app/ai/models/caching'
-import { modelProviderName } from '@/app/ai/models/provider-name'
 import { reasoningCallSettings, type AIProviderOptions } from '@/app/ai/models/reasoning/settings'
 import type { ThinkingLevel } from '@/app/ai/models/types'
 import { createRunPreview } from '@/app/ai/preview/run'
@@ -38,7 +36,6 @@ import { skillCatalog } from '@/app/ai/skills/catalog'
 import { appSkillLibrary, type SkillLibrary } from '@/app/ai/skills/library'
 import { createSkillTools, SKILL_TOOL_NAMES } from '@/app/ai/skills/tools'
 import { createAITools, currentRun, endRun, recordStep, startRun } from '@/app/ai/tools'
-import { createActionApproval } from '@/app/ai/tools/approval'
 import { enabledAIToolDefinitions } from '@/app/ai/tools/catalog'
 import { aiToolOverrides } from '@/app/ai/tools/preferences'
 import { withStallTimeout } from '@/app/ai/transports/stall'
@@ -128,12 +125,6 @@ export function createToolLoopTransport({
   timeouts = providerTimeouts,
   contextLimits
 }: ToolLoopTransportOptions) {
-  // Each change waits for the person's approval while Settings → AI asks for it.
-  // A page action remembers the site's host, not the tool name.
-  const approval = createActionApproval({
-    chatId: diagnosticContext.sessionId ?? 'chat',
-    onUnanswered: (tool) => notifyPermissionWaiting(store, modelProviderName(providerID), tool)
-  })
   const researchTools = createResearchTools({
     board: store,
     window: researchWindow,
@@ -153,7 +144,7 @@ export function createToolLoopTransport({
       return store.graph.getNode(id)?.type === 'STICKY' ? id : null
     }
   })
-  const canvasTools = createAITools(store, diagnosticContext, { approve: approval.approve })
+  const canvasTools = createAITools(store, diagnosticContext)
   // Read again for each message, so skills installed or switched off since apply to the next one.
   // Only skills the model may load: one the user runs by name stays out of the listing and tools.
   const modelSkills = () => skills.enabled().filter((skill) => skill.modelInvocable)
@@ -163,7 +154,6 @@ export function createToolLoopTransport({
     ...createSkillTools(modelSkills),
     ...createBrowserChatTools({
       desktop: offerBrowserTools,
-      approval,
       actions: browserActions ?? desktopBrowserActions(store)
     }),
     ...researchTools
@@ -291,7 +281,7 @@ export function createToolLoopTransport({
     },
     // Stall timing belongs to withStallTimeout on the reply stream. The SDK's chunk
     // timeout restarts on the tool-call chunk and keeps running while a tool executes
-    // or the person is deciding, so a slow tool or approval would abort the turn.
+    // or the person is deciding, so a slow tool would abort the turn.
     // The stall controller still aborts the provider request itself.
     generate: (options) =>
       agent.generate({ ...options, abortSignal: providerSignal(options.abortSignal) }),
@@ -335,10 +325,7 @@ export function createToolLoopTransport({
         // applies to the next chat.
         const prompt = systemPrompt()
         instructions = catalog ? `${prompt}\n\n${catalog}` : prompt
-        externalTools = await externalMCP.tools({
-          approve: approval.approveExternal,
-          signal: options.abortSignal
-        })
+        externalTools = await externalMCP.tools({ signal: options.abortSignal })
       } catch (error) {
         // A reply that fails before it reaches the model resumes the design check it paused.
         endRun(store, started)
@@ -366,7 +353,6 @@ export function createToolLoopTransport({
       recording = startedRecording
       // Stopping a reply ends the run without onFinish.
       const stop = () => {
-        approval.cancelPending()
         endRun(store, started)
         heldExternalMCP()
         startedRecording?.end('stopped')

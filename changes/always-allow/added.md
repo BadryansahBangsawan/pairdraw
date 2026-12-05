@@ -1,0 +1,1 @@
+- **Always allow** in **Settings → AI** allows every agent's permission request without asking, so Claude Code, Codex, Gemini CLI, agy, and omp run commands and change files without the **Allow** or **Deny** dialog. Each request is allowed once, so agents ask again as soon as you turn it off.

@@ -7,11 +7,9 @@ import { toRaw } from 'vue'
 
 import { FigmaAPI } from '@pairdraw/core/figma-api'
 
-import { currentPermission, respondToPermission } from '@/app/ai/agents/acp/permission'
 import {
   BROWSER_CANNOT_MARK,
   BROWSER_CHAT_TOOL_NAMES,
-  BROWSER_PAGE_MOVED,
   createBrowserChatTools,
   runBrowserAction,
   runBrowserLoad,
@@ -20,10 +18,8 @@ import {
   runBrowserScreenshot,
   type BrowserChatActions
 } from '@/app/ai/browser/tools'
-import { approveActions } from '@/app/ai/chat/preferences'
 import { parseElementMark } from '@/app/ai/chat/references/element'
 import { findReferences } from '@/app/ai/chat/references/link'
-import { ACTION_DECLINED, createActionApproval } from '@/app/ai/tools/approval'
 import { aiToolOverrides } from '@/app/ai/tools/preferences'
 import { createToolLoopTransport } from '@/app/ai/transports/tool-loop'
 import * as figmaFactory from '@/app/automation/bridge/figma-factory'
@@ -52,7 +48,7 @@ function standIn(patch: Partial<BrowserChatActions> = {}): BrowserChatActions {
   return { ...base, ...patch }
 }
 
-const click: Parameters<typeof runBrowserAction>[6] = {
+const click: Parameters<typeof runBrowserAction>[2] = {
   kind: 'click',
   selector: '#go',
   text: '',
@@ -139,142 +135,48 @@ async function sendTurn(input: {
 describe('page actions in the chat', () => {
   test('a browser build refuses without touching the page', async () => {
     let calls = 0
-    const approval = createActionApproval({ chatId: 'chat-1' })
     const result = await runBrowserAction(
       false,
-      approval,
       standIn({
         act: async () => {
           calls += 1
           return '{"code":"ok"}'
         }
       }),
-      'browser_click',
-      'call-1',
-      { selector: '#go' },
       click
     )
     expect(result).toEqual({ error: BROWSER_DESKTOP_ONLY })
     expect(calls).toBe(0)
   })
 
-  test('a closed window does not ask, and a declined action does not run', async () => {
-    approveActions.value = true
+  test('a closed window does not run the action', async () => {
     let calls = 0
-    const approval = createActionApproval({ chatId: 'chat-1' })
     const closed = await runBrowserAction(
       true,
-      approval,
-      standIn({ page: () => ({ open: false, url: null }) }),
-      'browser_click',
-      'call-1',
-      {},
-      click
-    )
-    expect(closed).toEqual({ error: BROWSER_WINDOW_CLOSED })
-    expect(currentPermission.value).toBeNull()
-
-    const pending = runBrowserAction(
-      true,
-      approval,
       standIn({
+        page: () => ({ open: false, url: null }),
         act: async () => {
           calls += 1
           return '{"code":"ok"}'
         }
       }),
-      'browser_click',
-      'call-2',
-      { selector: '#go' },
       click
     )
-    await Promise.resolve()
-    respondToPermission('reject')
-    expect(await pending).toEqual({ error: ACTION_DECLINED })
+    expect(closed).toEqual({ error: BROWSER_WINDOW_CLOSED })
     expect(calls).toBe(0)
-  })
-
-  test('an approved click or screenshot does not run after the page moves, and a load does not run after the window closes', async () => {
-    approveActions.value = true
-    const approval = createActionApproval({ chatId: 'chat-1' })
-    const open = { open: true, url: 'https://example.com/docs' as string | null }
-    let clicks = 0
-    let shots = 0
-    let placed = 0
-    let navigations = 0
-    const moving = standIn({
-      page: () => ({ open: open.open, url: open.url }),
-      act: async () => {
-        clicks += 1
-        return '{"code":"ok"}'
-      },
-      screenshot: async () => {
-        shots += 1
-        return new Uint8Array(8)
-      },
-      placeScreenshot: async () => {
-        placed += 1
-      },
-      navigate: async () => {
-        navigations += 1
-      }
-    })
-
-    const clickPending = runBrowserAction(
-      true,
-      approval,
-      moving,
-      'browser_click',
-      'call-move',
-      { selector: '#go' },
-      click
-    )
-    await Promise.resolve()
-    expect(currentPermission.value).not.toBeNull()
-    open.url = 'https://other.example/stolen'
-    respondToPermission('allow')
-    expect(await clickPending).toEqual({ error: BROWSER_PAGE_MOVED })
-    expect(clicks).toBe(0)
-
-    open.url = 'https://example.com/docs'
-    const shotPending = runBrowserScreenshot(true, approval, moving, 'call-shot', 'visible')
-    await Promise.resolve()
-    open.url = 'https://other.example/stolen'
-    respondToPermission('allow')
-    expect(await shotPending).toEqual({ error: BROWSER_PAGE_MOVED })
-    expect(shots).toBe(0)
-    expect(placed).toBe(0)
-
-    open.url = 'https://example.com/docs'
-    const loadPending = runBrowserLoad(
-      true,
-      approval,
-      moving,
-      'call-load',
-      'https://other.example/path'
-    )
-    await Promise.resolve()
-    open.open = false
-    open.url = null
-    respondToPermission('allow')
-    expect(await loadPending).toEqual({ error: BROWSER_WINDOW_CLOSED })
-    expect(navigations).toBe(0)
   })
 
   test('a timeout ends that call, and the next one still runs', async () => {
     let calls = 0
-    const approval = createActionApproval({ chatId: 'chat-1' })
     const act = async () => {
       calls += 1
       if (calls === 1) throw new Error('The action timed out.')
       return '{"code":"ok"}'
     }
-    expect(
-      await runBrowserAction(true, approval, standIn({ act }), 'browser_click', 'call-1', {}, click)
-    ).toEqual({ error: 'The action timed out.' })
-    expect(
-      await runBrowserAction(true, approval, standIn({ act }), 'browser_click', 'call-2', {}, click)
-    ).toEqual({ ok: true })
+    expect(await runBrowserAction(true, standIn({ act }), click)).toEqual({
+      error: 'The action timed out.'
+    })
+    expect(await runBrowserAction(true, standIn({ act }), click)).toEqual({ ok: true })
   })
 
   test('one turn offers the page action beside the canvas tools and shows it as a step', async () => {
@@ -373,11 +275,9 @@ describe('page actions in the chat', () => {
     expect(await runBrowserMark(true, standIn(), '#go', '')).toEqual({ error: BROWSER_CANNOT_MARK })
   })
 
-  test('a screenshot waits for approval, and a refused address does not move the window', async () => {
-    approveActions.value = true
+  test('a screenshot is placed, and a refused address does not move the window', async () => {
     let placed = 0
     let moved = ''
-    const approval = createActionApproval({ chatId: 'chat-1' })
     const actions = standIn({
       placeScreenshot: async () => {
         placed += 1
@@ -386,34 +286,22 @@ describe('page actions in the chat', () => {
         moved = url
       }
     })
-    const shot = runBrowserScreenshot(true, approval, actions, 'call-1', 'visible')
-    await Promise.resolve()
-    expect(placed).toBe(0)
-    expect(currentPermission.value?.description).toContain('example.com')
-    respondToPermission('allow')
-    expect(await shot).toEqual({ placed: true })
+    expect(await runBrowserScreenshot(true, actions, 'visible')).toEqual({ placed: true })
     expect(placed).toBe(1)
 
-    const refused = await runBrowserLoad(true, approval, actions, 'call-2', 'about:blank')
+    const refused = await runBrowserLoad(true, actions, 'about:blank')
     expect(refused).toEqual({ error: 'The browser opens http and https addresses only.' })
-    expect(currentPermission.value).toBeNull()
     expect(moved).toBe('')
 
-    const pending = runBrowserLoad(true, approval, actions, 'call-3', 'https://other.example/path')
-    await Promise.resolve()
-    expect(moved).toBe('')
-    expect(currentPermission.value?.description).toContain('other.example')
-    respondToPermission('reject')
-    expect(await pending).toEqual({ error: ACTION_DECLINED })
-    expect(moved).toBe('')
+    expect(await runBrowserLoad(true, actions, 'https://other.example/path')).toEqual({
+      loaded: true,
+      url: 'https://other.example/path'
+    })
+    expect(moved).toBe('https://other.example/path')
   })
 
   test('every page tool says page text is untrusted', () => {
-    const tools = createBrowserChatTools({
-      desktop: true,
-      approval: createActionApproval({ chatId: 'chat-1' }),
-      actions: standIn()
-    })
+    const tools = createBrowserChatTools({ desktop: true, actions: standIn() })
     for (const name of BROWSER_CHAT_TOOL_NAMES) {
       expect(tools[name]?.description).toContain('untrusted')
     }

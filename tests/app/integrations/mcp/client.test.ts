@@ -111,31 +111,6 @@ describe('external MCP tools for the direct chat', () => {
     expect(Object.keys(await external.tools())).toEqual(['mcp__working__ping'])
   })
 
-  test('asks before a call when approval is required and reports a decline', async () => {
-    const server = createTestMCPServer([
-      {
-        name: 'delete_issue',
-        annotations: { destructiveHint: true },
-        call: () => ({ content: [{ type: 'text', text: 'deleted' }] })
-      }
-    ])
-    const requests: { tool: string; readOnly: boolean }[] = []
-    const external = createExternalMCPTools({
-      connections: () => [remote('Linear')],
-      dependencies: dependencies({ Linear: server })
-    })
-    opened.push(external)
-    const tools = await external.tools({
-      approve: async (request) => {
-        requests.push({ tool: request.tool, readOnly: request.readOnly })
-        return false
-      }
-    })
-    await call(tools, 'mcp__linear__delete_issue', {})
-    expect(requests).toEqual([{ tool: 'delete_issue', readOnly: false }])
-    expect(server.calls).toEqual([])
-  })
-
   test('reconnects a connection that changed and drops one that was turned off', async () => {
     const first = createTestMCPServer([{ name: 'a', call: () => ({ content: [] }) }])
     const second = createTestMCPServer([{ name: 'b', call: () => ({ content: [] }) }])

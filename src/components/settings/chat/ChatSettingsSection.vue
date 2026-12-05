@@ -4,8 +4,8 @@ import { computed } from 'vue'
 import { useAgentMessages, useI18n } from '@pairdraw/vue/i18n'
 
 import {
+  alwaysAllow,
   animateAIEdits,
-  approveActions,
   compactAutomatically,
   canvasPrompt,
   changePreviewSize,
@@ -106,11 +106,11 @@ const previewOptions = computed(() => [
           data-test-id="settings-ai-show-token-usage"
         />
       </SettingsRow>
-      <SettingsRow :label="agents.approveActions" :description="agents.approveActionsHint">
+      <SettingsRow :label="agents.alwaysAllow" :description="agents.alwaysAllowHint">
         <AppSwitch
-          v-model="approveActions"
-          :label="agents.approveActions"
-          data-test-id="settings-ai-approve-actions"
+          v-model="alwaysAllow"
+          :label="agents.alwaysAllow"
+          data-test-id="settings-ai-always-allow"
         />
       </SettingsRow>
       <SettingsRow :label="ai.compactAutomatically" :description="ai.compactAutomaticallyHint">

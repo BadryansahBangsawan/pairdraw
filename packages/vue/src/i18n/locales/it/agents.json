@@ -15,12 +15,6 @@
   "projectFolderConfirm": "Usa cartella",
   "projectFolderCancel": "Annulla",
   "projectFolderFailed": "Impossibile aprire il selettore di cartelle.",
-  "approveActions": "Chiedi prima delle modifiche",
-  "approveActionsHint": "L’IA integrata chiede prima di ogni azione che modifica il documento o usa uno strumento di un server MCP non contrassegnato come di sola lettura. Gli agenti di codice chiedono tramite le proprie richieste di autorizzazione.",
-  "approvalRequest": "L’IA vuole eseguire {tool}, che modifica il documento.",
-  "approvalRequestExternal": "L’IA vuole eseguire {tool} dal server MCP {server}.",
-  "approvalRequestPage": "L’IA vuole eseguire {tool} su {page}. Questo modifica quella pagina.",
-  "approveOnce": "Consenti",
-  "approveAlways": "Consenti sempre {tool} in questa chat",
-  "approveReject": "Nega"
+  "alwaysAllow": "Consenti sempre",
+  "alwaysAllowHint": "Consente senza chiedere ogni richiesta di autorizzazione di un agente, così gli agenti di programmazione eseguono comandi e modificano file subito. Disattivalo per rispondere tu a ogni richiesta."
 }

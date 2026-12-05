@@ -18,7 +18,6 @@ import { recordToolCompleted, type AIDiagnosticContext } from '@/app/diagnostics
 import type { EditorStore } from '@/app/editor/active-store'
 import { useLibraryService } from '@/app/libraries'
 
-import { actionRefusal, type ActionApproval } from './approval'
 import { aiToolDefinitions } from './catalog'
 import { runEditorTool } from './runner'
 
@@ -43,16 +42,7 @@ function withUndoNote(result: unknown, note: string): unknown {
   return isPlainObject(result) ? { ...result, undoNote: note } : { result, undoNote: note }
 }
 
-export interface AIToolOptions {
-  /** Asks the person before a call runs, when Settings → AI wants each change approved. */
-  approve?: ActionApproval['approve']
-}
-
-export function createAITools(
-  store: EditorStore,
-  diagnosticContext?: AIDiagnosticContext,
-  { approve }: AIToolOptions = {}
-) {
+export function createAITools(store: EditorStore, diagnosticContext?: AIDiagnosticContext) {
   const libraryService = useLibraryService()
   libraryService.bindEditor(store)
   registerComponentCatalog(store.graph, libraryService)
@@ -71,8 +61,6 @@ export function createAITools(
       executeTool: async (def, figma, args, { toolCallId }) => {
         // The call belongs to the reply that made it, even if a later one starts meanwhile.
         const run = currentRun(store)
-        const approval = approve ? await approve(def, args, toolCallId) : 'allowed'
-        if (approval !== 'allowed') return { error: actionRefusal(approval) }
         markRunActivity(store, def.name)
         try {
           return withUndoNote(

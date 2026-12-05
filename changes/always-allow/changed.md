@@ -1,0 +1,1 @@
+- **Always allow** is the one permission setting for every agent. **Ask before changes** is gone: the built-in chat runs its edits, browser actions, and external MCP tools without asking, as it did by default.

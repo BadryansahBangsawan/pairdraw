@@ -22,15 +22,9 @@ export const agentMessageDefaults = {
   projectFolderConfirm: 'Use folder',
   projectFolderCancel: 'Cancel',
   projectFolderFailed: 'Could not open the folder picker.',
-  approveActions: 'Ask before changes',
-  approveActionsHint:
-    'The built-in AI asks before each action that changes the document or uses an MCP server tool not marked read-only. Coding agents ask through their own permission requests.',
-  approvalRequest: params('The AI wants to run {tool}, which changes the document.'),
-  approvalRequestExternal: params('The AI wants to run {tool} from the MCP server {server}.'),
-  approvalRequestPage: params('The AI wants to run {tool} on {page}, which changes that page.'),
-  approveOnce: 'Allow',
-  approveAlways: params('Always allow {tool} in this chat'),
-  approveReject: 'Deny'
+  alwaysAllow: 'Always allow',
+  alwaysAllowHint:
+    "Allows every agent's permission request without asking, so coding agents run commands and change files right away. Turn it off to answer each request yourself."
 } as const
 
 export const agentMessages = i18n('agents', agentMessageDefaults)

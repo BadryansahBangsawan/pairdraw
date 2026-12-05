@@ -10,7 +10,7 @@ import { enabledMCPConnections } from '../store'
 import type { MCPConnection, MCPConnectionID } from '../types'
 import type { MCPClientSession, MCPConnectDependencies } from './connect'
 import { MCPConnectError } from './errors'
-import { buildMCPChatTools, type MCPChatToolOptions, type MCPServerTools } from './tools'
+import { buildMCPChatTools, type MCPServerTools } from './tools'
 
 /** A server that does not answer in this time is left out of the message. */
 const CONNECT_TIMEOUT_MS = 15_000
@@ -42,7 +42,7 @@ interface ExternalMCPToolsOptions {
   now?: () => number
 }
 
-interface ExternalMCPToolsRequest extends MCPChatToolOptions {
+interface ExternalMCPToolsRequest {
   /** Stops waiting for slow servers: the message goes on without their tools. */
   signal?: AbortSignal
 }
@@ -237,7 +237,7 @@ export function createExternalMCPTools({
   }
 
   return {
-    async tools({ signal, ...toolOptions } = {}) {
+    async tools({ signal } = {}) {
       const done = hold()
       try {
         const wanted = connections()
@@ -251,7 +251,7 @@ export function createExternalMCPTools({
           return backingOff(connection) ? [] : [connect(connection)]
         })
         const listed = await unlessAborted(Promise.all(servers.map(serverTools)), [], signal)
-        return buildMCPChatTools(compact(listed), toolOptions)
+        return buildMCPChatTools(compact(listed))
       } finally {
         done()
       }

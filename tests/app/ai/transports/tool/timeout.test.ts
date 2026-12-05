@@ -3,18 +3,10 @@ import { expect, test } from 'bun:test'
 
 import { dynamicTool, jsonSchema, simulateReadableStream } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
-import { toRaw } from 'vue'
 
-import {
-  permissionQueue,
-  rejectCurrentPermission,
-  respondToPermission
-} from '@/app/ai/agents/acp/permission'
 import { classifyAIChatError } from '@/app/ai/chat/failure'
-import { approveActions } from '@/app/ai/chat/preferences'
 import { createToolLoopTransport } from '@/app/ai/transports/tool-loop'
 import { createEditorStore } from '@/app/editor/session/create'
-import { appPreferences } from '@/app/settings/preferences/store'
 
 import { MOCK_USAGE } from '#tests/helpers/chat/usage'
 
@@ -39,15 +31,16 @@ async function send(transport: ReturnType<typeof createToolLoopTransport>): Prom
   }
 }
 
-test('a slow approval does not end the turn before the model continues', async () => {
-  const savedPreferences = structuredClone(toRaw(appPreferences.value))
-  approveActions.value = true
-  permissionQueue.value = []
+test('a slow tool does not end the turn before the model continues', async () => {
   const store = createEditorStore()
   let calls = 0
   let markAsked: () => void = () => undefined
   const asked = new Promise<void>((resolve) => {
     markAsked = resolve
+  })
+  let finishTool: () => void = () => undefined
+  const toolDone = new Promise<void>((resolve) => {
+    finishTool = resolve
   })
   const model = new MockLanguageModelV4({
     doStream: async () => {
@@ -96,32 +89,20 @@ test('a slow approval does not end the turn before the model continues', async (
       maxOutputTokens: 100,
       thinkingLevel: () => 'default',
       onError: (error) => errors.push(error),
-      // Shorter than the approval takes, so a watchdog that also times the wait fails here.
+      // Shorter than the tool takes, so a watchdog that also times the tool fails here.
       timeouts: { firstChunkMs: 20, chunkMs: 20 },
       externalMCP: {
-        tools: async (request) => {
-          const approve = request?.approve
-          if (!approve) throw new Error('missing approval')
-          return {
-            mcp__test__gated: dynamicTool({
-              description: 'Waits for Allow or Deny',
-              inputSchema: jsonSchema({ type: 'object', properties: {} }),
-              execute: async (_input, { toolCallId }) => {
-                const pending = approve({
-                  name: 'mcp__test__gated',
-                  server: 'test',
-                  tool: 'gated',
-                  input: {},
-                  toolCallId,
-                  readOnly: false
-                })
-                markAsked()
-                const allowed = await pending
-                return { content: [{ type: 'text', text: allowed ? 'ok' : 'no' }] }
-              }
-            })
-          }
-        },
+        tools: async () => ({
+          mcp__test__gated: dynamicTool({
+            description: 'Takes longer than the provider gap',
+            inputSchema: jsonSchema({ type: 'object', properties: {} }),
+            execute: async () => {
+              markAsked()
+              await toolDone
+              return { content: [{ type: 'text', text: 'ok' }] }
+            }
+          })
+        }),
         hold: () => () => undefined,
         close: () => undefined
       }
@@ -132,18 +113,16 @@ test('a slow approval does not end the turn before the model continues', async (
     )
     const first = await Promise.race([asked.then(() => 'asked' as const), finished])
     expect(first).toBe('asked')
-    // The approval itself is what outlasts the provider gap.
+    // The tool itself is what outlasts the provider gap.
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 150)
     })
-    respondToPermission('allow')
+    finishTool()
     expect(await finished).toBe('finished')
     expect(errors).toHaveLength(0)
     expect(calls).toBe(2)
   } finally {
-    rejectCurrentPermission()
-    appPreferences.value = structuredClone(savedPreferences)
-    permissionQueue.value = []
+    finishTool()
     store.dispose()
   }
 })

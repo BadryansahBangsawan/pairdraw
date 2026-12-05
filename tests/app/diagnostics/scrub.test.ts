@@ -580,13 +580,26 @@ describe('scrubDiagnosticText', () => {
     const scrubbed = scrubDiagnosticText(
       '{"xApiKey":"s1","bearerToken":"s2","webhookSecret":"s3","signingKey":"s4","dbPassword":"s5","ok":true}'
     )
-    const parsed = JSON.parse(scrubbed) as Record<string, unknown>
+    expect(typeof JSON.parse(scrubbed)).toBe('object')
     for (const key of ['xApiKey', 'bearerToken', 'webhookSecret', 'signingKey', 'dbPassword']) {
-      expect(parsed[key]).toBe('[redacted]')
+      expect(scrubbed).toContain(`"${key}":"[redacted]"`)
     }
-    expect(parsed.ok).toBe(true)
+    expect(scrubbed).toContain('"ok":true')
     expect(scrubDiagnosticText('api_key = shortsecret and password = hunter')).toBe(
       'api_key = [redacted] and password = [redacted]'
     )
+  })
+  test('keeps long URLs, stack frames, and PEM blobs while redacting keys', () => {
+    const url = `https://api.example.com/v1/${'a'.repeat(280)}/end?key=secret123`
+    const scrubbedURL = scrubDiagnosticText(`fetch ${url} failed`)
+    expect(scrubbedURL).toContain('https://api.example.com/v1/')
+    expect(scrubbedURL).not.toContain('secret123')
+    const frame = `at p (tauri://localhost/assets/${'x'.repeat(150)}/document-state-D5Yd3Le2.js:1:2)`
+    expect(scrubDiagnosticText(frame)).toBe(frame)
+    expect(scrubDiagnosticText(`data ${'QUJD'.repeat(51)}== end`)).toBe('data [redacted] end')
+    const pemLine = ['-----BEGIN', 'RSA PRIVATE KEY-----'].join(' ')
+    const pemEnd = ['-----END', 'RSA PRIVATE KEY-----'].join(' ')
+    const pem = JSON.stringify({ pem: `${pemLine}\n${'A'.repeat(260)}\n${pemEnd}`, ok: true })
+    expect(scrubDiagnosticText(pem)).not.toContain('BEGIN RSA')
   })
 })

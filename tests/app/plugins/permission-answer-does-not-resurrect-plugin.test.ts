@@ -11,12 +11,17 @@ import {
   setInstalledPluginEnabled
 } from '@/app/plugins/store'
 
-function manifest(id: string, command: string, capabilities: string[] = ['document:write']): string {
+function manifest(
+  id: string,
+  command: string,
+  capabilities: string[] = ['document:write'],
+  source = 'return 1'
+): string {
   return JSON.stringify({
     id,
     name: command,
     version: '1.0.0',
-    source: 'return 1',
+    source,
     command,
     capabilities
   })
@@ -79,5 +84,27 @@ describe('palette permission prompt against concurrent catalog changes', () => {
     const marks = installedPlugins.value.find((plugin) => plugin.id === 'guide.marks')
     expect(marks?.enabled).toBe(false)
     expect(marks?.grants).toEqual([])
+  })
+
+  test('an answer given for a removed plugin is not granted to a different plugin installed under its id', async () => {
+    replaceInstalledPlugins([])
+    expect(installPastedPlugin(manifest('guide.marks', 'Mark')).ok).toBe(true)
+
+    pluginPaletteItems(installedPlugins.value)[0]?.onSelect?.()
+    expect(pendingPluginPermission.value?.plugin.source).toBe('return 1')
+
+    // While the dialog is open, the plugin is replaced by different code under the same id.
+    removeInstalledPlugin('guide.marks')
+    expect(
+      installPastedPlugin(manifest('guide.marks', 'Mark', ['document:write'], 'return 2')).ok
+    ).toBe(true)
+
+    answerPluginPermission(['document:write'])
+    await flush()
+
+    const replaced = installedPlugins.value.find((plugin) => plugin.id === 'guide.marks')
+    expect(replaced?.source).toBe('return 2')
+    expect(replaced?.grants).toEqual([])
+    expect(replaced?.asked).toBe(false)
   })
 })

@@ -1,3 +1,4 @@
+import { isEqual, pick } from 'es-toolkit'
 import { shallowRef } from 'vue'
 
 import { PLUGIN_AVAILABLE_CAPABILITIES } from './capability-text'
@@ -9,6 +10,9 @@ export interface PluginPermissionRequest {
   plugin: InstalledPlugin
   answer: (grants: PluginCapability[] | null) => void
 }
+
+/** What the person saw in the prompt: the plugin's manifest, not its stored answer. */
+const MANIFEST_FIELDS = ['name', 'version', 'source', 'command', 'capabilities'] as const
 
 /** The prompt a plugin's first run is waiting on, or `null` when nothing waits. */
 export const pendingPluginPermission = shallowRef<PluginPermissionRequest | null>(null)
@@ -53,8 +57,14 @@ export async function ensurePluginsAnswered(
   if (!plugin || !needsPluginPermission(plugin)) return [...plugins]
   const allowed = await prompt(plugin)
   if (!allowed) return null
-  // Re-read live plugins so concurrent removals, disables, or installs are preserved.
-  const granted = grantPlugin(readPlugins(), id, allowed)
+  // Re-read live plugins so concurrent removals, disables, or installs are preserved. The answer
+  // is for the manifest the person saw: another plugin installed under the id since gets its own.
+  const live = readPlugins()
+  const current = live.find((item) => item.id === id)
+  if (current && !isEqual(pick(current, MANIFEST_FIELDS), pick(plugin, MANIFEST_FIELDS))) {
+    return null
+  }
+  const granted = grantPlugin(live, id, allowed)
   return granted.ok ? granted.plugins : null
 }
 

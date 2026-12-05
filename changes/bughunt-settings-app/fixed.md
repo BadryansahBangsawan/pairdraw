@@ -26,3 +26,4 @@
 - Diagnostics reports treat a short or generic error name as not quotable in a stack, and redact JSON that starts later in a line or spans several lines.
 - Diagnostics reports keep the brackets, parentheses, and JSON quotes around a redacted value, and leave prose such as "Unexpected token" alone.
 - Diagnostics reports redact every value after Bearer (also inside a JSON string), every Authorization or Proxy-Authorization value with or without a scheme, any secret-named header or key up to the end of its line or closing quote, the whole cookie value, and a private key block that follows a brace.
+- Diagnostics reports redact a credential whose header or key was wrapped onto the next line, covering Bearer, Authorization with or without a scheme, secret-named headers, and key=value.

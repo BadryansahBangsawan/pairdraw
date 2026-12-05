@@ -303,7 +303,7 @@ function redactHeaderValue(name: string, value: string): { text: string; consume
     return { text: REDACTED, consumed: value.length }
   }
   const scheme = authSchemePrefix(value)
-  return { text: `${scheme}${REDACTED}`, consumed: value.length }
+  return { text: `${scheme.trimEnd()}${scheme ? ' ' : ''}${REDACTED}`, consumed: value.length }
 }
 
 /** Redacts every header value on a line, keeping schemes, quotes, and Set-Cookie attributes. */
@@ -482,7 +482,7 @@ function redactPrivateKeys(text: string): string {
 }
 
 /** Bearer values outside an Authorization header, including after a comma or newline. */
-const BEARER = /(?<![A-Za-z0-9])Bearer[ \t]+(?!\[redacted\])\\*["'`]?[^\n\r"',;)}\]]*\\*["'`]?/gi
+const BEARER = /(?<![A-Za-z0-9])Bearer[ \t]+(?!\[redacted\])\\*["'`]?[^\n\r"',;)}\]]+\\*["'`]?/gi
 function redactBearerTokens(text: string): string {
   return text.replace(BEARER, `Bearer ${REDACTED}`)
 }
@@ -521,6 +521,7 @@ function applyRules(text: string): string {
 
 /** Scrubs one line: JSON by walking it, anything else headers, text rules, and assignments. */
 function scrubLine(line: string): string {
+  if (line.trim() === '') return line
   const json = scrubJSONFragment(line)
   if (json !== null) return redactBearerTokens(json)
   if (line.includes('{') && line.includes('"'))
@@ -528,11 +529,46 @@ function scrubLine(line: string): string {
   return scrubAssignments(applyRules(redactBearerTokens(scrubHeaders(line))))
 }
 
+/** A credential header or scheme whose value was wrapped onto the next line. */
+const FOLDED_BEARER = /(?<![A-Za-z0-9])Bearer[ \t]*(\r\n|\r|\n)[ \t]*[^\r\n]*/gi
+const FOLDED_AUTH =
+  /(\bAuthorization[ \t]*[:=][ \t]*(?:[A-Za-z][A-Za-z0-9_-]*[ \t]+)?)(\r\n|\r|\n)[ \t]*[^\r\n]*/gi
+const FOLDED_KEY =
+  /(?<![A-Za-z0-9])([A-Za-z0-9_-]{1,48})[ \t]*(\r\n|\r|\n)[ \t]*([=:])[ \t]*[^\r\n]*/g
+const FOLDED_HEADER =
+  /(?<![A-Za-z0-9])([A-Za-z0-9_-]{1,48})[ \t]*([=:])[ \t]*(\r\n|\r|\n)[ \t]*([^\r\n]*)/g
+
+/** Redacts a credential whose header or key was folded onto the next line. */
+function redactFoldedCredentials(text: string): string {
+  const folded = text.replace(
+    FOLDED_BEARER,
+    (_match, newline: string) => `Bearer${newline}[redacted]`
+  )
+  const authorized = folded.replace(
+    FOLDED_AUTH,
+    (_match, head: string, newline: string) => `${head}${newline}[redacted]`
+  )
+  const keyed = authorized.replace(
+    FOLDED_KEY,
+    (match, key: string, newline: string, separator: string) =>
+      isSecretKey(key) ? `${key}${newline}${separator}[redacted]` : match
+  )
+  return keyed.replace(
+    FOLDED_HEADER,
+    (match, key: string, separator: string, newline: string, value: string) => {
+      if (!isSecretKey(key)) return match
+      const scheme = authSchemePrefix(value)
+      return `${key}${separator}${newline}${scheme}${scheme ? ' ' : ''}[redacted]`
+    }
+  )
+}
+
 /** Scrubs text line by line, so no rule can cross a line ending. */
 function scrubText(text: string): string {
+  text = redactFoldedCredentials(text)
   return text
     .split(/(\r\n|\n|\r)/)
-    .map((part, index) => (index % 2 === 1 ? part : scrubLine(part)))
+    .map((part, index) => (index % 2 === 1 || part === '' ? part : scrubLine(part)))
     .join('')
 }
 

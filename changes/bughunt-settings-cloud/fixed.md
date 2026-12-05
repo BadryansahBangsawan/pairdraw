@@ -1,0 +1,1 @@
+- In the browser, saving an API or storage key works again after one failed attempt to create the encryption key, without reloading the page.

@@ -124,7 +124,11 @@ export class BrowserCredentialStore implements CredentialStore {
   }
 
   #masterKey(database: IDBPDatabase<CredentialDatabase>): Promise<CryptoKey> {
-    this.#masterKeyPromise ??= this.#loadOrCreateMasterKey(database)
+    this.#masterKeyPromise ??= this.#loadOrCreateMasterKey(database).catch((error: unknown) => {
+      // A failed attempt must not stay cached: the next operation gets to try again.
+      this.#masterKeyPromise = undefined
+      throw error
+    })
     return this.#masterKeyPromise
   }
 

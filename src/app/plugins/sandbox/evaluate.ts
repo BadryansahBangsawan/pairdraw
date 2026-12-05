@@ -106,6 +106,10 @@ export function runPluginInFrame(
   const host = options.host ?? null
   // The user can hold the pointer for longer than a run may compute, so that wait is not timed.
   let deadline: SandboxDeadline | null = null
+  const activePointerPauses = new Set<() => void>()
+  const resumePointerPauses = () => {
+    for (const release of activePointerPauses) release()
+  }
   return runInSandboxFrame<PluginRunOutcome>(frame, {
     request: { type: PLUGIN_SANDBOX_RUN, ...request },
     ready(data, runDeadline) {
@@ -118,6 +122,10 @@ export function runPluginInFrame(
       const parsed = v.safeParse(pluginFrameMessageSchema, data)
       if (!parsed.success || parsed.output.type !== PLUGIN_SANDBOX_CALL) return false
       const call = parsed.output
+      const waiting = call.name === PLUGIN_POINTER_CALL
+      // A non-pointer call means the plugin kept running instead of awaiting `plugin.pointer()`,
+      // so resume any paused pointer deadline immediately.
+      if (!waiting) resumePointerPauses()
       const answer = (
         result:
           | { callId: string; ok: true; result: string }
@@ -133,8 +141,16 @@ export function runPluginInFrame(
         answer({ callId: call.callId, ok: false, error: PLUGIN_CALL_TOO_LARGE_MESSAGE })
         return true
       }
-      const waiting = call.name === PLUGIN_POINTER_CALL
-      if (waiting) deadline?.pause()
+      let releasePause: (() => void) | undefined
+      if (waiting) {
+        deadline?.pause()
+        const release = () => {
+          if (!activePointerPauses.delete(release)) return
+          deadline?.resume()
+        }
+        activePointerPauses.add(release)
+        releasePause = release
+      }
       void (async () => {
         try {
           const result = await host.call(call.name, call.args)
@@ -159,7 +175,7 @@ export function runPluginInFrame(
             error: error instanceof Error ? error.message : String(error)
           })
         } finally {
-          if (waiting) deadline?.resume()
+          releasePause?.()
         }
       })()
       return true

@@ -258,6 +258,38 @@ function applyWrappedAlignContent(node: SceneNode, style: DesignStyleDeclaration
   if (mapped) node.counterAxisAlign = mapped
 }
 
+/**
+ * Auto layout aligns the items within each wrapped line by `counterAxisAlign` too, so where
+ * `align-content` took that over, each in-flow item without an `align-self` of its own keeps the
+ * container's `align-items`. An item with its own cross size does not stretch, as in CSS.
+ *
+ * Layout places a single line with a stretching item at the container's start whatever the
+ * content alignment says, so a container whose items stretch keeps its lines stretched unless
+ * they start at the top anyway.
+ */
+export function alignItemsInLines(
+  graph: SceneGraph,
+  node: SceneNode,
+  style: DesignStyleDeclaration
+): void {
+  if (node.layoutWrap !== 'WRAP') return
+  const itemAlign = parseCSSAlignItems(pickStyle(style, 'align-items')) ?? 'STRETCH'
+  if (node.counterAxisAlign === itemAlign) return
+  const crossAxis = node.layoutMode === 'VERTICAL' ? 'HORIZONTAL' : 'VERTICAL'
+  const items = graph
+    .getChildren(node.id)
+    .filter((child) => child.layoutPositioning !== 'ABSOLUTE' && child.layoutAlignSelf === 'AUTO')
+  const stretches = (child: SceneNode) =>
+    itemAlign === 'STRETCH' && layoutSizing(graph, child, crossAxis) !== 'FIXED'
+  if (node.counterAxisAlign !== 'MIN' && items.some(stretches)) {
+    node.counterAxisAlign = itemAlign
+    return
+  }
+  for (const item of items) {
+    item.layoutAlignSelf = itemAlign === 'STRETCH' && !stretches(item) ? 'MIN' : itemAlign
+  }
+}
+
 /** The auto layout an element's own flow gives its children. */
 export function applyContainerLayout(
   node: SceneNode,

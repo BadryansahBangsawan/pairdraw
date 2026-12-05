@@ -115,4 +115,28 @@ describe('reading HTML', () => {
     )
     expect(ys).toEqual([80, 60])
   })
+
+  test('aligns items of different heights within their line by align-items, not align-content', async () => {
+    const items = ['width:40px;height:40px', 'width:40px;height:80px']
+    const cases: [string, number[]][] = [
+      ['align-content:center', [60, 60]],
+      ['align-content:flex-end', [120, 120]],
+      ['align-items:center;align-content:flex-start', [20, 0]]
+    ]
+    for (const [alignment, expectedYs] of cases) {
+      const ys = await wrappedItemYs(`width:100px;height:200px;${alignment}`, items)
+      expect(ys, alignment).toEqual(expectedYs)
+    }
+
+    // An item without a height of its own still stretches to the height of its line.
+    const { graph } = await readHTMLDocument(
+      `<div style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:flex-start">
+        <div style="width:40px"><div style="width:10px;height:20px"></div></div>
+        <div style="width:40px;height:80px"></div>
+      </div>`
+    )
+    const container = expectDefined(graph.getNode(graph.getPages()[0]?.childIds[0] ?? ''), 'box')
+    const hugging = expectDefined(graph.getNode(container.childIds[0] ?? ''), 'hugging item')
+    expect(hugging).toMatchObject({ y: 0, height: 80 })
+  })
 })

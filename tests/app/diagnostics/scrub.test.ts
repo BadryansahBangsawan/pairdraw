@@ -655,4 +655,17 @@ describe('scrubDiagnosticText', () => {
       expect(scrubbed).not.toContain('tok_1')
     }
   })
+  test('keeps prose and file locations that only look like secrets', () => {
+    for (const text of [
+      'signature: mismatch credential: missing password: incorrect',
+      'key: foo-bar secret: my-component token: myMethodName',
+      'Authorization: Basic authentication is not supported',
+      'Missing token: fills',
+      'accessToken: null'
+    ]) {
+      expect(scrubDiagnosticText(text)).toBe(text)
+    }
+    expect(scrubDiagnosticText('(/Users/Jane Doe)')).toBe('(/Users/~)')
+    expect(scrubDiagnosticText('at user@domain.com:12:3')).toBe('at user@domain.com:12:3')
+  })
 })

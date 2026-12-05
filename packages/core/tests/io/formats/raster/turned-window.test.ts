@@ -245,6 +245,29 @@ test('children overflowing a frame in a turned parent are exported where they ar
   await expectWindowMatchesDrawing(graph, pageId, frame.id)
 })
 
+test('a shadowed child overflowing a turned frame is exported where it is drawn', async () => {
+  const { graph, pageId } = pageGraph()
+  const frame = graph.createNode('FRAME', pageId, {
+    x: 250,
+    y: 150,
+    width: 120,
+    height: 80,
+    fills: RED,
+    clipsContent: false,
+    rotation: 40
+  })
+  graph.createNode('RECTANGLE', frame.id, {
+    x: 90,
+    y: 50,
+    width: 80,
+    height: 50,
+    fills: RED,
+    effects: [shadow(25, 15)],
+    rotation: -15
+  })
+  await expectWindowMatchesDrawing(graph, pageId, frame.id)
+})
+
 /** The 1x export width of `nodeId`, as `renderNodesToImage` sizes it. */
 function exportedWidth(graph: SceneGraph, nodeId: string): number {
   const surface = expectDefined(ck.MakeSurface(1, 1), 'surface')

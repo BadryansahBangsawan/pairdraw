@@ -338,4 +338,48 @@ describe('variables in a room', () => {
       guest.preparationController.dispose()
     }
   })
+
+  test('a joining tab’s own variable edits before receiving the room stay out of the room', async () => {
+    const rooms = createMemoryRooms()
+    const sessions: RoomSession[] = []
+    const host = createEditorStore(new SceneGraph())
+    const guest = createEditorStore(new SceneGraph())
+    try {
+      const hostCol = host.graph.createCollection('Host Theme')
+      host.graph.createVariable('Host Color', 'COLOR', hostCol.id, RED)
+
+      // Guest opens the room before the host shares anything, and edits a local variable.
+      const guestSession = openRoomSession({
+        roomId: ROOM,
+        store: guest,
+        origin: 'joined',
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(guestSession)
+      const localCol = guest.graph.createCollection('Local Draft')
+      const localVar = guest.graph.createVariable('Local Secret', 'COLOR', localCol.id, GREEN)
+      guest.renameVariable(localVar.id, 'Local Secret Renamed')
+      await rooms.settle()
+
+      const hostSession = openRoomSession({
+        roomId: ROOM,
+        store: host,
+        origin: 'shared',
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(hostSession)
+      hostSession.shareDocument()
+      await rooms.settle()
+
+      // Guest's pre-join local variable must never leak into the host's shared room.
+      expect(host.graph.variables.has(localVar.id)).toBe(false)
+      expect(host.graph.variableCollections.has(localCol.id)).toBe(false)
+    } finally {
+      for (const session of sessions) session.dispose()
+      host.preparationController.dispose()
+      guest.preparationController.dispose()
+    }
+  })
 })

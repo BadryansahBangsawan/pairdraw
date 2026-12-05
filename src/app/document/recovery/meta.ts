@@ -11,14 +11,9 @@ import type {
  */
 const sessionHandles = new Map<string, FileSystemFileHandle>()
 
-/** The live browser file a backup belongs to in this session, if known. */
+/** The live browser file a backup written in this session belongs to, if any. */
 export function sessionBackupHandle(id: string): FileSystemFileHandle | null {
   return sessionHandles.get(id) ?? null
-}
-
-/** Records the live browser file handle a backup matched in this session. */
-export function rememberSessionBackupHandle(id: string, handle: FileSystemFileHandle): void {
-  sessionHandles.set(id, handle)
 }
 
 /** Drops the live browser file handle recorded for a removed backup. */

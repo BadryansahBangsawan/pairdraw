@@ -119,39 +119,80 @@ describe('backups of two browser files with the same name', () => {
       // A live file backup is offered on file reopen, not at startup (nor in another tab).
       expect(listedAtStartup(backup)).toBe(false)
 
-      // Opening or saving a different file with the same name must neither offer nor delete it.
-      const personal = browserFile('landing.fig', personalStats)
-      expect(
-        await takeFileBackup(personal, {
-          modifiedAt: Date.parse(backup.updatedAt) - 1000,
-          store
+      // Opening or saving a different file with the same name must neither offer nor delete it,
+      // whether it differs in size, lastModified, or both.
+      for (const other of [
+        browserFile('landing.fig', personalStats),
+        browserFile('landing.fig', {
+          size: workStats.size,
+          lastModified: personalStats.lastModified
+        }),
+        browserFile('landing.fig', {
+          size: personalStats.size,
+          lastModified: workStats.lastModified
         })
-      ).toBeNull()
-      await removeFileBackups(personal, { store })
+      ]) {
+        expect(
+          await takeFileBackup(other, {
+            modifiedAt: Date.parse(backup.updatedAt) - 1000,
+            store
+          })
+        ).toBeNull()
+        await removeFileBackups(other, { store })
+      }
       expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['work-backup'])
 
       // Reopening the same file (fresh handle, matching size and lastModified) offers its backup.
-      let workCurrentStats = workStats
-      const workReopenedHandle = asDouble<FileSystemFileHandle>({
-        kind: 'file',
-        name: 'landing.fig',
-        isSameEntry: async (other: FileSystemHandle) => other === workReopenedHandle,
-        getFile: async () =>
-          new File([new Uint8Array(workCurrentStats.size)], 'landing.fig', {
-            lastModified: workCurrentStats.lastModified
-          })
-      })
-      const workReopened: DocumentSourceIdentity = { handle: workReopenedHandle, path: null }
+      const workReopened = browserFile('landing.fig', workStats)
       const offered = await takeFileBackup(workReopened, {
         modifiedAt: Date.parse(backup.updatedAt) - 1000,
         store
       })
       expect(offered?.id).toBe('work-backup')
 
-      // Saving the reopened file after postponing drops the stale backup even though disk stats changed.
-      workCurrentStats = { size: 600, lastModified: 1_700_000_010_000 }
+      // A fingerprint-only match is never deleted automatically on save (e.g. from a second tab).
       await removeFileBackups(workReopened, { store })
-      expect(await store.list()).toEqual([])
+      expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['work-backup'])
+    } finally {
+      await store.clear()
+    }
+  })
+
+  test('an identical same-named copy neither steals a backup from the real file nor deletes it on save', async () => {
+    const store = createIdbRecoveryStore()
+    await store.clear()
+    try {
+      const sharedStats = { size: 512, lastModified: 1_700_000_001_000 }
+      const realFile = browserFile('landing.fig', sharedStats)
+      const backup = await store.write({
+        id: 'work-backup',
+        documentName: 'landing',
+        figBytes: new Uint8Array([1, 2, 3]),
+        source: realFile
+      })
+
+      // Simulate a reload: sessionHandles is empty.
+      clearSessionBackupHandles()
+
+      // Opening an identical copy (e.g. Finder copy with same size and lastModified) offers the
+      // backup, but must not bind it away from the real file or delete it on save.
+      const copy = browserFile('landing.fig', sharedStats)
+      expect(
+        (await takeFileBackup(copy, { modifiedAt: Date.parse(backup.updatedAt) - 1000, store }))?.id
+      ).toBe('work-backup')
+
+      const realReopened = browserFile('landing.fig', sharedStats)
+      expect(
+        (
+          await takeFileBackup(realReopened, {
+            modifiedAt: Date.parse(backup.updatedAt) - 1000,
+            store
+          })
+        )?.id
+      ).toBe('work-backup')
+
+      await removeFileBackups(copy, { store })
+      expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['work-backup'])
     } finally {
       await store.clear()
     }

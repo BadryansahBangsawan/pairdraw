@@ -69,8 +69,9 @@ export async function fileIdentitiesMatch(
 }
 
 /**
- * A stored file against a file that just opened. The stored copy keeps only the path and the
- * browser file's name, so a browser file matches by its name.
+ * Coarse match of a stored file against an opened file by path or browser file name. Callers
+ * (`src/app/document/recovery/backups.ts`) narrow browser matches further by live handle
+ * (`isSameEntry`) or stored file fingerprint (`size`, `lastModified`).
  */
 export function storedIdentityMatchesFile(
   stored: StoredSourceIdentity,

@@ -1,9 +1,5 @@
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
-import {
-  readBrowserFileFingerprint,
-  rememberSessionBackupHandle,
-  sessionBackupHandle
-} from '@/app/document/recovery/meta'
+import { readBrowserFileFingerprint, sessionBackupHandle } from '@/app/document/recovery/meta'
 import { getRecoveryStore } from '@/app/document/recovery/store'
 import type {
   RecoverySnapshotMeta,
@@ -18,6 +14,17 @@ import { fileIdentitiesMatch, storedIdentityMatchesFile } from '@/app/tabs/open/
  */
 export const FILE_BACKUP_UNCLAIMED_MS = 7 * 24 * 60 * 60 * 1000
 
+type FileBackup = {
+  snapshot: RecoverySnapshotMeta
+  /**
+   * Whether the backup is this file's for sure (desktop path or same-session `isSameEntry`).
+   * A post-reload browser backup matched by file fingerprint (`size`, `lastModified`) is offered
+   * when the file opens, but never deleted automatically: another tab may still own it or an
+   * identical copy may share its stats.
+   */
+  certain: boolean
+}
+
 function fingerprintsMatch(
   stored: StoredFileFingerprint | undefined,
   opened: StoredFileFingerprint | undefined
@@ -31,28 +38,30 @@ function fingerprintsMatch(
 }
 
 /**
- * Backups known to belong to `identity`: desktop files match by path, same-session browser files
- * match by the live handle (`isSameEntry`), and earlier-session browser files match when the
- * reopened file's size and last-modified time match the fingerprint saved with the backup. A
- * name-only match with no matching fingerprint is skipped so another file with the same name is
- * never offered or able to delete it.
+ * Backups matching `identity`: desktop files match by path (`certain: true`), same-session
+ * browser files match by the live handle (`isSameEntry`, `certain: true`), and earlier-session
+ * browser files match when the reopened file's size and last-modified time match the fingerprint
+ * saved with the backup (`certain: false`: offered, never deleted automatically). A name-only
+ * match with no matching fingerprint is skipped.
  */
 async function matchFileBackups(
   identity: DocumentSourceIdentity,
   store: RecoveryStore
-): Promise<RecoverySnapshotMeta[]> {
-  const matches: RecoverySnapshotMeta[] = []
+): Promise<FileBackup[]> {
+  const matches: FileBackup[] = []
   let openedFingerprint: StoredFileFingerprint | undefined
   let readOpened = false
   for (const snapshot of await store.list()) {
     if (!snapshot.source || !storedIdentityMatchesFile(snapshot.source, identity)) continue
     if (snapshot.source.path && identity.path) {
-      matches.push(snapshot)
+      matches.push({ snapshot, certain: true })
       continue
     }
     const handle = sessionBackupHandle(snapshot.id)
     if (handle) {
-      if (await fileIdentitiesMatch({ handle, path: null }, identity)) matches.push(snapshot)
+      if (await fileIdentitiesMatch({ handle, path: null }, identity)) {
+        matches.push({ snapshot, certain: true })
+      }
       continue
     }
     if (!snapshot.source.file || !identity.handle) continue
@@ -61,8 +70,7 @@ async function matchFileBackups(
       readOpened = true
     }
     if (fingerprintsMatch(snapshot.source.file, openedFingerprint)) {
-      rememberSessionBackupHandle(snapshot.id, identity.handle)
-      matches.push(snapshot)
+      matches.push({ snapshot, certain: false })
     }
   }
   return matches
@@ -73,12 +81,14 @@ export async function findFileBackups(
   identity: DocumentSourceIdentity,
   store: RecoveryStore = getRecoveryStore()
 ): Promise<RecoverySnapshotMeta[]> {
-  return matchFileBackups(identity, store)
+  return (await matchFileBackups(identity, store)).map((match) => match.snapshot)
 }
 
 /**
  * Deletes the file's backups once it was saved: they hold changes older than the file now does.
- * `except` is the saving document's own backup, which may already hold newer changes.
+ * `except` is the saving document's own backup, which may already hold newer changes. A backup
+ * matched only by fingerprint stays: another tab may still hold it, or an identical copy may
+ * share its stats.
  */
 export async function removeFileBackups(
   identity: DocumentSourceIdentity,
@@ -86,27 +96,36 @@ export async function removeFileBackups(
 ): Promise<void> {
   const backups = await matchFileBackups(identity, store)
   await Promise.all(
-    backups.filter((backup) => backup.id !== except).map((backup) => store.remove(backup.id))
+    backups
+      .filter((backup) => backup.certain && backup.snapshot.id !== except)
+      .map((backup) => store.remove(backup.snapshot.id))
   )
 }
 
 /**
  * The backup to offer for a file that just opened: the newest one, which holds the latest
  * changes. Older backups of the same file are stale and go, as do backups older than the file's
- * last change when `modifiedAt` gives it: the file already holds something newer.
+ * last change when `modifiedAt` gives it: the file already holds something newer. Backups that
+ * are this file's for sure come first; a fingerprint match from an earlier session is offered,
+ * so the person decides, but never deleted automatically.
  */
 export async function takeFileBackup(
   identity: DocumentSourceIdentity,
   { modifiedAt, store = getRecoveryStore() }: { modifiedAt?: number; store?: RecoveryStore } = {}
 ): Promise<RecoverySnapshotMeta | null> {
-  const backups = await matchFileBackups(identity, store)
+  const matches = await matchFileBackups(identity, store)
+  const certain = matches.filter((match) => match.certain)
+  const backups = (certain.length > 0 ? certain : matches).map((match) => match.snapshot)
   const newest = backups.at(0)
   const current =
     newest && (modifiedAt === undefined || Date.parse(newest.updatedAt) >= modifiedAt)
       ? newest
       : null
   await Promise.all(
-    backups.filter((backup) => backup !== current).map((backup) => store.remove(backup.id))
+    certain
+      .map((match) => match.snapshot)
+      .filter((backup) => backup !== current)
+      .map((backup) => store.remove(backup.id))
   )
   return current
 }

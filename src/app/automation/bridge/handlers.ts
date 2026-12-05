@@ -263,12 +263,14 @@ export function createAutomationCommandHandlers(makeFigma: FigmaFactory, files?:
   ): Promise<unknown> {
     const caller = callerOf(rawArgs)
     const sessionId = caller.sessionId
+    const selectionOnly = rawArgs.scope === 'selection'
     const target = resolveAutomationTarget(store, rawArgs, {
       edit: options.edit,
-      sessionId,
+      sessionId: selectionOnly ? undefined : sessionId,
       documentCommand: options.documentCommand,
       namesNode: options.namesNode,
-      cliFacing: caller.cliFacing
+      cliFacing: caller.cliFacing,
+      selectionOnly
     })
     // A render bumps sceneVersion even when the script changed nothing. An undo step is recorded
     // only for a real edit, so that is what decides whether a provisional tab stays.

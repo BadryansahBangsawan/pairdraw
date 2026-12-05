@@ -31,6 +31,15 @@ export function limitToSelection(
   }
   // The MCP side writes a `path` to disk, which the selection does not extend to.
   if (toolArgs.path !== undefined) throw new Error(SELECTION_SCOPE_FILE_OUTPUT_ERROR)
+  if (
+    typeof toolArgs.page_id === 'string' &&
+    toolArgs.page_id.length > 0 &&
+    toolArgs.page_id !== store.state.currentPageId
+  ) {
+    throw new Error(
+      `Page "${toolArgs.page_id}" is outside the selection ${APP_NAME} shares; omit page_id`
+    )
+  }
   const fields = SELECTION_SCOPE_TOOLS[toolName]
   const selected = [...store.state.selectedIds]
   if (selected.length === 0) {

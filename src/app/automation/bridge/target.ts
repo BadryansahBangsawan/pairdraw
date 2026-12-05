@@ -98,6 +98,8 @@ export type ResolveTargetOptions = {
   namesNode?: boolean
   /** A CLI command names the flag `--document-id`. MCP names the field `document_id`. */
   cliFacing?: boolean
+  /** Selection-only MCP scope stays pinned to the active tab and its current page. */
+  selectionOnly?: boolean
 }
 
 function refuseUnwritable(tab: Tab): void {
@@ -119,9 +121,11 @@ export function resolveAutomationTarget(
   if (requestedDocumentId && !localId) {
     throw new Error(`Document "${requestedDocumentId}" is not open in this window`)
   }
-  const resolved = localId
-    ? explicitTab(localId, requestedDocumentId, options)
-    : untargetedTab(activeStore, options)
+  const resolved = options?.selectionOnly
+    ? selectionScopeTab(activeStore, localId, requestedDocumentId)
+    : localId
+      ? explicitTab(localId, requestedDocumentId, options)
+      : untargetedTab(activeStore, options)
   const tab = resolved.tab
   const openedForCall = resolved.opened
   if (!tab) {
@@ -133,6 +137,11 @@ export function resolveAutomationTarget(
   }
 
   const requestedPageId = readString(args?.page_id)
+  if (options?.selectionOnly && requestedPageId && requestedPageId !== tab.store.state.currentPageId) {
+    throw new Error(
+      `Page "${requestedPageId}" is outside the selection ${APP_NAME} shares; omit page_id`
+    )
+  }
   const pageId = requestedPageId ?? tab.store.state.currentPageId
   const page = tab.store.graph.getNode(pageId)
   if (page?.type !== 'CANVAS') {
@@ -150,6 +159,20 @@ export function resolveAutomationTarget(
   if (path) target.path = path
   if (openedForCall) target.openedForCall = true
   return target
+}
+
+function selectionScopeTab(
+  activeStore: EditorStore,
+  localId: string | null,
+  requestedDocumentId: string | undefined
+): { tab: Tab | undefined; opened: boolean } {
+  const front = getTabForStore(activeStore)
+  if (localId && localId !== front?.id) {
+    throw new Error(
+      `Document "${requestedDocumentId}" is outside the selection ${APP_NAME} shares; omit document_id`
+    )
+  }
+  return { tab: front, opened: false }
 }
 
 function explicitTab(

@@ -3,13 +3,20 @@ import { describe, expect, test } from 'bun:test'
 import { expectDefined } from '#core-tests/helpers/assert'
 
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
-import { connectorSublayers } from '@pairdraw/scene-graph/connectors'
+import {
+  connectorRouteEnds,
+  connectorSublayers,
+  createConnector,
+  freeEndpoint
+} from '@pairdraw/scene-graph/connectors'
+import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import { shapeWithTextLabel } from '@pairdraw/scene-graph/generated'
 import {
   fitEnclosingGroups,
   groupFitCount,
   resetGroupFitCount
 } from '@pairdraw/scene-graph/group-bounds'
+import Matrix from '@pairdraw/scene-graph/matrix'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '#core/io'
 
@@ -152,6 +159,158 @@ describe('draw.io shapes', () => {
     expect(graph.getChildren(lane.id).map((node) => [node.name, node.x, node.y])).toEqual([
       ['Task', 20, 40]
     ])
+  })
+
+  test('frames, sections, rectangles, and ellipses keep rotation and flips, and place their children on the page', async () => {
+    const graph = await read(
+      file(
+        vertex(
+          'rect',
+          'pairdrawType=RECTANGLE;pairdrawName=Rect;rotation=30;flipH=1;',
+          [20, 40, 100, 60]
+        ) +
+          vertex(
+            'oval',
+            'ellipse;pairdrawType=ELLIPSE;pairdrawName=Oval;rotation=-45;flipV=1;',
+            [160, 40, 80, 40]
+          ) +
+          vertex(
+            'frame',
+            'container=1;html=1;pairdrawName=Card;rotation=90;',
+            [100, 200, 200, 100]
+          ) +
+          vertex(
+            'childRect',
+            'pairdrawType=RECTANGLE;pairdrawName=Child;',
+            [20, 30, 60, 40],
+            '',
+            'frame'
+          ) +
+          vertex('lane', 'swimlane;html=1;rotation=30;flipH=1;', [400, 200, 240, 160], 'Lane') +
+          vertex(
+            'laneShape',
+            'whiteSpace=wrap;rotation=30;flipH=1;',
+            [40, 50, 80, 40],
+            'Inside',
+            'lane'
+          )
+      )
+    )
+
+    // Single mirror negates draw.io's turn because Pairdraw flips after rotating.
+    expect(byName(graph, 'Rect')).toMatchObject({
+      type: 'RECTANGLE',
+      flipX: true,
+      flipY: false,
+      rotation: -30
+    })
+    expect(byName(graph, 'Oval')).toMatchObject({
+      type: 'ELLIPSE',
+      flipX: false,
+      flipY: true,
+      rotation: 45
+    })
+    expect(byName(graph, 'Card')).toMatchObject({
+      type: 'FRAME',
+      flipX: false,
+      flipY: false,
+      rotation: 90
+    })
+    expect(byName(graph, 'Lane')).toMatchObject({
+      type: 'SECTION',
+      flipX: true,
+      flipY: false,
+      rotation: -30
+    })
+
+    // draw.io places child cells relative to their parent's unrotated box without rotating them with it:
+    // Child at (20, 30) inside Card at (100, 200) sits unrotated at (120, 230)..(180, 270) on the page.
+    const child = byName(graph, 'Child')
+    const childCorners = Matrix.mapPoints(
+      getWorldMatrix(child, graph),
+      [0, 0, 60, 0, 60, 40, 0, 40]
+    ).map((n) => Math.round(n * 10) / 10)
+    expect(childCorners).toEqual([120, 230, 180, 230, 180, 270, 120, 270])
+
+    // Inside at (40, 50) inside Lane at (400, 200) with draw.io's flipH=1;rotation=30 sits at the
+    // exact world transform of draw.io's (440, 250, 80, 40) cell with flipH=1;rotation=30.
+    const inside = byName(graph, 'Inside')
+    expect(inside).toMatchObject({ flipX: false, flipY: false, rotation: 0 })
+    const insideCorners = Matrix.mapPoints(
+      getWorldMatrix(inside, graph),
+      [0, 0, 80, 0, 80, 40, 0, 40]
+    ).map((n) => Math.round(n * 10) / 10)
+    const expectedWorld = Matrix.multiply(
+      Matrix.translated(440, 250),
+      Matrix.scaled(-1, 1, 40, 20),
+      Matrix.rotated((-30 * Math.PI) / 180, 40, 20)
+    )
+    const expectedInside = Matrix.mapPoints(expectedWorld, [0, 0, 80, 0, 80, 40, 0, 40]).map(
+      (n) => Math.round(n * 10) / 10
+    )
+    expect(insideCorners).toEqual(expectedInside)
+  })
+
+  test('rotated and flipped frames with children and edges round-trip in place on the page', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const frame = graph.createNode('FRAME', page.id, {
+      name: 'RotatedCard',
+      x: 100,
+      y: 200,
+      width: 200,
+      height: 100,
+      rotation: 90,
+      flipX: true
+    })
+    const rect = graph.createNode('RECTANGLE', frame.id, {
+      name: 'InnerRect',
+      x: 20,
+      y: 30,
+      width: 60,
+      height: 40
+    })
+    const connector = createConnector(graph, frame.id, {
+      start: freeEndpoint(10, 20),
+      end: freeEndpoint(150, 80)
+    })
+
+    const written = await io.writeDocument('drawio', graph)
+    const xml =
+      typeof written.data === 'string' ? written.data : new TextDecoder().decode(written.data)
+    const back = await read(xml)
+
+    const cornersOf = (g: SceneGraph, node: SceneNode) =>
+      Matrix.mapPoints(getWorldMatrix(node, g), [
+        0,
+        0,
+        node.width,
+        0,
+        node.width,
+        node.height,
+        0,
+        node.height
+      ]).map((n) => Math.round(n * 10) / 10)
+
+    expect(cornersOf(back, byName(back, 'RotatedCard'))).toEqual(cornersOf(graph, frame))
+    expect(cornersOf(back, byName(back, 'InnerRect'))).toEqual(cornersOf(graph, rect))
+
+    const backFrame = byName(back, 'RotatedCard')
+    const backConn = expectDefined([...back.getAllNodes()].find((n) => n.type === 'CONNECTOR'))
+    const beforeEnds = expectDefined(connectorRouteEnds(graph, connector))
+    const afterEnds = expectDefined(connectorRouteEnds(back, backConn))
+    const beforePage = {
+      start: Matrix.mapPoint(getWorldMatrix(frame, graph), beforeEnds.start),
+      end: Matrix.mapPoint(getWorldMatrix(frame, graph), beforeEnds.end)
+    }
+    const afterPage = {
+      start: Matrix.mapPoint(getWorldMatrix(backFrame, back), afterEnds.start),
+      end: Matrix.mapPoint(getWorldMatrix(backFrame, back), afterEnds.end)
+    }
+    expect(afterPage.start.x).toBeCloseTo(beforePage.start.x, 1)
+    expect(afterPage.start.y).toBeCloseTo(beforePage.start.y, 1)
+    expect(afterPage.end.x).toBeCloseTo(beforePage.end.x, 1)
+    expect(afterPage.end.y).toBeCloseTo(beforePage.end.y, 1)
   })
 })
 

@@ -1,8 +1,15 @@
 import type { DrawIOCell, DrawIOFile, DrawIOPage, DrawIOStyle } from '@pairdraw/drawio'
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 import { connectorRoute, placeConnectorLabel } from '@pairdraw/scene-graph/connectors'
+import {
+  getNodeLocalMatrix,
+  getParentWorldMatrix,
+  isTranslationOnly
+} from '@pairdraw/scene-graph/coordinate'
 import { createShapeWithText } from '@pairdraw/scene-graph/generated'
 import { fitEnclosingGroups } from '@pairdraw/scene-graph/group-bounds'
+import Matrix, { type Mat3 } from '@pairdraw/scene-graph/matrix'
+import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
 
 import { bindEdge, createEdge, labelPositionOf, type PendingEdge } from './edges'
 import { readLabel } from './label'
@@ -26,6 +33,52 @@ function placementOf(style: DrawIOStyle, ownFlipH = false) {
   const flipY = style.values.flipV === '1'
   const turn = Number(style.values.rotation ?? 0) || 0
   return { flipX, flipY, rotation: flipX === flipY ? turn : -turn }
+}
+
+/**
+ * Local `x, y, rotation, flipX, flipY` inside `parentWorld` for a draw.io cell placed on the
+ * page at `parentOrigin + box` with `own` turn and mirrors (draw.io does not turn or mirror
+ * children with their container).
+ */
+function localPlacement(
+  parentWorld: Mat3,
+  parentOrigin: Vector,
+  type: SceneNode['type'],
+  box: Rect,
+  own: { flipX: boolean; flipY: boolean; rotation: number }
+) {
+  if (isTranslationOnly(parentWorld)) return { x: box.x, y: box.y, ...own }
+  const pageBox = {
+    x: parentOrigin.x + box.x,
+    y: parentOrigin.y + box.y,
+    width: box.width,
+    height: box.height
+  }
+  const world = getNodeLocalMatrix({ type, ...pageBox, ...own })
+  const parentInverse = Matrix.invert(parentWorld)
+  if (!parentInverse) return { x: box.x, y: box.y, ...own }
+  const local = Matrix.multiply(parentInverse, world)
+  const [a, b, , c, d] = local
+  const det = a * d - b * c
+  const parentDet = parentWorld[0] * parentWorld[4] - parentWorld[1] * parentWorld[3]
+  let flipX = false
+  let flipY = false
+  if (det < 0) {
+    if (own.flipY && !own.flipX && parentDet > 0) flipY = true
+    else flipX = true
+  } else if (own.flipX && own.flipY && parentDet > 0) {
+    flipX = true
+    flipY = true
+  }
+  const sx = flipX ? -1 : 1
+  const sy = flipY ? -1 : 1
+  let rotation = (Math.atan2(sy * c, sx * a) * 180) / Math.PI
+  if (Math.abs(rotation) < 1e-9) rotation = 0
+  const origin = getNodeLocalMatrix(
+    { type, x: 0, y: 0, width: box.width, height: box.height, rotation, flipX, flipY },
+    { x: 0, y: 0 }
+  )
+  return { x: local[2] - origin[2], y: local[5] - origin[5], rotation, flipX, flipY }
 }
 
 /** The first line of a label, as a layer's name. */
@@ -56,6 +109,7 @@ function layerName(style: DrawIOStyle, text: string, fallback: string): string {
 class PageBuilder {
   /** The layer each draw.io cell or layer became. */
   private readonly layers = new Map<string, string>()
+  private readonly origins = new Map<string, Vector>()
   private readonly edges: PendingEdge[] = []
   private readonly groups: string[] = []
 
@@ -67,9 +121,11 @@ class PageBuilder {
 
   build() {
     const { graph, page, pageId } = this
+    this.origins.set(page.rootId, { x: 0, y: 0 })
     // One layer draws straight onto the page; several each become a group named after it, as
     // does a single layer that is hidden or locked, so it stays so.
     for (const [index, layer] of page.layers.entries()) {
+      this.origins.set(layer.id, { x: 0, y: 0 })
       if (page.layers.length === 1 && layer.visible && !layer.locked) {
         this.layers.set(layer.id, pageId)
         continue
@@ -104,13 +160,18 @@ class PageBuilder {
       const parent = cells.get(cell.parent)
       if (parent) place(parent)
       const parentId = this.layers.get(cell.parent) ?? pageId
+      const parentOrigin = this.origins.get(cell.parent) ?? { x: 0, y: 0 }
       if (cell.kind === 'edge') {
-        const pending = createEdge(graph, parentId, cell, labelsOf.get(cell.id) ?? [])
+        const pending = createEdge(graph, parentId, cell, labelsOf.get(cell.id) ?? [], parentOrigin)
         this.layers.set(cell.id, pending.connector.id)
         this.edges.push(pending)
         return
       }
-      const node = this.vertex(cell, parentId, parents.has(cell.id))
+      this.origins.set(cell.id, {
+        x: parentOrigin.x + cell.geometry.x,
+        y: parentOrigin.y + cell.geometry.y
+      })
+      const node = this.vertex(cell, parentId, parents.has(cell.id), parentOrigin)
       this.layers.set(cell.id, node.id)
     }
     for (const cell of page.cells) place(cell)
@@ -124,16 +185,31 @@ class PageBuilder {
     fitEnclosingGroups(graph, this.groups)
   }
 
-  private vertex(cell: DrawIOCell, parentId: string, hasChildren: boolean): SceneNode {
+  private vertex(
+    cell: DrawIOCell,
+    parentId: string,
+    hasChildren: boolean,
+    parentOrigin: Vector
+  ): SceneNode {
     const { graph } = this
     const { x, y, width, height } = cell.geometry
     const kind = vertexKind(cell.style, hasChildren)
     const label = labelOf(cell)
-    const box = { x, y, width, height, visible: cell.visible }
+    const box = { x, y, width, height }
+    const parentWorld = getParentWorldMatrix(graph.getNode(parentId), graph)
+    const placeAs = (
+      type: SceneNode['type'],
+      area: Rect,
+      own: { flipX: boolean; flipY: boolean; rotation: number }
+    ) => ({
+      width: area.width,
+      height: area.height,
+      visible: cell.visible,
+      ...localPlacement(parentWorld, parentOrigin, type, area, own)
+    })
     if (kind.type === 'TEXT') {
       return graph.createNode('TEXT', parentId, {
-        ...box,
-        ...placementOf(cell.style),
+        ...placeAs('TEXT', box, placementOf(cell.style)),
         name: layerName(cell.style, label.text, 'Text'),
         ...labelFields(cell.style, label.format),
         text: label.text,
@@ -143,7 +219,7 @@ class PageBuilder {
     }
     if (kind.type === 'FRAME') {
       return graph.createNode('FRAME', parentId, {
-        ...box,
+        ...placeAs('FRAME', box, placementOf(cell.style)),
         ...shapePaint(cell.style),
         name: layerName(cell.style, label.text, 'Frame')
       })
@@ -151,7 +227,7 @@ class PageBuilder {
     if (kind.type === 'RECTANGLE') {
       const radius = Number.parseFloat(cell.style.values.pairdrawCornerRadius ?? '')
       return graph.createNode('RECTANGLE', parentId, {
-        ...box,
+        ...placeAs('RECTANGLE', box, placementOf(cell.style)),
         ...shapePaint(cell.style),
         ...(radius > 0 ? { cornerRadius: radius } : {}),
         name: layerName(cell.style, label.text, 'Rectangle')
@@ -159,21 +235,21 @@ class PageBuilder {
     }
     if (kind.type === 'ELLIPSE') {
       return graph.createNode('ELLIPSE', parentId, {
-        ...box,
+        ...placeAs('ELLIPSE', box, placementOf(cell.style)),
         ...shapePaint(cell.style),
         name: layerName(cell.style, label.text, 'Ellipse')
       })
     }
     if (kind.type === 'SECTION') {
       return graph.createNode('SECTION', parentId, {
-        ...box,
+        ...placeAs('SECTION', box, placementOf(cell.style)),
         ...shapePaint(cell.style),
         name: nameOf(label.text, 'Section')
       })
     }
     if (kind.type === 'GROUP') {
       const group = graph.createNode('GROUP', parentId, {
-        ...box,
+        ...placeAs('GROUP', box, { flipX: false, flipY: false, rotation: 0 }),
         name: layerName(cell.style, label.text, 'Group')
       })
       this.groups.push(group.id)
@@ -190,10 +266,11 @@ class PageBuilder {
       graph,
       parentId,
       {
-        ...placed,
-        visible: cell.visible,
-        ...own,
-        rotation: own.rotation + kind.rotation,
+        ...placeAs('SHAPE_WITH_TEXT', placed, {
+          flipX: own.flipX,
+          flipY: own.flipY,
+          rotation: own.rotation + kind.rotation
+        }),
         shapeWithTextType: kind.shape,
         // draw.io sized it, so it keeps its size, as a FigJam shape whose height was set does.
         shapeTruncates: true,

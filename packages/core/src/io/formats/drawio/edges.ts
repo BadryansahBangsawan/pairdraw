@@ -15,7 +15,12 @@ import {
   freeEndpoint,
   layoutConnector
 } from '@pairdraw/scene-graph/connectors'
-import { getAxisAlignedBoundsInParent } from '@pairdraw/scene-graph/coordinate'
+import {
+  getAxisAlignedBoundsInParent,
+  getParentWorldMatrix,
+  isTranslationOnly
+} from '@pairdraw/scene-graph/coordinate'
+import Matrix from '@pairdraw/scene-graph/matrix'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 
 import { bendConnectorThrough } from '#core/layout/arrange/routes'
@@ -90,6 +95,8 @@ export interface PendingEdge {
   edge: DrawIOCell
   /** Labels draw.io keeps as cells of the edge, which the connector's label takes in turn. */
   labels: DrawIOCell[]
+  /** Top-left of the edge's draw.io parent on the page, in draw.io's axes. */
+  origin: Vector
 }
 
 /**
@@ -100,7 +107,8 @@ export function createEdge(
   graph: SceneGraph,
   parentId: string,
   edge: DrawIOCell,
-  labels: DrawIOCell[]
+  labels: DrawIOCell[],
+  origin: Vector
 ): PendingEdge {
   const { style } = edge
   const connector = createConnector(
@@ -127,7 +135,7 @@ export function createEdge(
       dashPattern
     })
   }
-  return { connector, edge, labels }
+  return { connector, edge, labels, origin }
 }
 
 /**
@@ -164,12 +172,28 @@ function sideFacing(
   return null
 }
 
+function edgeToParentLocal(
+  graph: SceneGraph,
+  connector: SceneNode,
+  origin: Vector
+): (point: Vector) => Vector {
+  const parent = connector.parentId ? graph.getNode(connector.parentId) : undefined
+  const parentWorld = getParentWorldMatrix(parent, graph)
+  if (isTranslationOnly(parentWorld)) return (point) => point
+  const parentInverse = Matrix.invert(parentWorld)
+  if (!parentInverse) return (point) => point
+  const toLocal = Matrix.multiply(parentInverse, Matrix.translated(origin.x, origin.y))
+  return (point) => Matrix.mapPoint(toLocal, point)
+}
+
 function endpointOf(
   graph: SceneGraph,
   layerOf: (cellId: string) => string | undefined,
   edge: DrawIOCell,
   end: 'source' | 'target',
-  lineType: ConnectorLineType
+  lineType: ConnectorLineType,
+  points: readonly Vector[],
+  toLocal: (point: Vector) => Vector
 ): ConnectorEndpoint {
   const cellId = edge[end]
   const nodeId = cellId ? layerOf(cellId) : undefined
@@ -185,20 +209,20 @@ function endpointOf(
         position: { x: x * node.width, y: y * node.height }
       }
     }
-    const { points } = edge.geometry
     const toward = end === 'source' ? points.at(0) : points.at(-1)
     // The point is in the edge's parent's axes, so the layer's box is taken there too, for a
-    // layer nested deeper than the edge as much as for a sibling.
+    // layer nested deeper than the edge or rotated inside it as much as for a sibling.
     const edgeParentId = layerOf(edge.parent)
     const box =
-      node.parentId === edgeParentId || !edgeParentId
-        ? node
-        : getAxisAlignedBoundsInParent([node], edgeParentId, graph)
+      edgeParentId &&
+      (node.parentId !== edgeParentId || node.rotation !== 0 || node.flipX || node.flipY)
+        ? getAxisAlignedBoundsInParent([node], edgeParentId, graph)
+        : node
     const facing = toward ? sideFacing(box, toward, lineType === 'CURVED') : null
     return boundEndpoint(node.id, lineType === 'STRAIGHT' ? 'CENTER' : (facing ?? 'AUTO'))
   }
   const point = end === 'source' ? edge.geometry.sourcePoint : edge.geometry.targetPoint
-  return freeEndpoint(point?.x ?? 0, point?.y ?? 0)
+  return point ? freeEndpoint(toLocal(point).x, toLocal(point).y) : freeEndpoint(0, 0)
 }
 
 /**
@@ -208,13 +232,15 @@ function endpointOf(
  */
 export function bindEdge(
   graph: SceneGraph,
-  { connector, edge, labels }: PendingEdge,
+  { connector, edge, labels, origin }: PendingEdge,
   layerOf: (cellId: string) => string | undefined
 ): DrawIOCell[] {
   const lineType = connector.connectorLineType
+  const toLocal = edgeToParentLocal(graph, connector, origin)
+  const points = edge.geometry.points.map(toLocal)
   graph.updateNode(connector.id, {
-    connectorStart: endpointOf(graph, layerOf, edge, 'source', lineType),
-    connectorEnd: endpointOf(graph, layerOf, edge, 'target', lineType)
+    connectorStart: endpointOf(graph, layerOf, edge, 'source', lineType, points, toLocal),
+    connectorEnd: endpointOf(graph, layerOf, edge, 'target', lineType, points, toLocal)
   })
   const own = edge.value ? [edge] : []
   const all = [...own, ...labels]
@@ -235,7 +261,7 @@ export function bindEdge(
     graph.updateNode(connector.id, { connectorLabelPosition: labelPositionOf(at) })
   }
   layoutConnector(graph, connector)
-  bendConnectorThrough(graph, connector, edge.geometry.points)
+  bendConnectorThrough(graph, connector, points)
   rememberEdge(graph, connector, edge)
   return extra
 }

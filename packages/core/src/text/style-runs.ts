@@ -218,11 +218,11 @@ export function toggleBoldInRange(
   const allBold = selectionAllBold(runs, start, end, nodeWeight)
   const targetWeight = allBold ? 400 : 700
   // Turning bold off drops the range's own weight, unless the layer's weight would keep it bold.
-  const newRuns = !allBold
-    ? applyStyleToRange(runs, start, end, { fontWeight: 700 }, textLength)
-    : nodeWeight >= 700
-      ? applyStyleToRange(runs, start, end, { fontWeight: 400 }, textLength)
-      : removeStyleFromRange(runs, start, end, ['fontWeight'], textLength)
+  let newRuns: StyleRun[]
+  if (!allBold) newRuns = applyStyleToRange(runs, start, end, { fontWeight: 700 }, textLength)
+  else if (nodeWeight >= 700) {
+    newRuns = applyStyleToRange(runs, start, end, { fontWeight: 400 }, textLength)
+  } else newRuns = removeStyleFromRange(runs, start, end, ['fontWeight'], textLength)
   return { runs: newRuns, newWeight: targetWeight }
 }
 
@@ -248,11 +248,10 @@ export function toggleItalicInRange(
   textLength: number
 ): { runs: StyleRun[]; newItalic: boolean } {
   const allItalic = selectionAllItalic(runs, start, end, nodeItalic)
-  const newRuns = !allItalic
-    ? applyStyleToRange(runs, start, end, { italic: true }, textLength)
-    : nodeItalic
-      ? applyStyleToRange(runs, start, end, { italic: false }, textLength)
-      : removeStyleFromRange(runs, start, end, ['italic'], textLength)
+  let newRuns: StyleRun[]
+  if (!allItalic) newRuns = applyStyleToRange(runs, start, end, { italic: true }, textLength)
+  else if (nodeItalic) newRuns = applyStyleToRange(runs, start, end, { italic: false }, textLength)
+  else newRuns = removeStyleFromRange(runs, start, end, ['italic'], textLength)
   return { runs: newRuns, newItalic: !allItalic }
 }
 
@@ -278,11 +277,11 @@ export function toggleDecorationInRange(
   textLength: number
 ): { runs: StyleRun[]; newDeco: TextDecoration } {
   const allHave = selectionAllHasDecoration(runs, start, end, deco, nodeDeco)
-  const newRuns = !allHave
-    ? applyStyleToRange(runs, start, end, { textDecoration: deco }, textLength)
-    : nodeDeco !== 'NONE'
-      ? applyStyleToRange(runs, start, end, { textDecoration: 'NONE' }, textLength)
-      : removeStyleFromRange(runs, start, end, ['textDecoration'], textLength)
+  let newRuns: StyleRun[]
+  if (!allHave) newRuns = applyStyleToRange(runs, start, end, { textDecoration: deco }, textLength)
+  else if (nodeDeco !== 'NONE') {
+    newRuns = applyStyleToRange(runs, start, end, { textDecoration: 'NONE' }, textLength)
+  } else newRuns = removeStyleFromRange(runs, start, end, ['textDecoration'], textLength)
   return { runs: newRuns, newDeco: allHave ? 'NONE' : deco }
 }
 

@@ -1,5 +1,6 @@
-import type { SceneNode } from '@pairdraw/scene-graph'
 import { groupBy } from 'es-toolkit'
+
+import type { SceneNode } from '@pairdraw/scene-graph'
 
 import { restoreSubtree } from '#core/editor/history/subtree'
 import type { EditorContext } from '#core/editor/types'

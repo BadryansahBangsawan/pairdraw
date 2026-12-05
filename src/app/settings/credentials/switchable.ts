@@ -11,6 +11,10 @@ export type CredentialStoreSwitchOptions = {
 
 export class SwitchableCredentialStore implements CredentialStore {
   #delegate: CredentialStore
+  /** Every change runs after the one before it, so a switch never races another one or a write. */
+  #changes: Promise<unknown> = Promise.resolve()
+  /** Stores a failed cleanup left holding credentials that still have to be cleared. */
+  #leftovers: CredentialStore[] = []
 
   constructor(delegate: CredentialStore) {
     this.#delegate = delegate
@@ -32,21 +36,45 @@ export class SwitchableCredentialStore implements CredentialStore {
     return this.#delegate.read(reference)
   }
 
+  list(): Promise<CredentialRef[]> {
+    return this.#delegate.list?.() ?? Promise.resolve([])
+  }
+
   write(reference: CredentialRef, value: string) {
-    return this.#delegate.write(reference, value)
+    return this.#enqueue(() => this.#delegate.write(reference, value))
   }
 
   remove(reference: CredentialRef) {
-    return this.#delegate.remove(reference)
+    return this.#enqueue(() => this.#delegate.remove(reference))
   }
 
-  async switchTo(
+  switchTo(
     next: CredentialStore,
     known: CredentialRef[],
     options: CredentialStoreSwitchOptions = {}
   ): Promise<void> {
+    return this.#enqueue(() => this.#switch(next, known, options))
+  }
+
+  #enqueue<T>(change: () => Promise<T>): Promise<T> {
+    const settled = this.#changes.then(change)
+    this.#changes = settled.catch(() => undefined)
+    return settled
+  }
+
+  async #switch(
+    next: CredentialStore,
+    known: CredentialRef[],
+    options: CredentialStoreSwitchOptions
+  ): Promise<void> {
     const previous = this.#delegate
-    if (next.backend === previous.backend) return
+
+    if (next.backend === previous.backend) {
+      // Turning off again after a failed cleanup: the values are already in the active store, and
+      // the stores the cleanup could not empty still hold theirs.
+      if (options.clearPrevious) await this.#clearLeftovers(known)
+      return
+    }
 
     // What the caller knows of, and whatever else the store holds: sign-ins and secrets that
     // features keep under their own references must move with the rest.
@@ -85,11 +113,25 @@ export class SwitchableCredentialStore implements CredentialStore {
           await Promise.allSettled(references.map((reference) => next.remove(reference)))
         } else {
           this.#delegate = next
+          this.#leftovers.push(previous)
         }
         throw error
       }
     }
 
     this.#delegate = next
+  }
+
+  async #clearLeftovers(known: CredentialRef[]): Promise<void> {
+    while (this.#leftovers.length > 0) {
+      const leftover = this.#leftovers[0]
+      const stored = (await leftover.list?.()) ?? []
+      const references = [
+        ...new Map([...known, ...stored].map((ref) => [credentialKey(ref), ref])).values()
+      ]
+      // A store that fails here stays listed, so the next attempt clears it too.
+      await Promise.all(references.map((reference) => leftover.remove(reference)))
+      this.#leftovers.shift()
+    }
   }
 }

@@ -8,6 +8,7 @@ export interface AppSwitchProps {
   label: string
   size?: keyof SwitchTheme['variants']['size']
   state?: keyof SwitchTheme['variants']['state']
+  disabled?: boolean
   ui?: AppSwitchUI
 }
 </script>
@@ -19,7 +20,7 @@ import { computed } from 'vue'
 
 import theme from '@/theme/toggle/switch'
 
-const { label, size = 'sm', state = 'idle', ui } = defineProps<AppSwitchProps>()
+const { label, size = 'sm', state = 'idle', disabled = false, ui } = defineProps<AppSwitchProps>()
 const modelValue = defineModel<boolean>({ required: true })
 const styles = computed(() => tv(theme)({ size, state }))
 </script>
@@ -28,6 +29,7 @@ const styles = computed(() => tv(theme)({ size, state }))
   <SwitchRoot
     v-model="modelValue"
     :aria-label="label"
+    :disabled="disabled"
     v-bind="state === 'mixed' ? { 'aria-checked': 'mixed' } : {}"
     :data-mixed="state === 'mixed' || undefined"
     :class="styles.root({ class: ui?.root })"

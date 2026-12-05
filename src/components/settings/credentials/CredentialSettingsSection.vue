@@ -11,7 +11,8 @@ import AppAlert from '@/components/ui/feedback/AppAlert.vue'
 import AppSwitch from '@/components/ui/toggle/AppSwitch.vue'
 
 const { credentials } = useI18n()
-const { busy, paused, failed, checkFailed, remembered, retry, retryCheck } = useCredentialSettings()
+const { busy, switching, paused, failed, checkFailed, remembered, retry, retryCheck } =
+  useCredentialSettings()
 </script>
 
 <template>
@@ -23,7 +24,7 @@ const { busy, paused, failed, checkFailed, remembered, retry, retryCheck } = use
         :label="credentials.rememberDevice"
         :description="!remembered ? credentials.sessionOnly : undefined"
       >
-        <AppSwitch v-model="remembered" :label="credentials.rememberDevice" />
+        <AppSwitch v-model="remembered" :label="credentials.rememberDevice" :disabled="switching" />
       </SettingsRow>
     </SettingsGroup>
     <AppAlert v-if="checkFailed" tone="warning" :heading="credentials.checkFailed">

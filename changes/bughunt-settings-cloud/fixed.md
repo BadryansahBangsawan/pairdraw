@@ -1,3 +1,6 @@
 - In the browser, saving an API or storage key works again after one failed attempt to create the encryption key, without reloading the page.
 - In the browser, switching "Remember on this device" on or off keeps cloud sign-ins, share links and MCP sign-ins and environment values, and switching it off removes all of them from the browser's storage.
 - Disconnecting a cloud server removes its documents from Recent and from this device, also when the server can't be reached, and "Disconnect and discard changes" now discards the changes that hadn't uploaded.
+- Turning Remember on this device off no longer leaves API keys and sign-ins behind in the browser when the cleanup fails, and flipping the switch twice quickly no longer ends up in the wrong state.
+- The Remember switch shows as busy while it switches, so a fast double-click can't leave your keys saved on disk.
+- The browser encryption key is created once even when two app windows open together, so saved credentials keep working after a reload.

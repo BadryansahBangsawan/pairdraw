@@ -37,7 +37,16 @@ export async function setBrowserCredentialPersistence(
   if (IS_TAURI) return
 
   const next = remembered ? new BrowserCredentialStore() : new MemoryCredentialStore()
-  await appCredentialStore.switchTo(next, references, { clearPrevious: !remembered })
+  try {
+    await appCredentialStore.switchTo(next, references, { clearPrevious: !remembered })
+  } catch (error) {
+    // A switch can fail after it has already moved to the other store: what Settings and the next
+    // start read must describe the store that is actually active.
+    const active = appCredentialStore.backend === 'browser'
+    browserCredentialsRemembered.value = active
+    setBrowserRemembersCredentials(active)
+    throw error
+  }
 
   browserCredentialsRemembered.value = remembered
   setBrowserRemembersCredentials(remembered)

@@ -3,9 +3,14 @@ import { describe, expect, test } from 'bun:test'
 
 import { openDB } from 'idb'
 
+import { createDeferred } from '@/app/runtime/deferred'
 import { BrowserCredentialStore } from '@/app/settings/credentials/browser'
 import { MemoryCredentialStore } from '@/app/settings/credentials/memory'
-import { credentialKey, credentialRef } from '@/app/settings/credentials/reference'
+import {
+  credentialKey,
+  credentialRef,
+  credentialRefFromKey
+} from '@/app/settings/credentials/reference'
 import { createCredentialServices } from '@/app/settings/credentials/services'
 import { SwitchableCredentialStore } from '@/app/settings/credentials/switchable'
 import type {
@@ -23,6 +28,9 @@ class TestCredentialStore implements CredentialStore {
   readonly #values = new Map<string, string>()
   failWriteFor?: string
   failRemoveFor?: string
+  beforeRead?: (key: string) => Promise<void>
+  beforeWrite?: (key: string) => Promise<void>
+  beforeRemove?: (key: string) => Promise<void>
 
   constructor(readonly backend: CredentialBackend) {}
 
@@ -34,22 +42,30 @@ class TestCredentialStore implements CredentialStore {
     return Promise.resolve(this.#values.has(credentialKey(reference)) ? 'configured' : 'missing')
   }
 
-  read(reference: CredentialRef): Promise<string | null> {
-    return Promise.resolve(this.#values.get(credentialKey(reference)) ?? null)
+  async read(reference: CredentialRef): Promise<string | null> {
+    const key = credentialKey(reference)
+    await this.beforeRead?.(key)
+    return this.#values.get(key) ?? null
   }
 
-  write(reference: CredentialRef, value: string): Promise<void> {
+  async write(reference: CredentialRef, value: string): Promise<void> {
     const key = credentialKey(reference)
-    if (key === this.failWriteFor) return Promise.reject(new Error('write failed'))
+    await this.beforeWrite?.(key)
+    if (key === this.failWriteFor) throw new Error('write failed')
     this.#values.set(key, value)
-    return Promise.resolve()
   }
 
-  remove(reference: CredentialRef): Promise<void> {
+  list(): Promise<CredentialRef[]> {
+    return Promise.resolve(
+      [...this.#values.keys()].flatMap((key) => credentialRefFromKey(key) ?? [])
+    )
+  }
+
+  async remove(reference: CredentialRef): Promise<void> {
     const key = credentialKey(reference)
-    if (key === this.failRemoveFor) return Promise.reject(new Error('remove failed'))
+    await this.beforeRemove?.(key)
+    if (key === this.failRemoveFor) throw new Error('remove failed')
     this.#values.delete(key)
-    return Promise.resolve()
   }
 }
 
@@ -124,6 +140,96 @@ describe('credential service roles', () => {
     expect(await store.read(MEDIA_KEY)).toBe('media-secret')
     expect(await next.read(API_KEY)).toBeNull()
     expect(await next.read(MEDIA_KEY)).toBeNull()
+  })
+
+  test('exposes list() through the switchable store', async () => {
+    const previous = new TestCredentialStore('memory')
+    await previous.write(API_KEY, 'ai-secret')
+    await previous.write(MEDIA_KEY, 'media-secret')
+    const store = new SwitchableCredentialStore(previous)
+
+    expect(typeof store.list).toBe('function')
+    expect(await store.list()).toEqual([API_KEY, MEDIA_KEY])
+  })
+
+  test('serializes overlapping switchTo calls so rapid ON then OFF does not leak into browser storage', async () => {
+    const memory = new TestCredentialStore('memory')
+    await memory.write(API_KEY, 'ai-secret')
+    const browser = new TestCredentialStore('browser')
+    const writeStarted = createDeferred<undefined>()
+    const allowWrite = createDeferred<undefined>()
+    browser.beforeWrite = async () => {
+      writeStarted.resolve(undefined)
+      await allowWrite.promise
+    }
+    const store = new SwitchableCredentialStore(memory)
+
+    const turnOn = store.switchTo(browser, [API_KEY])
+    await writeStarted.promise
+    const turnOff = store.switchTo(new TestCredentialStore('memory'), [API_KEY], {
+      clearPrevious: true
+    })
+    allowWrite.resolve(undefined)
+    await Promise.all([turnOn, turnOff])
+
+    expect(store.backend).toBe('memory')
+    expect(await store.read(API_KEY)).toBe('ai-secret')
+    expect(await browser.read(API_KEY)).toBeNull()
+  })
+
+  test('serializes concurrent writes and removes while switchTo is in flight', async () => {
+    const browser = new TestCredentialStore('browser')
+    await browser.write(API_KEY, 'ai-secret')
+    const readStarted = createDeferred<undefined>()
+    const allowRead = createDeferred<undefined>()
+    browser.beforeRead = async () => {
+      readStarted.resolve(undefined)
+      await allowRead.promise
+    }
+    const store = new SwitchableCredentialStore(browser)
+
+    const switching = store.switchTo(new TestCredentialStore('memory'), [API_KEY], {
+      clearPrevious: true
+    })
+    await readStarted.promise
+    browser.beforeRead = undefined
+    const writeConcurrent = store.write(MEDIA_KEY, 'media-secret')
+    const removeConcurrent = store.remove(API_KEY)
+    allowRead.resolve(undefined)
+    await Promise.all([switching, writeConcurrent, removeConcurrent])
+
+    expect(store.backend).toBe('memory')
+    expect(await store.read(MEDIA_KEY)).toBe('media-secret')
+    expect(await store.read(API_KEY)).toBeNull()
+    expect(await browser.read(MEDIA_KEY)).toBeNull()
+    expect(await browser.read(API_KEY)).toBeNull()
+  })
+
+  test('switches to next when persistent cleanup and restoration both fail, and retries cleanup on turning off', async () => {
+    const previous = new TestCredentialStore('browser')
+    const next = new TestCredentialStore('memory')
+    await previous.write(API_KEY, 'ai-secret')
+    await previous.write(MEDIA_KEY, 'media-secret')
+    previous.failRemoveFor = credentialKey(MEDIA_KEY)
+    previous.failWriteFor = credentialKey(API_KEY)
+    const store = new SwitchableCredentialStore(previous)
+
+    await expect(
+      store.switchTo(next, [API_KEY, MEDIA_KEY], { clearPrevious: true })
+    ).rejects.toThrow('remove failed')
+
+    expect(store.backend).toBe('memory')
+    expect(await store.read(API_KEY)).toBe('ai-secret')
+    expect(await store.read(MEDIA_KEY)).toBe('media-secret')
+
+    previous.failRemoveFor = undefined
+    previous.failWriteFor = undefined
+    await store.switchTo(new TestCredentialStore('memory'), [API_KEY, MEDIA_KEY], {
+      clearPrevious: true
+    })
+
+    expect(await previous.read(API_KEY)).toBeNull()
+    expect(await previous.read(MEDIA_KEY)).toBeNull()
   })
 })
 

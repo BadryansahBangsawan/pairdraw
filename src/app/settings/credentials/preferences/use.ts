@@ -11,6 +11,7 @@ import { createCredentialAccessCheck } from './access-check'
 
 export function useCredentialSettings() {
   const busy = ref(false)
+  const switching = ref(false)
   const { paused, checkFailed, check, invalidate } = createCredentialAccessCheck(() =>
     invoke<boolean>('credential_access_paused')
   )
@@ -38,9 +39,18 @@ export function useCredentialSettings() {
   const remembered = computed({
     get: () => browserCredentialsRemembered.value,
     set: (value) => {
-      void setRememberCredentials(value).catch(() => {
-        failed.value = true
-      })
+      // A second toggle while the store is still moving would race the first: the store lands
+      // wherever the first switch leaves it, so the control waits instead of queueing.
+      if (switching.value) return
+      switching.value = true
+      failed.value = false
+      void setRememberCredentials(value)
+        .catch(() => {
+          failed.value = true
+        })
+        .finally(() => {
+          switching.value = false
+        })
     }
   })
   watch(
@@ -73,5 +83,5 @@ export function useCredentialSettings() {
       busy.value = false
     }
   }
-  return { busy, paused, failed, checkFailed, remembered, retry, retryCheck }
+  return { busy, switching, paused, failed, checkFailed, remembered, retry, retryCheck }
 }

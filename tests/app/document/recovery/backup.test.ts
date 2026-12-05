@@ -14,6 +14,8 @@ import {
 import { createDocumentRecovery } from '@/app/document/recovery/controller'
 import { createMemoryRecoveryStore } from '@/app/document/recovery/memory'
 
+import { asDouble } from '#tests/helpers/doubles'
+
 const FILE: DocumentSourceIdentity = { handle: null, path: '/designs/landing.fig' }
 const FILE_STORED = { handleName: null, path: '/designs/landing.fig' }
 
@@ -193,6 +195,28 @@ describe('file backups', () => {
     expect((await takeFileBackup(FILE, { modifiedAt: takenAt - 1000, store }))?.id).toBe('backup')
     expect(await takeFileBackup(FILE, { modifiedAt: takenAt + 1000, store })).toBeNull()
     expect(await store.list()).toEqual([])
+  })
+
+  test('a browser file’s backup from an earlier session is offered but never deleted', async () => {
+    const store = createMemoryRecoveryStore()
+    // Read back after a reload: only the file's name survives, which another file can share.
+    const backup = await store.write({
+      id: 'earlier-browser-session',
+      documentName: 'landing',
+      figBytes: new Uint8Array([1]),
+      source: { handleName: 'landing.fig', path: null }
+    })
+    const opened: DocumentSourceIdentity = {
+      handle: asDouble<FileSystemFileHandle>({ kind: 'file', name: 'landing.fig' }),
+      path: null
+    }
+
+    await removeFileBackups(opened, { except: 'own', store })
+    expect((await takeFileBackup(opened, { store }))?.id).toBe('earlier-browser-session')
+    expect(
+      await takeFileBackup(opened, { modifiedAt: Date.parse(backup.updatedAt) + 1000, store })
+    ).toBeNull()
+    expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['earlier-browser-session'])
   })
 
   test('the startup dialog lists a file’s backup only once it went unclaimed for long', () => {

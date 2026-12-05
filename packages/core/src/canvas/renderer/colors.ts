@@ -10,7 +10,10 @@ import {
   type ResolvedRenderColor
 } from '@pairdraw/scene-graph/color'
 import type { Color } from '@pairdraw/scene-graph/primitives'
-import { paintColorApplied } from '@pairdraw/scene-graph/variables'
+import { isShaderSourcePaint, shaderOfPaint } from '@pairdraw/scene-graph/shaders'
+import { paintBindingTarget, paintColorApplied } from '@pairdraw/scene-graph/variables'
+
+import { boundUniformValues } from '#core/canvas/shaders/bindings'
 
 /** Skia's color space for a document's. */
 export function skColorSpace(ck: CanvasKit, space: ColorProfile): ColorSpace {
@@ -138,4 +141,46 @@ export function resolveStrokeColor(
   graph: SceneGraph
 ): Color {
   return drawnColor(storedColor(node, 'strokes', strokeIndex, graph, stroke.color), graph)
+}
+
+function appendShaderUniformBindings(
+  parts: string[] | null,
+  node: SceneNode,
+  graph: SceneGraph
+): string[] | null {
+  for (let index = 0; index < node.fills.length; index++) {
+    const fill = node.fills[index]
+    if (!fill.visible || fill.type !== 'IMAGE' || !fill.imageHash) continue
+    const shader = shaderOfPaint(node, fill)
+    if (!shader || !isShaderSourcePaint(shader) || !shader.uniformBindings) continue
+    const values = boundUniformValues(shader.uniforms, shader.uniformBindings, graph, node.id)
+    parts ??= []
+    for (const name of Object.keys(shader.uniformBindings)) {
+      parts.push(`fills/${index}/uniforms/${name}=${String(values[name])}`)
+    }
+  }
+  return parts
+}
+
+/**
+ * Fingerprint of the variable-bound paints of `node` as resolved in `graph`, or null when `node`
+ * has none. Per-layer effect caches key on it so a prototype variable or mode change repaints only
+ * the layers whose resolved paint changed, leaving unrelated cached pictures intact.
+ */
+export function boundPaintKey(node: SceneNode, graph: SceneGraph): string | null {
+  let parts: string[] | null = null
+  for (const field in node.boundVariables) {
+    if (!Object.hasOwn(node.boundVariables, field)) continue
+    const target = paintBindingTarget(field)
+    if (!target) continue
+    const paint = node[target.list].at(target.index)
+    if (!paint?.visible) continue
+    const color = storedColor(node, target.list, target.index, graph, paint.color)
+    parts ??= []
+    parts.push(`${field}=${color.r},${color.g},${color.b},${color.a},${paint.opacity}`)
+  }
+  if (node.pluginData.length > 0) {
+    parts = appendShaderUniformBindings(parts, node, graph)
+  }
+  return parts ? parts.join(';') : null
 }

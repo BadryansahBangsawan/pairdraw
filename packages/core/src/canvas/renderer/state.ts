@@ -24,6 +24,34 @@ export function clearSubtreePictureCache(r: SkiaRenderer): void {
   r.subtreePictureCacheFontGeneration = -1
 }
 
+/** Resolved bound-paint key each cached node picture was recorded with, when it had one. */
+const nodePicturePaintKeys = new WeakMap<SkiaRenderer, Map<string, string | null>>()
+
+export function getNodePicturePaintKey(r: SkiaRenderer, nodeId: string): string | null {
+  return nodePicturePaintKeys.get(r)?.get(nodeId) ?? null
+}
+
+export function setNodePicturePaintKey(r: SkiaRenderer, nodeId: string, key: string | null): void {
+  if (key === null) {
+    nodePicturePaintKeys.get(r)?.delete(nodeId)
+    return
+  }
+  let keys = nodePicturePaintKeys.get(r)
+  if (!keys) {
+    keys = new Map()
+    nodePicturePaintKeys.set(r, keys)
+  }
+  keys.set(nodeId, key)
+}
+
+export function deleteNodePicturePaintKey(r: SkiaRenderer, nodeId: string): void {
+  nodePicturePaintKeys.get(r)?.delete(nodeId)
+}
+
+export function clearNodePicturePaintKeys(r: SkiaRenderer): void {
+  nodePicturePaintKeys.delete(r)
+}
+
 export function invalidateAllPictures(r: SkiaRenderer, { keepShapedText = false } = {}): void {
   if (keepShapedText) r.textPreparationCache.releaseLayers()
   else r.textPreparationCache.clear()
@@ -32,6 +60,7 @@ export function invalidateAllPictures(r: SkiaRenderer, { keepShapedText = false 
   for (const pic of r.nodePictureCache.values()) pic?.delete()
   r.nodePictureCache.clear()
   r.nodePictureCacheGenerations.clear()
+  clearNodePicturePaintKeys(r)
   r.effectRasterCache.clear()
   clearSubtreePictureCache(r)
 }
@@ -51,6 +80,7 @@ export function invalidateNodePicture(
     r.nodePictureCache.delete(nodeId)
     r.nodePictureCacheGenerations.delete(nodeId)
   }
+  deleteNodePicturePaintKey(r, nodeId)
   const subtree = r.subtreePictureCache.get(nodeId)
   if (subtree) {
     subtree.picture.delete()

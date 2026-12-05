@@ -11,6 +11,7 @@ export interface EffectRasterCacheEntry {
   scale: number
   pixels: number
   fontGeneration: number
+  paintKey?: string | null
 }
 
 const MAX_EFFECT_RASTER_CACHE_PIXELS = 24_000_000

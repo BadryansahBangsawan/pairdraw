@@ -1,0 +1,1 @@
+- Layers with drop shadows or blurs now update their color in prototype playback when a Set variable or Set variable mode action changes a bound fill or stroke.

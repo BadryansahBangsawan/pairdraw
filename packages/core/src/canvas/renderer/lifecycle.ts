@@ -1,7 +1,7 @@
 import { releaseImageAdjustments } from '#core/canvas/images/adjustments'
 import { releaseNoiseGrainEffect } from '#core/canvas/noise/render'
 import type { SkiaRenderer } from '#core/canvas/renderer'
-import { clearSubtreePictureCache } from '#core/canvas/renderer/state'
+import { clearNodePicturePaintKeys, clearSubtreePictureCache } from '#core/canvas/renderer/state'
 
 import { releaseDocumentSurface } from './document-surface'
 import { settleFontWaiters } from './font-waiters'
@@ -92,6 +92,7 @@ export function destroyRenderer(r: SkiaRenderer): void {
   r.textureNoiseCache.clear()
   for (const pic of r.nodePictureCache.values()) pic?.delete()
   r.nodePictureCache.clear()
+  clearNodePicturePaintKeys(r)
   r.labelParagraphCache.clear()
   r.textPreparationCache.clear()
   r.effectRasterCache.clear()

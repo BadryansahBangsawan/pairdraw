@@ -20,7 +20,7 @@ import Matrix from '@pairdraw/scene-graph/matrix'
 import type { Color, Vector } from '@pairdraw/scene-graph/primitives'
 import { textLinesReach, textVerticalOffset } from '@pairdraw/scene-graph/text'
 
-import { skColorSpace } from '#core/canvas/renderer/colors'
+import { boundPaintKey, skColorSpace } from '#core/canvas/renderer/colors'
 import { createSceneGeometry, nodeOrientationMatrix, projectedNode } from '#core/geometry'
 import { liftedChildIds, scrollShiftX, scrollShiftY } from '#core/prototype/scroll'
 import { shownText } from '#core/text/case'
@@ -47,6 +47,11 @@ import {
   effectRasterScaleMatches
 } from './renderer/effect-raster-cache'
 import { playSceneGraph } from './renderer/play-scenes'
+import {
+  deleteNodePicturePaintKey,
+  getNodePicturePaintKey,
+  setNodePicturePaintKey
+} from './renderer/state'
 import { mapVisualBounds, subtreeVisualBounds } from './renderer/visual-bounds'
 import { drawShaderEffectChain } from './shaders/effect'
 import { isolatesInnerShadows, renderLayerShadows } from './shadows'
@@ -664,6 +669,19 @@ function canRasterCacheEffects(node: SceneNode): boolean {
   )
 }
 
+function effectRasterMatches(
+  cached: { fontGeneration: number; scale: number; paintKey?: string | null },
+  fontGeneration: number,
+  targetScale: number,
+  paintKey: string | null
+): boolean {
+  return (
+    cached.fontGeneration === fontGeneration &&
+    (cached.paintKey ?? null) === paintKey &&
+    effectRasterScaleMatches(cached.scale, targetScale)
+  )
+}
+
 export function renderShape(
   r: SkiaRenderer,
   canvas: Canvas,
@@ -678,15 +696,12 @@ export function renderShape(
     return
   }
 
+  const paintKey = boundPaintKey(node, graph)
   const canRasterCache = r.renderingSceneBacking && canRasterCacheEffects(node)
   // Cheap effects keep their cached shadows at one pixel per unit however far the view zooms in.
   const targetScale = effectRasterScale(r.effectsReduced ? 1 : r.zoom * r.dpr)
   const cachedRaster = canRasterCache ? r.effectRasterCache.get(node.id) : null
-  if (
-    cachedRaster &&
-    (cachedRaster.fontGeneration !== r.fontGeneration ||
-      !effectRasterScaleMatches(cachedRaster.scale, targetScale))
-  ) {
+  if (cachedRaster && !effectRasterMatches(cachedRaster, r.fontGeneration, targetScale, paintKey)) {
     r.effectRasterCache.delete(node.id)
   } else if (cachedRaster) {
     canvas.drawImageRectOptions(
@@ -736,7 +751,8 @@ export function renderShape(
         height,
         scale,
         pixels: image.width() * image.height(),
-        fontGeneration: r.fontGeneration
+        fontGeneration: r.fontGeneration,
+        paintKey
       })
       try {
         canvas.drawImageRectOptions(
@@ -758,13 +774,15 @@ export function renderShape(
 
   const cached = r.nodePictureCache.get(node.id)
   const cachedGeneration = r.nodePictureCacheGenerations.get(node.id)
-  if (cached && cachedGeneration === r.fontGeneration) {
+  const cachedPaintKey = getNodePicturePaintKey(r, node.id)
+  if (cached && cachedGeneration === r.fontGeneration && cachedPaintKey === paintKey) {
     canvas.drawPicture(cached)
     return
   }
   if (cached) cached.delete()
   r.nodePictureCache.delete(node.id)
   r.nodePictureCacheGenerations.delete(node.id)
+  deleteNodePicturePaintKey(r, node.id)
 
   const bounds = r.ck.LTRBRect(-margin, -margin, node.width + margin, node.height + margin)
   const recorder = new r.ck.PictureRecorder()
@@ -774,6 +792,7 @@ export function renderShape(
     const picture = recorder.finishRecordingAsPicture()
     r.nodePictureCache.set(node.id, picture)
     r.nodePictureCacheGenerations.set(node.id, r.fontGeneration)
+    setNodePicturePaintKey(r, node.id, paintKey)
     canvas.drawPicture(picture)
   } finally {
     recorder.delete()

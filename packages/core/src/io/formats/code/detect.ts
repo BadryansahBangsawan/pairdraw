@@ -36,7 +36,7 @@ const STRUCTURE_TAIL = 4096
 function hasFragment(trimmed: string, tail: string): boolean {
   const open = trimmed.indexOf('<>')
   if (open === -1) return false
-  return trimmed.indexOf('</>', open + 2) !== -1 || tail.includes('</>')
+  return trimmed.includes('</>', open + 2) || tail.includes('</>')
 }
 
 function hasComponentCode(trimmed: string): boolean {

@@ -180,6 +180,7 @@ export function openRoomSession({
       ? (payload) => connection.comments[0](payload, RELAY_SERVER_PEER)
       : undefined
   })
+  const variableSync = bindVariableSync({ store, ydoc, yvariables, ycollections, meta })
   const adopt = (apply: () => void) => (holdsDocument ? store.adoptChanges(apply) : apply())
 
   const peers = shallowRef<RemotePeer[]>([])
@@ -266,7 +267,10 @@ export function openRoomSession({
     hasDocument.value = rootId === undefined ? holdsDocument : store.graph.rootId === rootId
     // The room's document is what a stored document's tab shows once the room holds it.
     if (holdsDocument && hasDocument.value && rootId !== undefined && !followsRoom) takeRoom()
-    if (hasDocument.value) documentSync.follow()
+    if (hasDocument.value) {
+      documentSync.follow()
+      variableSync.follow()
+    }
     // Newcomers wait for someone who has the file, so peers say whether they do.
     if (awareness.getLocalState()?.hasFile !== hasDocument.value) {
       awareness.setLocalStateField('hasFile', hasDocument.value)
@@ -358,7 +362,6 @@ export function openRoomSession({
   const stopAgentSync = publishLocalAgents(store, () => awareness)
   const stopAgentPreviews = shareAgentPreviews(store, connection)
   const voice = attachRoomVoice({ awareness, peers, connection })
-  const variableSync = bindVariableSync({ store, ydoc, yvariables, ycollections })
   const unbindGraphEvents = bindCollabGraphEvents({
     store,
     getYdoc: () => (disposed ? null : ydoc),
@@ -387,8 +390,8 @@ export function openRoomSession({
     shareDocument() {
       // Before the root is claimed, which makes the tab follow the room's document data.
       documentSync.share()
-      sync.syncAllNodesToYjs()
       variableSync.share()
+      sync.syncAllNodesToYjs()
       writeRoomName(meta, store.state.documentName)
       refreshDocument()
     },

@@ -8,6 +8,7 @@ import { variableCollectionSchema, variableSchema } from '@pairdraw/scene-graph/
 import type { EditorStore } from '@/app/editor/active-store'
 
 import { changedIds, writeChanges, type YRecords } from './records'
+import { readRoot, type YMeta } from './shared-tree/fields'
 
 /** A variable's values are a map of their own by mode. */
 const BY_MODE = new Set(['valuesByMode'])
@@ -17,6 +18,8 @@ type VariableSyncOptions = {
   ydoc: Y.Doc
   yvariables: YRecords
   ycollections: YRecords
+  /** The room's meta map; when given, follow() reconciles local variables once the room's root is shown. */
+  meta?: YMeta
 }
 
 function isVariable(value: unknown): value is Variable {
@@ -46,11 +49,25 @@ function applyRecord<T extends object>(target: Map<string, T>, id: string, value
  * peers' edits are applied without one, and the layers bound to them are laid out again.
  * Which mode a collection shows is each viewer's own, and stays out of the room.
  */
-export function bindVariableSync({ store, ydoc, yvariables, ycollections }: VariableSyncOptions) {
+export function bindVariableSync({
+  store,
+  ydoc,
+  yvariables,
+  ycollections,
+  meta
+}: VariableSyncOptions) {
   const graph = () => store.graph
   // What the room holds as this peer last wrote or read it, so only what changed since is sent.
   let sentVariables = structuredClone(graph().variables)
   let sentCollections = structuredClone(graph().variableCollections)
+  /** The root the room's variables were last taken in whole for. */
+  let followedRoot: string | null = null
+
+  function holdsRoomRoot(): boolean {
+    if (!meta) return true
+    const rootId = readRoot(meta)
+    return rootId !== undefined && rootId === graph().rootId
+  }
 
   function send() {
     const { variables, variableCollections } = graph()
@@ -65,9 +82,38 @@ export function bindVariableSync({ store, ydoc, yvariables, ycollections }: Vari
 
   /** Writes every variable and collection, as Share does with the layers. */
   function share() {
+    followedRoot = graph().rootId
     sentVariables = new Map()
     sentCollections = new Map()
     send()
+  }
+
+  /**
+   * Once the tab shows the room's document, takes the room's variables and collections in whole,
+   * dropping any stale local variables that were already deleted in the room.
+   */
+  function follow() {
+    if (!holdsRoomRoot() || followedRoot === graph().rootId) return
+    followedRoot = graph().rootId
+    const { variables, variableCollections } = graph()
+    const variableIds = new Set([...yvariables.keys(), ...variables.keys()])
+    const collectionIds = new Set([...ycollections.keys(), ...variableCollections.keys()])
+    takeAll(yvariables, variables, isVariable, variableIds)
+    takeAll(ycollections, variableCollections, isCollection, collectionIds)
+    if (variableIds.size > 0 || collectionIds.size > 0) settle(variableIds, collectionIds)
+  }
+
+  function takeAll<T extends object>(
+    records: YRecords,
+    target: Map<string, T>,
+    isValid: (value: unknown) => value is T,
+    ids: ReadonlySet<string>
+  ): void {
+    for (const id of ids) {
+      const value: unknown = records.get(id)?.toJSON()
+      if (value === undefined) target.delete(id)
+      else if (isValid(value)) applyRecord(target, id, value)
+    }
   }
 
   /**
@@ -155,6 +201,7 @@ export function bindVariableSync({ store, ydoc, yvariables, ycollections }: Vari
 
   return {
     share,
+    follow,
     dispose() {
       // An edit made just before leaving still reaches the room.
       send()

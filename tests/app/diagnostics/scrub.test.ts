@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { scrubDiagnosticText } from '@/app/diagnostics/scrub'
+import { REDACTED, scrubDiagnosticText } from '@/app/diagnostics/scrub'
 
 // Fake credentials are assembled from parts so that no complete key appears in the source,
 // which secret scanners would flag.
@@ -768,5 +768,38 @@ describe('scrubDiagnosticText', () => {
       const scrubbed = scrubDiagnosticText(line)
       for (const secret of secrets) expect(scrubbed).not.toContain(secret)
     }
+  })
+  test('scrubs deep, pretty, prefixed, and truncated JSON without losing fields', () => {
+    const deep = '{"a":'.repeat(18000) + '"x"' + '}'.repeat(18000)
+    const scrubbedDeep = scrubDiagnosticText(deep)
+    expect(scrubbedDeep).toContain(REDACTED)
+    expect(scrubbedDeep).not.toContain('"x"')
+    expect(() => JSON.parse(scrubbedDeep)).not.toThrow()
+    const pretty = JSON.stringify(
+      { a: { b: { c: { d: 'depth9_normal' } } }, api_key: 'sec123' },
+      null,
+      2
+    )
+    const parsed = JSON.parse(scrubDiagnosticText(pretty))
+    expect(JSON.stringify(parsed)).toContain('depth9_normal')
+    expect(JSON.stringify(parsed)).not.toContain('sec123')
+    const prefixed = scrubDiagnosticText('Error 401: {"api_key":"sec123","ok":false}')
+    expect(JSON.parse(prefixed.slice(prefixed.indexOf('{')))).toEqual({
+      api_key: '[redacted]',
+      ok: false
+    })
+    const proto = scrubDiagnosticText('{"__proto__":{"api_key":"sec123"},"ok":true}')
+    expect(JSON.parse(proto)).toEqual({ ['__proto__']: { api_key: '[redacted]' }, ok: true })
+    expect(proto).toContain('__proto__')
+  })
+  test('keeps metadata, CSS properties, and stack file locations', () => {
+    const metadata =
+      '{"primaryKey":123,"hotKey":"Cmd+K","tokenCount":512,"cookiePolicy":"lax","signatureMethod":"RS256","authorizationStatus":"failed","passwordLength":8}'
+    expect(scrubDiagnosticText(metadata)).toContain('"primaryKey":123')
+    expect(scrubDiagnosticText(metadata)).toContain('"hotKey":"Cmd+K"')
+    expect(scrubDiagnosticText(metadata)).toContain('"signatureMethod":"RS256"')
+    expect(scrubDiagnosticText('--token-size: 16px;')).toBe('--token-size: 16px;')
+    const frame = 'at p (tauri://localhost/assets/x/document-state-D5Yd3Le2.js:1:2)'
+    expect(scrubDiagnosticText(frame)).toContain('document-state-D5Yd3Le2.js:1:2')
   })
 })

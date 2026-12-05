@@ -114,6 +114,16 @@ export function usePresentationStage(store: EditorStore, stage: Ref<HTMLElement 
     }
   })
 
+  // A click steps forward, as Space and Enter do: it scrolls a slide shown at 100% to its end
+  // first, then goes to the next slide. The live controls and anything embedded in a slide keep
+  // their own clicks, and a link a click followed never reaches here.
+  function stepOnSlideClick(event: MouseEvent) {
+    if (event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+    if (event.target instanceof Element && event.target.closest(CLICK_KEEPS_TARGETS)) return
+    step('forward', presentationScrollStep('Space', size.height.value))
+  }
+
   // The canvas only shows the slide: it neither pans, zooms, nor selects, nor opens its menu.
   // A plain click still reaches it, so it steps the deck forward (`step` below) unless the play
   // profile took it for a link on the slide's text, which stops the event at the canvas; the
@@ -127,19 +137,14 @@ export function usePresentationStage(store: EditorStore, stage: Ref<HTMLElement 
       if (event.button === 0 && store.state.activeTool !== 'HAND') return
       event.preventDefault()
       event.stopPropagation()
+      // Stopping the Hand tool's pan also stops `mousedown` from bubbling to the stage below, so
+      // a plain left click on the canvas still steps the deck forward here.
+      if (event.type === 'mousedown') stepOnSlideClick(event)
     },
     { capture: true }
   )
 
-  // A click steps forward, as Space and Enter do: it scrolls a slide shown at 100% to its end
-  // first, then goes to the next slide. The live controls and anything embedded in a slide keep
-  // their own clicks, and a link a click followed never reaches here.
-  useEventListener(stage, 'mousedown', (event: MouseEvent) => {
-    if (event.button !== 0) return
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-    if (event.target instanceof Element && event.target.closest(CLICK_KEEPS_TARGETS)) return
-    step('forward', presentationScrollStep('Space', size.height.value))
-  })
+  useEventListener(stage, 'mousedown', stepOnSlideClick)
   useEventListener(
     stage,
     ['touchstart', 'touchmove', 'touchend', 'touchcancel'],

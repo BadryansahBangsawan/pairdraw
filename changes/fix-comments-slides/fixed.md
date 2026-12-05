@@ -1,0 +1,2 @@
+- View-only documents no longer allow adding, replying to, resolving, moving, or deleting comments, and hide those controls in the comment panel, card, and menu.
+- Clicking a presented slide still steps the deck forward when the Hand tool is active.

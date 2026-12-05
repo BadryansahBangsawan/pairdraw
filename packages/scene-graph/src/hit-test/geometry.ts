@@ -1,6 +1,6 @@
 // Where a point lies against a layer's box and a mask's outline, in the layer's own coordinates.
 import { getWorldMatrix } from '../coordinate'
-import { geometryBlobPolylines } from '../geometry'
+import { geometryBlobPolylines, polygonVertices } from '../geometry'
 import type { SceneGraph } from '../graph'
 import Matrix from '../matrix'
 import type { Vector } from '../primitives'
@@ -71,18 +71,59 @@ export function containsPoint(
   )
 }
 
-/** Whether a rounded rectangle of `width` × `height` holds the point. */
+function maskCornerRadii(mask: SceneNode): [number, number, number, number] {
+  if (mask.independentCorners) {
+    return [
+      Math.max(0, mask.topLeftRadius),
+      Math.max(0, mask.topRightRadius),
+      Math.max(0, mask.bottomRightRadius),
+      Math.max(0, mask.bottomLeftRadius)
+    ]
+  }
+  const r = Math.max(0, mask.cornerRadius)
+  return [r, r, r, r]
+}
+
+function hasCornerRadius(mask: SceneNode): boolean {
+  if (mask.independentCorners) {
+    return (
+      mask.topLeftRadius > 0 ||
+      mask.topRightRadius > 0 ||
+      mask.bottomRightRadius > 0 ||
+      mask.bottomLeftRadius > 0
+    )
+  }
+  return mask.cornerRadius > 0
+}
+
+/** Whether a rounded rectangle of `width` × `height` with per-corner radii holds the point. */
 function roundedRectContains(
   point: Vector,
   width: number,
   height: number,
-  radius: number
+  radii: readonly [number, number, number, number]
 ): boolean {
   if (point.x < 0 || point.y < 0 || point.x > width || point.y > height) return false
-  const r = Math.max(0, Math.min(radius, width / 2, height / 2))
-  const cx = Math.min(Math.max(point.x, r), width - r)
-  const cy = Math.min(Math.max(point.y, r), height - r)
-  return Math.hypot(point.x - cx, point.y - cy) <= r
+  let [tl, tr, br, bl] = radii
+  let scale = 1
+  if (tl + tr > width) scale = Math.min(scale, width / (tl + tr))
+  if (bl + br > width) scale = Math.min(scale, width / (bl + br))
+  if (tl + bl > height) scale = Math.min(scale, height / (tl + bl))
+  if (tr + br > height) scale = Math.min(scale, height / (tr + br))
+  if (scale < 1) {
+    tl *= scale
+    tr *= scale
+    br *= scale
+    bl *= scale
+  }
+  if (tl > 0 && point.x < tl && point.y < tl) return Math.hypot(point.x - tl, point.y - tl) <= tl
+  if (tr > 0 && point.x > width - tr && point.y < tr)
+    return Math.hypot(point.x - (width - tr), point.y - tr) <= tr
+  if (br > 0 && point.x > width - br && point.y > height - br)
+    return Math.hypot(point.x - (width - br), point.y - (height - br)) <= br
+  if (bl > 0 && point.x < bl && point.y > height - bl)
+    return Math.hypot(point.x - bl, point.y - (height - bl)) <= bl
+  return true
 }
 
 /** Whether the point is inside a closed polyline, by the even-odd rule. */
@@ -99,7 +140,8 @@ function insidePolyline(polyline: readonly Vector[], x: number, y: number): bool
 
 /**
  * Whether a mask lets the point through, by the outline it draws: an ellipse's curve, a rounded
- * rectangle's corners, or a vector's filled path. Other shapes clip by their box.
+ * rectangle's corners, a polygon or star's vertices, or a vector's filled path. Other shapes clip
+ * by their box.
  */
 export function maskContainsPoint(
   px: number,
@@ -108,9 +150,17 @@ export function maskContainsPoint(
   graph: SceneGraph,
   transformCache: Map<string, boolean>
 ): boolean {
+  const isRoundedRect =
+    (mask.type === 'RECTANGLE' || mask.type === 'ROUNDED_RECTANGLE') &&
+    mask.width > 0 &&
+    mask.height > 0 &&
+    hasCornerRadius(mask)
+  const isPolygon =
+    (mask.type === 'POLYGON' || mask.type === 'STAR') && mask.width > 0 && mask.height > 0
   const outlined =
     (mask.type === 'ELLIPSE' && mask.width > 0 && mask.height > 0) ||
-    (mask.type === 'RECTANGLE' && mask.cornerRadius > 0) ||
+    isRoundedRect ||
+    isPolygon ||
     (mask.type === 'VECTOR' && mask.fillGeometry.length > 0)
   if (!outlined) return containsPoint(px, py, mask, graph, transformCache)
   const local = localPoint(px, py, mask, graph, transformCache)
@@ -122,8 +172,11 @@ export function maskContainsPoint(
     const dy = (local.y - ry) / ry
     return dx * dx + dy * dy <= 1
   }
-  if (mask.type === 'RECTANGLE') {
-    return roundedRectContains(local, mask.width, mask.height, mask.cornerRadius)
+  if (isRoundedRect) {
+    return roundedRectContains(local, mask.width, mask.height, maskCornerRadii(mask))
+  }
+  if (isPolygon) {
+    return insidePolyline(polygonVertices(mask), local.x, local.y)
   }
   return geometryBlobPolylines(mask.fillGeometry).some((points) =>
     insidePolyline(points, local.x, local.y)

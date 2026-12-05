@@ -1,5 +1,6 @@
 import { hitsConnectorLine } from './connectors/hit'
 import { getAxisAlignedBoundsAt, getNodeLocalMatrix, getWorldMatrix } from './coordinate'
+import { computeBounds } from './geometry'
 import type { SceneGraph } from './graph'
 import { containsPoint } from './hit-test/geometry'
 import { clippingMasks, isMaskedOut } from './hit-test/masks'
@@ -270,10 +271,12 @@ function frameChildAt(
   locked = false
 ): SceneNode | null {
   const transformCache = new Map<string, boolean>()
-  for (let i = container.childIds.length - 1; i >= 0; i--) {
-    const child = graph.nodes.get(container.childIds[i])
-    if (!child || child.internalOnly || !child.visible || child.type !== 'FRAME') continue
-    if (child.locked && !locked) continue
+  const drawn = drawnChildIds(container)
+  const masks = clippingMasks(graph, drawn)
+  for (let i = drawn.length - 1; i >= 0; i--) {
+    const child = graph.nodes.get(drawn[i])
+    if (!child || child.type !== 'FRAME') continue
+    if (!takesClick(graph, px, py, child, masks[i], locked, transformCache)) continue
     // A board, such as a top-level frame in a section, keeps its empty area as background.
     if (opensByItself(graph, child) && !ownsItsEmptyArea(graph, child)) continue
     if (containsPoint(px, py, child, graph, transformCache)) return child
@@ -405,6 +408,27 @@ function selectsByOwnArea(graph: SceneGraph, node: SceneNode): boolean {
   return showsPaint(node) && !opensByItself(graph, node)
 }
 
+function clipRectToMasks(
+  area: Rect,
+  masks: readonly SceneNode[] | undefined,
+  parentWorld: Mat3,
+  maskBoundsCache: Map<string, Rect>
+): Rect | null {
+  if (!masks || masks.length === 0) return area
+  const overlaps: Rect[] = []
+  for (const mask of masks) {
+    let bounds = maskBoundsCache.get(mask.id)
+    if (!bounds) {
+      const maskWorld = Matrix.multiply(parentWorld, getNodeLocalMatrix(mask))
+      bounds = getAxisAlignedBoundsAt(mask, maskWorld)
+      maskBoundsCache.set(mask.id, bounds)
+    }
+    const overlap = rectOverlap(area, bounds)
+    if (overlap) overlaps.push(overlap)
+  }
+  return overlaps.length > 0 ? computeBounds(overlaps) : null
+}
+
 /**
  * Collects the deepest layers among `parent`'s children that touch `rect`. Each child's world
  * matrix is composed from its parent's, so a walk over a large page climbs no ancestor chains.
@@ -422,17 +446,22 @@ function collectDeepestInRect(
       ? rectOverlap(rect, getAxisAlignedBoundsAt(parent, parentWorld))
       : rect
   if (!area) return
-  for (const childId of parent.childIds) {
-    const child = graph.nodes.get(childId)
+  const drawn = drawnChildIds(parent)
+  const masks = clippingMasks(graph, drawn)
+  const maskBoundsCache = new Map<string, Rect>()
+  for (let i = 0; i < drawn.length; i++) {
+    const child = graph.nodes.get(drawn[i])
     if (!child || child.internalOnly || !child.visible || child.locked) continue
+    const childArea = clipRectToMasks(area, masks[i], parentWorld, maskBoundsCache)
+    if (!childArea) continue
     const world = Matrix.multiply(parentWorld, getNodeLocalMatrix(child))
-    const touches = rectsTouch(area, getAxisAlignedBoundsAt(child, world))
+    const touches = rectsTouch(childArea, getAxisAlignedBoundsAt(child, world))
     if (!CONTAINER_TYPES.has(child.type) || child.childIds.length === 0) {
       if (touches) hits.push(child)
       continue
     }
     const before = hits.length
-    collectDeepestInRect(graph, child, world, area, hits)
+    collectDeepestInRect(graph, child, world, childArea, hits)
     if (hits.length === before && touches && selectsByOwnArea(graph, child)) hits.push(child)
   }
 }

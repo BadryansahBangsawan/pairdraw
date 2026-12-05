@@ -1,3 +1,4 @@
 - Undoing a delete or cut of several layers puts them back in their stacking order, whatever order they were selected in.
 - Moving a page in a Figma file whose internal canvas sits between pages moves it, and undoing a page delete puts the page back where it was.
 - Undoing a variable mode delete puts back the mode each layer had chosen and the collection's active mode.
+- Cmd+B, Cmd+I and Cmd+U on selected text in a layer that is already bold, italic or underlined now turn that style off for the selection.

@@ -51,13 +51,6 @@ const METADATA_KEYS: Record<string, true> = {
   authorizationstatus: true
 }
 /** Bare keys whose colon is prose until the value proves itself. */
-const PROSE_KEYS: Record<string, true> = {
-  key: true,
-  token: true,
-  secret: true,
-  signature: true,
-  credential: true
-}
 
 function splitKeyParts(key: string): string[] {
   return compact(
@@ -85,19 +78,6 @@ function setKey(target: Record<string, unknown>, key: string, value: unknown): v
 
 function unquote(value: string): string {
   return value.replace(/^\\*["'`]|\\*["'`]$/g, '')
-}
-
-/** A value that reads as a credential in prose: long, with a digit, or punctuated. */
-function looksLikeCredential(value: string, punctuated = true): boolean {
-  const inner = unquote(value)
-  if (inner.length >= 16 || /\d/.test(inner)) return true
-  if (punctuated && inner.length >= 6 && /[._~+/=@-]/.test(inner)) return true
-  return inner.length >= 8 && /[A-Z]/.test(inner) && /[a-z]/.test(inner)
-}
-
-/** A token that reads like an error code or prose word, not a secret. */
-function looksLikeProseWord(word: string): boolean {
-  return word.length < 16 && !/\d/.test(word)
 }
 
 function countBackslashes(text: string, quoteIndex: number): number {
@@ -231,17 +211,6 @@ const AUTH_SCHEMES: Record<string, true> = {
   mac: true,
   'aws4-hmac-sha256': true
 }
-const COOKIE_ATTRIBUTES: Record<string, true> = {
-  path: true,
-  domain: true,
-  expires: true,
-  'max-age': true,
-  secure: true,
-  httponly: true,
-  samesite: true,
-  priority: true,
-  partitioned: true
-}
 
 interface HeaderMatch {
   start: number
@@ -299,50 +268,6 @@ function authSchemePrefix(value: string): string {
   return Object.hasOwn(AUTH_SCHEMES, match[1].toLowerCase()) ? match[0] : ''
 }
 
-/** Whether a `Set-Cookie` segment is an attribute rather than a cookie pair. */
-function isCookieAttribute(segment: string): boolean {
-  const trimmed = segment.trim()
-  const name = trimmed.split('=')[0]?.toLowerCase() ?? ''
-  if (!Object.hasOwn(COOKIE_ATTRIBUTES, name)) return false
-  return trimmed.toLowerCase() === name || trimmed[name.length] === '='
-}
-
-/** Redacts every cookie pair a `Set-Cookie` value holds, keeping its attributes. */
-function redactSetCookieValue(value: string): string {
-  if (!value.includes('=')) return value
-  let result = ''
-  let segmentStart = 0
-  let quote = ''
-  let level = 0
-  let pairs = 0
-  const flush = (end: number) => {
-    const segment = value.slice(segmentStart, end)
-    const keep = pairs > 0 && isCookieAttribute(segment)
-    result += keep ? segment : segment.replace(segment.trim(), segment.trim() ? REDACTED : '')
-    if (segment.includes('=') && !keep) pairs += 1
-    segmentStart = end
-  }
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index]
-    if (quote) {
-      if (char === quote && countBackslashes(value, index) % 2 === level % 2) quote = ''
-      continue
-    }
-    if (/["'`]/.test(char)) {
-      quote = char
-      level = countBackslashes(value, index)
-      continue
-    }
-    if (char === ';' || char === ',') {
-      flush(index)
-      result += char
-      segmentStart = index + 1
-    }
-  }
-  flush(value.length)
-  return result
-}
-
 /** Where a header value ends: a closing quote, a bracket at the same level, or the next header. */
 function headerValueEnd(
   line: string,
@@ -364,102 +289,21 @@ function headerValueEnd(
       quote = char
       continue
     }
-    if ((char === ')' || char === ']') && /[\s]|$/.test(line[index + 1] ?? ' ')) {
+    const placeholder = char === ']' && line.slice(index - 9, index) === '[redacted'
+    if ((char === ')' || char === ']') && !placeholder && /[\s]|$/.test(line[index + 1] ?? ' ')) {
       return { valueEnd: index, closeEnd: index }
     }
   }
   return { valueEnd: limit, closeEnd: limit }
 }
 
-/** The first word of a value. */
-function firstWordOf(value: string): string {
-  return value.trim().split(/[ \t]/, 1)[0] ?? ''
-}
-
-/** Words in a value. */
-function wordsLength(value: string): number {
-  return (value.match(/\S+/g) ?? []).length
-}
-
-/** How much of a Digest, OAuth, or AWS value its `name=value` parameter list spans. */
-function paramListLength(rest: string): number {
-  let index = 0
-  let end = 0
-  while (index < rest.length) {
-    while (rest[index] === ' ' || rest[index] === '\t') index += 1
-    const start = index
-    let quote = ''
-    let level = 0
-    while (index < rest.length) {
-      const char = rest[index]
-      if (quote) {
-        if (char === quote && countBackslashes(rest, index) % 2 === level % 2) quote = ''
-        index += 1
-        continue
-      }
-      if (char === '"' || char === "'") {
-        quote = char
-        level = countBackslashes(rest, index)
-        index += 1
-        continue
-      }
-      if (char === ',') break
-      if (char === ';' && /[ \t]/.test(rest[index + 1] ?? ' ')) break
-      index += 1
-    }
-    if (!rest.slice(start, index).includes('=')) break
-    end = index
-    const separator = rest[index] === ';' && /[ \t]/.test(rest[index + 1] ?? ' ')
-    if (rest[index] !== ',' && !separator) break
-    index += 1
-  }
-  return end > 0 ? end : rest.length
-}
-
-/** The value length when an unknown scheme word precedes a credential-shaped word. */
-function unknownSchemeLength(value: string): number {
-  const [first = '', ...tail] = value.trim().split(/[ \t]+/)
-  return tail.length > 0 && !looksLikeCredential(first) && looksLikeCredential(tail[0])
-    ? value.length
-    : 0
-}
-
-/** How much of a header value is a credential, keeping a scheme and trailing prose. */
-function credentialWordsLength(value: string): number {
-  const scheme = authSchemePrefix(value)
-  if (!scheme) {
-    const unknown = unknownSchemeLength(value)
-    if (unknown > 0) return unknown
-  }
-  const rest = value.slice(scheme.length)
-  if (rest.includes('=')) return scheme.length + paramListLength(rest)
-  if (!scheme && wordsLength(rest) === 1 && looksLikeProseWord(rest.trim())) return 0
-  const words = rest.match(/[ \t]*\S+/g) ?? []
-  if (words.length === 1 && /\S/.test(words[0])) return scheme.length + words[0].length
-  let consumed = scheme.length
-  let index = 0
-  while (index < words.length && looksLikeCredential(words[index])) {
-    consumed += words[index].length
-    index += 1
-  }
-  while (index < words.length) {
-    if (!/[,;]$/.test(value[consumed - 1] ?? '')) break
-    consumed -= 1
-  }
-  if (consumed > scheme.length) return consumed
-  if (scheme && /\S/.test(rest)) return 0
-  return scheme ? scheme.length : 0
-}
-
 /** The replacement and consumed length for an authorization or API-key value. */
 function redactHeaderValue(name: string, value: string): { text: string; consumed: number } {
-  if (name === 'x-api-key' || name === 'api-key' || name === 'x-auth-token') {
+  if (name !== 'authorization' && name !== 'proxy-authorization') {
     return { text: REDACTED, consumed: value.length }
   }
-  const consumed = credentialWordsLength(value)
-  if (consumed === 0) return { text: value, consumed: value.length }
   const scheme = authSchemePrefix(value)
-  return { text: `${scheme}${REDACTED}`, consumed }
+  return { text: `${scheme}${REDACTED}`, consumed: value.length }
 }
 
 /** Redacts every header value on a line, keeping schemes, quotes, and Set-Cookie attributes. */
@@ -480,11 +324,8 @@ function scrubHeaders(line: string): string {
     let { valueEnd, closeEnd } = headerValueEnd(line, header, limit)
     const value = line.slice(header.valueStart, valueEnd)
     let replacement: string
-    if (header.name === 'cookie') {
-      replacement =
-        value.includes('=') || looksLikeCredential(firstWordOf(value)) ? REDACTED : value
-    } else if (header.name === 'set-cookie') {
-      replacement = redactSetCookieValue(value)
+    if (header.name === 'cookie' || header.name === 'set-cookie') {
+      replacement = value ? REDACTED : value
     } else {
       const redacted = redactHeaderValue(header.name, value)
       replacement = redacted.text
@@ -499,6 +340,18 @@ function scrubHeaders(line: string): string {
     }
   }
   return result + line.slice(cursor)
+}
+
+/** Reads the rest of a header-like `name: value` pair, or a quoted value and its quotes. */
+function readHeaderRest(line: string, start: number): string {
+  if (start >= line.length) return ''
+  let cursor = start
+  while (line[cursor] === '\\') cursor += 1
+  if (/["'`]/.test(line[cursor] ?? '')) {
+    const close = closingQuote(line, cursor + 1, line[cursor], cursor - start)
+    if (close !== -1) return line.slice(start, close + 1)
+  }
+  return line.slice(start)
 }
 
 /** Reads the value after a `key=` or `key:` up to the delimiter around it. */
@@ -534,15 +387,18 @@ function scrubAssignments(line: string): string {
     if (key.startsWith('-') || (line[match.index - 1] === '-' && line[match.index - 2] === '-'))
       continue
     const valueStart = match.index + match[0].length
-    const value = readAssignmentValue(line, valueStart)
+    const headerLike = match[2].includes(':')
+    const value = headerLike
+      ? readHeaderRest(line, valueStart)
+      : readAssignmentValue(line, valueStart)
     if (!value) continue
-    const inner = unquote(value)
-    if (/^(?:null|true|false|undefined|-?\d+(?:\.\d+)?)$/i.test(inner)) continue
-    const prose = Object.hasOwn(PROSE_KEYS, key.toLowerCase()) && looksLikeProseWord(inner)
-    if (match[2].includes(':') && prose) continue
+    if (!headerLike && /^(?:null|true|false|undefined|-?\d+(?:\.\d+)?)$/i.test(unquote(value))) {
+      continue
+    }
     const prefix = match[0].replace(/[ \t]+$/, '')
     const pad = prefix.length < match[0].length ? ' ' : ''
-    result += line.slice(cursor, match.index) + prefix + pad + REDACTED
+    const scheme = headerLike ? authSchemePrefix(value) : ''
+    result += line.slice(cursor, match.index) + prefix + pad + `${scheme}${REDACTED}`
     cursor = valueStart + value.length
     ASSIGNMENT.lastIndex = cursor
   }
@@ -606,11 +462,6 @@ function redactPrivateKeys(text: string): string {
   let match: RegExpExecArray | null
   while ((match = PRIVATE_KEY_BEGIN.exec(text))) {
     const start = match.index
-    const lineStart = text.lastIndexOf('\n', start - 1) + 1
-    if (/^\s*[{[]/.test(text.slice(lineStart, start))) {
-      PRIVATE_KEY_BEGIN.lastIndex = start + match[0].length
-      continue
-    }
     let search = start + match[0].length
     let end = text.length
     for (;;) {
@@ -631,13 +482,9 @@ function redactPrivateKeys(text: string): string {
 }
 
 /** Bearer values outside an Authorization header, including after a comma or newline. */
-const BEARER = /(?<![A-Za-z0-9])Bearer[ \t]+[^\s,;]+(?:[ \t]+(?!Bearer\b)[^\s,;]+)*/gi
+const BEARER = /(?<![A-Za-z0-9])Bearer[ \t]+(?!\[redacted\])\\*["'`]?[^\n\r"',;)}\]]*\\*["'`]?/gi
 function redactBearerTokens(text: string): string {
-  return text.replace(BEARER, (match: string) => {
-    const [word, ...rest] = match.trim().split(/[ \t]+/)
-    if (rest.length > 0 && !looksLikeCredential(rest[0])) return match
-    return `${word} ${REDACTED}`
-  })
+  return text.replace(BEARER, `Bearer ${REDACTED}`)
 }
 
 /**
@@ -675,10 +522,10 @@ function applyRules(text: string): string {
 /** Scrubs one line: JSON by walking it, anything else headers, text rules, and assignments. */
 function scrubLine(line: string): string {
   const json = scrubJSONFragment(line)
-  if (json !== null) return json
+  if (json !== null) return redactBearerTokens(json)
   if (line.includes('{') && line.includes('"'))
-    return scrubJSONPairs(scrubAssignments(applyRules(scrubHeaders(line))))
-  return scrubAssignments(applyRules(scrubHeaders(line)))
+    return scrubJSONPairs(scrubAssignments(applyRules(redactBearerTokens(scrubHeaders(line)))))
+  return scrubAssignments(applyRules(redactBearerTokens(scrubHeaders(line))))
 }
 
 /** Scrubs text line by line, so no rule can cross a line ending. */
@@ -697,5 +544,5 @@ function scrubText(text: string): string {
 export function scrubDiagnosticText(text: string): string {
   const whole = scrubJSONFragment(text)
   if (whole !== null) return whole
-  return redactBearerTokens(scrubText(redactPrivateKeys(text)))
+  return scrubText(redactPrivateKeys(text))
 }

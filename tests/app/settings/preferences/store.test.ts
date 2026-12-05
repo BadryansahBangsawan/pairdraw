@@ -3,6 +3,18 @@ import { describe, expect, test } from 'bun:test'
 import { Window as HappyWindow } from 'happy-dom'
 import { toRaw } from 'vue'
 
+import {
+  alwaysAllow,
+  animateAIEdits,
+  canvasPrompt,
+  changePreviewSize,
+  compactAutomatically,
+  maxAgentSteps,
+  reasoningDisplay,
+  showTokenUsage,
+  turnRenders
+} from '@/app/ai/chat/preferences'
+import { chatColumnOpen } from '@/app/ai/chat/panel'
 import { recentFilesLimit } from '@/app/recent-files/preferences'
 import { updateAutomationSettings } from '@/app/settings/automation'
 import {
@@ -238,6 +250,27 @@ describe('parseAppPreferences', () => {
       showResolved: true
     })
   })
+})
+
+test('changing a Settings → AI choice leaves preferences cloneable', () => {
+  const saved = structuredClone(toRaw(appPreferences.value))
+  try {
+    maxAgentSteps.value = 50
+    reasoningDisplay.value = 'expanded'
+    changePreviewSize.value = 'large'
+    animateAIEdits.value = !animateAIEdits.value
+    canvasPrompt.value = !canvasPrompt.value
+    alwaysAllow.value = true
+    turnRenders.value = !turnRenders.value
+    compactAutomatically.value = !compactAutomatically.value
+    showTokenUsage.value = !showTokenUsage.value
+    chatColumnOpen.value = !chatColumnOpen.value
+    expect(() => structuredClone(toRaw(appPreferences.value))).not.toThrow()
+    expect(appPreferences.value.chat.maxAgentSteps).toBe(50)
+    expect(appPreferences.value.chat.columnOpen).toBe(chatColumnOpen.value)
+  } finally {
+    appPreferences.value = saved
+  }
 })
 
 test('changing the animation preference leaves preferences cloneable', () => {

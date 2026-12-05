@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, toRaw } from 'vue'
 
 import type { EditorStore } from '@/app/editor/active-store'
 import { appPreferences } from '@/app/settings/preferences/store'
@@ -19,9 +19,10 @@ export const chatColumnOpen = computed({
   get: () => appPreferences.value.chat.columnOpen,
   set: (columnOpen: boolean) => {
     if (appPreferences.value.chat.columnOpen === columnOpen) return
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, columnOpen }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), columnOpen }
     }
   }
 })

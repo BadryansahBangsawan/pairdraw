@@ -11,3 +11,4 @@
 - In Customize toolbar, moving a row upward into an earlier group keeps it draggable, and dropping the first or last tool of a flyout onto the gap outside its group detaches it into a standalone button.
 - An unrecognized saved theme value now falls back to the default dark theme instead of leaving the theme setting corrupted.
 - Copy diagnostics now reports an error instead of showing Copied when writing to the clipboard fails.
+- Changing AI settings or toggling the chat column no longer breaks saving preferences.

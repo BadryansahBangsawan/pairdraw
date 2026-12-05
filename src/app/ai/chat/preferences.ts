@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, toRaw } from 'vue'
 
 import type { HarnessPermissionMode } from '@/app/ai/models/types'
 import { resolveAgentStepLimit } from '@/app/ai/reply/step-limit'
@@ -11,9 +11,10 @@ import {
 export const maxAgentSteps = computed({
   get: () => resolveAgentStepLimit(appPreferences.value.chat.maxAgentSteps),
   set: (value: number) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, maxAgentSteps: resolveAgentStepLimit(value) }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), maxAgentSteps: resolveAgentStepLimit(value) }
     }
   }
 })
@@ -21,9 +22,10 @@ export const maxAgentSteps = computed({
 export const reasoningDisplay = computed({
   get: () => appPreferences.value.chat.reasoningDisplay,
   set: (reasoningDisplay: ReasoningDisplay) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, reasoningDisplay }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), reasoningDisplay }
     }
   }
 })
@@ -31,9 +33,10 @@ export const reasoningDisplay = computed({
 export const changePreviewSize = computed({
   get: () => appPreferences.value.chat.changePreviewSize,
   set: (changePreviewSize: ChangePreviewSize) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, changePreviewSize }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), changePreviewSize }
     }
   }
 })
@@ -42,9 +45,10 @@ export const changePreviewSize = computed({
 export const animateAIEdits = computed({
   get: () => appPreferences.value.chat.animateEdits,
   set: (animateEdits: boolean) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, animateEdits }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), animateEdits }
     }
   }
 })
@@ -53,9 +57,10 @@ export const animateAIEdits = computed({
 export const canvasPrompt = computed({
   get: () => appPreferences.value.chat.canvasPrompt,
   set: (canvasPrompt: boolean) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, canvasPrompt }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), canvasPrompt }
     }
   }
 })
@@ -67,9 +72,10 @@ export const canvasPrompt = computed({
 export const alwaysAllow = computed({
   get: () => appPreferences.value.chat.alwaysAllow,
   set: (alwaysAllow: boolean) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, alwaysAllow }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), alwaysAllow }
     }
   }
 })
@@ -88,9 +94,10 @@ export function piPermissionMode(
 export const turnRenders = computed({
   get: () => appPreferences.value.chat.turnRenders,
   set: (turnRenders: boolean) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, turnRenders }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), turnRenders }
     }
   }
 })
@@ -99,9 +106,10 @@ export const turnRenders = computed({
 export const compactAutomatically = computed({
   get: () => appPreferences.value.chat.compactAutomatically,
   set: (compactAutomatically: boolean) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, compactAutomatically }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), compactAutomatically }
     }
   }
 })
@@ -110,9 +118,10 @@ export const compactAutomatically = computed({
 export const showTokenUsage = computed({
   get: () => appPreferences.value.chat.showTokenUsage,
   set: (showTokenUsage: boolean) => {
+    const preferences = toRaw(appPreferences.value)
     appPreferences.value = {
-      ...appPreferences.value,
-      chat: { ...appPreferences.value.chat, showTokenUsage }
+      ...preferences,
+      chat: { ...toRaw(preferences.chat), showTokenUsage }
     }
   }
 })

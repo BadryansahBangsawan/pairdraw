@@ -298,4 +298,49 @@ describe('scrubDiagnosticText', () => {
       'at c:\\users\\~\\secret-project\\index.ts:1:1'
     )
   })
+
+  // A line of one repeated character makes every rule's scan cost repeat at every position, which
+  // quadratic backtracking turns into seconds at this size.
+  test.each(['=', ';', ',', '{'])('scrubs 100k and 200k lines of %p in linear time', (char) => {
+    for (const length of [100_000, 200_000]) {
+      const started = performance.now()
+      scrubDiagnosticText(char.repeat(length))
+      expect(performance.now() - started).toBeLessThan(200)
+    }
+  })
+
+  test('scrubs long lines of any repeated character in linear time', () => {
+    const chars = [
+      ' ',
+      '"',
+      "'",
+      '`',
+      '(',
+      ')',
+      '[',
+      ']',
+      '}',
+      ':',
+      '/',
+      '.',
+      '?',
+      '&',
+      '#',
+      '@',
+      '-',
+      '_',
+      '%',
+      '+',
+      '~',
+      '\\',
+      'a',
+      'Z',
+      '1'
+    ]
+    for (const char of chars) {
+      const started = performance.now()
+      scrubDiagnosticText(char.repeat(200_000))
+      expect(performance.now() - started).toBeLessThan(200)
+    }
+  })
 })

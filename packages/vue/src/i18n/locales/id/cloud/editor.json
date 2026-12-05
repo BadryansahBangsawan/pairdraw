@@ -251,6 +251,7 @@
   "settingsShowOnHome": "Tampilkan di Home",
   "settingsDisconnectServer": "Putuskan server",
   "settingsSignOutFailed": "Tidak bisa keluar. Periksa koneksi dan coba lagi.",
+  "settingsDisconnectFailed": "Gagal memutus server ini, jadi server ini masih ada. Periksa koneksi lalu coba lagi.",
   "settingsDisconnectHeading": "Putuskan {host}?",
   "settingsDisconnectDescription": "Setelah keluar, ruang kerjanya hilang dari Home di perangkat ini. Dokumen tetap di server dan bisa disambungkan lagi kapan saja.",
   "settingsDisconnectUnsavedDescription": {

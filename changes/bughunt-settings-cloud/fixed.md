@@ -4,3 +4,9 @@
 - Turning Remember on this device off no longer leaves API keys and sign-ins behind in the browser when the cleanup fails, and flipping the switch twice quickly no longer ends up in the wrong state.
 - The Remember switch shows as busy while it switches, so a fast double-click can't leave your keys saved on disk.
 - The browser encryption key is created once even when two app windows open together, so saved credentials keep working after a reload.
+- Disconnecting a server now closes its open documents first, so nothing of them is saved back to this device after they were discarded.
+- Disconnecting a server also drops documents that were queued to upload or delete, and copies already marked for deletion, so a removed server no longer shows up as a sync error.
+- Disconnecting now ends a sign-in the app never checked, or one waiting for approval or already closed, instead of leaving it live on the server.
+- On a Cloud server's own address, the page now leaves only after the server's documents and settings are gone from the browser.
+- If anything on this device could not be cleared, Disconnect says so and keeps the server in Settings instead of claiming you're signed out.
+- The secrets for a server's share links are removed with the server, and the Disconnect action is covered by a test of the Settings section itself.

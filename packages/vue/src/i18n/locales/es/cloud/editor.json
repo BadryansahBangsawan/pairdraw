@@ -168,6 +168,7 @@
   "settingsShowOnHome": "Mostrar en Inicio",
   "settingsDisconnectServer": "Desconectar servidor",
   "settingsSignOutFailed": "No se pudo cerrar sesión. Comprueba tu conexión y vuelve a intentarlo.",
+  "settingsDisconnectFailed": "No se pudo desconectar este servidor, así que sigue aquí. Comprueba tu conexión y vuelve a intentarlo.",
   "settingsDisconnectHeading": "¿Desconectar {host}?",
   "settingsDisconnectDescription": "Se cerrará tu sesión y sus espacios de trabajo desaparecerán de Inicio en este dispositivo. Tus documentos se quedan en el servidor y puedes volver a conectarte cuando quieras.",
   "settingsDisconnectUnsavedDescription": {

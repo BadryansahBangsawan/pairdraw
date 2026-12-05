@@ -169,6 +169,7 @@
   "settingsShowOnHome": "Pokaż na stronie głównej",
   "settingsDisconnectServer": "Odłącz serwer",
   "settingsSignOutFailed": "Nie udało się wylogować. Sprawdź połączenie i spróbuj ponownie.",
+  "settingsDisconnectFailed": "Nie udało się odłączyć tego serwera, więc nadal tu jest. Sprawdź połączenie i spróbuj ponownie.",
   "settingsDisconnectHeading": "Odłączyć {host}?",
   "settingsDisconnectDescription": "Zostaniesz wylogowany, a jego obszary robocze znikną z ekranu głównego na tym urządzeniu. Twoje dokumenty zostają na serwerze i możesz połączyć się ponownie w każdej chwili.",
   "settingsDisconnectUnsavedDescription": {

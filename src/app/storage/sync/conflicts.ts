@@ -24,13 +24,19 @@ async function conflictedCanvas(canvasId: string) {
   return { store, meta }
 }
 
-/** Drops a document's queued uploads, for edits that are kept elsewhere. */
-export async function dropCanvasUploads(canvasId: string): Promise<void> {
+/**
+ * Drops a document's queued jobs: its uploads, for edits that are kept elsewhere, and, when
+ * `includeDeletes`, its deletions too, for a copy of a server this device is forgetting.
+ */
+export async function dropCanvasJobs(
+  canvasId: string,
+  { includeDeletes = false }: { includeDeletes?: boolean } = {}
+): Promise<void> {
   const outbox = getOutbox()
   const jobs = await outbox.list()
   await Promise.all(
     jobs
-      .filter((job) => job.canvasId === canvasId && job.type !== 'deleteCanvas')
+      .filter((job) => job.canvasId === canvasId && (includeDeletes || job.type !== 'deleteCanvas'))
       .map((job) => outbox.remove(job.id))
   )
 }
@@ -51,7 +57,7 @@ export async function adoptStoredVersion(canvasId: string): Promise<Uint8Array> 
   if (!meta) throw new Error('This device has no copy of the document')
   const location = storageLocationOf(meta)
   const content = await createStorageAdapter(location).getDocument(canvasId)
-  await dropCanvasUploads(canvasId)
+  await dropCanvasJobs(canvasId)
   await seedStorageCanvasFromRemote({
     ...location,
     canvasId,

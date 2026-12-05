@@ -300,6 +300,8 @@ export const cloudMessageDefaults = {
   settingsShowOnHome: 'Show on Home',
   settingsDisconnectServer: 'Disconnect server',
   settingsSignOutFailed: 'Couldn’t sign out. Check your connection and try again.',
+  settingsDisconnectFailed:
+    'Couldn’t disconnect this server, so it is still here. Check your connection and try again.',
   settingsDisconnectHeading: params('Disconnect {host}?'),
   settingsDisconnectDescription:
     'You’re signed out and its workspaces leave Home on this device. Your documents stay on the server, and you can connect again anytime.',

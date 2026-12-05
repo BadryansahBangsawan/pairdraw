@@ -2,6 +2,7 @@ import { watch } from 'vue'
 
 import { forgetRecentStorageProfile } from '@/app/recent-files'
 import { getLocalCanvasStore } from '@/app/storage/local-store'
+import { dropCanvasJobs } from '@/app/storage/sync'
 
 import { cloudServers } from '../servers/store'
 import { CLOUD_STORAGE_PROVIDER_ID } from './token'
@@ -10,7 +11,8 @@ import { CLOUD_STORAGE_PROVIDER_ID } from './token'
  * Forgets what this device kept of the account signed in to a server, so the next account here
  * does not find it in Recent: the server's recent documents, and its copies already uploaded.
  * A copy with changes not yet uploaded stays, to upload once its account signs back in, unless
- * `discardUnsent` drops it too (Disconnect, whose dialog says those changes are discarded).
+ * `discardUnsent` drops it too (Disconnect, whose dialog says those changes are discarded), with
+ * its queued uploads and its deletions that never reached the server.
  */
 export async function forgetCloudAccountCopies(
   serverId: string,
@@ -18,18 +20,26 @@ export async function forgetCloudAccountCopies(
 ): Promise<void> {
   forgetRecentStorageProfile(CLOUD_STORAGE_PROVIDER_ID, serverId)
   const store = getLocalCanvasStore()
-  const copies = await store.listMetas(true)
-  await Promise.all(
-    copies
-      .filter(
-        (copy) =>
-          copy.providerId === CLOUD_STORAGE_PROVIDER_ID &&
-          (copy.profileId ?? 'default') === serverId &&
-          (discardUnsent || copy.syncStatus === 'synced') &&
-          !copy.tombstoned
-      )
-      .map((copy) => store.remove(copy.id, { unchangedFrom: copy }))
+  const copies = (await store.listMetas(true)).filter(
+    (copy) =>
+      copy.providerId === CLOUD_STORAGE_PROVIDER_ID &&
+      (copy.profileId ?? 'default') === serverId &&
+      (discardUnsent || (copy.syncStatus === 'synced' && !copy.tombstoned))
   )
+  for (const copy of copies) {
+    let removed = await store.remove(copy.id, { unchangedFrom: copy })
+    if (!removed && discardUnsent) {
+      // A tab or a sync may have written the row since the listing; take the row as it is now.
+      const current = await store.getMeta(copy.id)
+      removed = current ? await store.remove(copy.id, { unchangedFrom: current }) : true
+    }
+    if (!removed) {
+      if (!discardUnsent) continue
+      throw new Error(`Could not remove this device’s copy of ${copy.id}`)
+    }
+    // Its uploads were for a server this device is forgetting; queueing them again would fail.
+    if (discardUnsent) await dropCanvasJobs(copy.id, { includeDeletes: true })
+  }
 }
 
 /**

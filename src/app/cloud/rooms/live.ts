@@ -20,7 +20,7 @@ import { createStorageAdapter } from '@/app/integrations/storage'
 import { getLocalCanvasStore } from '@/app/storage/local-store'
 import {
   adoptStoredVersion,
-  dropCanvasUploads,
+  dropCanvasJobs,
   kickSyncEngine,
   replaceStoredVersion
 } from '@/app/storage/sync'
@@ -108,7 +108,7 @@ function followSaver(
     const id = documentId()
     if (!id) return
     if (!next) {
-      await dropCanvasUploads(id)
+      await dropCanvasJobs(id)
       return
     }
     if (!(await roomIsCurrent())) return

@@ -1,20 +1,45 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { addCloudServer, cloudServers, removeCloudServer } from '@/app/cloud/servers/store'
+import type { CloudDiscovery } from '@pairdraw/cloud/contract'
+
+import {
+  addCloudServer,
+  cloudServers,
+  removeCloudServer,
+  type CloudServer
+} from '@/app/cloud/servers/store'
+import { cloudConnection, refreshCloudConnection } from '@/app/cloud/sessions/connection'
 import { disconnectCloudServer } from '@/app/cloud/sessions/disconnect'
-import { CLOUD_STORAGE_PROVIDER_ID } from '@/app/cloud/sessions/token'
+import { CLOUD_STORAGE_PROVIDER_ID, saveCloudSessionToken } from '@/app/cloud/sessions/token'
+import { readShareSecret, saveShareSecret } from '@/app/cloud/sharing/secrets'
 import { clearRecentFiles, recentFiles, rememberRecentStorageDocument } from '@/app/recent-files'
+import { appCredentialStore } from '@/app/settings/credentials/app'
 import {
   createMemoryLocalCanvasStore,
   getLocalCanvasStore,
   resetLocalCanvasStoreForTests
 } from '@/app/storage/local-store'
+import { createMemoryOutbox, getOutbox, resetOutboxForTests } from '@/app/storage/sync'
+import { closeTab, createTab, getTabsSnapshot } from '@/app/tabs'
 
 import { cloudDiscoveryFixture } from '#tests/helpers/cloud/discovery'
+import { fetchStub } from '#tests/helpers/fetch'
 
-const URL = 'https://cloud.example.com'
+const SERVER_URL = 'https://cloud.example.com'
+const OTHER_SERVER_URL = 'https://design.example.org'
 
-async function keepCopy(id: string, profileId: string, syncStatus: 'synced' | 'pending') {
+type Dependencies = {
+  revoke?: (discovery: CloudDiscovery) => Promise<void>
+  clear?: (serverId: string) => Promise<void>
+  discover?: (url: string) => Promise<CloudDiscovery>
+  leave?: (serverId: string, discovery: CloudDiscovery) => void
+}
+
+async function keepCopy(
+  id: string,
+  profileId: string,
+  syncStatus: 'synced' | 'pending' | 'conflict' = 'synced'
+) {
   await getLocalCanvasStore().writeCanvas({
     id,
     providerId: CLOUD_STORAGE_PROVIDER_ID,
@@ -26,41 +51,252 @@ async function keepCopy(id: string, profileId: string, syncStatus: 'synced' | 'p
   })
 }
 
-function disconnect(serverId: string, revoke: () => Promise<void>) {
-  return disconnectCloudServer(serverId, cloudDiscoveryFixture(URL), {
-    revoke,
-    clear: () => Promise.resolve()
+function disconnect(
+  serverId: string,
+  discovery: CloudDiscovery | null,
+  dependencies: Dependencies = {}
+) {
+  return disconnectCloudServer(serverId, discovery, {
+    revoke: () => Promise.resolve(),
+    clear: () => Promise.resolve(),
+    ...dependencies
   })
+}
+
+async function cloudServer(url = SERVER_URL): Promise<CloudServer> {
+  return addCloudServer({ kind: 'self-hosted', url })
+}
+
+function boundTab(serverId: string, documentId: string) {
+  const tab = createTab()
+  tab.store.setStorageDocumentSource(
+    {
+      providerId: CLOUD_STORAGE_PROVIDER_ID,
+      profileId: serverId,
+      containerId: 'workspace-1',
+      documentId
+    },
+    documentId
+  )
+  return tab
 }
 
 beforeEach(async () => {
   resetLocalCanvasStoreForTests(createMemoryLocalCanvasStore())
+  resetOutboxForTests(createMemoryOutbox())
   await clearRecentFiles()
 })
+
 afterEach(async () => {
+  for (const tab of getTabsSnapshot()) await closeTab(tab.id, 'discard')
   for (const server of cloudServers.value) removeCloudServer(server.id)
   await clearRecentFiles()
+  resetOutboxForTests()
 })
 
-test('Disconnect and discard changes leaves no document of the server on this device', async () => {
-  const server = await addCloudServer({ kind: 'self-hosted', url: URL })
-  await keepCopy('unsent', server.id, 'pending')
+describe('disconnecting a Cloud server', () => {
+  test('leaves no document of the server on this device, unsent changes included', async () => {
+    const server = await cloudServer()
+    await keepCopy('unsent', server.id, 'pending')
 
-  await disconnect(server.id, () => Promise.resolve())
+    await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
 
-  expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual([])
-})
+    expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual([])
+  })
 
-test('Disconnect still forgets the server’s recent documents and copies when the server is unreachable', async () => {
-  const server = await addCloudServer({ kind: 'self-hosted', url: URL })
-  rememberRecentStorageDocument(
-    { providerId: CLOUD_STORAGE_PROVIDER_ID, profileId: server.id, documentId: 'd1' },
-    'Ada private doc'
-  )
-  await keepCopy('uploaded', server.id, 'synced')
+  test('forgets the server and its copies when it cannot be reached', async () => {
+    const server = await cloudServer()
+    rememberRecentStorageDocument(
+      { providerId: CLOUD_STORAGE_PROVIDER_ID, profileId: server.id, documentId: 'd1' },
+      'Ada private doc'
+    )
+    await keepCopy('uploaded', server.id, 'synced')
 
-  await disconnect(server.id, () => Promise.reject(new Error('offline')))
+    await disconnect(server.id, null, {
+      revoke: () => Promise.reject(new Error('offline')),
+      discover: () => Promise.reject(new Error('offline'))
+    })
 
-  expect(recentFiles.value).toEqual([])
-  expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual([])
+    expect(recentFiles.value).toEqual([])
+    expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual([])
+  })
+
+  test('closes the tabs of the server and leaves other servers’ tabs open', async () => {
+    const server = await cloudServer()
+    const other = await cloudServer(OTHER_SERVER_URL)
+    const bound = boundTab(server.id, 'doc-1')
+    const kept = boundTab(other.id, 'doc-2')
+
+    await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+
+    expect(getTabsSnapshot().map(({ id }) => id)).not.toContain(bound.id)
+    expect(getTabsSnapshot().map(({ id }) => id)).toContain(kept.id)
+  })
+
+  test('drops the queued uploads and tombstoned copies of the server it discards', async () => {
+    const server = await cloudServer()
+    const other = await cloudServer(OTHER_SERVER_URL)
+    await keepCopy('unsent', server.id, 'pending')
+    await keepCopy('deleted', server.id, 'synced')
+    await getLocalCanvasStore().tombstone('deleted')
+    await keepCopy('elsewhere', other.id, 'pending')
+    await getOutbox().enqueue({ canvasId: 'unsent', type: 'putCanvas', revision: 1 })
+    await getOutbox().enqueue({ canvasId: 'deleted', type: 'deleteCanvas', revision: 1 })
+    await getOutbox().enqueue({ canvasId: 'elsewhere', type: 'putCanvas', revision: 1 })
+
+    await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+
+    const metas = await getLocalCanvasStore().listMetas(true)
+    expect(metas.filter((copy) => copy.profileId === server.id)).toEqual([])
+    expect(metas.map(({ id }) => id)).toEqual(['elsewhere'])
+    expect((await getOutbox().list()).map(({ canvasId }) => canvasId)).toEqual(['elsewhere'])
+  })
+
+  test('ends a saved session through discovery when the app has no live connection', async () => {
+    const server = await cloudServer()
+    await saveCloudSessionToken(server.id, 'token-1')
+    const discovery = cloudDiscoveryFixture(SERVER_URL)
+    const revokes: CloudDiscovery[] = []
+
+    const signedOut = await disconnect(server.id, null, {
+      discover: () => Promise.resolve(discovery),
+      revoke: (asked) => {
+        revokes.push(asked)
+        return Promise.resolve()
+      }
+    })
+
+    expect(revokes).toEqual([discovery])
+    expect(signedOut).toBe(true)
+  })
+
+  test('ends a pending session the live connection found', async () => {
+    const server = await cloudServer()
+    spyOn(globalThis, 'fetch').mockImplementation(
+      fetchStub(async (input) => {
+        const url = new URL(input instanceof Request ? input.url : String(input))
+        if (url.pathname === '/.well-known/pairdraw')
+          return Response.json(cloudDiscoveryFixture(SERVER_URL))
+        if (url.pathname === '/api/account/status')
+          return Response.json({
+            user: { userId: 'user-1', email: 'ada@example.com', name: 'Ada' },
+            state: 'pending'
+          })
+        return new Response(null, { status: 404 })
+      })
+    )
+    const first = await refreshCloudConnection(server)
+    expect(first.state).toBe('pending')
+    let revoked = 0
+
+    await disconnect(server.id, null, {
+      discover: () => Promise.reject(new Error('discovery should come from the connection')),
+      revoke: () => {
+        revoked += 1
+        return Promise.resolve()
+      }
+    })
+
+    expect(revoked).toBe(1)
+  })
+
+  test('runs every local cleanup step before leaving the page', async () => {
+    const server = await cloudServer()
+    await keepCopy('unsent', server.id, 'pending')
+    const order: string[] = []
+
+    await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL), {
+      revoke: () => {
+        order.push('revoke')
+        return Promise.resolve()
+      },
+      clear: () => {
+        order.push('clear')
+        return Promise.resolve()
+      },
+      leave: () => {
+        order.push('leave')
+        expect(cloudServers.value.map(({ id }) => id)).not.toContain(server.id)
+        expect(cloudConnection(server.id).discovery).toBeNull()
+        expect(recentFiles.value).toEqual([])
+      }
+    })
+
+    expect(order).toEqual(['revoke', 'clear', 'leave'])
+    expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual([])
+    expect(await getOutbox().list()).toEqual([])
+  })
+
+  test('keeps the server when the session token cannot be cleared', async () => {
+    const server = await cloudServer()
+
+    await expect(
+      disconnect(server.id, cloudDiscoveryFixture(SERVER_URL), {
+        clear: () => Promise.reject(new Error('keychain is locked'))
+      })
+    ).rejects.toThrow('keychain is locked')
+
+    expect(cloudServers.value.map(({ id }) => id)).toContain(server.id)
+  })
+
+  test('keeps the server when a copy of the account cannot be removed', async () => {
+    const server = await cloudServer()
+    const store = createMemoryLocalCanvasStore()
+    resetLocalCanvasStoreForTests({ ...store, remove: () => Promise.resolve(false) })
+    await keepCopy('uploaded', server.id, 'synced')
+    const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    try {
+      await expect(disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))).rejects.toThrow(
+        'Could not remove this device’s copy of uploaded'
+      )
+      expect(cloudServers.value.map(({ id }) => id)).toContain(server.id)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  test('forgets only this server and says whether the sign-out worked', async () => {
+    const server = await cloudServer()
+    const other = await cloudServer(OTHER_SERVER_URL)
+    rememberRecentStorageDocument(
+      { providerId: CLOUD_STORAGE_PROVIDER_ID, profileId: server.id, documentId: 'd1' },
+      'Ada private doc'
+    )
+    rememberRecentStorageDocument(
+      { providerId: CLOUD_STORAGE_PROVIDER_ID, profileId: other.id, documentId: 'd2' },
+      'Team doc'
+    )
+    rememberRecentStorageDocument({ providerId: 's3-compatible', documentId: 'd3' }, 'Bucket file')
+    await keepCopy('conflict', server.id, 'conflict')
+    await keepCopy('other-copy', other.id, 'synced')
+
+    expect(await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))).toBe(true)
+
+    expect(cloudServers.value.map(({ id }) => id)).toEqual([other.id])
+    expect(recentFiles.value.map(({ name }) => name).sort()).toEqual(['Bucket file', 'Team doc'])
+    expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual([
+      'other-copy'
+    ])
+    expect(
+      await disconnect(other.id, cloudDiscoveryFixture(OTHER_SERVER_URL), {
+        revoke: () => Promise.reject(new Error('offline'))
+      })
+    ).toBe(false)
+    expect(cloudServers.value).toEqual([])
+  })
+
+  test('removes the share secrets kept for the server and keeps other servers’ secrets', async () => {
+    const server = await cloudServer()
+    const other = await cloudServer(OTHER_SERVER_URL)
+    await saveShareSecret(server.id, 'share-1', 'secret-1')
+    await saveShareSecret(other.id, 'share-2', 'secret-2')
+
+    await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+
+    expect(await readShareSecret(server.id, 'share-1')).toBeNull()
+    const kept = await appCredentialStore.list()
+    expect(kept.filter((reference) => reference.profileId === server.id)).toEqual([])
+    expect(await readShareSecret(other.id, 'share-2')).toBe('secret-2')
+  })
 })

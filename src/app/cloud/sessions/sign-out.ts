@@ -12,11 +12,22 @@ import { clearCloudSessionToken } from './token'
 export type CloudSignOutDependencies = {
   revoke: typeof signOutFromCloud
   clear(serverId: string): Promise<void>
+  /** Where the page goes afterwards; the editor served by this server leaves for the welcome page. */
+  leave?(serverId: string, discovery: CloudDiscovery): void
+}
+
+/**
+ * Leaves the page after signing out of the server that serves this editor, unless the server
+ * allows the local editor and this browser chose it.
+ */
+export function leaveCloudSiteAfterSignOut(serverId: string, discovery: CloudDiscovery): void {
+  if (IS_CLOUD_SITE && isCloudSiteServer(serverId)) leaveAfterSignOut(discovery.localEditor)
 }
 
 const defaults: CloudSignOutDependencies = {
   revoke: signOutFromCloud,
-  clear: clearCloudSessionToken
+  clear: clearCloudSessionToken,
+  leave: leaveCloudSiteAfterSignOut
 }
 
 /**
@@ -37,5 +48,5 @@ export async function signOutOfCloud(
   })
   rememberCloudAccount(serverId, null)
   forgetCloudConnection(serverId)
-  if (IS_CLOUD_SITE && isCloudSiteServer(serverId)) leaveAfterSignOut(discovery.localEditor)
+  dependencies.leave?.(serverId, discovery)
 }

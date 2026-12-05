@@ -13,7 +13,7 @@ export function resetOutboxForTests(outbox?: Outbox): void {
 export { enqueueDeleteCanvas, kickSyncEngine, resumeStorageSync } from './engine'
 export {
   adoptStoredVersion,
-  dropCanvasUploads,
+  dropCanvasJobs,
   keepBothVersions,
   replaceStoredVersion,
   takeStoredVersion

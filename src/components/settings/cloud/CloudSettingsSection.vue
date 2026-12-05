@@ -81,9 +81,17 @@ async function remove() {
   const entry = removing.value?.entry
   removing.value = null
   if (!entry) return
-  const discovery = entry.session === 'signed-in' ? cloudConnection(entry.id).discovery : null
-  if (!(await disconnectCloudServer(entry.id, discovery)))
-    toast.error(t.value.settingsSignOutFailed)
+  // The server may still be signed in with a token without a live connection; Disconnect asks it
+  // again for its discovery itself, so this passes on only what is already known.
+  const discovery = cloudConnection(entry.id).discovery
+  try {
+    if (!(await disconnectCloudServer(entry.id, discovery)))
+      toast.error(t.value.settingsSignOutFailed)
+  } catch (error) {
+    // Everything on this device has to be gone before the server leaves Settings; say so.
+    console.warn('[Cloud] Could not disconnect the server', error)
+    toast.error(t.value.settingsDisconnectFailed)
+  }
 }
 </script>
 

@@ -77,3 +77,23 @@ describe('summarizeUsage', () => {
     expect(summary.unavailableCacheTelemetry).toBe(1)
   })
 })
+
+test('counts a reply the person stopped as a request, with its tokens', () => {
+  const summary = summarizeUsage([
+    event('model.step.completed', {
+      provider: 'openai',
+      model: 'gpt-4o',
+      inputTokens: 100,
+      outputTokens: 5,
+      cacheReadTokens: null,
+      cacheWriteTokens: null
+    }),
+    event('chat.stopped', {})
+  ])
+  // A stopped reply is a recorded request whose tokens are already in the totals; leaving it out
+  // of Requests and Completed makes the panel disagree with its own By model list.
+  expect(summary.requests).toBe(1)
+  expect(summary.completedRequests).toBe(0)
+  expect(summary.failedRequests).toBe(0)
+  expect(summary.models).toHaveLength(1)
+})

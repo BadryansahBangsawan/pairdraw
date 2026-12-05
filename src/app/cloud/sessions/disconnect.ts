@@ -27,15 +27,17 @@ const defaults: CloudDisconnectDependencies = {
   leave: leaveCloudSiteAfterSignOut
 }
 
-/** Closes the tabs of this server, so nothing of them is saved again while it is being forgotten. */
+/**
+ * Closes the tabs of this server, so nothing of them is saved again while it is being forgotten.
+ * A tab that will not close stops the disconnect: keeping it open would let its next save
+ * recreate a copy and an upload for a server that is no longer here.
+ */
 async function closeServerTabs(serverId: string): Promise<void> {
   for (const tab of getTabsSnapshot()) {
     const binding = tab.store.getStorageBinding()
     if (!binding || binding.providerId !== CLOUD_STORAGE_PROVIDER_ID) continue
     if ((binding.profileId ?? 'default') !== serverId) continue
-    await closeTab(tab.id, 'discard').catch((error: unknown) => {
-      console.error('[Cloud] Closing a disconnected server’s tab failed:', error)
-    })
+    await closeTab(tab.id, 'discard')
   }
 }
 

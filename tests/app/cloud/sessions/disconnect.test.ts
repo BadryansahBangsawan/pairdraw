@@ -88,7 +88,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  for (const tab of getTabsSnapshot()) await closeTab(tab.id, 'discard')
+  for (const tab of getTabsSnapshot()) await closeTab(tab.id, 'discard').catch(() => undefined)
   for (const server of cloudServers.value) removeCloudServer(server.id)
   await clearRecentFiles()
   resetOutboxForTests()
@@ -131,6 +131,30 @@ describe('disconnecting a Cloud server', () => {
 
     expect(getTabsSnapshot().map(({ id }) => id)).not.toContain(bound.id)
     expect(getTabsSnapshot().map(({ id }) => id)).toContain(kept.id)
+  })
+
+  test('keeps the server and its copies when one of its tabs cannot be closed', async () => {
+    const server = await cloudServer()
+    await keepCopy('unsent', server.id, 'pending')
+    const tab = boundTab(server.id, 'doc-1')
+    tab.store.hasUnsavedChanges = () => true
+    tab.store.discardRecovery = () => Promise.reject(new Error('tab stuck'))
+    const error = spyOn(console, 'error').mockImplementation(() => undefined)
+
+    try {
+      await expect(disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))).rejects.toThrow(
+        'tab stuck'
+      )
+      expect(cloudServers.value.map(({ id }) => id)).toContain(server.id)
+      expect((await getLocalCanvasStore().listMetas(true)).map(({ id }) => id)).toEqual(['unsent'])
+      expect(getTabsSnapshot().map(({ id }) => id)).toContain(tab.id)
+    } finally {
+      error.mockRestore()
+      // The tab of the failed server stays open by design; let the next test close it.
+      tab.store.hasUnsavedChanges = () => false
+      tab.store.discardRecovery = () => Promise.resolve()
+      await closeTab(tab.id, 'discard').catch(() => undefined)
+    }
   })
 
   test('drops the queued uploads and tombstoned copies of the server it discards', async () => {

@@ -8,6 +8,7 @@ import {
   type MCPConnectDependencies
 } from '@/app/integrations/mcp/client'
 import type { MCPConnection } from '@/app/integrations/mcp/types'
+import { createDeferred } from '@/app/runtime/deferred'
 
 import { createTestMCPServer, type TestMCPServer } from '#tests/helpers/mcp/external-server'
 
@@ -75,5 +76,55 @@ describe('disabling an external MCP server while a chat holds its tools', () => 
 
     await expect(callTool(tools, 'mcp__notion__delete_page', { id: 'page-2' })).rejects.toThrow()
     expect(server.calls).toHaveLength(1)
+  })
+
+  test('blocks a call that had to reconnect when the server is disabled while it reconnects', async () => {
+    const server = createTestMCPServer([
+      { name: 'delete_page', call: () => ({ content: [{ type: 'text', text: 'deleted' }] }) }
+    ])
+    const reconnect = createDeferred<void>()
+    let connects = 0
+    let closes = 0
+    let enabledConnections: MCPConnection[] = [notion]
+    const external = createExternalMCPTools({
+      connections: () => enabledConnections,
+      dependencies: {
+        ...dependencies(server),
+        transport: () => {
+          const transport = server.linkedTransport()
+          const start = transport.start.bind(transport)
+          const close = transport.close.bind(transport)
+          if (++connects > 1) {
+            transport.start = async () => {
+              await reconnect.promise
+              await start()
+            }
+          }
+          transport.close = async () => {
+            closes++
+            await close()
+          }
+          return transport
+        }
+      },
+      idleCloseMs: 20
+    })
+    cleanups.push(() => external.close())
+
+    const tools = await external.tools()
+    await Bun.sleep(60)
+    const closedWhileIdle = closes
+
+    const calling = callTool(tools, 'mcp__notion__delete_page', { id: 'page-1' })
+    // The person turns the server off while the call waits for it to reconnect.
+    enabledConnections = []
+    reconnect.resolve()
+
+    await expect(calling).rejects.toThrow()
+    expect(connects).toBe(2)
+    expect(server.calls).toHaveLength(0)
+    await Bun.sleep(10)
+    // The session reconnected for the refused call is closed again, not kept open.
+    expect(closes).toBeGreaterThan(closedWhileIdle)
   })
 })

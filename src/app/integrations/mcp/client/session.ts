@@ -198,16 +198,22 @@ export function createExternalMCPTools({
    * since its tools were listed, as when it was idle for long or dropped the connection.
    */
   async function sessionFor(connection: MCPConnection): Promise<MCPClientSession> {
+    const notConnected = new Error(`The MCP server “${connection.name}” is not connected.`)
+    const stillWanted = () => connections().some((wanted) => isEqual(wanted, connection))
     const current = open.get(connection.id)
-    const stillWanted = connections().some((wanted) => isEqual(wanted, connection))
-    if (!stillWanted) {
+    if (!stillWanted()) {
       if (current && isEqual(current.connection, connection)) release(connection.id)
-      throw new Error(`The MCP server “${connection.name}” is not connected.`)
+      throw notConnected
     }
     let server = current && isEqual(current.connection, connection) ? current : null
     if (!server && !current) server = connect(connection)
     const session = await server?.session
-    if (!session) throw new Error(`The MCP server “${connection.name}” is not connected.`)
+    if (!session) throw notConnected
+    // Connecting can take long enough for the person to turn the server off or remove it.
+    if (!stillWanted()) {
+      if (open.get(connection.id) === server) release(connection.id)
+      throw notConnected
+    }
     return session
   }
 

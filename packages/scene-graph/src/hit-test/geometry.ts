@@ -96,6 +96,22 @@ function hasCornerRadius(mask: SceneNode): boolean {
   return mask.cornerRadius > 0
 }
 
+function scaleCornerRadii(
+  width: number,
+  height: number,
+  radii: readonly [number, number, number, number]
+): [number, number, number, number] {
+  const [tl, tr, br, bl] = radii
+  const scale = Math.min(
+    1,
+    tl + tr > width ? width / (tl + tr) : 1,
+    bl + br > width ? width / (bl + br) : 1,
+    tl + bl > height ? height / (tl + bl) : 1,
+    tr + br > height ? height / (tr + br) : 1
+  )
+  return [tl * scale, tr * scale, br * scale, bl * scale]
+}
+
 /** Whether a rounded rectangle of `width` × `height` with per-corner radii holds the point. */
 function roundedRectContains(
   point: Vector,
@@ -104,18 +120,7 @@ function roundedRectContains(
   radii: readonly [number, number, number, number]
 ): boolean {
   if (point.x < 0 || point.y < 0 || point.x > width || point.y > height) return false
-  let [tl, tr, br, bl] = radii
-  let scale = 1
-  if (tl + tr > width) scale = Math.min(scale, width / (tl + tr))
-  if (bl + br > width) scale = Math.min(scale, width / (bl + br))
-  if (tl + bl > height) scale = Math.min(scale, height / (tl + bl))
-  if (tr + br > height) scale = Math.min(scale, height / (tr + br))
-  if (scale < 1) {
-    tl *= scale
-    tr *= scale
-    br *= scale
-    bl *= scale
-  }
+  const [tl, tr, br, bl] = scaleCornerRadii(width, height, radii)
   if (tl > 0 && point.x < tl && point.y < tl) return Math.hypot(point.x - tl, point.y - tl) <= tl
   if (tr > 0 && point.x > width - tr && point.y < tr)
     return Math.hypot(point.x - (width - tr), point.y - tr) <= tr

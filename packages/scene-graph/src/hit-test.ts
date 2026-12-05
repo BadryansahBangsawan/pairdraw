@@ -275,7 +275,7 @@ function frameChildAt(
   const masks = clippingMasks(graph, drawn)
   for (let i = drawn.length - 1; i >= 0; i--) {
     const child = graph.nodes.get(drawn[i])
-    if (!child || child.type !== 'FRAME') continue
+    if (child?.type !== 'FRAME') continue
     if (!takesClick(graph, px, py, child, masks[i], locked, transformCache)) continue
     // A board, such as a top-level frame in a section, keeps its empty area as background.
     if (opensByItself(graph, child) && !ownsItsEmptyArea(graph, child)) continue

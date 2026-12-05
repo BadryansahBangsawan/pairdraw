@@ -121,4 +121,52 @@ describe('prototype variable updates across cached frames and explicit frame mod
     expect(played.resolveNumberVariableForNode(label.id, count.id)).toBe(42)
     expect(played.resolveNumberVariableForNode(cardLabel.id, count.id)).toBe(42)
   })
+
+  test('once a mode is set, Set variable rewrites no layer and setting the same mode again none', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const collection = graph.createCollection('Theme')
+    const darkModeId = 'dark'
+    graph.addMode(collection.id, darkModeId, 'Dark')
+    const count = graph.createVariable('count', 'FLOAT', collection.id, 1)
+    const frameA = graph.createNode('FRAME', page.id, { name: 'A', width: 320, height: 480 })
+    const frameB = graph.createNode('FRAME', page.id, {
+      name: 'B',
+      x: 400,
+      width: 320,
+      height: 480
+    })
+    for (const frame of [frameA, frameB])
+      for (let index = 0; index < 5; index++)
+        graph.createNode('RECTANGLE', frame.id, { name: `Layer ${index}`, width: 10, height: 10 })
+
+    const scenes = createPlayScenes(() => graph)
+    const setMode = (frameId: string) =>
+      scenes.run(startSession(frameId), {
+        sourceId: frameId,
+        action: { type: 'SET_VARIABLE_MODE', collectionId: collection.id, modeId: darkModeId },
+        transition: null
+      })
+    setMode(frameA.id)
+    setMode(frameB.id)
+
+    let updates = 0
+    const stops = [frameA, frameB].map((frame) =>
+      scenes.graphFor(frame.id).onNodeEvents({ updated: () => (updates += 1) })
+    )
+    scenes.run(startSession(frameA.id), {
+      sourceId: frameA.id,
+      action: { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 7 } },
+      transition: null
+    })
+    expect(updates).toBe(0)
+    setMode(frameA.id)
+    expect(updates).toBe(0)
+    for (const stop of stops) stop()
+
+    expect(scenes.graphFor(frameB.id).resolveNumberVariableForNode(frameB.id, count.id)).toBe(7)
+    expect(scenes.graphFor(frameB.id).getNode(frameB.id)?.variableModes[collection.id]).toBe(
+      darkModeId
+    )
+  })
 })

@@ -38,11 +38,19 @@ test('Start from Pairdraw’s warns that Pairdraw’s instructions are off only 
 })
 
 test('a chat-title prompt cleared in Settings falls back to Pairdraw’s, not an empty prompt', async () => {
+  const variables = PROMPT_DEFINITIONS.title.variables
+  const builtIn = await renderPrompt('title', variables)
   const setting = scope.run(() => useTemplatePromptSetting('title'))
   if (!setting) throw new Error('no setting')
   // Select all and delete in the Chat titles editor: no error is shown and the text is saved.
   setting.text.value = ''
-  const variables = PROMPT_DEFINITIONS.title.variables
-  const prompt = await renderPrompt('title', variables)
-  expect(prompt).not.toBe('')
+  expect(await renderPrompt('title', variables)).toBe(builtIn)
+})
+
+test('a compaction prompt that renders blank falls back to Pairdraw’s', async () => {
+  const builtIn = await renderPrompt('summary', {})
+  const setting = scope.run(() => useTemplatePromptSetting('summary'))
+  if (!setting) throw new Error('no setting')
+  setting.text.value = '{% if false %}Summarize.{% endif %}\n'
+  expect(await renderPrompt('summary', {})).toBe(builtIn)
 })

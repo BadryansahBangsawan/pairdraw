@@ -1,7 +1,7 @@
 import { isEmptyObject } from 'es-toolkit'
 
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
-import { colorToHex } from '@pairdraw/scene-graph/color'
+import { colorToHex8 } from '@pairdraw/scene-graph/color'
 import { isNumericVariableBindingField, paintBindingTarget } from '@pairdraw/scene-graph/variables'
 
 import type { LintFix, LintMessage } from './types'
@@ -63,7 +63,7 @@ function canBind(graph: SceneGraph, node: SceneNode, path: string, variableId: s
   const paint = node[target.list].at(target.index)
   const color = graph.resolveColorVariableForNode(node.id, variableId)
   if (!paint || !color || ('type' in paint && paint.type !== 'SOLID')) return false
-  return colorToHex({ ...paint.color, a: 1 }) === colorToHex({ ...color, a: 1 })
+  return colorToHex8(paint.color) === colorToHex8(color)
 }
 
 function* ancestors(graph: SceneGraph, node: SceneNode): Generator<SceneNode> {

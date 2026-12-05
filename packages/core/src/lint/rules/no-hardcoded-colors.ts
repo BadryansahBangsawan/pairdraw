@@ -26,18 +26,18 @@ export default defineRule({
     const checkPaints = (
       paints: ReadonlyArray<{
         visible: boolean
-        color?: { r: number; g: number; b: number }
+        color?: { r: number; g: number; b: number; a: number }
         type?: string
       }>,
       field: 'fills' | 'strokes'
     ) => {
       for (let i = 0; i < paints.length; i++) {
         const paint = paints[i]
-        if (paint.type !== 'SOLID' || !paint.visible || !paint.color) continue
+        if (paint.type !== 'SOLID' || !paint.visible || !paint.color || paint.color.a < 1) continue
         // Check indexed binding (e.g. "fills/0/color") — the format the renderer actually reads
         if (node.boundVariables[`${field}/${i}/color`]) continue
         // Only a color with an exact variable match has an obvious fix: bind that variable.
-        const color = colorToHex({ ...paint.color, a: 1 })
+        const color = colorToHex(paint.color)
         const variable = colorsByHex.get(color)
         if (!variable) continue
         context.report({

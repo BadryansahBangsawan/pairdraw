@@ -117,12 +117,12 @@ export interface LintNode {
     type: string
     visible: boolean
     opacity: number
-    color?: { r: number; g: number; b: number }
+    color?: { r: number; g: number; b: number; a: number }
   }>
   strokes: Array<{
     visible: boolean
     opacity: number
-    color?: { r: number; g: number; b: number }
+    color?: { r: number; g: number; b: number; a: number }
   }>
   effects: Array<{
     type: string

@@ -344,7 +344,7 @@ describe('scrubDiagnosticText', () => {
     }
   })
 
-  test('redacts whole parameter values of Digest and AWS4 authorization headers', () => {
+  test('redacts comma-separated Digest and AWS4 authorization parameter values', () => {
     const accessKey = ['AKIA', 'ABCDEFGHIJKLMNOP'].join('')
     const signature = ['abc', '123', 'def456'].join('')
     const aws = `Authorization: AWS4-HMAC-SHA256 Credential=${accessKey}/20261206/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=${signature}`
@@ -484,5 +484,58 @@ describe('scrubDiagnosticText', () => {
     expect(scrubDiagnosticText('{"path":"C:\\\\Users\\\\alice\\\\app\\\\x.ts"}')).not.toContain(
       'alice'
     )
+  })
+
+  test('keeps the delimiters around a redacted value', () => {
+    expect(
+      scrubDiagnosticText('Request failed (Authorization: Bearer my_secret_token_123) at /x.ts')
+    ).toBe('Request failed (Authorization: Bearer [redacted]) at /x.ts')
+    expect(scrubDiagnosticText('[Authorization: Bearer my_secret_token_123]')).toBe(
+      '[Authorization: Bearer [redacted]]'
+    )
+    expect(scrubDiagnosticText('Failed (api_key=abc123) now')).toBe(
+      'Failed (api_key=[redacted]) now'
+    )
+    expect(scrubDiagnosticText('[https://api.example.com/v1/chat?key=secret123]')).toBe(
+      '[https://api.example.com/v1/chat]'
+    )
+    expect(scrubDiagnosticText('[/Designs/app.fig?token=secret123]')).toBe('[/Designs/app.fig]')
+    expect(
+      scrubDiagnosticText(JSON.stringify({ body: '{"path":"/Designs/app.fig?token=secret123"}' }))
+    ).toBe('{"body":"{\\"path\\":\\"/Designs/app.fig\\"}"}')
+    expect(
+      scrubDiagnosticText(
+        'Authorization: Digest username="Mufasa", response="6629fae49393a05397450978507c4ef1", failed'
+      )
+    ).toBe('Authorization: Digest [redacted], failed')
+  })
+
+  test('keeps prose and JSON values that only look like keys', () => {
+    for (const text of [
+      'Missing token: fills',
+      "SyntaxError: Unexpected token: 'a'",
+      'interface Props { token: string; count: number }',
+      '{"hasToken":false,"token":null,"status":200}',
+      'const result = key = value',
+      'Authorization: Basic authentication is not supported',
+      'Authorization: user-not-found',
+      'Cookie: disabled in browser',
+      'Bearer tokens must be sent in the Authorization header',
+      'at /packages/scene-graph/src/some-very-long-directory-name-exceeding-40-chars/index.ts:1:1',
+      'at foo@bar.ts:1:1'
+    ]) {
+      expect(scrubDiagnosticText(text)).toBe(text)
+    }
+  })
+
+  test('keeps scrubbed JSON parseable', () => {
+    const payload = {
+      headers: '{"Authorization":"Basic dXNlcjpwYXNz","ok":false}',
+      body: '{"Cookie":"a=secret; b=secret2"}'
+    }
+    const scrubbed = scrubDiagnosticText(JSON.stringify(payload))
+    expect(() => JSON.parse(scrubbed)).not.toThrow()
+    expect(scrubbed).not.toContain('dXNlcjpwYXNz')
+    expect(scrubbed).not.toContain('secret')
   })
 })

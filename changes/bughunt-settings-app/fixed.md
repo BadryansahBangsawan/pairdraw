@@ -18,6 +18,7 @@
 - Diagnostics reports leave ordinary prose after an Authorization header alone, redact token and secret keys in escaped JSON, and scrub very long lines quickly.
 - Editing the toolbar keeps nested toolbar settings saved by a newer build without breaking preference saving.
 - Diagnostics reports no longer slow down on a huge line of equals signs, semicolons, commas, or braces.
-- Diagnostics reports now redact every value of a Digest or AWS signature authorization header instead of leaving the rest behind.
+- Diagnostics reports now redact every value of a comma-separated Digest or AWS signature authorization header instead of leaving the rest behind.
 - Diagnostics reports scrub very long lines quickly, and a private key header without its footer no longer stalls them.
 - Diagnostics reports redact serialized and semicolon-separated authorization values, every cookie in a Cookie header, and secrets saved under camelCase or x_ key names.
+- Diagnostics reports keep the brackets, parentheses, and JSON quotes around a redacted value, leave prose such as "Unexpected token" alone, and stay valid JSON.

@@ -1,1 +1,2 @@
 - Inserting a component from a disabled library is refused instead of silently turning the library back on.
+- The library update dialog counts a component's outdated instances on the current page correctly instead of reporting every page's total.

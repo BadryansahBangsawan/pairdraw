@@ -9,7 +9,7 @@ export interface LibraryAssetUpdateGroup {
   allPagesCount: number
 }
 
-function pageIdForNode(editor: EditorStore, nodeId: string): string | null {
+export function pageIdForNode(editor: EditorStore, nodeId: string): string | null {
   let node = editor.graph.getNode(nodeId)
   while (node?.parentId) {
     const parent = editor.graph.getNode(node.parentId)

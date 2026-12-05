@@ -44,7 +44,7 @@ import {
   type LibraryRelinkResult,
   type MissingLibrary
 } from '@/app/libraries/relink'
-import type { LibraryAssetUpdateGroup } from '@/app/libraries/update-groups'
+import { pageIdForNode, type LibraryAssetUpdateGroup } from '@/app/libraries/update-groups'
 
 export type EnabledLibraryAsset = ComponentCatalogLibraryAsset
 
@@ -380,7 +380,9 @@ export class LibraryService implements ComponentCatalog {
           assetKey,
           name: asset.name,
           instanceIds,
-          currentPageCount: instanceIds.length,
+          currentPageCount: instanceIds.filter(
+            (instanceId) => pageIdForNode(editor, instanceId) === editor.state.currentPageId
+          ).length,
           allPagesCount: instanceIds.length
         })
       }

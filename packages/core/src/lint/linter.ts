@@ -339,9 +339,7 @@ function nodeModeKey(graph: SceneGraph, nodeId: string): string {
     current;
     current = current.parentId ? graph.getNode(current.parentId) : undefined
   ) {
-    const explicit = current.variableModes
-    if (!explicit) continue
-    for (const [collectionId, modeId] of Object.entries(explicit)) {
+    for (const [collectionId, modeId] of Object.entries(current.variableModes)) {
       modes ??= new Map()
       if (!modes.has(collectionId)) modes.set(collectionId, modeId)
     }

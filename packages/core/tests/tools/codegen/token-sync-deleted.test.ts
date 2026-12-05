@@ -26,9 +26,9 @@ describe('token_drift and sync_tokens with soft-deleted variable tombstones', ()
     expect(graph.getLiveVariables().some((v) => v.id === brand.id)).toBe(false)
 
     const drift = await tokenDrift.execute(figma, { files, include_layers: false, limit: 50 })
-    expect(drift.drift).toEqual([
-      expect.objectContaining({ kind: 'deleted', variableId: brand.id })
-    ])
+    expect(drift).toMatchObject({
+      drift: [expect.objectContaining({ kind: 'deleted', variableId: brand.id })]
+    })
 
     // Syncing with conflicts: 'skip' must leave the deleted variable undecided, not recreate it.
     await syncTokens.execute(figma, { files, conflicts: 'skip', limit: 50 })
@@ -53,6 +53,6 @@ describe('token_drift and sync_tokens with soft-deleted variable tombstones', ()
       include_layers: false,
       limit: 50
     })
-    expect(drift.drift).toEqual([])
+    expect(drift).toMatchObject({ drift: [] })
   })
 })

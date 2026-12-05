@@ -1,4 +1,5 @@
 import { colorToHex } from '@pairdraw/scene-graph/color'
+import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import { defineRule } from '#core/lint/rule'
 
@@ -26,7 +27,7 @@ export default defineRule({
     const checkPaints = (
       paints: ReadonlyArray<{
         visible: boolean
-        color?: { r: number; g: number; b: number; a: number }
+        color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }
         type?: string
       }>,
       field: 'fills' | 'strokes'
@@ -37,13 +38,13 @@ export default defineRule({
           (field === 'fills' && paint.type !== 'SOLID') ||
           !paint.visible ||
           !paint.color ||
-          paint.color.a < 1
+          (paint.color.a ?? 1) < 1
         )
           continue
         // Check indexed binding (e.g. "fills/0/color") — the format the renderer actually reads
         if (node.boundVariables[`${field}/${i}/color`]) continue
         // Only a color with an exact variable match has an obvious fix: bind that variable.
-        const color = colorToHex(paint.color)
+        const color = colorToHex({ ...paint.color, a: 1 })
         const variable = colorsByHex.get(color)
         if (!variable) continue
         context.report({

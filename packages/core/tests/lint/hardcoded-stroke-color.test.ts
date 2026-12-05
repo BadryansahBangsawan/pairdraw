@@ -24,7 +24,14 @@ test('no-hardcoded-colors flags hardcoded stroke colors that match a color varia
     width: 100,
     height: 60,
     strokes: [
-      { color: parseColor('#3B82F6'), weight: 1, opacity: 1, visible: true, align: 'INSIDE' }
+      {
+        type: 'SOLID',
+        color: parseColor('#3B82F6'),
+        weight: 1,
+        opacity: 1,
+        visible: true,
+        align: 'INSIDE'
+      }
     ]
   })
 

@@ -103,7 +103,7 @@ function flatten(paints: LintNode['fills']): Coat | null {
       unresolved ||= paint.type !== 'SOLID'
       continue
     }
-    const paintAlpha = paint.opacity * paint.color.a
+    const paintAlpha = paint.opacity * (paint.color.a ?? 1)
     if (paintAlpha <= 0) continue
     if (paintAlpha >= 1) {
       coat = { color: opaque(paint.color), alpha: 1 }
@@ -194,7 +194,7 @@ export default defineRule({
   check(node, context) {
     // Paints under the topmost opaque solid fill are covered by it.
     const base = node.fills.findLastIndex(
-      (paint) => isSolidPaint(paint) && paint.opacity * paint.color.a >= 1
+      (paint) => isSolidPaint(paint) && paint.opacity * (paint.color.a ?? 1) >= 1
     )
     const visible = node.fills.slice(Math.max(base, 0))
     // Gradients and images are not composited yet, so a stack showing one has no single color.

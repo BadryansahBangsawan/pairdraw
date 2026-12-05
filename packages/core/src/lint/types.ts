@@ -1,4 +1,5 @@
 import type { SharedStyleKind } from '@pairdraw/scene-graph'
+import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import type { DesignRules, DesignViolation } from '#core/design-memory'
 
@@ -117,12 +118,12 @@ export interface LintNode {
     type: string
     visible: boolean
     opacity: number
-    color?: { r: number; g: number; b: number; a: number }
+    color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }
   }>
   strokes: Array<{
     visible: boolean
     opacity: number
-    color?: { r: number; g: number; b: number; a: number }
+    color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }
   }>
   effects: Array<{
     type: string

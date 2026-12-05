@@ -1,3 +1,3 @@
-- Text editing records undo history for every character style-run change, including text case, hyperlinks, font features, decoration styles, and empty fill overrides.
+- Text editing records undo history for every character style change, including text case, hyperlinks, font features, decoration styles, and empty fill overrides.
 - Frame click selection, Cmd/Ctrl deep marquee selection, and independent-corner, rounded-rectangle, polygon, and star masks respect mask outlines instead of selecting masked-out layers.
 - `absoluteRenderBounds` includes shadows and blur on groups and overflowing children of frames that do not clip, ignores shadows that shrink to nothing, and clips against rotated frames by their real outline.

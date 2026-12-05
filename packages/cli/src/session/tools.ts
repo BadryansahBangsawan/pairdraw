@@ -58,8 +58,8 @@ export function writesFileOutput(def: ToolDef): boolean {
  * success for a file it did not write.
  */
 export function refuseFileOutputPath(def: ToolDef, args: Record<string, unknown>): void {
+  if (!writesFileOutput(def) || args.path === undefined) return
   const formats = FILE_OUTPUT_FORMATS[def.name]
-  if (formats === undefined || args.path === undefined) return
   throw new Error(
     `${def.name} cannot write to "path" here; omit path to print the result, or write the file with \`pairdraw export --format\` ${formats}`
   )

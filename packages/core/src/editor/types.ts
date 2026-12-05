@@ -180,6 +180,7 @@ export interface EditorViewState {
     segments: VectorSegment[]
     dragTangent: Vector | null
     oppositeDragTangent: Vector | null
+    closingStartTangent?: Vector | null
     pendingClose?: boolean
     closingToFirst: boolean
     resumingNodeId?: string

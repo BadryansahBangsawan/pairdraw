@@ -110,6 +110,7 @@ export function createPenActions(
         segments: [],
         dragTangent: null,
         oppositeDragTangent: null,
+        closingStartTangent: null,
         pendingClose: false,
         closingToFirst: false
       }
@@ -130,6 +131,7 @@ export function createPenActions(
     })
     ps.dragTangent = null
     ps.oppositeDragTangent = null
+    ps.closingStartTangent = null
     ps.pendingClose = false
     ctx.requestRender()
   }
@@ -178,7 +180,21 @@ export function createPenActions(
 
   function penSetPendingClose(closing: boolean) {
     if (!ctx.state.penState) return
-    ctx.state.penState.pendingClose = closing
+    const ps = ctx.state.penState
+    if (Boolean(ps.pendingClose) === closing) {
+      ctx.requestRepaint()
+      return
+    }
+    if (closing) {
+      ps.closingStartTangent = ps.dragTangent ? { ...ps.dragTangent } : null
+      ps.dragTangent = null
+      ps.oppositeDragTangent = null
+    } else {
+      ps.dragTangent = ps.closingStartTangent ? { ...ps.closingStartTangent } : null
+      ps.closingStartTangent = null
+      ps.oppositeDragTangent = null
+    }
+    ps.pendingClose = closing
     ctx.requestRepaint()
   }
 
@@ -203,14 +219,18 @@ export function createPenActions(
 
     if (closed && ps.vertices.length >= PEN_CLOSE_MIN_POINTS) {
       const prevIdx = ps.vertices.length - 1
-      // A press on the first point leaves the drag at the point being closed, which the closing
-      // segment arrives along; closing without one joins the points straight.
-      const drag = ps.pendingClose ? ps.dragTangent : null
+      // A press on the first point moves the last vertex's outgoing handle to closingStartTangent
+      // while dragTangent tracks any handle pulled on the first point; closing without a drag
+      // arrives straight into vertex 0 while still leaving the last vertex along its outgoing handle.
+      const startTangent = ps.pendingClose ? ps.closingStartTangent : ps.dragTangent
+      const endDrag = ps.pendingClose ? ps.dragTangent : null
       ps.segments.push({
         start: prevIdx,
         end: 0,
-        tangentStart: { x: 0, y: 0 },
-        tangentEnd: drag ? { x: -drag.x, y: -drag.y } : { x: 0, y: 0 }
+        tangentStart: startTangent ? { x: startTangent.x, y: startTangent.y } : { x: 0, y: 0 },
+        tangentEnd: endDrag
+          ? { x: endDrag.x === 0 ? 0 : -endDrag.x, y: endDrag.y === 0 ? 0 : -endDrag.y }
+          : { x: 0, y: 0 }
       })
     }
 

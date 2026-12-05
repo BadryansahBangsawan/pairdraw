@@ -71,7 +71,7 @@ function applyRemote(
   }
 }
 
-const awarenessStateJsonSchema = v.pipe(v.string(), v.parseJson())
+const awarenessStateJSONSchema = v.pipe(v.string(), v.parseJson())
 
 function awarenessEntries(data: Uint8Array): AwarenessEntry[] | null {
   try {
@@ -82,7 +82,7 @@ function awarenessEntries(data: Uint8Array): AwarenessEntry[] | null {
       const clientId = decoding.readVarUint(decoder)
       decoding.readVarUint(decoder)
       const raw = decoding.readVarString(decoder)
-      if (!v.safeParse(awarenessStateJsonSchema, raw).success) return null
+      if (!v.safeParse(awarenessStateJSONSchema, raw).success) return null
       entries.push({ clientId, removed: raw === 'null' })
     }
     return entries

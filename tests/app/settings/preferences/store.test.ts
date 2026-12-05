@@ -6,11 +6,17 @@ import {
   appPreferences,
   DEFAULT_APP_PREFERENCES,
   parseAppPreferences,
+  updateAccentPreference,
   updateAISetupState,
   updateAnimationPreference,
   updateCanvasRenderingMode,
   updateNavigationPreferences,
+  updateNotificationPreferences,
+  updateNudgePreferences,
+  updateRecoveryEnabled,
   updateRenderingPreferences,
+  updateSnappingPreferences,
+  updateToolbarLayout,
   updateZoomSpeed
 } from '@/app/settings/preferences/store'
 
@@ -234,4 +240,35 @@ test('changing the animation preference leaves preferences cloneable', () => {
   } finally {
     appPreferences.value = saved
   }
+})
+
+test('toggling recovery updates the preference without throwing', () => {
+  const saved = structuredClone(toRaw(appPreferences.value))
+  try {
+    expect(() => updateRecoveryEnabled(false)).not.toThrow()
+    expect(appPreferences.value.recovery.enabled).toBe(false)
+  } finally {
+    appPreferences.value = saved
+  }
+})
+
+test('updating accent, notifications, snapping, nudge, and toolbar leaves preferences cloneable', () => {
+  const saved = structuredClone(toRaw(appPreferences.value))
+  try {
+    updateAccentPreference({ kind: 'preset', preset: 'green' })
+    updateNotificationPreferences({ agentFinished: true })
+    updateSnappingPreferences({ halfPixel: true })
+    updateNudgePreferences({ small: 2 })
+    updateToolbarLayout(structuredClone(DEFAULT_APP_PREFERENCES.toolbar))
+    expect(() => structuredClone(toRaw(appPreferences.value))).not.toThrow()
+  } finally {
+    appPreferences.value = saved
+  }
+})
+
+test('keeps unknown toolbar keys saved by a newer build', () => {
+  const parsed = parseAppPreferences({
+    toolbar: { groups: [['SELECT']], hidden: [], futureOption: true }
+  })
+  expect(parsed.toolbar).toMatchObject({ futureOption: true })
 })

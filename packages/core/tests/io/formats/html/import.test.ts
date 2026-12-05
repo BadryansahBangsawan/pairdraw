@@ -170,6 +170,26 @@ describe('reading HTML', () => {
     }
   })
 
+  test('keeps the earlier layout under align-content: space-between when an item stretches', async () => {
+    const box = '<div style="width:80px"><div style="height:40px"></div></div>'
+    expect(
+      await wrappedItemBoxes('width:100px;height:200px;align-content:space-between', box + box)
+    ).toEqual([
+      [0, 100],
+      [100, 100]
+    ])
+    expect(
+      await wrappedItemBoxes(
+        'width:100px;height:200px;align-items:flex-start;align-content:space-between',
+        '<div style="width:40px;align-self:stretch"><div style="height:40px"></div></div><div style="width:40px;height:80px"></div><div style="width:60px;height:30px"></div>'
+      )
+    ).toEqual([
+      [0, 80],
+      [0, 80],
+      [80, 30]
+    ])
+  })
+
   test('keeps the row gap under align-content: space-between when the rows and gaps do not fit', async () => {
     const twoRows = await wrappedItemYs(
       'width:100px;height:100px;row-gap:20px;align-content:space-between',

@@ -291,8 +291,9 @@ export function applyWrappedAlignContent(
       item.layoutAlignSelf === 'STRETCH' ||
       (item.layoutAlignSelf === 'AUTO' && itemAlign === 'STRETCH')
   )
+  // A stretching item would fill its line and the space after it under SPACE_BETWEEN.
   if (lines === 'SPACE_BETWEEN') {
-    node.counterAxisAlignContent = 'SPACE_BETWEEN'
+    if (!stretches) node.counterAxisAlignContent = 'SPACE_BETWEEN'
     return
   }
   if (lines !== 'MIN' && stretches) return

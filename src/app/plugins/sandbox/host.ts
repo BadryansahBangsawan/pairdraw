@@ -4,6 +4,7 @@
  * write the run makes lands in one undo step.
  */
 import { uniq } from 'es-toolkit'
+import { watch } from 'vue'
 
 import { ALL_TOOLS, toolFailure, type ToolDef } from '@pairdraw/core/tools'
 
@@ -54,6 +55,15 @@ export function createPluginHost(
   // The canvas pointer belongs to this run and this document: a cancelled sequence closes it
   // for the rest of the run, and the document leaving the screen cancels it.
   const pointer = beginPluginPointer(id, store)
+  // Disabling or removing the plugin gives back a pointer it is waiting for, so the capture
+  // layer goes and the next drag is the editor's; the run's deadline runs again.
+  const stopRevocation = watch(
+    () => readPlugins().some((plugin) => plugin.id === id && plugin.enabled),
+    (allowed) => {
+      if (!allowed) pointer.release()
+    },
+    { flush: 'sync' }
+  )
   // A call the plugin started without awaiting it can still be running when the run ends, such
   // as when its deadline passes. It must not edit after the run committed or rolled back.
   let finished = false
@@ -116,6 +126,7 @@ export function createPluginHost(
     finish(failed) {
       if (finished) return
       finished = true
+      stopRevocation()
       pointer.release()
       if (failed) store.undo.rollbackBatch()
       else store.undo.commitBatch()

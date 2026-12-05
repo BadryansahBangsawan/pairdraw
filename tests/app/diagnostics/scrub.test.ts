@@ -356,4 +356,37 @@ describe('scrubDiagnosticText', () => {
     const digest = `Authorization: Digest username="Mufasa", realm="testrealm@host.com", nonce="nonce123", uri="/dir/index.html", response="6629fae49393a05397450978507c4ef1"`
     expect(scrubDiagnosticText(digest)).toBe('Authorization: Digest [redacted]')
   })
+
+  test('scrubs every adversarial line of 200k characters in linear time', () => {
+    const units = [
+      '=',
+      ';',
+      ',',
+      '{',
+      ' ',
+      '"',
+      "'",
+      ':',
+      '/',
+      '.',
+      'a=',
+      'http://',
+      'https://',
+      'tauri://',
+      'file:///',
+      'Authorization: ',
+      'Cookie: ',
+      ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+      `${['-----BEGIN', 'PRIVATE KEY-----'].join(' ')}\n`,
+      `${['-----END', 'PRIVATE KEY-----'].join(' ')}\n`
+    ]
+    const slow = units.flatMap((unit) => {
+      const line = unit.repeat(Math.ceil(200_000 / unit.length)).slice(0, 200_000)
+      const started = performance.now()
+      scrubDiagnosticText(line)
+      const ms = performance.now() - started
+      return ms > 200 ? [{ unit, ms }] : []
+    })
+    expect(slow).toEqual([])
+  })
 })

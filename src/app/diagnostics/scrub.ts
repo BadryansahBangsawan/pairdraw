@@ -6,6 +6,13 @@ type ScrubRule = readonly [
 
 export const REDACTED = '[redacted]'
 
+/**
+ * A whitespace-free run this long is a key or encoded content; no rule needs to look inside it.
+ * Redacting it up front bounds every later scan to short tokens, so no rule can backtrack
+ * quadratically on a line built from one repeated substring.
+ */
+const OVERLONG_RUN = /\S{257,}/g
+
 /** Queries, fragments, and inline credentials, which carry keys, tokens, and document names. */
 const URL_RULES: ScrubRule[] = [
   [/\b((?:https?|tauri|file):\/\/[^\s?#'")]*)[?#][^\s'")]*/g, '$1'],
@@ -74,10 +81,6 @@ function redactLongRun(run: string, offset: number, text: string): string {
  * while its payload can name the user.
  */
 const CREDENTIAL_RULES: ScrubRule[] = [
-  [
-    /-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----/g,
-    REDACTED
-  ],
   [/\beyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/g, REDACTED],
   [/\b(?:A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[A-Z2-7]{16}\b/g, REDACTED],
   [/\bAIza[0-9A-Za-z_-]{30,}/g, REDACTED],
@@ -144,11 +147,38 @@ function applyRule(text: string, [pattern, replacement]: ScrubRule): string {
     : text.replace(pattern, replacement)
 }
 
+/** A private key header, and the footer that closes the block it opens. */
+const PRIVATE_KEY_BEGIN = /-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----/g
+const PRIVATE_KEY_END = /^-----END[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----/
+
+/** Redacts a private key block, and stops at once when no end marker follows the header. */
+function redactPrivateKeys(text: string): string {
+  let result = ''
+  let cursor = 0
+  PRIVATE_KEY_BEGIN.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = PRIVATE_KEY_BEGIN.exec(text))) {
+    const start = match.index
+    const endStart = text.indexOf('-----END', start + match[0].length)
+    if (endStart === -1) break
+    const end = PRIVATE_KEY_END.exec(text.slice(endStart, endStart + 160))
+    if (!end) {
+      PRIVATE_KEY_BEGIN.lastIndex = endStart + 5
+      continue
+    }
+    result += `${text.slice(cursor, start)}${REDACTED}`
+    cursor = endStart + end[0].length
+    PRIVATE_KEY_BEGIN.lastIndex = cursor
+  }
+  return result + text.slice(cursor)
+}
+
 /**
  * Remove what could unlock an account or identify a person from an error message or stack
  * before it is stored: URL queries and credentials, keys and tokens, emails, and the user's
  * name in home folder paths.
  */
 export function scrubDiagnosticText(text: string): string {
-  return RULES.reduce(applyRule, text)
+  const bounded = text.replace(OVERLONG_RUN, REDACTED)
+  return RULES.reduce(applyRule, redactPrivateKeys(bounded))
 }

@@ -476,7 +476,8 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
   const previous = index === -1 ? null : settings.models[index]
   if (index === -1) settings.models.push(profile)
   else settings.models[index] = profile
-  // A model moved to another provider leaves its old connection unused: drop it, as removing does.
+  // A model moved to another provider or address can leave its old connection unused: drop it,
+  // as removing does.
   if (previous) dropUnusedConnection(previous.connectionId)
   if (takesDesignRole(settings, profile)) {
     settings.assignments.design = profile.id

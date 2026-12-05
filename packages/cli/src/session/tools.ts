@@ -39,17 +39,18 @@ export function formatToolList(): string {
   )
 }
 
-const FILE_OUTPUT_TOOLS = new Set([
-  'export_svg',
-  'get_jsx',
-  'export_image',
-  'export_pdf',
-  'export_video'
-])
+/** The tools whose `path` names a file to write, each with the `pairdraw export` formats it writes. */
+const FILE_OUTPUT_FORMATS: Readonly<Record<string, string>> = {
+  export_svg: 'svg',
+  get_jsx: 'jsx or tailwind-jsx',
+  export_image: 'png, jpg, or webp',
+  export_pdf: 'pdf',
+  export_video: 'mp4, gif, or webm'
+}
 
 /** Whether `def` takes a `path` that names a file to write its result to. */
 export function writesFileOutput(def: ToolDef): boolean {
-  return FILE_OUTPUT_TOOLS.has(def.name)
+  return Object.hasOwn(FILE_OUTPUT_FORMATS, def.name)
 }
 
 /**
@@ -57,9 +58,10 @@ export function writesFileOutput(def: ToolDef): boolean {
  * success for a file it did not write.
  */
 export function refuseFileOutputPath(def: ToolDef, args: Record<string, unknown>): void {
-  if (!writesFileOutput(def) || args.path === undefined) return
+  const formats = FILE_OUTPUT_FORMATS[def.name]
+  if (formats === undefined || args.path === undefined) return
   throw new Error(
-    `${def.name} cannot write to "path" here; omit path to print the result, or write files with \`pairdraw export\``
+    `${def.name} cannot write to "path" here; omit path to print the result, or write the file with \`pairdraw export --format\` ${formats}`
   )
 }
 

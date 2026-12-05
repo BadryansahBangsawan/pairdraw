@@ -200,8 +200,8 @@ describe('tool arguments from stdin', () => {
 
 describe('tool call with an export path', () => {
   // export_svg describes `path` as "Write exported data to this path instead of returning it".
-  // A call that exits 0 must have written the file; otherwise it must fail and say why.
-  test('export_svg either writes the path it was given or fails', async () => {
+  // tool call prints results and writes no file, so it must refuse the path and say why.
+  test('export_svg refuses the path it would not write, and names pairdraw export', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'pairdraw-tool-path-'))
     const out = join(dir, 'out.svg')
     const result = await cli([
@@ -216,6 +216,9 @@ describe('tool call with an export path', () => {
       () => true,
       () => false
     )
-    expect({ exitCode: result.exitCode, written }).not.toEqual({ exitCode: 0, written: false })
+    expect({ exitCode: result.exitCode, written }).toEqual({ exitCode: 1, written: false })
+    expect(result.stderr).toContain('export_svg cannot write to "path" here')
+    expect(result.stderr).toContain('`pairdraw export --format` svg')
+    expect(result.stdout).toBe('')
   })
 })

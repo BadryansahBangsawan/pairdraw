@@ -92,6 +92,18 @@ describe('pairdraw shell', () => {
     expect(calls).toEqual([])
   })
 
+  test('refuses an export path it would not write, without running the tool', async () => {
+    const { session, calls } = recordingSession()
+    const { result, err } = await shell(session, [
+      'export_svg {"ids": ["1:2"], "path": "out.svg"}',
+      'export_svg {"ids": ["1:2"]}'
+    ])
+    expect(err).toContain('export_svg cannot write to "path" here')
+    expect(err).toContain('`pairdraw export --format` svg')
+    expect(result.failures).toBe(1)
+    expect(calls).toEqual([{ name: 'export_svg', args: { ids: ['1:2'] } }])
+  })
+
   test('writes a preview PNG after each change, and only after a change', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'pairdraw-shell-preview-'))
     const previewPath = join(dir, 'preview.png')

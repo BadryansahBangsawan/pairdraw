@@ -293,11 +293,20 @@ describe('font family export', () => {
     expect(html).toContain("font-family: 'M PLUS 1p'")
   })
 
-  test('quotes a family named like a CSS keyword, and escapes quotes inside it', () => {
-    expect(text({ text: 'Hi', fontFamily: 'serif' }).html).toContain("font-family: 'serif'")
+  test('quotes a family named like a CSS-wide keyword, and escapes quotes inside it', () => {
+    expect(text({ text: 'Hi', fontFamily: 'inherit' }).html).toContain("font-family: 'inherit'")
     expect(text({ text: 'Hi', fontFamily: "Bob's Font" }).html).toContain(
       "font-family: 'Bob\\'s Font'"
     )
+  })
+
+  test('leaves a generic family unquoted, so it still names the generic font', () => {
+    expect(text({ text: 'Hi', fontFamily: 'monospace' }).html).toContain('font-family: monospace;')
+    expect(text({ text: 'Hi', fontFamily: 'system-ui' }).html).toContain('font-family: system-ui;')
+    const mono = text({ text: 'Hi', fontFamily: 'monospace' })
+    expect(sceneNodesToTailwindJSX(mono.graph, [mono.node.id])).toContain('font-mono')
+    const system = text({ text: 'Hi', fontFamily: 'system-ui' })
+    expect(sceneNodesToTailwindJSX(system.graph, [system.node.id])).toContain('font-[system-ui]')
   })
 
   test('leaves a family of identifiers unquoted', () => {

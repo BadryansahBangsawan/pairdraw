@@ -57,6 +57,11 @@ describe('SVG text font families', () => {
     ).toContain("'Noto Sans SC 2'")
   })
 
+  test('leaves a generic family unquoted, so it still names the generic font', () => {
+    expect(families({ text: 'Hi', fontFamily: 'monospace' })).toEqual(['monospace'])
+    expect(families({ text: 'Hi', fontFamily: 'system-ui' })).toEqual(['system-ui'])
+  })
+
   test('leaves a family of identifiers unquoted', () => {
     expect(families({ text: 'Hi', fontFamily: 'Open Sans' })).toEqual(['Open Sans'])
   })

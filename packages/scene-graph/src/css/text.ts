@@ -49,40 +49,30 @@ export function parseCSSFontFamily(value: string | undefined): string | null {
 /** A CSS identifier: what an unquoted font family's words must each be. */
 const CSS_IDENTIFIER = /^(?:--|-?[A-Za-z_\u0080-\u{10FFFF}])[\w\-\u0080-\u{10FFFF}]*$/u
 
-/** Words a family must be quoted to mean as a name: CSS-wide keywords and generic families. */
-const FONT_FAMILY_KEYWORDS = new Set([
+/**
+ * CSS-wide keywords, which a family named exactly so must quote to be read as a name. A generic
+ * family such as `monospace` stays unquoted: a layer set in it means the generic font.
+ */
+const CSS_WIDE_KEYWORDS = new Set([
   'inherit',
   'initial',
   'unset',
   'revert',
   'revert-layer',
-  'default',
-  'serif',
-  'sans-serif',
-  'cursive',
-  'fantasy',
-  'monospace',
-  'system-ui',
-  'emoji',
-  'math',
-  'fangsong',
-  'ui-serif',
-  'ui-sans-serif',
-  'ui-monospace',
-  'ui-rounded'
+  'default'
 ])
 
 /**
  * A font family as a CSS `font-family` value. Words that are all identifiers stay unquoted, as
- * `Open Sans`; any other name is a CSS string, as `'Source Sans 3'`, since a browser drops a
- * declaration whose unquoted family has a word such as `3` that is no identifier. Single quotes
- * keep the string readable in a `style` attribute and a Tailwind class.
+ * `Open Sans` or the generic `monospace`; a CSS-wide keyword or any other name is a CSS string,
+ * as `'Source Sans 3'`, since a browser drops a declaration whose unquoted family has a word
+ * such as `3` that is no identifier. Single quotes keep the string readable in a `style`
+ * attribute and a Tailwind class.
  */
 export function formatCSSFontFamily(family: string): string {
-  const words = family.split(' ')
-  const plain = words.every(
-    (word) => CSS_IDENTIFIER.test(word) && !FONT_FAMILY_KEYWORDS.has(word.toLowerCase())
-  )
+  const plain =
+    family.split(' ').every((word) => CSS_IDENTIFIER.test(word)) &&
+    !CSS_WIDE_KEYWORDS.has(family.toLowerCase())
   if (plain) return family
   const escaped = family.replaceAll(/[\p{Cc}'\\]/gu, (char) => {
     if (char === '\0') return '\uFFFD'

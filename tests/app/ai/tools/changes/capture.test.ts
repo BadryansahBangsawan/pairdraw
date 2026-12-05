@@ -204,3 +204,26 @@ test('long sources keep the changed region instead of their beginning', () => {
   expect(before.length).toBeLessThan(head.length)
   expect(clipChangedJSX('<A />', '<B />')).toEqual(['<A />', '<B />'])
 })
+
+test('changeBounds covers a nested child inside a 90° rotated frame', () => {
+  const pageId = store.state.currentPageId
+  const frame = store.graph.createNode('FRAME', pageId, {
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 100,
+    rotation: 90
+  })
+  const child = store.graph.createNode('RECTANGLE', frame.id, {
+    x: 10,
+    y: 20,
+    width: 60,
+    height: 30
+  })
+
+  const bounds = images.changeBounds(store.graph, store.graph, [child.id])
+  expect(bounds?.minX).toBeCloseTo(200 - 16, 6)
+  expect(bounds?.minY).toBeCloseTo(60 - 16, 6)
+  expect(bounds?.maxX).toBeCloseTo(230 + 16, 6)
+  expect(bounds?.maxY).toBeCloseTo(120 + 16, 6)
+})

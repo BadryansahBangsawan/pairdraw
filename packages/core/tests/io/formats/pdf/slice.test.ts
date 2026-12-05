@@ -85,3 +85,34 @@ test('single-page PDF export on a selected slice exports the clipped region bene
   expect(content).toContain('0. 0. 20. 20. re')
   expect(content).toContain('1. 0. 0. rg')
 })
+
+test('planPDFPages computes rotated clip bounds for a slice inside a 90° rotated frame', () => {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  if (!page) throw new Error('missing page')
+  const frame = graph.createNode('FRAME', page.id, {
+    name: 'Card',
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 100,
+    rotation: 90
+  })
+  const slice = graph.createNode('SLICE', frame.id, {
+    name: 'RotatedCut',
+    x: 10,
+    y: 20,
+    width: 60,
+    height: 30
+  })
+
+  const plans = planPDFPages(graph, { mode: 'single', ids: [slice.id], currentPageId: page.id })
+  expect(plans).toHaveLength(1)
+  expect(plans[0]?.pageId).toBe(page.id)
+  expect(plans[0]?.nodeIds).toEqual([frame.id])
+  expect(plans[0]?.label).toBe('RotatedCut')
+  expect(plans[0]?.clip?.minX).toBeCloseTo(200, 6)
+  expect(plans[0]?.clip?.minY).toBeCloseTo(60, 6)
+  expect(plans[0]?.clip?.maxX).toBeCloseTo(230, 6)
+  expect(plans[0]?.clip?.maxY).toBeCloseTo(120, 6)
+})

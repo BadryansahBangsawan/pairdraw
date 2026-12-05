@@ -46,4 +46,37 @@ describe('streamed JSX focus', () => {
   test('nothing rendered yet has no focus', () => {
     expect(previewFocus({ graph: new SceneGraph(), renderedIds: [] })).toBeNull()
   })
+
+  test('tracks focus and cursor in rotated world coordinates when a card is rotated 90°', () => {
+    const graph = new SceneGraph()
+    const card = graph.createNode('FRAME', page(graph), {
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      rotation: 90
+    })
+    graph.createNode('RECTANGLE', card.id, {
+      x: 10,
+      y: 20,
+      width: 60,
+      height: 30
+    })
+
+    const focus = expectDefined(previewFocus({ graph, renderedIds: [card.id] }), 'focus')
+    expect(focus.focus.x).toBeCloseTo(200, 6)
+    expect(focus.focus.y).toBeCloseTo(60, 6)
+    expect(focus.focus.width).toBeCloseTo(30, 6)
+    expect(focus.focus.height).toBeCloseTo(60, 6)
+    expect(focus.cursor.x).toBeCloseTo(230, 6)
+    expect(focus.cursor.y).toBeCloseTo(120, 6)
+    expect(focus.outline[0]?.x).toBeCloseTo(150, 6)
+    expect(focus.outline[0]?.y).toBeCloseTo(50, 6)
+    expect(focus.outline[0]?.width).toBeCloseTo(100, 6)
+    expect(focus.outline[0]?.height).toBeCloseTo(200, 6)
+    expect(focus.outline[1]?.x).toBeCloseTo(200, 6)
+    expect(focus.outline[1]?.y).toBeCloseTo(60, 6)
+    expect(focus.outline[1]?.width).toBeCloseTo(30, 6)
+    expect(focus.outline[1]?.height).toBeCloseTo(60, 6)
+  })
 })

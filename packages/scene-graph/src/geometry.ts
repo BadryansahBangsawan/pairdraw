@@ -1,3 +1,16 @@
+import {
+  ancestorTurnOf,
+  childrenTurn,
+  degToRad,
+  isTurned,
+  rotatePoint,
+  transformedLocalBounds,
+  unturnedTopLeft,
+  UNTURNED,
+  type AncestorTurn,
+  type TurnedBox,
+  type VisualBounds
+} from './ancestor-turn'
 import { arrowCapOverflow } from './arrow-caps'
 import { getAxisAlignedWorldBounds } from './coordinate'
 import type { SceneGraph } from './graph'
@@ -5,21 +18,10 @@ import type { Rect, Vector } from './primitives'
 import { textLinesReach } from './text/overflow'
 import type { Effect, SceneNode, Stroke, StrokeCap, StrokeJoin, VectorNetwork } from './types'
 
-export function degToRad(degrees: number): number {
-  return (degrees * Math.PI) / 180
-}
+export { degToRad, rotatePoint, type VisualBounds }
 
 export function radToDeg(radians: number): number {
   return (radians * 180) / Math.PI
-}
-
-export function rotatePoint(px: number, py: number, cx: number, cy: number, rad: number): Vector {
-  const cos = Math.cos(rad)
-  const sin = Math.sin(rad)
-  return {
-    x: cx + (px - cx) * cos - (py - cy) * sin,
-    y: cy + (px - cx) * sin + (py - cy) * cos
-  }
 }
 
 export function rotatedCorners(
@@ -69,13 +71,6 @@ export function rotatedBBox(
     bottom = Math.max(bottom, c.y)
   }
   return { left, right, top, bottom, centerX: (left + right) / 2, centerY: (top + bottom) / 2 }
-}
-
-export interface VisualBounds {
-  minX: number
-  minY: number
-  maxX: number
-  maxY: number
 }
 
 type BoundsAccumulator = VisualBounds
@@ -299,6 +294,7 @@ export function computeVisualBounds(
 
 export interface VisualBoundsNode {
   id: string
+  parentId?: string | null
   width: number
   height: number
   rotation?: number
@@ -484,39 +480,6 @@ export function geometryBlobPolylines(
   return polylines
 }
 
-type TurnedBox = Pick<VisualBoundsNode, 'width' | 'height' | 'rotation' | 'flipX' | 'flipY'>
-
-/**
- * Where a local point lands relative to the box's unturned top-left, turned about the center and
- * then flipped about it, in the order `getNodeLocalMatrix` composes the same two steps.
- */
-function transformLocalPoint(node: TurnedBox, point: Vector): Vector {
-  let { x, y } = point
-  const rotation = node.rotation ?? 0
-  if (rotation !== 0) {
-    const rotated = rotatePoint(x, y, node.width / 2, node.height / 2, degToRad(rotation))
-    x = rotated.x
-    y = rotated.y
-  }
-  if (node.flipX) x = node.width - x
-  if (node.flipY) y = node.height - y
-  return { x, y }
-}
-
-/**
- * The unturned top-left of a box whose origin (its own 0,0, as `SceneGraph.getAbsolutePosition`
- * returns it) sits at `origin` after the rotation.
- */
-function unturnedTopLeft(node: TurnedBox, origin: Vector): Vector {
-  // `getAbsolutePosition` maps the box's own origin through the world matrix, flips included.
-  const offset = transformLocalPoint(node, { x: 0, y: 0 })
-  return { x: origin.x - offset.x, y: origin.y - offset.y }
-}
-
-function isTurned(node: TurnedBox): boolean {
-  return (node.rotation ?? 0) !== 0 || Boolean(node.flipX) || Boolean(node.flipY)
-}
-
 function hasCastingEffect(effects: Effect[] | undefined): boolean {
   return (effects ?? []).some(
     (effect) =>
@@ -525,61 +488,6 @@ function hasCastingEffect(effects: Effect[] | undefined): boolean {
         effect.type === 'LAYER_BLUR' ||
         effect.type === 'FOREGROUND_BLUR')
   )
-}
-
-/** The turn and flips of a node's ancestors, without moves: (x, y) goes to (a·x + b·y, c·x + d·y). */
-type AncestorTurn = readonly [number, number, number, number]
-const UNTURNED: AncestorTurn = [1, 0, 0, 1]
-
-function applyTurn(turn: AncestorTurn, vector: Vector): Vector {
-  return {
-    x: turn[0] * vector.x + turn[1] * vector.y,
-    y: turn[2] * vector.x + turn[3] * vector.y
-  }
-}
-
-/** The turn its children inherit: the ancestors' turn followed by the node's own turn and flips. */
-function childrenTurn(node: TurnedBox, ancestors: AncestorTurn): AncestorTurn {
-  if (!isTurned(node)) return ancestors
-  const origin = transformLocalPoint(node, { x: 0, y: 0 })
-  const alongX = transformLocalPoint(node, { x: 1, y: 0 })
-  const alongY = transformLocalPoint(node, { x: 0, y: 1 })
-  const x = applyTurn(ancestors, { x: alongX.x - origin.x, y: alongX.y - origin.y })
-  const y = applyTurn(ancestors, { x: alongY.x - origin.x, y: alongY.y - origin.y })
-  return [x.x, y.x, x.y, y.y]
-}
-
-/**
- * Where a local point lands relative to `abs`, the unturned top-left, once the node's own turn and
- * flips and then its ancestors' turn are applied about the node's origin.
- */
-function turnedLocalPoint(node: TurnedBox, point: Vector, ancestors: AncestorTurn): Vector {
-  const turned = transformLocalPoint(node, point)
-  if (ancestors === UNTURNED) return turned
-  const origin = transformLocalPoint(node, { x: 0, y: 0 })
-  const moved = applyTurn(ancestors, { x: turned.x - origin.x, y: turned.y - origin.y })
-  return { x: origin.x + moved.x, y: origin.y + moved.y }
-}
-
-function transformedLocalBounds(
-  node: TurnedBox,
-  local: Rect,
-  abs: Vector,
-  ancestors: AncestorTurn = UNTURNED
-): VisualBounds {
-  const points = [
-    { x: local.x, y: local.y },
-    { x: local.x + local.width, y: local.y },
-    { x: local.x + local.width, y: local.y + local.height },
-    { x: local.x, y: local.y + local.height }
-  ].map((point) => turnedLocalPoint(node, point, ancestors))
-
-  return {
-    minX: abs.x + Math.min(...points.map((point) => point.x)),
-    minY: abs.y + Math.min(...points.map((point) => point.y)),
-    maxX: abs.x + Math.max(...points.map((point) => point.x)),
-    maxY: abs.y + Math.max(...points.map((point) => point.y))
-  }
 }
 
 function grownBounds(bounds: VisualBounds, by: number): VisualBounds {
@@ -753,7 +661,14 @@ export function computeDescendantVisualBounds(
   for (const nodeId of nodeIds) {
     bounds = unionVisualBounds(
       bounds,
-      collectDescendantVisualBounds(nodeId, getNode, getAbsolutePosition, null, true)
+      collectDescendantVisualBounds(
+        nodeId,
+        getNode,
+        getAbsolutePosition,
+        null,
+        true,
+        ancestorTurnOf(nodeId, getNode)
+      )
     )
   }
   return bounds

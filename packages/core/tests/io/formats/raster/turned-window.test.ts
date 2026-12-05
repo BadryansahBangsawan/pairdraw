@@ -8,7 +8,11 @@ import {
   renderNodesToImage,
   renderRegionToImage
 } from '@pairdraw/core/io/formats/raster'
-import { computeContentBounds, selectionRenderGraph } from '@pairdraw/core/io/formats/raster/render'
+import {
+  computeContentBounds,
+  selectionRenderGraph,
+  sliceRegion
+} from '@pairdraw/core/io/formats/raster/render'
 import { SceneGraph, type Effect } from '@pairdraw/scene-graph'
 import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
 
@@ -301,7 +305,7 @@ test('an unturned layer with fractional sizes keeps its exact export width', () 
     effects: [decimalShadow]
   })
   const frame = graph.createNode('FRAME', pageId, { x: 0.1, width: 0.1, height: 10, fills: [] })
-  graph.createNode('RECTANGLE', frame.id, {
+  const child = graph.createNode('RECTANGLE', frame.id, {
     width: 0.1,
     height: 10,
     fills: RED,
@@ -313,4 +317,54 @@ test('an unturned layer with fractional sizes keeps its exact export width', () 
     expect(window.maxX - window.minX).toBe(22)
     expect(exportedWidth(graph, nodeId)).toBe(22)
   }
+
+  const childWindow = expectDefined(computeContentBounds(graph, [child.id]), 'child window')
+  expect(childWindow.maxX - childWindow.minX).toBe(22)
+})
+
+test('computeContentBounds on source graph measures a shadow child inside a 30° rotated frame', async () => {
+  const { graph, pageId } = pageGraph()
+  const frame = emptyFrame(graph, pageId, { rotation: 30 })
+  const rect = shadowedRect(graph, frame.id, {})
+  const drawn = await drawnBounds(graph, pageId)
+  expectWithinPixel(expectDefined(computeContentBounds(graph, [rect.id]), 'bounds'), drawn)
+})
+
+test('computeContentBounds on source graph measures a shadow child inside a flipX frame', async () => {
+  const { graph, pageId } = pageGraph()
+  const frame = emptyFrame(graph, pageId, { flipX: true })
+  const rect = shadowedRect(graph, frame.id, {})
+  const drawn = await drawnBounds(graph, pageId)
+  expectWithinPixel(expectDefined(computeContentBounds(graph, [rect.id]), 'bounds'), drawn)
+})
+
+test('computeContentBounds on source graph measures a shadow child two turned parents deep', async () => {
+  const { graph, pageId } = pageGraph()
+  const outer = emptyFrame(graph, pageId, { rotation: 90 })
+  const inner = emptyFrame(graph, outer.id, { flipX: true, rotation: 20 }, { x: 10, y: 0 })
+  const rect = shadowedRect(graph, inner.id, { rotation: 15 })
+  const drawn = await drawnBounds(graph, pageId)
+  expectWithinPixel(expectDefined(computeContentBounds(graph, [rect.id]), 'bounds'), drawn)
+})
+
+test('sliceRegion measures a slice inside a 90° rotated frame', () => {
+  const { graph, pageId } = pageGraph()
+  const frame = graph.createNode('FRAME', pageId, {
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 100,
+    rotation: 90
+  })
+  const slice = graph.createNode('SLICE', frame.id, {
+    x: 10,
+    y: 20,
+    width: 60,
+    height: 30
+  })
+  const region = expectDefined(sliceRegion(graph, [slice.id]), 'slice region')
+  expect(region.minX).toBeCloseTo(200, 6)
+  expect(region.minY).toBeCloseTo(60, 6)
+  expect(region.maxX).toBeCloseTo(230, 6)
+  expect(region.maxY).toBeCloseTo(120, 6)
 })

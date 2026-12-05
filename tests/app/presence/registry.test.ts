@@ -5,6 +5,7 @@ import { createEditorStore } from '@/app/editor/session/create'
 import {
   addAgent,
   AGENT_PRESENCE_COLOR,
+  agentPlacement,
   follow,
   followedLabel,
   markPeerSheen,
@@ -438,4 +439,27 @@ test("a peer agent's finished build sheens through this client's own frames", ()
   // A peer that leaves takes its local sheen with it.
   setPeers(store, [])
   expect(store.state.presenceCursors).toEqual([])
+})
+
+test('agentPlacement places the cursor at the rotated world top-left for a node inside a 90° rotated frame', () => {
+  const { store, pageId } = setup()
+  const frame = store.graph.createNode('FRAME', pageId, {
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 100,
+    rotation: 90
+  })
+  const child = store.graph.createNode('RECTANGLE', frame.id, {
+    x: 10,
+    y: 20,
+    width: 60,
+    height: 30
+  })
+
+  const placement = agentPlacement(store, [child.id], pageId)
+  expect(placement?.pageId).toBe(pageId)
+  expect(placement?.selection).toEqual([child.id])
+  expect(placement?.cursor?.x).toBeCloseTo(200, 6)
+  expect(placement?.cursor?.y).toBeCloseTo(60, 6)
 })

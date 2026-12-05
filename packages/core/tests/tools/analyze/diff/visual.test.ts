@@ -89,4 +89,44 @@ describe('diff_visual', () => {
     const result = await visualDiff(figma, { from: card.id, to: copy.id, scale: 4, maxEdge: 64 })
     expect(result.width).toBe(64)
   })
+
+  test('locates a fill change on a non-square child inside a 90° rotated parent', async () => {
+    const graph = new SceneGraph()
+    const figma = new FigmaAPI(graph)
+    figma.exportImage = (ids, options) =>
+      headlessRenderNodes(graph, options.pageId ?? figma.currentPageId, ids, options)
+    figma.rasterCodec = codec
+
+    const outer = figma.createFrame()
+    const card = figma.createFrame()
+    const swatch = figma.createRectangle()
+    outer.appendChild(card)
+    card.appendChild(swatch)
+
+    outer.resize(200, 100)
+    outer.x = 100
+    outer.y = 100
+    outer.rotation = 90
+    card.resize(60, 20)
+    card.x = 10
+    card.y = 20
+    card.fills = [{ type: 'SOLID', color: WHITE, opacity: 1, visible: true }]
+    swatch.resize(20, 10)
+    swatch.x = 30
+    swatch.y = 5
+    swatch.fills = [{ type: 'SOLID', color: BLUE, opacity: 1, visible: true }]
+
+    const copyOuter = outer.clone()
+    copyOuter.x = 400
+    const copyCard = expectDefined(copyOuter.children[0], 'copied card')
+    if (copyCard.type !== 'FRAME') throw new Error('Expected frame child')
+    const copiedSwatch = expectDefined(copyCard.children[0], 'copied swatch')
+    if (copiedSwatch.type !== 'RECTANGLE') throw new Error('Expected rectangle swatch')
+    copiedSwatch.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1, visible: true }]
+
+    const result = await visualDiff(figma, { from: card.id, to: copyCard.id })
+    expect(result.width).toBe(20)
+    expect(result.height).toBe(60)
+    expect(result.changedBounds).toEqual({ x: 5, y: -50, width: 10, height: 20 })
+  })
 })

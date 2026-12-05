@@ -578,3 +578,174 @@ describe('strokeOverflow at mitered corners', () => {
     ).toBe(5)
   })
 })
+
+describe('computeDescendantVisualBounds with parentId', () => {
+  test('composes turned and flipped ancestors from outermost to immediate parent', () => {
+    const nodes = {
+      outer: {
+        id: 'outer',
+        parentId: null,
+        width: 100,
+        height: 100,
+        rotation: 90,
+        visible: true,
+        childIds: ['inner']
+      },
+      inner: {
+        id: 'inner',
+        parentId: 'outer',
+        width: 100,
+        height: 100,
+        flipX: true,
+        visible: true,
+        childIds: ['child']
+      },
+      child: {
+        id: 'child',
+        parentId: 'inner',
+        width: 40,
+        height: 10,
+        visible: true,
+        childIds: [],
+        effects: [
+          {
+            type: 'DROP_SHADOW' as const,
+            visible: true,
+            radius: 0,
+            spread: 0,
+            offset: { x: 10, y: 5 },
+            color: { r: 0, g: 0, b: 0, a: 1 }
+          }
+        ]
+      }
+    }
+    const positions = {
+      outer: { x: 0, y: 0 },
+      inner: { x: 100, y: 0 },
+      child: { x: 80, y: 90 }
+    }
+
+    const bounds = computeDescendantVisualBounds(
+      ['child'],
+      (id) => nodes[id as keyof typeof nodes],
+      (id) => positions[id as keyof typeof positions]
+    )
+
+    expect(bounds?.minX).toBeCloseTo(65, 6)
+    expect(bounds?.minY).toBeCloseTo(40, 6)
+    expect(bounds?.maxX).toBeCloseTo(80, 6)
+    expect(bounds?.maxY).toBeCloseTo(90, 6)
+  })
+
+  test('keeps exact unturned float rounding when all ancestors are unturned', () => {
+    const nodes = {
+      parent: {
+        id: 'parent',
+        parentId: null,
+        width: 100,
+        height: 100,
+        rotation: 0,
+        flipX: false,
+        flipY: false,
+        visible: true,
+        childIds: ['child']
+      },
+      child: {
+        id: 'child',
+        parentId: 'parent',
+        width: 0.1,
+        height: 10,
+        visible: true,
+        childIds: [],
+        effects: [
+          {
+            type: 'DROP_SHADOW' as const,
+            visible: true,
+            radius: 1.3,
+            spread: 8,
+            offset: { x: -3.3, y: 0 },
+            color: { r: 0, g: 0, b: 0, a: 1 }
+          }
+        ]
+      }
+    }
+
+    const bounds = computeDescendantVisualBounds(
+      ['child'],
+      (id) => nodes[id as keyof typeof nodes],
+      () => ({ x: 0.1, y: 0 })
+    )
+
+    expect(bounds ? bounds.maxX - bounds.minX : 0).toBe(22)
+  })
+
+  test('stops on parentId cycles without hanging or double-turning the root', () => {
+    const ancestorCycle = {
+      outer: {
+        id: 'outer',
+        parentId: 'cycle',
+        width: 100,
+        height: 100,
+        rotation: 90,
+        visible: true,
+        childIds: ['child']
+      },
+      cycle: {
+        id: 'cycle',
+        parentId: 'outer',
+        width: 100,
+        height: 100,
+        visible: true,
+        childIds: ['outer']
+      },
+      child: {
+        id: 'child',
+        parentId: 'outer',
+        width: 40,
+        height: 10,
+        visible: true,
+        childIds: []
+      }
+    }
+
+    const cycleBounds = computeDescendantVisualBounds(
+      ['child'],
+      (id) => ancestorCycle[id as keyof typeof ancestorCycle],
+      () => ({ x: 80, y: 20 })
+    )
+    expect(cycleBounds?.minX).toBeCloseTo(70, 6)
+    expect(cycleBounds?.minY).toBeCloseTo(20, 6)
+    expect(cycleBounds?.maxX).toBeCloseTo(80, 6)
+    expect(cycleBounds?.maxY).toBeCloseTo(60, 6)
+
+    const rootCycle = {
+      a: {
+        id: 'a',
+        parentId: 'b',
+        width: 40,
+        height: 10,
+        rotation: 90,
+        visible: true,
+        childIds: []
+      },
+      b: {
+        id: 'b',
+        parentId: 'a',
+        width: 100,
+        height: 100,
+        visible: true,
+        childIds: ['a']
+      }
+    }
+
+    const rootCycleBounds = computeDescendantVisualBounds(
+      ['a'],
+      (id) => rootCycle[id as keyof typeof rootCycle],
+      () => ({ x: 25, y: -15 })
+    )
+    expect(rootCycleBounds?.minX).toBeCloseTo(15, 6)
+    expect(rootCycleBounds?.minY).toBeCloseTo(-15, 6)
+    expect(rootCycleBounds?.maxX).toBeCloseTo(25, 6)
+    expect(rootCycleBounds?.maxY).toBeCloseTo(25, 6)
+  })
+})

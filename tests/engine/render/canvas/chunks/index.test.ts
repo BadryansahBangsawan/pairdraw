@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 
 import { RenderChunkIndex } from '#core/canvas/renderer/chunks'
 
@@ -89,5 +90,47 @@ describe('render chunk spatial index', () => {
     expect(stats.maximumChunkNodes).toBe(21)
     expect(index.size()).toBe(1)
     index.dispose()
+  })
+
+  test('measures child subtree chunks in rotated world coordinates when a 90° rotated frame splits', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    if (!page) throw new Error('Expected default page')
+    const frame = graph.createNode('FRAME', page.id, {
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      rotation: 90
+    })
+    const children = Array.from({ length: 40 }, (_, index) =>
+      graph.createNode('RECTANGLE', frame.id, {
+        x: 10,
+        y: (index % 4) * 20,
+        width: 60,
+        height: 10
+      })
+    )
+    const { index } = RenderChunkIndex.build(graph, page.id)
+    try {
+      const target = children[0]
+      if (!target) throw new Error('Expected child node')
+      const chunk = index.getChunksForNode(target.id)[0]
+      const world = getAxisAlignedWorldBounds(target, graph)
+      expect(chunk?.kind).toBe('subtree')
+      expect(chunk?.minX).toBeCloseTo(world.x, 6)
+      expect(chunk?.minY).toBeCloseTo(world.y, 6)
+      expect(chunk?.maxX).toBeCloseTo(world.x + world.width, 6)
+      expect(chunk?.maxY).toBeCloseTo(world.y + world.height, 6)
+      const found = index.search({
+        minX: world.x + 1,
+        minY: world.y + 1,
+        maxX: world.x + 2,
+        maxY: world.y + 2
+      })
+      expect(found.map((entry) => entry.nodeId)).toContain(target.id)
+    } finally {
+      index.dispose()
+    }
   })
 })

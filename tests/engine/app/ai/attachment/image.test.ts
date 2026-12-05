@@ -121,4 +121,47 @@ describe('image attachment analysis', () => {
     expect(message).toContain('Use a 12-column grid.')
     expect(message).not.toContain('base64')
   })
+
+  test('scales a selected child inside a 45° rotated frame by its turned bounds', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const frame = graph.createNode('FRAME', page.id, {
+      width: 1000,
+      height: 1000,
+      rotation: 45
+    })
+    const child = graph.createNode('RECTANGLE', frame.id, { width: 1000, height: 1000 })
+    const scales: number[] = []
+    const store = asDouble<EditorStore>({
+      graph,
+      state: { currentPageId: page.id, selectedIds: new Set([child.id]) },
+      renderExportImage: async (_ids: string[], scale: number) => {
+        scales.push(scale)
+        return new Uint8Array([1, 2, 3])
+      }
+    })
+    const dependencies: ImageAnalysisDependencies = {
+      createRuntime: async () =>
+        ({
+          kind: 'direct',
+          model: {} as LanguageModel,
+          role: {
+            requestedRole: 'vision',
+            profile: {
+              modelID: 'anthropic/claude-sonnet-4.6',
+              customModelID: '',
+              maxOutputTokens: 8000,
+              thinkingLevel: 'low'
+            },
+            connection: { providerID: 'openrouter' }
+          }
+        }) as never,
+      inspect: async () => ({ text: 'Balanced.' }) as never
+    }
+
+    await analyzeAttachedImages(store, 'Check proportions', [image], dependencies)
+    // A 1000×1000 square turned 45° spans 1000√2 px; IMAGE_ATTACHMENT_MAX_EDGE is 1280.
+    expect(scales).toHaveLength(1)
+    expect(scales[0]).toBeCloseTo(1280 / (1000 * Math.SQRT2), 6)
+  })
 })

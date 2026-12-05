@@ -278,4 +278,69 @@ describe('exporting part of a design as draw.io', () => {
     // by the gap a joined end leaves.
     expect(edge?.geometry.sourcePoint).toEqual({ x: 176, y: 140 })
   })
+
+  test('measures a group inside a rotated or flipped parent in page coordinates', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const rotated = graph.createNode('FRAME', page.id, {
+      name: 'Rotated',
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      rotation: 90
+    })
+    const rotatedGroup = graph.createNode('GROUP', rotated.id, {
+      name: 'Rotated group',
+      x: 10,
+      y: 20,
+      width: 60,
+      height: 30
+    })
+    graph.createNode('RECTANGLE', rotatedGroup.id, { width: 60, height: 30 })
+
+    const rotatedCells = await exported(graph, { scope: 'page', pageId: page.id })
+    const rotatedGroupCell = expectDefined(
+      rotatedCells.find(
+        (cell) =>
+          cell.style.values.pairdrawName === 'Rotated group' || cell.style.names.includes('group')
+      )
+    )
+    expect(rotatedGroupCell.geometry).toMatchObject({ x: 100, y: -40, width: 30, height: 60 })
+
+    const flipped = graph.createNode('FRAME', page.id, {
+      name: 'Flipped',
+      x: 100,
+      y: 300,
+      width: 200,
+      height: 100,
+      flipX: true
+    })
+    const flippedGroup = graph.createNode('GROUP', flipped.id, {
+      name: 'Flipped group',
+      x: 10,
+      y: 20,
+      width: 60,
+      height: 30
+    })
+    graph.createNode('RECTANGLE', flippedGroup.id, {
+      width: 60,
+      height: 30,
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          color: { r: 0, g: 0, b: 0, a: 1 },
+          offset: { x: 30, y: 10 },
+          radius: 0,
+          spread: 0,
+          visible: true,
+          blendMode: 'NORMAL',
+          showShadowBehindNode: true
+        }
+      ]
+    })
+
+    const flippedCells = await exported(graph, { scope: 'selection', nodeIds: [flippedGroup.id] })
+    expect(flippedCells[0]?.geometry).toMatchObject({ x: 200, y: 320, width: 90, height: 40 })
+  })
 })

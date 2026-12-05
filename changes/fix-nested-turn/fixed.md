@@ -1,0 +1,1 @@
+- Selecting a layer inside a rotated or flipped frame or group now measures its bounding box with its parents' rotation and flips when planning PDF pages, diffing visuals, rendering change or vision previews, or placing agent cursors.

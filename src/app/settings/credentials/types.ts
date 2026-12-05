@@ -31,6 +31,8 @@ export interface CredentialStore {
   read(reference: CredentialRef): Promise<string | null>
   write(reference: CredentialRef, value: string): Promise<void>
   remove(reference: CredentialRef): Promise<void>
+  /** Every credential the store holds, when it can list them; moving stores carries all of them. */
+  list?(): Promise<CredentialRef[]>
 }
 
 export interface CredentialManager {

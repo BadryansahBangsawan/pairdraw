@@ -1,4 +1,8 @@
-import { credentialKey, validateCredentialValue } from '@/app/settings/credentials/reference'
+import {
+  credentialKey,
+  credentialRefFromKey,
+  validateCredentialValue
+} from '@/app/settings/credentials/reference'
 import type {
   CredentialRef,
   CredentialStatus,
@@ -24,6 +28,10 @@ export class MemoryCredentialStore implements CredentialStore {
   async write(reference: CredentialRef, value: string): Promise<void> {
     validateCredentialValue(value)
     this.#values.set(credentialKey(reference), value)
+  }
+
+  async list(): Promise<CredentialRef[]> {
+    return [...this.#values.keys()].flatMap((key) => credentialRefFromKey(key) ?? [])
   }
 
   async remove(reference: CredentialRef): Promise<void> {

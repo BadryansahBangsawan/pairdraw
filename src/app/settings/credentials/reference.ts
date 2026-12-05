@@ -12,6 +12,15 @@ export function credentialKey(reference: CredentialRef): string {
   return `v1:${segments.join(':')}`
 }
 
+/** The reference a `credentialKey` was made from, or null for a key of another format. */
+export function credentialRefFromKey(key: string): CredentialRef | null {
+  const [version, ...segments] = key.split(':')
+  if (version !== 'v1' || segments.length !== 3) return null
+  if (!segments.every((segment) => CREDENTIAL_SEGMENT_PATTERN.test(segment))) return null
+  const [integrationId, profileId, field] = segments as [string, string, string]
+  return { integrationId, profileId, field }
+}
+
 export function validateCredentialValue(value: string): void {
   if (!value || new TextEncoder().encode(value).byteLength > MAX_CREDENTIAL_LENGTH) {
     throw new CredentialStoreError('invalid-value', 'Credential value is invalid')

@@ -1,3 +1,4 @@
+import { credentialKey } from '@/app/settings/credentials/reference'
 import {
   CredentialStoreError,
   type CredentialRef,
@@ -41,11 +42,18 @@ export class SwitchableCredentialStore implements CredentialStore {
 
   async switchTo(
     next: CredentialStore,
-    references: CredentialRef[],
+    known: CredentialRef[],
     options: CredentialStoreSwitchOptions = {}
   ): Promise<void> {
     const previous = this.#delegate
     if (next.backend === previous.backend) return
+
+    // What the caller knows of, and whatever else the store holds: sign-ins and secrets that
+    // features keep under their own references must move with the rest.
+    const stored = (await previous.list?.()) ?? []
+    const references = [
+      ...new Map([...known, ...stored].map((ref) => [credentialKey(ref), ref])).values()
+    ]
 
     const values = await Promise.all(references.map((reference) => previous.read(reference)))
     try {

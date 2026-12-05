@@ -1,6 +1,10 @@
 import type { DBSchema, IDBPDatabase } from 'idb'
 
-import { credentialKey, validateCredentialValue } from '@/app/settings/credentials/reference'
+import {
+  credentialKey,
+  credentialRefFromKey,
+  validateCredentialValue
+} from '@/app/settings/credentials/reference'
 import type {
   CredentialRef,
   CredentialStatus,
@@ -109,6 +113,17 @@ export class BrowserCredentialStore implements CredentialStore {
         ownedBuffer(new TextEncoder().encode(value))
       )
       await database.put('credentials', { iv, ciphertext }, key)
+    } catch (error) {
+      throw this.#normalizeError(error)
+    }
+  }
+
+  async list(): Promise<CredentialRef[]> {
+    try {
+      const database = await this.#database.open()
+      return (await database.getAllKeys('credentials')).flatMap(
+        (key) => credentialRefFromKey(key) ?? []
+      )
     } catch (error) {
       throw this.#normalizeError(error)
     }

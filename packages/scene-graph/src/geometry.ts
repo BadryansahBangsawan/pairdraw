@@ -289,12 +289,9 @@ export function computeVisualBounds(
   const bounds = createBoundsAccumulator()
 
   for (const n of nodes) {
-    const abs = unturnedTopLeft(n, getAbsolutePosition(n.id))
-    const bbox = rotatedBBox(abs.x, abs.y, n.width, n.height, n.rotation ?? 0)
-    const stroke = strokeOverflow(n.strokes, n.strokeCap, n.vectorNetwork, n)
-    const effects = effectOverflow(n.effects)
-    includePoint(bounds, bbox.left - stroke - effects.left, bbox.top - stroke - effects.top)
-    includePoint(bounds, bbox.right + stroke + effects.right, bbox.bottom + stroke + effects.bottom)
+    const drawn = turnedVisualBox(n, unturnedTopLeft(n, getAbsolutePosition(n.id)))
+    includePoint(bounds, drawn.minX, drawn.minY)
+    includePoint(bounds, drawn.maxX, drawn.maxY)
   }
 
   return boundsToRect(bounds)
@@ -516,7 +513,7 @@ function unturnedTopLeft(node: TurnedBox, origin: Vector): Vector {
   return { x: origin.x - offset.x, y: origin.y - offset.y }
 }
 
-function transformedLocalBounds(node: VisualBoundsNode, local: Rect, abs: Vector): VisualBounds {
+function transformedLocalBounds(node: TurnedBox, local: Rect, abs: Vector): VisualBounds {
   const points = [
     { x: local.x, y: local.y },
     { x: local.x + local.width, y: local.y },
@@ -530,6 +527,56 @@ function transformedLocalBounds(node: VisualBoundsNode, local: Rect, abs: Vector
     maxX: abs.x + Math.max(...points.map((point) => point.x)),
     maxY: abs.y + Math.max(...points.map((point) => point.y))
   }
+}
+
+function grownBounds(bounds: VisualBounds, by: number): VisualBounds {
+  return {
+    minX: bounds.minX - by,
+    minY: bounds.minY - by,
+    maxX: bounds.maxX + by,
+    maxY: bounds.maxY + by
+  }
+}
+
+/**
+ * The canvas box a layer draws itself in, with its strokes and what its shadows and blurs cast:
+ * for each effect, the layer's box and the box moved by the offset, both grown by the spread and
+ * blur. The renderer offsets and spreads a shadow in the layer's own axes, so both turn and flip
+ * with the layer, while blurs and strokes reach equally far in every direction.
+ */
+function turnedVisualBox(
+  node: TurnedBox &
+    Pick<VisualBoundsNode, 'strokes' | 'strokeCap' | 'vectorNetwork' | 'effects'> &
+    StrokeShape,
+  abs: Vector
+): VisualBounds {
+  const stroke = strokeOverflow(node.strokes, node.strokeCap, node.vectorNetwork, node)
+  const box = { x: 0, y: 0, width: node.width, height: node.height }
+  let bounds = grownBounds(transformedLocalBounds(node, box, abs), stroke)
+  for (const effect of node.effects ?? []) {
+    if (!effect.visible) continue
+    if (
+      effect.type !== 'DROP_SHADOW' &&
+      effect.type !== 'LAYER_BLUR' &&
+      effect.type !== 'FOREGROUND_BLUR'
+    ) {
+      continue
+    }
+    // A spread that grows is square in the layer's axes; one that shrinks only narrows the reach.
+    const spread = Math.max(0, effect.spread)
+    const reach = stroke + effect.radius + Math.min(0, effect.spread)
+    for (const offset of [{ x: 0, y: 0 }, effect.offset]) {
+      const cast = {
+        x: offset.x - spread,
+        y: offset.y - spread,
+        width: node.width + spread * 2,
+        height: node.height + spread * 2
+      }
+      const drawn = grownBounds(transformedLocalBounds(node, cast, abs), reach)
+      bounds = unionVisualBounds(bounds, drawn) ?? bounds
+    }
+  }
+  return bounds
 }
 
 export function nodeVisualBounds(

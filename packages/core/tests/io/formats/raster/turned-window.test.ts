@@ -1,0 +1,208 @@
+import { expect, setDefaultTimeout, test } from 'bun:test'
+
+import { expectDefined } from '#core-tests/helpers/assert'
+
+import { initCanvasKit, renderRegionToImage } from '@pairdraw/core/io/formats/raster'
+import { computeContentBounds, selectionRenderGraph } from '@pairdraw/core/io/formats/raster/render'
+import { SceneGraph, type Effect } from '@pairdraw/scene-graph'
+import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
+
+setDefaultTimeout(60_000)
+
+const ck = await initCanvasKit()
+const WHITE = { r: 1, g: 1, b: 1, a: 1 }
+const PAGE: VisualBounds = { minX: -100, minY: -100, maxX: 700, maxY: 700 }
+const RED = [
+  { type: 'SOLID' as const, color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }
+]
+
+function shadow(x: number, y: number, radius = 0, spread = 0): Effect {
+  return {
+    type: 'DROP_SHADOW',
+    color: { r: 0, g: 0, b: 0, a: 1 },
+    offset: { x, y },
+    radius,
+    spread,
+    visible: true,
+    blendMode: 'NORMAL',
+    showShadowBehindNode: true
+  }
+}
+
+/** The page area the renderer really paints, found in its pixels over a white page. */
+async function drawnBounds(graph: SceneGraph, pageId: string): Promise<VisualBounds> {
+  const png = expectDefined(
+    await renderRegionToImage(ck, graph, pageId, PAGE, 1, { pageColor: WHITE }),
+    'region png'
+  )
+  const image = expectDefined(ck.MakeImageFromEncoded(png), 'image')
+  const width = image.width()
+  const height = image.height()
+  const pixels = expectDefined(
+    image.readPixels(0, 0, {
+      alphaType: ck.AlphaType.Unpremul,
+      colorType: ck.ColorType.RGBA_8888,
+      colorSpace: ck.ColorSpace.SRGB,
+      width,
+      height
+    }),
+    'pixels'
+  )
+  image.delete()
+  let minX = width
+  let minY = height
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4
+      const touched = [0, 1, 2].some((channel) => (pixels[at + channel] ?? 255) < 250)
+      if (!touched) continue
+      minX = Math.min(minX, x)
+      minY = Math.min(minY, y)
+      maxX = Math.max(maxX, x + 1)
+      maxY = Math.max(maxY, y + 1)
+    }
+  }
+  return {
+    minX: PAGE.minX + minX,
+    minY: PAGE.minY + minY,
+    maxX: PAGE.minX + maxX,
+    maxY: PAGE.minY + maxY
+  }
+}
+
+/** The page area `renderNodesToImage` exports for `nodeId`. */
+function exportWindow(graph: SceneGraph, nodeId: string): VisualBounds {
+  const prepared = expectDefined(selectionRenderGraph(graph, [nodeId]), 'render graph')
+  return expectDefined(computeContentBounds(prepared.graph, [nodeId]), 'window')
+}
+
+function expectWithinPixel(actual: VisualBounds, expected: VisualBounds) {
+  for (const side of ['minX', 'minY', 'maxX', 'maxY'] as const) {
+    expect(Math.abs(actual[side] - expected[side])).toBeLessThanOrEqual(1)
+  }
+}
+
+function pageGraph() {
+  const graph = new SceneGraph()
+  const page = expectDefined(graph.getPages()[0], 'page')
+  return { graph, pageId: page.id }
+}
+
+/** A red 120 by 60 rectangle at 50,40 casting a hard shadow 30 right and 10 down. */
+function shadowedRect(
+  graph: SceneGraph,
+  parentId: string,
+  turn: { rotation?: number; flipX?: boolean; flipY?: boolean },
+  effect = shadow(30, 10)
+) {
+  return graph.createNode('RECTANGLE', parentId, {
+    x: 50,
+    y: 40,
+    width: 120,
+    height: 60,
+    fills: RED,
+    effects: [effect],
+    ...turn
+  })
+}
+
+/** An empty, non-clipping 200 by 200 frame at 300,100 that draws nothing itself. */
+function emptyFrame(
+  graph: SceneGraph,
+  parentId: string,
+  turn: { rotation?: number; flipX?: boolean; flipY?: boolean },
+  at = { x: 300, y: 100 }
+) {
+  return graph.createNode('FRAME', parentId, {
+    ...at,
+    width: 200,
+    height: 200,
+    fills: [],
+    clipsContent: false,
+    ...turn
+  })
+}
+
+async function expectWindowMatchesDrawing(graph: SceneGraph, pageId: string, nodeId: string) {
+  const drawn = await drawnBounds(graph, pageId)
+  expectWithinPixel(exportWindow(graph, nodeId), drawn)
+  return drawn
+}
+
+test('a shadow on an unturned layer is exported where it is drawn', async () => {
+  const { graph, pageId } = pageGraph()
+  const rect = shadowedRect(graph, pageId, {})
+  const drawn = await expectWindowMatchesDrawing(graph, pageId, rect.id)
+  expectWithinPixel(drawn, { minX: 50, minY: 40, maxX: 200, maxY: 110 })
+})
+
+test('a shadow on a turned layer turns with it in the export', async () => {
+  const { graph, pageId } = pageGraph()
+  const rect = shadowedRect(graph, pageId, { rotation: 90 })
+  const drawn = await expectWindowMatchesDrawing(graph, pageId, rect.id)
+  expectWithinPixel(drawn, { minX: 70, minY: 10, maxX: 140, maxY: 160 })
+})
+
+test('a shadow on a flipped layer flips with it in the export', async () => {
+  for (const flip of [{ flipX: true }, { flipY: true }]) {
+    const { graph, pageId } = pageGraph()
+    const rect = shadowedRect(graph, pageId, flip)
+    await expectWindowMatchesDrawing(graph, pageId, rect.id)
+  }
+})
+
+test('a shadow on a turned and flipped layer is exported where it is drawn', async () => {
+  const { graph, pageId } = pageGraph()
+  const rect = shadowedRect(graph, pageId, { rotation: 30, flipX: true })
+  await expectWindowMatchesDrawing(graph, pageId, rect.id)
+})
+
+test('a shadow on a layer in a turned or flipped parent is exported where it is drawn', async () => {
+  for (const turn of [{ rotation: 90 }, { flipX: true }, { rotation: -60 }]) {
+    const { graph, pageId } = pageGraph()
+    const frame = emptyFrame(graph, pageId, turn)
+    const rect = shadowedRect(graph, frame.id, {})
+    await expectWindowMatchesDrawing(graph, pageId, rect.id)
+  }
+})
+
+test('a shadow two turned parents deep is exported where it is drawn', async () => {
+  const { graph, pageId } = pageGraph()
+  const outer = emptyFrame(graph, pageId, { rotation: 90 })
+  const inner = emptyFrame(graph, outer.id, { flipX: true, rotation: 20 }, { x: 10, y: 0 })
+  const rect = shadowedRect(graph, inner.id, { rotation: 15 })
+  await expectWindowMatchesDrawing(graph, pageId, rect.id)
+})
+
+test('a shadow spread grows square with the turned layer in the export', async () => {
+  const { graph, pageId } = pageGraph()
+  const rect = shadowedRect(graph, pageId, { rotation: 45 }, shadow(0, 0, 0, 8))
+  await expectWindowMatchesDrawing(graph, pageId, rect.id)
+})
+
+test('a blurred shadow on a turned layer gets the margins it gets unturned', async () => {
+  const blurred = shadow(30, 10, 8)
+  const turned = pageGraph()
+  const turnedRect = shadowedRect(turned.graph, turned.pageId, { rotation: 90 }, blurred)
+  // The same drawing without a turn: the box stands 60 by 120 and the shadow falls 10 left, 30 down.
+  const upright = pageGraph()
+  const uprightRect = upright.graph.createNode('RECTANGLE', upright.pageId, {
+    x: 80,
+    y: 10,
+    width: 60,
+    height: 120,
+    fills: RED,
+    effects: [shadow(-10, 30, 8)]
+  })
+
+  expectWithinPixel(
+    await drawnBounds(turned.graph, turned.pageId),
+    await drawnBounds(upright.graph, upright.pageId)
+  )
+  expectWithinPixel(
+    exportWindow(turned.graph, turnedRect.id),
+    exportWindow(upright.graph, uprightRect.id)
+  )
+})

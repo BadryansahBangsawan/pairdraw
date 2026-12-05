@@ -1,0 +1,1 @@
+- Image export, PowerPoint fallback pictures, and other exports that size a picture to what a layer draws now turn and flip a drop shadow's offset and spread with a rotated or flipped layer, also inside rotated or flipped parents, instead of cutting the shadow off at one edge.

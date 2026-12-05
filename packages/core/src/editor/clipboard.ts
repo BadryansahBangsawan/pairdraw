@@ -4,8 +4,15 @@ import { parseFigmaClipboard } from '@pairdraw/fig/clipboard'
 import { CommittedGraphEventError, type SceneNode } from '@pairdraw/scene-graph'
 import { attachedConnectors } from '@pairdraw/scene-graph/connectors'
 import { getAxisAlignedBoundsInParent, getNodeLocalMatrix } from '@pairdraw/scene-graph/coordinate'
-import { cycleSafeParent, recordInstanceOverride } from '@pairdraw/scene-graph/instances'
-import { ownInstanceOverrides } from '@pairdraw/scene-graph/instances/overrides'
+import {
+  cycleSafeParent,
+  findInstanceAncestor,
+  recordInstanceOverride
+} from '@pairdraw/scene-graph/instances'
+import {
+  cloneInstanceOverrideState,
+  ownInstanceOverrides
+} from '@pairdraw/scene-graph/instances/overrides'
 import { PAIRDRAW_PLUGIN_DATA, withPluginData } from '@pairdraw/scene-graph/plugin-data'
 import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
 import { slotPropertyId } from '@pairdraw/scene-graph/slots'
@@ -623,6 +630,14 @@ export function createClipboardActions(ctx: EditorContext) {
     }))
 
     const relayoutParents = () => ctx.runLayoutForParents(entries.map((entry) => entry.parentId))
+    // The overrides the instances held before the hide, which undo puts back, so a layer shown
+    // again follows its component as it did.
+    const instanceOverrides = new Map(
+      hidden
+        .map(({ id }) => findInstanceAncestor(ctx.graph, id))
+        .filter((instance): instance is SceneNode => instance !== undefined)
+        .map((instance) => [instance.id, cloneInstanceOverrideState(instance.instanceOverrides)])
+    )
     hideLayers()
 
     const prevSelection = new Set(ctx.state.selectedIds)
@@ -641,9 +656,9 @@ export function createClipboardActions(ctx: EditorContext) {
       },
       inverse: () => {
         restoreDeletedEntries(ctx, entries)
-        for (const { id, visible } of hidden) {
-          ctx.graph.updateNode(id, { visible })
-          recordInstanceOverride(ctx.graph, id, ['visible'])
+        for (const { id, visible } of hidden) ctx.graph.updateNode(id, { visible })
+        for (const [instanceId, state] of instanceOverrides) {
+          ctx.graph.updateNode(instanceId, { instanceOverrides: cloneInstanceOverrideState(state) })
         }
         relayoutParents()
         ctx.setSelectedIds(prevSelection)

@@ -2,3 +2,4 @@
 - Moving a page in a Figma file whose internal canvas sits between pages moves it, and undoing a page delete puts the page back where it was.
 - Undoing a variable mode delete puts back the mode each layer had chosen and the collection's active mode.
 - Cmd+B, Cmd+I and Cmd+U on selected text in a layer that is already bold, italic or underlined now turn that style off for the selection.
+- Undoing a delete of a layer inside an instance leaves that layer following its main component again, instead of keeping a hidden visibility override.

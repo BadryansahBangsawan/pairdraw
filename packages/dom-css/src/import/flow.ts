@@ -234,8 +234,7 @@ const ALIGN_CONTENT_MAP = new Map<string, SceneNode['counterAxisAlign']>([
   ['flex-start', 'MIN'],
   ['center', 'CENTER'],
   ['end', 'MAX'],
-  ['flex-end', 'MAX'],
-  ['stretch', 'STRETCH']
+  ['flex-end', 'MAX']
 ])
 
 /**
@@ -248,7 +247,9 @@ function applyWrappedAlignContent(node: SceneNode, style: DesignStyleDeclaration
   const crossProperty = node.layoutMode === 'VERTICAL' ? 'width' : 'height'
   if (parseCSSNumber(pickStyle(style, crossProperty)) === null) return
   const keyword = alignContentKeyword(pickStyle(style, 'align-content'))
-  if (!keyword || keyword === 'normal') return
+  // In a flex container `stretch` behaves as `normal`: lines share the free space and items keep
+  // `align-items`, which is what auto layout does with its own alignment.
+  if (!keyword || keyword === 'normal' || keyword === 'stretch') return
   if (keyword === 'space-between') {
     node.counterAxisAlignContent = 'SPACE_BETWEEN'
     return

@@ -96,4 +96,23 @@ describe('reading HTML', () => {
     expect(hugContainer.height).toBe(90)
     expect([hugRow1.y, hugRow2.y]).toEqual([0, 50])
   })
+
+  // The tops of the items in a wrapped flex container, as the import lays them out.
+  async function wrappedItemYs(containerStyle: string, items: string[]): Promise<number[]> {
+    const { graph } = await readHTMLDocument(
+      `<div style="display:flex;flex-wrap:wrap;${containerStyle}">${items
+        .map((style) => `<div style="${style}"></div>`)
+        .join('')}</div>`
+    )
+    const container = expectDefined(graph.getNode(graph.getPages()[0]?.childIds[0] ?? ''), 'box')
+    return container.childIds.map((id) => expectDefined(graph.getNode(id), id).y)
+  }
+
+  test('keeps align-items when align-content is stretch, which flex containers treat as normal', async () => {
+    const ys = await wrappedItemYs(
+      'width:100px;height:200px;align-items:center;align-content:stretch',
+      ['width:40px;height:40px', 'width:40px;height:80px']
+    )
+    expect(ys).toEqual([80, 60])
+  })
 })

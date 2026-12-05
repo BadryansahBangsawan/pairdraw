@@ -190,6 +190,7 @@ function setSort(value: unknown) {
                 </DropdownMenuPortal>
               </DropdownMenuRoot>
               <IconButton
+                v-if="comments.canComment.value"
                 :label="thread.resolved ? messages.reopen : messages.resolve"
                 :active="thread.resolved"
                 data-command="comment-resolve"

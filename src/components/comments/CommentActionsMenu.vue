@@ -85,6 +85,7 @@ async function copyText() {
   </component>
   <component
     :is="Item"
+    v-if="comments.canComment.value"
     :class="menuCls.item"
     data-command="comment-resolve"
     @select="comments.setResolved(thread.id, !thread.resolved)"
@@ -97,7 +98,7 @@ async function copyText() {
     <icon-lucide-copy :class="menuCls.icon" />
     <span>{{ messages.copyText }}</span>
   </component>
-  <template v-if="!comments.commentsOnly.value">
+  <template v-if="comments.canEditComments.value">
     <component :is="Separator" :class="menuCls.separator" />
     <component
       :is="Item"

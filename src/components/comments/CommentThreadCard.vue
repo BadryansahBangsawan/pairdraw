@@ -21,9 +21,15 @@ import CommentMessage from './CommentMessage.vue'
 import { comments } from './ui'
 
 /** An open thread: the comment, its replies, and a reply box, as in Figma's comment card. */
-const { thread, canDeleteReplies = true } = defineProps<{
+const {
+  thread,
+  canComment = true,
+  canDeleteReplies = true
+} = defineProps<{
   thread: CommentThread
-  /** False for someone who can only comment, who adds replies but deletes none. */
+  /** False on a view-only document, which reads threads without replying or resolving. */
+  canComment?: boolean
+  /** False for someone who cannot edit the document, who deletes no replies. */
   canDeleteReplies?: boolean
 }>()
 
@@ -78,6 +84,7 @@ defineExpose({ focus: () => composer.value?.focus() })
           </DropdownMenuPortal>
         </DropdownMenuRoot>
         <IconButton
+          v-if="canComment"
           :label="thread.resolved ? messages.reopen : messages.resolve"
           :active="thread.resolved"
           data-command="comment-resolve"
@@ -118,7 +125,7 @@ defineExpose({ focus: () => composer.value?.focus() })
       </CommentMessage>
     </div>
 
-    <div :class="ui.composerSlot()">
+    <div v-if="canComment" :class="ui.composerSlot()">
       <CommentComposer
         ref="composer"
         v-model="replyText"

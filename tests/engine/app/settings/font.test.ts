@@ -113,4 +113,31 @@ describe('useFontSettings', () => {
     expect(settings.status.value).toBe('Local font access was not granted.')
     expect(settings.busyAction.value).toBeNull()
   })
+
+  test('reports denial when local font access resolves without granting permission', async () => {
+    let state: ReturnType<FontSettingsActions['localFontAccessState']> = 'prompt'
+    const settings = useFontSettings(
+      actions({
+        localFontAccessState: () => state,
+        async requestLocalFontAccess() {
+          // Real LocalFonts.requestAccess() catches denial and resolves [] with state = 'denied'.
+          state = 'denied'
+          return []
+        }
+      })
+    )
+
+    await settings.requestAccess()
+
+    expect(settings.accessState.value).toBe('denied')
+    expect(settings.status.value).toBe('Local font access was not granted.')
+  })
+
+  test('names the font provider in human-readable form when toggled', () => {
+    const settings = useFontSettings(actions())
+
+    settings.setFontProviderEnabled('google', false)
+
+    expect(settings.status.value).toBe('Disabled Google Fonts.')
+  })
 })

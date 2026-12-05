@@ -1,17 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import type { Channel } from '@tauri-apps/api/core'
-
 import { createS3StorageAdapter } from '@/app/integrations/storage/s3/adapter'
-import type { ProxyHttpBodyMessage, ProxyHttpHead, ProxyHttpRequest } from '@/app/tauri/http'
+import type { ProxyHttpHead } from '@/app/tauri/http'
 
 import { asDouble } from '#tests/helpers/doubles'
-import { clearTauriMocks, mockTauriIPC } from '#tests/helpers/tauri/mocks'
-
-type ProxyInvokeArgs = { request: ProxyHttpRequest; onBody: Channel<ProxyHttpBodyMessage> }
+import { clearTauriMocks, mockTauriIPC, type ProxyHttpInvokeArgs } from '#tests/helpers/tauri/mocks'
 
 function respondProxy(args: unknown, status = 200, etag = '"v1"'): ProxyHttpHead {
-  const { request, onBody } = args as ProxyInvokeArgs
+  const { request, onBody } = args as ProxyHttpInvokeArgs
   setTimeout(() => {
     onBody.onmessage({ done: true })
   })
@@ -67,7 +63,7 @@ describe('S3 uploads on the desktop app', () => {
 
     await mockTauriIPC((command, args) => {
       if (command !== 'proxy_http_request') throw new Error(`Unexpected IPC command: ${command}`)
-      const { request } = args as ProxyInvokeArgs
+      const { request } = args as ProxyHttpInvokeArgs
       proxiedURLs.push(`${request.method ?? 'GET'} ${request.url}`)
       return respondProxy(args)
     })

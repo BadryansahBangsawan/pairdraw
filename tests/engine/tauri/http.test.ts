@@ -11,9 +11,7 @@ import {
   type ProxyHttpRequest
 } from '@/app/tauri/http'
 
-import { clearTauriMocks, mockTauriIPC } from '#tests/helpers/tauri/mocks'
-
-type InvokeArgs = { request: ProxyHttpRequest; onBody: Channel<ProxyHttpBodyMessage> }
+import { clearTauriMocks, mockTauriIPC, type ProxyHttpInvokeArgs } from '#tests/helpers/tauri/mocks'
 
 function bytes(text: string): ArrayBuffer {
   const encoded = new TextEncoder().encode(text)
@@ -35,7 +33,7 @@ function respond(
   head: Partial<ProxyHttpHead> & { status: number },
   body: ProxyHttpBodyMessage[] = []
 ): ProxyHttpHead {
-  const { onBody } = args as InvokeArgs
+  const { onBody } = args as ProxyHttpInvokeArgs
   setTimeout(() => {
     for (const message of [...body, { done: true } as const]) onBody.onmessage(message)
   })
@@ -100,7 +98,7 @@ describe('tauriFetch', () => {
     const received: string[] = []
     await mockTauriIPC((command, args) => {
       expect(command).toBe('proxy_http_request')
-      received.push((args as InvokeArgs).request.url)
+      received.push((args as ProxyHttpInvokeArgs).request.url)
       return respond(args, { status: 204 })
     })
     const fetcher = createTauriFetch({
@@ -114,10 +112,10 @@ describe('tauriFetch', () => {
   })
 
   test('passes request timeout metadata to the desktop HTTP command', async () => {
-    const captured: { value: InvokeArgs | null } = { value: null }
+    const captured: { value: ProxyHttpInvokeArgs | null } = { value: null }
     await mockTauriIPC((command, args) => {
       expect(command).toBe('proxy_http_request')
-      captured.value = args as InvokeArgs
+      captured.value = args as ProxyHttpInvokeArgs
       return respond(args, { status: 201, headers: [{ name: 'x-pairdraw', value: 'ok' }] }, [
         bytes('OK')
       ])
@@ -140,10 +138,10 @@ describe('tauriFetch', () => {
   })
 
   test('accepts URL objects without treating them as Requests', async () => {
-    const captured: { value: InvokeArgs | null } = { value: null }
+    const captured: { value: ProxyHttpInvokeArgs | null } = { value: null }
     await mockTauriIPC((command, args) => {
       expect(command).toBe('proxy_http_request')
-      captured.value = args as InvokeArgs
+      captured.value = args as ProxyHttpInvokeArgs
       return respond(args, { status: 204 })
     })
     await tauriFetch(new URL('https://example.test/url-object'))
@@ -152,10 +150,10 @@ describe('tauriFetch', () => {
   })
 
   test('forwards bodies from Request inputs', async () => {
-    const captured: { value: InvokeArgs | null } = { value: null }
+    const captured: { value: ProxyHttpInvokeArgs | null } = { value: null }
     await mockTauriIPC((command, args) => {
       expect(command).toBe('proxy_http_request')
-      captured.value = args as InvokeArgs
+      captured.value = args as ProxyHttpInvokeArgs
       return respond(args, { status: 204 })
     })
 
@@ -188,10 +186,10 @@ describe('tauriFetch', () => {
   })
 
   test('forwards FormData bytes with the Request-generated content boundary', async () => {
-    const captured: { value: InvokeArgs | null } = { value: null }
+    const captured: { value: ProxyHttpInvokeArgs | null } = { value: null }
     await mockTauriIPC((command, args) => {
       expect(command).toBe('proxy_http_request')
-      captured.value = args as InvokeArgs
+      captured.value = args as ProxyHttpInvokeArgs
       return respond(args, { status: 204 })
     })
 
@@ -234,7 +232,7 @@ describe('tauriFetch', () => {
         cancelled.push((args as { id: string }).id)
         return null
       }
-      started.resolve((args as InvokeArgs).request.id)
+      started.resolve((args as ProxyHttpInvokeArgs).request.id)
       return Promise.withResolvers<never>().promise
     })
     const controller = new AbortController()
@@ -250,7 +248,7 @@ describe('tauriFetch', () => {
   test('streams body chunks as they arrive', async () => {
     const channel = Promise.withResolvers<Channel<ProxyHttpBodyMessage>>()
     await mockTauriIPC((_command, args) => {
-      channel.resolve((args as InvokeArgs).onBody)
+      channel.resolve((args as ProxyHttpInvokeArgs).onBody)
       return { status: 200, headers: [], url: '' }
     })
 

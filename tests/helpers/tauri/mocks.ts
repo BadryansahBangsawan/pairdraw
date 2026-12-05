@@ -1,3 +1,13 @@
+import type { Channel } from '@tauri-apps/api/core'
+
+import type { ProxyHttpBodyMessage, ProxyHttpRequest } from '@/app/tauri/http'
+
+/** What `tauriFetch` passes to the `proxy_http_request` command. */
+export type ProxyHttpInvokeArgs = {
+  request: ProxyHttpRequest
+  onBody: Channel<ProxyHttpBodyMessage>
+}
+
 export function installTauriMockWindow() {
   Object.assign(globalThis, { window: globalThis })
 }

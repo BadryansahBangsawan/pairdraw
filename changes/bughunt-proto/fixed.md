@@ -1,1 +1,2 @@
 - Switching an instance to another variant keeps the new variant's own variable bindings and variable modes on matching layers, instead of dropping the ones you did not override.
+- Restarting or leaving a prototype in Play starts its variables over from their designed values and modes, instead of keeping what the last run set.

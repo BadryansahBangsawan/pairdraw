@@ -216,7 +216,7 @@ export function usePlayScenes(
 
   function clear(): void {
     stopTween()
-    if (scenes.views.size === 0 && scenes.scroll.size === 0) return
+    if (scenes.views.size === 0 && scenes.scroll.size === 0 && !scenes.hasVariables()) return
     scenes.clear()
     changed()
   }

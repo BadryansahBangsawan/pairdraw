@@ -619,4 +619,37 @@ describe('play scenes on the stage', () => {
     scope.stop()
     store.dispose()
   })
+
+  test('Reset puts variable values back as designed, also after an edit dropped the changed frame', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const collection = graph.createCollection('State')
+    const count = graph.createVariable('count', 'FLOAT', collection.id, 1)
+    const screen = graph.createNode('FRAME', pageId, { width: 100, height: 100 })
+    const store = createEditorStore(graph)
+    const session = ref<PlaySession | null>(startSession(screen.id))
+    const revision = ref(0)
+    const scope = effectScope()
+    const play = scope.run(() =>
+      usePlayScenes(
+        store,
+        session,
+        computed(() => ({ revision: revision.value }))
+      )
+    )
+    if (!play) throw new Error('no play scenes')
+    play.run({
+      sourceId: screen.id,
+      action: { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 9 } },
+      transition: null
+    })
+    store.graph.updateNode(screen.id, { name: 'Renamed' })
+    expect(play.views().size).toBe(0)
+
+    revision.value += 1
+    await nextTick()
+    expect(play.graphFor(screen.id).resolveNumberVariableForNode(screen.id, count.id)).toBe(1)
+    scope.stop()
+    store.dispose()
+  })
 })

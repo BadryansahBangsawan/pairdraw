@@ -480,6 +480,8 @@ export function createPlayScenes(
     clear() {
       scenes.clear()
       scroll.clear()
+      values.clear()
+      modes.clear()
     }
   }
 }

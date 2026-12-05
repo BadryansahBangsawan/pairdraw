@@ -1,2 +1,2 @@
-- Refused plugin pointer requests no longer pause and stretch a plugin run's execution deadline.
-- Closing a curved Pen path previews the last vertex outgoing curve and handles accurately while pressing or dragging on the first point.
+- A plugin can no longer get extra running time by asking for the pointer again and again after it was refused.
+- While you close a curved Pen path on its first point, the preview now shows the same curve and handles you get when you let go.

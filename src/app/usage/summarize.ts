@@ -12,6 +12,7 @@ type UsageModelSummary = {
 }
 
 export type UsageSummary = {
+  /** Every recorded reply: completed, failed, or stopped by the person. */
   requests: number
   completedRequests: number
   failedRequests: number
@@ -34,6 +35,7 @@ export function summarizeUsage(events: DiagnosticEvent[]): UsageSummary {
   const steps = events.filter((event) => event.name === 'model.step.completed')
   const completedRequests = events.filter((event) => event.name === 'chat.completed').length
   const failedRequests = events.filter((event) => event.name === 'chat.failed').length
+  const stoppedRequests = events.filter((event) => event.name === 'chat.stopped').length
   const byModel = groupBy(
     steps,
     (step) =>
@@ -51,7 +53,7 @@ export function summarizeUsage(events: DiagnosticEvent[]): UsageSummary {
   })
 
   return {
-    requests: completedRequests + failedRequests,
+    requests: completedRequests + failedRequests + stoppedRequests,
     completedRequests,
     failedRequests,
     inputTokens: sumAttribute(steps, 'inputTokens'),

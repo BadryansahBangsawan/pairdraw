@@ -1,1 +1,2 @@
 - Usage totals now update as soon as Usage history is switched on or off in Settings.
+- A reply stopped before it finished now counts in the Usage panel's Requests total, alongside its tokens.

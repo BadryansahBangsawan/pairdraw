@@ -139,4 +139,17 @@ describe('reading HTML', () => {
     const hugging = expectDefined(graph.getNode(container.childIds[0] ?? ''), 'hugging item')
     expect(hugging).toMatchObject({ y: 0, height: 80 })
   })
+
+  test('keeps the row gap under align-content: space-between when the rows and gaps do not fit', async () => {
+    const twoRows = await wrappedItemYs(
+      'width:100px;height:100px;row-gap:20px;align-content:space-between',
+      ['width:80px;height:45px', 'width:80px;height:45px']
+    )
+    expect(twoRows).toEqual([0, 65])
+    const threeRows = await wrappedItemYs(
+      'width:100px;height:150px;row-gap:20px;align-content:space-between',
+      ['width:80px;height:45px', 'width:80px;height:45px', 'width:80px;height:45px']
+    )
+    expect(threeRows).toEqual([0, 65, 130])
+  })
 })

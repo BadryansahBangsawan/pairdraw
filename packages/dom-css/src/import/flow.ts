@@ -237,6 +237,12 @@ const ALIGN_CONTENT_MAP = new Map<string, SceneNode['counterAxisAlign']>([
   ['flex-end', 'MAX']
 ])
 
+/** The gap between a flex container's wrapped lines. */
+function crossGap(node: SceneNode, style: DesignStyleDeclaration): number {
+  const property = node.layoutMode === 'VERTICAL' ? 'column-gap' : 'row-gap'
+  return parseCSSNumber(pickStyle(style, property)) ?? parseCSSNumber(pickStyle(style, 'gap')) ?? 0
+}
+
 /**
  * Wrapped flex containers with a fixed cross size align their lines by `align-content`.
  * Auto layout shares `counterAxisAlign` between items and wrapped lines unless lines use
@@ -251,7 +257,9 @@ function applyWrappedAlignContent(node: SceneNode, style: DesignStyleDeclaration
   // `align-items`, which is what auto layout does with its own alignment.
   if (!keyword || keyword === 'normal' || keyword === 'stretch') return
   if (keyword === 'space-between') {
-    node.counterAxisAlignContent = 'SPACE_BETWEEN'
+    // Space between lines takes the place of the gap between them in auto layout, which loses the
+    // gap a browser keeps once the lines and gaps overflow; with a gap the lines stay as they were.
+    if (crossGap(node, style) === 0) node.counterAxisAlignContent = 'SPACE_BETWEEN'
     return
   }
   const mapped = ALIGN_CONTENT_MAP.get(keyword)

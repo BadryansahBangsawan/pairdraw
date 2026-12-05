@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 
 import { deflateSync } from 'fflate'
+import * as encoding from 'lib0/encoding'
 import { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
 
@@ -151,5 +152,35 @@ describe('collab room connection', () => {
     sendSyncStep1(garbage)
     await rooms.settle()
     expect(ydoc.getMap('nodes').size).toBe(0)
+  })
+
+  test('drops an awareness packet whole when a later entry is cut off', async () => {
+    const rooms = createMemoryRooms()
+    const ydoc = new Y.Doc()
+    const awareness = new Awareness(ydoc)
+    connectCollabRoom({
+      roomId: ROOM,
+      ydoc,
+      awareness,
+      updatePeersList: () => undefined,
+      joinRoom: rooms.join
+    })
+    const intruder = rooms.join(ROOM)
+    const [sendAwareness] = intruder.makeAction('awareness')
+    await rooms.settle()
+
+    // Two entries announced: a valid first one, then a second cut off after its client id.
+    const encoder = encoding.createEncoder()
+    encoding.writeVarUint(encoder, 2)
+    encoding.writeVarUint(encoder, 101)
+    encoding.writeVarUint(encoder, 1)
+    encoding.writeVarString(encoder, JSON.stringify({ user: { name: 'Ana' } }))
+    encoding.writeVarUint(encoder, 102)
+    const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+    sendAwareness(encoding.toUint8Array(encoder))
+    await rooms.settle()
+    warn.mockRestore()
+
+    expect(awareness.getStates().has(101)).toBe(false)
   })
 })

@@ -45,7 +45,7 @@ export async function renderNodesToHTML(
   options: HTMLExportOptions = {},
   fileName?: string,
   context?: IOContext
-): Promise<{ html: string; assets: ExportAsset[]; draws: boolean }> {
+): Promise<{ html: string; assets: ExportAsset[]; draws: boolean; layers: number }> {
   const projected = await designDocument(graph, nodeIds, options, context)
   const bundle = await exportHTMLBundle(projected, {
     html: options.html,
@@ -64,6 +64,8 @@ export async function renderNodesToHTML(
   return {
     html: page.content,
     assets: bundle.files.filter((file) => file !== page),
-    draws: projected.children.some(designNodeDraws)
+    draws: projected.children.some(designNodeDraws),
+    // Visible layers written, drawn or not: an empty frame is still a layer to export.
+    layers: projected.children.length
   }
 }

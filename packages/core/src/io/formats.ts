@@ -567,14 +567,14 @@ export const htmlFormat: IOFormatAdapter<'html'> = {
     const target = resolveExportNodes(request)
     if (!target) throw new Error('Nothing to export')
     const { renderNodesToHTML } = await import('./formats/html')
-    const { html, assets, draws } = await renderNodesToHTML(
+    const { html, assets, layers } = await renderNodesToHTML(
       request.graph,
       target.nodeIds,
       options,
       request.fileName,
       context
     )
-    if (!draws || !html) throw new Error('Nothing to export')
+    if (layers === 0 || !html) throw new Error('Nothing to export')
     return {
       format: 'html',
       mimeType: 'text/html',

@@ -26,6 +26,7 @@ import type {
   ComponentCatalogInsertInput,
   ComponentCatalogLibraryAsset
 } from '@pairdraw/core/tools'
+import type { SceneNode } from '@pairdraw/scene-graph'
 
 import type { EditorStore } from '@/app/editor/session'
 import { restoreLibraryCatalogSource } from '@/app/libraries/catalog/active-storage'
@@ -417,26 +418,17 @@ export class LibraryService implements ComponentCatalog {
     const instancesByAsset = new Map<string, string[]>()
     let oldestRevisionId: string | null = null
     for (const node of editor.graph.getAllNodes()) {
-      if (node.type !== 'INSTANCE' || !node.componentId) continue
-      // Instances inside hidden library definitions are not user-visible and cannot be acted on.
-      if (editor.graph.closest(node.id, (ancestor) => ancestor.internalOnly)) continue
-      const component = editor.graph.getNode(node.componentId)
-      const identity = component?.librarySource?.identity
-      if (!component || identity?.libraryId !== summary.libraryId) continue
-      if (identity.revisionId === summary.latestRevisionId) continue
-      const assetKey = libraryAssetKeyForComponent(editor.graph, component.id)
-      const latestAsset = assetKey ? assets.get(assetKey) : undefined
-      if (!assetKey || !latestAsset) continue
-      let previousAssets = previousAssetsByRevision.get(identity.revisionId)
-      if (!previousAssets) {
-        previousAssets = await this.#assetHashes(summary.libraryId, identity.revisionId)
-        previousAssetsByRevision.set(identity.revisionId, previousAssets)
-      }
-      if (previousAssets.get(assetKey) === latestAsset.contentHash) continue
-      oldestRevisionId ??= identity.revisionId
-      const ids = instancesByAsset.get(assetKey) ?? []
+      const candidate = this.#outdatedCandidate(editor, node, summary, assets)
+      if (!candidate) continue
+      const previousAssets =
+        previousAssetsByRevision.get(candidate.revisionId) ??
+        (await this.#assetHashes(summary.libraryId, candidate.revisionId))
+      previousAssetsByRevision.set(candidate.revisionId, previousAssets)
+      if (previousAssets.get(candidate.assetKey) === candidate.contentHash) continue
+      oldestRevisionId ??= candidate.revisionId
+      const ids = instancesByAsset.get(candidate.assetKey) ?? []
       ids.push(node.id)
-      instancesByAsset.set(assetKey, ids)
+      instancesByAsset.set(candidate.assetKey, ids)
     }
     const groups: LibraryAssetUpdateGroup[] = []
     for (const [assetKey, instanceIds] of instancesByAsset) {
@@ -454,6 +446,31 @@ export class LibraryService implements ComponentCatalog {
       })
     }
     return { groups, oldestRevisionId, latest }
+  }
+
+  #outdatedCandidate(
+    editor: EditorStore,
+    node: SceneNode,
+    summary: LibrarySummary,
+    assets: ReadonlyMap<string, ComponentLibraryRevision['manifest']['assets'][number]>
+  ): { assetKey: string; revisionId: string; contentHash: string } | null {
+    if (node.type !== 'INSTANCE' || !node.componentId) return null
+    // Instances inside hidden library definitions are not user-visible and cannot be acted on.
+    if (editor.graph.closest(node.id, (ancestor) => ancestor.internalOnly)) return null
+    const component = editor.graph.getNode(node.componentId)
+    const identity = component?.librarySource?.identity
+    if (
+      !component ||
+      identity?.libraryId !== summary.libraryId ||
+      identity.revisionId === summary.latestRevisionId
+    ) {
+      return null
+    }
+    const assetKey = libraryAssetKeyForComponent(editor.graph, component.id)
+    const latestAsset = assetKey ? assets.get(assetKey) : undefined
+    return assetKey && latestAsset
+      ? { assetKey, revisionId: identity.revisionId, contentHash: latestAsset.contentHash }
+      : null
   }
 
   async #plansForGroups(

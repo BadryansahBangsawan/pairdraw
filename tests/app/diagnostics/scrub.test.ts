@@ -242,6 +242,37 @@ describe('scrubDiagnosticText', () => {
     ).toBe('Authorization: AWS4-HMAC-SHA256 [redacted]')
   })
 
+  test('keeps prose after an Authorization header', () => {
+    expect(scrubDiagnosticText('Authorization: failed to authenticate')).toBe(
+      'Authorization: failed to authenticate'
+    )
+    expect(scrubDiagnosticText('Authorization: missing header')).toBe(
+      'Authorization: missing header'
+    )
+  })
+
+  test('redacts common token and secret keys and escaped JSON', () => {
+    expect(scrubDiagnosticText('x-auth-token: fake_header_token')).toBe(
+      'x-auth-token: [redacted]'
+    )
+    expect(scrubDiagnosticText('{"auth_token":"fake_auth"}')).toBe('{"auth_token":[redacted]}')
+    expect(scrubDiagnosticText('{"id_token":"fake_id"}')).toBe('{"id_token":[redacted]}')
+    expect(scrubDiagnosticText('{"session_token":"fake_session"}')).toBe(
+      '{"session_token":[redacted]}'
+    )
+    expect(scrubDiagnosticText('api_secret=fake_secret')).toBe('api_secret=[redacted]')
+    expect(scrubDiagnosticText('{"body":"{\\"api_key\\":\\"fake_json_secret\\"}"}')).toBe(
+      '{"body":"{\\"api_key\\":[redacted]}"}'
+    )
+  })
+
+  test('scrubs a 100k-character line without catastrophic backtracking', () => {
+    const line = `${'token-'.repeat(20_000)}tail`
+    const started = performance.now()
+    scrubDiagnosticText(line)
+    expect(performance.now() - started).toBeLessThan(1_000)
+  })
+
   test('redacts only the cookie value inside surrounding text', () => {
     expect(
       scrubDiagnosticText('Request failed (Cookie: session=fake_session_value) at /index.js')

@@ -10,8 +10,12 @@ export const REDACTED = '[redacted]'
 const URL_RULES: ScrubRule[] = [
   [/\b((?:https?|tauri|file):\/\/[^\s?#'")]*)[?#][^\s'")]*/g, '$1'],
   // A query on a bare path or file name, such as `/Designs/app.fig?token=…`. It needs a
-  // `name=` after the `?`, so optional chaining such as `a.b?.c` in a message stays.
-  [/([^\s?'"(]*[/.][^\s?#'")]*)\?[\w.~%-]+=[^\s'")]*/g, '$1'],
+  // `name=` after the `?`, so optional chaining such as `a.b?.c` in a message stays. The match
+  // starts at a token boundary so a long token without a path cannot make the scan quadratic.
+  [
+    /(^|[\s('"[{,;=])([^\s?'"(]*[/.][^\s?#'")]*)\?[\w.~%-]+=[^\s'")]*/g,
+    '$1$2'
+  ],
   [/(\/\/)[^/\s:@]+:[^/\s@]+@/g, `$1${REDACTED}@`]
 ]
 
@@ -79,9 +83,15 @@ const CREDENTIAL_RULES: ScrubRule[] = [
   [/\beyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/g, REDACTED],
   [/\b(?:A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[A-Z2-7]{16}\b/g, REDACTED],
   [/\bAIza[0-9A-Za-z_-]{30,}/g, REDACTED],
-  // An `Authorization` header value in any scheme; a bearer token anywhere.
+  // An `Authorization` header value: a known scheme, or one with a digit (HMAC, AWS4), followed
+  // by its credential. Without a scheme, only a credential-shaped first word is redacted, so
+  // prose such as `Authorization: failed to authenticate` stays.
   [
-    /(\bAuthorization["']?\s*[:=]\s*["']?(?:[A-Za-z][A-Za-z0-9-]{0,31}[ \t]+)?)(?:\[redacted\]|[^\s"',}\]]+)/gi,
+    /(\bAuthorization["']?\s*[:=]\s*["']?(?:(?:basic|bearer|digest|api[_-]?key|token|negotiate|ntlm|oauth|hawk|mac|aws4-hmac-sha256)|(?=[A-Za-z0-9-]*\d)[A-Za-z][A-Za-z0-9-]{0,31})[ \t]+)(?:\[redacted\]|[^\s"',}\]]+)/gi,
+    `$1${REDACTED}`
+  ],
+  [
+    /(\bAuthorization["']?\s*[:=]\s*["']?)(?!\[redacted\])(?![A-Za-z][A-Za-z0-9-]*[ \t])(?=[^\s"',}\]]*[\d._~+/@=-])[^\s"',}\]]+/gi,
     `$1${REDACTED}`
   ],
   [/\bBearer\s+(?!\[redacted\])\S+/gi, `Bearer ${REDACTED}`],
@@ -91,19 +101,19 @@ const CREDENTIAL_RULES: ScrubRule[] = [
     /\b((?:Set-)?Cookie["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s),;\]}]+)/gi,
     `$1${REDACTED}`
   ],
-  // Assignments such as `api_key=…`, `password: …`, or JSON `"api_key":"…"`. A bare `key` or
-  // `token` counts only with `=` or when quoted as an object key, since prose such as
-  // `Missing key: fills` names code, not secrets.
+  // Assignments such as `api_key=…`, `auth_token=…`, `x-auth-token: …`, or JSON keys. A bare
+  // `key` counts only with `=` or when quoted as an object key, since prose such as
+  // `Missing key: fills` names code, not secrets. Escaped JSON (`\"api_key\":\"…\"`) matches too.
   [
-    /\b((?:api[_-]?key|(?:access|refresh)[_-]?token|(?:client[_-]?)?secret|passw(?:or)?d)["']?\s*[=:]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
+    /\b((?:api[_-]?key|apikey|passw(?:or)?d|[\w-]{0,32}[_-](?:token|secret)|token|secret)(?:\\?["'])?\s*[=:]\s*)(?:\\?"[^"\r\n]*\\?"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
     `$1${REDACTED}`
   ],
   [
-    /\b((?:key|token)["']?\s*=\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
+    /\b((?:key|token)(?:\\?["'])?\s*=\s*)(?:\\?"[^"\r\n]*\\?"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
     `$1${REDACTED}`
   ],
   [
-    /(["'](?:key|token)["']\s*:\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
+    /((?:\\?["'])(?:key|token)(?:\\?["'])\s*:\s*)(?:\\?"[^"\r\n]*\\?"|'[^'\r\n]*'|\[redacted\]|[^\s&,"'}\]]+)/gi,
     `$1${REDACTED}`
   ],
   // Prefixed keys such as `sk-ant-…`, `sk-proj-…`, `sk_live_…`, and `rk_live_…`.
@@ -116,7 +126,9 @@ const CREDENTIAL_RULES: ScrubRule[] = [
  * folder name may contain spaces when a path continues after it, as in `/Users/Jane Doe/app`.
  */
 const PERSONAL_RULES: ScrubRule[] = [
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g, REDACTED],
+  // The local part is bounded (RFC 5321 caps it at 64), so a long word without `@` cannot make
+  // the scan quadratic.
+  [/[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g, REDACTED],
   [/(\/(?:Users|home)\/)[\w .-]{1,64}?(?=\/)/g, '$1~'],
   [/(\/(?:Users|home)\/)[^/\s]+/g, '$1~'],
   [/([A-Za-z]:\\Users\\)[\w .-]{1,64}?(?=\\)/gi, '$1~'],

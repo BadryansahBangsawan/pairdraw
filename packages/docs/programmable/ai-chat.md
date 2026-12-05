@@ -43,7 +43,7 @@ The chat composer grows with multiline prompts. Type `@` to mention a layer, pag
 
 A coding agent runs its sessions with a model, a reasoning effort, and a mode. The composer offers the model, reasoning effort, and mode that Claude Code, Codex, Gemini CLI, agy, and omp advertise for their sessions. A choice applies to the running session at once and to later sessions with that agent, except modes that skip permission requests, which apply to one session only.
 
-A coding agent asks for permission before it runs a command or changes a file, and the chat shows **Allow** or **Deny**. Turn on **Always allow** in **Settings → AI** to allow every agent's request without asking. Each request is allowed once, so agents ask again as soon as you turn it off. The built-in chat runs its actions without asking.
+A coding agent asks for permission before it runs a command or changes a file, and the chat shows **Allow** or **Deny**. Turn on **Always allow** in **Settings → AI** to allow every agent's request without asking, and to let Pi use every tool whatever its profile allows. Each request is allowed once, so agents ask again as soon as you turn it off. An agent that wants to leave plan mode still asks you to approve its plan. The built-in chat runs its actions without asking.
 
 On the desktop, each chat can give its coding agent a project folder to work in, chosen from the chat header and confirmed first. Sessions there start in the agent's default mode, and only the chosen model and reasoning effort carry over.
 

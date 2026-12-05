@@ -14,6 +14,7 @@ import {
   type AIChatFailure
 } from '@/app/ai/chat/failure'
 import { notifyReplyEnded } from '@/app/ai/chat/notifications'
+import { piPermissionMode } from '@/app/ai/chat/preferences'
 import { chatProjectFolder } from '@/app/ai/chat/project-folder'
 import { hasSteeringMessage } from '@/app/ai/chat/queue'
 import { systemPrompt } from '@/app/ai/chat/system-prompt'
@@ -229,7 +230,7 @@ export function createChatSessionManager({
           ...(runtime.role.profile.thinkingLevel !== 'default' && {
             thinkingLevel: runtime.role.profile.thinkingLevel
           }),
-          permissionMode: runtime.role.profile.harnessPermissionMode ?? 'allow-edits'
+          permissionMode: piPermissionMode(runtime.role.profile.harnessPermissionMode)
         },
         instructions: systemPrompt(),
         mcpServers: await buildPiMCPServers(),

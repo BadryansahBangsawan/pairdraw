@@ -1,15 +1,21 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import type { PermissionOption, RequestPermissionRequest } from '@agentclientprotocol/sdk'
+import { toRaw } from 'vue'
 
-import { permissionQueue, requestPermissionFromUser } from '@/app/ai/agents/acp/permission'
+import {
+  permissionQueue,
+  rejectCurrentPermission,
+  requestPermissionFromUser
+} from '@/app/ai/agents/acp/permission'
 import { alwaysAllow } from '@/app/ai/chat/preferences'
+import { appPreferences } from '@/app/settings/preferences/store'
 
 /**
  * Seam: the one place every agent's permission request reaches the person.
  * Catches a request that still waits for the dialog while Settings → AI always allows, and an
- * allowance the agent would remember after the setting is turned off. Misses how an agent
- * reacts to the answer.
+ * allowance the agent would remember after the setting is turned off, and a plan approved
+ * without the person. Misses how an agent reacts to the answer.
  */
 
 function request(options: PermissionOption[]): RequestPermissionRequest {
@@ -24,14 +30,17 @@ const ALLOW_ONCE: PermissionOption = { optionId: 'once', kind: 'allow_once', nam
 const ALLOW_ALWAYS: PermissionOption = { optionId: 'always', kind: 'allow_always', name: 'Always' }
 const REJECT: PermissionOption = { optionId: 'no', kind: 'reject_once', name: 'Reject' }
 
+const savedPreferences = structuredClone(toRaw(appPreferences.value))
+
 describe('always allow', () => {
   beforeEach(() => {
     permissionQueue.value = []
   })
 
   afterEach(() => {
-    alwaysAllow.value = false
-    permissionQueue.value = []
+    appPreferences.value = structuredClone(savedPreferences)
+    // Answer what a test left waiting, so no timeout outlives it.
+    while (permissionQueue.value.length > 0) rejectCurrentPermission()
   })
 
   test('is off until the person turns it on', () => {
@@ -54,6 +63,16 @@ describe('always allow', () => {
   test('still asks when the agent offers nothing to allow', () => {
     alwaysAllow.value = true
     void requestPermissionFromUser(request([REJECT]))
+    expect(permissionQueue.value).toHaveLength(1)
+  })
+
+  test('still asks before an agent leaves plan mode', () => {
+    alwaysAllow.value = true
+    void requestPermissionFromUser({
+      sessionId: 'session-1',
+      toolCall: { toolCallId: 'call-2', title: 'Ready to code?', kind: 'switch_mode' },
+      options: [ALLOW_ONCE, REJECT]
+    })
     expect(permissionQueue.value).toHaveLength(1)
   })
 

@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 
+import type { HarnessPermissionMode } from '@/app/ai/models/types'
 import { resolveAgentStepLimit } from '@/app/ai/reply/step-limit'
 import {
   appPreferences,
@@ -72,6 +73,16 @@ export const alwaysAllow = computed({
     }
   }
 })
+
+/**
+ * The tool permission Pi starts with. Pi never asks in the chat, so Always allow lets it use
+ * every tool; otherwise its profile decides.
+ */
+export function piPermissionMode(
+  profile: HarnessPermissionMode | undefined
+): HarnessPermissionMode {
+  return alwaysAllow.value ? 'allow-all' : (profile ?? 'allow-edits')
+}
 
 /** Whether a reply shows the frames it changed, in before and after renders; Settings → AI turns it off. */
 export const turnRenders = computed({

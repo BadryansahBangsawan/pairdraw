@@ -22,9 +22,11 @@ function findRejectOption(request: RequestPermissionRequest): string {
 
 /**
  * The option that allows this one call, so the agent asks again once Always allow is off.
- * Only an agent that offers no single allowance gets its standing one.
+ * Only an agent that offers no single allowance gets its standing one. A request to switch
+ * modes (leaving plan mode) asks the person to approve a plan, not a tool, so it still asks.
  */
 function findAllowOption(request: RequestPermissionRequest): string | undefined {
+  if (request.toolCall.kind === 'switch_mode') return undefined
   const allow =
     request.options.find((o) => o.kind === 'allow_once') ??
     request.options.find((o) => o.kind === 'allow_always')
@@ -38,7 +40,7 @@ function removeEntry(entry: PendingPermission) {
 }
 
 /**
- * Allows the request at once while Settings → AI always allows. Otherwise queues it for the
+ * Allows a tool request at once while Settings → AI always allows. Otherwise queues it for the
  * permission dialog: one left unanswered for a few seconds calls `onUnanswered`, which notifies
  * the person, as one answered at once needs no notification; it is rejected once it times out.
  */

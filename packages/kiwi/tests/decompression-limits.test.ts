@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { decompressFigKiwiData } from '@pairdraw/kiwi/fig/container'
+import { deflateSync } from 'fflate'
+
+import { decompressFigKiwiData, decompressFigKiwiDataAsync } from '@pairdraw/kiwi/fig/container'
 
 const BLOCK = 128 * 1024
 
@@ -8,15 +10,16 @@ const BLOCK = 128 * 1024
  * A valid zstd frame of `size` zero bytes made of RLE blocks: four bytes per 128 KiB, so a few
  * kilobytes of input declare hundreds of megabytes of output.
  */
-function zstdZeroFrame(size: number): Uint8Array {
+function zstdZeroFrame(size: number, declareSize = true): Uint8Array {
   const blocks = Math.ceil(size / BLOCK)
-  const out = new Uint8Array(10 + blocks * 4)
+  const header = declareSize ? 10 : 6
+  const out = new Uint8Array(header + blocks * 4)
   const view = new DataView(out.buffer)
   view.setUint32(0, 0xfd2fb528, true)
-  out[4] = 0x80 // 4-byte content size, window descriptor present
+  out[4] = declareSize ? 0x80 : 0x00 // 4-byte content size or none, window descriptor present
   out[5] = 0x38 // 128 KiB window
-  view.setUint32(6, size, true)
-  for (let index = 0, at = 10; index < blocks; index++, at += 4) {
+  if (declareSize) view.setUint32(6, size, true)
+  for (let index = 0, at = header; index < blocks; index++, at += 4) {
     const length = Math.min(BLOCK, size - index * BLOCK)
     const header = (index === blocks - 1 ? 1 : 0) | (1 << 1) | (length << 3)
     out[at] = header & 0xff
@@ -30,7 +33,7 @@ describe('fig-kiwi data chunk limits', () => {
   test('refuses an 8 KiB data chunk that unpacks to 256 MiB, as the ZIP reader refuses bombs', () => {
     const bomb = zstdZeroFrame(256 * 1024 * 1024)
     expect(bomb.length).toBeLessThan(10 * 1024)
-    let unpacked = -1
+    let unpacked: number
     try {
       unpacked = decompressFigKiwiData(bomb).length
     } catch {
@@ -39,5 +42,21 @@ describe('fig-kiwi data chunk limits', () => {
     // The ZIP layer refuses entries over 64 MiB that expand more than 200:1 (DEFAULT_ARCHIVE_LIMITS);
     // the canvas data inside the archive or a Figma clipboard paste has no limit at all.
     expect(unpacked).toBe(0)
+  })
+
+  test('refuses a zstd chunk that declares no size but whose blocks unpack to 256 MiB', async () => {
+    const bomb = zstdZeroFrame(256 * 1024 * 1024, false)
+    expect(() => decompressFigKiwiData(bomb)).toThrow(/expands \d+ times/)
+    await expect(decompressFigKiwiDataAsync(bomb)).rejects.toThrow(/expands \d+ times/)
+  })
+
+  test('refuses a deflate chunk that expands past the ratio, stopping as it unpacks', () => {
+    const bomb = deflateSync(new Uint8Array(80 * 1024 * 1024))
+    expect(() => decompressFigKiwiData(bomb)).toThrow(/expands \d+ times/)
+  })
+
+  test('still opens a chunk within the limits', () => {
+    expect(decompressFigKiwiData(zstdZeroFrame(1024 * 1024)).length).toBe(1024 * 1024)
+    expect(decompressFigKiwiData(deflateSync(new Uint8Array(1024))).length).toBe(1024)
   })
 })

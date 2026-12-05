@@ -1,5 +1,5 @@
 import type { Zstd } from '@hpcc-js/wasm-zstd'
-import { deflateSync, inflateSync } from 'fflate'
+import { deflateSync, Inflate } from 'fflate'
 
 import { isZstdCompressed } from './protocol'
 
@@ -89,7 +89,11 @@ export async function loadFigDataCompressor(
 /** The WebAssembly zstd decoder. */
 export async function loadWasmFigDataDecompressor(): Promise<FigDataDecompressor> {
   const zstd = await loadWasmZstd()
-  return (data) => (isZstdCompressed(data) ? zstd.decompress(data) : inflate(data))
+  return (data) => {
+    if (!isZstdCompressed(data)) return inflate(data)
+    assertZstdAllowed(data)
+    return zstd.decompress(data)
+  }
 }
 
 /**
@@ -102,15 +106,126 @@ export async function loadFigDataDecompressor(): Promise<FigDataDecompressor> {
   return decompressFigKiwiData
 }
 
+/**
+ * What a data chunk may unpack to, so a small crafted file or clipboard paste cannot exhaust
+ * memory. The same bounds as the `.fig` ZIP reader's `DEFAULT_ARCHIVE_LIMITS` in `@pairdraw/fig`:
+ * room for any real canvas, while a chunk over 64 MiB that expands more than 200 times is a bomb.
+ */
+export const FIG_DATA_LIMITS = {
+  maxBytes: 1024 * 1024 * 1024,
+  compressionRatioFromBytes: 64 * 1024 * 1024,
+  maxCompressionRatio: 200
+} as const
+
+function megabytes(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`
+}
+
+/** Throws when `compressed` bytes unpacking to `bytes` breaks `FIG_DATA_LIMITS`. */
+function assertDataSizeAllowed(bytes: number, compressed: number): void {
+  const limits = FIG_DATA_LIMITS
+  if (bytes > limits.maxBytes)
+    throw new RangeError(
+      `fig-kiwi data unpacks to more than ${megabytes(limits.maxBytes)} (${megabytes(bytes)})`
+    )
+  if (bytes > limits.compressionRatioFromBytes && bytes > compressed * limits.maxCompressionRatio)
+    throw new RangeError(
+      `fig-kiwi data expands ${Math.round(bytes / compressed)} times to ${megabytes(bytes)}, more than ${limits.maxCompressionRatio} times allowed`
+    )
+}
+
+/** Input fed per step; deflate expands at most about 1032 times, so each step stays small. */
+const INFLATE_STEP_BYTES = 4096
+
+/** Deflate, stopped as soon as its output breaks `FIG_DATA_LIMITS`. */
 function inflate(compressed: Uint8Array): Uint8Array {
+  const chunks: Uint8Array[] = []
+  let size = 0
+  const inflater = new Inflate((chunk) => {
+    size += chunk.length
+    assertDataSizeAllowed(size, compressed.length)
+    chunks.push(chunk)
+  })
   try {
-    return inflateSync(compressed)
-  } catch {
+    for (let start = 0; start < compressed.length; start += INFLATE_STEP_BYTES) {
+      const end = start + INFLATE_STEP_BYTES
+      inflater.push(compressed.subarray(start, end), end >= compressed.length)
+    }
+    if (compressed.length === 0) inflater.push(compressed, true)
+  } catch (error) {
+    if (error instanceof RangeError) throw error
     throw new Error('Failed to decompress fig-kiwi data')
   }
+  const output = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    output.set(chunk, offset)
+    offset += chunk.length
+  }
+  return output
+}
+
+/** The most one zstd block unpacks to (RFC 8878, Block_Maximum_Size). */
+const ZSTD_MAX_BLOCK_BYTES = 128 * 1024
+
+/**
+ * The most a zstd chunk unpacks to, read from its frame headers before any of it is unpacked:
+ * each frame's declared content size, which both decoders hold the output to, or for a frame
+ * that declares none, the most its blocks can produce. Throws when the frames are malformed.
+ */
+function zstdUnpackedBound(data: Uint8Array): number {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  const corrupt = () => new Error('Failed to decompress fig-kiwi data: malformed zstd frame')
+  let total = 0
+  let at = 0
+  while (at < data.length) {
+    if (at + 8 > data.length) throw corrupt()
+    const magic = view.getUint32(at, true)
+    if ((magic & 0xfffffff0) === 0x184d2a50) {
+      at += 8 + view.getUint32(at + 4, true)
+      continue
+    }
+    if (magic !== 0xfd2fb528) throw corrupt()
+    const descriptor = data[at + 4]
+    const sizeFlag = descriptor >> 6
+    const singleSegment = (descriptor & 0x20) !== 0
+    const hasChecksum = (descriptor & 0x04) !== 0
+    const dictionaryBytes = [0, 1, 2, 4][descriptor & 0x03]
+    const sizeBytes = [singleSegment ? 1 : 0, 2, 4, 8][sizeFlag]
+    let cursor = at + 5 + (singleSegment ? 0 : 1) + dictionaryBytes
+    if (cursor + sizeBytes > data.length) throw corrupt()
+    let declared: number | null = null
+    if (sizeBytes === 1) declared = data[cursor]
+    else if (sizeBytes === 2) declared = view.getUint16(cursor, true) + 256
+    else if (sizeBytes === 4) declared = view.getUint32(cursor, true)
+    else if (sizeBytes === 8)
+      declared = view.getUint32(cursor, true) + view.getUint32(cursor + 4, true) * 2 ** 32
+    cursor += sizeBytes
+    let blockBound = 0
+    for (let last = false; !last;) {
+      if (cursor + 3 > data.length) throw corrupt()
+      const header = data[cursor] | (data[cursor + 1] << 8) | (data[cursor + 2] << 16)
+      last = (header & 1) === 1
+      const type = (header >> 1) & 3
+      const size = header >>> 3
+      if (type === 3) throw corrupt()
+      blockBound += type === 2 ? ZSTD_MAX_BLOCK_BYTES : size
+      cursor += 3 + (type === 1 ? 1 : size)
+    }
+    at = cursor + (hasChecksum ? 4 : 0)
+    if (at > data.length) throw corrupt()
+    total += declared ?? blockBound
+  }
+  return total
+}
+
+/** Refuses a zstd chunk that would break `FIG_DATA_LIMITS`, before any of it is unpacked. */
+function assertZstdAllowed(compressed: Uint8Array): void {
+  assertDataSizeAllowed(zstdUnpackedBound(compressed), compressed.length)
 }
 
 function decompressZstd(compressed: Uint8Array): Uint8Array {
+  assertZstdAllowed(compressed)
   const native = bunZstdDecompress()
   if (native) {
     // Bun returns a Node Buffer, whose `slice` is a view: a reader slicing byte arrays out of

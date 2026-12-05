@@ -1,0 +1,1 @@
+- A `.fig` file or a Figma paste whose canvas data would unpack to far more than it holds is refused with an error instead of running out of memory.

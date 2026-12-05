@@ -55,4 +55,23 @@ describe('token_drift and sync_tokens with soft-deleted variable tombstones', ()
     })
     expect(drift).toMatchObject({ drift: [] })
   })
+
+  test('does not make an empty collection when every variable of a deleted collection is kept deleted', async () => {
+    const graph = new SceneGraph()
+    const figma = new FigmaAPI(graph)
+    const files = [{ path: 'tokens.css', text: CSS }]
+
+    await syncTokens.execute(figma, { files, conflicts: 'skip', limit: 50 })
+    const [collection] = graph.getLiveCollections()
+    expect(collection).toBeDefined()
+    if (!collection) return
+    for (const variable of graph.getLiveVariables()) graph.addVariable({ ...variable, deleted: true })
+    graph.addCollection({ ...collection, deleted: true })
+
+    for (const conflicts of ['skip', 'canvas'] as const) {
+      await syncTokens.execute(figma, { files, conflicts, limit: 50 })
+      expect(graph.getLiveVariables()).toEqual([])
+      expect(graph.getLiveCollections()).toEqual([])
+    }
+  })
 })

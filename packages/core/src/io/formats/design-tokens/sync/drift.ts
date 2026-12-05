@@ -9,6 +9,7 @@ import type { TokenSource } from '@pairdraw/scene-graph/token-sources'
 import {
   defaultTokenImportOptions,
   planTokenImport,
+  type AliasTarget,
   type PlannedCollection,
   type PlannedValue,
   type PlannedVariable,
@@ -388,26 +389,43 @@ function bundleImport(
   return dropped.size > 0 ? withoutVariables(next, dropped) : next
 }
 
-/** A plan without some of the variables it adds; aliases to them are left out too. */
+/**
+ * A plan without some of the variables it adds; aliases to them are left out too. A new
+ * collection left with none of its variables is not made.
+ */
 function withoutVariables(plan: TokenImportPlan, dropped: ReadonlySet<string>): TokenImportPlan {
-  const moved = new Map<string, number>()
+  const moved = new Map<string, AliasTarget>()
+  const collections: PlannedCollection[] = []
   for (const [c, collection] of plan.collections.entries()) {
+    const variables = collection.variables.filter((_, v) => !dropped.has(positionKey(c, v)))
+    if (variables.length === 0 && collection.target.kind === 'new') continue
     let kept = 0
     for (const v of collection.variables.keys())
-      if (!dropped.has(positionKey(c, v))) moved.set(positionKey(c, v), kept++)
+      if (!dropped.has(positionKey(c, v)))
+        moved.set(positionKey(c, v), {
+          kind: 'planned',
+          collection: collections.length,
+          variable: kept++
+        })
+    collections.push({ ...collection, variables })
   }
-  for (const [c, collection] of plan.collections.entries()) {
-    collection.variables = collection.variables.filter((_, v) => !dropped.has(positionKey(c, v)))
-    for (const variable of collection.variables) {
+  const move = (target: AliasTarget): AliasTarget | undefined =>
+    target.kind === 'planned' ? moved.get(positionKey(target.collection, target.variable)) : target
+  plan.collections = collections
+  for (const collection of collections)
+    for (const variable of collection.variables)
       variable.values = variable.values.map((value) => {
-        if (value?.kind !== 'alias' || value.target.kind !== 'planned') return value
-        const index = moved.get(positionKey(value.target.collection, value.target.variable))
-        return index === undefined
-          ? undefined
-          : { kind: 'alias', target: { ...value.target, variable: index } }
+        if (value?.kind !== 'alias') return value
+        const target = move(value.target)
+        return target && { kind: 'alias', target }
       })
-    }
-  }
+  for (const style of plan.styles)
+    style.bindings = Object.fromEntries(
+      Object.entries(style.bindings).flatMap(([field, target]) => {
+        const moveTo = move(target)
+        return moveTo ? [[field, moveTo]] : []
+      })
+    )
   return plan
 }
 

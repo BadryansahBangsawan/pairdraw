@@ -330,7 +330,7 @@ test('normalizes partial, invalid, or malformed cross-tab storage events', () =>
         new dom.StorageEvent('storage', {
           key: 'pairdraw:preferences:v1',
           newValue,
-          storageArea: dom.localStorage
+          storageArea: storage
         })
       )
     }

@@ -42,7 +42,7 @@ describe('stored theme', () => {
         new dom.StorageEvent('storage', {
           key: THEME_STORAGE_KEY,
           newValue: 'light',
-          storageArea: dom.localStorage
+          storageArea: storage
         })
       )
       expect(storedTheme.value).toBe('light')
@@ -52,7 +52,7 @@ describe('stored theme', () => {
         new dom.StorageEvent('storage', {
           key: THEME_STORAGE_KEY,
           newValue: 'sepia',
-          storageArea: dom.localStorage
+          storageArea: storage
         })
       )
       expect(storedTheme.value).toBe(DEFAULT_THEME)

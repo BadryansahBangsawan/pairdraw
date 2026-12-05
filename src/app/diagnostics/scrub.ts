@@ -85,8 +85,12 @@ const CREDENTIAL_RULES: ScrubRule[] = [
     `$1${REDACTED}`
   ],
   [/\bBearer\s+(?!\[redacted\])\S+/gi, `Bearer ${REDACTED}`],
-  // `Cookie` and `Set-Cookie` headers carry session identifiers and tokens.
-  [/\b((?:Set-)?Cookie["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n]+)/gi, `$1${REDACTED}`],
+  // `Cookie` and `Set-Cookie` headers carry session identifiers and tokens. An unquoted value
+  // ends at the delimiters around it, so redacting it keeps a message's surrounding text.
+  [
+    /\b((?:Set-)?Cookie["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|\[redacted\]|[^\s),;\]}]+)/gi,
+    `$1${REDACTED}`
+  ],
   // Assignments such as `api_key=…`, `password: …`, or JSON `"api_key":"…"`. A bare `key` or
   // `token` counts only with `=` or when quoted as an object key, since prose such as
   // `Missing key: fills` names code, not secrets.

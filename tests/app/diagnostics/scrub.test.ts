@@ -229,6 +229,15 @@ describe('scrubDiagnosticText', () => {
     expect(scrubDiagnosticText(text)).not.toContain(secret)
   })
 
+  test('redacts only the cookie value inside surrounding text', () => {
+    expect(
+      scrubDiagnosticText('Request failed (Cookie: session=fake_session_value) at /index.js')
+    ).toBe('Request failed (Cookie: [redacted]) at /index.js')
+    expect(scrubDiagnosticText('Set-Cookie: sid=fake_sid_value; Path=/; HttpOnly')).toBe(
+      'Set-Cookie: [redacted]; Path=/; HttpOnly'
+    )
+  })
+
   test('preserves surrounding structure when redacting JSON headers, schemes, and cookies', () => {
     const secret = ['my', 'secret', '987654'].join('_')
     expect(scrubDiagnosticText(`Authorization: ApiKey ${secret}`)).toBe(

@@ -1,6 +1,6 @@
 import { clipPolygon } from '@pairdraw/scene-graph/clipping'
 import { colorToHex, compositeOver, contrastRatio } from '@pairdraw/scene-graph/color'
-import { BLACK } from '@pairdraw/scene-graph/constants'
+import { BLACK, TRANSPARENT, WHITE } from '@pairdraw/scene-graph/constants'
 import { degToRad, rotatedCorners, rotatePoint } from '@pairdraw/scene-graph/geometry'
 import type { Color, Vector } from '@pairdraw/scene-graph/primitives'
 
@@ -125,7 +125,7 @@ interface Pixel {
   a: number
 }
 
-const CLEAR: Pixel = { r: 0, g: 0, b: 0, a: 0 }
+const CLEAR: Pixel = TRANSPARENT
 
 function pixel(coat: Coat, opacity = 1): Pixel {
   const a = coat.alpha * opacity
@@ -254,8 +254,8 @@ export default defineRule({
     if (!drawn) return
     // Measured over black and over white, the darkest and lightest that can show through, the
     // better of the two counts; over an opaque design both agree.
-    const overBlack = measure(drawn, { r: 0, g: 0, b: 0, a: 1 })
-    const overWhite = measure(drawn, { r: 1, g: 1, b: 1, a: 1 })
+    const overBlack = measure(drawn, BLACK)
+    const overWhite = measure(drawn, WHITE)
     const { fg, bg, ratio } = overBlack.ratio >= overWhite.ratio ? overBlack : overWhite
     const minRatio = requiredContrast(node)
     if (ratio < minRatio)

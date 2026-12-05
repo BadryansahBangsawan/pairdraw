@@ -18,12 +18,12 @@ export interface MCPCredentialPlan {
   signOut: boolean
 }
 
-/** Reads the variables the person typed; null when there are none to save. */
+/** Reads the variables the person typed; null when there are none to save, as with only comments. */
 function enteredEnvironment(text: string): MCPEnvironment | null {
   if (!text.trim()) return null
   const env = parseMCPEnvironment(text)
   if (!env) throw new Error(automationMessages.get().environmentInvalid)
-  return env
+  return Object.keys(env).length ? env : null
 }
 
 function envNames(remote: boolean, clearEnv: boolean, env: MCPEnvironment | null) {

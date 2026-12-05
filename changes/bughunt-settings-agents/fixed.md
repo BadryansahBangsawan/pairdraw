@@ -1,0 +1,1 @@
+- A local MCP connection's variables box holding only `#` comments keeps the saved variables, as an empty box does, instead of erasing them.

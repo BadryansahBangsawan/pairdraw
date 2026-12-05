@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
+import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
 
 function setup() {
   const editor = createEditor()
@@ -166,9 +167,10 @@ describe('manual component property authoring', () => {
       editor.graph.getChildren(instance.id).find((node) => node.type === 'INSTANCE')?.componentId
     ).toBe(otherIcon.id)
     editor.undo.undo()
-    expect(
-      editor.graph.getChildren(instance.id).find((node) => node.type === 'INSTANCE')?.componentId
-    ).toBe(icon.id)
+    const restoredNested = defined(
+      editor.graph.getChildren(instance.id).find((node) => node.type === 'INSTANCE')
+    )
+    expect(instanceMainComponent(editor.graph, restoredNested)?.id).toBe(icon.id)
     const inherited = defined(
       editor.graph.getChildren(instance.id).find((node) => node.name === label.name)
     )
@@ -279,5 +281,37 @@ describe('manual component property authoring', () => {
       editor.graph.getChildren(instance.id).find((node) => node.type === 'INSTANCE')
     )
     expect(editor.setInstanceExposed(copy.id, true)).toBe(false)
+  })
+
+  test('undoing an instance-swap default change restores nested layer overrides when names differ', () => {
+    const { editor, pageId, component } = setup()
+    const iconA = editor.graph.createNode('COMPONENT', pageId, { name: 'Icon A' })
+    editor.graph.createNode('RECTANGLE', iconA.id, { name: 'Bg', opacity: 1 })
+    const iconB = editor.graph.createNode('COMPONENT', pageId, { name: 'Icon B' })
+    editor.graph.createNode('RECTANGLE', iconB.id, { name: 'Background', opacity: 1 })
+    const nested = defined(editor.graph.createInstance(iconA.id, component.id))
+    const bgCopy = defined(editor.graph.getChildren(nested.id).find((node) => node.name === 'Bg'))
+    editor.updateNodeWithUndo(bgCopy.id, { opacity: 0.4 }, 'Fade')
+    const propertyId = defined(editor.exposeComponentProperty(nested.id, 'INSTANCE_SWAP', 'Icon'))
+
+    expect(editor.setComponentPropertyDefault(component.id, propertyId, iconB.id)).toBe(true)
+    expect(editor.graph.getNode(nested.id)?.componentId).toBe(iconB.id)
+    expect(editor.graph.getNode(nested.id)?.instanceOverrides.descendants.size).toBe(0)
+
+    editor.undo.undo()
+    expect(editor.graph.getNode(nested.id)?.componentId).toBe(iconA.id)
+    const restoredBg = defined(
+      editor.graph.getChildren(nested.id).find((node) => node.name === 'Bg')
+    )
+    expect(restoredBg.opacity).toBe(0.4)
+    expect(
+      editor.graph
+        .getNode(nested.id)
+        ?.instanceOverrides.descendants.get(restoredBg.id)
+        ?.has('opacity')
+    ).toBe(true)
+
+    editor.undo.redo()
+    expect(editor.graph.getNode(nested.id)?.componentId).toBe(iconB.id)
   })
 })

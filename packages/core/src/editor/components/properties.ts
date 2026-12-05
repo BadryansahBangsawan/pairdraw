@@ -10,13 +10,10 @@ import {
   restoreAssignmentOverrideState,
   takeAssignmentOverrideState
 } from '@pairdraw/scene-graph/instances'
-import {
-  cloneInstanceOverrideState,
-  ownInstanceOverrides,
-  setInstanceOverride
-} from '@pairdraw/scene-graph/instances/overrides'
+import { cloneInstanceOverrideState } from '@pairdraw/scene-graph/instances/overrides'
 
 import { assertNodeEditable } from '#core/editor/capabilities'
+import { recordEdit } from '#core/editor/history/edit'
 import type { EditorContext } from '#core/editor/types'
 import { textAutoResizeChanges } from '#core/layout/text-auto-resize'
 
@@ -103,23 +100,11 @@ export function createComponentPropertyActions(
     return definition.type === 'INSTANCE_SWAP' ? (swapTargetId(ctx, value) ?? value) : value
   }
 
-  function restoreTarget(instance: SceneNode, target: ComponentPropertyTarget, value: string) {
+  function restoreTarget(target: ComponentPropertyTarget, value: string) {
     if (target.field === 'TEXT' && target.node.type === 'TEXT') {
       ctx.graph.updateNode(target.node.id, { text: value })
     } else if (target.field === 'VISIBLE') {
       ctx.graph.updateNode(target.node.id, { visible: value === 'true' })
-    } else if (target.field === 'INSTANCE_SWAP' && target.node.type === 'INSTANCE') {
-      const componentId = swapTargetId(ctx, value)
-      if (!componentId) return
-      ctx.graph.swapInstanceComponent(target.node.id, componentId)
-      setInstanceOverride(
-        ownInstanceOverrides(instance),
-        instance.id,
-        target.node.id,
-        'sourceComponentId',
-        target.source.id
-      )
-      ctx.graph.updateNode(instance.id, { instanceOverrides: ownInstanceOverrides(instance) })
     }
   }
 
@@ -133,6 +118,13 @@ export function createComponentPropertyActions(
       switchVariant(instanceId, definition.name, value)
       return
     }
+    if (definition.type === 'INSTANCE_SWAP') {
+      recordEdit(ctx, { label: `Change ${definition.name}` }, () => {
+        if (applyPropertyValue(ctx, instanceId, definition, value)) ctx.runLayoutForNode(instanceId)
+      })
+      ctx.requestRender()
+      return
+    }
 
     const previousAssignments = { ...instance.componentPropertyAssignments }
     const previousOverrides = cloneInstanceOverrideState(instance.instanceOverrides)
@@ -141,12 +133,8 @@ export function createComponentPropertyActions(
     const previousAssignmentOverride = takeAssignmentOverrideState(ctx.graph, instanceId)
 
     // A property can drive several layers; undo restores each one to what it showed.
-    const assignedValue = instance.componentPropertyAssignments[propertyId]
     const previousValues = findComponentPropertyTargets(ctx.graph, instance, propertyId).map(
-      (target) =>
-        definition.type === 'INSTANCE_SWAP' && assignedValue
-          ? (swapTargetId(ctx, assignedValue) ?? assignedValue)
-          : targetValue(target)
+      (target) => targetValue(target)
     )
 
     if (!applyPropertyValue(ctx, instanceId, definition, value)) return
@@ -170,7 +158,7 @@ export function createComponentPropertyActions(
             restoreAssignmentOverrideState(ctx.graph, previousAssignmentOverride)
           }
           restoredTargets.forEach((target, index) =>
-            restoreTarget(live, target, previousValues[index] ?? '')
+            restoreTarget(target, previousValues[index] ?? '')
           )
           measurePropertyText(ctx, instanceId, definition)
           ctx.runLayoutForNode(instanceId)

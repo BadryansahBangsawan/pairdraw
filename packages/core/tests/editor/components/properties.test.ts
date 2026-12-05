@@ -5,6 +5,7 @@ import { expectDefined } from '#core-tests/helpers/assert'
 import { createEditor } from '@pairdraw/core'
 import { SkiaRenderer } from '@pairdraw/core/canvas'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
+import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
 
 const cleanups: (() => void)[] = []
 
@@ -162,13 +163,14 @@ describe('component property actions', () => {
     editor.undo.undo()
     expect(childByName(editor, instance.id, 'Icon B')?.componentId).toBe(iconB.id)
     editor.undo.undo()
-    const restored = childByName(editor, instance.id, 'Icon A')
-    expect(restored?.componentId).toBe(iconA.id)
+    const restored = childByName(editor, instance.id, 'Icon')
+    expect(restored && instanceMainComponent(editor.graph, restored)?.id).toBe(iconA.id)
     editor.undo.redo()
     expect(childByName(editor, instance.id, 'Icon B')?.componentId).toBe(iconB.id)
     editor.undo.undo()
-    expect(childByName(editor, instance.id, 'Icon A')?.componentId).toBe(iconA.id)
-    expect(restored?.childIds.map((id) => editor.graph.getNode(id)?.name)).toEqual(['A shape'])
+    const restoredAgain = childByName(editor, instance.id, 'Icon')
+    expect(restoredAgain && instanceMainComponent(editor.graph, restoredAgain)?.id).toBe(iconA.id)
+    expect(restoredAgain?.childIds.map((id) => editor.graph.getNode(id)?.name)).toEqual(['A shape'])
   })
 
   test('preserves assignments when the main component synchronizes', () => {
@@ -393,5 +395,39 @@ describe('component property actions', () => {
     editor.undo.undo()
     expect(editor.graph.getNode(instance.id)?.componentId).toBe(variantA.id)
     expect(childByName(editor, instance.id, 'Label')?.text).toBe('Custom')
+  })
+
+  test('undoing an instance-swap property restores a nested layer override when names differ', () => {
+    const { editor, instance, iconA, iconB } = setupComponentProperties()
+    const nested = childByName(editor, instance.id, 'Icon')
+    if (!nested) throw new Error('Expected nested icon')
+    const shapeA = childByName(editor, nested.id, 'A shape')
+    if (!shapeA) throw new Error('Expected A shape')
+
+    editor.updateNodeWithUndo(shapeA.id, { opacity: 0.35 }, 'Fade')
+    expect(
+      editor.graph.getNode(nested.id)?.instanceOverrides.descendants.get(shapeA.id)?.has('opacity')
+    ).toBe(true)
+
+    editor.setInstanceComponentProperty(instance.id, '10:3', iconB.id)
+    expect(editor.graph.getNode(nested.id)?.componentId).toBe(iconB.id)
+    expect(editor.graph.getNode(nested.id)?.instanceOverrides.descendants.size).toBe(0)
+
+    editor.undo.undo()
+    const restoredNested = editor.graph.getNode(nested.id)
+    expect(restoredNested && instanceMainComponent(editor.graph, restoredNested)?.id).toBe(iconA.id)
+    const restoredShapeA = childByName(editor, nested.id, 'A shape')
+    if (!restoredShapeA) throw new Error('Expected restored A shape')
+    expect(restoredShapeA.opacity).toBe(0.35)
+    expect(
+      editor.graph
+        .getNode(nested.id)
+        ?.instanceOverrides.descendants.get(restoredShapeA.id)
+        ?.has('opacity')
+    ).toBe(true)
+
+    editor.undo.redo()
+    expect(editor.graph.getNode(nested.id)?.componentId).toBe(iconB.id)
+    expect(editor.graph.getNode(nested.id)?.instanceOverrides.descendants.size).toBe(0)
   })
 })

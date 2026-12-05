@@ -164,4 +164,31 @@ describe('swapping an instance from its header', () => {
     expect(editor.swapInstance(nested.id, card.id)).toBe(false)
     expect(editor.graph.getNode(nested.id)?.componentId).toBe(icon.id)
   })
+
+  test('undoing an instance swap on another page still restores overrides when layer names differ', () => {
+    const editor = createEditor()
+    const otherPage = editor.graph.addPage('Other')
+    const compA = editor.graph.createNode('COMPONENT', otherPage.id, { name: 'Comp A' })
+    editor.graph.createNode('RECTANGLE', compA.id, { name: 'Bg', opacity: 1 })
+    const compB = editor.graph.createNode('COMPONENT', otherPage.id, { name: 'Comp B' })
+    editor.graph.createNode('RECTANGLE', compB.id, { name: 'Background', opacity: 1 })
+    const instance = expectDefined(editor.graph.createInstance(compA.id, otherPage.id))
+    const [bgCopy] = editor.graph.getChildren(instance.id)
+    editor.updateNodeWithUndo(bgCopy.id, { opacity: 0.25 }, 'Fade')
+
+    expect(editor.swapInstance(instance.id, compB.id)).toBe(true)
+    expect(editor.graph.getNode(instance.id)?.componentId).toBe(compB.id)
+    expect(editor.graph.getNode(instance.id)?.instanceOverrides.descendants.size).toBe(0)
+
+    editor.undoAction()
+    expect(editor.graph.getNode(instance.id)?.componentId).toBe(compA.id)
+    const [restoredBg] = editor.graph.getChildren(instance.id)
+    expect(restoredBg.opacity).toBe(0.25)
+    expect(
+      editor.graph
+        .getNode(instance.id)
+        ?.instanceOverrides.descendants.get(restoredBg.id)
+        ?.has('opacity')
+    ).toBe(true)
+  })
 })

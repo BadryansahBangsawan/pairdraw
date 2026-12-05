@@ -1,7 +1,11 @@
 import type { SceneGraph } from '../graph'
 import { findInstanceAncestor, recordAssignmentOverride } from '../instances'
 import { instanceMainComponent } from '../instances/main-component'
-import { ownInstanceOverrides, setInstanceOverride } from '../instances/overrides'
+import {
+  cloneInstanceOverrideState,
+  ownInstanceOverrides,
+  setInstanceOverride
+} from '../instances/overrides'
 import { walkInstanceSources } from '../instances/source-walk'
 import { randomHex } from '../random'
 import type {
@@ -139,22 +143,11 @@ function applyInstanceSwapProperty(
   for (const item of targets) {
     if (item.field !== 'INSTANCE_SWAP' || item.node.type !== 'INSTANCE') continue
     graph.swapInstanceComponent(item.node.id, target.id)
-    setInstanceOverride(ownInstanceOverrides(owner), owner.id, item.node.id, 'name', target.name)
-    setInstanceOverride(
-      ownInstanceOverrides(owner),
-      owner.id,
-      item.node.id,
-      'componentId',
-      target.id
-    )
-    setInstanceOverride(
-      ownInstanceOverrides(owner),
-      owner.id,
-      item.node.id,
-      'sourceComponentId',
-      item.source.id
-    )
-    graph.updateNode(owner.id, { instanceOverrides: ownInstanceOverrides(owner) })
+    const owned = cloneInstanceOverrideState(owner.instanceOverrides)
+    setInstanceOverride(owned, owner.id, item.node.id, 'name', target.name)
+    setInstanceOverride(owned, owner.id, item.node.id, 'componentId', target.id)
+    setInstanceOverride(owned, owner.id, item.node.id, 'sourceComponentId', item.source.id)
+    graph.updateNode(owner.id, { instanceOverrides: owned })
   }
 }
 

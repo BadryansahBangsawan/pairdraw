@@ -290,3 +290,161 @@ test('switching a variant keeps a fill colour written over a bound fill', () => 
   editor.undo.redo()
   expectWritten(variants[1].id)
 })
+
+function childSolidFill(graph: SceneGraph, instanceId: string, name: string) {
+  const child = graph.getChildren(instanceId).find((c) => c.name === name)
+  if (!child) throw new Error(`Expected ${name}`)
+  const fill = child.fills[0]
+  return { child, color: fill?.type === 'SOLID' ? fill.color : undefined }
+}
+
+test('undoing a variant switch restores an override when variants name their layers differently', () => {
+  const graph = new SceneGraph()
+  const editor = createEditor({ graph })
+  const pageId = editor.state.currentPageId
+
+  const set = graph.createNode('COMPONENT_SET', pageId, {
+    name: 'Card',
+    componentPropertyDefinitions: [
+      {
+        id: 'state',
+        name: 'State',
+        type: 'VARIANT',
+        defaultValue: 'A',
+        variantOptions: ['A', 'B']
+      }
+    ]
+  })
+  const variantA = graph.createNode('COMPONENT', set.id, {
+    name: 'State=A',
+    componentPropertyValues: { State: 'A' }
+  })
+  const defaultFillA = parseColor('#EEEEEE')
+  const defaultFillB = parseColor('#DDDDDD')
+  const overrideFill = parseColor('#10B981')
+  graph.createNode('RECTANGLE', variantA.id, {
+    name: 'Bg',
+    width: 100,
+    height: 40,
+    fills: [{ type: 'SOLID', color: defaultFillA, opacity: 1, visible: true }]
+  })
+
+  const variantB = graph.createNode('COMPONENT', set.id, {
+    name: 'State=B',
+    componentPropertyValues: { State: 'B' }
+  })
+  graph.createNode('RECTANGLE', variantB.id, {
+    name: 'Background',
+    width: 100,
+    height: 40,
+    fills: [{ type: 'SOLID', color: defaultFillB, opacity: 1, visible: true }]
+  })
+
+  const instance = graph.createInstance(variantA.id, pageId)
+  if (!instance) throw new Error('Expected instance')
+  const { child: bgCopy } = childSolidFill(graph, instance.id, 'Bg')
+
+  editor.updateNodeWithUndo(
+    bgCopy.id,
+    { fills: [{ type: 'SOLID', color: overrideFill, opacity: 1, visible: true }] },
+    'Fill'
+  )
+  expect(
+    graph.getNode(instance.id)?.instanceOverrides.descendants.get(bgCopy.id)?.has('fills')
+  ).toBe(true)
+
+  expect(editor.switchInstanceVariant(instance.id, 'State', 'B')).toMatchObject({
+    kind: 'changed'
+  })
+  expect(graph.getNode(instance.id)?.componentId).toBe(variantB.id)
+  expect(childSolidFill(graph, instance.id, 'Background').color).toEqual(defaultFillB)
+  expect(graph.getNode(instance.id)?.instanceOverrides.descendants.size).toBe(0)
+
+  editor.undo.undo()
+  const afterUndo = graph.getNode(instance.id)
+  expect(afterUndo?.componentId).toBe(variantA.id)
+  const restored = childSolidFill(graph, instance.id, 'Bg')
+  expect(restored.color).toEqual(overrideFill)
+  expect(afterUndo?.instanceOverrides.descendants.get(restored.child.id)?.has('fills')).toBe(true)
+
+  editor.undo.redo()
+  const afterRedo = graph.getNode(instance.id)
+  expect(afterRedo?.componentId).toBe(variantB.id)
+  expect(childSolidFill(graph, instance.id, 'Background').color).toEqual(defaultFillB)
+  expect(afterRedo?.instanceOverrides.descendants.size).toBe(0)
+})
+
+test('switching variants with matching layer names keeps fill override through switch, undo, and redo', () => {
+  const graph = new SceneGraph()
+  const editor = createEditor({ graph })
+  const pageId = editor.state.currentPageId
+
+  const set = graph.createNode('COMPONENT_SET', pageId, {
+    name: 'Card',
+    componentPropertyDefinitions: [
+      {
+        id: 'state',
+        name: 'State',
+        type: 'VARIANT',
+        defaultValue: 'A',
+        variantOptions: ['A', 'B']
+      }
+    ]
+  })
+  const defaultFillA = parseColor('#EEEEEE')
+  const defaultFillB = parseColor('#DDDDDD')
+  const overrideFill = parseColor('#10B981')
+
+  const variantA = graph.createNode('COMPONENT', set.id, {
+    name: 'State=A',
+    componentPropertyValues: { State: 'A' }
+  })
+  graph.createNode('RECTANGLE', variantA.id, {
+    name: 'Bg',
+    width: 100,
+    height: 40,
+    fills: [{ type: 'SOLID', color: defaultFillA, opacity: 1, visible: true }]
+  })
+
+  const variantB = graph.createNode('COMPONENT', set.id, {
+    name: 'State=B',
+    componentPropertyValues: { State: 'B' }
+  })
+  graph.createNode('RECTANGLE', variantB.id, {
+    name: 'Bg',
+    width: 100,
+    height: 40,
+    fills: [{ type: 'SOLID', color: defaultFillB, opacity: 1, visible: true }]
+  })
+
+  const instance = graph.createInstance(variantA.id, pageId)
+  if (!instance) throw new Error('Expected instance')
+  const bgCopy = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+  if (!bgCopy) throw new Error('Expected Bg copy')
+
+  editor.updateNodeWithUndo(
+    bgCopy.id,
+    { fills: [{ type: 'SOLID', color: overrideFill, opacity: 1, visible: true }] },
+    'Fill'
+  )
+
+  const expectOverride = (expectedComponentId: string) => {
+    const live = graph.getNode(instance.id)
+    expect(live?.componentId).toBe(expectedComponentId)
+    const bg = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+    if (!bg) throw new Error('Expected Bg')
+    expect(bg.fills[0]?.type === 'SOLID' ? bg.fills[0].color : undefined).toEqual(overrideFill)
+    expect(live?.instanceOverrides.descendants.get(bg.id)?.has('fills')).toBe(true)
+  }
+
+  expect(editor.switchInstanceVariant(instance.id, 'State', 'B')).toMatchObject({
+    kind: 'changed'
+  })
+  expectOverride(variantB.id)
+
+  editor.undo.undo()
+  expectOverride(variantA.id)
+
+  editor.undo.redo()
+  expectOverride(variantB.id)
+})

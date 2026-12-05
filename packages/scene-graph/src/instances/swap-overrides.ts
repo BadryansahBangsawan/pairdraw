@@ -2,10 +2,10 @@ import type { SceneGraph } from '../graph'
 import type { SceneNode } from '../types'
 import { INSTANCE_OVERRIDE_FIELDS } from './fields'
 import {
+  cloneInstanceOverrideState,
   isLayerReferenceOverride,
   overriddenBindingField,
   overriddenVariableModeCollection,
-  ownInstanceOverrides,
   setInstanceOverride
 } from './overrides'
 import { copyProp } from './sync'
@@ -116,11 +116,11 @@ export function restoreInstanceOverrides(
     if (layer) paths.push({ child, layer })
   })
   if (!paths.length) return
+  const owned = cloneInstanceOverrideState(instance.instanceOverrides)
   for (const { child, layer } of paths) {
     const changes = changesFor(child, layer)
     if (Object.keys(changes).length) graph.updateNode(child.id, changes)
-    for (const field of layer.fields)
-      setInstanceOverride(ownInstanceOverrides(instance), instance.id, child.id, field)
+    for (const field of layer.fields) setInstanceOverride(owned, instance.id, child.id, field)
   }
-  graph.updateNode(instance.id, { instanceOverrides: ownInstanceOverrides(instance) })
+  graph.updateNode(instance.id, { instanceOverrides: owned })
 }

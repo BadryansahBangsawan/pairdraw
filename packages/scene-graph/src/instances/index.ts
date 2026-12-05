@@ -138,22 +138,11 @@ function recordNestedSwap(graph: SceneGraph, instance: SceneNode, componentId: s
     instance.id,
     'sourceComponentId'
   )
+  const owned = cloneInstanceOverrideState(owner.instanceOverrides)
   if (typeof existing !== 'string' && instance.componentId)
-    setInstanceOverride(
-      ownInstanceOverrides(owner),
-      owner.id,
-      instance.id,
-      'sourceComponentId',
-      instance.componentId
-    )
-  setInstanceOverride(
-    ownInstanceOverrides(owner),
-    owner.id,
-    instance.id,
-    'componentId',
-    componentId
-  )
-  graph.updateNode(owner.id, { instanceOverrides: ownInstanceOverrides(owner) })
+    setInstanceOverride(owned, owner.id, instance.id, 'sourceComponentId', instance.componentId)
+  setInstanceOverride(owned, owner.id, instance.id, 'componentId', componentId)
+  graph.updateNode(owner.id, { instanceOverrides: owned })
 }
 
 export interface SwapInstanceOptions {
@@ -541,14 +530,9 @@ export function recordAssignmentOverride(
 ): void {
   const outer = assignmentOverrideOwner(graph, instanceId)
   if (!outer) return
-  setInstanceOverride(
-    ownInstanceOverrides(outer),
-    outer.id,
-    instanceId,
-    assignmentOverrideField(propertyId),
-    value
-  )
-  graph.updateNode(outer.id, { instanceOverrides: outer.instanceOverrides })
+  const owned = cloneInstanceOverrideState(outer.instanceOverrides)
+  setInstanceOverride(owned, outer.id, instanceId, assignmentOverrideField(propertyId), value)
+  graph.updateNode(outer.id, { instanceOverrides: owned })
 }
 
 /**
@@ -618,9 +602,10 @@ function forgetOverridesOf(graph: SceneGraph, nodeId: string): void {
   if (!parentId) return
   graph.closest(parentId, (ancestor) => {
     if (ancestor.type !== 'INSTANCE') return false
-    const owned = ownInstanceOverrides(ancestor)
-    if (ids.some((id) => owned.descendants.delete(id)))
-      graph.updateNode(ancestor.id, { instanceOverrides: owned })
+    if (!ids.some((id) => ancestor.instanceOverrides.descendants.has(id))) return false
+    const owned = cloneInstanceOverrideState(ancestor.instanceOverrides)
+    for (const id of ids) owned.descendants.delete(id)
+    graph.updateNode(ancestor.id, { instanceOverrides: owned })
     return false
   })
 }

@@ -20,8 +20,8 @@ import type { BackgroundLayerPaint } from './background-pictures'
 import { backgroundPaint } from './background-pictures'
 import { colorToStrokeFromCSS, mergedStyle, pickStyle } from './css-values'
 import {
-  alignItemsInLines,
   applyContainerLayout,
+  applyWrappedAlignContent,
   applyFlowSizing,
   applyGridPlacement,
   elementDisplay,
@@ -710,7 +710,7 @@ function createElementNode(
     return node
   }
   paintChildren(graph, node, element, style, flow ?? 'none')
-  if (flow === 'flex') alignItemsInLines(graph, node, style)
+  if (flow === 'flex') applyWrappedAlignContent(graph, node, style)
 
   return node
 }

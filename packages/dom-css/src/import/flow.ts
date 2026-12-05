@@ -244,58 +244,62 @@ function crossGap(node: SceneNode, style: DesignStyleDeclaration): number {
 }
 
 /**
- * Wrapped flex containers with a fixed cross size align their lines by `align-content`.
- * Auto layout shares `counterAxisAlign` between items and wrapped lines unless lines use
- * `SPACE_BETWEEN`, so hugging containers stay untouched to preserve `align-items` and gaps.
+ * How a wrapped flex container with a fixed cross size aligns its lines by `align-content`:
+ * a `counterAxisAlign`, `SPACE_BETWEEN`, or `undefined` where the lines keep the alignment
+ * `align-items` gives them. Hugging containers stay untouched to preserve `align-items` and gaps.
  */
-function applyWrappedAlignContent(node: SceneNode, style: DesignStyleDeclaration): void {
-  if (node.layoutWrap !== 'WRAP') return
+function wrappedLinesAlign(
+  node: SceneNode,
+  style: DesignStyleDeclaration
+): SceneNode['counterAxisAlign'] | 'SPACE_BETWEEN' | undefined {
+  if (node.layoutWrap !== 'WRAP') return undefined
   const crossProperty = node.layoutMode === 'VERTICAL' ? 'width' : 'height'
-  if (parseCSSNumber(pickStyle(style, crossProperty)) === null) return
+  if (parseCSSNumber(pickStyle(style, crossProperty)) === null) return undefined
   const keyword = alignContentKeyword(pickStyle(style, 'align-content'))
   // In a flex container `stretch` behaves as `normal`: lines share the free space and items keep
   // `align-items`, which is what auto layout does with its own alignment.
-  if (!keyword || keyword === 'normal' || keyword === 'stretch') return
+  if (!keyword || keyword === 'normal' || keyword === 'stretch') return undefined
   if (keyword === 'space-between') {
     // Space between lines takes the place of the gap between them in auto layout, which loses the
     // gap a browser keeps once the lines and gaps overflow; with a gap the lines stay as they were.
-    if (crossGap(node, style) === 0) node.counterAxisAlignContent = 'SPACE_BETWEEN'
-    return
+    return crossGap(node, style) === 0 ? 'SPACE_BETWEEN' : undefined
   }
-  const mapped = ALIGN_CONTENT_MAP.get(keyword)
-  if (mapped) node.counterAxisAlign = mapped
+  return ALIGN_CONTENT_MAP.get(keyword)
 }
 
 /**
- * Auto layout aligns the items within each wrapped line by `counterAxisAlign` too, so where
- * `align-content` took that over, each in-flow item without an `align-self` of its own keeps the
- * container's `align-items`. An item with its own cross size does not stretch, as in CSS.
+ * Aligns a wrapped flex container's lines by `align-content`, once its items are built with the
+ * alignment `align-items` gives them. Auto layout aligns the items within each line by
+ * `counterAxisAlign` too, so where `align-content` takes that over, each in-flow item without an
+ * `align-self` of its own keeps the container's `align-items`.
  *
  * Layout places a single line with a stretching item at the container's start whatever the
- * content alignment says, so a container whose items stretch keeps its lines stretched unless
- * they start at the top anyway.
+ * content alignment says, so a container with a stretching item keeps its lines as they were
+ * unless they start at the top anyway.
  */
-export function alignItemsInLines(
+export function applyWrappedAlignContent(
   graph: SceneGraph,
   node: SceneNode,
   style: DesignStyleDeclaration
 ): void {
-  if (node.layoutWrap !== 'WRAP') return
-  const itemAlign = parseCSSAlignItems(pickStyle(style, 'align-items')) ?? 'STRETCH'
-  if (node.counterAxisAlign === itemAlign) return
-  const crossAxis = node.layoutMode === 'VERTICAL' ? 'HORIZONTAL' : 'VERTICAL'
-  const items = graph
-    .getChildren(node.id)
-    .filter((child) => child.layoutPositioning !== 'ABSOLUTE' && child.layoutAlignSelf === 'AUTO')
-  const stretches = (child: SceneNode) =>
-    itemAlign === 'STRETCH' && layoutSizing(graph, child, crossAxis) !== 'FIXED'
-  if (node.counterAxisAlign !== 'MIN' && items.some(stretches)) {
-    node.counterAxisAlign = itemAlign
+  const lines = wrappedLinesAlign(node, style)
+  const itemAlign = node.counterAxisAlign
+  if (!lines || lines === itemAlign) return
+  const items = graph.getChildren(node.id).filter((child) => child.layoutPositioning !== 'ABSOLUTE')
+  const stretches = items.some(
+    (item) =>
+      item.layoutAlignSelf === 'STRETCH' ||
+      (item.layoutAlignSelf === 'AUTO' && itemAlign === 'STRETCH')
+  )
+  if (lines === 'SPACE_BETWEEN') {
+    node.counterAxisAlignContent = 'SPACE_BETWEEN'
     return
   }
+  if (lines !== 'MIN' && stretches) return
   for (const item of items) {
-    item.layoutAlignSelf = itemAlign === 'STRETCH' && !stretches(item) ? 'MIN' : itemAlign
+    if (item.layoutAlignSelf === 'AUTO') item.layoutAlignSelf = itemAlign
   }
+  node.counterAxisAlign = lines
 }
 
 /** The auto layout an element's own flow gives its children. */
@@ -311,7 +315,6 @@ export function applyContainerLayout(
     // Flex items stretch across the container unless `align-items` says otherwise.
     node.counterAxisAlign = parseCSSAlignItems(pickStyle(style, 'align-items')) ?? 'STRETCH'
     node.layoutWrap = pickStyle(style, 'flex-wrap') === 'wrap' ? 'WRAP' : 'NO_WRAP'
-    applyWrappedAlignContent(node, style)
     return
   }
   if (flow === 'grid') {

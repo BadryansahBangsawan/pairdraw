@@ -140,6 +140,36 @@ describe('reading HTML', () => {
     expect(hugging).toMatchObject({ y: 0, height: 80 })
   })
 
+  // The top and height of each item in a wrapped flex container, as the import lays them out.
+  async function wrappedItemBoxes(containerStyle: string, items: string): Promise<number[][]> {
+    const { graph } = await readHTMLDocument(
+      `<div style="display:flex;flex-wrap:wrap;${containerStyle}">${items}</div>`
+    )
+    const container = expectDefined(graph.getNode(graph.getPages()[0]?.childIds[0] ?? ''), 'box')
+    return container.childIds.map((id) => {
+      const item = expectDefined(graph.getNode(id), id)
+      return [item.y, item.height]
+    })
+  }
+
+  test('keeps the earlier layout, fixed-height items unstretched, when a stretching item ignores align-content', async () => {
+    for (const alignContent of ['center', 'flex-end']) {
+      const [, fixed] = await wrappedItemBoxes(
+        `width:100px;height:200px;align-content:${alignContent}`,
+        '<div style="width:40px"><div style="width:5px;height:20px"></div></div><div style="width:40px;height:80px"></div>'
+      )
+      expect(fixed, alignContent).toEqual([0, 80])
+      const [, tall, , short] = await wrappedItemBoxes(
+        `width:100px;height:300px;align-content:${alignContent}`,
+        '<div style="width:50px">A</div><div style="width:50px;height:60px"></div><div style="width:50px">B</div><div style="width:50px;height:30px"></div>'
+      )
+      expect([tall, short], alignContent).toEqual([
+        [0, 60],
+        [165, 30]
+      ])
+    }
+  })
+
   test('keeps the row gap under align-content: space-between when the rows and gaps do not fit', async () => {
     const twoRows = await wrappedItemYs(
       'width:100px;height:100px;row-gap:20px;align-content:space-between',

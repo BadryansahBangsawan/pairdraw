@@ -55,8 +55,8 @@ beforeEach(async () => {
 })
 
 test('turning Usage history on while the panel is open shows the recorded usage', async () => {
-  usageEnabled.value = false
   recordUsage()
+  usageEnabled.value = false
   const mounted = await mountUsageSummary()
   try {
     expect(mounted.summary.value.requests).toBe(0)

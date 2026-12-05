@@ -1,0 +1,1 @@
+- Usage totals now update as soon as Usage history is switched on or off in Settings.

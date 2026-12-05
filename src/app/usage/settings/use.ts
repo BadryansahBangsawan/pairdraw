@@ -1,5 +1,5 @@
 import { tryOnScopeDispose } from '@vueuse/core'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import { diagnostics } from '@/app/diagnostics'
 import { isUsageEnabled } from '@/app/diagnostics/settings'
@@ -17,18 +17,26 @@ export function useUsageSettings() {
     if (!disposed && request === version && isUsageEnabled()) summary.value = summarizeUsage(events)
   }
 
+  function clear(): void {
+    version++
+    summary.value = summarizeUsage([])
+  }
+
   onMounted(() => {
     if (!isUsageEnabled()) return
 
     void refresh()
   })
 
+  // The switch is a plain storage ref, so no diagnostic event follows it; follow it here.
+  watch(isUsageEnabled, (enabled) => {
+    if (enabled) void refresh()
+    else clear()
+  })
+
   const unsubscribe = diagnostics.subscribe(() => {
     if (isUsageEnabled()) void refresh()
-    else {
-      version++
-      summary.value = summarizeUsage([])
-    }
+    else clear()
   })
 
   tryOnScopeDispose(() => {

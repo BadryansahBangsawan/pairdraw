@@ -115,14 +115,19 @@ export function connectCollabRoom({
   })
 
   getAwareness((data, peerId) => {
-    // A peer also relays removals of clients it timed out, which are not its own.
-    const clients = awarenessClientsByPeer.get(peerId) ?? new Set<number>()
-    for (const { clientId, removed } of awarenessEntries(data)) {
-      if (removed) clients.delete(clientId)
-      else clients.add(clientId)
+    try {
+      // A peer also relays removals of clients it timed out, which are not its own.
+      const entries = awarenessEntries(data)
+      awarenessProtocol.applyAwarenessUpdate(awareness, data, 'remote')
+      const clients = awarenessClientsByPeer.get(peerId) ?? new Set<number>()
+      for (const { clientId, removed } of entries) {
+        if (removed) clients.delete(clientId)
+        else clients.add(clientId)
+      }
+      awarenessClientsByPeer.set(peerId, clients)
+    } catch {
+      // Malformed awareness from a broken or mismatched peer is dropped.
     }
-    awarenessClientsByPeer.set(peerId, clients)
-    awarenessProtocol.applyAwarenessUpdate(awareness, data, 'remote')
   })
 
   getVersions((_data, peerId) => {
@@ -131,7 +136,11 @@ export function connectCollabRoom({
   })
 
   getSyncStep1((stateVector, peerId) => {
-    sendSyncReply(encodeSyncReply(ydoc, stateVector), peerId)
+    try {
+      sendSyncReply(encodeSyncReply(ydoc, stateVector), peerId)
+    } catch {
+      // Malformed state vector from a broken or mismatched peer is dropped.
+    }
   })
 
   getSyncReply((data, peerId) => {

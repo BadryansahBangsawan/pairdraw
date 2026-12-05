@@ -185,19 +185,20 @@ export function createPlayScenes(
     return literalOf(raw)
   }
 
-  /** Writes the session's values and modes into `rootId`'s copy, in the modes the frame shows. */
-  function applyVariables(graph: SceneGraph, rootId: string): void {
+  /**
+   * Writes the session's values and modes into a frame's copy. A value goes into every mode of its
+   * variable, as `valueOf` reads it whatever the mode, so a layer pinned to another mode shows it.
+   */
+  function applyVariables(graph: SceneGraph): void {
     // A play scene shares the document's variable table; copy it before an override touches it.
     if (graph.variables === getDocument().variables) graph.variables = new Map(graph.variables)
     for (const [variableId, value] of values) {
       const variable = graph.variables.get(variableId)
       if (!variable) continue
-      const mode = modeIn(graph, variable.collectionId, rootId)
-      if (mode)
-        graph.variables.set(variableId, {
-          ...variable,
-          valuesByMode: { ...variable.valuesByMode, [mode]: value }
-        })
+      const valuesByMode = { ...variable.valuesByMode }
+      for (const { modeId } of graph.variableCollections.get(variable.collectionId)?.modes ?? [])
+        valuesByMode[modeId] = value
+      graph.variables.set(variableId, { ...variable, valuesByMode })
     }
     if (modes.size === 0) return
     for (const node of graph.getAllNodes()) {
@@ -211,7 +212,7 @@ export function createPlayScenes(
     const existing = scenes.get(rootId)
     if (existing) return existing
     const scene = createPlayScene(getDocument(), rootId)
-    applyVariables(scene.graph, rootId)
+    applyVariables(scene.graph)
     scenes.set(rootId, scene)
     return scene
   }
@@ -280,7 +281,7 @@ export function createPlayScenes(
   /** Brings every frame play keeps a copy of up to the session's values, `rootId`'s included. */
   function applyToScenes(rootId: string): void {
     sceneFor(rootId)
-    for (const [id, scene] of scenes) applyVariables(scene.graph, id)
+    for (const scene of scenes.values()) applyVariables(scene.graph)
   }
 
   function setVariableStep(
@@ -419,7 +420,7 @@ export function createPlayScenes(
     graphFor,
     cloneGraphFor(rootId) {
       const copy = createPlayScene(getDocument(), rootId)
-      applyVariables(copy.graph, rootId)
+      applyVariables(copy.graph)
       return copy.graph
     },
     resolve: resolveAction,

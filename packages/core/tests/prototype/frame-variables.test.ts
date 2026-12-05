@@ -84,4 +84,41 @@ describe('prototype variable updates across cached frames and explicit frame mod
 
     expect(scenes.graphFor(darkFrame.id).resolveNumberVariableForNode(label.id, count.id)).toBe(42)
   })
+
+  test('SET_VARIABLE shows its value in every mode a frame uses, also on a layer pinned to another', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const collection = graph.createCollection('Theme')
+    const lightModeId = collection.defaultModeId
+    const darkModeId = 'dark'
+    graph.addMode(collection.id, darkModeId, 'Dark')
+    const count = graph.createVariable('count', 'FLOAT', collection.id, 1)
+    graph.addVariable({ ...count, valuesByMode: { [lightModeId]: 1, [darkModeId]: 10 } })
+
+    const frame = graph.createNode('FRAME', page.id, {
+      name: 'Light Screen',
+      width: 320,
+      height: 480
+    })
+    const label = graph.createNode('TEXT', frame.id, { name: 'Label', text: '1' })
+    const card = graph.createNode('FRAME', frame.id, {
+      name: 'Dark Card',
+      width: 100,
+      height: 100,
+      variableModes: { [collection.id]: darkModeId }
+    })
+    const cardLabel = graph.createNode('TEXT', card.id, { name: 'Card label', text: '10' })
+
+    const scenes = createPlayScenes(() => graph)
+    const session = startSession(frame.id)
+    scenes.run(session, {
+      sourceId: frame.id,
+      action: { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 42 } },
+      transition: null
+    })
+
+    const played = scenes.graphFor(frame.id)
+    expect(played.resolveNumberVariableForNode(label.id, count.id)).toBe(42)
+    expect(played.resolveNumberVariableForNode(cardLabel.id, count.id)).toBe(42)
+  })
 })

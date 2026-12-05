@@ -203,6 +203,60 @@ describe('companion connection', () => {
     expect(connection.token()).toBeNull()
   })
 
+  test('signs out the session of a pair that resolves after disconnect', async () => {
+    let resolvePair: ((response: Response) => void) | undefined
+    const request = mock((url: string, _init?: RequestInit) =>
+      url.endsWith('/pair')
+        ? new Promise<Response>((resolve) => {
+            resolvePair = resolve
+          })
+        : Promise.reject(new TypeError('Failed to fetch'))
+    )
+    const connection = createCompanionConnection({ fetch: request })
+    const pairing = connection.pair({ code: CODE, port: 7601 })
+    connection.disconnect()
+
+    resolvePair?.(jsonResponse({ token: TOKEN, agentToken: AGENT_TOKEN, version: '0.16.0' }))
+    // The revoke fails, as a stopped companion's does, and the pairing still settles quietly.
+    expect(await pairing).toBe(false)
+    const [url, init] = request.mock.calls.at(-1) ?? []
+    expect(String(url)).toBe('http://127.0.0.1:7601/pair/revoke')
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${TOKEN}`)
+    expect(request.mock.calls).toHaveLength(2)
+    expect(connection.state).toMatchObject({ status: 'idle', failure: null, version: null })
+    expect(connection.token()).toBeNull()
+  })
+
+  test('signs out the session of a pair whose answer was still arriving at disconnect', async () => {
+    const reading = Promise.withResolvers<undefined>()
+    const body = Promise.withResolvers<undefined>()
+    const answer = JSON.stringify({ token: TOKEN, agentToken: AGENT_TOKEN, version: '0.16.0' })
+    const slowAnswer = new Response(
+      new ReadableStream({
+        async pull(controller) {
+          reading.resolve(undefined)
+          await body.promise
+          controller.enqueue(new TextEncoder().encode(answer))
+          controller.close()
+        }
+      })
+    )
+    const request = mock(async (url: string, _init?: RequestInit) =>
+      url.endsWith('/pair') ? slowAnswer : new Response(null, { status: 204 })
+    )
+    const connection = createCompanionConnection({ fetch: request })
+    const pairing = connection.pair({ code: CODE, port: 7601 })
+    await reading.promise
+    connection.disconnect()
+    body.resolve(undefined)
+
+    expect(await pairing).toBe(false)
+    const [url, init] = request.mock.calls.at(-1) ?? []
+    expect(String(url)).toBe('http://127.0.0.1:7601/pair/revoke')
+    expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${TOKEN}`)
+    expect(connection.connected()).toBe(false)
+  })
+
   test('ignores an in-flight pair that fails after disconnect', async () => {
     let rejectPair: ((error: Error) => void) | undefined
     const connection = createCompanionConnection({

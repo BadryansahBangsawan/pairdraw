@@ -209,13 +209,17 @@ export function createCompanionConnection({
       if (attempt !== epoch) return false
       return failPairing('unreachable')
     }
-    if (attempt !== epoch) return false
+    if (attempt !== epoch && !response.ok) return false
     if (!response.ok) return failPairing(response.status === 429 ? 'rate-limited' : 'rejected')
     const paired = v.safeParse(
       v.pipe(v.string(), v.parseJson(), companionPairingSchema),
       await response.text()
     )
-    if (attempt !== epoch) return false
+    if (attempt !== epoch) {
+      // Disconnected or replaced meanwhile: the companion still made the session, so sign it out.
+      if (paired.success) void revoke({ ...paired.output, port: link.port })
+      return false
+    }
     if (!paired.success) return failPairing('rejected')
     const previous = session
     const previousDev = state.dev

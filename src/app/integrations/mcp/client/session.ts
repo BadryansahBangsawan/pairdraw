@@ -199,9 +199,13 @@ export function createExternalMCPTools({
    */
   async function sessionFor(connection: MCPConnection): Promise<MCPClientSession> {
     const current = open.get(connection.id)
-    let server = current && isEqual(current.connection, connection) ? current : null
     const stillWanted = connections().some((wanted) => isEqual(wanted, connection))
-    if (!server && !current && stillWanted) server = connect(connection)
+    if (!stillWanted) {
+      if (current && isEqual(current.connection, connection)) release(connection.id)
+      throw new Error(`The MCP server “${connection.name}” is not connected.`)
+    }
+    let server = current && isEqual(current.connection, connection) ? current : null
+    if (!server && !current) server = connect(connection)
     const session = await server?.session
     if (!session) throw new Error(`The MCP server “${connection.name}” is not connected.`)
     return session

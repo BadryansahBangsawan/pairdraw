@@ -23,6 +23,7 @@ describe('toggling a style off for a selection on a layer that has it', () => {
 
   test('Cmd+U on a word of an underlined layer removes its underline', () => {
     const { runs } = toggleDecorationInRange([], 0, 5, 'UNDERLINE', 'UNDERLINE', 11)
-    for (let i = 0; i < 5; i++) expect(getStyleAt(runs, i).textDecoration ?? 'UNDERLINE').toBe('NONE')
+    for (let i = 0; i < 5; i++)
+      expect(getStyleAt(runs, i).textDecoration ?? 'UNDERLINE').toBe('NONE')
   })
 })

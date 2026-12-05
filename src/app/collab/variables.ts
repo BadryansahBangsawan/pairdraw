@@ -124,21 +124,27 @@ export function bindVariableSync({
   }
 
   /**
-   * A collection lists its variables in order. Two peers adding variables at once each write
-   * their own list, and the room keeps one, so a variable missing from its collection's list is
-   * added at the end, in the same order on every peer.
+   * A collection lists its variables in order. Two peers adding or deleting variables at once
+   * each write their own list, and the room keeps one, so deleted variable ids are pruned and any
+   * variable missing from its collection's list is added at the end, in the same order on every
+   * peer.
    */
   function keepCollectionsComplete(collectionIds: Iterable<string>) {
     const { variables, variableCollections } = graph()
     for (const id of collectionIds) {
       const collection = variableCollections.get(id)
       if (!collection) continue
-      const listed = new Set(collection.variableIds)
+      const existing = collection.variableIds.filter(
+        (variableId) =>
+          variables.get(variableId)?.collectionId === id || yvariables.has(variableId)
+      )
+      const listed = new Set(existing)
       const missing = [...variables.values()]
         .filter((variable) => variable.collectionId === id && !listed.has(variable.id))
         .map((variable) => variable.id)
         .toSorted()
-      if (missing.length > 0) collection.variableIds = [...collection.variableIds, ...missing]
+      const next = [...existing, ...missing]
+      if (!isEqual(collection.variableIds, next)) collection.variableIds = next
     }
   }
 
@@ -173,13 +179,13 @@ export function bindVariableSync({
    */
   function settle(variableIds: Set<string>, collectionIds: Set<string>) {
     const { variables, variableCollections } = graph()
-    markReceived(sentVariables, variables, variableIds)
-    markReceived(sentCollections, variableCollections, collectionIds)
     const collections = new Set(collectionIds)
     for (const id of variableIds) {
-      const collectionId = variables.get(id)?.collectionId
+      const collectionId = variables.get(id)?.collectionId ?? sentVariables.get(id)?.collectionId
       if (collectionId) collections.add(collectionId)
     }
+    markReceived(sentVariables, variables, variableIds)
+    markReceived(sentCollections, variableCollections, collectionIds)
     // A list completed here differs from the room's, and goes out with the next change.
     keepCollectionsComplete(collections)
     const scope = new Set(variableIds)

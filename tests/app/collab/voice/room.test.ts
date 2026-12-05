@@ -292,7 +292,7 @@ describe('room voice calls', () => {
             addTrack: () => undefined,
             removeTrack: () => undefined,
             replaceTrack: () => undefined,
-            onPeerTrack: (handler) => {
+            onPeerTrack: (handler: (track: MediaStreamTrack, peerId: string) => void) => {
               onTrack = handler
             },
             connection: (id: string) => (id === peerId ? rtc : undefined)

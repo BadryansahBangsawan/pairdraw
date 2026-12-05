@@ -177,7 +177,9 @@ const connection = (): MCPHTTPConnection => ({
   }
 })
 
-function fetchWithAuthorizationEndpoint(endpoint: string): typeof fetch {
+function fetchWithAuthorizationEndpoint(
+  endpoint: string
+): (input: string | URL | Request, init?: RequestInit) => Promise<Response> {
   return async (input, init) => {
     const response = await fetch(input, init)
     let requestURL: string

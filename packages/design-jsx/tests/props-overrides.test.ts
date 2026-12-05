@@ -117,4 +117,13 @@ describe('font family', () => {
     ).toMatchObject({ fontFamily: 'Source Sans 3' })
     expect(family('Source Sans 3')).toBe('Source Sans 3')
   })
+
+  // CSS quotes a family name; the quotes are not part of the name, with or without a fallback.
+  test('a quoted family name sets the name without its quotes', () => {
+    const family = (font: unknown) => propsToOverrides({ font }, true, 'NONE').fontFamily
+
+    expect(family("'Helvetica Neue'")).toBe('Helvetica Neue')
+    expect(family('"Source Sans 3"')).toBe('Source Sans 3')
+    expect(family("Bob's Font")).toBe("Bob's Font")
+  })
 })

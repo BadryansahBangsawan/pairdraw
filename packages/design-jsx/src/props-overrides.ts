@@ -352,10 +352,10 @@ function applyLayoutOverrides(
 /**
  * The family a `font` value names. A text holds one family, as the canvas draws it and every
  * export writes it, so a CSS font stack such as `'Helvetica Neue', Arial, sans-serif` sets its
- * first family; a name without a comma is taken as written.
+ * first family and a quoted name drops its quotes; any other name is taken as written.
  */
 function firstFontFamily(value: string): string {
-  if (!value.includes(',')) return value
+  if (!value.includes(',') && !/^\s*['"]/.test(value)) return value
   return parseCSSFontFamilies(value)[0] ?? value
 }
 

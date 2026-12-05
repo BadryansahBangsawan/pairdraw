@@ -1,3 +1,4 @@
 - Italic on bold comment text makes it bold italic instead of removing the bold.
 - Avatar initials keep a whole emoji or astral letter instead of showing a broken character.
 - Freeing cached storage space no longer deletes an edit that autosave writes at the same moment.
+- On desktop, opening a file through a symlinked folder, such as ~/Dropbox, focuses the tab that already shows it instead of opening a second copy.

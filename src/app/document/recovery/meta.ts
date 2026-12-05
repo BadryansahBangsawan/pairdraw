@@ -12,6 +12,16 @@ export function sessionBackupHandle(id: string): FileSystemFileHandle | null {
   return sessionHandles.get(id) ?? null
 }
 
+/** Drops the live browser file handle recorded for a removed backup. */
+export function forgetSessionBackupHandle(id: string): void {
+  sessionHandles.delete(id)
+}
+
+/** Drops all live browser file handles recorded in this session. */
+export function clearSessionBackupHandles(): void {
+  sessionHandles.clear()
+}
+
 /** What a recovery store keeps about a snapshot it writes now, beside its bytes. */
 export function recoverySnapshotMeta(input: RecoverySnapshotInput): RecoverySnapshotMeta {
   const source = input.source

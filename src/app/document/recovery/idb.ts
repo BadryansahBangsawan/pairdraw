@@ -1,6 +1,10 @@
 import type { DBSchema } from 'idb'
 
-import { recoverySnapshotMeta } from '@/app/document/recovery/meta'
+import {
+  clearSessionBackupHandles,
+  forgetSessionBackupHandle,
+  recoverySnapshotMeta
+} from '@/app/document/recovery/meta'
 import type {
   RecoverySnapshot,
   RecoverySnapshotInput,
@@ -87,6 +91,7 @@ export function createIdbRecoveryStore(): RecoveryStore {
         transaction.objectStore('fig').delete(id),
         transaction.done
       ])
+      forgetSessionBackupHandle(id)
     },
 
     async clear() {
@@ -97,6 +102,7 @@ export function createIdbRecoveryStore(): RecoveryStore {
         transaction.objectStore('fig').clear(),
         transaction.done
       ])
+      clearSessionBackupHandles()
     }
   }
 }

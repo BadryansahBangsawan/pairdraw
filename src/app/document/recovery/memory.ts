@@ -1,4 +1,4 @@
-import { recoverySnapshotMeta } from '@/app/document/recovery/meta'
+import { forgetSessionBackupHandle, recoverySnapshotMeta } from '@/app/document/recovery/meta'
 import type {
   RecoverySnapshot,
   RecoverySnapshotInput,
@@ -28,8 +28,10 @@ export function createMemoryRecoveryStore(): RecoveryStore {
     },
     async remove(id: string) {
       snapshots.delete(id)
+      forgetSessionBackupHandle(id)
     },
     async clear() {
+      for (const id of snapshots.keys()) forgetSessionBackupHandle(id)
       snapshots.clear()
     }
   }

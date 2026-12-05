@@ -116,6 +116,7 @@ export function createCompanionConnection({
   })
   let session: CompanionSession | null = null
   let pendingLink: CompanionLink | null = null
+  let epoch = 0
   const checker = useIntervalFn(() => void check(), CHECK_INTERVAL_MS, { immediate: false })
 
   function base(port: number): string {
@@ -185,7 +186,7 @@ export function createCompanionConnection({
   /** A pairing that did not finish leaves the tab as it was: still paired, if it was. */
   function failPairing(failure: CompanionFailure): false {
     state.failure = failure
-    state.status = session ? 'connected' : 'idle'
+    if (state.status === 'pairing' && !session) state.status = 'idle'
     return false
   }
 
@@ -194,6 +195,7 @@ export function createCompanionConnection({
    * new one succeeds, so a link that fails cannot sign the tab out.
    */
   async function pair(link: CompanionLink): Promise<boolean> {
+    const attempt = ++epoch
     if (!session) state.status = 'pairing'
     let response: Response
     try {
@@ -204,13 +206,16 @@ export function createCompanionConnection({
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
     } catch {
+      if (attempt !== epoch) return false
       return failPairing('unreachable')
     }
+    if (attempt !== epoch) return false
     if (!response.ok) return failPairing(response.status === 429 ? 'rate-limited' : 'rejected')
     const paired = v.safeParse(
       v.pipe(v.string(), v.parseJson(), companionPairingSchema),
       await response.text()
     )
+    if (attempt !== epoch) return false
     if (!paired.success) return failPairing('rejected')
     const previous = session
     const previousDev = state.dev
@@ -230,6 +235,7 @@ export function createCompanionConnection({
    * and put them in this tab's bundle. Resolves once that server answered, or did not.
    */
   function adopt(next: CompanionSession): Promise<void> {
+    epoch += 1
     const previous = session
     if (previous && !state.dev) void revoke(previous)
     session = { token: next.token, agentToken: next.agentToken, port: next.port }
@@ -275,6 +281,7 @@ export function createCompanionConnection({
    * development server's session is only forgotten here, as the companion keeps it until it stops.
    */
   function disconnect() {
+    epoch += 1
     const current = session
     const dev = state.dev
     forget(null)

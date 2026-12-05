@@ -159,6 +159,68 @@ describe('companion connection', () => {
     await connection.check()
     expect(connection.token()).toBe(TOKEN)
   })
+
+  test('keeps a lost status when a re-pair fails', async () => {
+    let mode: 'pair' | 'down' | 'reject' = 'pair'
+    const connection = createCompanionConnection({
+      fetch: async () => {
+        if (mode === 'down') throw new TypeError('Failed to fetch')
+        if (mode === 'reject') return jsonResponse({ error: 'no' }, 401)
+        return jsonResponse({ token: TOKEN, agentToken: AGENT_TOKEN, version: '0.16.0' })
+      }
+    })
+    await connection.pair({ code: CODE, port: 7600 })
+    mode = 'down'
+    await connection.check()
+    expect(connection.state).toMatchObject({ status: 'lost', failure: 'unreachable' })
+
+    mode = 'reject'
+    expect(await connection.pair({ code: CODE, port: 7601 })).toBe(false)
+    expect(connection.state).toMatchObject({ status: 'lost', failure: 'rejected' })
+    expect(connection.connected()).toBe(false)
+    expect(connection.token()).toBeNull()
+    connection.disconnect()
+  })
+
+  test('ignores an in-flight pair that resolves after disconnect', async () => {
+    let resolvePair: ((response: Response) => void) | undefined
+    const connection = createCompanionConnection({
+      fetch: () =>
+        new Promise<Response>((resolve) => {
+          resolvePair = resolve
+        })
+    })
+    const pairing = connection.pair({ code: CODE, port: 7601 })
+    expect(connection.state.status).toBe('pairing')
+
+    connection.disconnect()
+    expect(connection.state).toMatchObject({ status: 'idle', failure: null })
+
+    resolvePair?.(jsonResponse({ token: TOKEN, agentToken: AGENT_TOKEN, version: '0.16.0' }))
+    expect(await pairing).toBe(false)
+    expect(connection.state).toMatchObject({ status: 'idle', failure: null, version: null })
+    expect(connection.connected()).toBe(false)
+    expect(connection.token()).toBeNull()
+  })
+
+  test('ignores an in-flight pair that fails after disconnect', async () => {
+    let rejectPair: ((error: Error) => void) | undefined
+    const connection = createCompanionConnection({
+      fetch: () =>
+        new Promise<Response>((_resolve, reject) => {
+          rejectPair = reject
+        })
+    })
+    const pairing = connection.pair({ code: CODE, port: 7601 })
+    expect(connection.state.status).toBe('pairing')
+
+    connection.disconnect()
+    rejectPair?.(new TypeError('Failed to fetch'))
+    expect(await pairing).toBe(false)
+    expect(connection.state).toMatchObject({ status: 'idle', failure: null })
+    expect(connection.connected()).toBe(false)
+    expect(connection.token()).toBeNull()
+  })
 })
 
 describe('the development server session', () => {

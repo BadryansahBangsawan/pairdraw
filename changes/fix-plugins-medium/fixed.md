@@ -3,3 +3,4 @@
 - Voice call speaking indicators clear when level sampling pauses after muting or when remote audio tracks end.
 - WebMCP mutating tool calls report an error instead of succeeding when Design Memory refuses and rolls back an edit.
 - Closing a local stdio MCP server while it is still starting now shuts down the spawned process instead of leaking it.
+- Failed companion re-pairing keeps a lost connection marked lost instead of connected, and disconnecting cancels any in-flight pairing attempt.

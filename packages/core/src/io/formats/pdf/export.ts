@@ -88,17 +88,14 @@ export function renderPagesToPDFDetailed(
   specs: readonly PDFPageSpec[],
   options: PDFExportOptions = {}
 ): Promise<PDFExportResult | null> {
-  return withPDFDOM((parse, checkImageError) =>
-    renderPages(graph, specs, options, parse, checkImageError)
-  )
+  return withPDFDOM((parse) => renderPages(graph, specs, options, parse))
 }
 
 async function renderPages(
   graph: SceneGraph,
   specs: readonly PDFPageSpec[],
   options: PDFExportOptions,
-  parse: SVGPageParser,
-  checkImageError: () => void
+  parse: SVGPageParser
 ): Promise<PDFExportResult | null> {
   const embedding = options.fonts ? planFontEmbedding(options.fonts, options.fallbackFile) : null
   const svgOptions: PageSVGOptions = {
@@ -135,27 +132,9 @@ async function renderPages(
     if (!registerEmbeddedFonts(doc, embedding) || !cut) prepared = preparePages()
   }
 
-  // svg2pdf catches image load and addImage failures and logs a warning instead of rejecting, so
-  // record addImage errors here and surface both them and headless Image header errors loudly.
-  let addImageError: unknown
-  doc.addImage = new Proxy(doc.addImage, {
-    apply(target, thisArg, argArray) {
-      try {
-        return Reflect.apply(target, thisArg, argArray)
-      } catch (error) {
-        addImageError ??= error
-        throw error
-      }
-    }
-  })
-
   for (const [index, page] of prepared.entries()) {
     if (index > 0) doc.addPage([page.width, page.height], orientationOf(page))
     await svg2pdf(page.svgElement, doc, { x: 0, y: 0, width: page.width, height: page.height })
-    checkImageError()
-    if (addImageError !== undefined) {
-      throw addImageError instanceof Error ? addImageError : new Error(String(addImageError))
-    }
   }
 
   return {

@@ -63,27 +63,41 @@ test('embeds a non-1x1 lossless WebP (VP8L) with its decoded pixel dimensions', 
   expect(pdfText).toContain('/Height 21')
 })
 
-test('fails loudly instead of silently dropping an unreadable WebP chunk', async () => {
-  const unknownChunkWebp = new TextEncoder().encode(
-    'RIFF\x18\x00\x00\x00WEBPXXXX\x0c\x00\x00\x00123456789012'
-  )
-  await expect(exportSingleImagePDF(unknownChunkWebp)).rejects.toThrow(/WebP/i)
+// An image the PDF cannot embed is left out, as before, and the rest of the document still exports.
+async function expectExportWithoutImage(bytes: Uint8Array) {
+  const result = await exportSingleImagePDF(bytes)
+  expect(result).not.toBeNull()
+  const pdfText = new TextDecoder('latin1').decode(result?.data)
+  expect(pdfText.startsWith('%PDF')).toBe(true)
+  expect(pdfText).not.toContain('/Subtype /Image')
   expect('Image' in globalThis).toBe(false)
+}
+
+test('skips a WebP with an unknown chunk and still exports the PDF', async () => {
+  await expectExportWithoutImage(
+    new TextEncoder().encode('RIFF\x18\x00\x00\x00WEBPXXXX\x0c\x00\x00\x00123456789012')
+  )
 })
 
-test('fails loudly on a VP8L WebP with an invalid signature byte', async () => {
+test('skips a VP8L WebP with an invalid signature byte and still exports the PDF', async () => {
   const badSignature = new Uint8Array(LOSSLESS_WEBP_1X1)
   badSignature[20] = 0x00
-  await expect(exportSingleImagePDF(badSignature)).rejects.toThrow(/WebP/i)
+  await expectExportWithoutImage(badSignature)
 })
 
-test('fails loudly on a truncated VP8L WebP header', async () => {
-  const truncated = LOSSLESS_WEBP_1X1.slice(0, 24)
-  await expect(exportSingleImagePDF(truncated)).rejects.toThrow(/WebP/i)
+test('skips a truncated VP8L WebP and still exports the PDF', async () => {
+  await expectExportWithoutImage(LOSSLESS_WEBP_1X1.slice(0, 24))
 })
 
-test('fails loudly when a WebP has a valid VP8L header but unreadable payload', async () => {
+test('skips a WebP whose payload cannot be decoded and still exports the PDF', async () => {
   const corruptedPayload = new Uint8Array(LOSSLESS_WEBP_37X21)
   corruptedPayload.fill(0xff, 25)
-  await expect(exportSingleImagePDF(corruptedPayload)).rejects.toThrow()
+  await expectExportWithoutImage(corruptedPayload)
+})
+
+test('skips AVIF and BMP image fills and still exports the PDF', async () => {
+  const avif = new TextEncoder().encode('\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avifmif1miaf')
+  const bmp = new TextEncoder().encode('BM\x3a\x00\x00\x00\x00\x00\x00\x00\x36\x00\x00\x00')
+  await expectExportWithoutImage(avif)
+  await expectExportWithoutImage(bmp)
 })

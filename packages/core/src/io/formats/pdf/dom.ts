@@ -89,23 +89,20 @@ function imageSize(source: string): [number, number] {
  * The `Image` svg2pdf asks for an image's size by name, for a host without one: it decodes only a
  * base64 data URI's header, which is all the size needs.
  */
-function createHeadlessImage(onError: (error: unknown) => void) {
-  return class HeadlessImage {
-    width = 0
-    height = 0
-    onload: (() => void) | null = null
-    onerror: ((error: unknown) => void) | null = null
+class HeadlessImage {
+  width = 0
+  height = 0
+  onload: (() => void) | null = null
+  onerror: ((error: unknown) => void) | null = null
 
-    set src(value: string) {
-      try {
-        const [width, height] = imageSize(value)
-        this.width = width
-        this.height = height
-        queueMicrotask(() => this.onload?.())
-      } catch (error) {
-        onError(error)
-        queueMicrotask(() => this.onerror?.(error))
-      }
+  set src(value: string) {
+    try {
+      const [width, height] = imageSize(value)
+      this.width = width
+      this.height = height
+      queueMicrotask(() => this.onload?.())
+    } catch (error) {
+      queueMicrotask(() => this.onerror?.(error))
     }
   }
 }
@@ -157,30 +154,17 @@ function parseSVGPage(parser: SVGParser): SVGPageParser {
  * Elsewhere, as in the CLI, happy-dom stands in: svg2pdf reads its DOM as globals, so they are set
  * only while `draw` runs, one export at a time, and restored after.
  */
-export function withPDFDOM<T>(
-  draw: (parse: SVGPageParser, checkImageError: () => void) => Promise<T>
-): Promise<T> {
-  if (IS_BROWSER) return draw(parseSVGPage(new DOMParser()), () => undefined)
+export function withPDFDOM<T>(draw: (parse: SVGPageParser) => Promise<T>): Promise<T> {
+  if (IS_BROWSER) return draw(parseSVGPage(new DOMParser()))
   const run = exporting.then(() => withHappyDOM(draw))
   exporting = run.catch(() => undefined)
   return run
 }
 
-async function withHappyDOM<T>(
-  draw: (parse: SVGPageParser, checkImageError: () => void) => Promise<T>
-): Promise<T> {
+async function withHappyDOM<T>(draw: (parse: SVGPageParser) => Promise<T>): Promise<T> {
   const { Window } = (await import(/* @vite-ignore */ HAPPY_DOM)) as typeof HappyDOM
   const dom = new Window()
   const scope: SVG2PDFGlobals = globalThis
-  let imageError: unknown
-  const checkImageError = () => {
-    if (imageError !== undefined) {
-      throw imageError instanceof Error ? imageError : new Error(String(imageError))
-    }
-  }
-  const HeadlessImage = createHeadlessImage((error) => {
-    imageError ??= error
-  })
   const values: Record<SVG2PDFGlobal, unknown> = {
     document: dom.document,
     CSSStyleSheet: dom.CSSStyleSheet,
@@ -214,9 +198,7 @@ async function withHappyDOM<T>(
       })
       replaced.push([name, previous])
     }
-    const result = await draw(parseSVGPage(new dom.DOMParser()), checkImageError)
-    checkImageError()
-    return result
+    return await draw(parseSVGPage(new dom.DOMParser()))
   } finally {
     // What is replaced is configurable, so putting it back does not throw.
     for (const [name, previous] of replaced) {

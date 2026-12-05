@@ -1,2 +1,3 @@
 - External MCP OAuth sign-in allows only HTTPS and loopback HTTP authorization endpoints, refusing other schemes before opening a browser.
 - Cancelling an app update install and starting it again no longer re-attaches the cancelled attempt or shows duplicate restart prompts.
+- Voice call speaking indicators clear when level sampling pauses after muting or when remote audio tracks end.

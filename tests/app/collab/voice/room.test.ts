@@ -1,9 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 
+import { nextTick, ref } from 'vue'
+import type { Awareness } from 'y-protocols/awareness'
+
 import { SceneGraph } from '@pairdraw/scene-graph'
 
 import { openRoomSession, type RoomSession } from '@/app/collab/session'
-import type { Microphone } from '@/app/collab/voice/room'
+import type { CollabRoomTransport } from '@/app/collab/transport'
+import type { RemotePeer } from '@/app/collab/types'
+import { attachRoomVoice, type Microphone } from '@/app/collab/voice/room'
 import { createEditorStore, type EditorStore } from '@/app/editor/session'
 
 import { createMemoryRooms, type MemorySend } from '#tests/helpers/collab/memory-transport'
@@ -168,5 +173,150 @@ describe('room voice calls', () => {
         expect(armedAt(armed, LEVEL_INTERVAL_MS)).toBe(2)
       })
     })
+  })
+
+  test('clears local speaking state when muting pauses level sampling', async () => {
+    const localClientId = 1
+    const remoteClientId = 2
+    const peerId = 'peer-2'
+    let localAudioLevel = 0.5
+    const mic = microphone('local-mic')
+    const peers = ref<readonly RemotePeer[]>([
+      {
+        clientId: remoteClientId,
+        name: 'Guest',
+        color: { r: 0.2, g: 0.4, b: 0.8, a: 1 },
+        agents: [],
+        voice: { muted: true }
+      }
+    ])
+    const rtc = asDouble<RTCPeerConnection>({
+      getSenders: () => [
+        asDouble<RTCRtpSender>({
+          track: mic.track,
+          getStats: () =>
+            Promise.resolve(
+              asDouble<RTCStatsReport>(
+                new Map([['src', { type: 'media-source', audioLevel: localAudioLevel }]])
+              )
+            )
+        })
+      ],
+      getReceivers: () => []
+    })
+    const voice = attachRoomVoice({
+      awareness: asDouble<Awareness>({
+        clientID: localClientId,
+        setLocalStateField: () => undefined
+      }),
+      peers,
+      connection: {
+        room: asDouble<CollabRoomTransport>({
+          media: {
+            addTrack: () => undefined,
+            removeTrack: () => undefined,
+            replaceTrack: () => undefined,
+            onPeerTrack: () => undefined,
+            connection: (id: string) => (id === peerId ? rtc : undefined)
+          }
+        }),
+        onPeerLeave: () => () => undefined,
+        peerForClient: (clientId) => (clientId === remoteClientId ? peerId : undefined)
+      }
+    })
+    try {
+      voice.join(false)
+      voice.setMicrophone(mic)
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, LEVEL_INTERVAL_MS + 40)
+      })
+      expect(voice.speaking.value.has(localClientId)).toBe(true)
+
+      localAudioLevel = 0
+      voice.setMuted(true)
+      await nextTick()
+      expect(voice.speaking.value.size).toBe(0)
+
+      // Resuming immediately while silent must not revive the stale speaking entry.
+      voice.setMuted(false)
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, LEVEL_INTERVAL_MS + 40)
+      })
+      expect(voice.speaking.value.size).toBe(0)
+    } finally {
+      voice.dispose()
+    }
+  })
+
+  test('clears remote speaking state when the last remote track ends while muted', async () => {
+    const localClientId = 1
+    const remoteClientId = 2
+    const peerId = 'peer-2'
+    let onTrack: ((track: MediaStreamTrack, id: string) => void) | undefined
+    let onEnded: (() => void) | undefined
+    const remoteTrack = asDouble<MediaStreamTrack>({
+      id: 'remote-mic',
+      kind: 'audio',
+      enabled: true,
+      addEventListener: (event: string, listener: () => void) => {
+        if (event === 'ended') onEnded = listener
+      }
+    })
+    const peers = ref<readonly RemotePeer[]>([
+      {
+        clientId: remoteClientId,
+        name: 'Guest',
+        color: { r: 0.2, g: 0.4, b: 0.8, a: 1 },
+        agents: [],
+        voice: { muted: false }
+      }
+    ])
+    const rtc = asDouble<RTCPeerConnection>({
+      getSenders: () => [],
+      getReceivers: () => [
+        asDouble<RTCRtpReceiver>({
+          track: remoteTrack,
+          getSynchronizationSources: () => [{ audioLevel: 0.5 }]
+        })
+      ]
+    })
+    const voice = attachRoomVoice({
+      awareness: asDouble<Awareness>({
+        clientID: localClientId,
+        setLocalStateField: () => undefined
+      }),
+      peers,
+      connection: {
+        room: asDouble<CollabRoomTransport>({
+          media: {
+            addTrack: () => undefined,
+            removeTrack: () => undefined,
+            replaceTrack: () => undefined,
+            onPeerTrack: (handler) => {
+              onTrack = handler
+            },
+            connection: (id: string) => (id === peerId ? rtc : undefined)
+          }
+        }),
+        onPeerLeave: () => () => undefined,
+        peerForClient: (clientId) => (clientId === remoteClientId ? peerId : undefined)
+      }
+    })
+    try {
+      voice.join(true)
+      onTrack?.(remoteTrack, peerId)
+      await nextTick()
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, LEVEL_INTERVAL_MS + 40)
+      })
+      expect(voice.speaking.value.has(remoteClientId)).toBe(true)
+
+      onEnded?.()
+      await nextTick()
+      expect(voice.audio.value.size).toBe(0)
+      expect(voice.speaking.value.size).toBe(0)
+    } finally {
+      voice.dispose()
+    }
   })
 })

@@ -152,6 +152,11 @@ export function attachRoomVoice({ awareness, peers, connection }: RoomVoiceOptio
     return undefined
   }
 
+  function clearSpeaking() {
+    lastHeard.clear()
+    if (speaking.value.size > 0) speaking.value = new Set()
+  }
+
   async function readLevels() {
     const now = Date.now()
     for (const [clientId, track] of audio.value) {
@@ -164,7 +169,9 @@ export function attachRoomVoice({ awareness, peers, connection }: RoomVoiceOptio
         : undefined
       heard(clientId, receiver?.getSynchronizationSources()[0]?.audioLevel, now)
     }
-    heard(awareness.clientID, await localLevel(), now)
+    const local = await localLevel()
+    if (!readsLevels.value) return
+    heard(awareness.clientID, local, now)
     const next = new Set<number>()
     for (const [clientId, at] of lastHeard) {
       if (now - at < SPEAKING_HOLD_MS) next.add(clientId)
@@ -185,9 +192,18 @@ export function attachRoomVoice({ awareness, peers, connection }: RoomVoiceOptio
   const readsLevels = computed(
     () => joined.value && media !== null && (!muted.value || audio.value.size > 0)
   )
-  const stopLevels = watch(readsLevels, (live) => (live ? levels.resume() : levels.pause()), {
-    immediate: true
-  })
+  const stopLevels = watch(
+    readsLevels,
+    (live) => {
+      if (live) {
+        levels.resume()
+      } else {
+        levels.pause()
+        clearSpeaking()
+      }
+    },
+    { immediate: true }
+  )
 
   function publish() {
     awareness.setLocalStateField('voice', joined.value ? { muted: muted.value } : null)
@@ -196,8 +212,7 @@ export function attachRoomVoice({ awareness, peers, connection }: RoomVoiceOptio
   function leave() {
     if (!joined.value) return
     joined.value = false
-    lastHeard.clear()
-    speaking.value = new Set()
+    clearSpeaking()
     publish()
     reconcile()
   }

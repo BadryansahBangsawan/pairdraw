@@ -10,7 +10,7 @@ import {
   type RenderFrame,
   type VideoSink
 } from '@pairdraw/core/io/formats/video'
-import { planTimeline } from '@pairdraw/core/prototype'
+import { planTimeline, type Timeline } from '@pairdraw/core/prototype'
 import { SceneGraph, type PrototypeReaction } from '@pairdraw/scene-graph'
 
 const PAGE = { r: 0, g: 0, b: 0, a: 1 }
@@ -299,10 +299,10 @@ describe('recording a prototype', () => {
       [flipped.id, 4, 2],
       [nested.id, 2, 4]
     ] as const) {
-      const timeline = {
+      const timeline: Timeline = {
         segments: [
           {
-            kind: 'hold' as const,
+            kind: 'hold',
             startMs: 0,
             endMs: 100,
             session: { frameId, startFrameId: frameId, history: [], overlays: [] }
@@ -310,7 +310,10 @@ describe('recording a prototype', () => {
         ],
         overlayPositions: {},
         durationMs: 100,
-        loops: false
+        loops: false,
+        skippedClicks: [],
+        truncated: false,
+        steps: []
       }
       const sink = recordingSink()
       await recordPrototype(graph, timeline, renderWorld, sink, { width, height, fps: 10 })

@@ -18,3 +18,4 @@
 - Diagnostics reports leave ordinary prose after an Authorization header alone, redact token and secret keys in escaped JSON, and scrub very long lines quickly.
 - Editing the toolbar keeps nested toolbar settings saved by a newer build without breaking preference saving.
 - Diagnostics reports no longer slow down on a huge line of equals signs, semicolons, commas, or braces.
+- Diagnostics reports now redact every value of a Digest or AWS signature authorization header instead of leaving the rest behind.

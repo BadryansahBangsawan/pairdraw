@@ -343,4 +343,17 @@ describe('scrubDiagnosticText', () => {
       expect(performance.now() - started).toBeLessThan(200)
     }
   })
+
+  test('redacts whole parameter values of Digest and AWS4 authorization headers', () => {
+    const accessKey = ['AKIA', 'ABCDEFGHIJKLMNOP'].join('')
+    const signature = ['abc', '123', 'def456'].join('')
+    const aws = `Authorization: AWS4-HMAC-SHA256 Credential=${accessKey}/20261206/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=${signature}`
+    const scrubbedAws = scrubDiagnosticText(aws)
+    expect(scrubbedAws).toBe('Authorization: AWS4-HMAC-SHA256 [redacted]')
+    expect(scrubbedAws).not.toContain('20261206')
+    expect(scrubbedAws).not.toContain(signature)
+
+    const digest = `Authorization: Digest username="Mufasa", realm="testrealm@host.com", nonce="nonce123", uri="/dir/index.html", response="6629fae49393a05397450978507c4ef1"`
+    expect(scrubDiagnosticText(digest)).toBe('Authorization: Digest [redacted]')
+  })
 })

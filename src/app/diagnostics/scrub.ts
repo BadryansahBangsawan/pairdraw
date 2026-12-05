@@ -85,7 +85,7 @@ const CREDENTIAL_RULES: ScrubRule[] = [
   // by its credential. Without a scheme, only a credential-shaped first word is redacted, so
   // prose such as `Authorization: failed to authenticate` stays.
   [
-    /(\bAuthorization["']?\s*[:=]\s*["']?(?:(?:basic|bearer|digest|api[_-]?key|token|negotiate|ntlm|oauth|hawk|mac|aws4-hmac-sha256)|(?=[A-Za-z0-9-]*\d)[A-Za-z][A-Za-z0-9-]{0,31})[ \t]+)(?:\[redacted\]|[^\s"',}\]]+)/gi,
+    /(\bAuthorization["']?\s*[:=]\s*["']?(?:(?:basic|bearer|digest|api[_-]?key|token|negotiate|ntlm|oauth|hawk|mac|aws4-hmac-sha256)|(?=[A-Za-z0-9-]*\d)[A-Za-z][A-Za-z0-9-]{0,31})[ \t]+)(?:(?:[A-Za-z][\w-]*=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',}]+)(?:[,;][ \t]*)?)+|[^\s"',}]+)/gi,
     `$1${REDACTED}`
   ],
   [

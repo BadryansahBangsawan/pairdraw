@@ -1,1 +1,2 @@
 - Wrapped auto-layout frames align wrapped lines as a block for center and end alignment and distribute free space under Space Between without overflowing from fixed counter-axis spacing.
+- Absolute-positioned auto-layout children keep their reflowed Hug size when a parent resize stretches them through constraints.

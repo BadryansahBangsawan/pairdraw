@@ -407,7 +407,7 @@ export function applyYogaLayout(
 
     updateChildFromYoga(graph, frame, child, yogaChild, box.origin, keepsSaved, computeLayout)
 
-    if (!child.visible) continue
+    if (!child.visible || child.layoutPositioning === 'ABSOLUTE') continue
     if (preservesImportedInstanceInternals(child)) continue
 
     if (usesDetachedDerivedLayout(graph, child)) {
@@ -416,9 +416,9 @@ export function applyYogaLayout(
     }
 
     if (child.layoutMode !== 'NONE') {
-      if (child.layoutMode === 'GRID' && child.layoutPositioning !== 'ABSOLUTE') {
+      if (child.layoutMode === 'GRID') {
         computeLayout(graph, child.id)
-      } else if (frame.layoutMode === 'GRID' && child.layoutPositioning !== 'ABSOLUTE') {
+      } else if (frame.layoutMode === 'GRID') {
         recomputeGridChild(graph, child, computeLayout)
       } else {
         applyYogaLayout(graph, child, yogaChild, computeLayout)

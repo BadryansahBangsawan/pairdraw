@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 
 import { expectDefined } from '#core-tests/helpers/assert'
+import { toUint8Array } from 'js-base64'
 
+import { prepareSVGImport } from '@pairdraw/core/io/formats/svg'
 import { parseDrawIOFile } from '@pairdraw/drawio'
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 import {
@@ -13,10 +15,12 @@ import {
 } from '@pairdraw/scene-graph/connectors'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import { createShapeWithText } from '@pairdraw/scene-graph/generated'
+import { polygonVertices } from '@pairdraw/scene-graph/geometry'
 import Matrix from '@pairdraw/scene-graph/matrix'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '#core/io'
 import type { ExportTarget } from '#core/io'
+import { computeContentBounds } from '#core/io/formats/raster'
 
 const io = new IORegistry(BUILTIN_IO_FORMATS)
 
@@ -342,5 +346,87 @@ describe('exporting part of a design as draw.io', () => {
 
     const flippedCells = await exported(graph, { scope: 'selection', nodeIds: [flippedGroup.id] })
     expect(flippedCells[0]?.geometry).toMatchObject({ x: 200, y: 320, width: 90, height: 40 })
+  })
+
+  test('exports picture fallback polygons inside rotated and flipped parents with matching geometry and SVG paths', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+
+    const rotatedFrame = graph.createNode('FRAME', page.id, {
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 150,
+      rotation: 30
+    })
+    const rotatedPoly = graph.createNode('POLYGON', rotatedFrame.id, {
+      x: 20,
+      y: 25,
+      width: 100,
+      height: 60,
+      pointCount: 3,
+      fills: [{ type: 'SOLID', color: { r: 1, g: 0.5, b: 0, a: 1 }, opacity: 1, visible: true }]
+    })
+
+    const flippedRotatedOuter = graph.createNode('FRAME', page.id, {
+      x: 400,
+      y: 100,
+      width: 220,
+      height: 160,
+      flipX: true
+    })
+    const flippedRotatedInner = graph.createNode('FRAME', flippedRotatedOuter.id, {
+      x: 15,
+      y: 20,
+      width: 160,
+      height: 120,
+      rotation: 30
+    })
+    const flippedPoly = graph.createNode('POLYGON', flippedRotatedInner.id, {
+      x: 20,
+      y: 15,
+      width: 100,
+      height: 60,
+      pointCount: 3,
+      rotation: 15,
+      fills: [{ type: 'SOLID', color: { r: 0, g: 0.6, b: 1, a: 1 }, opacity: 1, visible: true }]
+    })
+
+    for (const poly of [rotatedPoly, flippedPoly]) {
+      const bounds = expectDefined(computeContentBounds(graph, [poly.id]), 'poly bounds')
+      const [cell] = await exported(graph, { scope: 'selection', nodeIds: [poly.id] })
+      expect(cell?.style.values.shape).toBe('image')
+      expect(cell?.geometry.x).toBeCloseTo(bounds.minX, 1)
+      expect(cell?.geometry.y).toBeCloseTo(bounds.minY, 1)
+      expect(cell?.geometry.width).toBeCloseTo(bounds.maxX - bounds.minX, 1)
+      expect(cell?.geometry.height).toBeCloseTo(bounds.maxY - bounds.minY, 1)
+
+      const imageUri = expectDefined(cell?.style.values.image, 'data URI')
+      expect(imageUri).toStartWith('data:image/svg+xml,')
+      const svg = new TextDecoder().decode(
+        toUint8Array(imageUri.slice('data:image/svg+xml,'.length))
+      )
+      const imported = expectDefined(prepareSVGImport(svg), 'imported picture svg')
+      expect(imported.width).toBeCloseTo(bounds.maxX - bounds.minX, 1)
+      expect(imported.height).toBeCloseTo(bounds.maxY - bounds.minY, 1)
+
+      const localPoints = polygonVertices(poly).flatMap((point) => [point.x, point.y])
+      const mapped = Matrix.mapPoints(getWorldMatrix(poly, graph), localPoints)
+      const expected = [0, 2, 4]
+        .map((index) => [
+          (mapped[index] ?? 0) - bounds.minX,
+          (mapped[index + 1] ?? 0) - bounds.minY
+        ])
+        .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0))
+      const actual = (imported.paths[0]?.vectorNetwork.vertices ?? [])
+        .map((point) => [point.x, point.y])
+        .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0))
+
+      expect(actual).toHaveLength(3)
+      for (let i = 0; i < 3; i++) {
+        expect(actual[i]?.[0]).toBeCloseTo(expected[i]?.[0] ?? 0, 1)
+        expect(actual[i]?.[1]).toBeCloseTo(expected[i]?.[1] ?? 0, 1)
+      }
+    }
   })
 })

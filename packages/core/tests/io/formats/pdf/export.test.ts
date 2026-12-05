@@ -1,13 +1,18 @@
 import { expect, test } from 'bun:test'
 import { join } from 'node:path'
+import { inflateSync } from 'node:zlib'
 
+import { expectDefined } from '#core-tests/helpers/assert'
 import { FIXTURES } from '#core-tests/helpers/paths'
-
-import { SceneGraph } from '@pairdraw/scene-graph'
-import { computeImageHash } from '@pairdraw/scene-graph/images'
 import { toUint8Array } from 'js-base64'
 
+import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
+import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
+import { computeImageHash } from '@pairdraw/scene-graph/images'
+import Matrix from '@pairdraw/scene-graph/matrix'
+
 import { exportPDFDocument } from '#core/io/formats/pdf'
+import { computeContentBounds } from '#core/io/formats/raster'
 import { fontManager } from '#core/text/font/manager'
 
 /** A page with a red square and a gradient, drawn without a browser DOM, as the CLI exports. */
@@ -109,11 +114,10 @@ test('embeds the fallback font that draws characters the text’s own font lacks
   const providers = fontManager.enabledOnlineFontProviders()
   fontManager.setOnlineFontProviders({})
   try {
-    const result = await exportPDFDocument(
-      graph,
-      [{ pageId, nodeIds: [text.id], label: 'Text' }],
-      { embedFonts: true, layOutPages: true }
-    )
+    const result = await exportPDFDocument(graph, [{ pageId, nodeIds: [text.id], label: 'Text' }], {
+      embedFonts: true,
+      layOutPages: true
+    })
     // Inter has no Chinese, which the canvas draws in a CJK fallback, the one loaded here or one
     // another test loaded first; the PDF embeds that face too.
     const embedded = result?.fonts?.embedded ?? []
@@ -167,11 +171,10 @@ test('embeds each file of a split web font the text draws from', async () => {
       fontSize: 32,
       textAutoResize: 'WIDTH_AND_HEIGHT'
     })
-    const result = await exportPDFDocument(
-      graph,
-      [{ pageId, nodeIds: [text.id], label: 'Text' }],
-      { embedFonts: true, layOutPages: true }
-    )
+    const result = await exportPDFDocument(graph, [{ pageId, nodeIds: [text.id], label: 'Text' }], {
+      embedFonts: true,
+      layOutPages: true
+    })
     // The Chinese is in the family's second file, which the canvas draws it from. The first is
     // variable, so it is embedded as the instance the text draws.
     expect(result?.fonts?.embedded.toSorted()).toEqual([
@@ -220,13 +223,181 @@ test('asks a web font for the forms jsPDF writes Arabic letters in', async () =>
       layOutPages: true
     })
     // jsPDF writes مرحبا as ﻣﺮﺣﺒﺎ, so a font subset to the typed letters alone would draw nothing.
-    expect(asked.some((characters) => [...'ﻣﺮﺣﺒﺎ'].every((form) => characters.includes(form)))).toBe(
-      true
-    )
+    expect(
+      asked.some((characters) => [...'ﻣﺮﺣﺒﺎ'].every((form) => characters.includes(form)))
+    ).toBe(true)
   } finally {
     fontManager.setWebFontFetch(null)
     fontManager.setOnlineFontProviders(
       Object.fromEntries(providers.map((provider) => [provider, true]))
     )
+  }
+})
+
+function decompressedPDFContent(pdf: Uint8Array): string {
+  const latin = new TextDecoder('latin1').decode(pdf)
+  let content = ''
+  let index = 0
+  while ((index = latin.indexOf('stream', index)) !== -1) {
+    let start = index + 'stream'.length
+    if (latin[start] === '\r') start++
+    if (latin[start] === '\n') start++
+    const end = latin.indexOf('endstream', start)
+    if (end === -1) break
+    try {
+      content += `${inflateSync(pdf.subarray(start, end)).toString('latin1')}\n`
+      // oxlint-disable-next-line pairdraw/no-silent-catch -- Not a Flate stream.
+    } catch {
+      // Not a Flate stream.
+    }
+    index = end + 1
+  }
+  return content
+}
+
+/** Filled path vertices from a PDF content stream, mapped to top-down [0..width, 0..height]. */
+function filledPDFVertices(stream: string, pageHeight: number): Array<[number, number]> {
+  const stack: number[][] = []
+  let ctm = [1, 0, 0, 1, 0, 0]
+  let current: Array<[number, number]> = []
+  const filled: Array<[number, number]> = []
+
+  const mul = (m: number[], n: number[]) => [
+    m[0] * n[0] + m[1] * n[2],
+    m[0] * n[1] + m[1] * n[3],
+    m[2] * n[0] + m[3] * n[2],
+    m[2] * n[1] + m[3] * n[3],
+    m[4] * n[0] + m[5] * n[2] + n[4],
+    m[4] * n[1] + m[5] * n[3] + n[5]
+  ]
+
+  for (const rawLine of stream.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line) continue
+    if (line === 'q') {
+      stack.push(ctm.slice())
+      continue
+    }
+    if (line === 'Q') {
+      ctm = stack.pop() ?? [1, 0, 0, 1, 0, 0]
+      continue
+    }
+    const tokens = line.split(/\s+/)
+    const op = tokens.at(-1)
+    if (op === 'cm' && tokens.length === 7) {
+      const [a, b, c, d, e, f] = tokens.slice(0, 6).map(Number)
+      ctm = mul([a ?? 1, b ?? 0, c ?? 0, d ?? 1, e ?? 0, f ?? 0], ctm)
+    } else if ((op === 'm' || op === 'l') && tokens.length === 3) {
+      if (op === 'm') current = []
+      const [x, y] = [Number(tokens[0]), Number(tokens[1])]
+      const px = ctm[0] * x + ctm[2] * y + ctm[4]
+      const py = ctm[1] * x + ctm[3] * y + ctm[5]
+      current.push([px, pageHeight - py])
+    } else if (op === 'f' || op === 'f*') {
+      filled.push(...current)
+      current = []
+    } else if (op === 'n') {
+      current = []
+    }
+  }
+  return filled
+}
+
+function expectedPDFCorners(
+  graph: SceneGraph,
+  node: SceneNode,
+  minX: number,
+  minY: number
+): Array<[number, number]> {
+  const mapped = Matrix.mapPoints(getWorldMatrix(node, graph), [
+    0,
+    0,
+    node.width,
+    0,
+    node.width,
+    node.height,
+    0,
+    node.height
+  ])
+  const corners: Array<[number, number]> = []
+  for (let i = 0; i < mapped.length; i += 2) {
+    corners.push([(mapped[i] ?? 0) - minX, (mapped[i + 1] ?? 0) - minY])
+  }
+  return corners.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+}
+
+test('places a selected child inside a 30° rotated frame and a 90° rotated + flipX frame inside the PDF page', async () => {
+  const graph = new SceneGraph()
+  const pageId = graph.getPages()[0].id
+
+  // 1. 100x40 with drop shadow (30, 10) inside 30° rotated frame
+  const rotatedFrame = graph.createNode('FRAME', pageId, {
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 200,
+    rotation: 30
+  })
+  const shadowedChild = graph.createNode('RECTANGLE', rotatedFrame.id, {
+    x: 20,
+    y: 30,
+    width: 100,
+    height: 40,
+    fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }],
+    effects: [
+      {
+        type: 'DROP_SHADOW',
+        color: { r: 0, g: 0, b: 0, a: 1 },
+        offset: { x: 30, y: 10 },
+        radius: 0,
+        spread: 0,
+        visible: true,
+        blendMode: 'NORMAL',
+        showShadowBehindNode: true
+      }
+    ]
+  })
+
+  // 2. Child with own 15° rotation inside 90° rotated + flipX frame
+  const flippedRotatedFrame = graph.createNode('FRAME', pageId, {
+    x: 400,
+    y: 100,
+    width: 200,
+    height: 120,
+    rotation: 90,
+    flipX: true
+  })
+  const turnedChild = graph.createNode('RECTANGLE', flippedRotatedFrame.id, {
+    x: 15,
+    y: 25,
+    width: 80,
+    height: 30,
+    rotation: 15,
+    fills: [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true }]
+  })
+
+  for (const node of [shadowedChild, turnedChild]) {
+    const bounds = expectDefined(computeContentBounds(graph, [node.id]), 'content bounds')
+    const result = expectDefined(
+      await exportPDFDocument(graph, [{ pageId, nodeIds: [node.id] }], { embedFonts: false }),
+      'pdf result'
+    )
+    const page = expectDefined(result.pages[0], 'pdf page')
+    expect(page.width).toBeCloseTo(bounds.maxX - bounds.minX, 2)
+    expect(page.height).toBeCloseTo(bounds.maxY - bounds.minY, 2)
+
+    const vertices = filledPDFVertices(decompressedPDFContent(result.data), page.height).sort(
+      (a, b) => a[0] - b[0] || a[1] - b[1]
+    )
+    const expected = expectedPDFCorners(graph, node, bounds.minX, bounds.minY)
+    expect(vertices).toHaveLength(4)
+    for (let i = 0; i < 4; i++) {
+      expect(vertices[i]?.[0]).toBeGreaterThanOrEqual(-0.1)
+      expect(vertices[i]?.[0]).toBeLessThanOrEqual(page.width + 0.1)
+      expect(vertices[i]?.[1]).toBeGreaterThanOrEqual(-0.1)
+      expect(vertices[i]?.[1]).toBeLessThanOrEqual(page.height + 0.1)
+      expect(vertices[i]?.[0]).toBeCloseTo(expected[i]?.[0] ?? 0, 1)
+      expect(vertices[i]?.[1]).toBeCloseTo(expected[i]?.[1] ?? 0, 1)
+    }
   }
 })

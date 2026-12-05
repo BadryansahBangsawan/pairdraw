@@ -6,8 +6,11 @@ import { fromUint8Array } from 'js-base64'
 import { svgFormat } from '@pairdraw/core/io/formats'
 import { exportPDFDocument, planPDFPages } from '@pairdraw/core/io/formats/pdf'
 import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
-import { renderNodesToSVG, renderRegionSVG } from '@pairdraw/core/io/formats/svg'
+import { computeContentBounds } from '@pairdraw/core/io/formats/raster'
+import { prepareSVGImport, renderNodesToSVG, renderRegionSVG } from '@pairdraw/core/io/formats/svg'
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
+import Matrix from '@pairdraw/scene-graph/matrix'
 
 const red = [
   { type: 'SOLID' as const, color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }
@@ -204,4 +207,101 @@ test('a document export ignores a top-level slice overhanging the content', asyn
   if (typeof exported?.data !== 'string') throw new Error('missing svg')
   expect(exported.data).toContain('viewBox="0 0 40 40"')
   expect(exported.data).not.toContain('#0000FF')
+})
+
+test('exports a slice inside a 90° rotated parent with the rotated content under it', () => {
+  const graph = new SceneGraph()
+  const page = expectDefined(graph.getPages()[0], 'page')
+  const frame = graph.createNode('FRAME', page.id, {
+    name: 'Board',
+    x: 100,
+    y: 100,
+    width: 200,
+    height: 100,
+    rotation: 90
+  })
+  const under = graph.createNode('RECTANGLE', frame.id, {
+    name: 'Under',
+    x: 20,
+    y: 25,
+    width: 40,
+    height: 20,
+    fills: red
+  })
+  const slice = graph.createNode('SLICE', frame.id, {
+    name: 'RotatedCut',
+    x: 10,
+    y: 20,
+    width: 60,
+    height: 30
+  })
+
+  const bounds = expectDefined(computeContentBounds(graph, [slice.id]), 'slice bounds')
+  const svg = expectDefined(
+    renderNodesToSVG(graph, page.id, [slice.id], { xmlDeclaration: false }),
+    'slice svg'
+  )
+  expect(svg).toContain('viewBox="0 0 30 60"')
+
+  const imported = expectDefined(prepareSVGImport(svg), 'imported slice svg')
+  const mapped = Matrix.mapPoints(getWorldMatrix(under, graph), [
+    0,
+    0,
+    under.width,
+    0,
+    under.width,
+    under.height,
+    0,
+    under.height
+  ])
+  const xs = mapped.filter((_, index) => index % 2 === 0).map((x) => x - bounds.minX)
+  const ys = mapped.filter((_, index) => index % 2 === 1).map((y) => y - bounds.minY)
+  expect(imported.contentBounds.x).toBeCloseTo(Math.min(...xs), 1)
+  expect(imported.contentBounds.y).toBeCloseTo(Math.min(...ys), 1)
+  expect(imported.contentBounds.width).toBeCloseTo(Math.max(...xs) - Math.min(...xs), 1)
+  expect(imported.contentBounds.height).toBeCloseTo(Math.max(...ys) - Math.min(...ys), 1)
+})
+
+test('renderRegionSVG places a rotated top-level page child at its world transform', () => {
+  const graph = new SceneGraph()
+  const page = expectDefined(graph.getPages()[0], 'page')
+  const rect = graph.createNode('RECTANGLE', page.id, {
+    x: 50,
+    y: 50,
+    width: 80,
+    height: 40,
+    rotation: 45,
+    fills: red
+  })
+
+  const region = { minX: 40, minY: 20, maxX: 140, maxY: 120 }
+  const svg = expectDefined(
+    renderRegionSVG(graph, page.id, region, { xmlDeclaration: false }),
+    'region svg'
+  )
+  const imported = expectDefined(prepareSVGImport(svg), 'imported region svg')
+  const mapped = Matrix.mapPoints(getWorldMatrix(rect, graph), [
+    0,
+    0,
+    rect.width,
+    0,
+    rect.width,
+    rect.height,
+    0,
+    rect.height
+  ])
+  const actual = (imported.paths[0]?.vectorNetwork.vertices ?? [])
+    .map((point) => [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10])
+    .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0))
+  const expected = [0, 2, 4, 6]
+    .map((index) => [
+      Math.round(((mapped[index] ?? 0) - region.minX) * 10) / 10,
+      Math.round(((mapped[index + 1] ?? 0) - region.minY) * 10) / 10
+    ])
+    .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0))
+  expect(actual).toHaveLength(4)
+  for (let i = 0; i < 4; i++) {
+    expect(actual[i]?.[0]).toBeCloseTo(expected[i]?.[0] ?? 0, 1)
+    expect(actual[i]?.[1]).toBeCloseTo(expected[i]?.[1] ?? 0, 1)
+  }
 })

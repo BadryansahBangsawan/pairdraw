@@ -7,7 +7,13 @@ import type {
   VectorNetwork
 } from '@pairdraw/scene-graph'
 import type { RenderColorSpace } from '@pairdraw/scene-graph/color'
+import {
+  getNodeRotationOrigin,
+  getWorldMatrix,
+  localTransformFromWorld
+} from '@pairdraw/scene-graph/coordinate'
 import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
+import Matrix from '@pairdraw/scene-graph/matrix'
 
 import { normalizeDashPattern } from '#core/canvas/strokes'
 import { lineStrokePath } from '#core/canvas/strokes/line'
@@ -323,18 +329,30 @@ function shapeWithTextElements(
 
 function buildTransformAttr(node: SceneNode): string | undefined {
   const transforms: string[] = []
-  if (node.x !== 0 || node.y !== 0) transforms.push(`translate(${round(node.x)}, ${round(node.y)})`)
-  if (node.rotation !== 0) {
-    transforms.push(
-      `rotate(${round(node.rotation)}, ${round(node.width / 2)}, ${round(node.height / 2)})`
-    )
-  }
+  const x = round(node.x) || 0
+  const y = round(node.y) || 0
+  if (x !== 0 || y !== 0) transforms.push(`translate(${x}, ${y})`)
   if (node.flipX || node.flipY) {
     const tx = node.flipX ? node.width : 0
     const ty = node.flipY ? node.height : 0
     const sx = node.flipX ? -1 : 1
     const sy = node.flipY ? -1 : 1
-    transforms.push(`translate(${round(tx)}, ${round(ty)}) scale(${sx}, ${sy})`)
+    transforms.push(`translate(${round(tx) || 0}, ${round(ty) || 0}) scale(${sx}, ${sy})`)
+  }
+  const rotation = round(node.rotation) || 0
+  if (rotation !== 0) {
+    const pivot = getNodeRotationOrigin(node)
+    const px = round(pivot.x) || 0
+    const py = round(pivot.y) || 0
+    if (px === 0 && py === 0) {
+      transforms.push(`rotate(${rotation})`)
+    } else if (node.flipX || node.flipY) {
+      // svg2pdf wraps the accumulated matrix with the pivot instead of just rotate(), shifting
+      // flipped+rotated layers by twice the pivot; expand the pivot around 1-arg rotate().
+      transforms.push(`translate(${px}, ${py}) rotate(${rotation}) translate(${-px}, ${-py})`)
+    } else {
+      transforms.push(`rotate(${rotation}, ${px}, ${py})`)
+    }
   }
   return transforms.length > 0 ? transforms.join(' ') : undefined
 }
@@ -811,6 +829,33 @@ function svgExportContext(graph: SceneGraph, options: SVGExportOptions): SVGExpo
   }
 }
 
+function placeNodeInViewport(
+  node: SceneNode,
+  graph: SceneGraph,
+  minX: number,
+  minY: number
+): SceneNode {
+  const placed = localTransformFromWorld(
+    node,
+    Matrix.multiply(Matrix.translated(-minX, -minY), getWorldMatrix(node, graph)),
+    Matrix.identity()
+  )
+  if (!placed) return node
+  const x = round(placed.x) || 0
+  const y = round(placed.y) || 0
+  const rotation = round(placed.rotation) || 0
+  if (
+    x === node.x &&
+    y === node.y &&
+    rotation === node.rotation &&
+    placed.flipX === node.flipX &&
+    placed.flipY === node.flipY
+  ) {
+    return node
+  }
+  return { ...node, x, y, rotation, flipX: placed.flipX, flipY: placed.flipY }
+}
+
 /** The slice's box, and the page content under it, clipped: a slice has no vector geometry of its own. */
 export function renderRegionSVG(
   graph: SceneGraph,
@@ -829,15 +874,7 @@ export function renderRegionSVG(
   for (const id of page.childIds) {
     const node = graph.getNode(id)
     if (!node?.visible || node.type === 'SLICE') continue
-    const abs = graph.getAbsolutePosition(id)
-    const offsetX = abs.x - minX
-    const offsetY = abs.y - minY
-    const rendered = renderNode(
-      offsetX !== node.x || offsetY !== node.y
-        ? { ...node, x: round(offsetX), y: round(offsetY) }
-        : node,
-      ctx
-    )
+    const rendered = renderNode(placeNodeInViewport(node, graph, minX, minY), ctx)
     if (rendered) contentNodes.push(rendered)
   }
   if (contentNodes.length === 0) return null
@@ -889,14 +926,7 @@ export function renderNodesToSVG(
     const node = graph.getNode(id)
     if (!node?.visible) continue
 
-    const abs = graph.getAbsolutePosition(id)
-    const offsetX = abs.x - minX
-    const offsetY = abs.y - minY
-
-    const needsOffset = offsetX !== node.x || offsetY !== node.y
-    const clone = needsOffset ? { ...node, x: round(offsetX), y: round(offsetY) } : node
-
-    const rendered = renderNode(clone, ctx)
+    const rendered = renderNode(placeNodeInViewport(node, graph, minX, minY), ctx)
     if (rendered) contentNodes.push(rendered)
   }
 

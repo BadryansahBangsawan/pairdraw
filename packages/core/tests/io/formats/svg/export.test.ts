@@ -2,15 +2,20 @@ import { describe, expect, test } from 'bun:test'
 
 import { expectDefined } from '#core-tests/helpers/assert'
 
+import { computeContentBounds } from '@pairdraw/core/io/formats/raster'
 import {
+  prepareSVGImport,
   renderNodesToSVG,
   renderSVGNode,
   type SVGExportOptions
 } from '@pairdraw/core/io/formats/svg'
 import { parsePenFile } from '@pairdraw/pen'
 import { SceneGraph, type Fill, type SceneNode, type Stroke } from '@pairdraw/scene-graph'
+import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import { createShapeWithText } from '@pairdraw/scene-graph/generated'
+import Matrix from '@pairdraw/scene-graph/matrix'
 import { outlineSVGPath } from '@pairdraw/scene-graph/polygon'
+import type { Vector } from '@pairdraw/scene-graph/primitives'
 import { shapeWithTextGeometry } from '@pairdraw/scene-graph/shape-with-text'
 
 import { renderNodeSVGElement } from '#core/io/formats/svg/export'
@@ -454,5 +459,274 @@ describe('FigJam shapes exported to SVG', () => {
     )
     expect(svg).toContain(`<clipPath id="${rim[1]}">`)
     expect(exportedShape('DIAMOND').svg).not.toContain('clip-path')
+  })
+})
+
+function parseViewBox(svg: string): [number, number, number, number] {
+  const raw = expectDefined(/viewBox="([^"]+)"/.exec(svg), 'viewBox')[1]
+  const parts = raw.trim().split(/\s+/).map(Number)
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 0]
+}
+
+function sortedPoints(points: readonly Vector[]): Array<[number, number]> {
+  return points
+    .map((point): [number, number] => [
+      Math.round(point.x * 10) / 10,
+      Math.round(point.y * 10) / 10
+    ])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+}
+
+function expectedCornersInViewport(
+  graph: SceneGraph,
+  node: SceneNode,
+  minX: number,
+  minY: number
+): Array<[number, number]> {
+  const mapped = Matrix.mapPoints(getWorldMatrix(node, graph), [
+    0,
+    0,
+    node.width,
+    0,
+    node.width,
+    node.height,
+    0,
+    node.height
+  ])
+  const corners: Vector[] = []
+  for (let i = 0; i < mapped.length; i += 2) {
+    corners.push({ x: (mapped[i] ?? 0) - minX, y: (mapped[i + 1] ?? 0) - minY })
+  }
+  return sortedPoints(corners)
+}
+
+function expectVerticesClose(
+  actual: Array<[number, number]>,
+  expected: Array<[number, number]>,
+  precision = 1
+) {
+  expect(actual).toHaveLength(expected.length)
+  for (let i = 0; i < expected.length; i++) {
+    expect(actual[i]?.[0]).toBeCloseTo(expected[i]?.[0] ?? 0, precision)
+    expect(actual[i]?.[1]).toBeCloseTo(expected[i]?.[1] ?? 0, precision)
+  }
+}
+
+describe('rotated and flipped layers exported to SVG', () => {
+  test('places a shadowed child inside a 30° rotated parent inside its rotated viewBox', () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', pageId, {
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 200,
+      rotation: 30
+    })
+    const child = graph.createNode('RECTANGLE', frame.id, {
+      x: 20,
+      y: 30,
+      width: 100,
+      height: 40,
+      fills: [solid(1, 0, 0, 1, 1)],
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          color: { r: 0, g: 0, b: 0, a: 1 },
+          offset: { x: 30, y: 10 },
+          radius: 0,
+          spread: 0,
+          visible: true,
+          blendMode: 'NORMAL',
+          showShadowBehindNode: true
+        }
+      ]
+    })
+
+    const bounds = expectDefined(computeContentBounds(graph, [child.id]), 'content bounds')
+    const svg = expectDefined(
+      renderNodesToSVG(graph, pageId, [child.id], { xmlDeclaration: false }),
+      'SVG output'
+    )
+    const [vx, vy, vw, vh] = parseViewBox(svg)
+    expect(vx).toBe(0)
+    expect(vy).toBe(0)
+    expect(vw).toBeCloseTo(127.58, 2)
+    expect(vh).toBeCloseTo(108.3, 2)
+
+    const imported = expectDefined(prepareSVGImport(svg), 'imported SVG')
+    expect(imported.contentBounds.width).toBeCloseTo(
+      100 * Math.cos(Math.PI / 6) + 40 * Math.sin(Math.PI / 6),
+      1
+    )
+    expect(imported.contentBounds.height).toBeCloseTo(
+      100 * Math.sin(Math.PI / 6) + 40 * Math.cos(Math.PI / 6),
+      1
+    )
+    expect(imported.paths).toHaveLength(1)
+    const vertices = sortedPoints(imported.paths[0]?.vectorNetwork.vertices ?? [])
+    expectVerticesClose(vertices, expectedCornersInViewport(graph, child, bounds.minX, bounds.minY))
+  })
+
+  test('places flipped, rotated+flipped ancestor chains, and top-level rotated layers in T·F·R order', () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+
+    // 1. Child with rotation inside flipX parent
+    const flippedParent = graph.createNode('FRAME', pageId, {
+      x: 50,
+      y: 50,
+      width: 200,
+      height: 120,
+      flipX: true
+    })
+    const turnedInFlipped = graph.createNode('RECTANGLE', flippedParent.id, {
+      x: 20,
+      y: 10,
+      width: 100,
+      height: 40,
+      rotation: 30,
+      fills: [solid(0, 0.5, 1, 1, 1)]
+    })
+
+    // 2. Combined 30° rotated outer + flipX inner parent chain
+    const outer = graph.createNode('FRAME', pageId, {
+      x: 300,
+      y: 100,
+      width: 240,
+      height: 180,
+      rotation: 30
+    })
+    const inner = graph.createNode('FRAME', outer.id, {
+      x: 20,
+      y: 15,
+      width: 160,
+      height: 120,
+      flipX: true
+    })
+    const deepChild = graph.createNode('RECTANGLE', inner.id, {
+      x: 10,
+      y: 25,
+      width: 100,
+      height: 40,
+      rotation: 15,
+      fills: [solid(0, 1, 0, 1, 1)]
+    })
+
+    // 3. Top-level 45° rotated rectangle
+    const topRotated = graph.createNode('RECTANGLE', pageId, {
+      x: 100,
+      y: 300,
+      width: 100,
+      height: 40,
+      rotation: 45,
+      fills: [solid(1, 0, 1, 1, 1)]
+    })
+
+    for (const node of [turnedInFlipped, deepChild, topRotated]) {
+      const bounds = expectDefined(computeContentBounds(graph, [node.id]), 'content bounds')
+      const svg = expectDefined(
+        renderNodesToSVG(graph, pageId, [node.id], { xmlDeclaration: false }),
+        `SVG for ${node.id}`
+      )
+      const imported = expectDefined(prepareSVGImport(svg), 'imported SVG')
+      expect(imported.contentBounds.x).toBeCloseTo(0, 1)
+      expect(imported.contentBounds.y).toBeCloseTo(0, 1)
+      expect(imported.contentBounds.width).toBeCloseTo(bounds.maxX - bounds.minX, 1)
+      expect(imported.contentBounds.height).toBeCloseTo(bounds.maxY - bounds.minY, 1)
+      const vertices = sortedPoints(imported.paths[0]?.vectorNetwork.vertices ?? [])
+      expectVerticesClose(
+        vertices,
+        expectedCornersInViewport(graph, node, bounds.minX, bounds.minY)
+      )
+    }
+  })
+
+  test('rotates a LINE inside a 90° rotated parent around its own origin', () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', pageId, {
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      rotation: 90
+    })
+    const line = graph.createNode('LINE', frame.id, {
+      x: 20,
+      y: 30,
+      width: 80,
+      height: 0,
+      strokeWeight: 4,
+      strokes: [
+        {
+          type: 'SOLID',
+          color: { r: 0, g: 0, b: 0, a: 1 },
+          opacity: 1,
+          visible: true,
+          weight: 4,
+          align: 'CENTER'
+        }
+      ]
+    })
+
+    const bounds = expectDefined(computeContentBounds(graph, [line.id]), 'line bounds')
+    const svg = expectDefined(
+      renderNodesToSVG(graph, pageId, [line.id], { xmlDeclaration: false }),
+      'SVG output'
+    )
+    const [, , vw, vh] = parseViewBox(svg)
+    expect(vw).toBeCloseTo(8, 2)
+    expect(vh).toBeCloseTo(88, 2)
+
+    const imported = expectDefined(prepareSVGImport(svg), 'imported SVG')
+    const vertices = sortedPoints(imported.paths[0]?.vectorNetwork.vertices ?? [])
+    // Line stroke center sits 2px above local y=0, rotated 90° around line's (0, 0) origin.
+    const worldEndpoints = Matrix.mapPoints(getWorldMatrix(line, graph), [0, -2, 80, -2])
+    const expected = sortedPoints([
+      { x: (worldEndpoints[0] ?? 0) - bounds.minX, y: (worldEndpoints[1] ?? 0) - bounds.minY },
+      { x: (worldEndpoints[2] ?? 0) - bounds.minX, y: (worldEndpoints[3] ?? 0) - bounds.minY }
+    ])
+    expectVerticesClose(vertices, expected)
+
+    // Also when its parent is horizontally flipped, mirroring the line and its stroke side.
+    const flipped = graph.createNode('FRAME', pageId, {
+      x: 300,
+      y: 100,
+      width: 200,
+      height: 100,
+      flipX: true
+    })
+    const flippedLine = graph.createNode('LINE', flipped.id, {
+      x: 20,
+      y: 30,
+      width: 80,
+      height: 0,
+      strokeWeight: 4,
+      strokes: line.strokes
+    })
+    const flippedBounds = expectDefined(
+      computeContentBounds(graph, [flippedLine.id]),
+      'flipped line'
+    )
+    const flippedSVG = expectDefined(
+      renderNodesToSVG(graph, pageId, [flippedLine.id], { xmlDeclaration: false }),
+      'flipped line SVG'
+    )
+    const flippedImported = expectDefined(prepareSVGImport(flippedSVG), 'imported flipped line')
+    const flippedWorld = Matrix.mapPoints(getWorldMatrix(flippedLine, graph), [0, -2, 80, -2])
+    expectVerticesClose(
+      sortedPoints(flippedImported.paths[0]?.vectorNetwork.vertices ?? []),
+      sortedPoints([
+        {
+          x: (flippedWorld[0] ?? 0) - flippedBounds.minX,
+          y: (flippedWorld[1] ?? 0) - flippedBounds.minY
+        },
+        {
+          x: (flippedWorld[2] ?? 0) - flippedBounds.minX,
+          y: (flippedWorld[3] ?? 0) - flippedBounds.minY
+        }
+      ])
+    )
   })
 })

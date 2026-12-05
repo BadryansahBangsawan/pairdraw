@@ -54,10 +54,10 @@ describe('always allow', () => {
     expect(permissionQueue.value).toHaveLength(0)
   })
 
-  test('takes allow always when the agent offers no allow once', async () => {
+  test('still asks when the agent offers only a standing allowance', () => {
     alwaysAllow.value = true
-    const response = await requestPermissionFromUser(request([REJECT, ALLOW_ALWAYS]))
-    expect(response.outcome).toEqual({ outcome: 'selected', optionId: 'always' })
+    void requestPermissionFromUser(request([REJECT, ALLOW_ALWAYS]))
+    expect(permissionQueue.value).toHaveLength(1)
   })
 
   test('still asks when the agent offers nothing to allow', () => {

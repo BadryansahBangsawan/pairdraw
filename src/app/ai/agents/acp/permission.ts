@@ -21,16 +21,13 @@ function findRejectOption(request: RequestPermissionRequest): string {
 }
 
 /**
- * The option that allows this one call, so the agent asks again once Always allow is off.
- * Only an agent that offers no single allowance gets its standing one. A request to switch
- * modes (leaving plan mode) asks the person to approve a plan, not a tool, so it still asks.
+ * The option that allows this one call, so the agent asks again once Always allow is off. A
+ * standing allowance would outlive the setting, so an agent that offers only that still asks, as
+ * does a request to switch modes (leaving plan mode), which approves a plan rather than a tool.
  */
 function findAllowOption(request: RequestPermissionRequest): string | undefined {
   if (request.toolCall.kind === 'switch_mode') return undefined
-  const allow =
-    request.options.find((o) => o.kind === 'allow_once') ??
-    request.options.find((o) => o.kind === 'allow_always')
-  return allow?.optionId
+  return request.options.find((o) => o.kind === 'allow_once')?.optionId
 }
 
 function removeEntry(entry: PendingPermission) {

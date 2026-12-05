@@ -6,3 +6,5 @@
 - Turning Codex off or on in Settings → MCP no longer deletes later tables or duplicates the Pairdraw entry when your `config.toml` has `"""` inside a comment or string.
 - Saving to an S3 bucket in the desktop app goes through the native connection again instead of failing with a CORS error.
 - Leaving a voice call or closing its room while switching microphones now releases the new microphone instead of leaving it recording, and a call you join right after keeps its own microphone.
+- Answering a plugin's permission prompt no longer grants that answer to a different plugin installed under the same ID while the prompt was open.
+- Turning Codex off in Settings → MCP no longer fails when Pairdraw's `env` table ends your `config.toml` after a blank line.

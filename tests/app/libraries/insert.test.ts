@@ -60,7 +60,8 @@ describe('inserting a library component', () => {
     expect(consumer.enabledLibraries.get('acme')?.revisionId).toBe(second.manifest.revisionId)
     await service.listLibraries()
     await service.refresh(editor)
-    expect(service.updates.value).toEqual([])
+    expect(service.updates.value).toHaveLength(1)
+    expect(service.updates.value[0]?.currentRevisionId).toBe(first.manifest.revisionId)
   })
 
   test('a pinned revision that fails to materialize does not move it either', async () => {

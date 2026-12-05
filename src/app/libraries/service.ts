@@ -58,8 +58,6 @@ export class LibraryService implements ComponentCatalog {
   readonly #updateImpacts = shallowRef(new Map<string, LibraryUpdateImpact>())
   readonly #missing = shallowRef<MissingLibrary[]>([])
   readonly #revisionCache = new Map<string, ComponentLibraryRevision>()
-  /** Instances explicitly inserted at a pinned older revision, which should not trigger update offers. */
-  readonly #pinnedInstanceIds = new Set<string>()
   #activeEditor: EditorStore | null = null
 
   constructor(catalog?: LibraryCatalog) {
@@ -181,9 +179,6 @@ export class LibraryService implements ComponentCatalog {
     const parentId = input.parentId ?? editor.state.currentPageId
     const id = editor.createInstanceFromComponent(componentId, input.x, input.y, parentId)
     if (!id) throw new Error(`Failed to insert library component: ${input.assetKey}`)
-    if (input.revisionId && binding && binding.revisionId !== input.revisionId) {
-      this.#pinnedInstanceIds.add(id)
-    }
     editor.requestRender()
     return { id, componentId }
   }
@@ -248,14 +243,9 @@ export class LibraryService implements ComponentCatalog {
         continue
       }
       // The binding is already on latest (e.g. after a partial update or relink); still offer
-      // updates while any visible non-pinned canvas instances remain on an older revision.
+      // updates while any visible canvas instances remain on an older revision.
       const outdated = await this.#outdatedForLibrary(editor, summary)
       const groups = outdated.groups
-        .map((group) => ({
-          ...group,
-          instanceIds: group.instanceIds.filter((id) => !this.#pinnedInstanceIds.has(id))
-        }))
-        .filter((group) => group.instanceIds.length > 0)
       if (groups.length === 0 || !outdated.oldestRevisionId || !outdated.latest) continue
       const outdatedKeys = new Set(groups.map((group) => group.assetKey))
       const previous = await unlessMissing(
@@ -339,8 +329,14 @@ export class LibraryService implements ComponentCatalog {
     applyRevision()
     editor.pushUndoEntry({
       label: 'Update library',
-      forward: applyRevision,
-      inverse: restorePrevious
+      forward: () => {
+        applyRevision()
+        this.#refreshUpdatesAfterHistory(editor)
+      },
+      inverse: () => {
+        restorePrevious()
+        this.#refreshUpdatesAfterHistory(editor)
+      }
     })
     await this.refresh(editor)
   }
@@ -416,7 +412,7 @@ export class LibraryService implements ComponentCatalog {
     const assets = new Map(latest.manifest.assets.map((asset) => [asset.key, asset]))
     const previousAssetsByRevision = new Map<string, Map<string, string>>()
     const instancesByAsset = new Map<string, string[]>()
-    let oldestRevisionId: string | null = null
+    const outdatedRevisions = new Set<string>()
     for (const node of editor.graph.getAllNodes()) {
       const candidate = this.#outdatedCandidate(editor, node, summary, assets)
       if (!candidate) continue
@@ -425,11 +421,16 @@ export class LibraryService implements ComponentCatalog {
         (await this.#assetHashes(summary.libraryId, candidate.revisionId))
       previousAssetsByRevision.set(candidate.revisionId, previousAssets)
       if (previousAssets.get(candidate.assetKey) === candidate.contentHash) continue
-      oldestRevisionId ??= candidate.revisionId
+      outdatedRevisions.add(candidate.revisionId)
       const ids = instancesByAsset.get(candidate.assetKey) ?? []
       ids.push(node.id)
       instancesByAsset.set(candidate.assetKey, ids)
     }
+    const oldestRevisionId = await this.#oldestRevisionId(
+      summary.libraryId,
+      latest,
+      outdatedRevisions
+    )
     const groups: LibraryAssetUpdateGroup[] = []
     for (const [assetKey, instanceIds] of instancesByAsset) {
       const asset = assets.get(assetKey)
@@ -471,6 +472,48 @@ export class LibraryService implements ComponentCatalog {
     return assetKey && latestAsset
       ? { assetKey, revisionId: identity.revisionId, contentHash: latestAsset.contentHash }
       : null
+  }
+
+  async #oldestRevisionId(
+    libraryId: string,
+    latest: ComponentLibraryRevision,
+    revisionIds: ReadonlySet<string>
+  ): Promise<string | null> {
+    if (revisionIds.size === 0) return null
+    if (revisionIds.size === 1) return [...revisionIds][0] ?? null
+    const visited = new Set<string>([latest.manifest.revisionId])
+    let cursor = latest.manifest.previousRevisionId
+    let oldestOnChain: string | null = null
+    let matchedCount = 0
+    while (cursor && !visited.has(cursor)) {
+      visited.add(cursor)
+      if (revisionIds.has(cursor)) {
+        oldestOnChain = cursor
+        matchedCount += 1
+        if (matchedCount === revisionIds.size) return oldestOnChain
+      }
+      const revision = await unlessMissing(this.#getRevision(libraryId, cursor))
+      cursor = revision?.manifest.previousRevisionId
+    }
+    return this.#earliestPublishedRevisionId(libraryId, revisionIds, oldestOnChain)
+  }
+
+  async #earliestPublishedRevisionId(
+    libraryId: string,
+    revisionIds: ReadonlySet<string>,
+    fallback: string | null
+  ): Promise<string | null> {
+    let oldestId = fallback
+    let oldestPublishedAt = Number.POSITIVE_INFINITY
+    for (const revisionId of revisionIds) {
+      const revision = await unlessMissing(this.#getRevision(libraryId, revisionId))
+      const publishedAt = revision ? Date.parse(revision.manifest.publishedAt) : Number.NaN
+      if (Number.isFinite(publishedAt) && publishedAt < oldestPublishedAt) {
+        oldestPublishedAt = publishedAt
+        oldestId = revisionId
+      }
+    }
+    return oldestId ?? [...revisionIds][0] ?? null
   }
 
   async #plansForGroups(
@@ -563,7 +606,23 @@ export class LibraryService implements ComponentCatalog {
       editor.requestRender()
     }
     apply()
-    editor.pushUndoEntry({ label, forward: apply, inverse: restore })
+    editor.pushUndoEntry({
+      label,
+      forward: () => {
+        apply()
+        this.#refreshUpdatesAfterHistory(editor)
+      },
+      inverse: () => {
+        restore()
+        this.#refreshUpdatesAfterHistory(editor)
+      }
+    })
+  }
+
+  #refreshUpdatesAfterHistory(editor: EditorStore): void {
+    void this.refreshUpdates(editor).catch((error: unknown) => {
+      console.warn('[Libraries] Failed to refresh library updates after history change:', error)
+    })
   }
 
   async discoverPublicationChanges(editor: EditorStore): Promise<{

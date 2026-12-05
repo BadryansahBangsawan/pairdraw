@@ -57,6 +57,13 @@ async function setupWithOutdatedInstances() {
   return { consumer, editor, service, first, second, buttonInstance, cardInstance }
 }
 
+async function waitFor(check: () => boolean, attempts = 20): Promise<void> {
+  for (let index = 0; index < attempts; index++) {
+    if (check()) return
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
 describe('partial library updates', () => {
   test('updating one asset keeps remaining outdated assets reported in library updates', async () => {
     const { editor, service } = await setupWithOutdatedInstances()
@@ -74,7 +81,7 @@ describe('partial library updates', () => {
 
     await service.applyInstanceUpdate(editor, buttonInstance.id)
     editor.undo.undo()
-    await service.refresh(editor)
+    await waitFor(() => service.updates.value.length === 1)
 
     expect(service.updates.value).toHaveLength(1)
     expect(
@@ -90,12 +97,12 @@ describe('partial library updates', () => {
     expect(service.updates.value).toHaveLength(0)
 
     editor.undo.undo()
-    await service.refresh(editor)
+    await waitFor(() => service.updates.value.length === 1)
     expect(service.updates.value).toHaveLength(1)
     expect((await service.getUpdateGroups(editor)).map((group) => group.assetKey)).toEqual(['card'])
 
     editor.undo.redo()
-    await service.refresh(editor)
+    await waitFor(() => service.updates.value.length === 0)
     expect(service.updates.value).toHaveLength(0)
   })
 
@@ -213,5 +220,51 @@ describe('partial library updates', () => {
       ? consumer.getNode(updatedNode.componentId)
       : null
     expect(updatedComponent?.librarySource?.identity.revisionId).toBe(second.manifest.revisionId)
+  })
+
+  test('reports the oldest outdated revision when instances span multiple older revisions', async () => {
+    const catalog = new MemoryLibraryCatalog()
+    const first = await catalog.publishRevision({
+      libraryId: 'acme',
+      name: 'Acme UI',
+      graph: librarySource(80, 200),
+      publishedAt: '2026-01-01T00:00:00Z'
+    })
+    const second = await catalog.publishRevision({
+      libraryId: 'acme',
+      name: 'Acme UI',
+      graph: librarySource(100, 200),
+      previousRevisionId: first.manifest.revisionId,
+      publishedAt: '2026-01-02T00:00:00Z'
+    })
+    const third = await catalog.publishRevision({
+      libraryId: 'acme',
+      name: 'Acme UI',
+      graph: librarySource(120, 260),
+      previousRevisionId: second.manifest.revisionId,
+      publishedAt: '2026-01-03T00:00:00Z'
+    })
+
+    const consumer = new SceneGraph()
+    const editor = createEditorStore(consumer)
+    const service = new LibraryService(catalog)
+    service.bindEditor(editor)
+    await service.enable(editor, 'acme', third.manifest.revisionId)
+    // Insert rev 2 first, then rev 1, so graph order meets rev 2 before rev 1.
+    await service.insertComponent({
+      libraryId: 'acme',
+      assetKey: 'button',
+      revisionId: second.manifest.revisionId
+    })
+    await service.insertComponent({
+      libraryId: 'acme',
+      assetKey: 'card',
+      revisionId: first.manifest.revisionId
+    })
+    await service.refresh(editor)
+
+    expect(service.updates.value).toHaveLength(1)
+    expect(service.updates.value[0]?.currentRevisionId).toBe(first.manifest.revisionId)
+    expect(service.updates.value[0]?.latestRevisionId).toBe(third.manifest.revisionId)
   })
 })

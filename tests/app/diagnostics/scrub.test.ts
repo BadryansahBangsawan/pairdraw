@@ -537,4 +537,56 @@ describe('scrubDiagnosticText', () => {
     expect(scrubbed).not.toContain('dXNlcjpwYXNz')
     expect(scrubbed).not.toContain('secret')
   })
+  test('redacts spaced, quoted, split, and serialized header values', () => {
+    expect(
+      scrubDiagnosticText(`Authorization:${' '.repeat(20_000)}, Authorization: Basic dXNlcjpwYXNz`)
+    ).not.toContain('dXNlcjpwYXNz')
+    expect(scrubDiagnosticText('Authorization: Basic "dXNlcjpwYXNz"')).toBe(
+      'Authorization: Basic [redacted]'
+    )
+    expect(scrubDiagnosticText('Authorization: ApiKey "my_secret_987654"')).toBe(
+      'Authorization: ApiKey [redacted]'
+    )
+    expect(scrubDiagnosticText('Authorization: HMAC_SHA256 "sig_123456"')).toBe(
+      'Authorization: HMAC_SHA256 [redacted]'
+    )
+    expect(scrubDiagnosticText('Authorization: Bearer part1Secret99 part2Secret88')).toBe(
+      'Authorization: Bearer [redacted]'
+    )
+    expect(
+      scrubDiagnosticText(
+        'Authorization: Digest username="Doe, John", qop="auth,auth-int", response="6629fae"'
+      )
+    ).toBe('Authorization: Digest [redacted]')
+  })
+  test('redacts every cookie pair, an empty first cookie, and folded Set-Cookie', () => {
+    expect(scrubDiagnosticText('Cookie: a=; b=sec2')).toBe('Cookie: [redacted]')
+    expect(scrubDiagnosticText('Set-Cookie: a=sec1; Path=/, b=sec2; Path=/')).toBe(
+      'Set-Cookie: [redacted]; Path=/, [redacted]; Path=/'
+    )
+    expect(scrubDiagnosticText('Set-Cookie: a="sec;1"; Path=/')).toBe(
+      'Set-Cookie: [redacted]; Path=/'
+    )
+  })
+  test('keeps header lines apart across CRLF endings', () => {
+    expect(scrubDiagnosticText('Authorization:\r\nPort=8080\r\nHost: example.com')).toBe(
+      'Authorization:\r\nPort=8080\r\nHost: example.com'
+    )
+    expect(scrubDiagnosticText('Cookie: a=sec1;\r\nUser=alice\r\nHost: example.com')).toBe(
+      'Cookie: [redacted]\r\nUser=alice\r\nHost: example.com'
+    )
+  })
+  test('redacts camelCase and x_ keys in JSON and text', () => {
+    const scrubbed = scrubDiagnosticText(
+      '{"xApiKey":"s1","bearerToken":"s2","webhookSecret":"s3","signingKey":"s4","dbPassword":"s5","ok":true}'
+    )
+    const parsed = JSON.parse(scrubbed) as Record<string, unknown>
+    for (const key of ['xApiKey', 'bearerToken', 'webhookSecret', 'signingKey', 'dbPassword']) {
+      expect(parsed[key]).toBe('[redacted]')
+    }
+    expect(parsed.ok).toBe(true)
+    expect(scrubDiagnosticText('api_key = shortsecret and password = hunter')).toBe(
+      'api_key = [redacted] and password = [redacted]'
+    )
+  })
 })

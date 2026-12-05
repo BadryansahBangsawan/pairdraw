@@ -569,9 +569,9 @@ describe('scrubDiagnosticText', () => {
     )
     expect(scrubDiagnosticText('Set-Cookie: a="sec;1"; Path=/')).toBe('Set-Cookie: [redacted]')
   })
-  test('keeps header lines apart across CRLF endings', () => {
+  test('keeps header lines apart across CRLF endings and redacts a folded value', () => {
     expect(scrubDiagnosticText('Authorization:\r\nPort=8080\r\nHost: example.com')).toBe(
-      'Authorization:[redacted]\r\nPort=8080\r\nHost: example.com'
+      'Authorization:[redacted]\r\n[redacted]\r\nHost: example.com'
     )
     expect(scrubDiagnosticText('Cookie: a=sec1;\r\nUser=alice\r\nHost: example.com')).toBe(
       'Cookie: [redacted]\r\nUser=alice\r\nHost: example.com'

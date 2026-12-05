@@ -62,4 +62,18 @@ describe('planning a prototype video', () => {
 
     expect([plan.width, plan.height]).toEqual([2000, 1600])
   })
+
+  test('uses the world-space bounds of a rotated start frame', () => {
+    const { graph, start } = setup()
+    graph.updateNode(start, { rotation: 90 })
+
+    const plan = planPrototypeVideo(graph, {
+      startFrameId: start,
+      format: 'mp4',
+      scale: 1,
+      maxMs: 30_000
+    })
+
+    expect([plan.width, plan.height]).toEqual([800, 1000])
+  })
 })

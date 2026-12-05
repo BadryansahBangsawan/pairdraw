@@ -1,4 +1,5 @@
 import type { PrototypeOverlayPositionType, SceneGraph } from '@pairdraw/scene-graph'
+import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
 
 import { getPageColor } from '#core/figma-api/page-backgrounds'
@@ -70,6 +71,11 @@ function overlayOrigin(
   }
 }
 
+function frameWorldBox(source: SceneGraph, frameId: string): Rect {
+  const node = source.getNode(frameId)
+  return node ? getAxisAlignedWorldBounds(node, source) : source.getAbsoluteBounds(frameId)
+}
+
 function pageOf(graph: SceneGraph, frameId: string) {
   const parentId = graph.getNode(frameId)?.parentId
   return parentId ? graph.getNode(parentId) : undefined
@@ -113,7 +119,7 @@ function createScreens(
     const image = await render(frameId, scale, source === graph ? undefined : source)
     const node = source.getNode(frameId)
     if (!image || !node) throw new Error(`'${node?.name ?? frameId}' could not be drawn`)
-    const box = source.getAbsoluteBounds(frameId)
+    const box = getAxisAlignedWorldBounds(node, source)
     // A shadow or a layer past the frame's edge widens what is drawn; the frame stays in place.
     const content = computeContentBounds(source, [frameId]) ?? {
       minX: box.x,
@@ -132,7 +138,7 @@ function createScreens(
   /** The screen `session` shows, its base frame drawn from `base` when given. */
   async function compose(session: PlaySession, base?: SceneGraph): Promise<RGBAImage> {
     const target = filledImage(width, height, background)
-    const box = graph.getAbsoluteBounds(session.frameId)
+    const box = frameWorldBox(graph, session.frameId)
     const scale = Math.min(width / box.width, height / box.height)
     const fitted: Rect = {
       x: (width - box.width * scale) / 2,
@@ -143,7 +149,7 @@ function createScreens(
     await drawFrame(target, session.frameId, scale, fitted, base)
     if (session.overlays.length > 0) dim(target, OVERLAY_SCRIM)
     for (const overlayId of session.overlays) {
-      const overlay = graph.getAbsoluteBounds(overlayId)
+      const overlay = frameWorldBox(graph, overlayId)
       const origin = overlayOrigin(
         fitted,
         overlay.width * scale,

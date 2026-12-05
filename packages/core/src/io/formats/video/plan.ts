@@ -1,4 +1,5 @@
 import type { SceneGraph } from '@pairdraw/scene-graph'
+import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 
 import type { RasterCodec } from '#core/io/formats/raster'
 import { planTimeline, TimelineError, type Timeline, type TimelineClick } from '#core/prototype'
@@ -62,7 +63,8 @@ export function planPrototypeVideo(
     tailMs: options.tailMs ?? DEFAULT_VIDEO_TAIL_MS
   })
   const defaults = VIDEO_DEFAULTS[options.format]
-  const { width, height } = videoSize(start.width, start.height, {
+  const startBox = getAxisAlignedWorldBounds(start, graph)
+  const { width, height } = videoSize(startBox.width, startBox.height, {
     scale: options.scale,
     maxEdge: Math.min(
       options.maxEdge ?? defaults.maxEdge,

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
+import { expectDefined } from '#core-tests/helpers/assert'
+
 import { setPageBackgrounds } from '@pairdraw/core/figma-api'
-import type { RGBAImage } from '@pairdraw/core/io/formats/raster'
+import { computeContentBounds, type RGBAImage } from '@pairdraw/core/io/formats/raster'
 import {
   filledImage,
   recordPrototype,
@@ -252,10 +254,75 @@ describe('recording a prototype', () => {
     // The encoder is released rather than left holding frames it will never finish.
     expect(sink.cancelled()).toBe(true)
   })
+
+  test('places rotated, flipped, and nested-turned frames at their world-space bounds', async () => {
+    const { graph, a } = setup()
+    graph.updateNode(a, { rotation: 90 })
+    const flipped = graph.createNode('FRAME', graph.getPages()[0].id, {
+      name: 'Flipped',
+      x: 200,
+      y: 0,
+      width: 40,
+      height: 20,
+      flipX: true
+    })
+    const parent = graph.createNode('FRAME', graph.getPages()[0].id, {
+      name: 'Parent',
+      x: 400,
+      y: 100,
+      width: 100,
+      height: 100,
+      rotation: 90
+    })
+    const nested = graph.createNode('FRAME', parent.id, {
+      name: 'Nested',
+      x: 10,
+      y: 20,
+      width: 40,
+      height: 20
+    })
+
+    const renderWorld: RenderFrame = (frameId, scale, source = graph) => {
+      const bounds = computeContentBounds(source, [frameId])
+      if (!bounds) return Promise.resolve(null)
+      return Promise.resolve(
+        filledImage(
+          Math.ceil((bounds.maxX - bounds.minX) * scale),
+          Math.ceil((bounds.maxY - bounds.minY) * scale),
+          { r: 200 / 255, g: 200 / 255, b: 200 / 255, a: 1 }
+        )
+      )
+    }
+
+    for (const [frameId, width, height] of [
+      [a, 2, 4],
+      [flipped.id, 4, 2],
+      [nested.id, 2, 4]
+    ] as const) {
+      const timeline = {
+        segments: [
+          {
+            kind: 'hold' as const,
+            startMs: 0,
+            endMs: 100,
+            session: { frameId, startFrameId: frameId, history: [], overlays: [] }
+          }
+        ],
+        overlayPositions: {},
+        durationMs: 100,
+        loops: false
+      }
+      const sink = recordingSink()
+      await recordPrototype(graph, timeline, renderWorld, sink, { width, height, fps: 10 })
+      const frame = expectDefined(sink.frames[0]?.image, 'recorded frame')
+      expect(grayAt(frame, 0, 0)).toBe(200)
+      expect(grayAt(frame, width - 1, height - 1)).toBe(200)
+    }
+  })
 })
 
 describe('recording variables', () => {
-  test('draws later screens from play\'s variable state, not the document', async () => {
+  test("draws later screens from play's variable state, not the document", async () => {
     const graph = new SceneGraph()
     const pageId = graph.getPages()[0].id
     const collection = graph.createCollection('State')

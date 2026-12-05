@@ -165,14 +165,24 @@ export function createPlayScenes(
       : getActiveModeId(graph, collectionId)
   }
 
-  function valueOf(variableId: string, rootId?: string): PrototypeResolvedValue | undefined {
+  /** A variable's value in play, following aliases; an alias cycle has no value. */
+  function valueOf(
+    variableId: string,
+    rootId?: string,
+    seen = new Set<string>()
+  ): PrototypeResolvedValue | undefined {
+    if (seen.has(variableId)) return undefined
+    seen.add(variableId)
     const overlay = values.get(variableId)
     if (overlay !== undefined) return overlay
     const graph = rootId ? graphFor(rootId) : getDocument()
     const variable = graph.variables.get(variableId)
     if (!variable) return undefined
     const mode = modeIn(graph, variable.collectionId, rootId)
-    return mode ? literalOf(variable.valuesByMode[mode]) : undefined
+    const raw = mode ? variable.valuesByMode[mode] : undefined
+    if (raw && typeof raw === 'object' && 'aliasId' in raw)
+      return valueOf(raw.aliasId, rootId, seen)
+    return literalOf(raw)
   }
 
   /** Writes the session's values and modes into `rootId`'s copy, in the modes the frame shows. */

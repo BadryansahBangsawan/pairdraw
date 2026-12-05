@@ -1,3 +1,4 @@
 - Switching an instance to another variant keeps the new variant's own variable bindings and variable modes on matching layers, instead of dropping the ones you did not override.
 - Restarting or leaving a prototype in Play starts its variables over from their designed values and modes, instead of keeping what the last run set.
 - Setting a variable or a variable mode in Play updates every screen already visited, and a screen set to its own mode shows the new value.
+- Prototype conditions and Set variable actions in Play read variables that point to other variables, instead of refusing them as having no value.

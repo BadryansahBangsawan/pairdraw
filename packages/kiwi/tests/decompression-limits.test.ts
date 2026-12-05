@@ -6,7 +6,8 @@ import { getCompiledSchema, getSchemaBytes } from '@pairdraw/kiwi/fig/codec'
 import {
   buildFigKiwi,
   decompressFigKiwiData,
-  decompressFigKiwiDataAsync
+  decompressFigKiwiDataAsync,
+  loadWasmFigDataDecompressor
 } from '@pairdraw/kiwi/fig/container'
 import { decodeFigKiwiCanvas } from '@pairdraw/kiwi/fig/parse'
 
@@ -36,6 +37,27 @@ function zstdZeroFrame(size: number, declared: number | null = size): Uint8Array
   return out
 }
 
+/**
+ * `size` bytes of a repeating pattern zstd-compressed into compressed blocks: unlike RLE blocks,
+ * whose output the headers state, nothing before decoding says what these unpack to beyond the
+ * frame's declared size, here replaced by `declared`, or removed for null.
+ */
+function zstdCompressedPattern(size: number, declared: number | null): Uint8Array {
+  const data = new Uint8Array(size)
+  for (let index = 0; index < size; index++) data[index] = index % 251
+  const frame = Bun.zstdCompressSync(data, { level: 3 })
+  expect(frame[4]).toBe(0x80) // a 4-byte content size after the window descriptor
+  if (declared !== null) {
+    new DataView(frame.buffer, frame.byteOffset).setUint32(6, declared, true)
+    return frame
+  }
+  const out = new Uint8Array(frame.length - 4)
+  out.set(frame.subarray(0, 6))
+  out[4] = 0x00
+  out.set(frame.subarray(10), 6)
+  return out
+}
+
 describe('fig-kiwi data chunk limits', () => {
   test('refuses an 8 KiB data chunk that unpacks to 256 MiB, as the ZIP reader refuses bombs', () => {
     const bomb = zstdZeroFrame(256 * 1024 * 1024)
@@ -57,19 +79,61 @@ describe('fig-kiwi data chunk limits', () => {
     await expect(decompressFigKiwiDataAsync(bomb)).rejects.toThrow(/expands \d+ times/)
   })
 
-  test('refuses a zstd frame that declares far less than its blocks unpack to', () => {
-    // Declares 1 KiB; its blocks make 80 MiB. Refused from the headers, before any of it unpacks.
-    const lying = zstdZeroFrame(80 * 1024 * 1024, 1024)
-    expect(() => decompressFigKiwiData(lying)).toThrow(/expands \d+ times/)
-  })
+  // Headers can lie, so the decoder itself stops: Bun and Node through `node:zlib`, browsers
+  // through the WebAssembly build.
+  for (const [decoder, load] of [
+    ['native', async () => decompressFigKiwiData],
+    ['WebAssembly', loadWasmFigDataDecompressor]
+  ] as const) {
+    test(`${decoder} zstd stops compressed blocks without a declared size at the limit`, async () => {
+      const decompress = await load()
+      const bomb = zstdCompressedPattern(256 * 1024 * 1024, null)
+      expect(bomb.length).toBeLessThan(32 * 1024)
+      expect(() => decompress(bomb)).toThrow(/expands \d+ times or more, past 64.0 MiB/)
+    })
 
-  test('counts every frame of a chunk, not only the first', () => {
-    const honest = zstdZeroFrame(1024)
-    const lying = zstdZeroFrame(80 * 1024 * 1024, 1024)
-    const chunk = new Uint8Array(honest.length + lying.length)
-    chunk.set(honest)
-    chunk.set(lying, honest.length)
-    expect(() => decompressFigKiwiData(chunk)).toThrow(/expands \d+ times/)
+    test(`${decoder} zstd refuses a frame that declares far less than its blocks unpack to`, async () => {
+      // Declares 1 KiB; its blocks make 80 MiB. The decoder stops at the first block past 1 KiB.
+      const decompress = await load()
+      expect(() => decompress(zstdZeroFrame(80 * 1024 * 1024, 1024))).toThrow(
+        /Failed to decompress fig-kiwi data/
+      )
+      expect(() => decompress(zstdCompressedPattern(80 * 1024 * 1024, 1024))).toThrow(
+        /Failed to decompress fig-kiwi data/
+      )
+    })
+
+    test(`${decoder} zstd refuses a lying frame after an honest one`, async () => {
+      const decompress = await load()
+      const honest = zstdZeroFrame(1024)
+      const lying = zstdCompressedPattern(80 * 1024 * 1024, 1024)
+      const chunk = new Uint8Array(honest.length + lying.length)
+      chunk.set(honest)
+      chunk.set(lying, honest.length)
+      expect(() => decompress(chunk)).toThrow(/Failed to decompress fig-kiwi data/)
+    })
+
+    test(`${decoder} zstd stops frames that each stay under the limit but not together`, async () => {
+      const decompress = await load()
+      const frame = zstdCompressedPattern(48 * 1024 * 1024, null)
+      const chunk = new Uint8Array(frame.length * 2)
+      chunk.set(frame)
+      chunk.set(frame, frame.length)
+      expect(() => decompress(chunk)).toThrow(/expands \d+ times or more, past 64.0 MiB/)
+    })
+
+    test(`${decoder} zstd refuses RLE blocks past the limit from their headers`, async () => {
+      const decompress = await load()
+      expect(() => decompress(zstdZeroFrame(80 * 1024 * 1024, null))).toThrow(
+        /expands \d+ times to 80.0 MiB/
+      )
+    })
+  }
+
+  test('refuses a declared size past the limit from the headers alone', () => {
+    expect(() => decompressFigKiwiData(zstdZeroFrame(1024, 80 * 1024 * 1024))).toThrow(
+      /expands \d+ times to 80.0 MiB/
+    )
   })
 
   test('refuses a deflate chunk that expands past the ratio, stopping as it unpacks', () => {

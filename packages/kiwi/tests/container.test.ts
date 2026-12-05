@@ -159,7 +159,7 @@ describe('Figma FIG Kiwi container helpers', () => {
     expect(parseFigKiwiChunks(board)?.[0]).toEqual(schema)
   })
 
-  // Bun's own zstd where it runs, and the WebAssembly build browsers and webviews read with.
+  // The zstd of `node:zlib` in Bun, and the WebAssembly build browsers and webviews read with.
   for (const [decoder, load] of [
     ['native', loadFigDataDecompressor],
     ['WebAssembly', loadWasmFigDataDecompressor]

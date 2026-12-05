@@ -117,25 +117,37 @@ function flatten(paints: LintNode['fills']): Coat | null {
   return unresolved ? null : coat
 }
 
-/**
- * Puts a layer's fills, at the layer's `opacity`, under the translucent `coats` collected so
- * far: the backdrop once that completes it with something opaque, `null` when a gradient or
- * image shows, and `undefined` while everything collected is translucent.
- */
-function coatUnder(
-  coats: Coat[],
-  paints: LintNode['fills'],
-  opacity: number
-): Color | null | undefined {
-  const coat = flatten(paints)
-  if (!coat) return null
-  const alpha = coat.alpha * opacity
-  if (alpha <= 0) return undefined
-  if (alpha < 1) {
-    coats.push({ color: coat.color, alpha })
-    return undefined
+/** A pixel as the canvas blends it: each channel already scaled by the alpha. */
+interface Pixel {
+  r: number
+  g: number
+  b: number
+  a: number
+}
+
+const CLEAR: Pixel = { r: 0, g: 0, b: 0, a: 0 }
+
+function pixel(coat: Coat, opacity = 1): Pixel {
+  const a = coat.alpha * opacity
+  return { r: coat.color.r * a, g: coat.color.g * a, b: coat.color.b * a, a }
+}
+
+function over(top: Pixel, bottom: Pixel): Pixel {
+  const shows = 1 - top.a
+  return {
+    r: top.r + bottom.r * shows,
+    g: top.g + bottom.g * shows,
+    b: top.b + bottom.b * shows,
+    a: top.a + bottom.a * shows
   }
-  return coats.reduceRight((bg, layer) => compositeOver(layer.color, bg, layer.alpha), coat.color)
+}
+
+function fade(layer: Pixel, opacity: number): Pixel {
+  return { r: layer.r * opacity, g: layer.g * opacity, b: layer.b * opacity, a: layer.a * opacity }
+}
+
+function toColor(opaquePixel: Pixel): Color {
+  return { r: opaquePixel.r, g: opaquePixel.g, b: opaquePixel.b, a: 1 }
 }
 
 /** The children of `parent` painted before `child`, topmost first. */
@@ -146,41 +158,77 @@ function layersBelow(parent: LintNode, child: LintNode, context: RuleContext): L
 }
 
 /**
- * What the text sits on, in paint order: at each ancestor, the layers painted before the
- * branch holding the text, topmost first, then the ancestor's own fills. Translucent solid
- * fills are composited over the nearest opaque one. Undefined when nothing opaque is under the
- * text, since what shows through a translucent fill then is not part of the design; when a
- * gradient or image shows above it; and when a layer under the text covers only part of it or
- * is not a box, since the text then has more than one background.
+ * What `parent` paints under `branch` where the text is: the layers painted before the branch,
+ * topmost first, then the parent's own fills, down to the first opaque one. Null when a gradient
+ * or image shows, or when a layer under the text covers only part of it or is not a box, since
+ * the text then has more than one background.
  */
-function backdrop(
-  node: LintNode,
+function paintedUnder(
+  parent: LintNode,
+  branch: LintNode,
+  text: Vector[],
   context: RuleContext
-): { bg: Color; textOpacity: number } | undefined {
-  const coats: Coat[] = []
-  let textOpacity = node.opacity
-  let text = boxCorners(node)
-  let branch = node
-  for (let parent = context.getParent(node); parent; parent = context.getParent(parent)) {
-    for (const layer of layersBelow(parent, branch, context)) {
-      if (!layer.visible || layer.opacity <= 0 || layer.type === 'TEXT') continue
-      const paints = layer.fills.some((paint) => paint.visible && paint.opacity > 0)
-      // A layer that paints nothing itself and holds no layers leaves the text as it was.
-      if (!paints && layer.childIds.length === 0) continue
-      const covers = coverage(text, layer)
-      if (covers === 'none') continue
-      if (covers === 'part' || !BOX_TYPES.has(layer.type) || layer.childIds.length > 0)
-        return undefined
-      const result = coatUnder(coats, layer.fills, layer.opacity)
-      if (result !== undefined) return result ? { bg: result, textOpacity } : undefined
+): Pixel | null {
+  let under = CLEAR
+  for (const layer of layersBelow(parent, branch, context)) {
+    if (under.a >= 1) return under
+    if (!layer.visible || layer.opacity <= 0 || layer.type === 'TEXT') continue
+    const paints = layer.fills.some((paint) => paint.visible && paint.opacity > 0)
+    // A layer that paints nothing itself and holds no layers leaves the text as it was.
+    if (!paints && layer.childIds.length === 0) continue
+    const covers = coverage(text, layer)
+    if (covers === 'none') continue
+    if (covers === 'part' || !BOX_TYPES.has(layer.type) || layer.childIds.length > 0) return null
+    const coat = flatten(layer.fills)
+    if (!coat) return null
+    under = over(under, pixel(coat, layer.opacity))
+  }
+  if (under.a >= 1) return under
+  const own = flatten(parent.fills)
+  return own ? over(under, pixel(own)) : null
+}
+
+/**
+ * The text's pixel and the pixel of the background around it, as the canvas draws them: each
+ * layer's content is composited and then faded by the layer's opacity as one, so an ancestor's
+ * opacity fades the text and its background together. Translucent where nothing in the design
+ * is opaque under the text; undefined when the text is not drawn or its background is not one
+ * color (see `paintedUnder`).
+ */
+function render(
+  node: LintNode,
+  textPaint: Pixel,
+  context: RuleContext
+): { text: Pixel; backdrop: Pixel } | undefined {
+  let text = textPaint
+  let backdrop = CLEAR
+  let quad = boxCorners(node)
+  for (let branch = node; ;) {
+    if (branch.opacity <= 0) return undefined
+    text = fade(text, branch.opacity)
+    backdrop = fade(backdrop, branch.opacity)
+    const parent = context.getParent(branch)
+    if (!parent) return { text, backdrop }
+    // The text pixel is never less covered than the backdrop: once that is opaque, nothing under shows.
+    if (backdrop.a < 1) {
+      const under = paintedUnder(parent, branch, quad, context)
+      if (!under) return undefined
+      text = over(text, under)
+      backdrop = over(backdrop, under)
     }
-    const result = coatUnder(coats, parent.fills, parent.opacity)
-    if (result !== undefined) return result ? { bg: result, textOpacity } : undefined
-    textOpacity *= parent.opacity
-    text = toParentSpace(text, parent)
+    quad = toParentSpace(quad, parent)
     branch = parent
   }
-  return undefined
+}
+
+/**
+ * The text and its background with `behind` showing where the design is translucent. What shows
+ * there is not part of the design: the editor's page, or wherever the design ends up.
+ */
+function measure(drawn: { text: Pixel; backdrop: Pixel }, behind: Pixel) {
+  const fg = toColor(over(drawn.text, behind))
+  const bg = toColor(over(drawn.backdrop, behind))
+  return { fg, bg, ratio: contrastRatio(fg, bg) }
 }
 
 export default defineRule({
@@ -202,11 +250,13 @@ export default defineRule({
       return
     const textCoat = flatten(visible)
     if (!textCoat || textCoat.alpha <= 0) return
-    const surface = backdrop(node, context)
-    if (!surface) return
-    const { bg, textOpacity } = surface
-    const fg = compositeOver(textCoat.color, bg, textCoat.alpha * textOpacity)
-    const ratio = contrastRatio(fg, bg)
+    const drawn = render(node, pixel(textCoat), context)
+    if (!drawn) return
+    // Measured over black and over white, the darkest and lightest that can show through, the
+    // better of the two counts; over an opaque design both agree.
+    const overBlack = measure(drawn, { r: 0, g: 0, b: 0, a: 1 })
+    const overWhite = measure(drawn, { r: 1, g: 1, b: 1, a: 1 })
+    const { fg, bg, ratio } = overBlack.ratio >= overWhite.ratio ? overBlack : overWhite
     const minRatio = requiredContrast(node)
     if (ratio < minRatio)
       context.report({

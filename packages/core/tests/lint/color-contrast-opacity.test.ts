@@ -69,3 +69,117 @@ describe('color-contrast with layer opacity', () => {
     expect(result.messages[0]?.nodeId).toBe(text.id)
   })
 })
+
+function frame(graph: SceneGraph, parentId: string, props: Parameters<SceneGraph['createNode']>[2]) {
+  return graph.createNode('FRAME', parentId, { width: 200, height: 100, ...props })
+}
+
+function solidFill(hex: string) {
+  return [{ type: 'SOLID' as const, color: parseColor(hex), opacity: 1, visible: true }]
+}
+
+function label(graph: SceneGraph, parentId: string, hex: string, props = {}) {
+  return graph.createNode('TEXT', parentId, {
+    name: 'Label',
+    text: 'Label',
+    fontSize: 16,
+    width: 120,
+    height: 24,
+    fills: solidFill(hex),
+    ...props
+  })
+}
+
+describe('color-contrast composites layer opacity as the canvas renders it', () => {
+  test('keeps the ratio of a fully opaque design', () => {
+    // #777777 on #FFFFFF: L(0x77) = ((0x77/255 + 0.055) / 1.055)^2.4 = 0.1845,
+    // (1 + 0.05) / (0.1845 + 0.05) = 4.477, reported as 4.47 (truncated).
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const card = frame(graph, page.id, { fills: solidFill('#FFFFFF') })
+    const text = label(graph, card.id, '#777777')
+
+    const result = lintContrast(graph, page.id)
+
+    expect(result.messages.map((m) => m.nodeId)).toEqual([text.id])
+    expect(result.messages[0]?.data).toMatchObject({
+      ratio: 4.47,
+      foreground: '#777777',
+      background: '#FFFFFF'
+    })
+  })
+
+  test('fades a frame and its text together, as one layer', () => {
+    // The white frame at 50% holds the black text. The canvas draws the frame's content (black
+    // text on white) and then fades it by half over the black frame below: the text pixel is
+    // #000000 and the background around it #808080. L(0.5) = 0.2140, (0.214 + 0.05) / 0.05 = 5.28.
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const outer = frame(graph, page.id, { fills: solidFill('#000000') })
+    const inner = frame(graph, outer.id, { fills: solidFill('#FFFFFF'), opacity: 0.5 })
+    label(graph, inner.id, '#000000')
+
+    expect(lintContrast(graph, page.id).messages).toEqual([])
+  })
+
+  test('fades an opaque card by the opacity of a frame above it', () => {
+    // An opaque white card inside a fill-less frame at 10% over black: the card shows as
+    // 0.1 * white over black = #1A1A1A, and the black text on it stays #000000.
+    // L(0.1) = 0.0100, (0.0100 + 0.05) / 0.05 = 1.20.
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const outer = frame(graph, page.id, { fills: solidFill('#000000') })
+    const faded = frame(graph, outer.id, { fills: [], opacity: 0.1 })
+    const card = frame(graph, faded.id, { fills: solidFill('#FFFFFF') })
+    const text = label(graph, card.id, '#000000')
+
+    const result = lintContrast(graph, page.id)
+
+    expect(result.messages.map((m) => m.nodeId)).toEqual([text.id])
+    expect(result.messages[0]?.data).toMatchObject({
+      ratio: 1.2,
+      foreground: '#000000',
+      background: '#1A1A1A'
+    })
+  })
+
+  test('fades a layer under the text by the opacity of the frame holding both', () => {
+    // Same as above with the white card as a rectangle painted before the text.
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const outer = frame(graph, page.id, { fills: solidFill('#000000') })
+    const faded = frame(graph, outer.id, { fills: [], opacity: 0.1 })
+    graph.createNode('RECTANGLE', faded.id, { width: 200, height: 100, fills: solidFill('#FFFFFF') })
+    const text = label(graph, faded.id, '#000000')
+
+    const result = lintContrast(graph, page.id)
+
+    expect(result.messages.map((m) => m.nodeId)).toEqual([text.id])
+    expect(result.messages[0]?.data).toMatchObject({ foreground: '#000000', background: '#1A1A1A' })
+  })
+
+  test('reports a translucent top-level frame whose text fails over anything behind it', () => {
+    // #777777 text in a white frame at 90% with nothing in the design under the frame. Whatever
+    // shows through (b), the text pixel is 0.9 * 0x77/255 + 0.1b and the background 0.9 + 0.1b.
+    // Over black: #6B6B6B on #E6E6E6, L = 0.1473 and 0.7874, ratio 4.24.
+    // Over white: #858585 on #FFFFFF, L = 0.2330 and 1, ratio 3.71. Both fail 4.5:1.
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const card = frame(graph, page.id, { fills: solidFill('#FFFFFF'), opacity: 0.9 })
+    const text = label(graph, card.id, '#777777')
+
+    const result = lintContrast(graph, page.id)
+
+    expect(result.messages.map((m) => m.nodeId)).toEqual([text.id])
+    expect(result.messages[0]?.data?.ratio).toBe(4.24)
+  })
+
+  test('skips text that is not drawn', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const card = frame(graph, page.id, { fills: solidFill('#FFFFFF') })
+    label(graph, card.id, '#FFFFFF', { opacity: 0 })
+
+    expect(lintContrast(graph, page.id).messages).toEqual([])
+  })
+})

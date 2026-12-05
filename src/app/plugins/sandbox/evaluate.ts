@@ -13,6 +13,7 @@ import {
   PLUGIN_CALL_TOO_LARGE_MESSAGE,
   PLUGIN_CALL_UNAVAILABLE_MESSAGE,
   PLUGIN_DISABLED_MESSAGE,
+  PLUGIN_POINTER_BUSY_MESSAGE,
   PLUGIN_RESULT_INVALID_MESSAGE,
   PLUGIN_RESULT_TOO_LARGE_MESSAGE,
   PLUGIN_RUN_RUNNING_MESSAGE,
@@ -105,11 +106,9 @@ export function runPluginInFrame(
   const request = { id: crypto.randomUUID(), source }
   const host = options.host ?? null
   // The user can hold the pointer for longer than a run may compute, so that wait is not timed.
+  // Whatever else the plugin sends meanwhile is timed (`runInSandboxFrame`).
   let deadline: SandboxDeadline | null = null
-  const activePointerPauses = new Set<() => void>()
-  const resumePointerPauses = () => {
-    for (const release of activePointerPauses) release()
-  }
+  let pointerPending = false
   return runInSandboxFrame<PluginRunOutcome>(frame, {
     request: { type: PLUGIN_SANDBOX_RUN, ...request },
     ready(data, runDeadline) {
@@ -123,9 +122,6 @@ export function runPluginInFrame(
       if (!parsed.success || parsed.output.type !== PLUGIN_SANDBOX_CALL) return false
       const call = parsed.output
       const waiting = call.name === PLUGIN_POINTER_CALL
-      // A non-pointer call means the plugin kept running instead of awaiting `plugin.pointer()`,
-      // so resume any paused pointer deadline immediately.
-      if (!waiting) resumePointerPauses()
       const answer = (
         result:
           | { callId: string; ok: true; result: string }
@@ -141,15 +137,14 @@ export function runPluginInFrame(
         answer({ callId: call.callId, ok: false, error: PLUGIN_CALL_TOO_LARGE_MESSAGE })
         return true
       }
-      let releasePause: (() => void) | undefined
+      // One pointer wait at a time: another would keep the deadline paused past the first drag.
+      if (waiting && pointerPending) {
+        answer({ callId: call.callId, ok: false, error: PLUGIN_POINTER_BUSY_MESSAGE })
+        return true
+      }
       if (waiting) {
+        pointerPending = true
         deadline?.pause()
-        const release = () => {
-          if (!activePointerPauses.delete(release)) return
-          deadline?.resume()
-        }
-        activePointerPauses.add(release)
-        releasePause = release
       }
       void (async () => {
         try {
@@ -175,7 +170,10 @@ export function runPluginInFrame(
             error: error instanceof Error ? error.message : String(error)
           })
         } finally {
-          releasePause?.()
+          if (waiting) {
+            pointerPending = false
+            deadline?.resume()
+          }
         }
       })()
       return true

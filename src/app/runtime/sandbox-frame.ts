@@ -17,7 +17,11 @@ export interface SandboxFrame {
 /** The frame to run in; the app's iframe when missing. */
 export type SandboxFrameFactory = () => SandboxFrame
 
-/** Stops the run's deadline while it waits on the user, and starts it again after. */
+/**
+ * Stops the run's deadline while it waits on the user, and starts it again after. A message the
+ * frame sends while paused shows the run was working rather than waiting, so the time up to it
+ * counts.
+ */
 export interface SandboxDeadline {
   pause(): void
   resume(): void
@@ -52,6 +56,8 @@ export function runInSandboxFrame<T>(frame: SandboxFrame, run: SandboxRun<T>): P
   let remaining = run.timeoutMs
   let armedAt = 0
   let pauses = 0
+  /** Since when the paused time is not yet counted. */
+  let pausedAt = 0
   function arm(ms: number): void {
     clearTimeout(timer)
     remaining = ms
@@ -62,7 +68,8 @@ export function runInSandboxFrame<T>(frame: SandboxFrame, run: SandboxRun<T>): P
     pause() {
       if (settled || pauses++ > 0) return
       clearTimeout(timer)
-      remaining -= Date.now() - armedAt
+      pausedAt = Date.now()
+      remaining -= pausedAt - armedAt
     },
     resume() {
       if (settled || pauses === 0) return
@@ -86,11 +93,19 @@ export function runInSandboxFrame<T>(frame: SandboxFrame, run: SandboxRun<T>): P
       return
     }
     // A flood of messages queues ahead of the timer, so the timer can run late. The next message
-    // after the deadline ends the run; a message that arrives while the user holds the pointer does
-    // not, because that wait is outside the deadline.
-    if (pauses === 0 && armedAt !== 0 && Date.now() - armedAt >= remaining) {
-      finish(run.timeoutResult)
-      return
+    // after the deadline ends the run. Only waiting on the user is outside the deadline: a message
+    // sent while paused means the run kept working, so the time since the pause, or since its
+    // previous message, counts too.
+    if (armedAt !== 0) {
+      const now = Date.now()
+      if (pauses > 0) {
+        remaining -= now - pausedAt
+        pausedAt = now
+      }
+      if ((pauses > 0 ? 0 : now - armedAt) >= remaining) {
+        finish(run.timeoutResult)
+        return
+      }
     }
     if (run.handle?.(data, (message) => frame.postMessage(message, '*'))) return
     const result = run.read(data)

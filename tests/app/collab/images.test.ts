@@ -248,4 +248,28 @@ describe('room images', () => {
       expect(next.ydoc.getMap<Uint8Array>('images').get('a1')).toEqual(photo)
     })
   })
+
+  test('an image omitted from the store reply stays in the room as bytes instead of disappearing', async () => {
+    const partialStore: RoomImageStore = {
+      canStore: true,
+      async store(images) {
+        const stored = new Map<string, string>()
+        for (const image of images) {
+          if (image.name === 'ok') stored.set(image.name, `ref:${image.name}`)
+        }
+        return stored
+      },
+      async load() {
+        return new Map()
+      }
+    }
+    const editor = peer(partialStore)
+    expect(editor.bound.share('ok', photo)).toBe(true)
+    expect(editor.bound.share('skipped', photo)).toBe(true)
+    await settle()
+
+    expect(editor.ydoc.getMap<string>('imageRefs').get('ok')).toBe('ref:ok')
+    expect(editor.ydoc.getMap<Uint8Array>('images').get('skipped')).toEqual(photo)
+    editor.bound.dispose()
+  })
 })

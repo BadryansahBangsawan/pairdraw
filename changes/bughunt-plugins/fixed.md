@@ -1,8 +1,8 @@
-- A plugin you disable or remove mid-run can no longer take the canvas pointer or finish an edit it had already started.
-- A plugin that starts `plugin.pointer()` without waiting for it can no longer run past its time limit.
+- A plugin you disable or remove mid-run can no longer take the canvas pointer or finish an edit it had already started, and if it was waiting for you to drag on the canvas, the canvas is handed back to you at once.
+- A plugin that asks for a drag on the canvas can no longer use that wait to run past its time limit; only the time you take to drag is not counted.
 - Answering a plugin's permission prompt no longer brings back a plugin you disabled or removed meanwhile, or drops plugins you installed.
 - Sharing only the selection with MCP clients no longer lets them read other open documents or other pages by naming their ID.
 - An MCP server you turn off or remove in Settings can no longer be called by a chat reply already in progress.
 - Turning Codex off or on in Settings → MCP no longer deletes later tables or duplicates the Pairdraw entry when your `config.toml` has `"""` inside a comment or string.
 - Saving to an S3 bucket in the desktop app goes through the native connection again instead of failing with a CORS error.
-- Leaving a voice call or closing its room while switching microphones now releases the new microphone instead of leaving it recording.
+- Leaving a voice call or closing its room while switching microphones now releases the new microphone instead of leaving it recording, and a call you join right after keeps its own microphone.

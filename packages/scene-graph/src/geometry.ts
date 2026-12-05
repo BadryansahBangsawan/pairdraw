@@ -513,13 +513,51 @@ function unturnedTopLeft(node: TurnedBox, origin: Vector): Vector {
   return { x: origin.x - offset.x, y: origin.y - offset.y }
 }
 
-function transformedLocalBounds(node: TurnedBox, local: Rect, abs: Vector): VisualBounds {
+/** The turn and flips of a node's ancestors, without moves: (x, y) goes to (a·x + b·y, c·x + d·y). */
+type AncestorTurn = readonly [number, number, number, number]
+const UNTURNED: AncestorTurn = [1, 0, 0, 1]
+
+function applyTurn(turn: AncestorTurn, vector: Vector): Vector {
+  return {
+    x: turn[0] * vector.x + turn[1] * vector.y,
+    y: turn[2] * vector.x + turn[3] * vector.y
+  }
+}
+
+/** The turn its children inherit: the ancestors' turn followed by the node's own turn and flips. */
+function childrenTurn(node: TurnedBox, ancestors: AncestorTurn): AncestorTurn {
+  const origin = transformLocalPoint(node, { x: 0, y: 0 })
+  const alongX = transformLocalPoint(node, { x: 1, y: 0 })
+  const alongY = transformLocalPoint(node, { x: 0, y: 1 })
+  const x = applyTurn(ancestors, { x: alongX.x - origin.x, y: alongX.y - origin.y })
+  const y = applyTurn(ancestors, { x: alongY.x - origin.x, y: alongY.y - origin.y })
+  return [x.x, y.x, x.y, y.y]
+}
+
+/**
+ * Where a local point lands relative to `abs`, the unturned top-left, once the node's own turn and
+ * flips and then its ancestors' turn are applied about the node's origin.
+ */
+function turnedLocalPoint(node: TurnedBox, point: Vector, ancestors: AncestorTurn): Vector {
+  const turned = transformLocalPoint(node, point)
+  if (ancestors === UNTURNED) return turned
+  const origin = transformLocalPoint(node, { x: 0, y: 0 })
+  const moved = applyTurn(ancestors, { x: turned.x - origin.x, y: turned.y - origin.y })
+  return { x: origin.x + moved.x, y: origin.y + moved.y }
+}
+
+function transformedLocalBounds(
+  node: TurnedBox,
+  local: Rect,
+  abs: Vector,
+  ancestors: AncestorTurn = UNTURNED
+): VisualBounds {
   const points = [
     { x: local.x, y: local.y },
     { x: local.x + local.width, y: local.y },
     { x: local.x + local.width, y: local.y + local.height },
     { x: local.x, y: local.y + local.height }
-  ].map((point) => transformLocalPoint(node, point))
+  ].map((point) => turnedLocalPoint(node, point, ancestors))
 
   return {
     minX: abs.x + Math.min(...points.map((point) => point.x)),
@@ -548,11 +586,12 @@ function turnedVisualBox(
   node: TurnedBox &
     Pick<VisualBoundsNode, 'strokes' | 'strokeCap' | 'vectorNetwork' | 'effects'> &
     StrokeShape,
-  abs: Vector
+  abs: Vector,
+  ancestors: AncestorTurn = UNTURNED
 ): VisualBounds {
   const stroke = strokeOverflow(node.strokes, node.strokeCap, node.vectorNetwork, node)
   const box = { x: 0, y: 0, width: node.width, height: node.height }
-  let bounds = grownBounds(transformedLocalBounds(node, box, abs), stroke)
+  let bounds = grownBounds(transformedLocalBounds(node, box, abs, ancestors), stroke)
   for (const effect of node.effects ?? []) {
     if (!effect.visible) continue
     if (
@@ -572,25 +611,24 @@ function turnedVisualBox(
         width: node.width + spread * 2,
         height: node.height + spread * 2
       }
-      const drawn = grownBounds(transformedLocalBounds(node, cast, abs), reach)
+      const drawn = grownBounds(transformedLocalBounds(node, cast, abs, ancestors), reach)
       bounds = unionVisualBounds(bounds, drawn) ?? bounds
     }
   }
   return bounds
 }
 
+/**
+ * The canvas box `node` draws itself in. `ancestors` is the turn and flips of the ancestors the
+ * caller walked down through; `getAbsolutePosition` alone places the node but does not turn it.
+ */
 export function nodeVisualBounds(
   node: VisualBoundsNode,
-  getAbsolutePosition: (id: string) => Vector
+  getAbsolutePosition: (id: string) => Vector,
+  ancestors: AncestorTurn = UNTURNED
 ): VisualBounds {
   const abs = unturnedTopLeft(node, getAbsolutePosition(node.id))
-  const base = computeVisualBounds([node], getAbsolutePosition)
-  let bounds: VisualBounds = {
-    minX: base.x,
-    minY: base.y,
-    maxX: base.x + base.width,
-    maxY: base.y + base.height
-  }
+  let bounds = turnedVisualBox(node, abs, ancestors)
 
   const hasNonInsideStroke = node.strokes?.some(
     (stroke) => stroke.visible && stroke.align !== 'INSIDE'
@@ -600,7 +638,9 @@ export function nodeVisualBounds(
     ...(hasNonInsideStroke ? (node.strokeGeometry ?? []) : [])
   ])
   if (localGeometry) {
-    bounds = unionVisualBounds(bounds, transformedLocalBounds(node, localGeometry, abs)) ?? bounds
+    bounds =
+      unionVisualBounds(bounds, transformedLocalBounds(node, localGeometry, abs, ancestors)) ??
+      bounds
   }
 
   // A fixed-size box lets its lines run past it on the side away from the vertical alignment,
@@ -610,7 +650,8 @@ export function nodeVisualBounds(
   const below = Math.max(reach.maxY, node.height) + textDecorationOverflow(node)
   if (above < 0 || below > node.height) {
     const lines = { x: 0, y: above, width: node.width, height: below - above }
-    bounds = unionVisualBounds(bounds, transformedLocalBounds(node, lines, abs)) ?? bounds
+    bounds =
+      unionVisualBounds(bounds, transformedLocalBounds(node, lines, abs, ancestors)) ?? bounds
   }
 
   return bounds
@@ -630,13 +671,14 @@ function collectDescendantVisualBounds(
   getNode: (id: string) => VisualBoundsNode | undefined,
   getAbsolutePosition: (id: string) => Vector,
   clip: VisualBounds | null = null,
-  isRoot = false
+  isRoot = false,
+  ancestors: AncestorTurn = UNTURNED
 ): VisualBounds | null {
   const node = getNode(nodeId)
   // Slices define an export box only when targeted directly; as descendants they add no visuals.
   if (!node?.visible || (!isRoot && node.type === 'SLICE')) return null
 
-  const own = nodeVisualBounds(node, getAbsolutePosition)
+  const own = nodeVisualBounds(node, getAbsolutePosition, ancestors)
   let bounds = clip ? intersectVisualBounds(own, clip) : own
 
   const isClippableContainer =
@@ -649,16 +691,19 @@ function collectDescendantVisualBounds(
     const nodeClip = transformedLocalBounds(
       node,
       { x: 0, y: 0, width: node.width, height: node.height },
-      abs
+      abs,
+      ancestors
     )
     childClip = childClip ? intersectVisualBounds(childClip, nodeClip) : nodeClip
     if (!childClip) return bounds
   }
 
+  // Children are placed by `getAbsolutePosition` but turn with this node and its ancestors.
+  const turn = childrenTurn(node, ancestors)
   for (const childId of node.childIds ?? []) {
     bounds = unionVisualBounds(
       bounds,
-      collectDescendantVisualBounds(childId, getNode, getAbsolutePosition, childClip)
+      collectDescendantVisualBounds(childId, getNode, getAbsolutePosition, childClip, false, turn)
     )
   }
 

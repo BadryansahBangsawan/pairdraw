@@ -1,1 +1,2 @@
 - Image export, PowerPoint fallback pictures, and other exports that size a picture to what a layer draws now turn and flip a drop shadow's offset and spread with a rotated or flipped layer, also inside rotated or flipped parents, instead of cutting the shadow off at one edge.
+- Image export, thumbnails, and other exports that size a picture to what a layer draws now include children that overflow a rotated or flipped frame that does not clip them, instead of cutting them off.

@@ -206,3 +206,36 @@ test('a blurred shadow on a turned layer gets the margins it gets unturned', asy
     exportWindow(upright.graph, uprightRect.id)
   )
 })
+
+test('children overflowing a turned frame are exported where they are drawn', async () => {
+  for (const turn of [{ rotation: 45 }, { flipX: true, rotation: 30 }]) {
+    const { graph, pageId } = pageGraph()
+    const frame = graph.createNode('FRAME', pageId, {
+      x: 200,
+      y: 150,
+      width: 150,
+      height: 100,
+      fills: RED,
+      clipsContent: false,
+      ...turn
+    })
+    graph.createNode('RECTANGLE', frame.id, { x: 100, y: 60, width: 120, height: 90, fills: RED })
+    await expectWindowMatchesDrawing(graph, pageId, frame.id)
+  }
+})
+
+test('children overflowing a frame in a turned parent are exported where they are drawn', async () => {
+  const { graph, pageId } = pageGraph()
+  const outer = emptyFrame(graph, pageId, { rotation: 90 })
+  const frame = graph.createNode('FRAME', outer.id, {
+    x: 20,
+    y: 20,
+    width: 100,
+    height: 80,
+    fills: RED,
+    clipsContent: false,
+    rotation: 30
+  })
+  graph.createNode('RECTANGLE', frame.id, { x: 70, y: 50, width: 90, height: 60, fills: RED })
+  await expectWindowMatchesDrawing(graph, pageId, frame.id)
+})

@@ -6,7 +6,8 @@ import { findLocalFont } from '#core/text/font/style'
 /** The fonts installed in the browser's system, read through the Local Font Access API. */
 export class LocalFonts {
   private fonts: FontInfo[] | null = null
-  private state: LocalFontAccessState = IS_BROWSER ? 'prompt' : 'unsupported'
+  private state: LocalFontAccessState =
+    IS_BROWSER && typeof window.queryLocalFonts === 'function' ? 'prompt' : 'unsupported'
   private readonly requests = new SharedReads()
 
   accessState(): LocalFontAccessState {

@@ -137,7 +137,9 @@ describe('useFontSettings', () => {
     const settings = useFontSettings(actions())
 
     settings.setFontProviderEnabled('google', false)
-
     expect(settings.status.value).toBe('Disabled Google Fonts.')
+
+    settings.setFontProviderEnabled('bunny', true)
+    expect(settings.status.value).toBe('Enabled Bunny Fonts.')
   })
 })

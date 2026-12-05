@@ -1,6 +1,11 @@
 import { computed, ref } from 'vue'
 
-import type { FontFamilyOption, LocalFontAccessState, WebFontProviderId } from '@pairdraw/core/text'
+import {
+  WEB_FONT_PROVIDER_LABELS,
+  type FontFamilyOption,
+  type LocalFontAccessState,
+  type WebFontProviderId
+} from '@pairdraw/core/text'
 import { useI18n } from '@pairdraw/vue/i18n'
 
 import {
@@ -92,7 +97,10 @@ export function useFontSettings(actions: FontSettingsActions = defaultActions) {
     try {
       await actions.requestLocalFontAccess()
       accessState.value = actions.localFontAccessState()
-      status.value = fonts.value.localFontAccessEnabled
+      status.value =
+        accessState.value === 'granted'
+          ? fonts.value.localFontAccessEnabled
+          : fonts.value.localFontAccessNotGranted
     } catch {
       accessState.value = actions.localFontAccessState()
       status.value = fonts.value.localFontAccessNotGranted
@@ -110,9 +118,10 @@ export function useFontSettings(actions: FontSettingsActions = defaultActions) {
 
   function setFontProviderEnabled(provider: WebFontProviderId, enabled: boolean) {
     fontProviderSettings.value = { ...fontProviderSettings.value, [provider]: enabled }
+    const label = WEB_FONT_PROVIDER_LABELS[provider]
     status.value = enabled
-      ? fonts.value.providerEnabled({ provider })
-      : fonts.value.providerDisabled({ provider })
+      ? fonts.value.providerEnabled({ provider: label })
+      : fonts.value.providerDisabled({ provider: label })
   }
 
   async function downloadFallbacks() {

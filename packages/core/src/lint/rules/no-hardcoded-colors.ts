@@ -33,7 +33,13 @@ export default defineRule({
     ) => {
       for (let i = 0; i < paints.length; i++) {
         const paint = paints[i]
-        if (paint.type !== 'SOLID' || !paint.visible || !paint.color || paint.color.a < 1) continue
+        if (
+          (field === 'fills' && paint.type !== 'SOLID') ||
+          !paint.visible ||
+          !paint.color ||
+          paint.color.a < 1
+        )
+          continue
         // Check indexed binding (e.g. "fills/0/color") — the format the renderer actually reads
         if (node.boundVariables[`${field}/${i}/color`]) continue
         // Only a color with an exact variable match has an obvious fix: bind that variable.

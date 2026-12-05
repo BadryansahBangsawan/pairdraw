@@ -2,6 +2,7 @@ import { runEditorTool } from '@/app/ai/tools/runner'
 import { makeFigmaFromStore } from '@/app/automation/bridge/figma-factory'
 import { resolveAutomationTarget, type AutomationTarget } from '@/app/automation/bridge/target'
 import { createAutomationToolHandler } from '@/app/automation/bridge/tool-handlers'
+import { toolReply } from '@/app/automation/bridge/tool-reply'
 import type { EditorStore } from '@/app/editor/active-store'
 import { getTabById } from '@/app/tabs'
 
@@ -35,9 +36,8 @@ export function startWebMCP(getStore: () => EditorStore): () => void {
         execute: async (def, args, signal) => {
           signal.throwIfAborted()
           if (def.mutates) {
-            return {
-              ok: true,
-              result: await runEditorTool({
+            return toolReply(
+              await runEditorTool({
                 store: target.store,
                 figma: makeFigmaFromStore(target.store, target.pageId),
                 def,
@@ -46,7 +46,7 @@ export function startWebMCP(getStore: () => EditorStore): () => void {
                 signal,
                 isLive: () => getTabById(target.documentId)?.store === target.store
               })
-            }
+            )
           }
           return handleTool(target, { name: def.name, args }, signal)
         }

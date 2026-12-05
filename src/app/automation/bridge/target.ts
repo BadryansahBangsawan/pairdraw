@@ -137,7 +137,11 @@ export function resolveAutomationTarget(
   }
 
   const requestedPageId = readString(args?.page_id)
-  if (options?.selectionOnly && requestedPageId && requestedPageId !== tab.store.state.currentPageId) {
+  if (
+    options?.selectionOnly &&
+    requestedPageId &&
+    requestedPageId !== tab.store.state.currentPageId
+  ) {
     throw new Error(
       `Page "${requestedPageId}" is outside the selection ${APP_NAME} shares; omit page_id`
     )

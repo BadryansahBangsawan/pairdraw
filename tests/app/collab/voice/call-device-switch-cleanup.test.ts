@@ -146,3 +146,69 @@ describe('voice call microphone cleanup on device switch', () => {
     }
   })
 })
+
+describe('a late microphone switch from a call that is gone', () => {
+  test('is stopped without touching the microphone of the call joined since', async () => {
+    const rooms = createMemoryRooms()
+    const open = (roomId: string) => {
+      const store = createEditorStore(new SceneGraph())
+      const session = openRoomSession({
+        roomId,
+        store,
+        origin: 'shared',
+        joinRoom: rooms.join,
+        openSavedCopy: () => ({ whenSynced: Promise.resolve(), destroy: () => undefined })
+      })
+      return { store, session }
+    }
+    const first = open(ROOM)
+    const second = open('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')
+    const sent: (string | null)[] = []
+    const setMicrophone = second.session.voice.setMicrophone.bind(second.session.voice)
+    second.session.voice.setMicrophone = (microphone) => {
+      sent.push(microphone?.track.id ?? null)
+      setMicrophone(microphone)
+    }
+    const mic = switchableMicrophone()
+    const scope = effectScope(true)
+    const call = scope.run(() => createVoiceCall({ navigator: mic.navigator }))
+    try {
+      if (!call) throw new Error('Voice call did not start')
+      await settle()
+      call.inputId.value = 'built-in'
+      await nextTick()
+
+      await call.join(first.session)
+      expect(call.room.value).toBe(first.session)
+
+      const pendingSwitch = mic.holdNextOpen()
+      call.inputId.value = 'headset'
+      await nextTick()
+      await settle()
+
+      call.leave()
+      await call.join(second.session)
+      expect(call.room.value).toBe(second.session)
+      const secondTrack = sent.at(-1)
+      expect(secondTrack).toBeString()
+
+      pendingSwitch.resolve(true)
+      await settle()
+
+      expect(call.room.value).toBe(second.session)
+      expect(sent.at(-1)).toBe(secondTrack ?? '')
+      expect(mic.stopped).not.toContain(secondTrack ?? '')
+      expect(mic.stopped).toHaveLength(mic.opened() - 1)
+
+      call.leave()
+      expect(mic.stopped).toHaveLength(mic.opened())
+    } finally {
+      if (call) call.inputId.value = SYSTEM_DEVICE
+      scope.stop()
+      for (const { session, store } of [first, second]) {
+        session.dispose()
+        store.preparationController.dispose()
+      }
+    }
+  })
+})

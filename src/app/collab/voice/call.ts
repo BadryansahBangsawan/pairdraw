@@ -121,17 +121,36 @@ export function createVoiceCall({ navigator }: VoiceCallOptions = {}) {
     }
   )
 
+  // Each call and each switch gets a new generation, so a switch that finishes late can tell
+  // its own call from a call joined since: only the stream it opened itself is stopped.
+  let generation = 0
+  watch(
+    room,
+    () => {
+      generation++
+    },
+    { flush: 'sync' }
+  )
+
   watch(inputDevice, async () => {
-    const target = room.value
-    if (!target) return
+    if (!room.value || !microphone.isSupported.value) return
+    const mine = ++generation
+    let next: MediaStream
     try {
-      await microphone.restart()
-      if (room.value !== target) microphone.stop()
+      next = await (navigator ?? globalThis.navigator).mediaDevices.getUserMedia(constraints.value)
     } catch {
-      if (room.value !== target) return
+      if (generation !== mine) return
       error.value = 'unavailable'
       leave()
+      return
     }
+    if (generation !== mine) {
+      for (const track of next.getTracks()) track.stop()
+      return
+    }
+    const previous = microphone.stream.value
+    microphone.stream.value = next
+    for (const track of previous?.getTracks() ?? []) track.stop()
   })
 
   return {

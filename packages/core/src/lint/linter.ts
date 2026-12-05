@@ -1,7 +1,7 @@
 import { uniq } from 'es-toolkit'
 
 import { variableNamespace } from '@pairdraw/dom-css/export'
-import type { SceneGraph, SceneNode, SharedStyleType } from '@pairdraw/scene-graph'
+import type { SceneGraph, SceneNode, SharedStyleType, Variable } from '@pairdraw/scene-graph'
 import { colorToHex } from '@pairdraw/scene-graph/color'
 import { cachedDesignMemory, DESIGN_MEMORY_GROUPS } from '@pairdraw/scene-graph/design-memory'
 import { sharedStyleLayers, sharedStyleTypeForKind } from '@pairdraw/scene-graph/shared-styles'
@@ -14,6 +14,7 @@ import { DESIGN_MEMORY_RULE_IDS, designMemoryRules } from './rules/design-memory
 import type {
   LintConfig,
   LintDesignMemory,
+  LintVariableLookup,
   LintVariables,
   LintMessage,
   LintNode,
@@ -330,15 +331,41 @@ const NAMESPACE_FIELDS: Readonly<Record<string, readonly TokenNumberField[]>> = 
   text: ['fontSize']
 }
 
-function describeVariables(graph: SceneGraph): LintVariables {
-  const counts = { COLOR: 0, FLOAT: 0, STRING: 0, BOOLEAN: 0 }
+/** Active explicit variable modes inherited by `nodeId`, serialized as a cache key. */
+function nodeModeKey(graph: SceneGraph, nodeId: string): string {
+  let modes: Map<string, string> | null = null
+  for (
+    let current = graph.getNode(nodeId);
+    current;
+    current = current.parentId ? graph.getNode(current.parentId) : undefined
+  ) {
+    const explicit = current.variableModes
+    if (!explicit) continue
+    for (const [collectionId, modeId] of Object.entries(explicit)) {
+      modes ??= new Map()
+      if (!modes.has(collectionId)) modes.set(collectionId, modeId)
+    }
+  }
+  if (!modes || modes.size === 0) return ''
+  return [...modes.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([collectionId, modeId]) => `${collectionId}=${modeId}`)
+    .join('\0')
+}
+
+function buildVariableLookup(
+  graph: SceneGraph,
+  live: readonly Variable[],
+  nodeId?: string
+): LintVariableLookup {
   const colorsByHex = new Map<string, { id: string; name: string }>()
   const numbersByField = new Map<TokenNumberField, Map<number, { id: string; name: string }[]>>()
-  for (const variable of graph.getLiveVariables()) {
-    counts[variable.type]++
+  for (const variable of live) {
     if (variable.type === 'FLOAT') {
       const namespace = variableNamespace(variable)
-      const value = graph.resolveNumberVariable(variable.id)
+      const value = nodeId
+        ? graph.resolveNumberVariableForNode(nodeId, variable.id)
+        : graph.resolveNumberVariable(variable.id)
       if (!namespace || value === undefined) continue
       for (const field of NAMESPACE_FIELDS[namespace] ?? []) {
         const byValue =
@@ -352,12 +379,35 @@ function describeVariables(graph: SceneGraph): LintVariables {
       continue
     }
     if (variable.type !== 'COLOR') continue
-    const color = graph.resolveColorVariable(variable.id)
+    const color = nodeId
+      ? graph.resolveColorVariableForNode(nodeId, variable.id)
+      : graph.resolveColorVariable(variable.id)
     if (!color || color.a < 1) continue
     const hex = colorToHex(color)
     if (!colorsByHex.has(hex)) colorsByHex.set(hex, { id: variable.id, name: variable.name })
   }
-  return { counts, colorsByHex, numbersByField }
+  return { colorsByHex, numbersByField }
+}
+
+function describeVariables(graph: SceneGraph): LintVariables {
+  const counts = { COLOR: 0, FLOAT: 0, STRING: 0, BOOLEAN: 0 }
+  const live = graph.getLiveVariables()
+  for (const variable of live) counts[variable.type]++
+  const fallback = buildVariableLookup(graph, live)
+  const byMode = new Map<string, LintVariableLookup>([['', fallback]])
+  return {
+    counts,
+    ...fallback,
+    forNode(nodeId: string): LintVariableLookup {
+      if (live.length === 0) return fallback
+      const key = nodeModeKey(graph, nodeId)
+      const cached = byMode.get(key)
+      if (cached) return cached
+      const resolved = buildVariableLookup(graph, live, nodeId)
+      byMode.set(key, resolved)
+      return resolved
+    }
+  }
 }
 
 export function createLinter(options?: { config?: LintConfig; preset?: string; rules?: string[] }) {

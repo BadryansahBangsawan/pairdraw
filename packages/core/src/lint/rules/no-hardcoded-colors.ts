@@ -21,7 +21,7 @@ export default defineRule({
     'INSTANCE'
   ],
   check(node, context) {
-    const { colorsByHex } = context.variables
+    const { colorsByHex } = context.variables.forNode?.(node.id) ?? context.variables
     if (colorsByHex.size === 0) return
     const checkPaints = (
       paints: ReadonlyArray<{

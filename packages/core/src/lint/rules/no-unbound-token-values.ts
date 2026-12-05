@@ -47,7 +47,7 @@ export default defineRule({
   },
   match: ['RECTANGLE', 'FRAME', 'COMPONENT', 'INSTANCE', 'TEXT'],
   check(node, context) {
-    const { numbersByField } = context.variables
+    const { numbersByField } = context.variables.forNode?.(node.id) ?? context.variables
     if (numbersByField.size === 0) return
     for (const field of fieldsOf(node)) {
       const value = node[field]

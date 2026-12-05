@@ -10,7 +10,8 @@ test('no-hardcoded-colors resolves variables in the node’s explicit variable m
   const page = graph.getPages()[0]
   const collection = graph.createCollection('Theme')
   const lightModeId = collection.defaultModeId
-  const darkModeId = graph.addMode(collection.id, 'Dark')
+  const darkModeId = 'dark'
+  graph.addMode(collection.id, darkModeId, 'Dark')
   const surface = graph.createVariable('surface', 'COLOR', collection.id, parseColor('#FFFFFF'))
   graph.addVariable({
     ...surface,
@@ -24,7 +25,7 @@ test('no-hardcoded-colors resolves variables in the node’s explicit variable m
     name: 'Dark Screen',
     width: 300,
     height: 200,
-    explicitVariableModes: { [collection.id]: darkModeId }
+    variableModes: { [collection.id]: darkModeId }
   })
   // Matches Dark mode's `surface` (#111111): should be flagged and fixable.
   const darkBg = graph.createNode('RECTANGLE', darkFrame.id, {

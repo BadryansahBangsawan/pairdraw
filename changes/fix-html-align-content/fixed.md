@@ -1,1 +1,1 @@
-- HTML import maps CSS align-content on fixed-size wrapped flex containers to auto-layout alignment and Space Between while leaving hugging containers unchanged.
+- Imported HTML places the rows of a wrapped flex box with a fixed height by its `align-content` (start, center, end, or space-between when the box has no `row-gap`), as a browser does, and items of different heights keep their `align-items` alignment inside a row. Rows of items that stretch to their row's height, and space-between with a `row-gap`, keep the earlier layout.

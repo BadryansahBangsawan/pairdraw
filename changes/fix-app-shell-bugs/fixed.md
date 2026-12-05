@@ -1,0 +1,1 @@
+- Italic on bold comment text makes it bold italic instead of removing the bold.

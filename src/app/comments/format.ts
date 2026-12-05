@@ -48,12 +48,29 @@ function lineEnd(value: string, at: number) {
   return end === -1 ? value.length : end
 }
 
+function starsBefore(value: string, at: number) {
+  let count = 0
+  while (value[at - count - 1] === '*') count++
+  return count
+}
+
+function starsAfter(value: string, at: number) {
+  let count = 0
+  while (value[at + count] === '*') count++
+  return count
+}
+
 function wrap({ value, start, end }: CommentEdit, mark: string): CommentEdit {
   const selected = value.slice(start, end)
   const before = value.slice(start - mark.length, start)
   const after = value.slice(end, end + mark.length)
-  // Pressing the shortcut again on wrapped text unwraps it.
-  if (before === mark && after === mark) {
+  // Pressing the shortcut again on wrapped text unwraps it. Italic counts the stars around the
+  // selection, so the inner star of a bold `**` is not taken for an italic mark.
+  const wrapped =
+    mark === WRAPS.italic
+      ? Math.min(starsBefore(value, start), starsAfter(value, end)) % 2 === 1
+      : before === mark && after === mark
+  if (wrapped) {
     return {
       value: value.slice(0, start - mark.length) + selected + value.slice(end + mark.length),
       start: start - mark.length,

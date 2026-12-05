@@ -49,8 +49,21 @@ export interface DownloadedFontCacheSummary {
 const CACHE_DIR = 'font-cache/v1'
 const MANIFEST_PATH = `${CACHE_DIR}/manifest`
 const FILE_DIR = `${CACHE_DIR}/files`
-const EMPTY_MANIFEST: FontCacheManifest = { version: 1, entries: {} }
 const textEncoder = new TextEncoder()
+let cacheWriteQueue: Promise<void> = Promise.resolve()
+
+function emptyManifest(): FontCacheManifest {
+  return { version: 1, entries: {} }
+}
+
+function enqueueCacheWrite<T>(task: () => Promise<T>): Promise<T> {
+  const run = cacheWriteQueue.then(task, task)
+  cacheWriteQueue = run.then(
+    () => undefined,
+    () => undefined
+  )
+  return run
+}
 
 async function cacheKey(family: string, style: string, characters = '') {
   return hashText(`${family}\0${style}\0${Array.from(new Set(characters)).sort().join('')}`)
@@ -71,7 +84,7 @@ function hexDigest(data: ArrayBuffer) {
 }
 
 async function readManifest(): Promise<FontCacheManifest> {
-  return (await readCacheJSON(MANIFEST_PATH, cachedFontManifestSchema)) ?? EMPTY_MANIFEST
+  return (await readCacheJSON(MANIFEST_PATH, cachedFontManifestSchema)) ?? emptyManifest()
 }
 
 async function writeManifest(manifest: FontCacheManifest) {
@@ -91,7 +104,7 @@ export async function downloadedFontCacheSummary(): Promise<DownloadedFontCacheS
 }
 
 export async function clearDownloadedFontCache(): Promise<void> {
-  await removeCachePrefix(CACHE_DIR)
+  await enqueueCacheWrite(() => removeCachePrefix(CACHE_DIR))
 }
 
 export function createTauriDownloadedFontCache(): DownloadedFontCache {
@@ -109,21 +122,23 @@ export function createTauriDownloadedFontCache(): DownloadedFontCache {
     },
 
     async write(family, style, data, characters) {
-      const key = await cacheKey(family, style, characters)
-      const sha256 = await hashBytes(data)
-      const file = `${key}.ttf`
-      await writeCacheBytes(`${FILE_DIR}/${file}`, data)
+      await enqueueCacheWrite(async () => {
+        const key = await cacheKey(family, style, characters)
+        const sha256 = await hashBytes(data)
+        const file = `${key}.ttf`
+        await writeCacheBytes(`${FILE_DIR}/${file}`, data)
 
-      const manifest = await readManifest()
-      manifest.entries[key] = {
-        family,
-        style,
-        file,
-        byteLength: data.byteLength,
-        sha256,
-        updatedAt: Date.now()
-      }
-      await writeManifest(manifest)
+        const manifest = await readManifest()
+        manifest.entries[key] = {
+          family,
+          style,
+          file,
+          byteLength: data.byteLength,
+          sha256,
+          updatedAt: Date.now()
+        }
+        await writeManifest(manifest)
+      })
     }
   }
 }

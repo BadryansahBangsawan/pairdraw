@@ -145,7 +145,11 @@ describe('Tauri downloaded font cache helpers', () => {
           manifestReads += 1
           if (manifestReads === 1) {
             await new Promise<void>((resolve) => {
-              releaseFirstRead = resolve
+              const timer = setTimeout(resolve, 15)
+              releaseFirstRead = () => {
+                clearTimeout(timer)
+                resolve()
+              }
             })
           } else if (manifestReads === 2) {
             releaseFirstRead?.()
@@ -172,5 +176,54 @@ describe('Tauri downloaded font cache helpers', () => {
     const summary = await downloadedFontCacheSummary()
     expect(summary.count).toBe(2)
     expect(summary.byteLength).toBe(7)
+  })
+
+  test('serializes clear after an in-flight write so no stale manifest entry remains', async () => {
+    const manifestPath = 'cache/v1/font-cache/v1/manifest'
+    const files = new Map<string, number[]>()
+    let removeCalledDuringRead = false
+    let readingManifest = false
+
+    await mockTauriIPC(async (cmd, args, options) => {
+      if (cmd === 'plugin:fs|read_file') {
+        const path = (args as { path?: string }).path
+        if (path === manifestPath) {
+          readingManifest = true
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, 15)
+          })
+          readingManifest = false
+        }
+        const stored = path ? files.get(path) : undefined
+        if (!stored) throw new Error('missing')
+        return stored
+      }
+      if (cmd === 'plugin:fs|write_file') {
+        const headers = (options as { headers?: { path?: string } } | undefined)?.headers
+        const path = decodeURIComponent(headers?.path ?? '')
+        const bytes = args instanceof Uint8Array ? [...args] : []
+        if (path) files.set(path, bytes)
+        return null
+      }
+      if (cmd === 'plugin:fs|remove') {
+        if (readingManifest) removeCalledDuringRead = true
+        files.clear()
+        return null
+      }
+      return null
+    })
+
+    const cache = createTauriDownloadedFontCache()
+    await Promise.all([
+      cache.write('Font Alpha', 'Regular', new Uint8Array([1, 2, 3]).buffer),
+      clearDownloadedFontCache()
+    ])
+
+    expect(removeCalledDuringRead).toBe(false)
+    await expect(downloadedFontCacheSummary()).resolves.toEqual({
+      count: 0,
+      byteLength: 0,
+      updatedAt: null
+    })
   })
 })

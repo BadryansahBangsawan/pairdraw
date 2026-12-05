@@ -173,8 +173,9 @@ const ZSTD_MAX_BLOCK_BYTES = 128 * 1024
 
 /**
  * The most a zstd chunk unpacks to, read from its frame headers before any of it is unpacked:
- * each frame's declared content size, which both decoders hold the output to, or for a frame
- * that declares none, the most its blocks can produce. Throws when the frames are malformed.
+ * for every frame, the most its blocks can produce, or its declared content size if that is
+ * larger. A declared size alone is not trusted, since a decoder may unpack past it before it
+ * notices the lie. Throws when the frames are malformed.
  */
 function zstdUnpackedBound(data: Uint8Array): number {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
@@ -217,7 +218,7 @@ function zstdUnpackedBound(data: Uint8Array): number {
     }
     at = cursor + (hasChecksum ? 4 : 0)
     if (at > data.length) throw corrupt()
-    total += declared ?? blockBound
+    total += Math.max(declared ?? 0, blockBound)
   }
   return total
 }

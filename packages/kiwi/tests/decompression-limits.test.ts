@@ -14,17 +14,18 @@ const BLOCK = 128 * 1024
 
 /**
  * A valid zstd frame of `size` zero bytes made of RLE blocks: four bytes per 128 KiB, so a few
- * kilobytes of input declare hundreds of megabytes of output.
+ * kilobytes of input make hundreds of megabytes of output. The frame header declares `declared`
+ * bytes, `size` by default, or no size at all for null.
  */
-function zstdZeroFrame(size: number, declareSize = true): Uint8Array {
+function zstdZeroFrame(size: number, declared: number | null = size): Uint8Array {
   const blocks = Math.ceil(size / BLOCK)
-  const header = declareSize ? 10 : 6
+  const header = declared === null ? 6 : 10
   const out = new Uint8Array(header + blocks * 4)
   const view = new DataView(out.buffer)
   view.setUint32(0, 0xfd2fb528, true)
-  out[4] = declareSize ? 0x80 : 0x00 // 4-byte content size or none, window descriptor present
+  out[4] = declared === null ? 0x00 : 0x80 // no content size or a 4-byte one, window descriptor present
   out[5] = 0x38 // 128 KiB window
-  if (declareSize) view.setUint32(6, size, true)
+  if (declared !== null) view.setUint32(6, declared, true)
   for (let index = 0, at = header; index < blocks; index++, at += 4) {
     const length = Math.min(BLOCK, size - index * BLOCK)
     const header = (index === blocks - 1 ? 1 : 0) | (1 << 1) | (length << 3)
@@ -51,9 +52,24 @@ describe('fig-kiwi data chunk limits', () => {
   })
 
   test('refuses a zstd chunk that declares no size but whose blocks unpack to 256 MiB', async () => {
-    const bomb = zstdZeroFrame(256 * 1024 * 1024, false)
+    const bomb = zstdZeroFrame(256 * 1024 * 1024, null)
     expect(() => decompressFigKiwiData(bomb)).toThrow(/expands \d+ times/)
     await expect(decompressFigKiwiDataAsync(bomb)).rejects.toThrow(/expands \d+ times/)
+  })
+
+  test('refuses a zstd frame that declares far less than its blocks unpack to', () => {
+    // Declares 1 KiB; its blocks make 80 MiB. Refused from the headers, before any of it unpacks.
+    const lying = zstdZeroFrame(80 * 1024 * 1024, 1024)
+    expect(() => decompressFigKiwiData(lying)).toThrow(/expands \d+ times/)
+  })
+
+  test('counts every frame of a chunk, not only the first', () => {
+    const honest = zstdZeroFrame(1024)
+    const lying = zstdZeroFrame(80 * 1024 * 1024, 1024)
+    const chunk = new Uint8Array(honest.length + lying.length)
+    chunk.set(honest)
+    chunk.set(lying, honest.length)
+    expect(() => decompressFigKiwiData(chunk)).toThrow(/expands \d+ times/)
   })
 
   test('refuses a deflate chunk that expands past the ratio, stopping as it unpacks', () => {

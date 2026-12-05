@@ -1,2 +1,3 @@
 - Inserting a component from a disabled library is refused instead of silently turning the library back on.
 - The library update dialog counts a component's outdated instances on the current page correctly instead of reporting every page's total.
+- Updating only some of a library's components keeps the library update on offer for the rest, and Undo and Redo restore the library's version along with the components.

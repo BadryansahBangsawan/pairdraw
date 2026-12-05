@@ -75,4 +75,19 @@ describe('partial library updates', () => {
     expect(consumer.enabledLibraries.get('acme')?.revisionId).toBe(first.manifest.revisionId)
     expect(service.updates.value).toHaveLength(1)
   })
+
+  test('the binding advances once the last outdated asset is updated, and undo and redo move it with the instances', async () => {
+    const { consumer, editor, service, first, second, buttonInstance, cardInstance } =
+      await setupWithOutdatedInstances()
+
+    await service.applyInstanceUpdate(editor, buttonInstance.id)
+    await service.applyInstanceUpdate(editor, cardInstance.id)
+    expect(consumer.enabledLibraries.get('acme')?.revisionId).toBe(second.manifest.revisionId)
+    expect(service.updates.value).toHaveLength(0)
+
+    editor.undo.undo()
+    expect(consumer.enabledLibraries.get('acme')?.revisionId).toBe(first.manifest.revisionId)
+    editor.undo.redo()
+    expect(consumer.enabledLibraries.get('acme')?.revisionId).toBe(second.manifest.revisionId)
+  })
 })

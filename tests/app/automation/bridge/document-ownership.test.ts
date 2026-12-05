@@ -10,6 +10,7 @@ import { makeFigmaFromStore } from '@/app/automation/bridge/figma-factory'
 import { createAutomationCommandHandlers } from '@/app/automation/bridge/handlers'
 import {
   AutomationDocumentError,
+  expireSessionDocumentWhenQuiet,
   forgetSessionDocument,
   markSessionDocumentClosed,
   rememberSessionDocument,
@@ -33,7 +34,8 @@ import { asDouble } from '#tests/helpers/doubles'
 /**
  * Seam: whether a session owns the document it is editing.
  * Catches a close that discards someone else's file, a session that keeps a
- * document after it has ended, and a quiet session that loses its document.
+ * document after it has ended or, without an end signal, after it has been gone, and a quiet
+ * MCP session that loses its document.
  * Misses the tab the person is looking at.
  */
 
@@ -171,7 +173,7 @@ describe('session document memory', () => {
     const tab = createTab()
     jest.useFakeTimers()
     try {
-      // The server reports the sessions it ends; a quiet session is still there.
+      // The server reports the MCP sessions it ends; a quiet one is still there.
       rememberSessionDocument(sessionName, tab.id, true)
       jest.advanceTimersByTime(MCP_AGENT_GONE_MS * 2)
       expect(sessionDocument(sessionName)).toMatchObject({ owns: true })
@@ -184,7 +186,26 @@ describe('session document memory', () => {
     }
   })
 
-  test('keeps a closed document closed through a quiet period, until the session ends', () => {
+  test('drops the document of a session without an end signal after it has been gone', () => {
+    const tab = createTab()
+    jest.useFakeTimers()
+    try {
+      expireSessionDocumentWhenQuiet(sessionName)
+      rememberSessionDocument(sessionName, tab.id, true)
+      jest.advanceTimersByTime(MCP_AGENT_GONE_MS - 1)
+      // A call during the quiet period starts it again. The next wait is a full period.
+      expect(sessionDocument(sessionName)).toMatchObject({ owns: true })
+      jest.advanceTimersByTime(MCP_AGENT_GONE_MS - 1)
+      expect(sessionDocument(sessionName)).toMatchObject({ owns: true })
+      jest.advanceTimersByTime(MCP_AGENT_GONE_MS)
+      expect(sessionDocument(sessionName)).toBe('none')
+    } finally {
+      jest.useRealTimers()
+      forgetSessionDocument(sessionName)
+    }
+  })
+
+  test('drops a closed document when the session ends, or after a quiet period without an end signal', () => {
     const tab = createTab()
     rememberSessionDocument(sessionName, tab.id, true)
     markSessionDocumentClosed(sessionName)
@@ -193,11 +214,18 @@ describe('session document memory', () => {
 
     jest.useFakeTimers()
     try {
+      // An MCP session does not slide onto the document in front once a quiet period has passed.
       rememberSessionDocument(sessionName, tab.id, true)
       markSessionDocumentClosed(sessionName)
       jest.advanceTimersByTime(MCP_AGENT_GONE_MS)
-      // The session does not slide onto the document in front once the quiet period has passed.
       expect(sessionDocument(sessionName)).toBe('closed')
+      forgetSessionDocument(sessionName)
+
+      expireSessionDocumentWhenQuiet(sessionName)
+      rememberSessionDocument(sessionName, tab.id, true)
+      markSessionDocumentClosed(sessionName)
+      jest.advanceTimersByTime(MCP_AGENT_GONE_MS)
+      expect(sessionDocument(sessionName)).toBe('none')
     } finally {
       jest.useRealTimers()
       forgetSessionDocument(sessionName)

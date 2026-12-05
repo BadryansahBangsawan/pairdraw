@@ -22,6 +22,7 @@ import { handleSelection } from '@/app/automation/bridge/selection-handler'
 import {
   callNamesNode,
   isUnknownRecord,
+  expireSessionDocumentWhenQuiet,
   rememberSessionDocument,
   type UnknownRecord
 } from '@/app/automation/bridge/session-document'
@@ -85,10 +86,21 @@ function documentAction(command: string): 'close' | 'save' | undefined {
   return undefined
 }
 
-/** One session for every caller that never introduces itself, so its commands share a document. */
+const ANONYMOUS_SESSION = 'anonymous'
+
+/**
+ * One session for every caller that never introduces itself, so its commands share a document.
+ * That session and the CLI's have no MCP session whose end the server reports, so their document
+ * is forgotten after a quiet period instead.
+ */
 function attachCaller(args: unknown): UnknownRecord {
   const raw = isUnknownRecord(args) ? { ...args } : {}
-  if (!readAgentSession(raw.agent)) raw.agent = { session: 'anonymous', kind: 'mcp' }
+  const caller = readAgentSession(raw.agent)
+  if (!caller) raw.agent = { session: ANONYMOUS_SESSION, kind: 'mcp' }
+  const session = caller?.session ?? ANONYMOUS_SESSION
+  if (session === ANONYMOUS_SESSION || caller?.client === 'CLI') {
+    expireSessionDocumentWhenQuiet(session)
+  }
   return raw
 }
 

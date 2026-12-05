@@ -1,0 +1,1 @@
+- External MCP OAuth sign-in allows only HTTPS and loopback HTTP authorization endpoints, refusing other schemes before opening a browser.

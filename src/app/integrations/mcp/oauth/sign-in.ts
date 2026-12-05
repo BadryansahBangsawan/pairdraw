@@ -50,6 +50,21 @@ function randomState(): string {
   return fromUint8Array(crypto.getRandomValues(new Uint8Array(16)), true)
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    hostname === '::1'
+  )
+}
+
+function assertAllowedAuthorizationURL(url: URL): void {
+  if (url.protocol === 'https:') return
+  if (url.protocol === 'http:' && isLoopbackHost(url.hostname)) return
+  throw new Error('MCP OAuth authorization endpoint must use HTTPS, except on loopback addresses')
+}
+
 /**
  * Signs in to an MCP server with OAuth: discovers its authorization server, registers this app
  * as a client, opens the authorization page, waits for the redirect, and trades the code for
@@ -86,6 +101,7 @@ export function signInToMCPConnection(
       const started = await abortable(auth(provider, options), signal)
       if (started === 'AUTHORIZED') return { ok: true }
       if (!redirect.page) return { ok: false, reason: 'failed' }
+      assertAllowedAuthorizationURL(redirect.page)
       await open(redirect.page.href)
       const outcome = await abortable(callback.wait(), signal)
       if (outcome.kind !== 'code') return { ok: false, reason: OUTCOME_FAILURES[outcome.kind] }

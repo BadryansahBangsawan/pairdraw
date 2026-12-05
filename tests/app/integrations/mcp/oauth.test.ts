@@ -177,6 +177,20 @@ const connection = (): MCPHTTPConnection => ({
   }
 })
 
+function fetchWithAuthorizationEndpoint(endpoint: string): typeof fetch {
+  return async (input, init) => {
+    const response = await fetch(input, init)
+    let requestURL: string
+    if (typeof input === 'string') requestURL = input
+    else if (input instanceof URL) requestURL = input.href
+    else requestURL = input.url
+    if (!requestURL.includes('/.well-known/oauth-authorization-server')) return response
+    const metadata: unknown = await response.json()
+    if (typeof metadata !== 'object' || metadata === null) return response
+    return Response.json({ ...metadata, authorization_endpoint: endpoint })
+  }
+}
+
 describe('MCP OAuth sign-in', () => {
   test('registers, authorizes with PKCE, and saves tokens the connection then uses', async () => {
     const { opened, callback } = browser(true)
@@ -215,6 +229,56 @@ describe('MCP OAuth sign-in', () => {
     )
     expect(await signIn.result).toEqual({ ok: false, reason: 'cancelled' })
     expect(store.states.get(ID)?.tokens).toBeUndefined()
+  })
+
+  test('refuses non-https and non-loopback http authorization endpoints before opening', async () => {
+    const unsafeEndpoints = [
+      'file:///etc/passwd',
+      `${'javascript'}:alert(1)`,
+      'mailto:user@example.com',
+      'custom://open',
+      'http://example.com/authorize'
+    ]
+    for (const endpoint of unsafeEndpoints) {
+      const { opened, callback } = browser(true)
+      const signIn = signInToMCPConnection(
+        { id: ID, url: servers.url },
+        new AbortController().signal,
+        {
+          callback,
+          redirectURL: () => REDIRECT,
+          store: memoryStore(),
+          fetch: fetchWithAuthorizationEndpoint(endpoint)
+        }
+      )
+      expect(await signIn.result).toEqual({ ok: false, reason: 'failed' })
+      expect(opened).toEqual([])
+    }
+  })
+
+  test('allows https and loopback http authorization endpoints', async () => {
+    const safeEndpoints = [
+      'https://auth.example.com/authorize',
+      'http://localhost:8080/authorize',
+      'http://127.0.0.1:8080/authorize',
+      'http://[::1]:8080/authorize'
+    ]
+    for (const endpoint of safeEndpoints) {
+      const { opened, callback } = browser(true)
+      const signIn = signInToMCPConnection(
+        { id: ID, url: servers.url },
+        new AbortController().signal,
+        {
+          callback,
+          redirectURL: () => REDIRECT,
+          store: memoryStore(),
+          fetch: fetchWithAuthorizationEndpoint(endpoint)
+        }
+      )
+      expect(await signIn.result).toEqual({ ok: true })
+      expect(opened).toHaveLength(1)
+      expect(opened[0]?.origin).toBe(new URL(endpoint).origin)
+    }
   })
 
   test('reports a blocked popup', async () => {

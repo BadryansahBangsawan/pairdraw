@@ -1,8 +1,8 @@
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import { clipPolygon } from '@pairdraw/scene-graph/clipping'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
 import {
   geometryBlobBounds,
-  intersectVisualBounds,
   strokeOverflow,
   unionVisualBounds,
   type VisualBounds
@@ -19,18 +19,63 @@ const INTRINSIC_CONTAINER_TYPES = new Set([
   'SECTION'
 ])
 
-function aabb(points: number[]): VisualBounds {
+const CLIPPING_CONTAINER_TYPES = new Set(['FRAME', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE'])
+
+const MIN_CLIPPED_AREA = 1e-9
+
+interface UnclippedBounds {
+  visual: VisualBounds
+  polygon?: Vector[]
+}
+
+function aabbFromVectors(points: Vector[]): VisualBounds {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
-  for (let index = 0; index < points.length; index += 2) {
-    minX = Math.min(minX, points[index])
-    minY = Math.min(minY, points[index + 1])
-    maxX = Math.max(maxX, points[index])
-    maxY = Math.max(maxY, points[index + 1])
+  for (const point of points) {
+    minX = Math.min(minX, point.x)
+    minY = Math.min(minY, point.y)
+    maxX = Math.max(maxX, point.x)
+    maxY = Math.max(maxY, point.y)
   }
   return { minX, minY, maxX, maxY }
+}
+
+function polygonArea(points: Vector[]): number {
+  let area = 0
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]
+    const b = points[(i + 1) % points.length]
+    area += a.x * b.y - b.x * a.y
+  }
+  return Math.abs(area) * 0.5
+}
+
+function transformedCorners(
+  node: SceneNode,
+  graph: SceneGraph,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Vector[] {
+  const mapped = Matrix.mapPoints(getWorldMatrix(node, graph), [
+    x,
+    y,
+    x + width,
+    y,
+    x + width,
+    y + height,
+    x,
+    y + height
+  ])
+  return [
+    { x: mapped[0], y: mapped[1] },
+    { x: mapped[2], y: mapped[3] },
+    { x: mapped[4], y: mapped[5] },
+    { x: mapped[6], y: mapped[7] }
+  ]
 }
 
 function transformedRect(
@@ -41,18 +86,7 @@ function transformedRect(
   width: number,
   height: number
 ): VisualBounds {
-  return aabb(
-    Matrix.mapPoints(getWorldMatrix(node, graph), [
-      x,
-      y,
-      x + width,
-      y,
-      x + width,
-      y + height,
-      x,
-      y + height
-    ])
-  )
+  return aabbFromVectors(transformedCorners(node, graph, x, y, width, height))
 }
 
 function hasRenderableGeometry(node: SceneNode): boolean {
@@ -74,21 +108,79 @@ function hasRenderableGeometry(node: SceneNode): boolean {
   return node.fillGeometry.length > 0 || node.strokeGeometry.length > 0
 }
 
-function translatedBounds(bounds: VisualBounds, offset: Vector, overflow: number): VisualBounds {
-  return {
-    minX: bounds.minX + offset.x - overflow,
-    minY: bounds.minY + offset.y - overflow,
-    maxX: bounds.maxX + offset.x + overflow,
-    maxY: bounds.maxY + offset.y + overflow
-  }
+function translatedBounds(
+  bounds: VisualBounds,
+  offset: Vector,
+  overflow: number
+): VisualBounds | null {
+  const minX = bounds.minX + offset.x - overflow
+  const minY = bounds.minY + offset.y - overflow
+  const maxX = bounds.maxX + offset.x + overflow
+  const maxY = bounds.maxY + offset.y + overflow
+  if (minX >= maxX || minY >= maxY) return null
+  return { minX, minY, maxX, maxY }
 }
 
-function ownRenderBounds(node: SceneNode, graph: SceneGraph): VisualBounds | null {
+function dropShadowBounds(
+  base: VisualBounds,
+  offset: Vector,
+  radius: number,
+  spread: number
+): VisualBounds | null {
+  const spreadBox = translatedBounds(base, offset, spread)
+  if (!spreadBox) return null
+  return translatedBounds(spreadBox, { x: 0, y: 0 }, radius * 3)
+}
+
+function applyEffects(
+  bounds: VisualBounds,
+  base: VisualBounds,
+  effects: SceneNode['effects']
+): { bounds: VisualBounds; applied: boolean } {
+  let result = bounds
+  let applied = false
+  for (const effect of effects) {
+    if (!effect.visible) continue
+    if (effect.type === 'DROP_SHADOW') {
+      const shadow = dropShadowBounds(base, effect.offset, effect.radius, effect.spread)
+      if (shadow) {
+        result = unionVisualBounds(result, shadow) ?? result
+        applied = true
+      }
+    } else if (effect.type === 'LAYER_BLUR' || effect.type === 'FOREGROUND_BLUR') {
+      const blurred = translatedBounds(result, { x: 0, y: 0 }, effect.radius + effect.spread)
+      if (blurred) {
+        result = blurred
+        applied = true
+      }
+    }
+  }
+  return { bounds: result, applied }
+}
+
+function shouldIncludeChildren(node: SceneNode): boolean {
+  if (node.type === 'GROUP' || node.type === 'SECTION') return true
+  return CLIPPING_CONTAINER_TYPES.has(node.type) && !node.clipsContent
+}
+
+function childrenRenderBounds(node: SceneNode, graph: SceneGraph): VisualBounds | null {
+  let bounds: VisualBounds | null = null
+  for (const childId of node.childIds) {
+    const child = graph.getNode(childId)
+    if (!child) continue
+    const childBounds = unclippedRenderBounds(child, graph)
+    if (!childBounds) continue
+    bounds = unionVisualBounds(bounds, childBounds.visual)
+  }
+  return bounds
+}
+
+function ownRenderBounds(node: SceneNode, graph: SceneGraph): UnclippedBounds | null {
   if (!hasRenderableGeometry(node)) return null
 
   // Text lines past a fixed-size box draw, and cast their shadow, as in Figma.
   const linesReach = textLinesReach(node)
-  const base = transformedRect(
+  let base = transformedRect(
     node,
     graph,
     0,
@@ -97,7 +189,7 @@ function ownRenderBounds(node: SceneNode, graph: SceneGraph): VisualBounds | nul
     linesReach.maxY - linesReach.minY
   )
   const stroke = strokeOverflow(node.strokes, node.strokeCap, node.vectorNetwork, node)
-  let bounds = transformedRect(
+  const strokeCorners = transformedCorners(
     node,
     graph,
     -stroke,
@@ -105,6 +197,9 @@ function ownRenderBounds(node: SceneNode, graph: SceneGraph): VisualBounds | nul
     node.width + stroke * 2,
     node.height + stroke * 2
   )
+  let bounds = aabbFromVectors(strokeCorners)
+  let exactPolygon: Vector[] | undefined = strokeCorners
+
   const localGeometry = geometryBlobBounds([...node.fillGeometry, ...node.strokeGeometry])
   if (localGeometry) {
     bounds =
@@ -119,71 +214,86 @@ function ownRenderBounds(node: SceneNode, graph: SceneGraph): VisualBounds | nul
           localGeometry.height
         )
       ) ?? bounds
+    exactPolygon = undefined
   }
 
   if (linesReach.minY < 0 || linesReach.maxY > node.height) {
     bounds = unionVisualBounds(bounds, base) ?? bounds
+    exactPolygon = undefined
   }
 
-  for (const effect of node.effects) {
-    if (!effect.visible) continue
-    if (effect.type === 'DROP_SHADOW') {
-      bounds =
-        unionVisualBounds(
-          bounds,
-          translatedBounds(base, effect.offset, effect.radius * 3 + effect.spread)
-        ) ?? bounds
-    } else if (effect.type === 'LAYER_BLUR' || effect.type === 'FOREGROUND_BLUR') {
-      bounds = translatedBounds(bounds, { x: 0, y: 0 }, effect.radius + effect.spread)
+  if (shouldIncludeChildren(node)) {
+    const childBounds = childrenRenderBounds(node, graph)
+    if (childBounds) {
+      bounds = unionVisualBounds(bounds, childBounds) ?? bounds
+      base = unionVisualBounds(base, childBounds) ?? base
+      exactPolygon = undefined
     }
   }
-  return bounds
+
+  const withEffects = applyEffects(bounds, base, node.effects)
+  if (withEffects.applied) {
+    exactPolygon = undefined
+  }
+  return { visual: withEffects.bounds, polygon: exactPolygon }
 }
 
-function effectiveClip(node: SceneNode, graph: SceneGraph): VisualBounds | null | undefined {
-  let clip: VisualBounds | null | undefined
+function groupRenderBounds(node: SceneNode, graph: SceneGraph): UnclippedBounds | null {
+  const childBounds = childrenRenderBounds(node, graph)
+  if (!childBounds) return null
+  const withEffects = applyEffects(childBounds, childBounds, node.effects)
+  return { visual: withEffects.bounds }
+}
+
+function unclippedRenderBounds(node: SceneNode, graph: SceneGraph): UnclippedBounds | null {
+  if (!node.visible || node.opacity <= 0) return null
+  return node.type === 'GROUP' ? groupRenderBounds(node, graph) : ownRenderBounds(node, graph)
+}
+
+function effectiveClips(node: SceneNode, graph: SceneGraph): Vector[][] | null {
+  const clips: Vector[][] = []
   let current: SceneNode | undefined = node
   while (current) {
     if (!current.visible || current.opacity <= 0) return null
     if (
       current.id !== node.id &&
       current.clipsContent &&
-      (current.type === 'FRAME' || current.type === 'COMPONENT' || current.type === 'INSTANCE')
+      CLIPPING_CONTAINER_TYPES.has(current.type)
     ) {
-      const currentClip = transformedRect(current, graph, 0, 0, current.width, current.height)
-      clip = clip ? intersectVisualBounds(clip, currentClip) : currentClip
-      if (!clip) return null
+      if (current.width <= 0 || current.height <= 0) return null
+      clips.push(transformedCorners(current, graph, 0, 0, current.width, current.height))
     }
     current = current.parentId ? graph.getNode(current.parentId) : undefined
   }
-  return clip
+  return clips
 }
 
-function groupRenderBounds(node: SceneNode, graph: SceneGraph): VisualBounds | null {
-  let bounds: VisualBounds | null = null
-  for (const childId of node.childIds) {
-    const child = graph.getNode(childId)
-    if (!child) continue
-    const childBounds = computeAbsoluteRenderBounds(graph, child)
-    if (!childBounds) continue
-    bounds = unionVisualBounds(bounds, {
-      minX: childBounds.x,
-      minY: childBounds.y,
-      maxX: childBounds.x + childBounds.width,
-      maxY: childBounds.y + childBounds.height
-    })
+function clipToAncestors(unclipped: UnclippedBounds, clips: Vector[][]): VisualBounds | null {
+  if (clips.length === 0) return unclipped.visual
+
+  let polygon: Vector[] | null = unclipped.polygon ?? [
+    { x: unclipped.visual.minX, y: unclipped.visual.minY },
+    { x: unclipped.visual.maxX, y: unclipped.visual.minY },
+    { x: unclipped.visual.maxX, y: unclipped.visual.maxY },
+    { x: unclipped.visual.minX, y: unclipped.visual.maxY }
+  ]
+  for (const clip of clips) {
+    polygon = clipPolygon(polygon, clip)
+    if (!polygon || polygon.length < 3) return null
   }
-  return bounds
+  if (polygonArea(polygon) <= MIN_CLIPPED_AREA) return null
+  return aabbFromVectors(polygon)
 }
 
 /** Return Figma-compatible rendered bounds, or null when the node paints no visible pixels. */
 export function computeAbsoluteRenderBounds(graph: SceneGraph, node: SceneNode): Rect | null {
-  const clip = effectiveClip(node, graph)
-  if (clip === null) return null
+  const clips = effectiveClips(node, graph)
+  if (clips === null) return null
 
-  const visual =
-    node.type === 'GROUP' ? groupRenderBounds(node, graph) : ownRenderBounds(node, graph)
-  const clipped = visual && clip ? intersectVisualBounds(visual, clip) : visual
+  const unclipped = unclippedRenderBounds(node, graph)
+  if (!unclipped) return null
+
+  const clipped = clipToAncestors(unclipped, clips)
   if (!clipped || clipped.maxX <= clipped.minX || clipped.maxY <= clipped.minY) return null
   return {
     x: clipped.minX,

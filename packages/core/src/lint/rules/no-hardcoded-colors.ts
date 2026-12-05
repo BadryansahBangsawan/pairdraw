@@ -29,14 +29,14 @@ export default defineRule({
         visible: boolean
         opacity: number
         color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }
-        type?: string
+        type: string
       }>,
       field: 'fills' | 'strokes'
     ) => {
       for (let i = 0; i < paints.length; i++) {
         const paint = paints[i]
         if (
-          (field === 'fills' && paint.type !== 'SOLID') ||
+          paint.type !== 'SOLID' ||
           !paint.visible ||
           !paint.color ||
           // Binding shows the variable's alpha, and only opaque variables are candidates.

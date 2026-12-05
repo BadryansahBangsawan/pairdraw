@@ -53,3 +53,31 @@ test('no-hardcoded-colors flags hardcoded stroke colors that match a color varia
     })
   )
 })
+
+test('no-hardcoded-colors does not offer a fix for a gradient stroke', () => {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  const collection = graph.createCollection('Colors')
+  graph.createVariable('brand', 'COLOR', collection.id, parseColor('#3B82F6'))
+  // A gradient keeps the color of the solid paint it replaced; binding it changes nothing shown.
+  graph.createNode('RECTANGLE', page.id, {
+    name: 'Gradient Outline',
+    strokes: [
+      {
+        type: 'GRADIENT_LINEAR',
+        color: parseColor('#3B82F6'),
+        weight: 1,
+        opacity: 1,
+        visible: true,
+        align: 'INSIDE'
+      }
+    ]
+  })
+
+  const result = createLinter({
+    rules: ['no-hardcoded-colors'],
+    config: { rules: { 'no-hardcoded-colors': 'warning' } }
+  }).lintGraph(graph, [page.id])
+
+  expect(result.messages).toEqual([])
+})

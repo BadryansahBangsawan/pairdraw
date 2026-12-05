@@ -121,6 +121,7 @@ export interface LintNode {
     color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }
   }>
   strokes: Array<{
+    type: string
     visible: boolean
     opacity: number
     color?: Pick<Color, 'r' | 'g' | 'b'> & { a?: number }

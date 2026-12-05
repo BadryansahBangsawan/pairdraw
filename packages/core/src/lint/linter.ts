@@ -183,6 +183,7 @@ export class Linter {
         color: f.type === 'SOLID' ? paintColor('fills', index, f.color) : undefined
       })),
       strokes: raw.strokes.map((stroke, index) => ({
+        type: stroke.type,
         visible: stroke.visible,
         opacity: stroke.opacity,
         color: paintColor('strokes', index, stroke.color)

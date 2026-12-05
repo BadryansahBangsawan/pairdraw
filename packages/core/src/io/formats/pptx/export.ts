@@ -13,6 +13,7 @@ import {
   nodeScale,
   pt,
   transformNodeVector,
+  visualBox,
   type SlideBox
 } from './geometry'
 import { makeIsolatedRasterize } from './rasterize'
@@ -518,7 +519,7 @@ async function addFallbackImage(
     ctx.stats.skipped += 1
     return
   }
-  const box = nodeBox(ctx, node)
+  const box = visualBox(ctx, node, options)
   ctx.slide.addImage({
     data: `data:image/png;base64,${fromUint8Array(data)}`,
     x: box.x,

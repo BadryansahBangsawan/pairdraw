@@ -1,9 +1,11 @@
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
+import { computeDescendantVisualBounds, nodeVisualBounds } from '@pairdraw/scene-graph/geometry'
 import TransformMatrix, { type Mat3 } from '@pairdraw/scene-graph/matrix'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
 
 import { clampRot, round2 } from './style'
+import type { PPTXRasterizeOptions } from './types'
 
 const MIN_SIZE_IN = 0.01
 const MATRIX_EPSILON = 1e-6
@@ -60,6 +62,42 @@ export function nodeBox(ctx: PPTXGeometryContext, node: SceneNode): SlideBox {
   }
 }
 
+/**
+ * Slide placement for a rasterized fallback image. `renderNodesToImage` renders
+ * the node's world-space visual bounds (already rotated, flipped, and padded
+ * for strokes, shadows, and descendants), so the picture maps those world
+ * bounds through `ctx.toSlideSpace` without re-applying the node's own
+ * rotation or flip.
+ */
+export function visualBox(
+  ctx: PPTXGeometryContext,
+  node: SceneNode,
+  options?: PPTXRasterizeOptions
+): SlideBox {
+  const getAbsolutePosition = (id: string) => ctx.graph.getAbsolutePosition(id)
+  const bounds = options?.paintOnly
+    ? nodeVisualBounds(node, getAbsolutePosition)
+    : computeDescendantVisualBounds([node.id], (id) => ctx.graph.getNode(id), getAbsolutePosition)
+  if (!bounds) return nodeBox(ctx, node)
+
+  const transform = decomposeTransform(ctx.toSlideSpace)
+  const [centerX, centerY] = TransformMatrix.mapPoints(transform.matrix, [
+    (bounds.minX + bounds.maxX) / 2,
+    (bounds.minY + bounds.maxY) / 2
+  ])
+  const w = Math.max(inch(ctx, (bounds.maxX - bounds.minX) * transform.scaleX), MIN_SIZE_IN)
+  const h = Math.max(inch(ctx, (bounds.maxY - bounds.minY) * transform.scaleY), MIN_SIZE_IN)
+  const rotate = clampRot(round2((transform.radians * 180) / Math.PI))
+  return {
+    x: ctx.offsetX + inch(ctx, centerX) - w / 2,
+    y: ctx.offsetY + inch(ctx, centerY) - h / 2,
+    w,
+    h,
+    rotate: rotate === 0 ? 0 : rotate,
+    flipH: transform.mirrored
+  }
+}
+
 export function hasUnsupportedTransform(ctx: PPTXGeometryContext, node: SceneNode): boolean {
   const { matrix, scaleX, scaleY } = getNodeTransform(ctx, node)
   if (scaleX <= MATRIX_EPSILON || scaleY <= MATRIX_EPSILON) return true
@@ -92,7 +130,12 @@ export function nodeScale(ctx: PPTXGeometryContext, node: SceneNode): Vector {
 }
 
 function getNodeTransform(ctx: PPTXGeometryContext, node: SceneNode): NodeTransform {
-  const matrix = TransformMatrix.multiply(ctx.toSlideSpace, getWorldMatrix(node, ctx.graph))
+  return decomposeTransform(
+    TransformMatrix.multiply(ctx.toSlideSpace, getWorldMatrix(node, ctx.graph))
+  )
+}
+
+function decomposeTransform(matrix: Mat3): NodeTransform {
   const scaleX = Math.hypot(matrix[0], matrix[3])
   const scaleY = Math.hypot(matrix[1], matrix[4])
   const mirrored = matrix[0] * matrix[4] - matrix[1] * matrix[3] < 0

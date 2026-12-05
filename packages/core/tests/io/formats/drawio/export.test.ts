@@ -9,6 +9,7 @@ import { parseDrawIOFile } from '@pairdraw/drawio'
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 import {
   boundEndpoint,
+  connectorRouteEnds,
   connectorSublayers,
   createConnector,
   freeEndpoint
@@ -239,6 +240,244 @@ describe('saving a draw.io file', () => {
       'trianglePerimeter',
       'hexagonPerimeter2'
     ])
+  })
+
+  test('connector ends on rotated or flipped shapes land on the drawn attachment point', async () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const rotated = graph.createNode('RECTANGLE', page.id, {
+      name: 'Rotated',
+      x: 100,
+      y: 100,
+      width: 120,
+      height: 60,
+      rotation: 90
+    })
+    const tilted = graph.createNode('RECTANGLE', page.id, {
+      name: 'Tilted',
+      x: 300,
+      y: 100,
+      width: 120,
+      height: 60,
+      rotation: 45
+    })
+    const flipped = graph.createNode('RECTANGLE', page.id, {
+      name: 'Flipped',
+      x: 500,
+      y: 100,
+      width: 120,
+      height: 60,
+      flipX: true,
+      rotation: 30
+    })
+    const pinned = graph.createNode('RECTANGLE', page.id, {
+      name: 'Pinned',
+      x: 700,
+      y: 100,
+      width: 120,
+      height: 60,
+      flipX: true
+    })
+
+    const c1 = createConnector(graph, page.id, {
+      start: boundEndpoint(rotated.id, 'TOP'),
+      end: freeEndpoint(160, 0),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+    const c2 = createConnector(graph, page.id, {
+      start: boundEndpoint(tilted.id, 'TOP'),
+      end: freeEndpoint(360, 0),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+    const c3 = createConnector(graph, page.id, {
+      start: boundEndpoint(flipped.id, 'RIGHT'),
+      end: freeEndpoint(700, 130),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+    const c4 = createConnector(graph, page.id, {
+      start: { nodeId: pinned.id, magnet: 'NONE', position: { x: 120, y: 30 } },
+      end: freeEndpoint(650, 130),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+
+    // Also test a shape inside a rotated frame, attached to an entry endpoint on a sibling on the page.
+    const rotatedFrame = graph.createNode('FRAME', page.id, {
+      name: 'RotatedFrame',
+      x: 100,
+      y: 300,
+      width: 200,
+      height: 100,
+      rotation: 90
+    })
+    const nestedChild = graph.createNode('RECTANGLE', rotatedFrame.id, {
+      name: 'NestedChild',
+      x: 10,
+      y: 20,
+      width: 80,
+      height: 40
+    })
+    const c5 = createConnector(graph, page.id, {
+      start: freeEndpoint(200, 500),
+      end: boundEndpoint(nestedChild.id, 'BOTTOM'),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+
+    // And a connector inside the same rotated frame attached to the child's TOP in frame axes.
+    const c6 = createConnector(graph, rotatedFrame.id, {
+      start: boundEndpoint(nestedChild.id, 'TOP'),
+      end: freeEndpoint(50, -50),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+
+    const xml = await write(graph)
+    const cells = expectDefined(parseDrawIOFile(xml)).pages[0]?.cells ?? []
+
+    /** Where draw.io's mxGraph.getConnectionPoint places an edge's end on a rectangle cell. */
+    const drawioPoint = (
+      vertexName: string,
+      edge: { style: { values: Partial<Record<string, string>> } },
+      prefix: 'exit' | 'entry'
+    ) => {
+      const vertex = expectDefined(
+        cells.find((c) => c.style.values.pairdrawName === encodeURIComponent(vertexName))
+      )
+      const fx = Number(edge.style.values[`${prefix}X`])
+      const fy = Number(edge.style.values[`${prefix}Y`])
+      const { x, y, width, height } = vertex.geometry
+      // Sum parent origins on page so nested vertices resolve in page coordinates.
+      const byId = new Map(cells.map((c) => [c.id, c]))
+      let ox = 0
+      let oy = 0
+      let parentId = vertex.parent
+      while (parentId !== '1') {
+        const parentCell = byId.get(parentId)
+        if (!parentCell) break
+        ox += parentCell.geometry.x
+        oy += parentCell.geometry.y
+        parentId = parentCell.parent
+      }
+      const gx = ox + x
+      const gy = oy + y
+      const cx = gx + width / 2
+      const cy = gy + height / 2
+      let px = gx + fx * width
+      let py = gy + fy * height
+      const perimeter = edge.style.values[`${prefix}Perimeter`] !== '0'
+      if (perimeter) {
+        const dx = px - cx
+        const dy = py - cy
+        const scale = Math.max(Math.abs(dx) / (width / 2), Math.abs(dy) / (height / 2))
+        if (scale > 0) {
+          px = cx + dx / scale
+          py = cy + dy / scale
+        }
+      } else {
+        if (vertex.style.values.flipH === '1') px = 2 * cx - px
+        if (vertex.style.values.flipV === '1') py = 2 * cy - py
+      }
+      const rad = ((Number(vertex.style.values.rotation ?? 0) || 0) * Math.PI) / 180
+      const cos = Math.cos(rad)
+      const sin = Math.sin(rad)
+      return {
+        x: cx + (px - cx) * cos - (py - cy) * sin,
+        y: cy + (px - cx) * sin + (py - cy) * cos
+      }
+    }
+
+    const pageOf = (connector: SceneNode) => {
+      const ends = expectDefined(connectorRouteEnds(graph, connector))
+      const parent = connector.parentId ? graph.getNode(connector.parentId) : undefined
+      const mat =
+        parent && parent.type !== 'CANVAS' ? getWorldMatrix(parent, graph) : Matrix.identity()
+      return {
+        start: Matrix.mapPoint(mat, ends.start),
+        end: Matrix.mapPoint(mat, ends.end)
+      }
+    }
+
+    const findEdgeFor = (vertexName: string, side: 'source' | 'target') => {
+      const vertex = expectDefined(
+        cells.find((c) => c.style.values.pairdrawName === encodeURIComponent(vertexName))
+      )
+      return expectDefined(cells.find((c) => c.kind === 'edge' && c[side] === vertex.id))
+    }
+
+    for (const [connector, vertexName, side] of [
+      [c1, 'Rotated', 'source'],
+      [c2, 'Tilted', 'source'],
+      [c3, 'Flipped', 'source'],
+      [c4, 'Pinned', 'source'],
+      [c5, 'NestedChild', 'target'],
+      [c6, 'NestedChild', 'source']
+    ] as const) {
+      const expected = pageOf(connector)[side === 'source' ? 'start' : 'end']
+      const edge = findEdgeFor(vertexName, side)
+      const actual = drawioPoint(vertexName, edge, side === 'source' ? 'exit' : 'entry')
+      expect(actual.x).toBeCloseTo(expected.x, 0)
+      expect(actual.y).toBeCloseTo(expected.y, 0)
+    }
+
+    // Also verify Pairdraw round-trip keeps the drawn endpoints for rotated/flipped FigJam shapes.
+    const roundtripGraph = new SceneGraph()
+    const roundtripPage = roundtripGraph.getPages()[0]
+    const rtRotated = createShapeWithText(
+      roundtripGraph,
+      roundtripPage.id,
+      { name: 'RT Rotated', x: 100, y: 100, width: 120, height: 60, rotation: 90, strokes: [] },
+      {}
+    )
+    const rtFlipped = createShapeWithText(
+      roundtripGraph,
+      roundtripPage.id,
+      {
+        name: 'RT Flipped',
+        x: 300,
+        y: 100,
+        width: 120,
+        height: 60,
+        flipX: true,
+        rotation: 30,
+        strokes: []
+      },
+      {}
+    )
+    const rtC1 = createConnector(roundtripGraph, roundtripPage.id, {
+      start: boundEndpoint(rtRotated.id, 'TOP'),
+      end: freeEndpoint(160, 0),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+    const rtC2 = createConnector(roundtripGraph, roundtripPage.id, {
+      start: boundEndpoint(rtFlipped.id, 'RIGHT'),
+      end: freeEndpoint(500, 130),
+      startCap: 'DIAMOND_FILLED',
+      endCap: 'DIAMOND_FILLED'
+    })
+    const reopened = await read(await write(roundtripGraph))
+    for (const connector of [rtC1, rtC2]) {
+      const before = expectDefined(connectorRouteEnds(roundtripGraph, connector))
+      const back = expectDefined(
+        [...reopened.getAllNodes()].find(
+          (n) =>
+            n.type === 'CONNECTOR' &&
+            Math.hypot(
+              (connectorRouteEnds(reopened, n)?.start.x ?? 0) - before.start.x,
+              (connectorRouteEnds(reopened, n)?.start.y ?? 0) - before.start.y
+            ) < 1 &&
+            Math.hypot(
+              (connectorRouteEnds(reopened, n)?.end.x ?? 0) - before.end.x,
+              (connectorRouteEnds(reopened, n)?.end.y ?? 0) - before.end.y
+            ) < 1
+        )
+      )
+      expect(back).toBeDefined()
+    }
   })
 })
 

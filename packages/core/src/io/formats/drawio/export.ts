@@ -38,7 +38,16 @@ import { renderNodesToSVG } from '#core/io/formats/svg'
 import { keptEdge } from './edges'
 import { labelTextHTML } from './label'
 import { DEFAULT_FONT_FAMILY, paintOpacity } from './paint'
-import { EMPTY_GEOMETRY, placed, placedValues, round, type Placed } from './placement'
+import {
+  EMPTY_GEOMETRY,
+  endpointPagePoint,
+  isDrawioCellNode,
+  placed,
+  placedEndpoint,
+  placedValues,
+  round,
+  type Placed
+} from './placement'
 import { drawioShapeValues } from './shapes'
 
 /** draw.io's id for its root cell and for its one layer, as it numbers new files. */
@@ -168,14 +177,6 @@ const ARROWS: Record<StrokeCap, string> = {
   TRIANGLE_FILLED: 'classic',
   DIAMOND_FILLED: 'diamond',
   CIRCLE_FILLED: 'oval'
-}
-
-/** Where a side magnet pins an end, as shares of the layer's box. */
-const SIDE_POINTS: Partial<Record<ConnectorEndpoint['magnet'], [number, number]>> = {
-  TOP: [0.5, 0],
-  RIGHT: [1, 0.5],
-  BOTTOM: [0.5, 1],
-  LEFT: [0, 0.5]
 }
 
 /** Writes one page's layers as draw.io cells, in drawing order. */
@@ -446,19 +447,18 @@ class PageWriter {
   }
 
   private end(
+    connector: SceneNode,
     endpoint: ConnectorEndpoint | null,
     prefix: 'exit' | 'entry'
   ): Record<string, string> {
     const node = endpoint?.nodeId ? this.graph.getNode(endpoint.nodeId) : undefined
     if (!endpoint || !node) return {}
-    const side = SIDE_POINTS[endpoint.magnet]
-    const point: [number, number] | null =
-      side ??
-      (endpoint.magnet === 'NONE' || endpoint.magnet === 'ABSOLUTE'
-        ? [endpoint.position.x / (node.width || 1), endpoint.position.y / (node.height || 1)]
-        : null)
-    if (!point) return {}
-    return { [`${prefix}X`]: String(round(point[0])), [`${prefix}Y`]: String(round(point[1])) }
+    const pagePoint = endpointPagePoint(this.graph, connector, node, endpoint)
+    if (!pagePoint) return {}
+    const contentBounds = isDrawioCellNode(node.type)
+      ? null
+      : computeContentBounds(this.graph, [node.id])
+    return placedEndpoint(node, getWorldMatrix(node, this.graph), pagePoint, contentBounds, prefix)
   }
 
   /**
@@ -513,8 +513,8 @@ class PageWriter {
             startArrow: ARROWS[node.connectorStartCap],
             endArrow: ARROWS[node.connectorEndCap],
             ...lineValues(parts.line),
-            ...this.end(node.connectorStart, 'exit'),
-            ...this.end(node.connectorEnd, 'entry'),
+            ...this.end(node, node.connectorStart, 'exit'),
+            ...this.end(node, node.connectorEnd, 'entry'),
             ...fontValues(parts.label)
           }),
       geometry: kept ? this.keptGeometry(kept) : drawnGeometry,

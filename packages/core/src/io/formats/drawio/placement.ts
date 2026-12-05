@@ -1,7 +1,13 @@
 import type { DrawIOGeometry } from '@pairdraw/drawio'
-import type { SceneNode } from '@pairdraw/scene-graph'
+import type { ConnectorEndpoint, SceneGraph, SceneNode } from '@pairdraw/scene-graph'
+import {
+  getAxisAlignedBoundsInParent,
+  getAxisAlignedWorldBounds,
+  getParentWorldMatrix,
+  getWorldMatrix
+} from '@pairdraw/scene-graph/coordinate'
 import Matrix, { type Mat3 } from '@pairdraw/scene-graph/matrix'
-import type { Vector } from '@pairdraw/scene-graph/primitives'
+import type { Rect, Vector } from '@pairdraw/scene-graph/primitives'
 
 /** A cell with no box or points, for the fields a cell leaves unset. */
 export const EMPTY_GEOMETRY: DrawIOGeometry = {
@@ -83,5 +89,122 @@ export function placedValues({
     rotation: Math.abs(rotation) < 1e-6 ? undefined : String(round(rotation)),
     flipH: flipH ? '1' : undefined,
     flipV: flipV ? '1' : undefined
+  }
+}
+
+const CELL_NODE_TYPES = new Set<SceneNode['type']>([
+  'SHAPE_WITH_TEXT',
+  'TEXT',
+  'STICKY',
+  'SECTION',
+  'FRAME',
+  'RECTANGLE',
+  'ELLIPSE'
+])
+
+export function isDrawioCellNode(type: SceneNode['type']): boolean {
+  return CELL_NODE_TYPES.has(type)
+}
+
+/** Where a side magnet pins an end, as shares of the layer's box. */
+const SIDE_POINTS: Partial<Record<ConnectorEndpoint['magnet'], [number, number]>> = {
+  TOP: [0.5, 0],
+  RIGHT: [1, 0.5],
+  BOTTOM: [0.5, 1],
+  LEFT: [0, 0.5]
+}
+
+/** Where `endpoint` attaches on the page in Pairdraw's own routing, or null for `AUTO`/`CENTER`. */
+export function endpointPagePoint(
+  graph: SceneGraph,
+  connector: SceneNode,
+  node: SceneNode,
+  endpoint: ConnectorEndpoint
+): Vector | null {
+  if (endpoint.magnet === 'NONE' || endpoint.magnet === 'ABSOLUTE') {
+    return Matrix.mapPoint(getWorldMatrix(node, graph), endpoint.position)
+  }
+  const side = SIDE_POINTS[endpoint.magnet]
+  if (!side) return null
+  const parent = connector.parentId ? graph.getNode(connector.parentId) : undefined
+  const box = connector.parentId
+    ? getAxisAlignedBoundsInParent([node], connector.parentId, graph)
+    : getAxisAlignedWorldBounds(node, graph)
+  const local = { x: box.x + side[0] * box.width, y: box.y + side[1] * box.height }
+  return Matrix.mapPoint(getParentWorldMatrix(parent, graph), local)
+}
+
+function boundsEndpoint(
+  pagePoint: Vector,
+  contentBounds: { minX: number; minY: number; maxX: number; maxY: number },
+  prefix: 'exit' | 'entry'
+): Record<string, string> {
+  const box: Rect = {
+    x: contentBounds.minX,
+    y: contentBounds.minY,
+    width: contentBounds.maxX - contentBounds.minX,
+    height: contentBounds.maxY - contentBounds.minY
+  }
+  const fx = box.width ? (pagePoint.x - box.x) / box.width : 0
+  const fy = box.height ? (pagePoint.y - box.y) / box.height : 0
+  return { [`${prefix}X`]: String(round(fx)), [`${prefix}Y`]: String(round(fy)) }
+}
+
+function endpointCellFrame(node: SceneNode, placement: Placed) {
+  const mirrored = placement.flipH || placement.flipV
+  const quarter =
+    !mirrored &&
+    Math.abs(placement.rotation) === 90 &&
+    node.type === 'SHAPE_WITH_TEXT' &&
+    node.shapeWithTextType === 'TRIANGLE_UP'
+  const ownFlipH =
+    node.type === 'SHAPE_WITH_TEXT' && node.shapeWithTextType === 'PARALLELOGRAM_LEFT'
+  const rotation = quarter ? 0 : placement.rotation
+  const layerMirrored = (placement.flipH && !ownFlipH) || placement.flipV
+  const perimeterZero = layerMirrored || Math.abs(rotation % 90) > 1e-4
+  const applyMirrors = perimeterZero && !quarter
+  return {
+    width: quarter ? node.height : node.width,
+    height: quarter ? node.width : node.height,
+    rotation,
+    perimeterZero,
+    cellFlipH: applyMirrors && placement.flipH !== ownFlipH,
+    cellFlipV: applyMirrors && placement.flipV
+  }
+}
+
+/**
+ * An endpoint's `exitX`/`exitY` (or `entryX`/`entryY`) on `node`'s exported draw.io cell,
+ * transformed from `pagePoint` into the cell's unrotated local box so draw.io lands the
+ * connector end at `pagePoint`.
+ */
+export function placedEndpoint(
+  node: SceneNode,
+  world: Mat3,
+  pagePoint: Vector,
+  contentBounds: { minX: number; minY: number; maxX: number; maxY: number } | null,
+  prefix: 'exit' | 'entry'
+): Record<string, string> {
+  if (!CELL_NODE_TYPES.has(node.type) && contentBounds) {
+    return boundsEndpoint(pagePoint, contentBounds, prefix)
+  }
+  const placement = placed(node, world, { x: 0, y: 0 })
+  const centre = Matrix.mapPoint(world, { x: node.width / 2, y: node.height / 2 })
+  const frame = endpointCellFrame(node, placement)
+  const dx = pagePoint.x - centre.x
+  const dy = pagePoint.y - centre.y
+  const rad = (-frame.rotation * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  let ux = dx * cos - dy * sin
+  let uy = dx * sin + dy * cos
+  if (frame.cellFlipH) ux = -ux
+  if (frame.cellFlipV) uy = -uy
+  const fx = frame.width ? 0.5 + ux / frame.width : 0
+  const fy = frame.height ? 0.5 + uy / frame.height : 0
+  return {
+    [`${prefix}X`]: String(round(fx)),
+    [`${prefix}Y`]: String(round(fy)),
+    ...(frame.perimeterZero ? { [`${prefix}Perimeter`]: '0' } : {})
   }
 }

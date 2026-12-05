@@ -36,6 +36,7 @@ import { computeContentBounds } from '#core/io/formats/raster'
 import { renderNodesToSVG } from '#core/io/formats/svg'
 
 import { keptEdge } from './edges'
+import { labelTextHTML } from './label'
 import { DEFAULT_FONT_FAMILY, paintOpacity } from './paint'
 import { EMPTY_GEOMETRY, placed, placedValues, round, type Placed } from './placement'
 import { drawioShapeValues } from './shapes'
@@ -113,16 +114,6 @@ function fontValues(text: SceneNode): Record<string, string | undefined> {
 }
 
 /**
- * Characters as label HTML: a line break for each new line, and a run of spaces, which HTML
- * would show as one, in a span that keeps them as they are.
- */
-function labelText(characters: string): string {
-  return escapeText(characters)
-    .replaceAll(/ {2,}/g, (spaces) => `<span style="white-space: pre-wrap">${spaces}</span>`)
-    .replaceAll('\n', '<br>')
-}
-
-/**
  * A text layer's characters as an HTML label: each style run in a span that sets what it
  * changes, and a line break for each new line.
  */
@@ -131,7 +122,7 @@ function labelHTML(text: SceneNode): string {
   let html = ''
   let at = 0
   const plain = (to: number) => {
-    html += labelText(characters.slice(at, to))
+    html += labelTextHTML(characters, at, to)
     at = to
   }
   for (const run of [...styleRuns].sort((a, b) => a.start - b.start)) {
@@ -146,7 +137,7 @@ function labelHTML(text: SceneNode): string {
     if (s.fontFamily) css.push(`font-family: ${s.fontFamily}`)
     const fill = s.fills?.find((paint) => paint.type === 'SOLID')
     if (fill?.type === 'SOLID') css.push(`color: ${colorToHex(fill.color)}`)
-    const inner = labelText(characters.slice(run.start, run.start + run.length))
+    const inner = labelTextHTML(characters, run.start, run.start + run.length)
     html += css.length > 0 ? `<span style="${css.join('; ')}">${inner}</span>` : inner
     at = run.start + run.length
   }

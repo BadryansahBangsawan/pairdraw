@@ -1,3 +1,4 @@
+import { escapeText } from 'entities'
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5'
 
 import type { CharacterStyleOverride, StyleRun } from '@pairdraw/scene-graph'
@@ -97,11 +98,13 @@ function override(format: LabelFormat, base: LabelFormat): CharacterStyleOverrid
   return Object.keys(style).length > 0 ? style : null
 }
 
+/** `white-space` values that keep spaces as written; `pre-line` and `normal` collapse them. */
+const SPACE_KEEPING = new Set(['pre', 'pre-wrap', 'break-spaces'])
+
 /** Whether an element's inline CSS keeps the spaces inside it, as `white-space: pre` does. */
 function keepsSpaces(element: Element, inherited: boolean): boolean {
   const value = declarations(attribute(element, 'style') ?? '').get('white-space')
-  if (!value) return inherited
-  return value.startsWith('pre') || value === 'break-spaces'
+  return value ? SPACE_KEEPING.has(value) : inherited
 }
 
 /**
@@ -149,4 +152,28 @@ export function readLabel(value: string, html: boolean, base: LabelFormat): Labe
       .map((run) => ({ ...run, length: Math.min(run.length, trimmed.length - run.start) }))
       .filter((run) => run.length > 0)
   }
+}
+
+/**
+ * The characters of `text` from `start` to `end` as label HTML: a line break for each new line,
+ * and the part of a run of spaces in `text`, which HTML would show as one, in a span that keeps
+ * them, so a run split between two style runs keeps every space too.
+ */
+export function labelTextHTML(text: string, start: number, end: number): string {
+  let html = ''
+  let at = start
+  const plain = (to: number) => {
+    html += escapeText(text.slice(at, to)).replaceAll('\n', '<br>')
+    at = to
+  }
+  for (const { index, 0: spaces } of text.matchAll(/ {2,}/g)) {
+    const from = Math.max(index, start)
+    const to = Math.min(index + spaces.length, end)
+    if (from >= to) continue
+    plain(from)
+    html += `<span style="white-space: pre-wrap">${text.slice(from, to)}</span>`
+    at = to
+  }
+  plain(end)
+  return html
 }

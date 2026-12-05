@@ -82,4 +82,23 @@ describe('draw.io round trip keeps what Pairdraw wrote', () => {
     const [back] = topLayers(await roundTrip(graph))
     expect(back?.text).toBe('a   b')
   })
+
+  test('repeated spaces that cross a style run keep every space', async () => {
+    for (const [text, start] of [
+      ['a   b', 3],
+      ['a  b', 2]
+    ] as const) {
+      const graph = new SceneGraph()
+      const page = graph.getPages()[0]
+      graph.createNode('TEXT', page.id, {
+        name: 'Code',
+        width: 200,
+        height: 20,
+        text,
+        styleRuns: [{ start, length: text.length - start, style: { fontWeight: 700 } }]
+      })
+      const [back] = topLayers(await roundTrip(graph))
+      expect(back?.text).toBe(text)
+    }
+  })
 })

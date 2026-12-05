@@ -28,3 +28,10 @@ test('an HTML label reads as a browser shows it, with runs where its tags change
 test('a plain label is its text, its markup included', () => {
   expect(readLabel('a <b> c', false, BASE)).toEqual({ text: 'a <b> c', runs: [] })
 })
+
+test('spaces in white-space: pre-wrap are kept, and in pre-line collapse as a browser shows them', () => {
+  expect(readLabel('a<span style="white-space: pre-wrap">   </span>b', true, BASE).text).toBe(
+    'a   b'
+  )
+  expect(readLabel('<span style="white-space: pre-line">a   b</span>', true, BASE).text).toBe('a b')
+})

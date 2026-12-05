@@ -10,7 +10,7 @@
   "projectFolderChoose": "选择项目文件夹…",
   "projectFolderClear": "停止使用此文件夹",
   "projectFolderConfirmTitle": "允许 {agent} 在 {folder} 中工作？",
-  "projectFolderConfirmDescription": "{agent} 可以读取 {path} 中的所有文件并在其中编写代码。除非其模式允许无需询问即可编辑，否则它会在更改文件前询问。下一条消息将在此文件夹中开始新的会话。",
+  "projectFolderConfirmDescription": "{agent} 可以读取 {path} 中的所有文件并在其中编写代码。除非其模式或设置中的“始终允许”允许无需询问即可编辑，否则它会在更改文件前询问。下一条消息将在此文件夹中开始新的会话。",
   "projectFolderConfirmMode": "它在那里以默认模式“{mode}”启动。",
   "projectFolderConfirm": "使用文件夹",
   "projectFolderCancel": "取消",

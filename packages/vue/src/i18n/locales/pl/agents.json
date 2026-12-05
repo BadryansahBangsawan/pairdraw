@@ -10,7 +10,7 @@
   "projectFolderChoose": "Wybierz folder projektu…",
   "projectFolderClear": "Przestań używać tego folderu",
   "projectFolderConfirmTitle": "Pozwolić agentowi {agent} pracować w folderze {folder}?",
-  "projectFolderConfirmDescription": "{agent} może czytać każdy plik w {path} i zapisywać tam kod. Pyta przed zmianą plików, chyba że jego tryb pozwala edytować bez pytania. Następna wiadomość rozpocznie nową sesję w tym folderze.",
+  "projectFolderConfirmDescription": "{agent} może czytać każdy plik w {path} i zapisywać tam kod. Pyta przed zmianą plików, chyba że jego tryb lub „Zawsze zezwalaj” w Ustawieniach pozwala edytować bez pytania. Następna wiadomość rozpocznie nową sesję w tym folderze.",
   "projectFolderConfirmMode": "Zaczyna tam w trybie {mode}, swoim trybie domyślnym.",
   "projectFolderConfirm": "Użyj folderu",
   "projectFolderCancel": "Anuluj",

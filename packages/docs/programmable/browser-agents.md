@@ -33,7 +33,7 @@ The link works once and for two minutes. Press <kbd>Enter</kbd> in the companion
 - Closing the tab, or the chat, stops its agent. Stopping the companion with <kbd>Ctrl</kbd>+<kbd>C</kbd> stops every agent it started.
 - The MCP server's `eval` tool stays off, and file tools stay inside the folder you started the companion in, or `PAIRDRAW_MCP_ROOT`.
 
-Agents still ask before acting on your computer, as on the desktop, and an agent you allow to edit files can edit them. Keep the companion running only while you use it.
+Agents ask before acting on your computer, as on the desktop, unless **Always allow** is on in Settings → AI, and an agent you allow to edit files can edit them. Keep the companion running only while you use it.
 
 ## Development server
 

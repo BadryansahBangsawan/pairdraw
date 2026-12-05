@@ -45,7 +45,7 @@ function finite(value: number): boolean {
   return Number.isFinite(value)
 }
 
-/** The site an approval remembers. The whole address is compared elsewhere; this is its host. */
+/** The host of an `http` or `https` address, or null for any other address. */
 export function browserHost(url: string | null): string | null {
   if (!url) return null
   try {

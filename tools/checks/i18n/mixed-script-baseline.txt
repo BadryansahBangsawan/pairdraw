@@ -673,13 +673,7 @@ zh-cn:media.aiImage
 zh-cn:media.generateSVG
 zh-cn:media.generateSVGTitle
 ja:agents.projectFolderOutside
-ja:agents.approveActionsHint
-ja:agents.approvalRequest
-ja:agents.approvalRequestExternal
 zh-cn:agents.projectFolderOutside
-zh-cn:agents.approveActionsHint
-zh-cn:agents.approvalRequest
-zh-cn:agents.approvalRequestExternal
 ja:settings.cloudPlatformsDescription
 ja:settings.bedrockAPIKey
 ja:settings.bedrockAccessKeys

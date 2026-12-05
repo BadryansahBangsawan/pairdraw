@@ -10,7 +10,7 @@
   "projectFolderChoose": "Choisir le dossier du projet…",
   "projectFolderClear": "Ne plus utiliser ce dossier",
   "projectFolderConfirmTitle": "Laisser {agent} travailler dans {folder} ?",
-  "projectFolderConfirmDescription": "{agent} peut lire tous les fichiers de {path} et y écrire du code. Il demande avant de modifier des fichiers, sauf si son mode autorise les modifications sans demander. Le prochain message ouvre une nouvelle session dans ce dossier.",
+  "projectFolderConfirmDescription": "{agent} peut lire tous les fichiers de {path} et y écrire du code. Il demande avant de modifier des fichiers, sauf si son mode ou « Toujours autoriser » dans les réglages autorise les modifications sans demander. Le prochain message ouvre une nouvelle session dans ce dossier.",
   "projectFolderConfirmMode": "Il y démarre dans le mode {mode}, son mode par défaut.",
   "projectFolderConfirm": "Utiliser le dossier",
   "projectFolderCancel": "Annuler",

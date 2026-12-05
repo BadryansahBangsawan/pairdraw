@@ -10,7 +10,7 @@
   "projectFolderChoose": "Projektordner wählen…",
   "projectFolderClear": "Diesen Ordner nicht mehr verwenden",
   "projectFolderConfirmTitle": "{agent} in {folder} arbeiten lassen?",
-  "projectFolderConfirmDescription": "{agent} kann jede Datei in {path} lesen und dort Code schreiben. Vor Dateiänderungen fragt der Agent nach, sofern sein Modus Änderungen ohne Rückfrage nicht erlaubt. Die nächste Nachricht startet eine neue Sitzung in diesem Ordner.",
+  "projectFolderConfirmDescription": "{agent} kann jede Datei in {path} lesen und dort Code schreiben. Vor Dateiänderungen fragt der Agent nach, sofern weder sein Modus noch „Immer erlauben“ in den Einstellungen Änderungen ohne Rückfrage erlaubt. Die nächste Nachricht startet eine neue Sitzung in diesem Ordner.",
   "projectFolderConfirmMode": "Der Agent startet dort im Modus {mode}, seinem Standardmodus.",
   "projectFolderConfirm": "Ordner verwenden",
   "projectFolderCancel": "Abbrechen",

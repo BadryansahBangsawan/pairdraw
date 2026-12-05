@@ -16,7 +16,7 @@ export const agentMessageDefaults = {
   projectFolderClear: 'Stop using this folder',
   projectFolderConfirmTitle: params('Let {agent} work in {folder}?'),
   projectFolderConfirmDescription: params(
-    '{agent} can read every file in {path} and write code there. It asks before changing files unless its mode allows edits without asking. The next message starts a new session in this folder.'
+    '{agent} can read every file in {path} and write code there. It asks before changing files unless its mode or Always allow in Settings lets it edit without asking. The next message starts a new session in this folder.'
   ),
   projectFolderConfirmMode: params('It starts there in {mode}, its default mode.'),
   projectFolderConfirm: 'Use folder',

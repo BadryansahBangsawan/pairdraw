@@ -179,7 +179,6 @@ export function createToolLoopTransport({
   let firstRequestTokens: number | undefined
   const stepCompaction = createStepCompaction(model, contextLimits)
   // Tools of the external MCP servers enabled in Settings, listed again for each message.
-  // Those not marked read-only ask first too while Settings → AI asks before changes.
   let externalTools: ToolSet = {}
   // Earlier messages' external results convert as they did when new (`mcpHistoryTools`).
   let historyTools: ToolSet = {}
@@ -280,8 +279,8 @@ export function createToolLoopTransport({
       return { ...tools, ...historyTools }
     },
     // Stall timing belongs to withStallTimeout on the reply stream. The SDK's chunk
-    // timeout restarts on the tool-call chunk and keeps running while a tool executes
-    // or the person is deciding, so a slow tool would abort the turn.
+    // timeout restarts on the tool-call chunk and keeps running while a tool executes,
+    // so a slow tool would abort the turn.
     // The stall controller still aborts the provider request itself.
     generate: (options) =>
       agent.generate({ ...options, abortSignal: providerSignal(options.abortSignal) }),

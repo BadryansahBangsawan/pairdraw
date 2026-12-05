@@ -55,4 +55,4 @@ A note that carries a citation can also be sent to the chat: right-click it and 
 - A quote keeps 2,000 characters and a read keeps 8,000; a longer page is cut, not refused.
 - A citation addresses an `http` or `https` page only. Any other address is refused before a note is placed.
 - A refused address, a closed window, or a read that fails places nothing and leaves the board as it was.
-- The new note is placed at once. Citing does not open the approval dialog that canvas edits use when Settings asks before changes.
+- The new note is placed at once.

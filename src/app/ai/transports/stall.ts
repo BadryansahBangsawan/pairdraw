@@ -61,8 +61,7 @@ function isContentBearing(value: unknown): boolean {
 /**
  * Ends a reply whose provider stops sending without closing the stream: the first content-bearing
  * chunk of each step may take `firstChunkMs`, and every later gap in that step `chunkMs`. Tool
- * execution and the person's approval send no chunk for as long as they take, so they pause the
- * timer instead of tripping it. No event reports a stalled stream, so this timer is the only thing
+ * execution sends no chunk for as long as it takes, so it pauses the timer instead of tripping it. No event reports a stalled stream, so this timer is the only thing
  * that turns it into a failure. `abort` cancels the provider request, which cancelling this reader
  * does not.
  */

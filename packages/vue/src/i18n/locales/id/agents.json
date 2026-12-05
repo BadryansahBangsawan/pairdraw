@@ -10,7 +10,7 @@
   "projectFolderChoose": "Pilih folder proyek…",
   "projectFolderClear": "Berhenti menggunakan folder ini",
   "projectFolderConfirmTitle": "Izinkan {agent} bekerja di {folder}?",
-  "projectFolderConfirmDescription": "{agent} dapat membaca setiap berkas di {path} dan menulis kode di sana. Ia bertanya sebelum mengubah berkas kecuali mode-nya mengizinkan pengeditan tanpa bertanya. Pesan berikutnya memulai sesi baru di folder ini.",
+  "projectFolderConfirmDescription": "{agent} dapat membaca setiap berkas di {path} dan menulis kode di sana. Ia bertanya sebelum mengubah berkas kecuali mode-nya atau Selalu izinkan di Pengaturan mengizinkan pengeditan tanpa bertanya. Pesan berikutnya memulai sesi baru di folder ini.",
   "projectFolderConfirmMode": "Ia memulai di sana dalam mode {mode}, mode bawaannya.",
   "projectFolderConfirm": "Gunakan folder",
   "projectFolderCancel": "Batal",

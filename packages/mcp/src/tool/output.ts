@@ -235,6 +235,10 @@ const FILE_OUTPUTS: Record<
   export_video: (result) => (typeof result.base64 === 'string' ? toUint8Array(result.base64) : null)
 }
 
+/** Why a call with a file `path` is refused by a server that has no MCP root to write in. */
+export const NO_ROOT_FILE_OUTPUT_ERROR =
+  'Writing files needs PAIRDRAW_MCP_ROOT, which this server was started without; omit path to get the data in the result'
+
 /** Whether a tool's `path` argument names a file it writes, rather than data of its own. */
 export function writesFileOutput(toolName: string): boolean {
   return toolName in FILE_OUTPUTS

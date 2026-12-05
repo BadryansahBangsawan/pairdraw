@@ -1,2 +1,3 @@
 - Turning off Pairdraw for an MCP client in Settings no longer reports a valid config file as invalid when a comment ends the line before the Pairdraw entry and the closing brace sits on the entry's line.
 - `find_nodes` and `pairdraw find --type RECTANGLE` now find rectangles in imported Figma `.fig` files, and `find_nodes` accepts the `ROUNDED_RECTANGLE` type its results report.
+- An export tool given a `path` (`export_svg`, `export_image`, `export_pdf`, `export_video`, `get_jsx`) no longer reports success without writing the file: the MCP server started without `PAIRDRAW_MCP_ROOT`, and `pairdraw tool call` and `pairdraw shell`, now refuse the call and say how to get the data or write the file instead.

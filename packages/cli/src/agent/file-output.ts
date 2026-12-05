@@ -7,6 +7,7 @@ import { writeFileAtomic } from '@pairdraw/core/node/fs'
 import type { ToolDef } from '@pairdraw/core/tools'
 
 import { safeOutputPath } from '#cli/agent/paths'
+import { writesFileOutput } from '#cli/session/tools'
 
 function recordValue(result: unknown, key: string): unknown {
   if (!result || typeof result !== 'object') return undefined
@@ -30,9 +31,7 @@ function fileOutput(toolName: string, result: unknown): string | Uint8Array | nu
 
 function argumentPath(tool: ToolDef, args: Record<string, unknown>): string | undefined {
   if (!('path' in args) || typeof args.path !== 'string') return undefined
-  const writesFile = ['export_svg', 'get_jsx', 'export_image', 'export_pdf', 'export_video']
-  if (!writesFile.includes(tool.name)) return undefined
-  return args.path
+  return writesFileOutput(tool) ? args.path : undefined
 }
 
 /** Run a headless tool and write a file output where it names, staying inside `root`. */

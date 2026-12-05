@@ -63,8 +63,9 @@ test('an export path without an MCP root is refused, not silently dropped', asyn
   )
   const text = await response.text()
   const json = text.startsWith('{') ? text : (text.split('data: ')[1] ?? '')
-  const result = (JSON.parse(json) as { result: { isError?: boolean; content: { text?: string }[] } })
-    .result
-  // Today the call succeeds and returns the SVG inline, so the agent is told nothing was written.
+  const message: unknown = JSON.parse(json)
+  const result = (message as { result: { isError?: boolean; content: { text?: string }[] } }).result
+  // The call must say nothing was written, not return the SVG inline as if it had been.
   expect(result.isError).toBe(true)
+  expect(result.content[0]?.text).toContain('PAIRDRAW_MCP_ROOT')
 })

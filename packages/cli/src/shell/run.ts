@@ -9,6 +9,7 @@ import {
   findCLITool,
   formatToolList,
   formatToolResult,
+  refuseFileOutputPath,
   toolErrorMessage,
   toolHeader
 } from '#cli/session/tools'
@@ -99,6 +100,7 @@ export function createShell(
 
   async function call(name: string, args: Record<string, unknown>): Promise<void> {
     const def = findTool(name)
+    refuseFileOutputPath(def, args)
     const result = await session.call(def, args)
     output.out(formatToolResult(result))
     const error = toolErrorMessage(result)

@@ -39,6 +39,30 @@ export function formatToolList(): string {
   )
 }
 
+const FILE_OUTPUT_TOOLS = new Set([
+  'export_svg',
+  'get_jsx',
+  'export_image',
+  'export_pdf',
+  'export_video'
+])
+
+/** Whether `def` takes a `path` that names a file to write its result to. */
+export function writesFileOutput(def: ToolDef): boolean {
+  return FILE_OUTPUT_TOOLS.has(def.name)
+}
+
+/**
+ * Refuses a file `path` where results are printed rather than written, so a call never reports
+ * success for a file it did not write.
+ */
+export function refuseFileOutputPath(def: ToolDef, args: Record<string, unknown>): void {
+  if (!writesFileOutput(def) || args.path === undefined) return
+  throw new Error(
+    `${def.name} cannot write to "path" here; omit path to print the result, or write files with \`pairdraw export\``
+  )
+}
+
 const toolArgsSchema = v.record(v.string(), v.unknown())
 
 /** Parses tool arguments written as a JSON object; an empty source means no arguments. */

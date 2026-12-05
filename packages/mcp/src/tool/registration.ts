@@ -20,7 +20,12 @@ import { SKILL_FILE_PATHS, SKILL_FILES, type SkillFilePath } from '#mcp/skill/co
 import { registerBrowserTools } from '#mcp/tool/browser'
 import { createToolDescriptors, getMCPToolDefinitions } from '#mcp/tool/manifest'
 import type { ToolDescriptor, ToolEffect, ToolPolicy } from '#mcp/tool/metadata'
-import { resolveSafePath, writeToolOutput, writesFileOutput } from '#mcp/tool/output'
+import {
+  NO_ROOT_FILE_OUTPUT_ERROR,
+  resolveSafePath,
+  writeToolOutput,
+  writesFileOutput
+} from '#mcp/tool/output'
 import { isToolEnabled } from '#mcp/tool/policy'
 import { SELECTION_SCOPE_FILE_OUTPUT_ERROR } from '#mcp/tool/scope'
 
@@ -180,6 +185,9 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
           if (policy.scope === 'selection' && filePath !== null) {
             return fail(new Error(SELECTION_SCOPE_FILE_OUTPUT_ERROR))
           }
+          if (filePath !== null && !resolvedRoot) {
+            return fail(new Error(NO_ROOT_FILE_OUTPUT_ERROR))
+          }
           const result = await sendToApp(
             {
               command: 'tool',
@@ -197,9 +205,10 @@ export function registerTools(mcpServer: McpServer, options: RegisterToolsOption
           const res = result as { ok?: boolean; result?: unknown; error?: string }
           if (res.ok === false) return fail(new Error(res.error))
           const r = res.result as RPCJSONObject | undefined
-          if (r && filePath && resolvedRoot) {
-            const written = await writeToolOutput(def.name, r, filePath, resolvedRoot)
+          if (filePath !== null && resolvedRoot) {
+            const written = r ? await writeToolOutput(def.name, r, filePath, resolvedRoot) : null
             if (written) return written
+            return fail(new Error(`"${def.name}" returned no data to write to "${filePath}".`))
           }
           // Only an image goes back as one; a PDF stays base64 in the JSON result, as described.
           if (

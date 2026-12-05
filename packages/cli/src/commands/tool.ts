@@ -16,6 +16,7 @@ import {
   formatToolList,
   formatToolResult,
   parseToolArgsJSON,
+  refuseFileOutputPath,
   toolEffect,
   toolErrorMessage
 } from '#cli/session/tools'
@@ -127,6 +128,7 @@ const call = defineCommand({
       const scale = previewScale(args['preview-scale'])
       const def = findCLITool(args.name)
       const toolArgs = await readToolArgs(args)
+      refuseFileOutputPath(def, toolArgs)
       const session = await openToolSession(args.file, args, {
         designMemory: args['enforce-design-memory'] ? 'refuse' : 'warn'
       })

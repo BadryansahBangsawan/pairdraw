@@ -1,0 +1,1 @@
+- In the browser, opening a file after a reload no longer offers an earlier session’s unsaved-changes backup for a different file with the same name; earlier-session browser backups appear in the startup Recover dialog instead.

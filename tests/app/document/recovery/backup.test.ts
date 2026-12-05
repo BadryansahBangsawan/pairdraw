@@ -197,7 +197,7 @@ describe('file backups', () => {
     expect(await store.list()).toEqual([])
   })
 
-  test('a browser file’s backup from an earlier session is offered but never deleted', async () => {
+  test('a browser file’s backup from an earlier session is not offered by name alone and is never deleted', async () => {
     const store = createMemoryRecoveryStore()
     // Read back after a reload: only the file's name survives, which another file can share.
     const backup = await store.write({
@@ -212,10 +212,11 @@ describe('file backups', () => {
     }
 
     await removeFileBackups(opened, { except: 'own', store })
-    expect((await takeFileBackup(opened, { store }))?.id).toBe('earlier-browser-session')
+    expect(await takeFileBackup(opened, { store })).toBeNull()
     expect(
       await takeFileBackup(opened, { modifiedAt: Date.parse(backup.updatedAt) + 1000, store })
     ).toBeNull()
+    expect(listedAtStartup(backup)).toBe(true)
     expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['earlier-browser-session'])
   })
 

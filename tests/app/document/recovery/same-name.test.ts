@@ -1,14 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
-import { removeFileBackups, takeFileBackup } from '@/app/document/recovery/backups'
+import { listedAtStartup, removeFileBackups, takeFileBackup } from '@/app/document/recovery/backups'
 import { createMemoryRecoveryStore } from '@/app/document/recovery/memory'
 
 import { asDouble } from '#tests/helpers/doubles'
 
 /** A browser file: the File System Access API gives a handle, never a path. */
 function browserFile(name: string): DocumentSourceIdentity {
-  return { handle: asDouble<FileSystemFileHandle>({ kind: 'file', name }), path: null }
+  const handle = asDouble<FileSystemFileHandle>({
+    kind: 'file',
+    name,
+    isSameEntry: async (other: FileSystemHandle) => other === handle
+  })
+  return { handle, path: null }
 }
 
 describe('backups of two browser files with the same name', () => {
@@ -63,5 +68,26 @@ describe('backups of two browser files with the same name', () => {
     await removeFileBackups(browserFile('landing.fig'), { store })
 
     expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['earlier-session'])
+  })
+
+  test('opening a browser file after a reload does not offer an earlier-session backup by name alone', async () => {
+    const store = createMemoryRecoveryStore()
+    // After a reload no live handle survives, so a same-named file may be a different file on disk.
+    const backup = await store.write({
+      id: 'earlier-session',
+      documentName: 'landing',
+      figBytes: new Uint8Array([1]),
+      source: { path: null, handleName: 'landing.fig' }
+    })
+
+    const personal = browserFile('landing.fig')
+    const offered = await takeFileBackup(personal, {
+      modifiedAt: Date.parse(backup.updatedAt) - 1000,
+      store
+    })
+
+    expect(offered).toBeNull()
+    expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['earlier-session'])
+    expect(listedAtStartup(backup)).toBe(true)
   })
 })

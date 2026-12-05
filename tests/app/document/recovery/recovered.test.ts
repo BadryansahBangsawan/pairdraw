@@ -214,4 +214,21 @@ describe('recovered changes', () => {
     await closeTab(firstTab.id)
     await closeTab(secondTab.id)
   })
+
+  test('an earlier-session browser backup is not offered when opening a same-named file', async () => {
+    await getRecoveryStore().write({
+      id: 'earlier-work-backup',
+      documentName: 'landing',
+      figBytes: new Uint8Array([1]),
+      source: { handleName: 'landing.fig', path: null }
+    })
+    const personal = fileHandle('landing.fig')
+    const personalIdentity = { handle: personal.handle, path: null }
+    const tab = openFile(personalIdentity)
+
+    await offerRecoveredChanges({ store: tab.store, identity: personalIdentity })
+    expect(recoveredChanges.value).toBeNull()
+    expect(await getRecoveryStore().read('earlier-work-backup')).not.toBeNull()
+    await closeTab(tab.id)
+  })
 })

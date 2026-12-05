@@ -3,11 +3,17 @@ import { beforeEach, expect, test } from 'bun:test'
 
 import { effectScope, nextTick } from 'vue'
 
+import { diagnosticsMessages } from '@pairdraw/vue/i18n'
+
 import { diagnostics } from '@/app/diagnostics'
 import { recordToolCompleted } from '@/app/diagnostics/events/ai'
 import { recordRuntimeError } from '@/app/diagnostics/events/runtime'
 import { useRecentDiagnostics } from '@/app/diagnostics/settings/recent'
 import { summarizeDiagnosticEvent } from '@/app/diagnostics/summary'
+import type { DiagnosticEvent } from '@/app/diagnostics/types'
+
+const summarize = (event: DiagnosticEvent) =>
+  summarizeDiagnosticEvent(event, diagnosticsMessages.get())
 
 beforeEach(async () => {
   await diagnostics.clear()
@@ -25,9 +31,7 @@ test('resets a filtered category to all after Clear removes it so later events s
   recordToolCompleted({ tool: 'render', durationMs: 12, mutates: false, failed: false }, {})
   const scope = effectScope()
   try {
-    const recent = scope.run(() =>
-      useRecentDiagnostics(summarizeDiagnosticEvent, async () => undefined)
-    )
+    const recent = scope.run(() => useRecentDiagnostics(summarize, async () => undefined))
     if (!recent) throw new Error('Expected scope result')
     await flush()
 
@@ -41,7 +45,7 @@ test('resets a filtered category to all after Clear removes it so later events s
     recordRuntimeError(new Error('after clear'), 'window')
     await flush()
 
-    expect(recent.category.value).toBe('all')
+    expect<string>(recent.category.value).toBe('all')
     expect(recent.total.value).toBe(1)
   } finally {
     scope.stop()
@@ -55,9 +59,7 @@ test('resets a filtered category to all when retention pruning removes its event
 
   const scope = effectScope()
   try {
-    const recent = scope.run(() =>
-      useRecentDiagnostics(summarizeDiagnosticEvent, async () => undefined)
-    )
+    const recent = scope.run(() => useRecentDiagnostics(summarize, async () => undefined))
     if (!recent) throw new Error('Expected scope result')
     await flush()
 
@@ -68,7 +70,7 @@ test('resets a filtered category to all when retention pruning removes its event
     await diagnostics.prune(1)
     await flush()
 
-    expect(recent.category.value).toBe('all')
+    expect<string>(recent.category.value).toBe('all')
     expect(recent.total.value).toBe(1)
   } finally {
     scope.stop()
@@ -79,9 +81,7 @@ test('keeps the selected category when other categories are recorded', async () 
   recordToolCompleted({ tool: 'render', durationMs: 12, mutates: false, failed: false }, {})
   const scope = effectScope()
   try {
-    const recent = scope.run(() =>
-      useRecentDiagnostics(summarizeDiagnosticEvent, async () => undefined)
-    )
+    const recent = scope.run(() => useRecentDiagnostics(summarize, async () => undefined))
     if (!recent) throw new Error('Expected scope result')
     await flush()
 

@@ -366,7 +366,7 @@ const appPreferencesSchema = section(
 
 const storedAppPreferencesSchema = v.fallback(
   v.pipe(v.string(), v.parseJson(), appPreferencesSchema),
-  () => structuredClone(DEFAULT_APP_PREFERENCES)
+  () => v.parse(appPreferencesSchema, {})
 )
 
 /** Reads stored preferences, keeping every valid field and defaulting the rest. */

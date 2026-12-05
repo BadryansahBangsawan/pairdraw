@@ -301,7 +301,7 @@ export const exportHTML = defineTool({
     if (missing) return { error: `Node "${missing}" not found` }
     if (ids.length === 0) return { error: 'No nodes to export' }
     const { renderNodesToHTML } = await import('#core/io/formats/html')
-    const { html, assets } = await renderNodesToHTML(figma.graph, ids, {
+    const { html, assets, draws } = await renderNodesToHTML(figma.graph, ids, {
       html: args.html,
       style: HTML_STYLES[args.style],
       assets: args.assets,
@@ -310,7 +310,7 @@ export const exportHTML = defineTool({
       layerIds: args.layer_ids,
       loadTailwindStylesheet: getHTMLToolHost(figma.graph)?.loadTailwindStylesheet
     })
-    if (!html) return { error: 'No visible nodes to export' }
+    if (!draws || !html) return { error: 'No visible nodes to export' }
     return {
       html,
       ...(assets.length > 0

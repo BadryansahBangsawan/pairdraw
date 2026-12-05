@@ -1,0 +1,1 @@
+- Closing version history on a comment-only Cloud document now restores comment permission and the Comment tool instead of leaving the document view-only.

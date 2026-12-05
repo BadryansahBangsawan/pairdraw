@@ -20,6 +20,8 @@ export type VersionHistory = {
   store: EditorStore
   /** Whether the document was read-only before, as for a viewer, to put back on closing. */
   wasReadOnly: boolean
+  /** Whether a read-only document allowed commenting before, as for a commenter, to put back on closing. */
+  wasComments: boolean
   preview: VersionPreview | null
   /** The version being opened for preview. */
   opening: string | null
@@ -110,6 +112,7 @@ export function openVersionHistory(store: EditorStore): void {
   update(store, {
     store,
     wasReadOnly: store.state.hostRestrictions.readOnly,
+    wasComments: store.state.hostRestrictions.comments === true,
     preview: null,
     opening: null,
     failed: false
@@ -122,7 +125,7 @@ export function closeVersionHistory(store: EditorStore): void {
   if (!history) return
   endPreview(history)
   update(history.store, null)
-  history.store.setReadOnly(history.wasReadOnly)
+  history.store.setReadOnly(history.wasReadOnly, { comments: history.wasComments })
 }
 
 /** Back to the document as it is now, keeping the history open. */

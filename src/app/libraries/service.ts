@@ -26,7 +26,6 @@ import type {
   ComponentCatalogInsertInput,
   ComponentCatalogLibraryAsset
 } from '@pairdraw/core/tools'
-import type { EnabledLibraryBinding } from '@pairdraw/scene-graph'
 
 import type { EditorStore } from '@/app/editor/session'
 import { restoreLibraryCatalogSource } from '@/app/libraries/catalog/active-storage'
@@ -58,6 +57,8 @@ export class LibraryService implements ComponentCatalog {
   readonly #updateImpacts = shallowRef(new Map<string, LibraryUpdateImpact>())
   readonly #missing = shallowRef<MissingLibrary[]>([])
   readonly #revisionCache = new Map<string, ComponentLibraryRevision>()
+  /** Instances explicitly inserted at a pinned older revision, which should not trigger update offers. */
+  readonly #pinnedInstanceIds = new Set<string>()
   #activeEditor: EditorStore | null = null
 
   constructor(catalog?: LibraryCatalog) {
@@ -179,6 +180,9 @@ export class LibraryService implements ComponentCatalog {
     const parentId = input.parentId ?? editor.state.currentPageId
     const id = editor.createInstanceFromComponent(componentId, input.x, input.y, parentId)
     if (!id) throw new Error(`Failed to insert library component: ${input.assetKey}`)
+    if (input.revisionId && binding && binding.revisionId !== input.revisionId) {
+      this.#pinnedInstanceIds.add(id)
+    }
     editor.requestRender()
     return { id, componentId }
   }
@@ -219,25 +223,65 @@ export class LibraryService implements ComponentCatalog {
     const missing = new Set(this.#missing.value.map((library) => library.libraryId))
     for (const binding of editor.graph.enabledLibraries.values()) {
       if (!binding.enabled || missing.has(binding.libraryId)) continue
-      const latestId = summariesById.get(binding.libraryId)?.latestRevisionId
-      if (!latestId || latestId === binding.revisionId) continue
-      const current = await this.#getRevision(binding.libraryId, binding.revisionId)
-      const latest = await this.#getRevision(binding.libraryId, latestId)
-      const summary = summarizeLibraryUpdate(current, latest)
-      if (summary) {
-        updates.push(summary)
-        const commonAssets = latest.manifest.assets.filter((asset) =>
-          current.manifest.assets.some((previous) => previous.key === asset.key)
-        )
-        const plans = planLibraryInstanceUpdates(
-          editor.graph,
-          binding.libraryId,
-          binding.revisionId,
-          latestId,
-          commonAssets
-        )
-        impacts.set(binding.libraryId, libraryUpdateImpact(plans))
+      const summary = summariesById.get(binding.libraryId)
+      if (!summary) continue
+      const latestId = summary.latestRevisionId
+      if (latestId !== binding.revisionId) {
+        const current = await this.#getRevision(binding.libraryId, binding.revisionId)
+        const latest = await this.#getRevision(binding.libraryId, latestId)
+        const update = summarizeLibraryUpdate(current, latest)
+        if (update) {
+          updates.push(update)
+          const commonAssets = latest.manifest.assets.filter((asset) =>
+            current.manifest.assets.some((previous) => previous.key === asset.key)
+          )
+          const plans = planLibraryInstanceUpdates(
+            editor.graph,
+            binding.libraryId,
+            binding.revisionId,
+            latestId,
+            commonAssets
+          )
+          impacts.set(binding.libraryId, libraryUpdateImpact(plans))
+        }
+        continue
       }
+      // The binding is already on latest (e.g. after a partial update or relink); still offer
+      // updates while any visible non-pinned canvas instances remain on an older revision.
+      const outdated = await this.#outdatedForLibrary(editor, summary)
+      const groups = outdated.groups
+        .map((group) => ({
+          ...group,
+          instanceIds: group.instanceIds.filter((id) => !this.#pinnedInstanceIds.has(id))
+        }))
+        .filter((group) => group.instanceIds.length > 0)
+      if (groups.length === 0 || !outdated.oldestRevisionId || !outdated.latest) continue
+      const outdatedKeys = new Set(groups.map((group) => group.assetKey))
+      const previous = await unlessMissing(
+        this.#getRevision(binding.libraryId, outdated.oldestRevisionId)
+      )
+      const latestAssets = new Map(
+        outdated.latest.manifest.assets.map((asset) => [asset.key, asset])
+      )
+      const changes: LibraryAssetChange[] = previous
+        ? (summarizeLibraryUpdate(previous, outdated.latest)?.changes.filter((change) =>
+            outdatedKeys.has(change.asset.key)
+          ) ?? [])
+        : groups.flatMap((group) => {
+            const asset = latestAssets.get(group.assetKey)
+            return asset ? [{ kind: 'modified' as const, previous: asset, asset }] : []
+          })
+      updates.push({
+        libraryId: binding.libraryId,
+        currentRevisionId: outdated.oldestRevisionId,
+        latestRevisionId: latestId,
+        changes
+      })
+      const affectedInstanceCount = groups.reduce(
+        (total, group) => total + group.instanceIds.length,
+        0
+      )
+      impacts.set(binding.libraryId, { affectedInstanceCount, fallbackInstanceCount: 0 })
     }
     this.#updates.value = updates
     this.#updateImpacts.value = impacts
@@ -331,7 +375,7 @@ export class LibraryService implements ComponentCatalog {
     const summary = this.#summaries.value.find((item) => item.libraryId === identity.libraryId)
     if (!summary || summary.latestRevisionId === identity.revisionId) return
     const latest = await this.#getRevision(identity.libraryId, summary.latestRevisionId)
-    this.#materializeUpdatedAsset(editor, latest, identity.assetKey)
+    this.#materializeAsset(editor, latest, identity.assetKey)
     const plans = planOutdatedLibraryInstances(
       editor.graph,
       latest,
@@ -339,7 +383,7 @@ export class LibraryService implements ComponentCatalog {
       new Set([instanceId])
     )
     if (plans.length === 0) return
-    await this.#applyPlans(editor, plans, `Update ${component.name}`, [identity.libraryId])
+    this.#applyPlans(editor, plans, `Update ${component.name}`)
     await this.refresh(editor)
   }
 
@@ -350,45 +394,66 @@ export class LibraryService implements ComponentCatalog {
   async getUpdateGroups(editor: EditorStore): Promise<LibraryAssetUpdateGroup[]> {
     const groups: LibraryAssetUpdateGroup[] = []
     for (const summary of this.#summaries.value) {
-      const latest = await this.#getRevision(summary.libraryId, summary.latestRevisionId)
-      const assets = new Map(latest.manifest.assets.map((asset) => [asset.key, asset]))
-      const previousAssetsByRevision = new Map<string, Map<string, string>>()
-      const instancesByAsset = new Map<string, string[]>()
-      for (const node of editor.graph.getAllNodes()) {
-        if (node.type !== 'INSTANCE' || !node.componentId) continue
-        const component = editor.graph.getNode(node.componentId)
-        const identity = component?.librarySource?.identity
-        if (!component || identity?.libraryId !== summary.libraryId) continue
-        if (identity.revisionId === summary.latestRevisionId) continue
-        const assetKey = libraryAssetKeyForComponent(editor.graph, component.id)
-        const latestAsset = assetKey ? assets.get(assetKey) : undefined
-        if (!assetKey || !latestAsset) continue
-        let previousAssets = previousAssetsByRevision.get(identity.revisionId)
-        if (!previousAssets) {
-          previousAssets = await this.#assetHashes(summary.libraryId, identity.revisionId)
-          previousAssetsByRevision.set(identity.revisionId, previousAssets)
-        }
-        if (previousAssets.get(assetKey) === latestAsset.contentHash) continue
-        const ids = instancesByAsset.get(assetKey) ?? []
-        ids.push(node.id)
-        instancesByAsset.set(assetKey, ids)
-      }
-      for (const [assetKey, instanceIds] of instancesByAsset) {
-        const asset = assets.get(assetKey)
-        if (!asset) continue
-        groups.push({
-          libraryId: summary.libraryId,
-          assetKey,
-          name: asset.name,
-          instanceIds,
-          currentPageCount: instanceIds.filter(
-            (instanceId) => pageIdForNode(editor, instanceId) === editor.state.currentPageId
-          ).length,
-          allPagesCount: instanceIds.length
-        })
-      }
+      const outdated = await this.#outdatedForLibrary(editor, summary)
+      groups.push(...outdated.groups)
     }
     return groups
+  }
+
+  async #outdatedForLibrary(
+    editor: EditorStore,
+    summary: LibrarySummary
+  ): Promise<{
+    groups: LibraryAssetUpdateGroup[]
+    oldestRevisionId: string | null
+    latest: ComponentLibraryRevision | null
+  }> {
+    const latest = await unlessMissing(
+      this.#getRevision(summary.libraryId, summary.latestRevisionId)
+    )
+    if (!latest) return { groups: [], oldestRevisionId: null, latest: null }
+    const assets = new Map(latest.manifest.assets.map((asset) => [asset.key, asset]))
+    const previousAssetsByRevision = new Map<string, Map<string, string>>()
+    const instancesByAsset = new Map<string, string[]>()
+    let oldestRevisionId: string | null = null
+    for (const node of editor.graph.getAllNodes()) {
+      if (node.type !== 'INSTANCE' || !node.componentId) continue
+      // Instances inside hidden library definitions are not user-visible and cannot be acted on.
+      if (editor.graph.closest(node.id, (ancestor) => ancestor.internalOnly)) continue
+      const component = editor.graph.getNode(node.componentId)
+      const identity = component?.librarySource?.identity
+      if (!component || identity?.libraryId !== summary.libraryId) continue
+      if (identity.revisionId === summary.latestRevisionId) continue
+      const assetKey = libraryAssetKeyForComponent(editor.graph, component.id)
+      const latestAsset = assetKey ? assets.get(assetKey) : undefined
+      if (!assetKey || !latestAsset) continue
+      let previousAssets = previousAssetsByRevision.get(identity.revisionId)
+      if (!previousAssets) {
+        previousAssets = await this.#assetHashes(summary.libraryId, identity.revisionId)
+        previousAssetsByRevision.set(identity.revisionId, previousAssets)
+      }
+      if (previousAssets.get(assetKey) === latestAsset.contentHash) continue
+      oldestRevisionId ??= identity.revisionId
+      const ids = instancesByAsset.get(assetKey) ?? []
+      ids.push(node.id)
+      instancesByAsset.set(assetKey, ids)
+    }
+    const groups: LibraryAssetUpdateGroup[] = []
+    for (const [assetKey, instanceIds] of instancesByAsset) {
+      const asset = assets.get(assetKey)
+      if (!asset) continue
+      groups.push({
+        libraryId: summary.libraryId,
+        assetKey,
+        name: asset.name,
+        instanceIds,
+        currentPageCount: instanceIds.filter(
+          (instanceId) => pageIdForNode(editor, instanceId) === editor.state.currentPageId
+        ).length,
+        allPagesCount: instanceIds.length
+      })
+    }
+    return { groups, oldestRevisionId, latest }
   }
 
   async #plansForGroups(
@@ -398,7 +463,7 @@ export class LibraryService implements ComponentCatalog {
     const plans: ReturnType<typeof planOutdatedLibraryInstances> = []
     for (const group of groups) {
       const latest = await this.#getRevision(group.libraryId)
-      this.#materializeUpdatedAsset(editor, latest, group.assetKey)
+      this.#materializeAsset(editor, latest, group.assetKey)
       plans.push(
         ...planOutdatedLibraryInstances(
           editor.graph,
@@ -415,12 +480,7 @@ export class LibraryService implements ComponentCatalog {
     const groups = await this.getUpdateGroups(editor)
     const plans = await this.#plansForGroups(editor, groups)
     if (plans.length === 0) return
-    await this.#applyPlans(
-      editor,
-      plans,
-      'Update all library assets',
-      groups.map((group) => group.libraryId)
-    )
+    this.#applyPlans(editor, plans, 'Update all library assets')
     await this.refresh(editor)
   }
 
@@ -431,12 +491,7 @@ export class LibraryService implements ComponentCatalog {
   ): Promise<void> {
     const plans = await this.#plansForGroups(editor, groups)
     if (plans.length === 0) return
-    await this.#applyPlans(
-      editor,
-      plans,
-      label,
-      groups.map((group) => group.libraryId)
-    )
+    this.#applyPlans(editor, plans, label)
     await this.refresh(editor)
   }
 
@@ -448,7 +503,7 @@ export class LibraryService implements ComponentCatalog {
     label = 'Update library instances'
   ): Promise<void> {
     const latest = await this.#getRevision(libraryId)
-    this.#materializeUpdatedAsset(editor, latest, assetKey)
+    this.#materializeAsset(editor, latest, assetKey)
     const plans = planOutdatedLibraryInstances(
       editor.graph,
       latest,
@@ -456,7 +511,7 @@ export class LibraryService implements ComponentCatalog {
       new Set(instanceIds)
     )
     if (plans.length === 0) return
-    await this.#applyPlans(editor, plans, label, [libraryId])
+    this.#applyPlans(editor, plans, label)
     await this.refresh(editor)
   }
 
@@ -464,57 +519,23 @@ export class LibraryService implements ComponentCatalog {
     const summary = this.#summaries.value.find((item) => item.libraryId === libraryId)
     if (!summary) return
     const latest = await this.#getRevision(libraryId, summary.latestRevisionId)
-    this.#materializeUpdatedAsset(editor, latest, assetKey)
+    this.#materializeAsset(editor, latest, assetKey)
     const plans = planOutdatedLibraryInstances(editor.graph, latest, new Set([assetKey]))
     if (plans.length === 0) return
-    await this.#applyPlans(editor, plans, 'Update library asset', [libraryId])
+    this.#applyPlans(editor, plans, 'Update library asset')
     await this.refresh(editor)
   }
 
-  /**
-   * Swaps outdated instances to their new components as one undoable step. A library's revision
-   * binding moves to the latest revision only once no instance of it is left outdated, so a
-   * partial update keeps the rest of the library update on offer. Undo and Redo move the
-   * binding together with the instances.
-   */
-  async #applyPlans(
+  #applyPlans(
     editor: EditorStore,
     plans: ReturnType<typeof planOutdatedLibraryInstances>,
-    label: string,
-    libraryIds: string[]
-  ): Promise<void> {
-    const planned = new Set(plans.map((plan) => plan.instanceId))
-    const groups = await this.getUpdateGroups(editor)
-    const bindings: {
-      libraryId: string
-      before: EnabledLibraryBinding
-      after: EnabledLibraryBinding
-    }[] = []
-    for (const libraryId of new Set(libraryIds)) {
-      const before = editor.graph.enabledLibraries.get(libraryId)
-      const latestId = this.#summaries.value.find(
-        (item) => item.libraryId === libraryId
-      )?.latestRevisionId
-      if (!before || !latestId || before.revisionId === latestId) continue
-      const outdatedRemains = groups.some(
-        (group) =>
-          group.libraryId === libraryId &&
-          group.instanceIds.some((instanceId) => !planned.has(instanceId))
-      )
-      if (!outdatedRemains)
-        bindings.push({ libraryId, before, after: { ...before, revisionId: latestId } })
-    }
-    const setBindings = (key: 'before' | 'after') => {
-      editor.updateEnabledLibraries((enabled) => {
-        for (const binding of bindings) enabled.set(binding.libraryId, binding[key])
-      })
-    }
+    label: string
+  ): void {
     const apply = () => {
       for (const plan of plans) {
         editor.graph.swapInstanceComponent(plan.instanceId, plan.componentId)
         reapplyInstanceComponentProperties(editor, plan.instanceId)
       }
-      setBindings('after')
       editor.requestRender()
     }
     const restore = () => {
@@ -522,7 +543,6 @@ export class LibraryService implements ComponentCatalog {
         editor.graph.swapInstanceComponent(plan.instanceId, plan.previousComponentId)
         reapplyInstanceComponentProperties(editor, plan.instanceId)
       }
-      setBindings('before')
       editor.requestRender()
     }
     apply()
@@ -671,22 +691,6 @@ export class LibraryService implements ComponentCatalog {
     return editor.updateEnabledLibraries(() =>
       materializeLibraryAsset(editor.graph, revision, assetKey)
     )
-  }
-
-  /**
-   * Copies a newer revision's asset into the document for an update, leaving the library's
-   * binding where it is until `#applyPlans` decides whether the whole library is up to date.
-   */
-  #materializeUpdatedAsset(
-    editor: EditorStore,
-    revision: Parameters<typeof materializeLibraryAsset>[1],
-    assetKey: string
-  ) {
-    const { libraryId } = revision.manifest
-    const binding = editor.graph.enabledLibraries.get(libraryId)
-    const result = this.#materializeAsset(editor, revision, assetKey)
-    if (binding) editor.updateEnabledLibraries((bindings) => bindings.set(libraryId, binding))
-    return result
   }
 
   #revisionCacheKey(libraryId: string, revisionId: string): string {

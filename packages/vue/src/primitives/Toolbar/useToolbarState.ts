@@ -14,7 +14,9 @@ export function getToolbarToolSelection(
   flyoutSelections?: ReadonlyMap<Tool, Tool>
 ): Tool {
   if (tool.flyout?.includes(activeTool)) return activeTool
-  return flyoutSelections?.get(tool.key) ?? tool.key
+  const remembered = flyoutSelections?.get(tool.key)
+  if (remembered && tool.flyout?.includes(remembered)) return remembered
+  return tool.key
 }
 
 /**

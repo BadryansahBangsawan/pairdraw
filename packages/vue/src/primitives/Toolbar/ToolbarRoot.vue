@@ -16,9 +16,13 @@ const expandedFlyout = ref<Tool | null>(null)
 const flyoutSelections = reactive(new Map<Tool, Tool>())
 
 watch(
-  activeTool,
-  (currentTool) => {
-    for (const tool of tools) {
+  [activeTool, () => tools],
+  ([currentTool, currentTools]) => {
+    for (const [key, selected] of flyoutSelections) {
+      const tool = currentTools.find((candidate) => candidate.key === key)
+      if (!tool?.flyout?.includes(selected)) flyoutSelections.delete(key)
+    }
+    for (const tool of currentTools) {
       if (tool.flyout?.includes(currentTool)) {
         flyoutSelections.set(tool.key, currentTool)
       }

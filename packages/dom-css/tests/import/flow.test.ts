@@ -243,4 +243,62 @@ describe('HTML flow as auto layout', () => {
     expect(sizing(byName('wide'))[0]).toBe('FILL')
     expect([...graph.getAllNodes()].some((node) => node.name === 'hidden')).toBe(false)
   })
+
+  it('maps align-content on fixed-height wrapped flex containers', async () => {
+    const { byName } = await importHTML(
+      `<div id="flex-start" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:flex-start"><div style="width:80px;height:40px"></div></div>
+       <div id="start" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:start"><div style="width:80px;height:40px"></div></div>
+       <div id="center" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:center"><div style="width:80px;height:40px"></div></div>
+       <div id="flex-end" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:flex-end"><div style="width:80px;height:40px"></div></div>
+       <div id="end" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:end"><div style="width:80px;height:40px"></div></div>
+       <div id="between" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-items:center;align-content:space-between"><div style="width:80px;height:40px"></div></div>
+       <div id="normal" style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:normal"><div style="width:80px;height:40px"></div></div>`
+    )
+    expect(byName('flex-start')).toMatchObject({
+      counterAxisAlign: 'MIN',
+      counterAxisAlignContent: 'AUTO'
+    })
+    expect(byName('start')).toMatchObject({
+      counterAxisAlign: 'MIN',
+      counterAxisAlignContent: 'AUTO'
+    })
+    expect(byName('center')).toMatchObject({
+      counterAxisAlign: 'CENTER',
+      counterAxisAlignContent: 'AUTO'
+    })
+    expect(byName('flex-end')).toMatchObject({
+      counterAxisAlign: 'MAX',
+      counterAxisAlignContent: 'AUTO'
+    })
+    expect(byName('end')).toMatchObject({
+      counterAxisAlign: 'MAX',
+      counterAxisAlignContent: 'AUTO'
+    })
+    expect(byName('between')).toMatchObject({
+      counterAxisAlign: 'CENTER',
+      counterAxisAlignContent: 'SPACE_BETWEEN'
+    })
+    expect(byName('normal')).toMatchObject({
+      counterAxisAlign: 'STRETCH',
+      counterAxisAlignContent: 'AUTO'
+    })
+  })
+
+  it('leaves hugging wrapped flex containers unchanged regardless of align-content', async () => {
+    const { byName, sizing } = await importHTML(
+      `<div id="hug-center" style="display:flex;flex-wrap:wrap;width:100px;align-items:flex-start;align-content:center"><div style="width:80px;height:40px"></div></div>
+       <div id="hug-between" style="display:flex;flex-wrap:wrap;width:100px;row-gap:10px;align-content:space-between"><div style="width:80px;height:40px"></div></div>`
+    )
+    expect(sizing(byName('hug-center'))).toEqual(['FIXED', 'HUG'])
+    expect(byName('hug-center')).toMatchObject({
+      counterAxisAlign: 'MIN',
+      counterAxisAlignContent: 'AUTO'
+    })
+    expect(sizing(byName('hug-between'))).toEqual(['FIXED', 'HUG'])
+    expect(byName('hug-between')).toMatchObject({
+      counterAxisAlign: 'STRETCH',
+      counterAxisAlignContent: 'AUTO',
+      counterAxisSpacing: 10
+    })
+  })
 })

@@ -221,6 +221,42 @@ function textAlignAxis(element: DesignElement, style: DesignStyleDeclaration) {
   return CENTERED_TAGS.has(element.tagName.toLowerCase()) ? 'CENTER' : 'MIN'
 }
 
+function alignContentKeyword(value: string | undefined): string | undefined {
+  const trimmed = value?.trim().toLowerCase()
+  if (!trimmed) return undefined
+  const words = trimmed.split(/\s+/)
+  if (words[0] === 'safe' || words[0] === 'unsafe') words.shift()
+  return words.length === 1 ? words[0] : undefined
+}
+
+const ALIGN_CONTENT_MAP = new Map<string, SceneNode['counterAxisAlign']>([
+  ['start', 'MIN'],
+  ['flex-start', 'MIN'],
+  ['center', 'CENTER'],
+  ['end', 'MAX'],
+  ['flex-end', 'MAX'],
+  ['stretch', 'STRETCH']
+])
+
+/**
+ * Wrapped flex containers with a fixed cross size align their lines by `align-content`.
+ * Auto layout shares `counterAxisAlign` between items and wrapped lines unless lines use
+ * `SPACE_BETWEEN`, so hugging containers stay untouched to preserve `align-items` and gaps.
+ */
+function applyWrappedAlignContent(node: SceneNode, style: DesignStyleDeclaration): void {
+  if (node.layoutWrap !== 'WRAP') return
+  const crossProperty = node.layoutMode === 'VERTICAL' ? 'width' : 'height'
+  if (parseCSSNumber(pickStyle(style, crossProperty)) === null) return
+  const keyword = alignContentKeyword(pickStyle(style, 'align-content'))
+  if (!keyword || keyword === 'normal') return
+  if (keyword === 'space-between') {
+    node.counterAxisAlignContent = 'SPACE_BETWEEN'
+    return
+  }
+  const mapped = ALIGN_CONTENT_MAP.get(keyword)
+  if (mapped) node.counterAxisAlign = mapped
+}
+
 /** The auto layout an element's own flow gives its children. */
 export function applyContainerLayout(
   node: SceneNode,
@@ -234,6 +270,7 @@ export function applyContainerLayout(
     // Flex items stretch across the container unless `align-items` says otherwise.
     node.counterAxisAlign = parseCSSAlignItems(pickStyle(style, 'align-items')) ?? 'STRETCH'
     node.layoutWrap = pickStyle(style, 'flex-wrap') === 'wrap' ? 'WRAP' : 'NO_WRAP'
+    applyWrappedAlignContent(node, style)
     return
   }
   if (flow === 'grid') {

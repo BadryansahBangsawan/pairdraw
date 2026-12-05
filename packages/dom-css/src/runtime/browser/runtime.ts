@@ -15,6 +15,7 @@ export interface BrowserCSSRuntimeOptions {
 }
 
 const DEFAULT_COMPUTED_PROPERTIES = [
+  'align-content',
   'align-items',
   'aspect-ratio',
   'background-color',

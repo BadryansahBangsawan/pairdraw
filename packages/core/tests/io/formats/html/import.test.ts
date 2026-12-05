@@ -24,9 +24,9 @@ describe('reading HTML with nothing in it', () => {
   test('reads the format adapter the same way', async () => {
     const { headlessHTMLReader } = await import('#core/io/formats/html/import')
     const read = expectDefined(headlessHTMLReader.readDocument, 'readDocument')
-    await expect(
-      read({ name: 'empty.html', data: new TextEncoder().encode('') })
-    ).rejects.toThrow('No layers')
+    await expect(read({ name: 'empty.html', data: new TextEncoder().encode('') })).rejects.toThrow(
+      'No layers'
+    )
   })
 })
 
@@ -54,5 +54,46 @@ describe('reading HTML', () => {
     expect(card.height).toBe(cardText.height + 40)
     const label = node(button.childIds[0])
     expect(label.x * 2 + label.width).toBeCloseTo(390, 0)
+  })
+
+  test('lays out fixed-height wrapped flex containers by align-content without changing hugging ones', async () => {
+    const cases: [string, [number, number]][] = [
+      ['flex-start', [0, 40]],
+      ['center', [60, 100]],
+      ['flex-end', [120, 160]],
+      ['space-between', [0, 160]],
+      ['normal', [0, 100]]
+    ]
+    for (const [alignContent, expectedYs] of cases) {
+      const { graph } = await readHTMLDocument(
+        `<div style="display:flex;flex-wrap:wrap;width:100px;height:200px;align-content:${alignContent}">
+          <div style="width:80px;height:40px"></div>
+          <div style="width:80px;height:40px"></div>
+        </div>`
+      )
+      const container = expectDefined(
+        graph.getNode(graph.getPages()[0]?.childIds[0] ?? ''),
+        `container (${alignContent})`
+      )
+      const [row1, row2] = container.childIds.map((id) => expectDefined(graph.getNode(id), id))
+      expect([row1.y, row2.y]).toEqual(expectedYs)
+    }
+
+    // A hugging wrapped container keeps its gap and content height even with align-content: space-between.
+    const { graph: hugGraph } = await readHTMLDocument(
+      `<div style="display:flex;flex-wrap:wrap;width:100px;row-gap:10px;align-content:space-between">
+        <div style="width:80px;height:40px"></div>
+        <div style="width:80px;height:40px"></div>
+      </div>`
+    )
+    const hugContainer = expectDefined(
+      hugGraph.getNode(hugGraph.getPages()[0]?.childIds[0] ?? ''),
+      'hug container'
+    )
+    const [hugRow1, hugRow2] = hugContainer.childIds.map((id) =>
+      expectDefined(hugGraph.getNode(id), id)
+    )
+    expect(hugContainer.height).toBe(90)
+    expect([hugRow1.y, hugRow2.y]).toEqual([0, 50])
   })
 })

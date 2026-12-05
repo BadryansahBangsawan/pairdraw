@@ -1,0 +1,81 @@
+import { describe, expect, test } from 'bun:test'
+
+import { SceneGraph } from '@pairdraw/scene-graph'
+
+import { createPlayScenes, startSession } from '#core/prototype'
+
+describe('prototype variable updates across cached frames and explicit frame modes', () => {
+  test('SET_VARIABLE updates already-cached scenes for other frames', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const collection = graph.createCollection('State')
+    const count = graph.createVariable('count', 'FLOAT', collection.id, 0)
+
+    const frameA = graph.createNode('FRAME', page.id, { name: 'Screen A', width: 320, height: 480 })
+    const frameB = graph.createNode('FRAME', page.id, {
+      name: 'Screen B',
+      x: 400,
+      width: 320,
+      height: 480
+    })
+
+    const scenes = createPlayScenes(() => graph)
+    const sessionA = startSession(frameA.id)
+
+    // Cache Screen A's scene with count = 1.
+    scenes.run(sessionA, {
+      sourceId: frameA.id,
+      action: { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 1 } },
+      transition: null
+    })
+    expect(scenes.graphFor(frameA.id).resolveNumberVariableForNode(frameA.id, count.id)).toBe(1)
+
+    // Navigate to Screen B and update count = 2.
+    const nav = scenes.run(sessionA, {
+      sourceId: frameA.id,
+      action: { type: 'NODE', nodeId: frameB.id, navigation: 'NAVIGATE', transition: null },
+      transition: null
+    })
+    scenes.run(nav.session, {
+      sourceId: frameB.id,
+      action: { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 2 } },
+      transition: null
+    })
+
+    // Screen A's cached scene must reflect count = 2 when returning to it.
+    expect(scenes.graphFor(frameA.id).resolveNumberVariableForNode(frameA.id, count.id)).toBe(2)
+  })
+
+  test('SET_VARIABLE updates the active mode of a frame pinned to a non-default variable mode', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const collection = graph.createCollection('Theme')
+    const lightModeId = collection.defaultModeId
+    const darkModeId = 'dark'
+    graph.addMode(collection.id, darkModeId, 'Dark')
+    const count = graph.createVariable('count', 'FLOAT', collection.id, 1)
+    graph.addVariable({
+      ...count,
+      valuesByMode: { [lightModeId]: 1, [darkModeId]: 10 }
+    })
+
+    const darkFrame = graph.createNode('FRAME', page.id, {
+      name: 'Dark Screen',
+      width: 320,
+      height: 480,
+      variableModes: { [collection.id]: darkModeId }
+    })
+    const label = graph.createNode('TEXT', darkFrame.id, { name: 'Label', text: '10' })
+
+    const scenes = createPlayScenes(() => graph)
+    const session = startSession(darkFrame.id)
+
+    scenes.run(session, {
+      sourceId: darkFrame.id,
+      action: { type: 'SET_VARIABLE', variableId: count.id, value: { kind: 'number', value: 42 } },
+      transition: null
+    })
+
+    expect(scenes.graphFor(darkFrame.id).resolveNumberVariableForNode(label.id, count.id)).toBe(42)
+  })
+})

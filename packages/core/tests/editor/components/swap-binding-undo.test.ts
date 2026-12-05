@@ -97,3 +97,69 @@ test('switching a variant preserves non-overridden bindings and modes through un
   editor.undo.redo()
   expectPreserved(variantB.id)
 })
+
+test('switching a variant keeps a binding and a mode removed on the instance removed through undo and redo', () => {
+  const graph = new SceneGraph()
+  const editor = createEditor({ graph })
+  const pageId = editor.state.currentPageId
+
+  const sizes = graph.createCollection('Sizes')
+  const radiusMd = graph.createVariable('radius/md', 'FLOAT', sizes.id, 8)
+  const density = graph.createCollection('Density')
+  const compactModeId = 'compact'
+  graph.addMode(density.id, compactModeId, 'Compact')
+
+  const set = graph.createNode('COMPONENT_SET', pageId, {
+    name: 'Button',
+    componentPropertyDefinitions: [
+      {
+        id: 'state',
+        name: 'State',
+        type: 'VARIANT',
+        defaultValue: 'Default',
+        variantOptions: ['Default', 'Hover']
+      }
+    ]
+  })
+  const variants = ['Default', 'Hover'].map((state) => {
+    const variant = graph.createNode('COMPONENT', set.id, {
+      name: `State=${state}`,
+      componentPropertyValues: { State: state }
+    })
+    const bg = graph.createNode('RECTANGLE', variant.id, {
+      name: 'Bg',
+      width: 100,
+      height: 40,
+      variableModes: { [density.id]: compactModeId }
+    })
+    graph.bindVariable(bg.id, 'cornerRadius', radiusMd.id)
+    return variant
+  })
+
+  const instance = graph.createInstance(variants[0].id, pageId)
+  if (!instance) throw new Error('Expected instance')
+  const bgCopy = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+  if (!bgCopy) throw new Error('Expected Bg copy')
+  graph.unbindVariable(bgCopy.id, 'cornerRadius')
+  graph.updateNode(bgCopy.id, { variableModes: {} })
+  const overrides = ownInstanceOverrides(instance)
+  setInstanceOverride(overrides, instance.id, bgCopy.id, 'boundVariables/cornerRadius')
+  setInstanceOverride(overrides, instance.id, bgCopy.id, `variableModes/${density.id}`)
+
+  const expectRemoved = (expectedComponentId: string) => {
+    expect(graph.getNode(instance.id)?.componentId).toBe(expectedComponentId)
+    const bg = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+    expect(bg?.boundVariables.cornerRadius).toBeUndefined()
+    expect(bg?.variableModes[density.id]).toBeUndefined()
+  }
+  expectRemoved(variants[0].id)
+
+  expect(editor.switchInstanceVariant(instance.id, 'State', 'Hover')).toMatchObject({
+    kind: 'changed'
+  })
+  expectRemoved(variants[1].id)
+  editor.undo.undo()
+  expectRemoved(variants[0].id)
+  editor.undo.redo()
+  expectRemoved(variants[1].id)
+})

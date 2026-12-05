@@ -15,7 +15,7 @@ import PromptEditor from './PromptEditor.vue'
 const { prompt, heading } = defineProps<{ prompt: TemplatePrompt; heading: string }>()
 const { ai } = useI18n()
 const setting = useTemplatePromptSetting(prompt)
-const { text, modified, samples, check, preview } = setting
+const { text, modified, samples, check, preview, usesBuiltIn } = setting
 const samplesOpen = ref(false)
 const editor = useTemplateRef('editor')
 /** The first error and its line, then that Pairdraw's prompt stands in meanwhile. */
@@ -75,6 +75,11 @@ const variables = computed(() =>
       :heading="ai.promptErrors"
       :description="errorSummary"
       data-test-id="settings-prompt-errors"
+    />
+    <AppAlert
+      v-else-if="usesBuiltIn"
+      :heading="ai.promptEmptyUsesBuiltIn"
+      data-test-id="settings-prompt-empty"
     />
     <!-- The sample values going in, then the prompt they fill: one disclosure, input above
          output. A prompt without variables shows only its preview. -->

@@ -765,6 +765,7 @@ ja:ai.promptDesignStart
 ja:ai.promptDesignReplaced
 ja:ai.promptReviewDescription
 ja:ai.promptErrorsHint
+ja:ai.promptEmptyUsesBuiltIn
 ja:ai.promptDesignPlaceholder
 zh-cn:ai.promptDesignDescription
 zh-cn:ai.promptDesignAdd
@@ -773,6 +774,7 @@ zh-cn:ai.promptDesignStart
 zh-cn:ai.promptDesignReplaced
 zh-cn:ai.promptReviewDescription
 zh-cn:ai.promptErrorsHint
+zh-cn:ai.promptEmptyUsesBuiltIn
 zh-cn:ai.promptDesignPlaceholder
 zh-cn:panels.componentDocumentationInvalid
 ja:panels.componentDocumentationInvalid

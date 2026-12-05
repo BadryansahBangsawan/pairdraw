@@ -361,6 +361,7 @@
   "promptUnknownVariable": "{name} bukan variabel prompt ini, jadi dibiarkan kosong.",
   "promptErrors": "Prompt ini memiliki kesalahan",
   "promptErrorsHint": "Instruksi Pairdraw dipakai sampai kesalahan itu diperbaiki.",
+  "promptEmptyUsesBuiltIn": "Prompt ini kosong, jadi prompt Pairdraw yang dipakai.",
   "promptErrorAt": "Baris {line}: {message}.",
   "chatAgentStartTimeout": "Coding agent tidak mulai tepat waktu. Pastikan berjalan di komputer ini lalu coba lagi.",
   "openProviderSettingsAction": "Buka pengaturan",

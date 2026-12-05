@@ -283,6 +283,7 @@
   "promptUnknownVariable": "{name} ist keine Variable dieses Prompts und bleibt daher leer.",
   "promptErrors": "Dieser Prompt hat Fehler",
   "promptErrorsHint": "Bis sie behoben sind, wird der von Pairdraw verwendet.",
+  "promptEmptyUsesBuiltIn": "Dieser Prompt ist leer, daher wird der von Pairdraw verwendet.",
   "promptErrorAt": "Zeile {line}: {message}.",
   "chatAgentStartTimeout": "Der Coding-Agent ist nicht rechtzeitig gestartet. Prüfe, ob er auf diesem Computer läuft, und versuche es erneut.",
   "visionModelUnavailable": "Wähle in den Einstellungen ein Vision-Modell aus, bevor du Bilder anhängst.",

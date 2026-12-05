@@ -283,6 +283,7 @@
   "promptUnknownVariable": "{name} n’est pas une variable de ce prompt ; elle reste vide.",
   "promptErrors": "Ce prompt contient des erreurs",
   "promptErrorsHint": "Celui d’Pairdraw est utilisé jusqu’à leur correction.",
+  "promptEmptyUsesBuiltIn": "Ce prompt est vide, celui de Pairdraw est donc utilisé.",
   "promptErrorAt": "Ligne {line} : {message}.",
   "chatAgentStartTimeout": "L’agent de code n’a pas démarré à temps. Vérifiez qu’il s’exécute sur cet ordinateur et réessayez.",
   "visionModelUnavailable": "Choisissez un modèle Vision dans les paramètres avant de joindre des images.",

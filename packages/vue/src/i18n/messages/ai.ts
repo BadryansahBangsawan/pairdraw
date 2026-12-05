@@ -429,6 +429,7 @@ export const aiMessageDefaults = {
   promptUnknownVariable: params('{name} is not a variable of this prompt, so it stays empty.'),
   promptErrors: 'This prompt has errors',
   promptErrorsHint: 'Pairdraw’s is used until they are fixed.',
+  promptEmptyUsesBuiltIn: 'This prompt is empty, so Pairdraw’s is used.',
   promptErrorAt: params('Line {line}: {message}.'),
   chatAgentStartTimeout:
     'The coding agent did not start in time. Check that it runs on this computer and try again.',

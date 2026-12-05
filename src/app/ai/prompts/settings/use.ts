@@ -47,12 +47,18 @@ export function useTemplatePromptSetting(id: TemplatePrompt) {
     immediate: true
   })
 
+  /** The person's template renders empty, so the chat is sent Pairdraw's prompt instead. */
+  const usesBuiltIn = computed(
+    () => modified.value && check.value.errors.length === 0 && preview.value === ''
+  )
+
   return {
     text,
     modified,
     samples,
     check,
     preview,
+    usesBuiltIn,
     reset: () => updatePromptPreferences({ [id]: null })
   }
 }

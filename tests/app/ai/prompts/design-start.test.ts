@@ -54,3 +54,20 @@ test('a compaction prompt that renders blank falls back to Pairdraw’s', async 
   setting.text.value = '{% if false %}Summarize.{% endif %}\n'
   expect(await renderPrompt('summary', {})).toBe(builtIn)
 })
+
+async function settled(check: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 100 && !check(); tries++) await Bun.sleep(10)
+}
+
+test('a cleared template says in Settings that Pairdraw’s prompt is used', async () => {
+  const setting = scope.run(() => useTemplatePromptSetting('title'))
+  if (!setting) throw new Error('no setting')
+  await settled(() => setting.preview.value !== '')
+  expect(setting.usesBuiltIn.value).toBe(false)
+  setting.text.value = ''
+  await settled(() => setting.preview.value === '')
+  expect(setting.usesBuiltIn.value).toBe(true)
+  setting.text.value = 'Name this chat: {{ request }}'
+  await settled(() => setting.preview.value !== '')
+  expect(setting.usesBuiltIn.value).toBe(false)
+})

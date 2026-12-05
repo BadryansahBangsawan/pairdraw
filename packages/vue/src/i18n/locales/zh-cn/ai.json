@@ -289,6 +289,7 @@
   "promptUnknownVariable": "{name} 不是此提示词的变量，因此保持为空。",
   "promptErrors": "此提示词有错误",
   "promptErrorsHint": "在修正之前使用 Pairdraw 的提示词。",
+  "promptEmptyUsesBuiltIn": "此提示词为空，因此使用 Pairdraw 的提示词。",
   "promptErrorAt": "第 {line} 行：{message}。",
   "chatAgentStartTimeout": "编码代理未能及时启动。请确认它可以在此电脑上运行，然后重试。",
   "visionModelUnavailable": "附加图片前，请在设置中选择视觉模型。",

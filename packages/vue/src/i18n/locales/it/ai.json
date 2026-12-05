@@ -289,6 +289,7 @@
   "promptUnknownVariable": "{name} non è una variabile di questo prompt, quindi resta vuota.",
   "promptErrors": "Questo prompt contiene errori",
   "promptErrorsHint": "Viene usato quello di Pairdraw finché non vengono corretti.",
+  "promptEmptyUsesBuiltIn": "Questo prompt è vuoto, quindi viene usato quello di Pairdraw.",
   "promptErrorAt": "Riga {line}: {message}.",
   "chatAgentStartTimeout": "L’agente di codice non si è avviato in tempo. Verifica che sia in esecuzione su questo computer e riprova.",
   "visionModelUnavailable": "Scegli un modello Vision nelle Impostazioni prima di allegare immagini.",

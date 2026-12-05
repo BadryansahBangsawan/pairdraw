@@ -289,6 +289,7 @@
   "promptUnknownVariable": "{name} はこのプロンプトの変数ではないため、空になります。",
   "promptErrors": "このプロンプトにはエラーがあります",
   "promptErrorsHint": "修正されるまで Pairdraw のプロンプトが使われます。",
+  "promptEmptyUsesBuiltIn": "このプロンプトは空なので、Pairdraw のプロンプトが使われます。",
   "promptErrorAt": "{line} 行目: {message}。",
   "chatAgentStartTimeout": "コーディングエージェントが時間内に起動しませんでした。このコンピューターで実行できるか確認して再試行してください。",
   "visionModelUnavailable": "画像を添付する前に、設定でビジョンモデルを選択してください。",

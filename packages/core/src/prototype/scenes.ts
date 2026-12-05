@@ -11,6 +11,7 @@ import type {
 } from '@pairdraw/scene-graph'
 import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
+import { getActiveModeId, getNodeVariableModeId } from '@pairdraw/scene-graph/variables'
 
 import { extractPageContext, findPageId } from '#core/io/subgraph'
 
@@ -152,29 +153,36 @@ export function createPlayScenes(
     return undefined
   }
 
+  /**
+   * The mode a top-level frame shows a collection in during play: the session's, else the one the
+   * canvas resolves for the frame, its own or an ancestor's, then the active mode.
+   */
+  function modeIn(graph: SceneGraph, collectionId: string, rootId?: string): string {
+    const mode = modes.get(collectionId)
+    if (mode) return mode
+    return rootId && graph.getNode(rootId)
+      ? getNodeVariableModeId(graph, rootId, collectionId)
+      : getActiveModeId(graph, collectionId)
+  }
+
   function valueOf(variableId: string, rootId?: string): PrototypeResolvedValue | undefined {
     const overlay = values.get(variableId)
     if (overlay !== undefined) return overlay
-    const frame = rootId ? graphFor(rootId).getNode(rootId) : undefined
-    const variable = (rootId ? graphFor(rootId).variables : getDocument().variables).get(variableId)
+    const graph = rootId ? graphFor(rootId) : getDocument()
+    const variable = graph.variables.get(variableId)
     if (!variable) return undefined
-    const frameMode = frame ? frame.variableModes[variable.collectionId] : undefined
-    const defaultMode = getDocument().variableCollections.get(variable.collectionId)?.modes[0]
-      ?.modeId
-    const mode = modes.get(variable.collectionId) ?? frameMode ?? defaultMode
+    const mode = modeIn(graph, variable.collectionId, rootId)
     return mode ? literalOf(variable.valuesByMode[mode]) : undefined
   }
 
-  function applyVariables(graph: SceneGraph): void {
+  /** Writes the session's values and modes into `rootId`'s copy, in the modes the frame shows. */
+  function applyVariables(graph: SceneGraph, rootId: string): void {
     // A play scene shares the document's variable table; copy it before an override touches it.
     if (graph.variables === getDocument().variables) graph.variables = new Map(graph.variables)
-    const root = [...graph.getAllNodes()].find((node) => node.parentId === null)
     for (const [variableId, value] of values) {
       const variable = graph.variables.get(variableId)
       if (!variable) continue
-      const rootMode = root ? root.variableModes[variable.collectionId] : undefined
-      const defaultMode = graph.variableCollections.get(variable.collectionId)?.modes[0]?.modeId
-      const mode = modes.get(variable.collectionId) ?? rootMode ?? defaultMode
+      const mode = modeIn(graph, variable.collectionId, rootId)
       if (mode)
         graph.variables.set(variableId, {
           ...variable,
@@ -193,7 +201,7 @@ export function createPlayScenes(
     const existing = scenes.get(rootId)
     if (existing) return existing
     const scene = createPlayScene(getDocument(), rootId)
-    applyVariables(scene.graph)
+    applyVariables(scene.graph, rootId)
     scenes.set(rootId, scene)
     return scene
   }
@@ -259,6 +267,12 @@ export function createPlayScenes(
     return change
   }
 
+  /** Brings every frame play keeps a copy of up to the session's values, `rootId`'s included. */
+  function applyToScenes(rootId: string): void {
+    sceneFor(rootId)
+    for (const [id, scene] of scenes) applyVariables(scene.graph, id)
+  }
+
   function setVariableStep(
     session: PlaySession,
     action: PrototypeSetVariableAction,
@@ -268,7 +282,7 @@ export function createPlayScenes(
     const result = evaluateVariable(action.value, (id) => valueOf(id, rootId))
     if (!result.ok) return { session, changed: null, variablesRefused: result.reason, action }
     values.set(action.variableId, result.value)
-    applyVariables(graphFor(rootId))
+    applyToScenes(rootId)
     return { session, changed: null, repaint: true, action }
   }
 
@@ -279,7 +293,7 @@ export function createPlayScenes(
   ): PlayStep {
     if (!action.collectionId || !action.modeId) return { session, changed: null, action }
     modes.set(action.collectionId, action.modeId)
-    applyVariables(graphFor(rootId))
+    applyToScenes(rootId)
     return { session, changed: null, repaint: true, action }
   }
 
@@ -395,7 +409,7 @@ export function createPlayScenes(
     graphFor,
     cloneGraphFor(rootId) {
       const copy = createPlayScene(getDocument(), rootId)
-      applyVariables(copy.graph)
+      applyVariables(copy.graph, rootId)
       return copy.graph
     },
     resolve: resolveAction,

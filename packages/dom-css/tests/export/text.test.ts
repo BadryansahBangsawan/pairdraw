@@ -276,3 +276,36 @@ describe('letter-spaced text export', () => {
     expect(style({ textAutoResize: 'HEIGHT' })).not.toHaveProperty('margin-right')
   })
 })
+
+describe('font family export', () => {
+  // CSS Fonts 4, `font-family`: an unquoted family is a sequence of identifiers, and `3` or `1p`
+  // is no identifier, so a browser drops the whole declaration; such a family must be a string.
+  test('quotes a family whose words are not all identifiers', () => {
+    const { html } = text({ text: 'Hi', fontFamily: 'Source Sans 3' })
+    expect(html).toContain("font-family: 'Source Sans 3'")
+  })
+
+  test('quotes a run family whose words are not all identifiers', () => {
+    const { html } = text({
+      text: 'Hi there',
+      styleRuns: [{ start: 0, length: 2, style: { fontFamily: 'M PLUS 1p' } }]
+    })
+    expect(html).toContain("font-family: 'M PLUS 1p'")
+  })
+
+  test('quotes a family named like a CSS keyword, and escapes quotes inside it', () => {
+    expect(text({ text: 'Hi', fontFamily: 'serif' }).html).toContain("font-family: 'serif'")
+    expect(text({ text: 'Hi', fontFamily: "Bob's Font" }).html).toContain(
+      "font-family: 'Bob\\'s Font'"
+    )
+  })
+
+  test('leaves a family of identifiers unquoted', () => {
+    expect(text({ text: 'Hi', fontFamily: 'Open Sans' }).html).toContain('font-family: Open Sans;')
+  })
+
+  test('writes a quoted family as a Tailwind class that keeps the quotes', () => {
+    const { graph, node } = text({ text: 'Hi', fontFamily: 'Source Sans 3' })
+    expect(sceneNodesToTailwindJSX(graph, [node.id])).toContain("font-['Source_Sans_3']")
+  })
+})

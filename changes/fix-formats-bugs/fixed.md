@@ -1,3 +1,4 @@
 - A `.fig` file or a Figma paste whose canvas data would unpack to far more than it holds is refused with an error instead of running out of memory.
 - A draw.io file Pairdraw exported opens again with its group and FigJam shape names, its ellipses, its see-through fills and outlines, and repeated spaces in text as they were.
 - SVG export of text holding a control character, such as a vertical tab pasted from Word, writes a file browsers and Illustrator open.
+- HTML and Tailwind export quote font names such as "Source Sans 3" or "M PLUS 1p", so browsers use the font instead of dropping it.

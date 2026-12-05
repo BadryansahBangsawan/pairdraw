@@ -20,6 +20,7 @@ import {
   cssColor,
   effectsToCSS,
   fillToCSS,
+  fontFamilyToCSS,
   gradientFillsToCSS,
   letterSpacingRoomCSS,
   letterSpacingToCSS,
@@ -501,7 +502,7 @@ function styleFromTextNode(
   if (resolveNodeTextDirection(node) === 'RTL') style.direction = 'rtl'
   const color = fillToCSS(node.fills.at(0), profile)
   style.color = color ? css('fills/0/color', color) : cssColor(BLACK, profile)
-  style['font-family'] = node.fontFamily
+  style['font-family'] = fontFamilyToCSS(node.fontFamily)
   style['font-size'] = css('fontSize', px(node.fontSize))
   style['font-weight'] = String(node.fontWeight)
   if (node.italic) style['font-style'] = 'italic'

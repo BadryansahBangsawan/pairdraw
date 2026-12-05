@@ -49,4 +49,19 @@ describe('backups of two browser files with the same name', () => {
     expect(offered).toBeNull()
     expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['work-backup'])
   })
+
+  test('a backup from an earlier session survives saving a file with the same name', async () => {
+    const store = createMemoryRecoveryStore()
+    // After a reload the backup keeps only its file's name, so it may belong to another file.
+    await store.write({
+      id: 'earlier-session',
+      documentName: 'landing',
+      figBytes: new Uint8Array([1]),
+      source: { path: null, handleName: 'landing.fig' }
+    })
+
+    await removeFileBackups(browserFile('landing.fig'), { store })
+
+    expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['earlier-session'])
+  })
 })

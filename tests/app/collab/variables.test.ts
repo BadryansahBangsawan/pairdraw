@@ -209,4 +209,66 @@ describe('variables in a room', () => {
       expect(guest.graph.activeMode.get(ids.collection)).toBeUndefined()
     })
   })
+
+  test('a stored document tab joining a room drops variables already deleted in the room', async () => {
+    const rooms = createMemoryRooms()
+    const sessions: RoomSession[] = []
+    const host = createEditorStore(new SceneGraph())
+    const lateTab = createEditorStore(new SceneGraph())
+    try {
+      // Both tabs open the same saved document (with Brand and Accent in Theme).
+      for (const store of [host, lateTab]) {
+        const col = store.graph.createCollection('Theme')
+        col.id = 'col:theme'
+        store.graph.variableCollections.clear()
+        store.graph.variableCollections.set(col.id, col)
+        const brand = store.graph.createVariable('Brand', 'COLOR', col.id, RED)
+        brand.id = 'var:brand'
+        const accent = store.graph.createVariable('Accent', 'COLOR', col.id, BLUE)
+        accent.id = 'var:accent'
+        store.graph.variables.clear()
+        store.graph.variables.set(brand.id, brand)
+        store.graph.variables.set(accent.id, accent)
+        col.variableIds = [brand.id, accent.id]
+      }
+
+      const hostSession = openRoomSession({
+        roomId: ROOM,
+        store: host,
+        origin: 'shared',
+        holdsDocument: true,
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(hostSession)
+      hostSession.shareDocument()
+      await rooms.settle()
+
+      // Host deletes Brand in the live room before lateTab opens its saved copy.
+      host.removeVariable('var:brand')
+      await rooms.settle()
+      expect(host.graph.variables.has('var:brand')).toBe(false)
+
+      const lateSession = openRoomSession({
+        roomId: ROOM,
+        store: lateTab,
+        origin: 'shared',
+        holdsDocument: true,
+        joinRoom: rooms.join,
+        openSavedCopy: noSavedCopy
+      })
+      sessions.push(lateSession)
+      await rooms.settle()
+
+      // lateTab must drop the deleted variable and agree with host on Theme.variableIds.
+      expect(lateTab.graph.variables.has('var:brand')).toBe(false)
+      expect(lateTab.graph.variableCollections.get('col:theme')?.variableIds).toEqual([
+        'var:accent'
+      ])
+    } finally {
+      for (const session of sessions) session.dispose()
+      host.preparationController.dispose()
+      lateTab.preparationController.dispose()
+    }
+  })
 })

@@ -106,21 +106,58 @@ function tableHeaders(lines: readonly string[]): (TableHeader | null)[] {
       if (path) header = { line: number, path }
     }
     let index = 0
-    for (;;) {
-      if (open) {
-        const close = line.indexOf(open, index)
-        if (close === -1) break
-        index = close + 3
-        open = null
+    while (index < line.length) {
+      if (open === '"""') {
+        if (line[index] === '\\') {
+          index += 2
+        } else if (line.startsWith('"""', index)) {
+          let end = index + 3
+          while (end < line.length && line[end] === '"' && end - index < 5) end++
+          index = end
+          open = null
+        } else {
+          index++
+        }
         continue
       }
-      const basic = line.indexOf('"""', index)
-      const literal = line.indexOf("'''", index)
-      const next = [basic, literal].filter((at) => at !== -1)
-      if (next.length === 0) break
-      const at = Math.min(...next)
-      open = at === basic ? '"""' : "'''"
-      index = at + 3
+      if (open === "'''") {
+        if (line.startsWith("'''", index)) {
+          let end = index + 3
+          while (end < line.length && line[end] === "'" && end - index < 5) end++
+          index = end
+          open = null
+        } else {
+          index++
+        }
+        continue
+      }
+      const char = line[index]
+      if (char === '#') break
+      if (line.startsWith('"""', index)) {
+        open = '"""'
+        index += 3
+      } else if (line.startsWith("'''", index)) {
+        open = "'''"
+        index += 3
+      } else if (char === '"') {
+        index++
+        while (index < line.length) {
+          if (line[index] === '\\') {
+            index += 2
+          } else if (line[index] === '"') {
+            index++
+            break
+          } else {
+            index++
+          }
+        }
+      } else if (char === "'") {
+        const end = line.indexOf("'", index + 1)
+        if (end === -1) break
+        index = end + 1
+      } else {
+        index++
+      }
     }
     return header
   })

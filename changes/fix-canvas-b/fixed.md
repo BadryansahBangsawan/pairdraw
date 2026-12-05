@@ -1,0 +1,1 @@
+- Text editing records undo history for every character style-run change, including text case, hyperlinks, font features, decoration styles, and empty fill overrides.

@@ -366,6 +366,8 @@ describe('scrubDiagnosticText', () => {
       ' ',
       '"',
       "'",
+      '`',
+      '\\',
       ':',
       '/',
       '.',

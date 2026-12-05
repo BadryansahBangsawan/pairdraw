@@ -306,10 +306,17 @@ export function toolbarDropOperations(
   target: ToolbarEntry
 ) {
   const group = groupOf(layout.groups, target) ?? [target]
+  const entryGroup = groupOf(layout.groups, entry) ?? [entry]
   const action = isToolbarAction(entry)
+  const flat = layout.groups.flat()
+  const entryIndex = flat.indexOf(entry)
+  const targetIndex = flat.indexOf(target)
+  const sameGroup = group.includes(entry)
+  const staysPut = (adjacent: boolean) => adjacent && (sameGroup || entryGroup.length === 1)
   return {
-    'reorder-before': !action || group[0] === target,
-    'reorder-after': !action || group.at(-1) === target,
-    combine: !action && !isToolbarAction(target) && !group.includes(entry)
+    'reorder-before': (!action || group[0] === target) && !staysPut(targetIndex === entryIndex + 1),
+    'reorder-after':
+      (!action || group.at(-1) === target) && !staysPut(targetIndex === entryIndex - 1),
+    combine: !action && !isToolbarAction(target) && !sameGroup
   }
 }

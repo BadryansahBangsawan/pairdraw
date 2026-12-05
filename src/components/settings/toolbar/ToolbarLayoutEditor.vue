@@ -73,6 +73,7 @@ const drag = useFlatReorderDrag({
     isToolbarEntry(source) && isToolbarEntry(target)
       ? toolbarDropOperations(layout.value, source, target)
       : {},
+  allowSameIndexMove: true,
   onMove: (source, index) => {
     if (isToolbarEntry(source)) layout.value = placeToolbarEntry(layout.value, source, index)
   },

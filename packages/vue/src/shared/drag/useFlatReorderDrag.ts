@@ -30,6 +30,11 @@ export interface UseFlatReorderDragOptions<TItem extends FlatReorderItem> {
   onCombine?: (sourceId: string, targetId: string) => void
   /** Which drops each target takes; by default before and after, never onto. */
   operations?: (sourceId: string, targetId: string) => FlatReorderOperations
+  /**
+   * Whether a drop whose flat index equals `startIndex` still calls `onMove` (for grouped lists
+   * where landing on a neighbor's edge detaches a member from its group).
+   */
+  allowSameIndexMove?: boolean
   axis?: FlatReorderAxis
   getId?: (item: TItem) => string
 }
@@ -70,6 +75,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
   onMove,
   onCombine,
   operations = () => REORDER_ONLY,
+  allowSameIndexMove = false,
   axis = 'vertical',
   getId = (item) => item.id
 }: UseFlatReorderDragOptions<TItem>) {
@@ -92,9 +98,15 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
     const { id } = item()
     const current = registered.get(id)
     if (current?.element === element) return
+    if (!element) {
+      // When Vue mounts a moved row in an earlier container before unmounting its old node,
+      // the stale unmount passes null while the replacement element is already connected.
+      if (current?.element.isConnected) return
+      cleanupItem(id)
+      return
+    }
 
     cleanupItem(id)
-    if (!element) return
 
     const cleanup = combine(
       draggable({
@@ -168,7 +180,7 @@ export function useFlatReorderDrag<TItem extends FlatReorderItem>({
         closestEdgeOfTarget: edgeForInstruction(dropInstruction, axis)
       })
 
-      if (targetIndex !== startIndex) onMove(sourceId, targetIndex)
+      if (allowSameIndexMove || targetIndex !== startIndex) onMove(sourceId, targetIndex)
     }
   })
 

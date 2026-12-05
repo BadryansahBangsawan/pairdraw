@@ -267,6 +267,28 @@ describe('dragging', () => {
     expect(combineToolbarEntry(base, 'LINE', 'STAR')).toBe(base)
     expect(combineToolbarEntry(base, 'PEN', 'insert-icon')).toBe(base)
   })
+
+  test('allows dropping the first or last flyout tool into its adjacent between-group gap, not onto its no-op inside joint', () => {
+    // FRAME is first in [FRAME, SECTION] (flat index 2); SCALE is last in [SELECT, SCALE] (index 1).
+    expect(toolbarDropOperations(base, 'FRAME', 'SCALE')['reorder-after']).toBe(true)
+    expect(placeToolbarEntry(base, 'FRAME', 2).groups.slice(0, 3)).toEqual([
+      ['SELECT', 'SCALE'],
+      ['FRAME'],
+      ['SECTION']
+    ])
+    // SECTION is last in [FRAME, SECTION] (flat index 3); RECTANGLE is first in SHAPES (index 4).
+    expect(toolbarDropOperations(base, 'SECTION', 'RECTANGLE')['reorder-before']).toBe(true)
+    expect(placeToolbarEntry(base, 'SECTION', 3).groups.slice(1, 4)).toEqual([
+      ['FRAME'],
+      ['SECTION'],
+      SHAPES
+    ])
+    // Hovering the adjacent edge inside the same flyout or around a standalone button is a no-op.
+    expect(toolbarDropOperations(base, 'FRAME', 'SECTION')['reorder-before']).toBe(false)
+    expect(toolbarDropOperations(base, 'SECTION', 'FRAME')['reorder-after']).toBe(false)
+    expect(toolbarDropOperations(base, 'TEXT', 'SLICE')['reorder-after']).toBe(false)
+    expect(toolbarDropOperations(base, 'TEXT', 'STICKY')['reorder-before']).toBe(false)
+  })
 })
 
 describe('toolbarLayoutFor', () => {

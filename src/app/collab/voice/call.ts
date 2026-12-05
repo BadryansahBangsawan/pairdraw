@@ -56,9 +56,13 @@ export function createVoiceCall({ navigator }: VoiceCallOptions = {}) {
   const muted = computed(() => room.value?.voice.muted.value ?? false)
 
   function sendMicrophone(stream: MediaStream | undefined) {
+    if (!room.value) {
+      if (stream && !joining.value) microphone.stop()
+      return
+    }
     const track = stream?.getAudioTracks()[0]
     if (track) track.enabled = !muted.value
-    room.value?.voice.setMicrophone(stream && track ? { track, stream } : null)
+    room.value.voice.setMicrophone(stream && track ? { track, stream } : null)
   }
 
   function release() {
@@ -118,10 +122,13 @@ export function createVoiceCall({ navigator }: VoiceCallOptions = {}) {
   )
 
   watch(inputDevice, async () => {
-    if (!room.value) return
+    const target = room.value
+    if (!target) return
     try {
       await microphone.restart()
+      if (room.value !== target) microphone.stop()
     } catch {
+      if (room.value !== target) return
       error.value = 'unavailable'
       leave()
     }

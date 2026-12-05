@@ -1,6 +1,7 @@
 import type { TextStreamPart, ToolSet, UIMessage, UIMessageChunk } from 'ai'
 import * as v from 'valibot'
 
+import { compactionOf } from '@/app/ai/chat/compaction/marker'
 import { messageMetadata } from '@/app/ai/chat/metadata'
 
 import { contextUsageSchema } from './schema'
@@ -18,10 +19,14 @@ export function contextUsageOf(message: UIMessage): ContextUsage | null {
   return parsed.success ? parsed.output : null
 }
 
-/** The usage the latest reply that reported one carries, or null before any did. */
+/**
+ * The usage the latest reply that reported one carries, or null before any did. A compaction
+ * replaces everything before it, so usage from before the latest one no longer counts.
+ */
 export function latestContextUsage(messages: readonly UIMessage[]): ContextUsage | null {
   for (let index = messages.length - 1; index >= 0; index--) {
     const message = messages[index]
+    if (compactionOf(message)) return null
     if (message.role !== 'assistant') continue
     const usage = contextUsageOf(message)
     if (usage) return usage

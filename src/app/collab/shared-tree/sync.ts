@@ -119,6 +119,34 @@ export function writeLocalPlacement(
     if (parentId) parents.add(parentId)
   }
   for (const parentId of parents) writeSiblingKeys(shared.tree, graph, ynodes, parentId, keyed)
+  if (shared.rootId !== null && parents.has(shared.rootId)) {
+    pinFallbackOrphanPages(shared.tree, graph, ynodes, shared.rootId)
+  }
+}
+
+/**
+ * A displaced orphan whose recorded page was deleted fell back to the first page; record that
+ * page when the root's page order changes so remote peers keep it on the same page.
+ */
+function pinFallbackOrphanPages(
+  tree: LayerTree,
+  graph: SceneGraph,
+  ynodes: YNodes,
+  rootId: string
+): void {
+  const livePages = new Set(
+    tree.childrenOf(rootId).filter((id) => graph.getNode(id)?.type === 'CANVAS')
+  )
+  for (const pageId of livePages) {
+    for (const childId of tree.childrenOf(pageId)) {
+      if (!tree.isDisplaced(childId)) continue
+      const ynode = ynodes.get(childId)
+      const recorded = ynode ? readPage(ynode) : undefined
+      if (ynode && (recorded === undefined || !livePages.has(recorded))) {
+        writePage(ynode, pageId)
+      }
+    }
+  }
 }
 
 /** Layers the edit left under a parent other than the shared tree's, and the paths they touch. */

@@ -8,12 +8,13 @@ import type {
 } from '@pairdraw/scene-graph'
 import type { RenderColorSpace } from '@pairdraw/scene-graph/color'
 import {
+  getNodeLocalMatrix,
   getNodeRotationOrigin,
   getWorldMatrix,
   localTransformFromWorld
 } from '@pairdraw/scene-graph/coordinate'
 import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
-import Matrix from '@pairdraw/scene-graph/matrix'
+import Matrix, { type Mat3 } from '@pairdraw/scene-graph/matrix'
 
 import { normalizeDashPattern } from '#core/canvas/strokes'
 import { lineStrokePath } from '#core/canvas/strokes/line'
@@ -587,6 +588,244 @@ function exportedFill(
   }
 }
 
+interface ClipLayer {
+  elements: SVGNode[]
+  matrix: Mat3
+}
+
+function combineTransform(
+  outer: string | undefined,
+  inner: string | number | undefined
+): string | undefined {
+  if (outer === undefined || outer === '') {
+    return inner === undefined || inner === '' ? undefined : String(inner)
+  }
+  if (inner === undefined || inner === '') return outer
+  return `${outer} ${inner}`
+}
+
+function matrixAttr(matrix: Mat3): string | undefined {
+  const [a, c, e, b, d, f] = matrix.map((v) => round(v, 6))
+  if (a === 1 && b === 0 && c === 0 && d === 1 && e === 0 && f === 0) return undefined
+  return `matrix(${a} ${b} ${c} ${d} ${e} ${f})`
+}
+
+function toClipPathElement(
+  element: SVGNode,
+  transform: string | undefined,
+  clipPathId?: string
+): SVGNode {
+  const attrs: Record<string, string | number> = { ...element.attrs }
+  const combined = combineTransform(transform, attrs.transform)
+  if (combined !== undefined) attrs.transform = combined
+  if (attrs['fill-rule'] === 'evenodd') attrs['clip-rule'] = 'evenodd'
+  if (clipPathId !== undefined) attrs['clip-path'] = `url(#${clipPathId})`
+  delete attrs.style
+  return { ...element, attrs }
+}
+
+function resolveClipPathId(clips: readonly ClipLayer[], ctx: SVGExportContext): string | undefined {
+  let currentClipId: string | undefined
+  for (let i = 0; i < clips.length; i++) {
+    const clip = clips[i]
+    const inverse = Matrix.invert(clip.matrix)
+    if (!inverse) continue
+    const nextMatrix = i + 1 < clips.length ? clips[i + 1].matrix : Matrix.identity()
+    const transform = matrixAttr(Matrix.multiply(nextMatrix, inverse))
+    const id = nextDefId(ctx, 'clip')
+    const children: SVGNode[] = []
+    for (const el of clip.elements) children.push(toClipPathElement(el, transform, currentClipId))
+    ctx.defs.push(svg('clipPath', { id, clipPathUnits: 'userSpaceOnUse' }, ...children))
+    currentClipId = id
+  }
+  return currentClipId
+}
+
+function vectorMaskFillAttr(
+  visibleFills: readonly Fill[],
+  node: SceneNode,
+  ctx: SVGExportContext
+): { fillAttr: string | null; fillOpacity: number | undefined } {
+  if (visibleFills.length === 0) return { fillAttr: null, fillOpacity: undefined }
+  const solid = visibleFills.find((fill) => fill.type === 'SOLID')
+  if (!solid) return { fillAttr: '#000000', fillOpacity: undefined }
+  const fill = exportedFill(solid, node, ctx)
+  return { fillAttr: fill.color ?? '#000000', fillOpacity: fill.opacity }
+}
+
+function vectorMaskFillGeometryPaths(
+  node: SceneNode,
+  visibleFills: readonly Fill[],
+  hasVisibleStrokes: boolean,
+  fillAttr: string | null
+): SVGNode[] {
+  const elements: SVGNode[] = []
+  for (const geo of node.fillGeometry) {
+    const d = geometryBlobToSVGPath(geo.commandsBlob)
+    if (!d) continue
+    const pathFills = geo.fills?.length ? geo.fills : visibleFills
+    if (!hasVisibleStrokes && pathFills.every((f) => !f.visible)) continue
+    elements.push(
+      svg('path', {
+        d,
+        'fill-rule': geo.windingRule === 'EVENODD' ? 'evenodd' : undefined,
+        fill: fillAttr ?? 'none'
+      })
+    )
+  }
+  return elements
+}
+
+function vectorMaskNetworkPaths(
+  node: SceneNode,
+  network: VectorNetwork,
+  fillAttr: string | null,
+  strokeAttrs: Record<string, string | number | undefined>,
+  hasVisibleStrokes: boolean
+): SVGNode[] {
+  const elements: SVGNode[] = []
+  for (const [index, d] of regionSVGPaths(network).entries()) {
+    if (!d) continue
+    elements.push(
+      svg('path', {
+        d,
+        'fill-rule': network.regions[index]?.windingRule === 'EVENODD' ? 'evenodd' : undefined,
+        fill: fillAttr ?? 'none'
+      })
+    )
+  }
+  if (hasVisibleStrokes && looseSegments(network).length > 0) {
+    elements.push(
+      ...openPathElements(node, network, { fill: 'none', ...strokeAttrs }, looseSegments)
+    )
+  }
+  return elements
+}
+
+function vectorMaskForVectorNode(
+  node: SceneNode,
+  visibleFills: readonly Fill[],
+  visibleStrokes: readonly Stroke[],
+  fillAttr: string | null
+): SVGNode[] {
+  const hasVisibleStrokes = visibleStrokes.length > 0
+  const strokeAttrs = hasVisibleStrokes
+    ? { stroke: '#000000', 'stroke-width': round(visibleStrokes[0].weight) }
+    : {}
+  const drawFillGeometry = visibleFills.length > 0 || node.strokeGeometry.length === 0
+  let elements: SVGNode[] = []
+
+  if (drawFillGeometry && node.fillGeometry.length > 0) {
+    elements = vectorMaskFillGeometryPaths(node, visibleFills, hasVisibleStrokes, fillAttr)
+  } else if (drawFillGeometry && node.vectorNetwork) {
+    elements = vectorMaskNetworkPaths(
+      node,
+      node.vectorNetwork,
+      fillAttr,
+      strokeAttrs,
+      hasVisibleStrokes
+    )
+  }
+
+  elements.push(...vectorStrokeTail(node, strokeAttrs))
+  if (elements.length === 0 && node.fillGeometry.length === 0 && !node.vectorNetwork) {
+    return withVectorFallback(elements, node, { fill: fillAttr ?? 'none' })
+  }
+  return elements
+}
+
+function vectorMaskOwnShapes(node: SceneNode, ctx: SVGExportContext): SVGNode[] {
+  const visibleFills = node.fills.filter((f) => f.visible)
+  const visibleStrokes = node.strokes.filter((s) => s.visible)
+  if (visibleFills.length === 0 && visibleStrokes.length === 0) return []
+
+  const { fillAttr, fillOpacity } = vectorMaskFillAttr(visibleFills, node, ctx)
+
+  if (node.type === 'TEXT') {
+    return [renderTextNode(node, fillAttr, ctx, fillOpacity)]
+  }
+
+  if (node.type === 'BOOLEAN_OPERATION' && node.fillGeometry.length === 0 && ctx.booleanPath) {
+    const d = ctx.booleanPath(ctx.graph, node)
+    return d ? [svg('path', { d, 'fill-rule': 'evenodd', fill: fillAttr ?? 'none' })] : []
+  }
+
+  if (isGroupLike(node)) return []
+
+  if (node.type === 'VECTOR') {
+    return vectorMaskForVectorNode(node, visibleFills, visibleStrokes, fillAttr)
+  }
+
+  const strokeAttrs =
+    visibleStrokes.length > 0
+      ? { stroke: '#000000', 'stroke-width': round(visibleStrokes[0].weight) }
+      : {}
+  return nodeShapeElements(node, fillAttr, undefined, strokeAttrs, ctx, visibleStrokes[0])
+}
+
+function vectorMaskChildren(
+  node: SceneNode,
+  ctx: SVGExportContext,
+  parentTransform: string | undefined,
+  clips: readonly ClipLayer[]
+): SVGNode[] {
+  const elements: SVGNode[] = []
+  let activeMasks: ClipLayer[] = []
+  let afterMask = false
+
+  for (const child of ctx.graph.getChildren(node.id)) {
+    if (child.visible && child.isMask) {
+      if (child.maskType === 'VECTOR') {
+        const maskClip: ClipLayer = {
+          elements: vectorMaskElements(child, ctx),
+          matrix: Matrix.identity()
+        }
+        activeMasks = afterMask ? [...activeMasks, maskClip] : [maskClip]
+      }
+      afterMask = true
+      continue
+    }
+    afterMask = false
+    const combinedClips = [...clips, ...activeMasks]
+    const childMatrix = combinedClips.length > 0 ? getNodeLocalMatrix(child) : null
+    const nextClips =
+      childMatrix === null
+        ? []
+        : combinedClips.map((clip) => ({
+            ...clip,
+            matrix: Matrix.multiply(clip.matrix, childMatrix)
+          }))
+    elements.push(...vectorMaskElements(child, ctx, parentTransform, nextClips))
+  }
+  return elements
+}
+
+/**
+ * Direct shape, path, or text elements for a `VECTOR` mask's `<clipPath>`, flattening any
+ * container transforms onto the shapes themselves because `<clipPath>` does not allow `<g>`.
+ */
+function vectorMaskElements(
+  node: SceneNode,
+  ctx: SVGExportContext,
+  parentTransform?: string,
+  clips: readonly ClipLayer[] = []
+): SVGNode[] {
+  if (!node.visible || node.type === 'SLICE' || node.opacity <= 0) return []
+  const transform = combineTransform(parentTransform, buildTransformAttr(node))
+  const ownClipId = resolveClipPathId(clips, ctx)
+  const own = vectorMaskOwnShapes(node, ctx).map((el) =>
+    toClipPathElement(el, transform, ownClipId)
+  )
+  if (node.type === 'BOOLEAN_OPERATION' && node.fillGeometry.length === 0 && ctx.booleanPath) {
+    return own
+  }
+  const childClips =
+    node.clipsContent && node.childIds.length > 0
+      ? [...clips, { elements: [boxOutlineElement(node, {})], matrix: Matrix.identity() }]
+      : clips
+  return [...own, ...vectorMaskChildren(node, ctx, transform, childClips)]
+}
+
 /**
  * A mask layer's definition: an alpha or luminance `<mask>`, or a `<clipPath>` for an outline
  * mask. The rendered layer carries its own position, opacity, and filters into the mask.
@@ -595,12 +834,14 @@ function maskWire(
   mask: SceneNode,
   ctx: SVGExportContext
 ): { attribute: 'mask' | 'clip-path'; id: string } {
-  const content = renderNode(mask, ctx)
   if (mask.maskType === 'VECTOR') {
     const id = nextDefId(ctx, 'clip')
-    ctx.defs.push(svg('clipPath', { id, clipPathUnits: 'userSpaceOnUse' }, content ?? undefined))
+    ctx.defs.push(
+      svg('clipPath', { id, clipPathUnits: 'userSpaceOnUse' }, ...vectorMaskElements(mask, ctx))
+    )
     return { attribute: 'clip-path', id }
   }
+  const content = renderNode(mask, ctx)
   const id = nextDefId(ctx, 'mask')
   const attrs: Record<string, string | number | undefined> = {
     id,

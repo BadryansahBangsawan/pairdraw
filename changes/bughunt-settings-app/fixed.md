@@ -21,5 +21,7 @@
 - Diagnostics reports now redact every value of a comma-separated Digest or AWS signature authorization header instead of leaving the rest behind.
 - Diagnostics reports scrub very long lines quickly, and a private key header without its footer no longer stalls them.
 - Diagnostics reports redact serialized and semicolon-separated authorization values, every cookie in a Cookie header, and secrets saved under camelCase or x_ key names.
-- Diagnostics reports redact a secret JSON value as "[redacted]" and keep the rest of the JSON unchanged and parseable, keep a header's scheme and the text after it, and keep the shape of long URLs and stack traces.
+- Diagnostics reports redact a secret JSON value as "[redacted]" and keep the rest of the JSON parseable, redact a header value up to its closing delimiter, and keep a stack frame's file and line.
+- Diagnostics reports redact every credential shape in a header, a token or path tail longer than the old limits, base64 split by slashes, and a private key block with an inner END line.
+- Diagnostics reports treat a short or generic error name as not quotable in a stack, and redact JSON that starts later in a line or spans several lines.
 - Diagnostics reports keep the brackets, parentheses, and JSON quotes around a redacted value, and leave prose such as "Unexpected token" alone.

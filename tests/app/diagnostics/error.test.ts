@@ -63,4 +63,23 @@ describe('diagnostic error details', () => {
       stack: null
     })
   })
+
+  test('keeps the stack when the message is too short or a bare error name to quote', () => {
+    const short = errorWith(
+      'Error',
+      'AI_APICallError: Error\n    at throw (client.ts:1:1)',
+      'AI_APICallError'
+    )
+    expect(diagnosticErrorDetails(short)).toMatchObject({
+      stack: 'AI_APICallError: Error\n    at throw (client.ts:1:1)'
+    })
+    const tiny = errorWith(
+      'E1',
+      'AI_APICallError: E1\n    at throw (client.ts:1:1)',
+      'AI_APICallError'
+    )
+    expect(diagnosticErrorDetails(tiny)).toMatchObject({
+      stack: 'AI_APICallError: E1\n    at throw (client.ts:1:1)'
+    })
+  })
 })

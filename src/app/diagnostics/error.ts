@@ -72,7 +72,9 @@ export function diagnosticErrorDetails(error: unknown): DiagnosticErrorDetails {
       stack: error.stack ? storedStack(error.stack) : null
     }
   }
-  const stack = error.message ? error.stack?.replaceAll(error.message, REDACTED) : error.stack
+  const quotable =
+    error.message && error.message.length >= 8 && !/^[A-Za-z]*Error$/.test(error.message)
+  const stack = quotable ? error.stack?.replaceAll(error.message, REDACTED) : error.stack
   return { ...info, message: null, stack: stack ? storedStack(stack) : null }
 }
 

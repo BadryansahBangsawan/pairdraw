@@ -46,6 +46,11 @@ function isKeptPath(path: string): boolean {
     .every((part) => part.length > 0 && !part.startsWith('.') && part !== '__MACOSX')
 }
 
+/** Where an archive may hold its SKILL.md: at the root or in one top folder. */
+function isSkillFilePath(path: string): boolean {
+  return path === SKILL_FILE || /^[^/]+\/SKILL\.md$/.test(path)
+}
+
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 
 function decodeText(bytes: Uint8Array): string | null {
@@ -68,7 +73,10 @@ export function skillFromArchive(bytes: Uint8Array, uploadedAt: number): SkillUp
   try {
     entries = unzipSync(bytes, {
       filter: (entry) => {
-        if (unpacking.tooLarge || !isKeptPath(entry.name) || entry.originalSize > MAX_FILE_BYTES) {
+        if (unpacking.tooLarge || !isKeptPath(entry.name)) return false
+        if (entry.originalSize > MAX_FILE_BYTES) {
+          // Another big file is left out; a SKILL.md too big to keep makes the skill too large.
+          unpacking.tooLarge = isSkillFilePath(entry.name)
           return false
         }
         unpacking.kept += 1
@@ -82,7 +90,7 @@ export function skillFromArchive(bytes: Uint8Array, uploadedAt: number): SkillUp
   }
   if (unpacking.tooLarge) return { ok: false, reason: 'too-large' }
   const roots = Object.keys(entries)
-    .filter((path) => path === SKILL_FILE || /^[^/]+\/SKILL\.md$/.test(path))
+    .filter(isSkillFilePath)
     .map((path) => path.slice(0, -SKILL_FILE.length))
   if (roots.length === 0) return { ok: false, reason: 'no-skill' }
   if (roots.length > 1) return { ok: false, reason: 'several-skills' }

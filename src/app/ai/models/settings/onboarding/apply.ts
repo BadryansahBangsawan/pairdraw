@@ -1,6 +1,10 @@
 import { AI_PROVIDERS } from '@pairdraw/core/constants'
 
-import { isPlaceholderModelProfile, removeUnusedPlaceholderModel } from '@/app/ai/models'
+import {
+  enforceModelRoleRules,
+  isPlaceholderModelProfile,
+  removeUnusedPlaceholderModel
+} from '@/app/ai/models'
 import type {
   AIModelConnection,
   AIModelProfile,
@@ -10,7 +14,6 @@ import type {
 
 import {
   isOnboardingAccess,
-  isOnboardingAgent,
   type OnboardingAccess,
   type OnboardingPlan,
   type PlannedModel
@@ -51,37 +54,6 @@ function recommendedMaxOutputTokens(providerID: string, modelID: string): number
 /** True while the settings hold only the empty profile a fresh install starts with. */
 export function isUnconfiguredModelSettings(settings: AIModelSettings): boolean {
   return settings.models.length === 1 && isPlaceholderModelProfile(settings, settings.models[0])
-}
-
-function isAgentConnection(
-  settings: AIModelSettings,
-  profile: AIModelProfile | undefined
-): boolean {
-  const connection = settings.connections.find(
-    (candidate) => candidate.id === profile?.connectionId
-  )
-  return !connection || isOnboardingAgent(connection.providerID)
-}
-
-/**
- * Clears assignments the model settings would reject: agents only take the design role, and
- * vision needs a model that accepts images, whether assigned directly or through the design model.
- */
-function enforceRoleRules(settings: AIModelSettings): void {
-  const profileOf = (id: string | null) => settings.models.find((profile) => profile.id === id)
-  const design = profileOf(settings.assignments.design)
-  for (const role of ['review', 'fast', 'vision'] as const) {
-    const assignment = settings.assignments[role]
-    if (assignment === null) continue
-    const profile = assignment === 'design' ? design : profileOf(assignment)
-    if (!profile) continue
-    if (
-      isAgentConnection(settings, profile) ||
-      (role === 'vision' && !profile.capabilities.includes('vision'))
-    ) {
-      settings.assignments[role] = null
-    }
-  }
 }
 
 /**
@@ -159,7 +131,7 @@ export function applyOnboardingPlan({
       choice === null || choice === 'design' ? choice : profileFor(choice)
   }
 
-  enforceRoleRules(settings)
+  enforceModelRoleRules(settings)
   removeUnusedPlaceholderModel(settings)
 
   return { settings, connectionIds }

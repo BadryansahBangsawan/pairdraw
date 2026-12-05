@@ -189,18 +189,9 @@ export function parseAIModelSettings(value: unknown): AIModelSettings | null {
     fast: optionalAssignment(rawAssignments.fast, modelIds),
     vision: optionalAssignment(rawAssignments.vision, modelIds)
   }
-  for (const role of ['review', 'fast', 'vision'] as const) {
-    const assignment = assignments[role]
-    if (assignment === null) continue
-    const profileId = assignment === 'design' ? resolvedDesign : assignment
-    const profile = models.find((candidate) => candidate.id === profileId)
-    const connection = connections.find((candidate) => candidate.id === profile?.connectionId)
-    const invalidAgent =
-      connection?.providerID.startsWith('acp:') || connection?.providerID === 'harness:pi'
-    const invalidVision = role === 'vision' && !profile?.capabilities.includes('vision')
-    if (invalidAgent || invalidVision) assignments[role] = null
-  }
-  return { version: 1, connections, models, assignments }
+  const settings: AIModelSettings = { version: 1, connections, models, assignments }
+  enforceModelRoleRules(settings)
+  return settings
 }
 
 function legacySettings(): AIModelSettings {
@@ -315,6 +306,25 @@ export function removeUnusedPlaceholderModel(settings: AIModelSettings): void {
     settings.connections = settings.connections.filter(
       (connection) => connection.id !== placeholder.connectionId
     )
+  }
+}
+
+/**
+ * Clears assignments the settings would reject: agents only take the Design role, and Vision
+ * needs a model that accepts images, whether assigned directly or through the Design model.
+ */
+export function enforceModelRoleRules(settings: AIModelSettings): void {
+  for (const role of ['review', 'fast', 'vision'] as const) {
+    const assignment = settings.assignments[role]
+    if (assignment === null) continue
+    const profileId = assignment === 'design' ? settings.assignments.design : assignment
+    const profile = settings.models.find((candidate) => candidate.id === profileId)
+    const providerID = settings.connections.find(
+      (candidate) => candidate.id === profile?.connectionId
+    )?.providerID
+    const invalidAgent = providerID?.startsWith('acp:') || providerID === 'harness:pi'
+    const invalidVision = role === 'vision' && !profile?.capabilities.includes('vision')
+    if (invalidAgent || invalidVision) settings.assignments[role] = null
   }
 }
 
@@ -468,6 +478,7 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
   if (takesDesignRole(settings, profile)) {
     settings.assignments.design = profile.id
     removeUnusedPlaceholderModel(settings)
+    enforceModelRoleRules(settings)
   }
   if (
     aiModelSettings.value.assignments.vision === null &&
@@ -514,12 +525,7 @@ export function removeModelProfile(profileId: string): void {
   )
   if (removesDesignAssignment && fallback) {
     aiModelSettings.value.assignments.design = fallback.id
-    if (
-      aiModelSettings.value.assignments.vision === 'design' &&
-      !fallback.capabilities.includes('vision')
-    ) {
-      aiModelSettings.value.assignments.vision = null
-    }
+    enforceModelRoleRules(aiModelSettings.value)
   }
   for (const role of ['review', 'fast', 'vision'] as const) {
     if (aiModelSettings.value.assignments[role] === profileId) {
@@ -544,6 +550,7 @@ export function setModelRoleAssignment(role: AIModelRole, assignment: AIModelRol
     const profile = modelProfile(assignment)
     if (!profile || !isDesignModelProfile(profile)) return
     aiModelSettings.value.assignments.design = assignment
+    enforceModelRoleRules(aiModelSettings.value)
     return
   }
   if (assignment !== null && assignment !== 'design' && !modelProfile(assignment)) return

@@ -1,0 +1,1 @@
+- Review keeps working after you switch the chat to a coding agent: Review set to "Same as Design" now shows no Review model instead of failing.

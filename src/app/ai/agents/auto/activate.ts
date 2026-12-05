@@ -4,7 +4,11 @@ import { refreshAIProviderStatus } from '@/app/ai/chat/storage'
 import { applyOnboardingPlan } from '@/app/ai/models/settings/onboarding/apply'
 import { currentOnboardingModels } from '@/app/ai/models/settings/onboarding/current'
 import { planOnboarding } from '@/app/ai/models/settings/onboarding/plan'
-import { modelSettingsSnapshot, replaceAIModelSettings } from '@/app/ai/models/store'
+import {
+  enforceModelRoleRules,
+  modelSettingsSnapshot,
+  replaceAIModelSettings
+} from '@/app/ai/models/store'
 import type { AIModelProfile, AIModelSettings } from '@/app/ai/models/types'
 import { updateAISetupState } from '@/app/settings/preferences/store'
 
@@ -45,6 +49,7 @@ function agentActivationSettings(
   if (existing) {
     const next = structuredClone(settings)
     next.assignments.design = existing.id
+    enforceModelRoleRules(next)
     return next
   }
   // The agent takes the design role even from a model setup would otherwise keep, such as a

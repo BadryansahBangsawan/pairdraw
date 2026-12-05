@@ -137,4 +137,19 @@ describe('collab room connection', () => {
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()
   })
+
+  test('drops malformed awareness and sync-step-1 packets instead of throwing from the transport', async () => {
+    const rooms = createMemoryRooms()
+    const ydoc = connect(rooms.join)
+    const intruder = rooms.join(ROOM)
+    const [sendAwareness] = intruder.makeAction('awareness')
+    const [sendSyncStep1] = intruder.makeAction('sync-step-1')
+    await rooms.settle()
+
+    const garbage = new Uint8Array([255, 255, 255, 255, 255, 1, 2, 3])
+    sendAwareness(garbage)
+    sendSyncStep1(garbage)
+    await rooms.settle()
+    expect(ydoc.getMap('nodes').size).toBe(0)
+  })
 })

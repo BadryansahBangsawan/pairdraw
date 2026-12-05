@@ -1,5 +1,5 @@
-- Design Check and `lint_fix` no longer bind translucent fills to opaque color variables, preserving their alpha.
-- `token_drift` and `sync_tokens` recognize soft-deleted variable tombstones as deleted instead of recreating them or reporting them as missing.
-- Design Check now flags hardcoded stroke colors that match a color variable in `no-hardcoded-colors`.
-- `color-contrast` accounts for text opacity, paint color alpha, and translucent ancestor frames when checking WCAG AA contrast.
+- Design Check and `lint_fix` no longer offer to bind a see-through fill or stroke to a solid color variable, so a fix never makes a translucent paint opaque, whether its transparency is in the color or in the paint's opacity.
+- `token_drift` and `sync_tokens` recognize soft-deleted variable tombstones as deleted instead of recreating them or reporting them as missing, and no longer make an empty collection when every variable in it stays deleted.
+- Design Check now flags solid stroke colors that match a color variable in `no-hardcoded-colors`.
+- `color-contrast` now measures text the way the canvas draws it, including the text's opacity, its color's alpha and the opacity of the frames around it. Where the design is see-through, it reports text only when it fails over both a dark and a light background.
 - Design Check resolves color and number token candidates in each layer's active variable mode so non-default modes report accurate, fixable matches.

@@ -326,10 +326,11 @@ export function createPlayScenes(
     const result = evaluateVariable(action.value, (id) => valueOf(id, rootId))
     if (!result.ok) return { session, changed: null, variablesRefused: result.reason, action }
     values.set(action.variableId, result.value)
-    const refreshPaints = typeof result.value === 'object'
+    // Any variable can feed a color through a formula, so swapped paints are checked for every
+    // value; only those whose color changed are rewritten.
     applyToScenes(rootId, (scene) => {
       applyValues(scene.graph)
-      if (refreshPaints) refreshTouchedBoundPaints(scene)
+      refreshTouchedBoundPaints(scene)
     })
     return { session, changed: null, repaint: true, action }
   }

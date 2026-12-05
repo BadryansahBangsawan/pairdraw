@@ -379,4 +379,37 @@ describe('prototype bound paint refresh after Change to variant swap', () => {
     if (!bg || !bgFill) throw new Error('missing Bg on cached Screen')
     expect(resolveFillColor(bgFill, 0, bg, played)).toEqual(BLUE)
   })
+
+  test('Set variable (number) updates a swapped bound paint whose color is computed from it', () => {
+    const { graph, theme, col, hover, screen, instance } = boundVariantDocument()
+    const amount = graph.createVariable('amount', 'FLOAT', theme.id, 100)
+    const derived = graph.createVariable('derived', 'COLOR', theme.id, {
+      expression: 'COMPOSE_COLOR',
+      color: { aliasId: col.id },
+      opacity: { aliasId: amount.id }
+    })
+    const hoverBg = graph.getChildren(hover.id).find((node) => node.name === 'Bg')
+    if (!hoverBg) throw new Error('missing Bg on Hover')
+    graph.bindVariable(hoverBg.id, 'strokes/0/color', derived.id)
+    const scenes = createPlayScenes(() => graph)
+    const session = startSession(screen.id)
+
+    scenes.run(session, {
+      sourceId: instance.id,
+      action: changeToAction(hover.id),
+      transition: null
+    })
+    scenes.run(session, {
+      sourceId: screen.id,
+      action: { type: 'SET_VARIABLE', variableId: amount.id, value: { kind: 'number', value: 50 } },
+      transition: null
+    })
+
+    const played = scenes.graphFor(screen.id)
+    const bg = played.getChildren(instance.id).find((node) => node.name === 'Bg')
+    const stroke = bg?.strokes.at(0)
+    if (!bg || !stroke) throw new Error('missing stroke on Bg')
+    // Binding keeps the variable's alpha as the paint's opacity.
+    expect(stroke.opacity).toBeCloseTo(0.5)
+  })
 })

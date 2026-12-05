@@ -1,1 +1,1 @@
-- Prototype playback updates color-variable-bound fills and strokes on instances switched by a Change to action after later Set variable or Set variable mode actions.
+- In prototype playback, a fill or stroke tied to a color variable on a component switched by Change to now follows later Set variable and Set variable mode actions, including colors worked out from a number or true/false variable. A layer with a shadow or blur can still show its earlier color until it is redrawn.

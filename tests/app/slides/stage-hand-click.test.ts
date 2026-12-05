@@ -117,3 +117,18 @@ test('a Hand-tool drag does not step the deck', () => {
   expect(store.getPresentation()?.slideId).toBe(slides[0].id)
   store.dispose()
 })
+
+// A Hand-tool press that ends outside the stage fires no click there; the next press, here with
+// the Select tool, must not count it.
+test('a Hand-tool press with no click does not make a later click step twice', () => {
+  const win = installDOM()
+  const { store, canvasEl, slides } = setup(win)
+  store.setTool('HAND')
+  fire(win, canvasEl, 'pointerdown', 100, 100)
+  store.setTool('SELECT')
+  fire(win, canvasEl, 'pointerdown', 100, 100)
+  fire(win, canvasEl, 'mousedown', 100, 100)
+  fire(win, canvasEl, 'click', 100, 100)
+  expect(store.getPresentation()?.slideId).toBe(slides[1].id)
+  store.dispose()
+})

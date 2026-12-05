@@ -142,6 +142,9 @@ export function usePresentationStage(store: EditorStore, stage: Ref<HTMLElement 
     stage,
     ['pointerdown', 'mousedown'],
     (event: MouseEvent) => {
+      // Every press starts over, so a press that ended outside the stage, with no click here,
+      // cannot count for a later click.
+      if (event.type === 'pointerdown') handPress = null
       if (!(event.target instanceof HTMLCanvasElement)) return
       if (event.button === 0 && store.state.activeTool !== 'HAND') return
       event.preventDefault()

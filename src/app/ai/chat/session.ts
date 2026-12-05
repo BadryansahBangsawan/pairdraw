@@ -5,6 +5,7 @@ import { ref } from 'vue'
 
 import { ACP_AGENTS, AI_PROVIDERS } from '@pairdraw/core/constants'
 import type { ACPAgentID, AIProviderID } from '@pairdraw/core/constants'
+import type { HarnessTurnUsage } from '@pairdraw/harness'
 
 import { AgentSetupError, assertAgentReady } from '@/app/ai/agents/setup/readiness'
 import {
@@ -14,7 +15,7 @@ import {
   type AIChatFailure
 } from '@/app/ai/chat/failure'
 import { notifyReplyEnded } from '@/app/ai/chat/notifications'
-import { piPermissionMode } from '@/app/ai/chat/preferences'
+import { alwaysAllow, piPermissionMode } from '@/app/ai/chat/preferences'
 import { chatProjectFolder } from '@/app/ai/chat/project-folder'
 import { hasSteeringMessage } from '@/app/ai/chat/queue'
 import { systemPrompt } from '@/app/ai/chat/system-prompt'
@@ -57,6 +58,7 @@ type ChatSessionOptions = {
   agents?: {
     ready?: typeof assertAgentReady
     createACPTransport?: typeof createACPTransport
+    createPiTransport?: typeof createPiTransport
   }
 }
 
@@ -106,6 +108,55 @@ async function settleEndedReply(
   )
 }
 
+/** Starts Pi for one chat; `onUsage` is told each turn's tokens and the model Pi ran. */
+export async function createPiTransport(
+  sessionId: string,
+  onUsage: (usage: HarnessTurnUsage & { model: string }) => void
+) {
+  const runtime = await createAIModelRuntime('design')
+  if (runtime?.kind !== 'harness') throw new Error('The Design agent is not configured for Pi')
+  await assertAgentReady('pi')
+  const [{ HarnessChatTransport }, { buildPiMCPServers }, { readPiAccount }, { harnessSkills }] =
+    await Promise.all([
+      import('@/app/ai/transports/pi'),
+      import('@/app/integrations/mcp'),
+      import('@/app/ai/agents/pi/settings'),
+      import('@/app/ai/skills/harness')
+    ])
+  // A saved key is an AI Gateway key; without one, Pi uses the CLI's own sign-in.
+  const apiKey = await resolveModelConnectionAPIKey(runtime.role.connection.id)
+  const account = apiKey ? null : await readPiAccount()
+  const model =
+    runtime.role.profile.customModelID ||
+    runtime.role.profile.modelID ||
+    account?.defaultModel ||
+    ''
+  if (!apiKey && !account?.signedIn) throw new AgentSetupError('pi-sign-in')
+  if (!model) throw new AgentSetupError('pi-model')
+  return new HarnessChatTransport(
+    sessionId,
+    {
+      adapter: 'pi',
+      sandbox: 'just-bash',
+      model,
+      settings: {
+        ...(runtime.role.profile.thinkingLevel !== 'default' && {
+          thinkingLevel: runtime.role.profile.thinkingLevel
+        }),
+        permissionMode: piPermissionMode(runtime.role.profile.harnessPermissionMode)
+      },
+      instructions: systemPrompt(),
+      mcpServers: await buildPiMCPServers(),
+      skills: await harnessSkills()
+    },
+    apiKey
+      ? { PAIRDRAW_HARNESS_API_KEY: apiKey }
+      : { PAIRDRAW_HARNESS_AGENT_DIR: account?.agentDir ?? '' },
+    undefined,
+    (usage) => onUsage({ model, ...usage })
+  )
+}
+
 export function createChatSessionManager({
   isConfigured,
   isACPProvider,
@@ -115,7 +166,8 @@ export function createChatSessionManager({
   getActiveEditorStore,
   agents: {
     ready = assertAgentReady,
-    createACPTransport: startACPTransport = createACPTransport
+    createACPTransport: startACPTransport = createACPTransport,
+    createPiTransport: startPiTransport = createPiTransport
   } = {}
 }: ChatSessionOptions) {
   const failure = ref<AIChatFailure | null>(null)
@@ -131,6 +183,8 @@ export function createChatSessionManager({
   /** The project folder the running agent session works in, null for the app's workspace. */
   let acpProjectFolder: string | null = null
   let harnessTransportInstance: { stop(): Promise<void> } | null = null
+  // Whether Always allow was on when Pi started: Pi takes its tool permission only then.
+  let piAlwaysAllow: boolean | null = null
   let overrideTransport: (() => ChatTransport<UIMessage>) | null = null
   let activeProviderError: unknown = null
   const runRecorder = createRunRecorder(createTraceStore())
@@ -200,47 +254,9 @@ export function createChatSessionManager({
 
   async function createActiveHarnessTransport(sessionId: string, context: AIDiagnosticContext) {
     await destroyAgentTransports()
-    const runtime = await createAIModelRuntime('design')
-    if (runtime?.kind !== 'harness') throw new Error('The Design agent is not configured for Pi')
-    await assertAgentReady('pi')
-    const [{ HarnessChatTransport }, { buildPiMCPServers }, { readPiAccount }, { harnessSkills }] =
-      await Promise.all([
-        import('@/app/ai/transports/pi'),
-        import('@/app/integrations/mcp'),
-        import('@/app/ai/agents/pi/settings'),
-        import('@/app/ai/skills/harness')
-      ])
-    // A saved key is an AI Gateway key; without one, Pi uses the CLI's own sign-in.
-    const apiKey = await resolveModelConnectionAPIKey(runtime.role.connection.id)
-    const account = apiKey ? null : await readPiAccount()
-    const model =
-      runtime.role.profile.customModelID ||
-      runtime.role.profile.modelID ||
-      account?.defaultModel ||
-      ''
-    if (!apiKey && !account?.signedIn) throw new AgentSetupError('pi-sign-in')
-    if (!model) throw new AgentSetupError('pi-model')
-    const transport = new HarnessChatTransport(
-      sessionId,
-      {
-        adapter: 'pi',
-        sandbox: 'just-bash',
-        model,
-        settings: {
-          ...(runtime.role.profile.thinkingLevel !== 'default' && {
-            thinkingLevel: runtime.role.profile.thinkingLevel
-          }),
-          permissionMode: piPermissionMode(runtime.role.profile.harnessPermissionMode)
-        },
-        instructions: systemPrompt(),
-        mcpServers: await buildPiMCPServers(),
-        skills: await harnessSkills()
-      },
-      apiKey
-        ? { PAIRDRAW_HARNESS_API_KEY: apiKey }
-        : { PAIRDRAW_HARNESS_AGENT_DIR: account?.agentDir ?? '' },
-      undefined,
-      (usage) => recordModelStepCompleted({ provider: providerID.value, model, ...usage }, context)
+    piAlwaysAllow = alwaysAllow.value
+    const transport = await startPiTransport(sessionId, ({ model, ...usage }) =>
+      recordModelStepCompleted({ provider: providerID.value, model, ...usage }, context)
     )
     harnessTransportInstance = transport
     return transport as ChatTransport<UIMessage>
@@ -288,6 +304,15 @@ export function createChatSessionManager({
 
     // A project folder chosen or cleared since starts the agent again in the new folder.
     if (chat && isACPProvider.value && chatProjectFolder(sessionId) !== acpProjectFolder) {
+      markTransportDirty()
+    }
+    // Always allow turned on or off since starts Pi again with the tool permission it now gives.
+    if (
+      chat &&
+      isHarnessProvider.value &&
+      piAlwaysAllow !== null &&
+      piAlwaysAllow !== alwaysAllow.value
+    ) {
       markTransportDirty()
     }
     if (

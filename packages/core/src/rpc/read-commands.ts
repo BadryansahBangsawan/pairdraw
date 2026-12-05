@@ -234,7 +234,11 @@ export const findCommand: RPCCommand<FindArgs, FindNodeResult[]> = {
         const cont = walkNodes(graph, cid, (node) => {
           if (results.length >= max) return false
           const matchesName = !namePattern || node.name.toLowerCase().includes(namePattern)
-          const matchesType = !typeFilter || node.type === typeFilter
+          // .fig files keep Figma's ROUNDED_RECTANGLE type for rectangles.
+          const matchesType =
+            !typeFilter ||
+            node.type === typeFilter ||
+            (typeFilter === 'RECTANGLE' && node.type === 'ROUNDED_RECTANGLE')
           if (matchesName && matchesType) {
             results.push({
               id: node.id,

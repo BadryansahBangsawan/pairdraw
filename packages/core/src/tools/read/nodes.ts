@@ -185,6 +185,7 @@ export const findNodes = defineTool({
         v.picklist([
           'FRAME',
           'RECTANGLE',
+          'ROUNDED_RECTANGLE',
           'ELLIPSE',
           'TEXT',
           'LINE',
@@ -196,14 +197,16 @@ export const findNodes = defineTool({
           'INSTANCE',
           'VECTOR'
         ]),
-        v.description('Node type filter')
+        v.description('Node type filter; RECTANGLE also finds rectangles read from .fig files')
       )
     )
   }),
   execute: (figma, args) => {
     const page = figma.currentPage
     const matches = page.findAll((node) => {
-      if (args.type && node.type !== args.type) return false
+      // .fig files keep Figma's ROUNDED_RECTANGLE type for rectangles.
+      const rectangle = args.type === 'RECTANGLE' && node.type === 'ROUNDED_RECTANGLE'
+      if (args.type && node.type !== args.type && !rectangle) return false
       if (args.name && !node.name.toLowerCase().includes(args.name.toLowerCase())) return false
       return true
     })

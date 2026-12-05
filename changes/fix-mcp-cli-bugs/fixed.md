@@ -1,1 +1,2 @@
 - Turning off Pairdraw for an MCP client in Settings no longer reports a valid config file as invalid when a comment ends the line before the Pairdraw entry and the closing brace sits on the entry's line.
+- `find_nodes` and `pairdraw find --type RECTANGLE` now find rectangles in imported Figma `.fig` files, and `find_nodes` accepts the `ROUNDED_RECTANGLE` type its results report.

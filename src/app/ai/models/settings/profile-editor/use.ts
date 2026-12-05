@@ -8,7 +8,9 @@ import type { AIProviderID } from '@pairdraw/core/constants'
 import { refreshAIProviderStatus } from '@/app/ai/chat/storage'
 import {
   canRemoveModelProfile,
+  clearModelConnectionAPIKey,
   createModelProfileDraft,
+  modelConnection,
   modelConnectionUsageCount,
   modelProfile,
   removeModelProfile,
@@ -109,11 +111,18 @@ export function useModelProfileEditor({ profileId, keyInput, labels: ai }: Profi
     try {
       applyKnownModelMetadata()
       if (!draft.name.trim()) draft.name = modelDisplayName.value || providerDisplayName.value
+      const saved = draft.profileId ? modelProfile(draft.profileId) : null
+      const previousConnection = saved ? modelConnection(saved.connectionId) : null
       const profile = saveModelProfileDraft(draft)
       persisted = true
       // A credential failure must not create another profile on retry.
       draft.profileId = profile.id
       draft.sourceConnectionId = profile.connectionId
+      // Moving the last model off a connection drops it, so its key goes too, as removing does.
+      if (previousConnection && !modelConnection(previousConnection.id)) {
+        await clearModelConnectionAPIKey(previousConnection)
+        await refreshAIProviderStatus()
+      }
       if (keyInput.value.trim() || keyCleared.value) {
         await setModelConnectionAPIKey(profile.connectionId, keyInput.value)
         await refreshAIProviderStatus()

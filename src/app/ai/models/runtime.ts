@@ -55,7 +55,16 @@ export const modelCredentialRevision = ref(0)
 
 export async function setModelConnectionAPIKey(connectionId: string, value: string): Promise<void> {
   const connection = modelConnection(connectionId)
-  if (!connection || connection.providerID.startsWith('acp:')) return
+  if (connection) await writeConnectionAPIKey(connection, value)
+}
+
+/** Clears the saved key of a connection, also one the settings no longer hold. */
+export async function clearModelConnectionAPIKey(connection: AIModelConnection): Promise<void> {
+  await writeConnectionAPIKey(connection, '')
+}
+
+async function writeConnectionAPIKey(connection: AIModelConnection, value: string): Promise<void> {
+  if (connection.providerID.startsWith('acp:')) return
   const reference = modelConnectionCredentialRef(connection)
   const key = value.trim()
   try {

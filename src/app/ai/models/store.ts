@@ -473,8 +473,11 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
   }
   const settings = aiModelSettings.value
   const index = settings.models.findIndex((model) => model.id === profile.id)
+  const previous = index === -1 ? null : settings.models[index]
   if (index === -1) settings.models.push(profile)
   else settings.models[index] = profile
+  // A model moved to another provider leaves its old connection unused: drop it, as removing does.
+  if (previous) dropUnusedConnection(previous.connectionId)
   if (takesDesignRole(settings, profile)) {
     settings.assignments.design = profile.id
     removeUnusedPlaceholderModel(settings)
@@ -527,11 +530,14 @@ export function removeModelProfile(profileId: string): void {
       aiModelSettings.value.assignments[role] = null
     }
   }
-  if (removed && modelConnectionUsageCount(removed.connectionId) === 0) {
-    aiModelSettings.value.connections = aiModelSettings.value.connections.filter(
-      (connection) => connection.id !== removed.connectionId
-    )
-  }
+  if (removed) dropUnusedConnection(removed.connectionId)
+}
+
+function dropUnusedConnection(connectionId: string): void {
+  if (modelConnectionUsageCount(connectionId) > 0) return
+  aiModelSettings.value.connections = aiModelSettings.value.connections.filter(
+    (connection) => connection.id !== connectionId
+  )
 }
 
 export function setModelRoleAssignment(role: 'design', assignment: AIModelProfileId): void

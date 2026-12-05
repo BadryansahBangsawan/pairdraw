@@ -23,11 +23,11 @@ const IMPORT_STATEMENT =
 const EXPORT_STATEMENT =
   /^\s*export\s+(?:default\b|async\s+function\b|function\b|const\b|let\b|var\b|class\b|type\b|interface\b|\{|\*)/m
 const FUNCTION_DECLARATION =
-  /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\([^)]*\)\s*(?::[^{\n]*)?\{/m
+  /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\((?:[^()]|\([^()]*\))*\)\s*(?::[^{\n]*)?\{/m
 const CLASS_DECLARATION = /^\s*class\s+[A-Za-z_$][\w$]*\s+extends\b/m
 const VARIABLE_DECLARATION = /^\s*(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*(?:=|:)/m
 const RETURN_MARKUP = /^\s*return\s*(?:\(\s*)?</m
-const INLINE_RETURN_MARKUP = /\breturn\s*(?:\(\s*)?</
+const RETURN = /\breturn\b/
 const ARROW_MARKUP = /=>\s*(?:\(\s*)?</
 
 /** The end of a paste too long to read whole, where its closing markup still is. */
@@ -48,10 +48,11 @@ function hasComponentCode(trimmed: string): boolean {
   ) {
     return true
   }
-  // A component declared on one line: markup an arrow or a method returns, not a string of it.
+  // A declared component: markup an arrow gives back, or a body that returns something, so a
+  // script that only holds markup in a string is not taken for one.
   return (
     (VARIABLE_DECLARATION.test(trimmed) || CLASS_DECLARATION.test(trimmed)) &&
-    (ARROW_MARKUP.test(trimmed) || INLINE_RETURN_MARKUP.test(trimmed))
+    (ARROW_MARKUP.test(trimmed) || RETURN.test(trimmed))
   )
 }
 

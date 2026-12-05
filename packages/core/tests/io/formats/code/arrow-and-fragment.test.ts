@@ -69,4 +69,20 @@ describe('code import detection for arrow components and fragments', () => {
     expect(detectCode(`function keys (F1) open <b>help</b>`)).toBeNull()
     expect(detectCode(`<p>Use <> and </> for fragments</p>`)).toBe('html')
   })
+
+  test('reads components whose return is not markup right away or whose parameters hold parentheses', async () => {
+    const sources = [
+      'const Foo = ({ user }) => {\n  return user ? <Dashboard /> : <Login />\n}',
+      'const Foo = ({ items }) => {\n  return items.length ? (\n    <ul></ul>\n  ) : (\n    <p>none</p>\n  )\n}',
+      'const Foo = () => {\n  const content = <div>hi</div>\n  return content\n}',
+      'function Card({ onClick = () => {} }) { return <div onClick={onClick}>hi</div> }',
+      'function Card({ onClick = () => {}, a }) {\n  return a ? <div onClick={onClick}>hi</div> : <span/>\n}',
+      'function Card(props: { onClick: () => void; a: boolean }) {\n  return props.a ? <div>hi</div> : <span/>\n}'
+    ]
+    for (const source of sources) {
+      expect(detectCode(source)).toBe('jsx')
+      const { graph } = await readCodeDocument(source)
+      expect(graph.getPages()[0].childIds.length).toBeGreaterThan(0)
+    }
+  })
 })

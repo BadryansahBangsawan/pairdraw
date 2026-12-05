@@ -44,7 +44,15 @@ test('CONDITIONAL and SET_VARIABLE resolve aliased variables at play time', () =
               { kind: 'number', value: 5 }
             ]
           },
-          actions: [{ type: 'NODE', nodeId: frameB.id, navigation: 'NAVIGATE', transition: null }]
+          actions: [
+            {
+              type: 'NODE',
+              nodeId: frameB.id,
+              navigation: 'NAVIGATE',
+              transition: { type: 'INSTANT', duration: 0 },
+              overlayPosition: 'CENTER'
+            }
+          ]
         }
       ]
     },

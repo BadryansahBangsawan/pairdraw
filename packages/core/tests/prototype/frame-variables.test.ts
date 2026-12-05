@@ -33,7 +33,13 @@ describe('prototype variable updates across cached frames and explicit frame mod
     // Navigate to Screen B and update count = 2.
     const nav = scenes.run(sessionA, {
       sourceId: frameA.id,
-      action: { type: 'NODE', nodeId: frameB.id, navigation: 'NAVIGATE', transition: null },
+      action: {
+        type: 'NODE',
+        nodeId: frameB.id,
+        navigation: 'NAVIGATE',
+        transition: { type: 'INSTANT', duration: 0 },
+        overlayPosition: 'CENTER'
+      },
       transition: null
     })
     scenes.run(nav.session, {

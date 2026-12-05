@@ -107,7 +107,10 @@ describe('plugin sandbox deadline with unawaited pointer call', () => {
   test('a plugin that answers while its pointer request is still pending was working, and is timed', async () => {
     const { frame, sent, send } = openFrame()
     const host: PluginHost = {
-      call: () => new Promise(() => undefined),
+      call: () =>
+        new Promise<never>(() => {
+          // Never settles: the host never answers.
+        }),
       finish: () => undefined
     }
     const run = runPluginInFrame(frame, 'plugin.pointer(); /* compute */ return 1', {
@@ -130,7 +133,9 @@ describe('plugin sandbox deadline with unawaited pointer call', () => {
     const host: PluginHost = {
       call(name) {
         if (name === PLUGIN_POINTER_CALL) pointerCalls.push(name)
-        return new Promise(() => undefined)
+        return new Promise<never>(() => {
+          // Never settles: the host never answers.
+        })
       },
       finish: () => undefined
     }

@@ -82,7 +82,7 @@ describe('disabling an external MCP server while a chat holds its tools', () => 
     const server = createTestMCPServer([
       { name: 'delete_page', call: () => ({ content: [{ type: 'text', text: 'deleted' }] }) }
     ])
-    const reconnect = createDeferred<void>()
+    const reconnect = createDeferred<undefined>()
     let connects = 0
     let closes = 0
     let enabledConnections: MCPConnection[] = [notion]
@@ -118,7 +118,7 @@ describe('disabling an external MCP server while a chat holds its tools', () => 
     const calling = callTool(tools, 'mcp__notion__delete_page', { id: 'page-1' })
     // The person turns the server off while the call waits for it to reconnect.
     enabledConnections = []
-    reconnect.resolve()
+    reconnect.resolve(undefined)
 
     await expect(calling).rejects.toThrow()
     expect(connects).toBe(2)

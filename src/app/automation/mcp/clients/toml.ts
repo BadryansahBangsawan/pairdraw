@@ -95,6 +95,35 @@ export interface TOMLServerScan {
   headers: string[]
 }
 
+/** Where a multi-line string opened with `quote` ends on `line`, searching from `from`; -1 if not on it. */
+function multilineEnd(line: string, from: number, quote: '"""' | "'''"): number {
+  let index = from
+  while (index < line.length) {
+    if (quote === '"""' && line[index] === '\\') {
+      index += 2
+    } else if (line.startsWith(quote, index)) {
+      // Up to two more quotes right before the closing ones belong to the string.
+      let end = index + 3
+      while (end < line.length && line[end] === quote[0] && end - index < 5) end++
+      return end
+    } else {
+      index++
+    }
+  }
+  return -1
+}
+
+/** The index just after the basic string that opens at `from`. */
+function basicStringEnd(line: string, from: number): number {
+  let index = from + 1
+  while (index < line.length) {
+    if (line[index] === '\\') index += 2
+    else if (line[index] === '"') return index + 1
+    else index++
+  }
+  return index
+}
+
 /** Lines that open a table, outside multi-line strings. */
 function tableHeaders(lines: readonly string[]): (TableHeader | null)[] {
   let open: '"""' | "'''" | null = null
@@ -107,54 +136,24 @@ function tableHeaders(lines: readonly string[]): (TableHeader | null)[] {
     }
     let index = 0
     while (index < line.length) {
-      if (open === '"""') {
-        if (line[index] === '\\') {
-          index += 2
-        } else if (line.startsWith('"""', index)) {
-          let end = index + 3
-          while (end < line.length && line[end] === '"' && end - index < 5) end++
-          index = end
-          open = null
-        } else {
-          index++
-        }
-        continue
-      }
-      if (open === "'''") {
-        if (line.startsWith("'''", index)) {
-          let end = index + 3
-          while (end < line.length && line[end] === "'" && end - index < 5) end++
-          index = end
-          open = null
-        } else {
-          index++
-        }
+      if (open) {
+        const close = multilineEnd(line, index, open)
+        if (close === -1) break
+        index = close
+        open = null
         continue
       }
       const char = line[index]
       if (char === '#') break
-      if (line.startsWith('"""', index)) {
-        open = '"""'
-        index += 3
-      } else if (line.startsWith("'''", index)) {
-        open = "'''"
+      if (line.startsWith('"""', index) || line.startsWith("'''", index)) {
+        open = char === '"' ? '"""' : "'''"
         index += 3
       } else if (char === '"') {
-        index++
-        while (index < line.length) {
-          if (line[index] === '\\') {
-            index += 2
-          } else if (line[index] === '"') {
-            index++
-            break
-          } else {
-            index++
-          }
-        }
+        index = basicStringEnd(line, index)
       } else if (char === "'") {
-        const end = line.indexOf("'", index + 1)
-        if (end === -1) break
-        index = end + 1
+        const close = line.indexOf("'", index + 1)
+        if (close === -1) break
+        index = close + 1
       } else {
         index++
       }

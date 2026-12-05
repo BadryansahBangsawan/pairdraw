@@ -121,11 +121,11 @@ export function resolveAutomationTarget(
   if (requestedDocumentId && !localId) {
     throw new Error(`Document "${requestedDocumentId}" is not open in this window`)
   }
-  const resolved = options?.selectionOnly
-    ? selectionScopeTab(activeStore, localId, requestedDocumentId)
-    : localId
-      ? explicitTab(localId, requestedDocumentId, options)
-      : untargetedTab(activeStore, options)
+  let resolved: ReturnType<typeof untargetedTab>
+  if (options?.selectionOnly)
+    resolved = selectionScopeTab(activeStore, localId, requestedDocumentId)
+  else if (localId) resolved = explicitTab(localId, requestedDocumentId, options)
+  else resolved = untargetedTab(activeStore, options)
   const tab = resolved.tab
   const openedForCall = resolved.opened
   if (!tab) {

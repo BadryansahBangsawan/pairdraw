@@ -330,13 +330,16 @@ const appPreferencesSchema = section(
     }),
     toolbar: v.fallback(
       v.pipe(
-        v.object({
+        v.looseObject({
           groups: v.fallback(v.array(v.array(v.unknown())), () =>
             structuredClone(DEFAULT_TOOLBAR_LAYOUT.groups)
           ),
           hidden: v.fallback(v.array(v.unknown()), () => [])
         }),
-        v.transform(({ groups, hidden }) => normalizeToolbarLayout(groups, hidden))
+        v.transform(({ groups, hidden, ...extra }) => ({
+          ...extra,
+          ...normalizeToolbarLayout(groups, hidden)
+        }))
       ),
       () => structuredClone(DEFAULT_TOOLBAR_LAYOUT)
     ),
@@ -361,16 +364,32 @@ const appPreferencesSchema = section(
   REMOVED_KEYS.root
 )
 
+const storedAppPreferencesSchema = v.fallback(
+  v.pipe(v.string(), v.parseJson(), appPreferencesSchema),
+  () => structuredClone(DEFAULT_APP_PREFERENCES)
+)
+
 /** Reads stored preferences, keeping every valid field and defaulting the rest. */
 export function parseAppPreferences(value: unknown): AppPreferences {
   return v.parse(appPreferencesSchema, value)
 }
 
-export const appPreferences = useLocalStorage<AppPreferences>(
-  STORAGE_KEY,
-  structuredClone(DEFAULT_APP_PREFERENCES),
-  { mergeDefaults: (storageValue) => parseAppPreferences(storageValue) }
-)
+/** Reads stored preferences JSON, keeping every valid field and defaulting the rest. */
+export function readStoredAppPreferences(raw: string): AppPreferences {
+  return v.parse(storedAppPreferencesSchema, raw)
+}
+
+export function createAppPreferences(targetWindow?: Window) {
+  return useLocalStorage<AppPreferences>(STORAGE_KEY, structuredClone(DEFAULT_APP_PREFERENCES), {
+    window: targetWindow,
+    serializer: {
+      read: readStoredAppPreferences,
+      write: (preferences) => JSON.stringify(preferences)
+    }
+  })
+}
+
+export const appPreferences = createAppPreferences()
 
 export function updateAnimationPreference(animations: AnimationPreference): void {
   const preferences = toRaw(appPreferences.value)
@@ -381,38 +400,45 @@ export function updateAnimationPreference(animations: AnimationPreference): void
 }
 
 export function updateAccentPreference(accent: AccentPreference): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    appearance: { ...appPreferences.value.appearance, accent }
+    ...preferences,
+    appearance: { ...toRaw(preferences.appearance), accent: { ...toRaw(accent) } }
   }
 }
 
 export function updateRecoveryEnabled(enabled: boolean): void {
-  const preferences = structuredClone(appPreferences.value)
-  preferences.recovery.enabled = enabled
-  appPreferences.value = preferences
+  const preferences = toRaw(appPreferences.value)
+  appPreferences.value = {
+    ...preferences,
+    recovery: { ...toRaw(preferences.recovery), enabled }
+  }
 }
 
 export function updateAISetupState(aiSetup: AISetupState): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    onboarding: { ...appPreferences.value.onboarding, aiSetup }
+    ...preferences,
+    onboarding: { ...toRaw(preferences.onboarding), aiSetup }
   }
 }
 
 export function updateNotificationPreferences(changes: Partial<NotificationPreferences>): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    notifications: { ...appPreferences.value.notifications, ...changes }
+    ...preferences,
+    notifications: { ...toRaw(preferences.notifications), ...changes }
   }
 }
 
 export function updatePromptPreferences(changes: Partial<PromptPreferences>): void {
   // Raw, so the stored value holds plain objects rather than reactive views of them.
   const current = toRaw(appPreferences.value)
+  const prompts = toRaw(current.prompts)
+  const design = changes.design ?? prompts.design
   appPreferences.value = {
     ...current,
-    prompts: { ...current.prompts, design: { ...current.prompts.design }, ...changes }
+    prompts: { ...prompts, ...changes, design: { ...toRaw(design) } }
   }
 }
 
@@ -433,43 +459,50 @@ export function updateZoomSpeed(zoomSpeed: ZoomSpeed): void {
 }
 
 export function updateNavigationPreferences(changes: Partial<AppPreferences['navigation']>): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    navigation: { ...appPreferences.value.navigation, ...changes }
+    ...preferences,
+    navigation: { ...toRaw(preferences.navigation), ...changes }
   }
 }
 
 export function updateNudgePreferences(changes: Partial<NudgePreferences>): void {
+  const preferences = toRaw(appPreferences.value)
+  const editing = toRaw(preferences.editing)
   appPreferences.value = {
-    ...appPreferences.value,
+    ...preferences,
     editing: {
-      ...appPreferences.value.editing,
-      nudge: { ...appPreferences.value.editing.nudge, ...changes }
+      ...editing,
+      nudge: { ...toRaw(editing.nudge), ...changes }
     }
   }
 }
 
 export function updateViewPreferences(changes: Partial<AppPreferences['view']>): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    view: { ...appPreferences.value.view, ...changes }
+    ...preferences,
+    view: { ...toRaw(preferences.view), ...changes }
   }
 }
 
 export function updateWorkspacePreferences(changes: Partial<AppPreferences['workspace']>): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    workspace: { ...appPreferences.value.workspace, ...changes }
+    ...preferences,
+    workspace: { ...toRaw(preferences.workspace), ...changes }
   }
 }
 
 export function updateSnappingPreferences(changes: Partial<SnappingPreferences>): void {
+  const preferences = toRaw(appPreferences.value)
+  const editing = toRaw(preferences.editing)
   appPreferences.value = {
-    ...appPreferences.value,
+    ...preferences,
     editing: {
-      ...appPreferences.value.editing,
+      ...editing,
       snapping: {
-        ...appPreferences.value.editing.snapping,
+        ...toRaw(editing.snapping),
         ...changes
       }
     }
@@ -477,19 +510,36 @@ export function updateSnappingPreferences(changes: Partial<SnappingPreferences>)
 }
 
 export function updateDesignCheckPreferences(changes: Partial<DesignCheckPreferences>): void {
+  const preferences = toRaw(appPreferences.value)
+  const designCheck = toRaw(preferences.designCheck)
   appPreferences.value = {
-    ...appPreferences.value,
-    designCheck: { ...appPreferences.value.designCheck, ...changes }
+    ...preferences,
+    designCheck: {
+      ...designCheck,
+      ...changes,
+      disabledRules: [...toRaw(changes.disabledRules ?? designCheck.disabledRules)]
+    }
   }
 }
 
 export function updateCommentPreferences(changes: Partial<CommentPreferences>): void {
+  const preferences = toRaw(appPreferences.value)
   appPreferences.value = {
-    ...appPreferences.value,
-    comments: { ...appPreferences.value.comments, ...changes }
+    ...preferences,
+    comments: { ...toRaw(preferences.comments), ...changes }
   }
 }
 
 export function updateToolbarLayout(toolbar: ToolbarLayout): void {
-  appPreferences.value = { ...appPreferences.value, toolbar }
+  const preferences = toRaw(appPreferences.value)
+  const rawToolbar = toRaw(toolbar)
+  appPreferences.value = {
+    ...preferences,
+    toolbar: {
+      ...toRaw(preferences.toolbar),
+      ...rawToolbar,
+      groups: toRaw(rawToolbar.groups).map((group) => [...toRaw(group)]),
+      hidden: [...toRaw(rawToolbar.hidden)]
+    }
+  }
 }

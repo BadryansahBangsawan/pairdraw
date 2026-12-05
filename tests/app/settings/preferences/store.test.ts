@@ -1,24 +1,35 @@
 import { describe, expect, test } from 'bun:test'
 
+import { Window as HappyWindow } from 'happy-dom'
 import { toRaw } from 'vue'
 
+import { recentFilesLimit } from '@/app/recent-files/preferences'
+import { updateAutomationSettings } from '@/app/settings/automation'
 import {
   appPreferences,
+  createAppPreferences,
   DEFAULT_APP_PREFERENCES,
   parseAppPreferences,
   updateAccentPreference,
   updateAISetupState,
   updateAnimationPreference,
   updateCanvasRenderingMode,
+  updateCommentPreferences,
+  updateDesignCheckPreferences,
   updateNavigationPreferences,
   updateNotificationPreferences,
   updateNudgePreferences,
+  updatePromptPreferences,
   updateRecoveryEnabled,
   updateRenderingPreferences,
   updateSnappingPreferences,
   updateToolbarLayout,
+  updateViewPreferences,
+  updateWorkspacePreferences,
   updateZoomSpeed
 } from '@/app/settings/preferences/store'
+
+import { asDouble } from '#tests/helpers/doubles'
 
 describe('parseAppPreferences', () => {
   test('starts from the defaults when nothing usable is stored', () => {
@@ -256,10 +267,23 @@ test('updating accent, notifications, snapping, nudge, and toolbar leaves prefer
   const saved = structuredClone(toRaw(appPreferences.value))
   try {
     updateAccentPreference({ kind: 'preset', preset: 'green' })
+    updateAISetupState('done')
     updateNotificationPreferences({ agentFinished: true })
-    updateSnappingPreferences({ halfPixel: true })
+    updatePromptPreferences({ review: 'keep concise', design: { mode: 'replace', text: 'strict' } })
+    updateNavigationPreferences({ wheelZoom: true })
     updateNudgePreferences({ small: 2 })
+    updateViewPreferences({ pixelGrid: false })
+    updateWorkspacePreferences({ layersOpen: true })
+    updateSnappingPreferences({ halfPixel: true })
+    updateDesignCheckPreferences({ preset: 'strict', disabledRules: ['contrast'] })
+    updateCommentPreferences({ showResolved: true })
     updateToolbarLayout(structuredClone(DEFAULT_APP_PREFERENCES.toolbar))
+    recentFilesLimit.value = 15
+    updateAutomationSettings({
+      appearance: { animations: 'off', accent: { kind: 'preset', preset: 'purple' } },
+      recovery: { enabled: false },
+      chat: { maxAgentSteps: 50 }
+    })
     expect(() => structuredClone(toRaw(appPreferences.value))).not.toThrow()
   } finally {
     appPreferences.value = saved
@@ -271,4 +295,67 @@ test('keeps unknown toolbar keys saved by a newer build', () => {
     toolbar: { groups: [['SELECT']], hidden: [], futureOption: true }
   })
   expect(parsed.toolbar).toMatchObject({ futureOption: true })
+
+  const saved = structuredClone(toRaw(appPreferences.value))
+  try {
+    appPreferences.value = parsed
+    updateToolbarLayout(structuredClone(DEFAULT_APP_PREFERENCES.toolbar))
+    expect(appPreferences.value.toolbar).toMatchObject({ futureOption: true })
+  } finally {
+    appPreferences.value = saved
+  }
+})
+
+test('normalizes partial, invalid, or malformed cross-tab storage events', () => {
+  const dom = new HappyWindow()
+  const storage = asDouble<Storage>(Reflect.get(dom, 'localStorage'))
+  const hadStorage = Object.hasOwn(globalThis, 'Storage')
+  const previousStorage = globalThis.Storage
+  globalThis.Storage = asDouble<typeof Storage>(dom.Storage)
+
+  try {
+    storage.setItem(
+      'pairdraw:preferences:v1',
+      JSON.stringify({ appearance: { animations: 'off' } })
+    )
+    const preferences = createAppPreferences(asDouble<Window>(dom))
+    expect(preferences.value).toEqual({
+      ...DEFAULT_APP_PREFERENCES,
+      appearance: { ...DEFAULT_APP_PREFERENCES.appearance, animations: 'off' }
+    })
+
+    const dispatchStorage = (newValue: string) => {
+      storage.setItem('pairdraw:preferences:v1', newValue)
+      dom.dispatchEvent(
+        new dom.StorageEvent('storage', {
+          key: 'pairdraw:preferences:v1',
+          newValue,
+          storageArea: storage
+        })
+      )
+    }
+
+    dispatchStorage('{}')
+    expect(preferences.value).toEqual(DEFAULT_APP_PREFERENCES)
+
+    dispatchStorage('null')
+    expect(preferences.value).toEqual(DEFAULT_APP_PREFERENCES)
+
+    dispatchStorage(
+      JSON.stringify({
+        appearance: { animations: 'invalid', accent: { kind: 'preset', preset: 'green' } }
+      })
+    )
+    expect(preferences.value).toEqual({
+      ...DEFAULT_APP_PREFERENCES,
+      appearance: { animations: 'system', accent: { kind: 'preset', preset: 'green' } }
+    })
+
+    dispatchStorage('not-json')
+    expect(preferences.value).toEqual(DEFAULT_APP_PREFERENCES)
+  } finally {
+    dom.happyDOM.abort()
+    if (hadStorage) globalThis.Storage = previousStorage
+    else Reflect.deleteProperty(globalThis, 'Storage')
+  }
 })

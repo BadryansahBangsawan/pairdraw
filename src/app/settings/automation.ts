@@ -1,5 +1,6 @@
 import { isEmptyObject } from 'es-toolkit'
 import * as v from 'valibot'
+import { toRaw } from 'vue'
 
 import { allRules } from '@pairdraw/core/lint'
 import { AVAILABLE_LOCALES, locale, setLocale, type Locale } from '@pairdraw/vue/i18n'
@@ -130,13 +131,18 @@ export function updateAutomationSettings(input: unknown): AutomationSettings {
   if (theme) setAppTheme(theme)
   if (language) setLocale(language)
 
-  const current = appPreferences.value
+  const current = toRaw(appPreferences.value)
+  const currentAppearance = toRaw(current.appearance)
   appPreferences.value = {
     ...current,
-    appearance: { ...current.appearance, ...appearance },
-    rendering: { ...current.rendering, ...patch.rendering },
-    recovery: { ...current.recovery, ...patch.recovery },
-    chat: { ...current.chat, ...patch.chat }
+    appearance: {
+      ...currentAppearance,
+      ...appearance,
+      accent: { ...toRaw(appearance.accent ?? currentAppearance.accent) }
+    },
+    rendering: { ...toRaw(current.rendering), ...patch.rendering },
+    recovery: { ...toRaw(current.recovery), ...patch.recovery },
+    chat: { ...toRaw(current.chat), ...patch.chat }
   }
   if (patch.editing?.snapping) applySnappingPreferences(patch.editing.snapping)
   if (patch.editing?.nudge) updateNudgePreferences(patch.editing.nudge)

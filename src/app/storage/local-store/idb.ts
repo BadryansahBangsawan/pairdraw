@@ -119,7 +119,7 @@ export function createIdbLocalCanvasStore(): LocalCanvasStore {
       const transaction = (await database.open()).transaction(['meta', 'thumb'], 'readwrite')
       const metaStore = transaction.objectStore('meta')
       const existing = await metaStore.get(id)
-      if (!existing || !isUploadedCopy(existing)) {
+      if (!existing) {
         await transaction.done
         return null
       }
@@ -161,7 +161,7 @@ export function createIdbLocalCanvasStore(): LocalCanvasStore {
       const transaction = (await database.open()).transaction(['meta', 'fig'], 'readwrite')
       const metaStore = transaction.objectStore('meta')
       const existing = await metaStore.get(id)
-      if (!existing) {
+      if (!existing?.hasFig || !isUploadedCopy(existing)) {
         await transaction.done
         return null
       }

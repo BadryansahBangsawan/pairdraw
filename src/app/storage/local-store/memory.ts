@@ -101,7 +101,7 @@ export function createMemoryLocalCanvasStore(): LocalCanvasStore {
 
     async clearFig(id: string) {
       const existing = metas.get(id)
-      if (!existing || !isUploadedCopy(existing)) return null
+      if (!existing?.hasFig || !isUploadedCopy(existing)) return null
       figs.delete(id)
       const meta: LocalCanvasMeta = { ...existing, hasFig: false, figSize: 0 }
       metas.set(id, meta)

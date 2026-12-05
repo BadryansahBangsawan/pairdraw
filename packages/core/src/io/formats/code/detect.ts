@@ -22,8 +22,7 @@ const IMPORT_STATEMENT =
   /^\s*import\s+(?:['"]|(?:type\s+)?(?:[A-Za-z_$][\w$]*|\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\})(?:\s*,\s*(?:\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\}))?\s+from\s+['"])/m
 const EXPORT_STATEMENT =
   /^\s*export\s+(?:default\b|async\s+function\b|function\b|const\b|let\b|var\b|class\b|type\b|interface\b|\{|\*)/m
-const FUNCTION_DECLARATION =
-  /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\(/m
+const FUNCTION_DECLARATION = /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\(/m
 const VARIABLE_DECLARATION = /^\s*(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*(?:=|:)/m
 const RETURN_MARKUP = /^\s*return\s*(?:\(\s*)?</m
 const INLINE_RETURN_MARKUP = /\breturn\s*(?:\(\s*)?</

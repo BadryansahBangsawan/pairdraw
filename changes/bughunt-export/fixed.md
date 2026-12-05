@@ -1,0 +1,5 @@
+- PowerPoint export places rasterized fallback shapes at their visual bounds without double-rotating them, keeping rotated shapes at their real aspect ratio and drop shadows in place.
+- Code paste and import recognize arrow-function JSX components and React fragments as JSX, while keeping plain HTML as HTML and plain prose as text.
+- HTML export and `export_html` reject empty pages or hidden-only selections instead of succeeding with blank markup.
+- Exporting a page with `export_image` without explicit IDs ignores slice nodes instead of expanding the exported image bounds to include them, while targeting a slice ID still exports its region.
+- Headless PDF export embeds lossless WebP (`VP8L`) images and fails with an error instead of silently dropping unreadable WebP images.

@@ -220,7 +220,12 @@ export function createYjsGraphSync({
 
     const localYimages = getYimages()
     if (!localYimages) return
-    for (const fill of node.fills) {
+    const fills = [
+      ...node.fills,
+      ...node.textDecorationFills,
+      ...node.fillGeometry.flatMap((path) => path.fills ?? [])
+    ]
+    for (const fill of fills) {
       if (!fill.imageHash || localYimages.has(fill.imageHash)) continue
       const data = graph.images.get(fill.imageHash)
       if (data && !shareImage?.(fill.imageHash, data)) localYimages.set(fill.imageHash, data)

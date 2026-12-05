@@ -189,7 +189,9 @@ export const exportImage = defineTool({
       return { error: 'Image export is not available in this environment' }
     }
     const ids =
-      args.ids && args.ids.length > 0 ? args.ids : figma.currentPage.children.map((node) => node.id)
+      args.ids && args.ids.length > 0
+        ? args.ids
+        : figma.currentPage.children.filter((node) => node.type !== 'SLICE').map((node) => node.id)
     const format = args.format.toUpperCase() as RasterExportFormat
     const requestedScale = args.scale
     const maxEdge = args.maxEdge

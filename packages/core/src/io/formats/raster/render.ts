@@ -2,7 +2,7 @@ import type { CanvasKit, Canvas, Image as CanvasImage } from 'canvaskit-wasm'
 
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import type { RenderColorSpace } from '@pairdraw/scene-graph/color'
-import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
+import { getWorldMatrix, localTransformFromWorld } from '@pairdraw/scene-graph/coordinate'
 import { computeDescendantVisualBounds, type VisualBounds } from '@pairdraw/scene-graph/geometry'
 import Matrix, { type Mat3 } from '@pairdraw/scene-graph/matrix'
 import { resolvedVariableModes } from '@pairdraw/scene-graph/variables'
@@ -339,23 +339,13 @@ export function selectionRenderGraph(graph: SceneGraph, nodeIds: string[]) {
 }
 
 function applyWorldTransform(node: SceneNode, matrix: Mat3): void {
-  const determinant = matrix[0] * matrix[4] - matrix[1] * matrix[3]
-  const flipX = determinant < 0
-  const rotation = Math.atan2(matrix[3], flipX ? matrix[4] : matrix[0])
-  const cos = Math.cos(rotation)
-  const sin = Math.sin(rotation)
-  const centerX = node.width / 2
-  const centerY = node.height / 2
-  const m00 = flipX ? -cos : cos
-  const m01 = flipX ? sin : -sin
-  const m10 = sin
-  const m11 = cos
-
-  node.x = matrix[2] - centerX + m00 * centerX + m01 * centerY
-  node.y = matrix[5] - centerY + m10 * centerX + m11 * centerY
-  node.rotation = rotation * (180 / Math.PI)
-  node.flipX = flipX
-  node.flipY = false
+  const placed = localTransformFromWorld(node, matrix, Matrix.identity())
+  if (!placed) return
+  node.x = placed.x
+  node.y = placed.y
+  node.rotation = placed.rotation
+  node.flipX = placed.flipX
+  node.flipY = placed.flipY
 }
 
 export function renderNodesToImage(

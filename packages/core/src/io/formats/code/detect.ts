@@ -13,31 +13,60 @@ export type CodeDetection = PasteCodeKind | typeof CODE_TOO_LARGE
 const ELEMENT = /<([A-Za-z][\w.:-]*)(?:\s[^<>]*)?\/?>/
 const CLOSING = /<\/([A-Za-z][\w.:-]*)\s*>/
 const SELF_CLOSING = /<([A-Za-z][\w.:-]*)(?:\s[^<>]*)?\/>/
-const FRAGMENT = /<>[\s\S]*<\/>/
-/** A source that names a component, an export, or an arrow body, rather than plain markup. */
-const JSX_SOURCE =
-  /\b(?:className\s*=|export\s+(?:default|function|const)\b|=>|function\s+[A-Z_a-z]\w*\s*\()/
+/** A markup paste that uses JSX-only syntax rather than plain HTML. */
+const JSX_MARKUP =
+  /\bclassName\s*=|\{[^<>\n]*=>|\b(?:export\s+(?:default|function|const)\b|function\s+[A-Z_a-z]\w*\s*\()/
+
+/** Module or component syntax that distinguishes JSX source from prose containing tags. */
+const IMPORT_STATEMENT =
+  /^\s*import\s+(?:['"]|(?:type\s+)?(?:[A-Za-z_$][\w$]*|\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\})(?:\s*,\s*(?:\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\}))?\s+from\s+['"])/m
+const EXPORT_STATEMENT =
+  /^\s*export\s+(?:default\b|async\s+function\b|function\b|const\b|let\b|var\b|class\b|type\b|interface\b|\{|\*)/m
+const FUNCTION_DECLARATION =
+  /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*(?:<[^>\n]*>\s*)?\(/m
+const VARIABLE_DECLARATION = /^\s*(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*(?:=|:)/m
+const RETURN_MARKUP = /^\s*return\s*(?:\(\s*)?</m
+const INLINE_RETURN_MARKUP = /\breturn\s*(?:\(\s*)?</
+const ARROW_BODY = /=>\s*(?:\(|<|\{)/
+const BARE_ARROW_MARKUP = /^(?:async\s+)?\([^)]*\)\s*=>\s*(?:\(\s*)?</
 
 /** The end of a paste too long to read whole, where its closing markup still is. */
 const STRUCTURE_TAIL = 4096
 
+function hasFragment(trimmed: string, tail: string): boolean {
+  const open = trimmed.indexOf('<>')
+  if (open === -1) return false
+  return trimmed.indexOf('</>', open + 2) !== -1 || tail.includes('</>')
+}
+
+function hasComponentCode(trimmed: string): boolean {
+  if (
+    IMPORT_STATEMENT.test(trimmed) ||
+    EXPORT_STATEMENT.test(trimmed) ||
+    FUNCTION_DECLARATION.test(trimmed) ||
+    RETURN_MARKUP.test(trimmed) ||
+    BARE_ARROW_MARKUP.test(trimmed)
+  ) {
+    return true
+  }
+  return (
+    VARIABLE_DECLARATION.test(trimmed) &&
+    (ARROW_BODY.test(trimmed) || INLINE_RETURN_MARKUP.test(trimmed))
+  )
+}
+
 /** The kind of code a trimmed text draws, or null when it draws no element. */
 function looksLikeCode(trimmed: string, tail: string): PasteCodeKind | null {
   if (!ELEMENT.test(trimmed)) return null
-  if (
-    !CLOSING.test(trimmed) &&
-    !SELF_CLOSING.test(trimmed) &&
-    !FRAGMENT.test(trimmed) &&
-    !CLOSING.test(tail)
-  ) {
+  const fragment = hasFragment(trimmed, tail)
+  if (!CLOSING.test(trimmed) && !SELF_CLOSING.test(trimmed) && !fragment && !CLOSING.test(tail)) {
     return null
   }
   if (!trimmed.startsWith('<')) {
-    // Markup with code around it is a component; anything else without a return is markup.
-    if (!/\breturn\b|\bimport\b|\bexport\b/.test(trimmed)) return null
-    return 'jsx'
+    return hasComponentCode(trimmed) ? 'jsx' : null
   }
-  return JSX_SOURCE.test(trimmed) ? 'jsx' : 'html'
+  if (fragment || JSX_MARKUP.test(trimmed)) return 'jsx'
+  return 'html'
 }
 
 /**

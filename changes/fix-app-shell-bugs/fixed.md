@@ -1,1 +1,2 @@
 - Italic on bold comment text makes it bold italic instead of removing the bold.
+- Avatar initials keep a whole emoji or astral letter instead of showing a broken character.

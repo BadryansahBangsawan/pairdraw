@@ -92,10 +92,10 @@ export function listDocumentFonts(
     )
 }
 
+type FaceFields = Pick<SceneNode, 'fontFamily' | 'fontWeight' | 'italic' | 'fontStyle'>
+
 /** The fields that draw characters in `face`, as its own font names its face. */
-function faceFields(
-  face: FontFaceReference
-): Pick<SceneNode, 'fontFamily' | 'fontWeight' | 'italic' | 'fontStyle'> {
+function faceFields(face: FontFaceReference): FaceFields {
   const resolved = faceForStyle(face.family, face.style)
   return {
     fontFamily: face.family,
@@ -105,20 +105,55 @@ function faceFields(
   }
 }
 
-/** A text's runs with every matching face swapped, and how many changed. */
+function hasFaceOverride(style: CharacterStyleOverride): boolean {
+  return (
+    style.fontFamily !== undefined ||
+    style.fontWeight !== undefined ||
+    style.italic !== undefined ||
+    style.fontStyle !== undefined
+  )
+}
+
+/** A text's runs with matching faces swapped and inherited unreplaced faces pinned. */
 function replacedRuns(
   node: SceneNode,
-  targets: Map<string, FontFaceReference>
-): { runs: SceneNode['styleRuns']; changed: number } {
+  targets: Map<string, FontFaceReference>,
+  ownPatch: FaceFields | undefined
+): { runs: SceneNode['styleRuns']; changed: number; updated: boolean } {
   let changed = 0
+  let updated = false
+  const nextNode = ownPatch ? { ...node, ...ownPatch } : node
   const runs = node.styleRuns.map((run) => {
     const face = faceOf(node, run.style)
     const to = targets.get(faceKey(face.family, face.style))
-    if (!to) return run
-    changed += 1
-    return { ...run, style: { ...run.style, ...faceFields(to) } }
+    if (to) {
+      if (ownPatch && !hasFaceOverride(run.style)) return run
+      changed += 1
+      updated = true
+      return { ...run, style: { ...run.style, ...faceFields(to) } }
+    }
+    if (!ownPatch) return run
+    const afterFace = faceOf(nextNode, run.style)
+    if (
+      faceKey(afterFace.family, afterFace.style) === faceKey(face.family, face.style) &&
+      afterFace.loadStyle === face.loadStyle
+    ) {
+      return run
+    }
+    const orig = textFontFace(node, run.style)
+    updated = true
+    return {
+      ...run,
+      style: {
+        ...run.style,
+        fontFamily: orig.family,
+        fontWeight: orig.weight,
+        italic: orig.italic,
+        fontStyle: face.style
+      }
+    }
   })
-  return { runs, changed }
+  return { runs, changed, updated }
 }
 
 /**
@@ -155,16 +190,16 @@ export function replaceDocumentFonts(
 
     const ownFace = faceOf(node, {})
     const ownTarget = targets.get(faceKey(ownFace.family, ownFace.style))
-    if (ownTarget) {
-      graph.updateNode(node.id, faceFields(ownTarget))
-      layerIds.add(node.id)
-    }
+    const ownPatch = ownTarget ? faceFields(ownTarget) : undefined
+    const next = replacedRuns(node, targets, ownPatch)
 
-    const next = replacedRuns(node, targets)
-    if (next.changed > 0) {
+    if (ownPatch || next.updated) {
+      graph.updateNode(node.id, {
+        ...ownPatch,
+        ...(next.updated ? { styleRuns: next.runs } : {})
+      })
+      if (ownPatch || next.changed > 0) layerIds.add(node.id)
       runs += next.changed
-      layerIds.add(node.id)
-      graph.updateNode(node.id, { styleRuns: next.runs })
     }
   }
   return { layers: layerIds.size, runs, styles }

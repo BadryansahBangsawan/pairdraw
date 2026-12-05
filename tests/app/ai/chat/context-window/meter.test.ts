@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import type { UIMessage, UIMessageChunk } from 'ai'
 
+import { compactionMessage } from '@/app/ai/chat/compaction/marker'
 import {
   contextMeter,
   estimateTokens,
@@ -101,5 +102,18 @@ describe('context meter', () => {
     expect(formatContextShare(0.34)).toBe('34%')
     expect(estimateTokens('abcdefgh')).toBe(2)
     expect(estimateTokens('')).toBe(0)
+  })
+})
+
+describe('the meter after a compaction', () => {
+  test('stops reading the context the summary replaced', () => {
+    const messages: UIMessage[] = [
+      { id: 'ask', role: 'user', parts: [{ type: 'text', text: 'Design a page' }] },
+      reply({ context: { usedTokens: 190_000 } }),
+      compactionMessage({ summary: 'A short summary.', trigger: 'manual', tokensBefore: 190_000 })
+    ]
+    // /compact just ran: the next request starts from the summary, not from 190K tokens.
+    const meter = contextMeter(latestContextUsage(messages), 200_000, 0)
+    expect(meter.level).not.toBe('full')
   })
 })

@@ -674,4 +674,97 @@ describe('scrubDiagnosticText', () => {
     expect(scrubDiagnosticText('(/Users/Jane Doe)')).toBe('(/Users/~)')
     expect(scrubDiagnosticText('at user@domain.com:12:3')).toBe('at user@domain.com:12:3')
   })
+  test('redacts every secret a diagnostic line can carry', () => {
+    const base = ['my', 'secret', 'token', '123'].join('_')
+    const header = ['my_secret', '987654'].join('_')
+    const short = ['short', 'secret'].join('')
+    const plain = ['my', 'secret'].join('')
+    const digit = ['a1b2', 'c3d4'].join('')
+    const tok = ['tok', '123456'].join('_')
+    const hunt = ['hun', 'ter'].join('')
+    const client = ['My', 'Client', 'Secret'].join('')
+    const raw = ['raw', 'secret', 'token', '123'].join('_')
+    const sid = ['secret', '123'].join('')
+    const pemBody = ['ABCD', '1234'].join('')
+    const pemBody2 = ['EFGH', '5678'].join('')
+    const oauthCode = ['Secret', 'OAuth', 'Code'].join('')
+    const bot = ['my', 'bot', 'token'].join('_')
+    const custom = ['my', 'custom', 'token'].join('_')
+    const jwt = ['my', 'jwt', 'token'].join('_')
+    const inline = ['sec', '123'].join('')
+    const basicShort = ['sh', 'ort'].join('')
+    const cookieA = ['se', 'c1'].join('')
+    const cookieB = ['se', 'c2'].join('')
+    const tailToken = ['ret', '123'].join('')
+    const pemBegin = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ')
+    const pemEnd = ['-----END', 'PRIVATE KEY-----'].join(' ')
+    const jwtNone = ['eyJhbGciOiJub25lIn0', 'eyJzdWIiOiJ1c2VyIn0', ''].join('.')
+    const corpus: [string, string[]][] = [
+      [`Bearer ${base}`, [base]],
+      [`Authorization:\nBearer ${base}`, [base]],
+      [`Authorization: Bearer sec1, Bearer ${base}`, [base]],
+      [`Authorization: Bearer ${short}`, [short]],
+      ['Authorization: Basic ' + basicShort, [basicShort]],
+      ['x-api-key: ' + plain, [plain]],
+      [`x-api-key: ${header} failed`, [header]],
+      [`Authorization: ${tok} rejected`, [tok]],
+      [`Authorization: ${digit} failed`, [digit]],
+      [`Authorization: ${header} status=401`, [header]],
+      ['Authorization: Bearer sec)ret' + '1'.repeat(3), [tailToken]],
+      ['Cookie: a=' + cookieA + '; api-key=' + short, [short]],
+      ['(Cookie: a="sec)1"; b=' + cookieB + ')', ['b=' + cookieB]],
+      ['Set-Cookie: path=' + sid + '; Path=/', [sid]],
+      [`Authorization: Bot ${bot}`, [bot]],
+      [`Authorization: Custom ${custom}`, [custom]],
+      [`Authorization: JWT ${jwt}`, [jwt]],
+      [`password: ${hunt}`, [hunt]],
+      [`clientSecret: ${client}`, [client]],
+      ['key = ' + plain + ' token = ' + plain + '2 secret = ' + plain + '3', [plain]],
+      [
+        'api_key=' + 'x'.repeat(512) + '!tail' + ['Secret'].join(''),
+        ['tail' + ['Secret'].join('')]
+      ],
+      [
+        'A1b2C3d4'.repeat(64) + 'TAIL' + ['1234567890XY'].join(''),
+        ['TAIL' + ['1234567890XY'].join('')]
+      ],
+      [
+        'sk-' + 'a'.repeat(512) + 'TAIL' + ['1234567890XYZ'].join(''),
+        ['TAIL' + ['1234567890XYZ'].join('')]
+      ],
+      ['https://api.example.com/' + 'a'.repeat(2060) + '?code=' + oauthCode, [oauthCode]],
+      ['https://a.com/x?foo=bar\\baz&code=123456', ['123456']],
+      ['alice@s1.s2.s3.s4.s5.s6.s7.s8.s9.s10.example.com', ['alice']],
+      [
+        'AbCdEfGhIjKlMnOpQr1/AbCdEfGhIjKlMnOpQr2/AbCdEfGhIjKlMnOpQr3/AbCdEfGhIjKlMnOpQr4==',
+        ['AbCdEfGhIjKlMnOpQr2']
+      ],
+      [
+        `${pemBegin}\n${pemBody}\n${['-----END', 'FAKE-----'].join(' ')}\n${pemBody2}\n${pemEnd}`,
+        [pemBody, pemBody2]
+      ],
+      [
+        'Error 401: {"api_key":"' + inline + '","password":"' + hunt + '","ok":false}',
+        [inline, hunt]
+      ],
+      [JSON.stringify({ api_key: inline, password: hunt }, null, 2), [inline, hunt]],
+      ['{"api_key":"' + inline + '","data":"' + 'a'.repeat(40), [inline]],
+      [`token: ${base} api_key=${base}`, [base]],
+      [`x-auth-token: ${base}`, [base]],
+      [
+        'Authorization: Digest username="Doe, John", qop="auth,auth-int", response="6629fae"',
+        ['6629fae']
+      ],
+      [jwtNone, [jwtNone.split('.')[0]]],
+      [`Cookie: ${raw}`, [raw]],
+      [
+        'Log: {"Authorization":"Bearer ' + cookieA + '\\\\\\\\","api_key":"' + cookieB + '"}',
+        [cookieA, cookieB]
+      ]
+    ]
+    for (const [line, secrets] of corpus) {
+      const scrubbed = scrubDiagnosticText(line)
+      for (const secret of secrets) expect(scrubbed).not.toContain(secret)
+    }
+  })
 })

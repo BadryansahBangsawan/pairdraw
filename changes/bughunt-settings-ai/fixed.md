@@ -1,2 +1,3 @@
 - Editing a model in **Settings → Models** into a coding agent no longer breaks Review and Fast tasks, and unticking **Vision** on the Design model clears a Vision role set to "Same as Design" right away instead of after a restart.
 - **Start from Pairdraw’s** in **Settings → Prompts → Design** now switches to **Replace Pairdraw’s**, so the chat no longer gets Pairdraw’s instructions twice.
+- Clearing the **Review**, **Chat titles**, or **Compaction summaries** prompt in **Settings → Prompts** now uses Pairdraw’s prompt instead of sending the model an empty one.

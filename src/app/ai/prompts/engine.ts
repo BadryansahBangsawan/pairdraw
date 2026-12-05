@@ -65,8 +65,8 @@ function tidy(text: string): string {
 
 /**
  * The prompt `id`, filled with `variables`: the person's own template when they wrote one, else
- * Pairdraw's. A template of theirs that cannot render gives way to Pairdraw's, so a mistake
- * in Settings never stops the work it is for.
+ * Pairdraw's. A template of theirs that cannot render, or renders empty, gives way to
+ * Pairdraw's, so a mistake in Settings never stops the work it is for.
  */
 export async function renderPrompt<Id extends TemplatePrompt>(
   id: Id,
@@ -79,8 +79,13 @@ export async function renderPrompt<Id extends TemplatePrompt>(
     // Knap writes a template's `{% set %}` into the variables it is given, so each render gets
     // its own copy and the built-in prompt is filled from the values as they came.
     const result = await engine.render(custom, { variables: { ...variables } })
-    if (result.errors.length === 0) return tidy(result.output)
-    console.warn(`[Prompts] The ${id} prompt in Settings does not render; using the built-in one.`)
+    const output = result.errors.length === 0 ? tidy(result.output) : ''
+    if (output) return output
+    if (result.errors.length > 0) {
+      console.warn(
+        `[Prompts] The ${id} prompt in Settings does not render; using the built-in one.`
+      )
+    }
   }
   return tidy(await engine.renderOrThrow(builtIn, { variables: { ...variables } }))
 }

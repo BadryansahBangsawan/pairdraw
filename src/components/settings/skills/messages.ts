@@ -1,7 +1,7 @@
 import { useAIMessages } from '@pairdraw/vue/i18n'
 
 import { MAX_SKILL_DESCRIPTION_LENGTH, MAX_SKILL_NAME_LENGTH } from '@/app/ai/skills/parse'
-import type { SkillUploadFailure } from '@/app/ai/skills/sources/uploaded'
+import type { SkillUploadFailure, SkillUploadLimit } from '@/app/ai/skills/sources/uploaded'
 import type { Skill, SkillParseError, SkillWarning } from '@/app/ai/skills/types'
 
 /** What a skill's warnings, read errors, and upload failures say, in the user's language. */
@@ -34,10 +34,23 @@ export function useSkillMessages() {
     return messages[parseError.code]
   }
 
+  function tooLarge(limit: SkillUploadLimit): string {
+    const messages: Record<SkillUploadLimit, string> = {
+      upload: ai.value.skillsUploadTooLarge,
+      'skill-file': ai.value.skillsUploadSkillFileTooLarge,
+      unpacked: ai.value.skillsUploadUnpackedTooLarge,
+      files: ai.value.skillsUploadTooManyFiles
+    }
+    return messages[limit]
+  }
+
   function uploadFailure(failure: SkillUploadFailure): string {
     if (failure.reason === 'invalid') return error(failure.error)
-    const messages: Record<Exclude<SkillUploadFailure['reason'], 'invalid'>, string> = {
-      'too-large': ai.value.skillsUploadTooLarge,
+    if (failure.reason === 'too-large') return tooLarge(failure.limit)
+    const messages: Record<
+      Exclude<SkillUploadFailure['reason'], 'invalid' | 'too-large'>,
+      string
+    > = {
       'no-skill': ai.value.skillsUploadNoSkill,
       'several-skills': ai.value.skillsUploadSeveral,
       unreadable: ai.value.skillsUploadUnreadable

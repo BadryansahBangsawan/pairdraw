@@ -1,3 +1,4 @@
 - A local MCP connection's variables box holding only `#` comments keeps the saved variables, as an empty box does, instead of erasing them.
 - A skill uploaded again after it was switched off and deleted is on, as new uploads are.
 - A zipped skill whose SKILL.md is over 1 MB is refused as too large, as the bare file is, instead of being reported as having no SKILL.md.
+- A refused skill upload names the limit it went over: 1 MB for SKILL.md, 10 MB for the picked file, 20 MB unpacked, or 200 files, instead of always saying 10 MB.

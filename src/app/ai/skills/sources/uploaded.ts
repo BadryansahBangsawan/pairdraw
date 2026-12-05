@@ -30,8 +30,14 @@ export interface StoredSkill {
   uploadedAt: number
 }
 
+/**
+ * The bound an upload went over: the picked file, its SKILL.md, what an archive unpacks to, or
+ * how many files it holds.
+ */
+export type SkillUploadLimit = 'upload' | 'skill-file' | 'unpacked' | 'files'
+
 export type SkillUploadFailure =
-  | { reason: 'too-large' }
+  | { reason: 'too-large'; limit: SkillUploadLimit }
   | { reason: 'no-skill' }
   | { reason: 'several-skills' }
   | { reason: 'unreadable' }
@@ -51,6 +57,17 @@ function isSkillFilePath(path: string): boolean {
   return path === SKILL_FILE || /^[^/]+\/SKILL\.md$/.test(path)
 }
 
+interface Unpacking {
+  kept: number
+  bytes: number
+  limit: SkillUploadLimit | null
+}
+
+function unpackingLimit({ kept, bytes }: Unpacking): SkillUploadLimit | null {
+  if (kept > MAX_FILES + 1) return 'files'
+  return bytes > MAX_UNPACKED_BYTES ? 'unpacked' : null
+}
+
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 
 function decodeText(bytes: Uint8Array): string | null {
@@ -66,29 +83,30 @@ function decodeText(bytes: Uint8Array): string | null {
  * skill registries package them. Binary files are left out, since the chat reads only text.
  */
 export function skillFromArchive(bytes: Uint8Array, uploadedAt: number): SkillUpload {
-  if (bytes.byteLength > MAX_ARCHIVE_BYTES) return { ok: false, reason: 'too-large' }
+  if (bytes.byteLength > MAX_ARCHIVE_BYTES)
+    return { ok: false, reason: 'too-large', limit: 'upload' }
   let entries: Record<string, Uint8Array>
   // Counted before anything inflates, from the sizes the archive declares.
-  const unpacking = { kept: 0, bytes: 0, tooLarge: false }
+  const unpacking: Unpacking = { kept: 0, bytes: 0, limit: null }
   try {
     entries = unzipSync(bytes, {
       filter: (entry) => {
-        if (unpacking.tooLarge || !isKeptPath(entry.name)) return false
+        if (unpacking.limit || !isKeptPath(entry.name)) return false
         if (entry.originalSize > MAX_FILE_BYTES) {
           // Another big file is left out; a SKILL.md too big to keep makes the skill too large.
-          unpacking.tooLarge = isSkillFilePath(entry.name)
+          if (isSkillFilePath(entry.name)) unpacking.limit = 'skill-file'
           return false
         }
         unpacking.kept += 1
         unpacking.bytes += entry.originalSize
-        unpacking.tooLarge = unpacking.kept > MAX_FILES + 1 || unpacking.bytes > MAX_UNPACKED_BYTES
-        return !unpacking.tooLarge
+        unpacking.limit = unpackingLimit(unpacking)
+        return !unpacking.limit
       }
     })
   } catch {
     return { ok: false, reason: 'unreadable' }
   }
-  if (unpacking.tooLarge) return { ok: false, reason: 'too-large' }
+  if (unpacking.limit) return { ok: false, reason: 'too-large', limit: unpacking.limit }
   const roots = Object.keys(entries)
     .filter(isSkillFilePath)
     .map((path) => path.slice(0, -SKILL_FILE.length))
@@ -122,11 +140,11 @@ function storedSkill(
 
 /** A picked file as a skill: a ZIP of the folder, or a SKILL.md on its own. */
 export async function skillFromUpload(file: File, uploadedAt = Date.now()): Promise<SkillUpload> {
-  if (file.size > MAX_ARCHIVE_BYTES) return { ok: false, reason: 'too-large' }
+  if (file.size > MAX_ARCHIVE_BYTES) return { ok: false, reason: 'too-large', limit: 'upload' }
   if (/\.zip$/i.test(file.name)) {
     return skillFromArchive(new Uint8Array(await file.arrayBuffer()), uploadedAt)
   }
-  if (file.size > MAX_FILE_BYTES) return { ok: false, reason: 'too-large' }
+  if (file.size > MAX_FILE_BYTES) return { ok: false, reason: 'too-large', limit: 'skill-file' }
   const text = decodeText(new Uint8Array(await file.arrayBuffer()))
   if (text === null) return { ok: false, reason: 'unreadable' }
   return storedSkill(text, null, [], uploadedAt)

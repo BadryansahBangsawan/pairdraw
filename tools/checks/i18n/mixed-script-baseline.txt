@@ -598,6 +598,9 @@ zh-cn:ai.chatCloudAllowanceUsedUntil
 zh-cn:ai.connectionTestCloudCreditsExhausted
 ja:ai.skillsClaudeSource
 ja:ai.skillsUploadTooLarge
+ja:ai.skillsUploadSkillFileTooLarge
+ja:ai.skillsUploadUnpackedTooLarge
+ja:ai.skillsUploadTooManyFiles
 ja:ai.skillsUploadNoSkill
 ja:ai.skillsUploadUnreadable
 ja:ai.skillsDeleteDescription
@@ -610,6 +613,9 @@ ja:ai.skillErrorNoDescription
 ja:ai.skillErrorNoName
 zh-cn:ai.skillsClaudeSource
 zh-cn:ai.skillsUploadTooLarge
+zh-cn:ai.skillsUploadSkillFileTooLarge
+zh-cn:ai.skillsUploadUnpackedTooLarge
+zh-cn:ai.skillsUploadTooManyFiles
 zh-cn:ai.skillsUploadNoSkill
 zh-cn:ai.skillsUploadUnreadable
 zh-cn:ai.skillsDeleteDescription

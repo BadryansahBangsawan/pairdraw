@@ -71,14 +71,16 @@ test('refuses an archive that would unpack past its limits before inflating it',
   )
   expect(skillFromArchive(archive({ 'grid/SKILL.md': SKILL, ...files }), 0)).toEqual({
     ok: false,
-    reason: 'too-large'
+    reason: 'too-large',
+    limit: 'unpacked'
   })
   const many = Object.fromEntries(
     Array.from({ length: 250 }, (_, index) => [`grid/notes-${index}.md`, 'x'])
   )
   expect(skillFromArchive(archive({ 'grid/SKILL.md': SKILL, ...many }), 0)).toEqual({
     ok: false,
-    reason: 'too-large'
+    reason: 'too-large',
+    limit: 'files'
   })
 })
 

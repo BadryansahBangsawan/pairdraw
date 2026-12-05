@@ -1,5 +1,5 @@
-- PowerPoint export places rasterized fallback shapes at their real position and size without double-rotating them, also inside a rotated or flipped parent, keeping rotated shapes at their real aspect ratio and drop shadows in place.
-- Image export of a layer inside a rotated or flipped parent shows the whole layer instead of a cropped piece.
+- PowerPoint export places rasterized fallback shapes at their real position and size without double-rotating them, also inside a rotated or flipped parent, keeping rotated shapes at their real aspect ratio. A drop shadow on a rotated or flipped shape can still be cut off at its edge.
+- Image export of a layer inside a rotated or flipped parent shows the layer instead of a cropped piece (a drop shadow on a rotated or flipped layer can still be cut off at its edge).
 - Code paste and import recognize arrow-function JSX components and React fragments as JSX, while keeping plain HTML as HTML and plain prose as text.
 - HTML export and `export_html` reject empty pages or hidden-only selections instead of succeeding with blank markup.
 - Exporting a page with `export_image` without explicit IDs ignores slice nodes instead of expanding the exported image bounds to include them, while targeting a slice ID still exports its region.

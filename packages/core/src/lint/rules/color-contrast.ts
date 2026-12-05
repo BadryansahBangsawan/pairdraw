@@ -103,14 +103,16 @@ function flatten(paints: LintNode['fills']): Coat | null {
       unresolved ||= paint.type !== 'SOLID'
       continue
     }
-    if (paint.opacity >= 1) {
+    const paintAlpha = paint.opacity * paint.color.a
+    if (paintAlpha <= 0) continue
+    if (paintAlpha >= 1) {
       coat = { color: opaque(paint.color), alpha: 1 }
       unresolved = false
       continue
     }
     // Over a partly covered coat the paint's share of the result is its opacity over the total.
-    const alpha = paint.opacity + coat.alpha * (1 - paint.opacity)
-    coat = { color: compositeOver(opaque(paint.color), coat.color, paint.opacity / alpha), alpha }
+    const alpha = paintAlpha + coat.alpha * (1 - paintAlpha)
+    coat = { color: compositeOver(opaque(paint.color), coat.color, paintAlpha / alpha), alpha }
   }
   return unresolved ? null : coat
 }
@@ -151,8 +153,12 @@ function layersBelow(parent: LintNode, child: LintNode, context: RuleContext): L
  * gradient or image shows above it; and when a layer under the text covers only part of it or
  * is not a box, since the text then has more than one background.
  */
-function backdrop(node: LintNode, context: RuleContext): Color | undefined {
+function backdrop(
+  node: LintNode,
+  context: RuleContext
+): { bg: Color; textOpacity: number } | undefined {
   const coats: Coat[] = []
+  let textOpacity = node.opacity
   let text = boxCorners(node)
   let branch = node
   for (let parent = context.getParent(node); parent; parent = context.getParent(parent)) {
@@ -166,10 +172,11 @@ function backdrop(node: LintNode, context: RuleContext): Color | undefined {
       if (covers === 'part' || !BOX_TYPES.has(layer.type) || layer.childIds.length > 0)
         return undefined
       const result = coatUnder(coats, layer.fills, layer.opacity)
-      if (result !== undefined) return result ?? undefined
+      if (result !== undefined) return result ? { bg: result, textOpacity } : undefined
     }
-    const result = coatUnder(coats, parent.fills, 1)
-    if (result !== undefined) return result ?? undefined
+    const result = coatUnder(coats, parent.fills, parent.opacity)
+    if (result !== undefined) return result ? { bg: result, textOpacity } : undefined
+    textOpacity *= parent.opacity
     text = toParentSpace(text, parent)
     branch = parent
   }
@@ -186,19 +193,19 @@ export default defineRule({
   match: ['TEXT'],
   check(node, context) {
     // Paints under the topmost opaque solid fill are covered by it.
-    const base = node.fills.findLastIndex((paint) => isSolidPaint(paint) && paint.opacity >= 1)
+    const base = node.fills.findLastIndex(
+      (paint) => isSolidPaint(paint) && paint.opacity * paint.color.a >= 1
+    )
     const visible = node.fills.slice(Math.max(base, 0))
     // Gradients and images are not composited yet, so a stack showing one has no single color.
     if (visible.some((paint) => paint.visible && paint.type !== 'SOLID' && paint.opacity > 0))
       return
-    const text = visible.filter(isSolidPaint)
-    if (!text.some((paint) => paint.opacity > 0)) return
-    const bg = backdrop(node, context)
-    if (!bg) return
-    const fg = text.reduce(
-      (color, paint) => compositeOver(opaque(paint.color), color, paint.opacity),
-      bg
-    )
+    const textCoat = flatten(visible)
+    if (!textCoat || textCoat.alpha <= 0) return
+    const surface = backdrop(node, context)
+    if (!surface) return
+    const { bg, textOpacity } = surface
+    const fg = compositeOver(textCoat.color, bg, textCoat.alpha * textOpacity)
     const ratio = contrastRatio(fg, bg)
     const minRatio = requiredContrast(node)
     if (ratio < minRatio)

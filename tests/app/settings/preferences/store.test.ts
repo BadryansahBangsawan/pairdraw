@@ -342,7 +342,7 @@ test('keeps unknown toolbar keys saved by a newer build', () => {
 
 test('normalizes partial, invalid, or malformed cross-tab storage events', () => {
   const dom = new HappyWindow()
-  const storage = asDouble<Storage>(Reflect.get(dom, 'localStorage'))
+  const storage = asDouble<InstanceType<typeof dom.Storage>>(Reflect.get(dom, 'localStorage'))
   const hadStorage = Object.hasOwn(globalThis, 'Storage')
   const previousStorage = globalThis.Storage
   globalThis.Storage = asDouble<typeof Storage>(dom.Storage)

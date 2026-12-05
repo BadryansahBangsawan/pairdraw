@@ -59,6 +59,38 @@ describe('version history', () => {
     expect(resolveEditorProfile(store.state).tools).toContain('COMMENT')
   })
 
+  // The room sets the person's access through `setReadOnly` whenever the host changes it.
+  test('keeps edit rights taken away while it is open taken away after closing', () => {
+    const store = createEditorStore()
+    openVersionHistory(store)
+    store.setReadOnly(true)
+    closeVersionHistory(store)
+    expect(store.state.hostRestrictions).toMatchObject({ readOnly: true, comments: false })
+  })
+
+  test('keeps comment rights taken away while it is open taken away after closing', () => {
+    const store = createEditorStore()
+    store.setReadOnly(true, { comments: true })
+    openVersionHistory(store)
+    store.setReadOnly(true)
+    closeVersionHistory(store)
+    expect(store.state.hostRestrictions).toMatchObject({ readOnly: true, comments: false })
+    expect(resolveEditorProfile(store.state).tools).not.toContain('COMMENT')
+  })
+
+  test('stays read-only while open and applies rights granted meanwhile after closing', () => {
+    const store = createEditorStore()
+    store.setReadOnly(true)
+    openVersionHistory(store)
+    store.setReadOnly(true, { comments: true })
+    expect(store.state.hostRestrictions).toMatchObject({ readOnly: true, comments: false })
+    store.setReadOnly(false)
+    expect(store.state.hostRestrictions.readOnly).toBe(true)
+
+    closeVersionHistory(store)
+    expect(store.state.hostRestrictions.readOnly).toBe(false)
+  })
+
   test('reloads only the list of the document whose history changed', () => {
     const changed = createEditorStore()
     const other = createEditorStore()

@@ -54,6 +54,40 @@ export function createEditorComputedRefs(editor: Editor, state: AppEditorState) 
   return { selectedNodes, selectedNode, layerTree, disposeSelection }
 }
 
+/**
+ * The document's access: what its source allows, set with `setReadOnly` by whoever grants it, such
+ * as a room, and the holds that keep it read-only on top, such as an open version history. Ending
+ * the last hold leaves the access as last set, never as it was when the hold began.
+ */
+function createReadOnlyAccess(editor: Editor, endVectorEdit: () => void) {
+  let granted = { readOnly: false, comments: false }
+  let holds = 0
+  function apply() {
+    const readOnly = granted.readOnly || holds > 0
+    // Going read-only keeps a vector edit in progress, as the editor keeps edited text.
+    if (readOnly) endVectorEdit()
+    editor.setReadOnly(readOnly, { comments: holds === 0 && granted.comments })
+  }
+  return {
+    setReadOnly(readOnly: boolean, options?: { comments?: boolean }) {
+      granted = { readOnly, comments: options?.comments === true }
+      apply()
+    },
+    /** Keeps the document read-only, without comments, until the returned release is called. */
+    holdReadOnly(): () => void {
+      let held = true
+      holds++
+      apply()
+      return () => {
+        if (!held) return
+        held = false
+        holds--
+        apply()
+      }
+    }
+  }
+}
+
 export function createEditorStoreModules(
   editor: Editor,
   state: AppEditorState,
@@ -83,11 +117,7 @@ export function createEditorStoreModules(
     ...flash,
     ...pen,
     ...vectorEdit,
-    /** Going read-only keeps a vector edit in progress, as the editor keeps edited text. */
-    setReadOnly(readOnly: boolean, options?: { comments?: boolean }) {
-      if (readOnly) vectorEdit.exitNodeEditMode(true)
-      editor.setReadOnly(readOnly, options)
-    },
+    ...createReadOnlyAccess(editor, () => vectorEdit.exitNodeEditMode(true)),
     openFigFile: documentIO.openFigFile,
     openDOMFile: documentIO.openDOMFile,
     importDOMText: documentIO.importDOMText,

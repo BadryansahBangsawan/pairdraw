@@ -18,10 +18,8 @@ type VersionPreview = { version: DocumentVersion; store: EditorStore }
  */
 export type VersionHistory = {
   store: EditorStore
-  /** Whether the document was read-only before, as for a viewer, to put back on closing. */
-  wasReadOnly: boolean
-  /** Whether a read-only document allowed commenting before, as for a commenter, to put back on closing. */
-  wasComments: boolean
+  /** Lets the document go back to the access its source allows now, such as its room's. */
+  releaseReadOnly: () => void
   preview: VersionPreview | null
   /** The version being opened for preview. */
   opening: string | null
@@ -111,13 +109,11 @@ export function openVersionHistory(store: EditorStore): void {
   if (histories.value.has(store)) return
   update(store, {
     store,
-    wasReadOnly: store.state.hostRestrictions.readOnly,
-    wasComments: store.state.hostRestrictions.comments === true,
+    releaseReadOnly: store.holdReadOnly(),
     preview: null,
     opening: null,
     failed: false
   })
-  store.setReadOnly(true)
 }
 
 export function closeVersionHistory(store: EditorStore): void {
@@ -125,7 +121,7 @@ export function closeVersionHistory(store: EditorStore): void {
   if (!history) return
   endPreview(history)
   update(history.store, null)
-  history.store.setReadOnly(history.wasReadOnly, { comments: history.wasComments })
+  history.releaseReadOnly()
 }
 
 /** Back to the document as it is now, keeping the history open. */

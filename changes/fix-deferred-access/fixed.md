@@ -1,0 +1,1 @@
+- Closing version history no longer gives back edit or comment rights the host took away while it was open, and keeps rights granted meanwhile.

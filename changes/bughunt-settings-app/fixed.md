@@ -14,3 +14,4 @@
 - Changing AI settings or toggling the chat column no longer breaks saving preferences.
 - Slides stop accepting drags when a document becomes read-only, while rows moved in Customize toolbar stay draggable.
 - Diagnostics reports keep the rest of a message when a Cookie header appears inline instead of erasing the whole line.
+- Diagnostics reports now redact credentials sent with authorization schemes that contain digits, such as HMAC or AWS signatures.

@@ -229,6 +229,19 @@ describe('scrubDiagnosticText', () => {
     expect(scrubDiagnosticText(text)).not.toContain(secret)
   })
 
+  test('redacts credentials after authorization schemes that contain digits', () => {
+    const hmacSecret = ['sig', 'fake', '123456'].join('_')
+    expect(scrubDiagnosticText(`Authorization: hmac-sha256 ${hmacSecret}`)).toBe(
+      'Authorization: hmac-sha256 [redacted]'
+    )
+    const credential = ['fake', 'key', '20261206'].join('_')
+    expect(
+      scrubDiagnosticText(
+        `Authorization: AWS4-HMAC-SHA256 Credential=${credential}/20261206/us-east-1/s3/aws4_request`
+      )
+    ).toBe('Authorization: AWS4-HMAC-SHA256 [redacted]')
+  })
+
   test('redacts only the cookie value inside surrounding text', () => {
     expect(
       scrubDiagnosticText('Request failed (Cookie: session=fake_session_value) at /index.js')

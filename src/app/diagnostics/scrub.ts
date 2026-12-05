@@ -81,7 +81,7 @@ const CREDENTIAL_RULES: ScrubRule[] = [
   [/\bAIza[0-9A-Za-z_-]{30,}/g, REDACTED],
   // An `Authorization` header value in any scheme; a bearer token anywhere.
   [
-    /(\bAuthorization["']?\s*[:=]\s*["']?(?:[A-Za-z][A-Za-z-]{0,24}\d?[ \t]+)?)(?:\[redacted\]|[^\s"',}\]]+)/gi,
+    /(\bAuthorization["']?\s*[:=]\s*["']?(?:[A-Za-z][A-Za-z0-9-]{0,31}[ \t]+)?)(?:\[redacted\]|[^\s"',}\]]+)/gi,
     `$1${REDACTED}`
   ],
   [/\bBearer\s+(?!\[redacted\])\S+/gi, `Bearer ${REDACTED}`],

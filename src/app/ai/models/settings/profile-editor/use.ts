@@ -19,6 +19,7 @@ import {
   setModelRoleAssignment
 } from '@/app/ai/models'
 import type { ModelPickerLabels } from '@/app/ai/models/picker/options'
+import type { AIModelConnection } from '@/app/ai/models/types'
 import { settingsErrorMessage } from '@/app/settings/credentials/errors'
 import type { SettingsSaveResult } from '@/app/settings/save-result'
 
@@ -59,6 +60,8 @@ export function useModelProfileEditor({ profileId, keyInput, labels: ai }: Profi
   const saveError = ref<string | null>(null)
   const saveResult = ref<SettingsSaveResult | null>(null)
   const busy = ref(false)
+  /** A connection a save dropped whose key is not cleared yet; the next save tries again. */
+  let droppedConnection: AIModelConnection | null = null
   /** What the draft was when the editor opened, which unsaved changes are measured against. */
   const baseline = structuredClone(toRaw(draft))
   tryOnScopeDispose(() => {
@@ -118,9 +121,14 @@ export function useModelProfileEditor({ profileId, keyInput, labels: ai }: Profi
       // A credential failure must not create another profile on retry.
       draft.profileId = profile.id
       draft.sourceConnectionId = profile.connectionId
-      // Moving the last model off a connection drops it, so its key goes too, as removing does.
+      // Moving the last model off a connection (another provider or address) drops it, so its
+      // key goes too, as removing does.
       if (previousConnection && !modelConnection(previousConnection.id)) {
-        await clearModelConnectionAPIKey(previousConnection)
+        droppedConnection = previousConnection
+      }
+      if (droppedConnection) {
+        await clearModelConnectionAPIKey(droppedConnection)
+        droppedConnection = null
         await refreshAIProviderStatus()
       }
       if (keyInput.value.trim() || keyCleared.value) {

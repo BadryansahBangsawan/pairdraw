@@ -114,6 +114,12 @@ export function bindRoomImages({
           yrefs.set(name, ref)
           if (yimages.has(name)) yimages.delete(name)
         }
+        // Any image the store left out stays in the room as bytes so other peers still receive it.
+        for (const image of batch) {
+          if (!refs.has(image.name) && !yimages.has(image.name) && !yrefs.has(image.name)) {
+            yimages.set(image.name, image.bytes)
+          }
+        }
       })
     } catch (error) {
       if (disposed) {

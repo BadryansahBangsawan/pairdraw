@@ -5,7 +5,11 @@ import { claimSlotContent, enclosingSlotScope, slotScope } from '../slots/conten
 import { detachOwnedSlotContent, restoreOwnedSlotContent } from '../slots/frames'
 import { changesMoreThanStrokeLines } from '../strokes'
 import type { SceneNode } from '../types'
-import { applyBoundPaintColorsIn, keepCopyBoundPaints } from '../variables/paints'
+import {
+  applyBoundPaintColorsIn,
+  keepCopyBoundPaints,
+  refreshBoundPaintsIn
+} from '../variables/paints'
 import { keepOwnContentSize } from './content-size'
 import { createInstanceSyncContext, groupCopyRemovals, removeLeftoverCopies } from './copies'
 import { canCreateInstance, createsComponentCycle } from './cycles'
@@ -230,7 +234,10 @@ function swapInstanceLayers(
   cloneChildrenWithMapping(graph, componentId, instanceId)
   applyBoundPaintColorsIn(graph, instanceId)
   const swapped = graph.nodes.get(instanceId)
-  if (swapped && capturedOverrides) restoreInstanceOverrides(graph, swapped, capturedOverrides)
+  if (!swapped || !capturedOverrides) return
+  restoreInstanceOverrides(graph, swapped, capturedOverrides)
+  // A paint binding kept from the old layer draws its own variable's color, not the variant's.
+  refreshBoundPaintsIn(graph, instanceId)
 }
 
 const syncingComponentsByGraph = new WeakMap<SceneGraph, Set<string>>()

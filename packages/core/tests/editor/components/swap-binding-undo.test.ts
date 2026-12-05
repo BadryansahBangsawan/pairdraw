@@ -163,3 +163,130 @@ test('switching a variant keeps a binding and a mode removed on the instance rem
   editor.undo.redo()
   expectRemoved(variants[1].id)
 })
+
+test('switching a variant draws a kept fill binding in its own colour through undo and redo', () => {
+  const graph = new SceneGraph()
+  const editor = createEditor({ graph })
+  const pageId = editor.state.currentPageId
+
+  const colors = graph.createCollection('Colors')
+  const red = graph.createVariable('red', 'COLOR', colors.id, parseColor('#FF0000'))
+  const brand = graph.createVariable('brand', 'COLOR', colors.id, parseColor('#0000FF'))
+
+  const set = graph.createNode('COMPONENT_SET', pageId, {
+    name: 'Button',
+    componentPropertyDefinitions: [
+      {
+        id: 'state',
+        name: 'State',
+        type: 'VARIANT',
+        defaultValue: 'Default',
+        variantOptions: ['Default', 'Hover']
+      }
+    ]
+  })
+  const variants = ['Default', 'Hover'].map((state) => {
+    const variant = graph.createNode('COMPONENT', set.id, {
+      name: `State=${state}`,
+      componentPropertyValues: { State: state }
+    })
+    const bg = graph.createNode('RECTANGLE', variant.id, {
+      name: 'Bg',
+      width: 100,
+      height: 40,
+      fills: [{ type: 'SOLID', color: parseColor('#FF0000'), opacity: 1, visible: true }]
+    })
+    graph.bindVariable(bg.id, 'fills/0/color', red.id)
+    return variant
+  })
+
+  const instance = graph.createInstance(variants[0].id, pageId)
+  if (!instance) throw new Error('Expected instance')
+  const bgCopy = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+  if (!bgCopy) throw new Error('Expected Bg copy')
+  graph.bindVariable(bgCopy.id, 'fills/0/color', brand.id)
+  graph.updateNode(bgCopy.id, {
+    fills: [{ type: 'SOLID', color: parseColor('#0000FF'), opacity: 1, visible: true }]
+  })
+  setInstanceOverride(
+    ownInstanceOverrides(instance),
+    instance.id,
+    bgCopy.id,
+    'boundVariables/fills/0/color'
+  )
+
+  const expectBrand = (expectedComponentId: string) => {
+    expect(graph.getNode(instance.id)?.componentId).toBe(expectedComponentId)
+    const bg = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+    expect(bg?.boundVariables['fills/0/color']).toBe(brand.id)
+    const fill = bg?.fills[0]
+    expect(fill?.type === 'SOLID' ? fill.color : undefined).toEqual(parseColor('#0000FF'))
+  }
+
+  editor.switchInstanceVariant(instance.id, 'State', 'Hover')
+  expectBrand(variants[1].id)
+  editor.undo.undo()
+  expectBrand(variants[0].id)
+  editor.undo.redo()
+  expectBrand(variants[1].id)
+})
+
+test('switching a variant keeps a fill colour written over a bound fill', () => {
+  const graph = new SceneGraph()
+  const editor = createEditor({ graph })
+  const pageId = editor.state.currentPageId
+
+  const colors = graph.createCollection('Colors')
+  const red = graph.createVariable('red', 'COLOR', colors.id, parseColor('#FF0000'))
+
+  const set = graph.createNode('COMPONENT_SET', pageId, {
+    name: 'Button',
+    componentPropertyDefinitions: [
+      {
+        id: 'state',
+        name: 'State',
+        type: 'VARIANT',
+        defaultValue: 'Default',
+        variantOptions: ['Default', 'Hover']
+      }
+    ]
+  })
+  const variants = ['Default', 'Hover'].map((state) => {
+    const variant = graph.createNode('COMPONENT', set.id, {
+      name: `State=${state}`,
+      componentPropertyValues: { State: state }
+    })
+    const bg = graph.createNode('RECTANGLE', variant.id, {
+      name: 'Bg',
+      width: 100,
+      height: 40,
+      fills: [{ type: 'SOLID', color: parseColor('#FF0000'), opacity: 1, visible: true }]
+    })
+    graph.bindVariable(bg.id, 'fills/0/color', red.id)
+    return variant
+  })
+
+  const instance = graph.createInstance(variants[0].id, pageId)
+  if (!instance) throw new Error('Expected instance')
+  const bgCopy = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+  if (!bgCopy) throw new Error('Expected Bg copy')
+  graph.updateNode(bgCopy.id, {
+    fills: [{ type: 'SOLID', color: parseColor('#00FF00'), opacity: 1, visible: true }]
+  })
+  setInstanceOverride(ownInstanceOverrides(instance), instance.id, bgCopy.id, 'fills')
+
+  const expectWritten = (expectedComponentId: string) => {
+    expect(graph.getNode(instance.id)?.componentId).toBe(expectedComponentId)
+    const bg = graph.getChildren(instance.id).find((c) => c.name === 'Bg')
+    expect(bg?.boundVariables['fills/0/color']).toBe(red.id)
+    const fill = bg?.fills[0]
+    expect(fill?.type === 'SOLID' ? fill.color : undefined).toEqual(parseColor('#00FF00'))
+  }
+
+  editor.switchInstanceVariant(instance.id, 'State', 'Hover')
+  expectWritten(variants[1].id)
+  editor.undo.undo()
+  expectWritten(variants[0].id)
+  editor.undo.redo()
+  expectWritten(variants[1].id)
+})

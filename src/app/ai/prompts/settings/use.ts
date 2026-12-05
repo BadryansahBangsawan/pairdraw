@@ -73,10 +73,16 @@ export function useDesignPromptSetting() {
   const modified = computed(
     () => design.value.text !== defaults.text || design.value.mode !== defaults.mode
   )
+  /** Pairdraw's instructions are left out: Replace holds text of the person's own. */
+  const replaced = computed(() => {
+    const own = text.value.trim()
+    return mode.value === 'replace' && own !== '' && own !== BUILT_IN_DESIGN_PROMPT
+  })
   return {
     text,
     mode,
     modified,
+    replaced,
     builtIn: BUILT_IN_DESIGN_PROMPT,
     /**
      * Puts Pairdraw's instructions in the field, to edit rather than start empty. The copy

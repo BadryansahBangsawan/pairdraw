@@ -27,6 +27,16 @@ test('Start from Pairdraw’s sends Pairdraw’s Design instructions once, not t
   expect(occurrences(systemPrompt(), BUILT_IN_DESIGN_PROMPT)).toBe(1)
 })
 
+test('Start from Pairdraw’s warns that Pairdraw’s instructions are off only once the copy is edited', () => {
+  const setting = scope.run(() => useDesignPromptSetting())
+  if (!setting) throw new Error('no setting')
+  setting.startFromBuiltIn()
+  // Pairdraw's exact text is still what the chat is sent, so nothing is off yet.
+  expect(setting.replaced.value).toBe(false)
+  setting.text.value = `${BUILT_IN_DESIGN_PROMPT}\n\nUse the 8px grid.`
+  expect(setting.replaced.value).toBe(true)
+})
+
 test('a chat-title prompt cleared in Settings falls back to Pairdraw’s, not an empty prompt', async () => {
   const setting = scope.run(() => useTemplatePromptSetting('title'))
   if (!setting) throw new Error('no setting')

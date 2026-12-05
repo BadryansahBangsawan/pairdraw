@@ -20,7 +20,7 @@ import PromptTemplateSection from './PromptTemplateSection.vue'
  */
 const { ai } = useI18n()
 const design = useDesignPromptSetting()
-const { text: designText, mode: designMode, modified: designModified } = design
+const { text: designText, mode: designMode, modified: designModified, replaced } = design
 const modes = computed(() => [
   { value: 'add' as const, label: ai.value.promptDesignAdd },
   { value: 'replace' as const, label: ai.value.promptDesignReplace }
@@ -56,7 +56,7 @@ const modes = computed(() => [
           :placeholder="ai.promptDesignPlaceholder"
         />
         <AppAlert
-          v-if="designMode === 'replace' && designText.trim()"
+          v-if="replaced"
           tone="warning"
           :heading="ai.promptDesignReplaced"
           :description="ai.promptDesignReplaceWarning"

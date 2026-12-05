@@ -1,0 +1,1 @@
+- Inserting a component from a disabled library is refused instead of silently turning the library back on.

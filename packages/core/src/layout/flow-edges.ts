@@ -63,16 +63,21 @@ function trailingSide(frame: SceneNode, direction: 'LTR' | 'RTL'): Side {
 /** How an auto layout frame lines up its children: axis, wrapping, alignment, and gaps. */
 export function setFlexFlow(yogaNode: YogaNode, frame: SceneNode): void {
   const horizontal = frame.layoutMode === 'HORIZONTAL'
+  const wrap = frame.layoutWrap === 'WRAP'
+  const spaceBetweenLines = wrap && frame.counterAxisAlignContent === 'SPACE_BETWEEN'
   yogaNode.setFlexDirection(horizontal ? FlexDirection.Row : FlexDirection.Column)
-  yogaNode.setFlexWrap(frame.layoutWrap === 'WRAP' ? Wrap.Wrap : Wrap.NoWrap)
+  yogaNode.setFlexWrap(wrap ? Wrap.Wrap : Wrap.NoWrap)
   yogaNode.setJustifyContent(mapJustify(frame.primaryAxisAlign))
   yogaNode.setAlignItems(mapAlign(frame.counterAxisAlign))
-  if (frame.layoutWrap === 'WRAP' && frame.counterAxisAlignContent === 'SPACE_BETWEEN') {
-    yogaNode.setAlignContent(Align.SpaceBetween)
+  if (wrap) {
+    const align = mapAlign(frame.counterAxisAlign)
+    const fallbackAlign = align === Align.Baseline ? Align.FlexStart : align
+    yogaNode.setAlignContent(spaceBetweenLines ? Align.SpaceBetween : fallbackAlign)
   }
   const primaryGap = primaryAxisGap(frame)
-  yogaNode.setGap(Gutter.Column, horizontal ? primaryGap : frame.counterAxisSpacing)
-  yogaNode.setGap(Gutter.Row, horizontal ? frame.counterAxisSpacing : primaryGap)
+  const counterGap = spaceBetweenLines ? 0 : frame.counterAxisSpacing
+  yogaNode.setGap(Gutter.Column, horizontal ? primaryGap : counterGap)
+  yogaNode.setGap(Gutter.Row, horizontal ? counterGap : primaryGap)
 }
 
 // Yoga clamps negative padding, while Figma lets it grow the box its children are laid out in past

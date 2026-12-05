@@ -255,14 +255,8 @@ function decompressedPDFContent(pdf: Uint8Array): string {
   return content
 }
 
-/** Filled path vertices from a PDF content stream, mapped to top-down [0..width, 0..height]. */
-function filledPDFVertices(stream: string, pageHeight: number): Array<[number, number]> {
-  const stack: number[][] = []
-  let ctm = [1, 0, 0, 1, 0, 0]
-  let current: Array<[number, number]> = []
-  const filled: Array<[number, number]> = []
-
-  const mul = (m: number[], n: number[]) => [
+function mulPDFMatrix(m: number[], n: number[]): number[] {
+  return [
     m[0] * n[0] + m[1] * n[2],
     m[0] * n[1] + m[1] * n[3],
     m[2] * n[0] + m[3] * n[2],
@@ -270,6 +264,14 @@ function filledPDFVertices(stream: string, pageHeight: number): Array<[number, n
     m[4] * n[0] + m[5] * n[2] + n[4],
     m[4] * n[1] + m[5] * n[3] + n[5]
   ]
+}
+
+/** Filled path vertices from a PDF content stream, mapped to top-down [0..width, 0..height]. */
+function filledPDFVertices(stream: string, pageHeight: number): Array<[number, number]> {
+  const stack: number[][] = []
+  let ctm = [1, 0, 0, 1, 0, 0]
+  let current: Array<[number, number]> = []
+  const filled: Array<[number, number]> = []
 
   for (const rawLine of stream.split(/\r?\n/)) {
     const line = rawLine.trim()
@@ -285,14 +287,14 @@ function filledPDFVertices(stream: string, pageHeight: number): Array<[number, n
     const tokens = line.split(/\s+/)
     const op = tokens.at(-1)
     if (op === 'cm' && tokens.length === 7) {
-      const [a, b, c, d, e, f] = tokens.slice(0, 6).map(Number)
-      ctm = mul([a ?? 1, b ?? 0, c ?? 0, d ?? 1, e ?? 0, f ?? 0], ctm)
+      ctm = mulPDFMatrix(tokens.slice(0, 6).map(Number), ctm)
     } else if ((op === 'm' || op === 'l') && tokens.length === 3) {
       if (op === 'm') current = []
       const [x, y] = [Number(tokens[0]), Number(tokens[1])]
-      const px = ctm[0] * x + ctm[2] * y + ctm[4]
-      const py = ctm[1] * x + ctm[3] * y + ctm[5]
-      current.push([px, pageHeight - py])
+      current.push([
+        ctm[0] * x + ctm[2] * y + ctm[4],
+        pageHeight - (ctm[1] * x + ctm[3] * y + ctm[5])
+      ])
     } else if (op === 'f' || op === 'f*') {
       filled.push(...current)
       current = []

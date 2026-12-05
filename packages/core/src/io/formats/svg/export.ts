@@ -327,33 +327,37 @@ function shapeWithTextElements(
 
 // --- Main recursive renderer ---
 
+function buildFlipTransform(node: SceneNode): string | undefined {
+  if (!node.flipX && !node.flipY) return undefined
+  const tx = node.flipX ? round(node.width) || 0 : 0
+  const ty = node.flipY ? round(node.height) || 0 : 0
+  return `translate(${tx}, ${ty}) scale(${node.flipX ? -1 : 1}, ${node.flipY ? -1 : 1})`
+}
+
+function buildRotateTransform(node: SceneNode): string | undefined {
+  const rotation = round(node.rotation) || 0
+  if (rotation === 0) return undefined
+  const pivot = getNodeRotationOrigin(node)
+  const px = round(pivot.x) || 0
+  const py = round(pivot.y) || 0
+  if (px === 0 && py === 0) return `rotate(${rotation})`
+  if (node.flipX || node.flipY) {
+    // svg2pdf wraps the accumulated matrix with the pivot instead of just rotate(), shifting
+    // flipped+rotated layers by twice the pivot; expand the pivot around 1-arg rotate().
+    return `translate(${px}, ${py}) rotate(${rotation}) translate(${-px}, ${-py})`
+  }
+  return `rotate(${rotation}, ${px}, ${py})`
+}
+
 function buildTransformAttr(node: SceneNode): string | undefined {
   const transforms: string[] = []
   const x = round(node.x) || 0
   const y = round(node.y) || 0
   if (x !== 0 || y !== 0) transforms.push(`translate(${x}, ${y})`)
-  if (node.flipX || node.flipY) {
-    const tx = node.flipX ? node.width : 0
-    const ty = node.flipY ? node.height : 0
-    const sx = node.flipX ? -1 : 1
-    const sy = node.flipY ? -1 : 1
-    transforms.push(`translate(${round(tx) || 0}, ${round(ty) || 0}) scale(${sx}, ${sy})`)
-  }
-  const rotation = round(node.rotation) || 0
-  if (rotation !== 0) {
-    const pivot = getNodeRotationOrigin(node)
-    const px = round(pivot.x) || 0
-    const py = round(pivot.y) || 0
-    if (px === 0 && py === 0) {
-      transforms.push(`rotate(${rotation})`)
-    } else if (node.flipX || node.flipY) {
-      // svg2pdf wraps the accumulated matrix with the pivot instead of just rotate(), shifting
-      // flipped+rotated layers by twice the pivot; expand the pivot around 1-arg rotate().
-      transforms.push(`translate(${px}, ${py}) rotate(${rotation}) translate(${-px}, ${-py})`)
-    } else {
-      transforms.push(`rotate(${rotation}, ${px}, ${py})`)
-    }
-  }
+  const flip = buildFlipTransform(node)
+  if (flip) transforms.push(flip)
+  const rotate = buildRotateTransform(node)
+  if (rotate) transforms.push(rotate)
   return transforms.length > 0 ? transforms.join(' ') : undefined
 }
 

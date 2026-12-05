@@ -401,10 +401,10 @@ describe('exporting part of a design as draw.io', () => {
       expect(cell?.geometry.width).toBeCloseTo(bounds.maxX - bounds.minX, 1)
       expect(cell?.geometry.height).toBeCloseTo(bounds.maxY - bounds.minY, 1)
 
-      const imageUri = expectDefined(cell?.style.values.image, 'data URI')
-      expect(imageUri).toStartWith('data:image/svg+xml,')
+      const imageURI = expectDefined(cell?.style.values.image, 'data URI')
+      expect(imageURI).toStartWith('data:image/svg+xml,')
       const svg = new TextDecoder().decode(
-        toUint8Array(imageUri.slice('data:image/svg+xml,'.length))
+        toUint8Array(imageURI.slice('data:image/svg+xml,'.length))
       )
       const imported = expectDefined(prepareSVGImport(svg), 'imported picture svg')
       expect(imported.width).toBeCloseTo(bounds.maxX - bounds.minX, 1)

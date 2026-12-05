@@ -166,6 +166,34 @@ test('neither a middle-button drag nor the Hand tool moves the slide', async ({ 
   canvas.assertNoErrors()
 })
 
+test('a plain click with the Hand tool steps once, and a Hand-tool drag does not', async ({
+  page
+}) => {
+  const { canvas, slides } = await openDeck(page, ['Cover', 'Agenda', 'Thanks'])
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(stage(page)).toBeVisible()
+  await expect.poll(async () => (await slides.viewport()).zoom).toBeGreaterThan(0)
+  await page.evaluate(() => window.pairdraw?.getStore?.()?.setTool('HAND'))
+
+  const viewport = page.viewportSize()
+  if (!viewport) throw new Error('Expected a viewport')
+  const x = viewport.width / 2
+  const y = viewport.height / 2
+  await page.mouse.click(x, y)
+  await expect.poll(() => slides.presentedSlide()).toBe('Agenda')
+  // Give a second, wrong step time to show up.
+  await page.waitForTimeout(300)
+  expect(await slides.presentedSlide()).toBe('Agenda')
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 200, y - 120, { steps: 5 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  expect(await slides.presentedSlide()).toBe('Agenda')
+  canvas.assertNoErrors()
+})
+
 test('the wheel steps through fitted slides, one slide a turn', async ({ page }) => {
   const { canvas, slides } = await openDeck(page, ['Cover', 'Agenda', 'Thanks'])
   await page.keyboard.press('ControlOrMeta+Enter')

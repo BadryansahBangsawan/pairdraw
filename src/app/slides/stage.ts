@@ -2,6 +2,7 @@ import { useElementSize, useEventListener, useSwipe } from '@vueuse/core'
 import { computed, onMounted, watch, type Ref } from 'vue'
 
 import type { PresentationState, VisibleCanvas } from '@pairdraw/core'
+import type { Vector } from '@pairdraw/scene-graph/primitives'
 
 import type { EditorStore } from '@/app/editor/active-store'
 import { isButtonActivation, isEditing } from '@/app/shell/keyboard/focus'
@@ -14,6 +15,9 @@ import { createWheelStepper } from './wheel'
 
 /** WebKit's pinch events, which the DOM's event maps do not list. */
 const WEBKIT_GESTURE_EVENTS: string[] = ['gesturestart', 'gesturechange', 'gestureend']
+
+// How far a Hand-tool press may move and still count as a click, not a pan.
+const HAND_CLICK_SLOP = 4
 
 /**
  * What a click belongs to instead of the deck: the live controls, anything editable, and media a
@@ -129,6 +133,11 @@ export function usePresentationStage(store: EditorStore, stage: Ref<HTMLElement 
   // profile took it for a link on the slide's text, which stops the event at the canvas; the
   // middle button, the Hand tool, and touches would pan. Live controls on the slide are elements
   // of their own, so they keep the pointer.
+  //
+  // A cancelled `pointerdown` suppresses the browser's `mousedown`, so a Hand-tool press never
+  // reaches the stage's `mousedown` step below. The guard remembers where it began instead, and
+  // the `click` that follows a press without movement steps the deck.
+  let handPress: Vector | null = null
   useEventListener(
     stage,
     ['pointerdown', 'mousedown'],
@@ -137,12 +146,20 @@ export function usePresentationStage(store: EditorStore, stage: Ref<HTMLElement 
       if (event.button === 0 && store.state.activeTool !== 'HAND') return
       event.preventDefault()
       event.stopPropagation()
-      // Stopping the Hand tool's pan also stops `mousedown` from bubbling to the stage below, so
-      // a plain left click on the canvas still steps the deck forward here.
-      if (event.type === 'mousedown') stepOnSlideClick(event)
+      if (event.type === 'pointerdown' && event.button === 0) {
+        handPress = { x: event.clientX, y: event.clientY }
+      }
     },
     { capture: true }
   )
+  useEventListener(stage, 'click', (event: MouseEvent) => {
+    const press = handPress
+    handPress = null
+    if (!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > HAND_CLICK_SLOP) {
+      return
+    }
+    stepOnSlideClick(event)
+  })
 
   useEventListener(stage, 'mousedown', stepOnSlideClick)
   useEventListener(

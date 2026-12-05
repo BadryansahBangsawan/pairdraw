@@ -48,47 +48,72 @@ afterEach(() => {
   dom = null
 })
 
-test('clicking a presented slide advances to the next slide even when the Hand tool is active', () => {
-  const win = installDOM()
+function setup(win: Window) {
   const graph = new SceneGraph()
   const pageId = graph.getPages()[0].id
-  const slide1 = graph.createNode('FRAME', pageId, { name: 'Slide 1', width: 800, height: 600 })
-  const slide2 = graph.createNode('FRAME', pageId, {
-    name: 'Slide 2',
-    x: 900,
-    width: 800,
-    height: 600
-  })
-
+  const slides = [0, 1, 2].map((index) =>
+    graph.createNode('FRAME', pageId, {
+      name: `Slide ${index + 1}`,
+      x: index * 900,
+      width: 800,
+      height: 600
+    })
+  )
   const store = createEditorStore(graph)
-  store.setTool('HAND')
-  expect(store.startPresentation(slide1.id)).toBe(true)
-  expect(store.getPresentation()?.slideId).toBe(slide1.id)
+  expect(store.startPresentation(slides[0].id)).toBe(true)
 
   const stageEl = win.document.createElement('section')
   const canvasEl = win.document.createElement('canvas')
   stageEl.appendChild(canvasEl)
   win.document.body.appendChild(stageEl)
-
   scope = effectScope()
   scope.run(() => {
     usePresentationStage(store, ref(asDouble<HTMLElement>(stageEl)))
   })
+  return { store, canvasEl, slides }
+}
 
-  // Control: with the Select tool active, clicking the canvas advances to Slide 2.
+type DOMTarget = ReturnType<Window['document']['createElement']>
+
+function fire(win: Window, target: DOMTarget, type: string, x = 0, y = 0) {
+  target.dispatchEvent(
+    new win.MouseEvent(type, {
+      button: 0,
+      clientX: x,
+      clientY: y,
+      bubbles: true,
+      cancelable: true
+    })
+  )
+}
+
+test('the Select tool steps the deck on a press', () => {
+  const win = installDOM()
+  const { store, canvasEl, slides } = setup(win)
   store.setTool('SELECT')
-  canvasEl.dispatchEvent(
-    new win.MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true })
-  )
-  expect(store.getPresentation()?.slideId).toBe(slide2.id)
+  fire(win, canvasEl, 'mousedown')
+  expect(store.getPresentation()?.slideId).toBe(slides[1].id)
+  store.dispose()
+})
 
-  // Now switch back to Slide 1 with the Hand tool active: clicking should still advance.
-  store.presentSlide(slide1.id)
+// A browser cancels the Hand tool's `pointerdown`, which suppresses `mousedown`; the click that
+// follows a press without movement is what steps. The Playwright slides spec covers it for real.
+test('a Hand-tool click steps the deck once, in the order a browser fires events', () => {
+  const win = installDOM()
+  const { store, canvasEl, slides } = setup(win)
   store.setTool('HAND')
-  canvasEl.dispatchEvent(
-    new win.MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true })
-  )
+  fire(win, canvasEl, 'pointerdown', 100, 100)
+  fire(win, canvasEl, 'click', 101, 100)
+  expect(store.getPresentation()?.slideId).toBe(slides[1].id)
+  store.dispose()
+})
 
-  expect(store.getPresentation()?.slideId).toBe(slide2.id)
+test('a Hand-tool drag does not step the deck', () => {
+  const win = installDOM()
+  const { store, canvasEl, slides } = setup(win)
+  store.setTool('HAND')
+  fire(win, canvasEl, 'pointerdown', 100, 100)
+  fire(win, canvasEl, 'click', 300, 220)
+  expect(store.getPresentation()?.slideId).toBe(slides[0].id)
   store.dispose()
 })

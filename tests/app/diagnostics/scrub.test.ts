@@ -602,4 +602,57 @@ describe('scrubDiagnosticText', () => {
     const pem = JSON.stringify({ pem: `${pemLine}\n${'A'.repeat(260)}\n${pemEnd}`, ok: true })
     expect(scrubDiagnosticText(pem)).not.toContain('BEGIN RSA')
   })
+  test('scrubs spaced and quoted adversarial authorization lines in linear time', () => {
+    const inputs = [
+      `Authorization:${' '.repeat(200_000)}`,
+      `Authorization:${' '.repeat(20_000)}, Authorization: Basic dXNlcjpwYXNz`,
+      'Authorization: "a '.repeat(15_000).slice(0, 200_000),
+      '{"Authorization":"x '.repeat(15_000).slice(0, 200_000)
+    ]
+    const slow = inputs.flatMap((line) => {
+      const started = performance.now()
+      scrubDiagnosticText(line)
+      const ms = performance.now() - started
+      return ms > 200 ? [{ ms, length: line.length }] : []
+    })
+    expect(slow).toEqual([])
+  })
+  test('keeps every non-secret JSON field while redacting secret keys', () => {
+    const serialized = JSON.stringify({
+      Authorization: 'Bearer sec1',
+      status: 'unauthorized',
+      api_key: 'sec123',
+      nested: { token: 'abc', note: 'keep me' }
+    })
+    const scrubbed = scrubDiagnosticText(serialized)
+    expect(JSON.parse(scrubbed)).toEqual({
+      Authorization: '[redacted]',
+      status: 'unauthorized',
+      api_key: '[redacted]',
+      nested: { token: '[redacted]', note: 'keep me' }
+    })
+    const headers = JSON.stringify({
+      headers: JSON.stringify({ Authorization: 'Basic dXNlcjpwYXNz', user: 'alice' })
+    })
+    expect(JSON.parse(scrubDiagnosticText(headers))).toEqual({
+      headers: JSON.stringify({ Authorization: '[redacted]', user: 'alice' })
+    })
+  })
+  test('parses scrubbed JSON of secret keys at several depths', () => {
+    const payloads = [
+      { api_key: 'sec123', ok: true },
+      { Cookie: 'a=sec1; b=sec2', ok: true },
+      { nested: [{ accessToken: 'tok_1' }, { note: 'kept' }] },
+      { body: JSON.stringify({ clientSecret: 'sec', keep: 1 }) },
+      { url: 'https://example.com/x?k=1', ok: true },
+      { pem: '-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----' }
+    ]
+    for (const payload of payloads) {
+      const scrubbed = scrubDiagnosticText(JSON.stringify(payload))
+      const parsed: unknown = JSON.parse(scrubbed)
+      expect(parsed).toBeDefined()
+      expect(scrubbed).not.toContain('sec1')
+      expect(scrubbed).not.toContain('tok_1')
+    }
+  })
 })

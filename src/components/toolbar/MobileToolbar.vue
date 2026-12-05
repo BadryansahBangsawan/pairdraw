@@ -76,6 +76,10 @@ const slideVariants = {
 function navigationClass(disabled: boolean) {
   return toolbar({ disabled }).navigationAction({ class: ui?.navigationAction })
 }
+
+function selectedTool(tool: EditorToolDef) {
+  return getToolbarToolSelection(tool, activeTool, flyoutSelections)
+}
 </script>
 
 <template>
@@ -117,20 +121,35 @@ function navigationClass(disabled: boolean) {
             :transition="itemTransition"
           >
             <template v-for="tool in tools" :key="tool.key">
-              <ShapeToolButton v-if="tool.key === 'SHAPE_WITH_TEXT'" mobile :ui="ui" />
+              <ToolFlyout
+                v-if="tool.flyout && selectedTool(tool) === 'SHAPE_WITH_TEXT'"
+                mobile
+                :tool="tool"
+                :active-tool="activeTool"
+                :selected-tool="selectedTool(tool)"
+                :tool-icons="toolIcons"
+                :tool-labels="toolLabels"
+                :tool-shortcuts="toolShortcuts"
+                :ui="ui"
+                @select="emit('setTool', $event)"
+              >
+                <ShapeToolButton mobile :ui="ui" />
+              </ToolFlyout>
 
               <ToolFlyout
                 v-else-if="tool.flyout"
                 mobile
                 :tool="tool"
                 :active-tool="activeTool"
-                :selected-tool="getToolbarToolSelection(tool, activeTool, flyoutSelections)"
+                :selected-tool="selectedTool(tool)"
                 :tool-icons="toolIcons"
                 :tool-labels="toolLabels"
                 :tool-shortcuts="toolShortcuts"
                 :ui="ui"
                 @select="emit('setTool', $event)"
               />
+
+              <ShapeToolButton v-else-if="tool.key === 'SHAPE_WITH_TEXT'" mobile :ui="ui" />
 
               <ToolbarItem v-else v-slot="{ active, actions }" :tool="tool.key">
                 <ToolButton

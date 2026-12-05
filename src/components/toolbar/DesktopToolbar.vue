@@ -66,7 +66,19 @@ defineSlots<{
       <template v-for="item in items" :key="item.kind === 'tool' ? item.tool.key : item.action">
         <slot v-if="item.kind === 'action'" name="action" :action="item.action" />
 
-        <ShapeToolButton v-else-if="item.tool.key === 'SHAPE_WITH_TEXT'" :ui="ui" />
+        <ToolFlyout
+          v-else-if="item.tool.flyout && selectedTool(item.tool) === 'SHAPE_WITH_TEXT'"
+          :tool="item.tool"
+          :active-tool="activeTool"
+          :selected-tool="selectedTool(item.tool)"
+          :tool-icons="toolIcons"
+          :tool-labels="toolLabels"
+          :tool-shortcuts="toolShortcuts"
+          :ui="ui"
+          @select="emit('setTool', $event)"
+        >
+          <ShapeToolButton :ui="ui" />
+        </ToolFlyout>
 
         <Tip
           v-else-if="item.tool.flyout"
@@ -86,6 +98,8 @@ defineSlots<{
             @select="emit('setTool', $event)"
           />
         </Tip>
+
+        <ShapeToolButton v-else-if="item.tool.key === 'SHAPE_WITH_TEXT'" :ui="ui" />
 
         <ToolbarItem v-else v-slot="{ active, actions }" :tool="item.tool.key">
           <Tip

@@ -46,13 +46,15 @@ export function answerPluginPermission(grants: readonly PluginCapability[] | nul
 export async function ensurePluginsAnswered(
   plugins: readonly InstalledPlugin[],
   id: string,
-  prompt: (plugin: InstalledPlugin) => Promise<PluginCapability[] | null>
+  prompt: (plugin: InstalledPlugin) => Promise<PluginCapability[] | null>,
+  readPlugins: () => readonly InstalledPlugin[] = () => plugins
 ): Promise<InstalledPlugin[] | null> {
   const plugin = plugins.find((item) => item.id === id)
   if (!plugin || !needsPluginPermission(plugin)) return [...plugins]
   const allowed = await prompt(plugin)
   if (!allowed) return null
-  const granted = grantPlugin(plugins, id, allowed)
+  // Re-read live plugins so concurrent removals, disables, or installs are preserved.
+  const granted = grantPlugin(readPlugins(), id, allowed)
   return granted.ok ? granted.plugins : null
 }
 

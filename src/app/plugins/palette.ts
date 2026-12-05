@@ -42,7 +42,8 @@ async function runPluginFromPalette(id: string): Promise<PluginRunOutcome | null
   const answered = await ensurePluginsAnswered(
     installedPlugins.value,
     id,
-    (_plugin): Promise<PluginCapability[] | null> => requestPluginPermission(_plugin)
+    (_plugin): Promise<PluginCapability[] | null> => requestPluginPermission(_plugin),
+    () => installedPlugins.value
   )
   if (!answered) return null
   replaceInstalledPlugins(answered)

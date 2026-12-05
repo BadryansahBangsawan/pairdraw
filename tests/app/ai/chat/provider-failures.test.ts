@@ -189,3 +189,18 @@ describe('a stream that stopped on a rate limit', () => {
     expect(classifyAIChatError(stream).retryAfterMs).toBe(9_000)
   })
 })
+
+describe('a refused request that names tokens but not the key', () => {
+  test('an output limit the provider rejects is not a bad API key', () => {
+    // DeepSeek's 400 for a reply allowance past its maximum; Pairdraw's default is 16 384.
+    const deepSeek = apiError(
+      400,
+      'Invalid max_tokens value, the valid range of max_tokens is [1, 8192]'
+    )
+    // OpenAI's 400 for an output limit the model does not take.
+    const openAI = apiError(400, "Invalid 'max_tokens': integer above maximum value.")
+    for (const error of [deepSeek, openAI]) {
+      expect(classifyAIChatError(error).reason).not.toBe('authentication')
+    }
+  })
+})

@@ -1,0 +1,1 @@
+- Undoing a delete or cut of several layers puts them back in their stacking order, whatever order they were selected in.

@@ -163,4 +163,39 @@ describe('scrubDiagnosticText', () => {
       'fetch https://cdn.example.com/[redacted]/[redacted].js failed'
     )
   })
+
+  test.each([
+    [
+      'a JSON-quoted api_key',
+      `{"api_key":"${['my', 'short', 'secret', '123'].join('_')}"}`,
+      ['my', 'short', 'secret', '123'].join('_')
+    ],
+    [
+      'a JSON-quoted password',
+      `{"password":"${['Super', 'Secret', 'Pass!'].join('')}"}`,
+      ['Super', 'Secret', 'Pass!'].join('')
+    ],
+    [
+      'a 39-char Google/Gemini API key',
+      `Request failed: invalid key ${['AIza', 'SyAbCdEfGhIjKlMnOpQrStUvWxYz1234567'].join('')}`,
+      ['AIza', 'SyAbCdEfGhIjKlMnOpQrStUvWxYz1234567'].join('')
+    ],
+    [
+      'a Cookie header value',
+      `Cookie: session=${['a1b2c3d4e5f6', 'a1b2c3d4e5f6', 'a1b2c3d4'].join('')}`,
+      ['a1b2c3d4e5f6', 'a1b2c3d4e5f6', 'a1b2c3d4'].join('')
+    ],
+    [
+      'a non-standard Authorization scheme secret',
+      `Authorization: ApiKey ${['my', 'secret', '987654'].join('_')}`,
+      ['my', 'secret', '987654'].join('_')
+    ],
+    [
+      'a lowercase Windows user folder name',
+      'at c:\\users\\alice\\secret-project\\index.ts:1:1',
+      'alice'
+    ]
+  ])('redacts %s', (_case, text, secret) => {
+    expect(scrubDiagnosticText(text)).not.toContain(secret)
+  })
 })

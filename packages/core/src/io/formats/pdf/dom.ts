@@ -17,6 +17,34 @@ interface SVGParser {
   }
 }
 
+function webpImageSize(bytes: Uint8Array, view: DataView): [number, number] {
+  if (bytes.length >= 16) {
+    const kind = String.fromCharCode(...bytes.subarray(12, 16))
+    if (kind === 'VP8X' && bytes.length >= 30) {
+      return [
+        1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)),
+        1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16))
+      ]
+    }
+    if (
+      kind === 'VP8 ' &&
+      bytes.length >= 30 &&
+      bytes[23] === 0x9d &&
+      bytes[24] === 0x01 &&
+      bytes[25] === 0x2a
+    ) {
+      const width = view.getUint16(26, true) & 0x3fff
+      const height = view.getUint16(28, true) & 0x3fff
+      if (width > 0 && height > 0) return [width, height]
+    }
+    if (kind === 'VP8L' && bytes.length >= 25 && bytes[20] === 0x2f) {
+      const bits = view.getUint32(21, true)
+      return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1]
+    }
+  }
+  throw new Error('Unsupported WebP image data')
+}
+
 /** The pixel size a data URI's image holds, as svg2pdf asks an `Image` for it. */
 function imageSize(source: string): [number, number] {
   const comma = source.indexOf(',')
@@ -29,19 +57,10 @@ function imageSize(source: string): [number, number] {
     Array.from(text, (character, index) => bytes[at + index] === character.charCodeAt(0)).every(
       Boolean
     )
-  if (starts('\x89PNG')) return [view.getUint32(16), view.getUint32(20)]
-  if (starts('GIF8')) return [view.getUint16(6, true), view.getUint16(8, true)]
-  if (starts('RIFF') && starts('WEBP', 8)) {
-    const kind = String.fromCharCode(...bytes.subarray(12, 16))
-    if (kind === 'VP8X') {
-      return [
-        1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)),
-        1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16))
-      ]
-    }
-    if (kind === 'VP8 ')
-      return [view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff]
-  }
+  if (starts('\x89PNG') && bytes.length >= 24) return [view.getUint32(16), view.getUint32(20)]
+  if (starts('GIF8') && bytes.length >= 10)
+    return [view.getUint16(6, true), view.getUint16(8, true)]
+  if (starts('RIFF') && starts('WEBP', 8)) return webpImageSize(bytes, view)
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     for (let at = 2; at + 9 < bytes.length;) {
       if (bytes[at] !== 0xff) {
@@ -70,20 +89,23 @@ function imageSize(source: string): [number, number] {
  * The `Image` svg2pdf asks for an image's size by name, for a host without one: it decodes only a
  * base64 data URI's header, which is all the size needs.
  */
-class HeadlessImage {
-  width = 0
-  height = 0
-  onload: (() => void) | null = null
-  onerror: ((error: unknown) => void) | null = null
+function createHeadlessImage(onError: (error: unknown) => void) {
+  return class HeadlessImage {
+    width = 0
+    height = 0
+    onload: (() => void) | null = null
+    onerror: ((error: unknown) => void) | null = null
 
-  set src(value: string) {
-    try {
-      const [width, height] = imageSize(value)
-      this.width = width
-      this.height = height
-      queueMicrotask(() => this.onload?.())
-    } catch (error) {
-      queueMicrotask(() => this.onerror?.(error))
+    set src(value: string) {
+      try {
+        const [width, height] = imageSize(value)
+        this.width = width
+        this.height = height
+        queueMicrotask(() => this.onload?.())
+      } catch (error) {
+        onError(error)
+        queueMicrotask(() => this.onerror?.(error))
+      }
     }
   }
 }
@@ -135,17 +157,30 @@ function parseSVGPage(parser: SVGParser): SVGPageParser {
  * Elsewhere, as in the CLI, happy-dom stands in: svg2pdf reads its DOM as globals, so they are set
  * only while `draw` runs, one export at a time, and restored after.
  */
-export function withPDFDOM<T>(draw: (parse: SVGPageParser) => Promise<T>): Promise<T> {
-  if (IS_BROWSER) return draw(parseSVGPage(new DOMParser()))
+export function withPDFDOM<T>(
+  draw: (parse: SVGPageParser, checkImageError: () => void) => Promise<T>
+): Promise<T> {
+  if (IS_BROWSER) return draw(parseSVGPage(new DOMParser()), () => undefined)
   const run = exporting.then(() => withHappyDOM(draw))
   exporting = run.catch(() => undefined)
   return run
 }
 
-async function withHappyDOM<T>(draw: (parse: SVGPageParser) => Promise<T>): Promise<T> {
+async function withHappyDOM<T>(
+  draw: (parse: SVGPageParser, checkImageError: () => void) => Promise<T>
+): Promise<T> {
   const { Window } = (await import(/* @vite-ignore */ HAPPY_DOM)) as typeof HappyDOM
   const dom = new Window()
   const scope: SVG2PDFGlobals = globalThis
+  let imageError: unknown
+  const checkImageError = () => {
+    if (imageError !== undefined) {
+      throw imageError instanceof Error ? imageError : new Error(String(imageError))
+    }
+  }
+  const HeadlessImage = createHeadlessImage((error) => {
+    imageError ??= error
+  })
   const values: Record<SVG2PDFGlobal, unknown> = {
     document: dom.document,
     CSSStyleSheet: dom.CSSStyleSheet,
@@ -179,7 +214,9 @@ async function withHappyDOM<T>(draw: (parse: SVGPageParser) => Promise<T>): Prom
       })
       replaced.push([name, previous])
     }
-    return await draw(parseSVGPage(new dom.DOMParser()))
+    const result = await draw(parseSVGPage(new dom.DOMParser()), checkImageError)
+    checkImageError()
+    return result
   } finally {
     // What is replaced is configurable, so putting it back does not throw.
     for (const [name, previous] of replaced) {

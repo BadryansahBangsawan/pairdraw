@@ -35,6 +35,7 @@ describe('absoluteRenderBounds effects, containers, and rotated clipping', () =>
     group.effects = [
       {
         type: 'LAYER_BLUR',
+        blurType: 'NORMAL',
         radius: 12,
         visible: true
       }

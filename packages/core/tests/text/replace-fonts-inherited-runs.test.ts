@@ -8,13 +8,13 @@ import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 import { listDocumentFonts, replaceDocumentFonts } from '#core/text/replace-fonts'
 import { toggleBoldInRange } from '#core/text/style-runs'
 
-function createText(
-  graph: SceneGraph,
-  pageId: string,
-  fields: Partial<SceneNode>
-): SceneNode {
+function createText(graph: SceneGraph, pageId: string, fields: Partial<SceneNode>): SceneNode {
   return graph.createNode('TEXT', pageId, fields)
 }
+
+// Whether a face counts as missing decides where it sorts, so the lists are read with no font
+// loaded instead of whatever earlier tests left in the shared font manager.
+const noFontsLoaded = { loadedFontSource: () => null }
 
 describe('replaceDocumentFonts with runs that inherit fontFamily from the layer', () => {
   test('replaces both the layer Regular face and an inherited Bold run to their requested targets', () => {
@@ -33,7 +33,7 @@ describe('replaceDocumentFonts with runs that inherit fontFamily from the layer'
 
     // Confirm both faces are listed before replacement.
     expect(
-      listDocumentFonts(graph).map(({ family, style }) => ({ family, style }))
+      listDocumentFonts(graph, noFontsLoaded).map(({ family, style }) => ({ family, style }))
     ).toEqual([
       { family: 'Inter', style: 'Bold' },
       { family: 'Inter', style: 'Regular' }
@@ -74,7 +74,10 @@ describe('replaceDocumentFonts with runs that inherit fontFamily from the layer'
       // The bold run was Inter Bold and was NOT in the replacement list, so it must remain Inter Bold.
       expect(updated.styleRuns[0]?.style.fontFamily).toBe('Inter')
       expect(
-        listDocumentFonts(editor.graph).map(({ family, style }) => ({ family, style }))
+        listDocumentFonts(editor.graph, noFontsLoaded).map(({ family, style }) => ({
+          family,
+          style
+        }))
       ).toEqual([
         { family: 'Inter', style: 'Bold' },
         { family: 'Roboto', style: 'Regular' }

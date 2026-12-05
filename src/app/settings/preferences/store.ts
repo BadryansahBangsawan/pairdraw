@@ -530,16 +530,24 @@ export function updateCommentPreferences(changes: Partial<CommentPreferences>): 
   }
 }
 
+/** Copies a toolbar's data out of Vue's proxies, including keys a newer build saved. */
+function toRawToolbar(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(toRawToolbar)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, toRawToolbar(entry)])
+    )
+  }
+  return value
+}
+
 export function updateToolbarLayout(toolbar: ToolbarLayout): void {
   const preferences = toRaw(appPreferences.value)
-  const rawToolbar = toRaw(toolbar)
   appPreferences.value = {
     ...preferences,
     toolbar: {
       ...toRaw(preferences.toolbar),
-      ...rawToolbar,
-      groups: toRaw(rawToolbar.groups).map((group) => [...toRaw(group)]),
-      hidden: [...toRaw(rawToolbar.hidden)]
+      ...(toRawToolbar(toRaw(toolbar)) as ToolbarLayout)
     }
   }
 }

@@ -16,3 +16,4 @@
 - Diagnostics reports keep the rest of a message when a Cookie header appears inline instead of erasing the whole line.
 - Diagnostics reports now redact credentials sent with authorization schemes that contain digits, such as HMAC or AWS signatures.
 - Diagnostics reports leave ordinary prose after an Authorization header alone, redact token and secret keys in escaped JSON, and scrub very long lines quickly.
+- Editing the toolbar keeps nested toolbar settings saved by a newer build without breaking preference saving.

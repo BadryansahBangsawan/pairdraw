@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { Window as HappyWindow } from 'happy-dom'
-import { toRaw } from 'vue'
+import { reactive, toRaw } from 'vue'
 
 import {
   alwaysAllow,
@@ -15,6 +15,7 @@ import {
   turnRenders
 } from '@/app/ai/chat/preferences'
 import { chatColumnOpen } from '@/app/ai/chat/panel'
+import type { ToolbarLayout } from '@/app/editor/toolbar/layout'
 import { recentFilesLimit } from '@/app/recent-files/preferences'
 import { updateAutomationSettings } from '@/app/settings/automation'
 import {
@@ -390,5 +391,23 @@ test('normalizes partial, invalid, or malformed cross-tab storage events', () =>
     dom.happyDOM.abort()
     if (hadStorage) globalThis.Storage = previousStorage
     else Reflect.deleteProperty(globalThis, 'Storage')
+  }
+})
+test('unwraps unknown nested toolbar keys mixed with an edit', () => {
+  const future = reactive({ options: ['fake-option'], nested: { keep: true } })
+  const saved = structuredClone(toRaw(appPreferences.value))
+  try {
+    updateToolbarLayout({
+      ...structuredClone(DEFAULT_APP_PREFERENCES.toolbar),
+      futureOption: future
+    } as ToolbarLayout)
+    expect(() => structuredClone(toRaw(appPreferences.value))).not.toThrow()
+    const stored = appPreferences.value.toolbar as ToolbarLayout & { futureOption?: unknown }
+    expect(toRaw(stored.futureOption)).toEqual({
+      options: ['fake-option'],
+      nested: { keep: true }
+    })
+  } finally {
+    appPreferences.value = saved
   }
 })

@@ -411,6 +411,15 @@ export function createVariableActions(ctx: EditorContext) {
         valueSnapshots.set(varId, structuredClone(v.valuesByMode[modeId]))
       }
     }
+    // The removal moves the collection and every layer that chose the mode to the default, and
+    // drops an instance's override naming it, so undo puts the mode choices back as they were.
+    const activeMode = ctx.graph.activeMode.get(collectionId)
+    const modeChoices = [...ctx.graph.getAllNodes()]
+      .filter((node) => node.variableModes[collectionId] === modeId)
+      .map((node) => ({
+        nodeId: node.id,
+        instanceOverrides: cloneInstanceOverrideState(node.instanceOverrides)
+      }))
     ctx.graph.removeMode(collectionId, modeId)
     ctx.undo.push({
       label: 'Remove mode',
@@ -432,6 +441,15 @@ export function createVariableActions(ctx: EditorContext) {
           if (v) v.valuesByMode[modeId] = structuredClone(value)
         }
         if (wasDefault) ctx.graph.setDefaultMode(collectionId, modeId)
+        if (activeMode !== undefined) ctx.graph.setActiveMode(collectionId, activeMode)
+        for (const { nodeId, instanceOverrides } of modeChoices) {
+          const node = ctx.graph.getNode(nodeId)
+          if (!node) continue
+          ctx.graph.updateNode(nodeId, {
+            variableModes: { ...node.variableModes, [collectionId]: modeId },
+            instanceOverrides: cloneInstanceOverrideState(instanceOverrides)
+          })
+        }
         refreshVariables(collectionScope(collectionId))
       }
     })

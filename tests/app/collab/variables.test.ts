@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 
+import * as Y from 'yjs'
+
 import { SceneGraph, type Variable } from '@pairdraw/scene-graph'
 import type { Color } from '@pairdraw/scene-graph/primitives'
 import { parseVariableFormula } from '@pairdraw/scene-graph/variables'
 
+import type { YRecords } from '@/app/collab/records'
 import { openRoomSession, type RoomSession } from '@/app/collab/session'
+import { bindVariableSync } from '@/app/collab/variables'
 import { createEditorStore, type EditorStore } from '@/app/editor/session'
 
 import { expectDefined, getNodeOrThrow } from '#tests/helpers/assert'
@@ -269,6 +273,69 @@ describe('variables in a room', () => {
       for (const session of sessions) session.dispose()
       host.preparationController.dispose()
       lateTab.preparationController.dispose()
+    }
+  })
+
+  test('deleting a variable while another peer adds one leaves no dangling variable id in the collection', () => {
+    const host = createEditorStore(new SceneGraph())
+    const guest = createEditorStore(new SceneGraph())
+    const hostDoc = new Y.Doc()
+    const guestDoc = new Y.Doc()
+    // Higher clientID wins Yjs LWW on collection.variableIds, making the race deterministic.
+    hostDoc.clientID = 1
+    guestDoc.clientID = 2
+    const sync = (from: Y.Doc, to: Y.Doc) => {
+      Y.applyUpdate(to, Y.encodeStateAsUpdate(from, Y.encodeStateVector(to)))
+    }
+    try {
+      const collection = host.graph.createCollection('Theme')
+      const brand = host.graph.createVariable('Brand', 'COLOR', collection.id, RED)
+
+      const hostVars = bindVariableSync({
+        store: host,
+        ydoc: hostDoc,
+        yvariables: hostDoc.getMap('variables') as YRecords,
+        ycollections: hostDoc.getMap('collections') as YRecords
+      })
+      const guestVars = bindVariableSync({
+        store: guest,
+        ydoc: guestDoc,
+        yvariables: guestDoc.getMap('variables') as YRecords,
+        ycollections: guestDoc.getMap('collections') as YRecords
+      })
+      try {
+        hostVars.share()
+        sync(hostDoc, guestDoc)
+        expect(guest.graph.variables.has(brand.id)).toBe(true)
+
+        // Concurrently: host deletes Brand while guest adds Accent to the same collection.
+        host.removeVariable(brand.id)
+        const accent = guest.graph.createVariable('Accent', 'COLOR', collection.id, BLUE)
+        guest.graph.variables.delete(accent.id)
+        const guestCol = expectDefined(guest.graph.variableCollections.get(collection.id), 'col')
+        guestCol.variableIds = guestCol.variableIds.filter((id) => id !== accent.id)
+        guest.addVariable(accent)
+
+        sync(hostDoc, guestDoc)
+        sync(guestDoc, hostDoc)
+
+        expect(host.graph.variables.has(brand.id)).toBe(false)
+        expect(guest.graph.variables.has(brand.id)).toBe(false)
+        expect(host.graph.variableCollections.get(collection.id)?.variableIds).not.toContain(
+          brand.id
+        )
+        expect(guest.graph.variableCollections.get(collection.id)?.variableIds).not.toContain(
+          brand.id
+        )
+      } finally {
+        hostVars.dispose()
+        guestVars.dispose()
+      }
+    } finally {
+      hostDoc.destroy()
+      guestDoc.destroy()
+      host.preparationController.dispose()
+      guest.preparationController.dispose()
     }
   })
 })

@@ -26,7 +26,12 @@ export class NativeStdioTransport implements Transport {
 
   async start(): Promise<void> {
     if (this.handle !== null || this.closed) throw new Error('The transport was already started')
-    this.handle = await this.native.spawn(this.request, (event) => this.receive(event))
+    const handle = await this.native.spawn(this.request, (event) => this.receive(event))
+    if (this.isClosed()) {
+      await this.native.close(handle)
+      return
+    }
+    this.handle = handle
   }
 
   async send(message: JSONRPCMessage): Promise<void> {
@@ -64,6 +69,10 @@ export class NativeStdioTransport implements Transport {
       return
     }
     this.onmessage?.(message)
+  }
+
+  private isClosed(): boolean {
+    return this.closed
   }
 
   private finish(): void {

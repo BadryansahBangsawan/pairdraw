@@ -15,14 +15,16 @@ import type {
 } from '@/app/integrations/mcp/stdio/native'
 import { NativeStdioTransport } from '@/app/integrations/mcp/stdio/transport'
 import type { MCPConnection } from '@/app/integrations/mcp/types'
+import { createDeferred } from '@/app/runtime/deferred'
 
 import { createTestMCPServer } from '#tests/helpers/mcp/external-server'
 
 /** Stands in for the desktop shell: a process whose stdin goes to the test server. */
-function fakeShell(options: { noise?: string } = {}) {
+function fakeShell(options: { noise?: string; spawnHandle?: Promise<number> } = {}) {
   const server = createTestMCPServer([{ name: 'read_file', call: () => ({ content: [] }) }])
   const spawned: MCPStdioSpawnRequest[] = []
   const written: string[] = []
+  const closedHandles: number[] = []
   let emit: (event: MCPStdioEvent) => void = () => undefined
   const native: MCPStdioNative = {
     async approve(request) {
@@ -32,18 +34,25 @@ function fakeShell(options: { noise?: string } = {}) {
       spawned.push(request)
       emit = onEvent
       if (options.noise) queueMicrotask(() => emit({ kind: 'message', line: options.noise ?? '' }))
-      return 7
+      return options.spawnHandle ?? 7
     },
     async write(_handle, line) {
       written.push(line)
       const reply = server.answer(v.parse(v.pipe(v.string(), v.parseJson()), line.trim()))
       if (reply) queueMicrotask(() => emit({ kind: 'message', line: JSON.stringify(reply) }))
     },
-    async close() {
+    async close(handle) {
+      closedHandles.push(handle)
       queueMicrotask(() => emit({ kind: 'exit', code: 0 }))
     }
   }
-  return { native, spawned, written, exit: (code: number) => emit({ kind: 'exit', code }) }
+  return {
+    native,
+    spawned,
+    written,
+    closedHandles,
+    exit: (code: number) => emit({ kind: 'exit', code })
+  }
 }
 
 const local: MCPConnection = {
@@ -106,6 +115,37 @@ describe('local MCP servers on the desktop', () => {
     expect(closed).toBeFalse()
     shell.exit(1)
     expect(closed).toBeTrue()
+    await expect(transport.send({ jsonrpc: '2.0', id: 1, method: 'ping' })).rejects.toThrow(
+      'not running'
+    )
+  })
+
+  test('closes a process that finishes spawning after the transport was closed', async () => {
+    const spawnHandle = createDeferred<number>()
+    const shell = fakeShell({ spawnHandle: spawnHandle.promise })
+    const transport = new NativeStdioTransport(
+      {
+        connectionId: 'mcp-files',
+        name: 'Files',
+        command: 'npx',
+        args: [],
+        env: [],
+        locale: 'en'
+      },
+      shell.native
+    )
+    let closeEvents = 0
+    transport.onclose = () => {
+      closeEvents += 1
+    }
+
+    const starting = transport.start()
+    await transport.close()
+    spawnHandle.resolve(42)
+    await starting
+
+    expect(shell.closedHandles).toEqual([42])
+    expect(closeEvents).toBe(1)
     await expect(transport.send({ jsonrpc: '2.0', id: 1, method: 'ping' })).rejects.toThrow(
       'not running'
     )

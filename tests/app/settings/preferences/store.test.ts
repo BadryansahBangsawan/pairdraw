@@ -67,6 +67,12 @@ describe('parseAppPreferences', () => {
     expect(designCheck).toEqual({ preset: 'accessibility', disabledRules: ['spacing'] })
   })
 
+  test('drops the removed Ask before changes setting and leaves Always allow off', () => {
+    const { chat } = parseAppPreferences({ chat: { approveActions: true } })
+    expect(chat).not.toHaveProperty('approveActions')
+    expect(chat.alwaysAllow).toBe(false)
+  })
+
   test('a fresh profile starts on the Pairdraw accent', () => {
     for (const stored of [undefined, {}, { appearance: {} }]) {
       expect(parseAppPreferences(stored).appearance.accent).toEqual({

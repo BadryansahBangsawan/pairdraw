@@ -212,7 +212,11 @@ export const DEFAULT_APP_PREFERENCES: Readonly<AppPreferences> = {
 const STORAGE_KEY = 'pairdraw:preferences:v1'
 
 /** Keys earlier builds stored that this build removed; every other unknown key is kept for newer builds. */
-const REMOVED_KEYS = { root: ['sharing'], designCheck: ['showOnCanvas'] } as const
+const REMOVED_KEYS = {
+  root: ['sharing'],
+  chat: ['approveActions'],
+  designCheck: ['showOnCanvas']
+} as const
 
 /**
  * An object whose fields each fall back to their default, and that is all defaults when absent.
@@ -243,25 +247,31 @@ const appPreferencesSchema = section(
       animations: v.fallback(v.picklist(ANIMATION_PREFERENCES), defaults.appearance.animations),
       accent: v.fallback(accentPreferenceSchema, () => ({ ...DEFAULT_ACCENT }))
     }),
-    chat: section({
-      reasoningDisplay: v.fallback(v.picklist(REASONING_DISPLAYS), defaults.chat.reasoningDisplay),
-      maxAgentSteps: v.fallback(
-        v.pipe(v.unknown(), v.transform(resolveAgentStepLimit)),
-        defaults.chat.maxAgentSteps
-      ),
-      changePreviewSize: v.fallback(
-        v.picklist(CHANGE_PREVIEW_SIZES),
-        defaults.chat.changePreviewSize
-      ),
-      followAgents: v.fallback(v.boolean(), defaults.chat.followAgents),
-      columnOpen: v.fallback(v.boolean(), defaults.chat.columnOpen),
-      canvasPrompt: v.fallback(v.boolean(), defaults.chat.canvasPrompt),
-      animateEdits: v.fallback(v.boolean(), defaults.chat.animateEdits),
-      alwaysAllow: v.fallback(v.boolean(), defaults.chat.alwaysAllow),
-      turnRenders: v.fallback(v.boolean(), defaults.chat.turnRenders),
-      compactAutomatically: v.fallback(v.boolean(), defaults.chat.compactAutomatically),
-      showTokenUsage: v.fallback(v.boolean(), defaults.chat.showTokenUsage)
-    }),
+    chat: section(
+      {
+        reasoningDisplay: v.fallback(
+          v.picklist(REASONING_DISPLAYS),
+          defaults.chat.reasoningDisplay
+        ),
+        maxAgentSteps: v.fallback(
+          v.pipe(v.unknown(), v.transform(resolveAgentStepLimit)),
+          defaults.chat.maxAgentSteps
+        ),
+        changePreviewSize: v.fallback(
+          v.picklist(CHANGE_PREVIEW_SIZES),
+          defaults.chat.changePreviewSize
+        ),
+        followAgents: v.fallback(v.boolean(), defaults.chat.followAgents),
+        columnOpen: v.fallback(v.boolean(), defaults.chat.columnOpen),
+        canvasPrompt: v.fallback(v.boolean(), defaults.chat.canvasPrompt),
+        animateEdits: v.fallback(v.boolean(), defaults.chat.animateEdits),
+        alwaysAllow: v.fallback(v.boolean(), defaults.chat.alwaysAllow),
+        turnRenders: v.fallback(v.boolean(), defaults.chat.turnRenders),
+        compactAutomatically: v.fallback(v.boolean(), defaults.chat.compactAutomatically),
+        showTokenUsage: v.fallback(v.boolean(), defaults.chat.showTokenUsage)
+      },
+      REMOVED_KEYS.chat
+    ),
     files: section({
       recentLimit: v.fallback(recentFilesLimitSchema, defaults.files.recentLimit)
     }),

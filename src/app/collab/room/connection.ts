@@ -126,7 +126,7 @@ export function connectCollabRoom({
       }
       awarenessClientsByPeer.set(peerId, clients)
     } catch {
-      // Malformed awareness from a broken or mismatched peer is dropped.
+      console.warn(`[Collab] Dropped malformed awareness from peer ${peerId}`)
     }
   })
 
@@ -139,7 +139,7 @@ export function connectCollabRoom({
     try {
       sendSyncReply(encodeSyncReply(ydoc, stateVector), peerId)
     } catch {
-      // Malformed state vector from a broken or mismatched peer is dropped.
+      console.warn(`[Collab] Dropped malformed sync request from peer ${peerId}`)
     }
   })
 

@@ -1,4 +1,5 @@
 import * as decoding from 'lib0/decoding'
+import * as v from 'valibot'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import * as Y from 'yjs'
 
@@ -70,7 +71,9 @@ function applyRemote(
   }
 }
 
-function awarenessEntries(data: Uint8Array): AwarenessEntry[] {
+const awarenessStateJsonSchema = v.pipe(v.string(), v.parseJson())
+
+function awarenessEntries(data: Uint8Array): AwarenessEntry[] | null {
   try {
     const decoder = decoding.createDecoder(data)
     const count = decoding.readVarUint(decoder)
@@ -78,11 +81,13 @@ function awarenessEntries(data: Uint8Array): AwarenessEntry[] {
     for (let index = 0; index < count; index++) {
       const clientId = decoding.readVarUint(decoder)
       decoding.readVarUint(decoder)
-      entries.push({ clientId, removed: decoding.readVarString(decoder) === 'null' })
+      const raw = decoding.readVarString(decoder)
+      if (!v.safeParse(awarenessStateJsonSchema, raw).success) return null
+      entries.push({ clientId, removed: raw === 'null' })
     }
     return entries
   } catch {
-    return []
+    return null
   }
 }
 
@@ -115,9 +120,13 @@ export function connectCollabRoom({
   })
 
   getAwareness((data, peerId) => {
+    const entries = awarenessEntries(data)
+    if (!entries) {
+      console.warn(`[Collab] Dropped malformed awareness from peer ${peerId}`)
+      return
+    }
     try {
       // A peer also relays removals of clients it timed out, which are not its own.
-      const entries = awarenessEntries(data)
       awarenessProtocol.applyAwarenessUpdate(awareness, data, 'remote')
       const clients = awarenessClientsByPeer.get(peerId) ?? new Set<number>()
       for (const { clientId, removed } of entries) {

@@ -78,9 +78,12 @@ export function useDesignPromptSetting() {
     mode,
     modified,
     builtIn: BUILT_IN_DESIGN_PROMPT,
-    /** Puts Pairdraw's instructions in the field, to edit rather than start empty. */
+    /**
+     * Puts Pairdraw's instructions in the field, to edit rather than start empty. The copy
+     * stands in for Pairdraw's, so it replaces them instead of being added after them.
+     */
     startFromBuiltIn: () => {
-      text.value = BUILT_IN_DESIGN_PROMPT
+      updatePromptPreferences({ design: { text: BUILT_IN_DESIGN_PROMPT, mode: 'replace' } })
     },
     reset: () => updatePromptPreferences({ design: { ...defaults } })
   }

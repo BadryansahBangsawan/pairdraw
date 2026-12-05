@@ -60,12 +60,16 @@ interface Download {
   progress: DownloadProgress
 }
 
+interface Attachment {
+  download: Download
+}
+
 export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
   const state = shallowRef<UpdaterState>({ status: 'checking' })
   let pending: PendingUpdate | null = null
   // Tauri cannot abort a download, so cancelling only detaches the window from it.
   let download: Download | null = null
-  let attachedTo: Download | null = null
+  let attachedTo: Attachment | null = null
 
   async function release() {
     const update = pending
@@ -97,7 +101,7 @@ export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
         if (event.event === 'Started') progress.total = event.data.contentLength
         else if (event.event === 'Progress') progress.downloaded += event.data.chunkLength
         else return
-        if (attachedTo === current) {
+        if (attachedTo?.download === current) {
           state.value = { status: 'downloading', release: info, progress: { ...progress } }
         }
       })
@@ -110,7 +114,7 @@ export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
   }
 
   // A function, so the check reads the current value after an await.
-  function isAttached(target: Download): boolean {
+  function isAttached(target: Attachment): boolean {
     return attachedTo === target
   }
 
@@ -122,13 +126,14 @@ export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
 
     download ??= startDownload(update)
     const active = download
-    attachedTo = active
+    const attempt: Attachment = { download: active }
+    attachedTo = attempt
     state.value = { status: 'downloading', release: info, progress: { ...active.progress } }
 
     try {
       await active.done
     } catch (error) {
-      if (isAttached(active)) {
+      if (isAttached(attempt)) {
         attachedTo = null
         state.value = {
           status: 'failed',
@@ -139,7 +144,7 @@ export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
       }
       return
     }
-    if (!isAttached(active)) return
+    if (!isAttached(attempt)) return
 
     if (backend.installQuitsApp) {
       // The installer quits the app, so the editor's documents must agree to close first.
@@ -147,7 +152,8 @@ export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
       try {
         approved = await backend.confirmRestart()
       } catch (error) {
-        if (isAttached(active)) {
+        if (isAttached(attempt)) {
+          attachedTo = null
           state.value = {
             status: 'failed',
             step: 'install',
@@ -155,11 +161,10 @@ export function createUpdaterSession(backend: UpdaterBackend): UpdaterSession {
             error: errorMessage(error)
           }
         }
-        attachedTo = null
         return
       }
       // Cancel or Later while the editor was asking wins over a late approval.
-      if (!isAttached(active)) return
+      if (!isAttached(attempt)) return
       if (!approved) {
         attachedTo = null
         state.value = { status: 'available', release: info }

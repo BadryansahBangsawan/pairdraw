@@ -265,6 +265,89 @@ describe('createUpdaterSession', () => {
     expect(session.state.value.status).toBe('available')
   })
 
+  test('asks about documents once when cancelling and reinstalling during a Windows download', async () => {
+    const { update, calls, downloads } = fakeUpdate()
+    const { backend, calls: backendCalls } = fakeBackend(async () => update, {
+      installQuitsApp: true,
+      approve: true
+    })
+    const session = createUpdaterSession(backend)
+    await session.check()
+
+    const first = session.install()
+    session.cancel()
+    const second = session.install()
+    downloads[0]?.finish()
+    await Promise.all([first, second])
+
+    expect(backendCalls).toEqual(['confirmRestart'])
+    expect(calls).toEqual(['download', 'install'])
+    expect(session.state.value.status).toBe('installed')
+  })
+
+  test('ignores a stale Windows approval after cancelling and reinstalling', async () => {
+    const firstAnswer = createDeferred<boolean>()
+    const secondAnswer = createDeferred<boolean>()
+    const answers = [firstAnswer, secondAnswer]
+    const { update, calls, downloads } = fakeUpdate()
+    const { backend, calls: backendCalls } = fakeBackend(async () => update, {
+      installQuitsApp: true,
+      approve: () => answers.shift()?.promise ?? Promise.resolve(false)
+    })
+    const session = createUpdaterSession(backend)
+    await session.check()
+
+    const first = session.install()
+    downloads[0]?.finish()
+    await settle()
+
+    session.cancel()
+    const second = session.install()
+    await settle()
+
+    // The cancelled attempt's late approval must not install before the active attempt approves.
+    firstAnswer.resolve(true)
+    await first
+    expect(calls).toEqual(['download'])
+    expect(session.state.value.status).toBe('downloading')
+
+    secondAnswer.resolve(true)
+    await second
+    expect(backendCalls).toEqual(['confirmRestart', 'confirmRestart'])
+    expect(calls).toEqual(['download', 'install'])
+    expect(session.state.value.status).toBe('installed')
+  })
+
+  test('ignores a stale Windows prompt error after cancelling and reinstalling', async () => {
+    const firstAnswer = createDeferred<boolean>()
+    const secondAnswer = createDeferred<boolean>()
+    const answers = [firstAnswer, secondAnswer]
+    const { update, calls, downloads } = fakeUpdate()
+    const { backend } = fakeBackend(async () => update, {
+      installQuitsApp: true,
+      approve: () => answers.shift()?.promise ?? Promise.resolve(false)
+    })
+    const session = createUpdaterSession(backend)
+    await session.check()
+
+    const first = session.install()
+    downloads[0]?.finish()
+    await settle()
+
+    session.cancel()
+    const second = session.install()
+    await settle()
+
+    firstAnswer.reject(new Error('stale prompt failed'))
+    await first
+    expect(session.state.value.status).toBe('downloading')
+
+    secondAnswer.resolve(true)
+    await second
+    expect(calls).toEqual(['download', 'install'])
+    expect(session.state.value.status).toBe('installed')
+  })
+
   test('reports a failed document prompt instead of waiting', async () => {
     const { update, calls, downloads } = fakeUpdate()
     const { backend } = fakeBackend(async () => update, {

@@ -1,4 +1,3 @@
-import { MCP_AGENT_GONE_MS } from '@/app/automation/lifetime'
 import { getTabById, type Tab } from '@/app/tabs'
 
 export type UnknownRecord = { [key: string]: unknown }
@@ -26,31 +25,12 @@ export class AutomationDocumentError extends Error {
 
 type SessionMemory = { state: 'open'; tabId: string; owns: boolean } | { state: 'closed' }
 
-/** The document each MCP session last edited. The person's tab switches do not write it. */
+/**
+ * The document each MCP session last edited. The person's tab switches do not write it. A quiet
+ * session keeps it: the MCP server reports every session it ends, and the bridge ends the sessions
+ * of a connection that closes, so neither a pause nor a long think drops it.
+ */
 const sessions = new Map<string, SessionMemory>()
-/** Dropped with the agent when a session never says goodbye. */
-const expiries = new Map<string, ReturnType<typeof setTimeout>>()
-
-function scheduleExpiry(sessionId: string): void {
-  const pending = expiries.get(sessionId)
-  if (pending !== undefined) clearTimeout(pending)
-  const timer = setTimeout(() => {
-    expiries.delete(sessionId)
-    sessions.delete(sessionId)
-  }, MCP_AGENT_GONE_MS)
-  // Bun's test process would wait out the quiet period. A browser timer has no unref.
-  if (isTimer(timer)) timer.unref()
-  expiries.set(sessionId, timer)
-}
-
-function isTimer(value: unknown): value is { unref: () => void } {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'unref' in value &&
-    typeof value.unref === 'function'
-  )
-}
 
 export type SessionDocument = { tab: Tab; owns: boolean }
 
@@ -61,8 +41,6 @@ export type SessionDocument = { tab: Tab; owns: boolean }
 export function sessionDocument(sessionId: string): SessionDocument | 'closed' | 'none' {
   const memory = sessions.get(sessionId)
   if (!memory) return 'none'
-  // A call is the session still being here, so the quiet period starts again.
-  scheduleExpiry(sessionId)
   if (memory.state === 'closed') return 'closed'
   const tab = getTabById(memory.tabId)
   if (tab?.kind !== 'document') {
@@ -77,20 +55,15 @@ export function rememberSessionDocument(sessionId: string, tabId: string, owns: 
   const current = sessions.get(sessionId)
   const kept = owns || (current?.state === 'open' && current.tabId === tabId && current.owns)
   sessions.set(sessionId, { state: 'open', tabId, owns: kept })
-  scheduleExpiry(sessionId)
 }
 
 /** The session's document is gone. Later untargeted calls fail until it opens another. */
 export function markSessionDocumentClosed(sessionId: string): void {
   sessions.set(sessionId, { state: 'closed' })
-  scheduleExpiry(sessionId)
 }
 
 /** The MCP session ended, so its document memory ends with it. */
 export function forgetSessionDocument(sessionId: string): void {
-  const pending = expiries.get(sessionId)
-  if (pending !== undefined) clearTimeout(pending)
-  expiries.delete(sessionId)
   sessions.delete(sessionId)
 }
 

@@ -32,8 +32,9 @@ import { asDouble } from '#tests/helpers/doubles'
 
 /**
  * Seam: whether a session owns the document it is editing.
- * Catches a close that discards someone else's file, and a session that keeps
- * a document after it has gone. Misses the tab the person is looking at.
+ * Catches a close that discards someone else's file, a session that keeps a
+ * document after it has ended, and a quiet session that loses its document.
+ * Misses the tab the person is looking at.
  */
 
 const { handleRequest } = createAutomationCommandHandlers(makeFigmaFromStore)
@@ -166,20 +167,16 @@ describe('opening a file the person already has open', () => {
 })
 
 describe('session document memory', () => {
-  test('drops the document after the client has been gone', () => {
+  test('keeps the document through a quiet period until the session ends', () => {
     const tab = createTab()
     jest.useFakeTimers()
     try {
+      // The server reports the sessions it ends; a quiet session is still there.
       rememberSessionDocument(sessionName, tab.id, true)
-      jest.advanceTimersByTime(MCP_AGENT_GONE_MS - 1)
-      // A call during the quiet period starts it again. The next wait is a full period.
-      expect(sessionDocument(sessionName)).toMatchObject({ owns: true })
-      jest.advanceTimersByTime(MCP_AGENT_GONE_MS - 1)
+      jest.advanceTimersByTime(MCP_AGENT_GONE_MS * 2)
       expect(sessionDocument(sessionName)).toMatchObject({ owns: true })
 
-      forgetSessionDocument(sessionName)
-      rememberSessionDocument(sessionName, tab.id, true)
-      jest.advanceTimersByTime(MCP_AGENT_GONE_MS)
+      endAgentSession(sessionName)
       expect(sessionDocument(sessionName)).toBe('none')
     } finally {
       jest.useRealTimers()
@@ -187,7 +184,7 @@ describe('session document memory', () => {
     }
   })
 
-  test('drops a closed document when the session ends, and after the client is gone', () => {
+  test('keeps a closed document closed through a quiet period, until the session ends', () => {
     const tab = createTab()
     rememberSessionDocument(sessionName, tab.id, true)
     markSessionDocumentClosed(sessionName)
@@ -199,7 +196,8 @@ describe('session document memory', () => {
       rememberSessionDocument(sessionName, tab.id, true)
       markSessionDocumentClosed(sessionName)
       jest.advanceTimersByTime(MCP_AGENT_GONE_MS)
-      expect(sessionDocument(sessionName)).toBe('none')
+      // The session does not slide onto the document in front once the quiet period has passed.
+      expect(sessionDocument(sessionName)).toBe('closed')
     } finally {
       jest.useRealTimers()
       forgetSessionDocument(sessionName)

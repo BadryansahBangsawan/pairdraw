@@ -60,7 +60,9 @@ async function setupWithOutdatedInstances() {
 async function waitFor(check: () => boolean, attempts = 20): Promise<void> {
   for (let index = 0; index < attempts; index++) {
     if (check()) return
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5)
+    })
   }
 }
 

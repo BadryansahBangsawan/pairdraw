@@ -480,7 +480,7 @@ export class LibraryService implements ComponentCatalog {
     revisionIds: ReadonlySet<string>
   ): Promise<string | null> {
     if (revisionIds.size === 0) return null
-    if (revisionIds.size === 1) return [...revisionIds][0] ?? null
+    if (revisionIds.size === 1) return [...revisionIds][0]
     const visited = new Set<string>([latest.manifest.revisionId])
     let cursor = latest.manifest.previousRevisionId
     let oldestOnChain: string | null = null
@@ -493,7 +493,7 @@ export class LibraryService implements ComponentCatalog {
         if (matchedCount === revisionIds.size) return oldestOnChain
       }
       const revision = await unlessMissing(this.#getRevision(libraryId, cursor))
-      cursor = revision?.manifest.previousRevisionId
+      cursor = revision?.manifest.previousRevisionId ?? null
     }
     return this.#earliestPublishedRevisionId(libraryId, revisionIds, oldestOnChain)
   }
@@ -513,7 +513,7 @@ export class LibraryService implements ComponentCatalog {
         oldestId = revisionId
       }
     }
-    return oldestId ?? [...revisionIds][0] ?? null
+    return oldestId ?? [...revisionIds][0]
   }
 
   async #plansForGroups(

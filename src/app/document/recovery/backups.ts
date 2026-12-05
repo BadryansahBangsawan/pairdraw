@@ -1,7 +1,15 @@
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
-import { sessionBackupHandle } from '@/app/document/recovery/meta'
+import {
+  readBrowserFileFingerprint,
+  rememberSessionBackupHandle,
+  sessionBackupHandle
+} from '@/app/document/recovery/meta'
 import { getRecoveryStore } from '@/app/document/recovery/store'
-import type { RecoverySnapshotMeta, RecoveryStore } from '@/app/document/recovery/types'
+import type {
+  RecoverySnapshotMeta,
+  RecoveryStore,
+  StoredFileFingerprint
+} from '@/app/document/recovery/types'
 import { fileIdentitiesMatch, storedIdentityMatchesFile } from '@/app/tabs/open/identity'
 
 /**
@@ -10,17 +18,32 @@ import { fileIdentitiesMatch, storedIdentityMatchesFile } from '@/app/tabs/open/
  */
 export const FILE_BACKUP_UNCLAIMED_MS = 7 * 24 * 60 * 60 * 1000
 
+function fingerprintsMatch(
+  stored: StoredFileFingerprint | undefined,
+  opened: StoredFileFingerprint | undefined
+): boolean {
+  return (
+    stored !== undefined &&
+    opened !== undefined &&
+    stored.size === opened.size &&
+    stored.lastModified === opened.lastModified
+  )
+}
+
 /**
- * Backups known to belong to `identity`: desktop files match by path, and browser files match
- * only by the live handle kept for this session (`isSameEntry`). A browser backup from an earlier
- * session keeps only its file's name, which another file can share, so it is never matched to an
- * opened file and instead appears in the startup Recover dialog.
+ * Backups known to belong to `identity`: desktop files match by path, same-session browser files
+ * match by the live handle (`isSameEntry`), and earlier-session browser files match when the
+ * reopened file's size and last-modified time match the fingerprint saved with the backup. A
+ * name-only match with no matching fingerprint is skipped so another file with the same name is
+ * never offered or able to delete it.
  */
 async function matchFileBackups(
   identity: DocumentSourceIdentity,
   store: RecoveryStore
 ): Promise<RecoverySnapshotMeta[]> {
   const matches: RecoverySnapshotMeta[] = []
+  let openedFingerprint: StoredFileFingerprint | undefined
+  let readOpened = false
   for (const snapshot of await store.list()) {
     if (!snapshot.source || !storedIdentityMatchesFile(snapshot.source, identity)) continue
     if (snapshot.source.path && identity.path) {
@@ -28,7 +51,17 @@ async function matchFileBackups(
       continue
     }
     const handle = sessionBackupHandle(snapshot.id)
-    if (handle && (await fileIdentitiesMatch({ handle, path: null }, identity))) {
+    if (handle) {
+      if (await fileIdentitiesMatch({ handle, path: null }, identity)) matches.push(snapshot)
+      continue
+    }
+    if (!snapshot.source.file || !identity.handle) continue
+    if (!readOpened) {
+      openedFingerprint = await readBrowserFileFingerprint(identity.handle)
+      readOpened = true
+    }
+    if (fingerprintsMatch(snapshot.source.file, openedFingerprint)) {
+      rememberSessionBackupHandle(snapshot.id, identity.handle)
       matches.push(snapshot)
     }
   }
@@ -79,12 +112,10 @@ export async function takeFileBackup(
 }
 
 /**
- * Whether the startup Recover dialog lists this copy: a document with no file always, an
- * earlier-session browser backup whose live handle is gone (so reopening the file can no longer
- * match it safely), and any other file's backup once it went unclaimed for long.
+ * Whether the startup Recover dialog lists this copy: a document with no file always, a file's
+ * backup once it went unclaimed for long.
  */
 export function listedAtStartup(snapshot: RecoverySnapshotMeta, now = Date.now()): boolean {
   if (!snapshot.source) return true
-  if (!snapshot.source.path && !sessionBackupHandle(snapshot.id)) return true
   return now - Date.parse(snapshot.updatedAt) >= FILE_BACKUP_UNCLAIMED_MS
 }

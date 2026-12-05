@@ -1,13 +1,23 @@
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
 
 /**
+ * Facts about a browser file recorded when its backup was written, used after a reload to tell
+ * the same file from a different file that shares its name without storing a live handle.
+ */
+export type StoredFileFingerprint = Readonly<{
+  size: number
+  lastModified: number
+}>
+
+/**
  * The shape of a file recorded in a stored snapshot. A live handle cannot be stored: Chromium
  * crashes when deserializing one from IndexedDB, so only the file's path and, for a browser file,
- * its name survive.
+ * its name and fingerprint survive.
  */
 export type StoredSourceIdentity = Readonly<{
   handleName: string | null
   path: string | null
+  file?: StoredFileFingerprint
 }>
 
 export interface RecoverySnapshotMeta {

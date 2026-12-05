@@ -3,6 +3,7 @@ import type { DBSchema } from 'idb'
 import {
   clearSessionBackupHandles,
   forgetSessionBackupHandle,
+  readBrowserFileFingerprint,
   recoverySnapshotMeta
 } from '@/app/document/recovery/meta'
 import type {
@@ -71,10 +72,14 @@ export function createIdbRecoveryStore(): RecoveryStore {
     },
 
     async write(input: RecoverySnapshotInput) {
+      const file =
+        input.source && !('handleName' in input.source)
+          ? await readBrowserFileFingerprint(input.source.handle)
+          : undefined
       const db = await database.open()
       const storeBinary = await binaryStorage()
       const transaction = db.transaction(['meta', 'fig'], 'readwrite')
-      const metadata = recoverySnapshotMeta(input)
+      const metadata = recoverySnapshotMeta(input, file)
       await Promise.all([
         transaction.objectStore('meta').put(metadata),
         transaction.objectStore('fig').put(storeBinary(input.figBytes), input.id),

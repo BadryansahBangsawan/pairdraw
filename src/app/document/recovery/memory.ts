@@ -1,4 +1,8 @@
-import { forgetSessionBackupHandle, recoverySnapshotMeta } from '@/app/document/recovery/meta'
+import {
+  forgetSessionBackupHandle,
+  readBrowserFileFingerprint,
+  recoverySnapshotMeta
+} from '@/app/document/recovery/meta'
 import type {
   RecoverySnapshot,
   RecoverySnapshotInput,
@@ -19,7 +23,11 @@ export function createMemoryRecoveryStore(): RecoveryStore {
       return snapshot ? structuredClone(snapshot) : null
     },
     async write(input: RecoverySnapshotInput) {
-      const metadata = recoverySnapshotMeta(input)
+      const file =
+        input.source && !('handleName' in input.source)
+          ? await readBrowserFileFingerprint(input.source.handle)
+          : undefined
+      const metadata = recoverySnapshotMeta(input, file)
       snapshots.set(input.id, {
         ...metadata,
         figBytes: new Uint8Array(input.figBytes)

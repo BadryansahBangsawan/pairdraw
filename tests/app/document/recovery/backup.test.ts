@@ -216,7 +216,7 @@ describe('file backups', () => {
     expect(
       await takeFileBackup(opened, { modifiedAt: Date.parse(backup.updatedAt) + 1000, store })
     ).toBeNull()
-    expect(listedAtStartup(backup)).toBe(true)
+    expect(listedAtStartup(backup)).toBe(false)
     expect((await store.list()).map((snapshot) => snapshot.id)).toEqual(['earlier-browser-session'])
   })
 

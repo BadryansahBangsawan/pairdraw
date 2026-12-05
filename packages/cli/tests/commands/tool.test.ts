@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test'
-import { copyFile, mkdtemp, readFile } from 'node:fs/promises'
+import { access, copyFile, mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -195,5 +195,27 @@ describe('tool arguments from stdin', () => {
     expect(result.exitCode).toBe(0)
     const created = parseJSON(result.stdout, v.object({ type: v.literal('RECTANGLE') }))
     expect(created.type).toBe('RECTANGLE')
+  })
+})
+
+describe('tool call with an export path', () => {
+  // export_svg describes `path` as "Write exported data to this path instead of returning it".
+  // A call that exits 0 must have written the file; otherwise it must fail and say why.
+  test('export_svg either writes the path it was given or fails', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'pairdraw-tool-path-'))
+    const out = join(dir, 'out.svg')
+    const result = await cli([
+      'tool',
+      'call',
+      'export_svg',
+      FIXTURE,
+      '--args',
+      JSON.stringify({ ids: ['1:3463'], path: out })
+    ])
+    const written = await access(out).then(
+      () => true,
+      () => false
+    )
+    expect({ exitCode: result.exitCode, written }).not.toEqual({ exitCode: 0, written: false })
   })
 })

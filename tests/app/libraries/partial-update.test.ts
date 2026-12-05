@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   LibraryRevisionNotFoundError,
   MemoryLibraryCatalog,
-  type ComponentLibraryCatalog
+  type LibraryCatalog
 } from '@pairdraw/core/library'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
@@ -190,15 +190,13 @@ describe('partial library updates', () => {
       publishedAt: '2026-01-01T00:00:00Z'
     })
 
-    const catalog: ComponentLibraryCatalog = {
+    const catalog: LibraryCatalog = {
       listLibraries: () => inner.listLibraries(),
-      listRevisions: (libraryId) => inner.listRevisions(libraryId),
       getRevision: async (libraryId, revisionId) => {
         if (libraryId === 'broken') throw new LibraryRevisionNotFoundError(libraryId, revisionId)
         return inner.getRevision(libraryId, revisionId)
       },
-      publishRevision: (input) => inner.publishRevision(input),
-      deleteLibrary: (libraryId) => inner.deleteLibrary(libraryId)
+      publishRevision: (input) => inner.publishRevision(input)
     }
 
     const consumer = new SceneGraph()

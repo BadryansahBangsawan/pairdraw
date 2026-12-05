@@ -285,8 +285,8 @@ function rememberEdge(graph: SceneGraph, connector: SceneNode, edge: DrawIOCell)
 
 /**
  * The edge cell a connector was read from, while nothing shaping it has been edited since: its
- * own route, its line and label, or an end's layer and the layers that place it. Null once any
- * of those changed, so the writer routes the connector from its live state.
+ * own route, its line and label, its enclosing layers, or an end's layer and the layers that
+ * place it. Null once any of those changed, so the writer routes the connector from its live state.
  */
 export function keptEdge(
   graph: SceneGraph,
@@ -302,12 +302,18 @@ export function keptEdge(
     node.source.editedFields.some((field) => !isDerivedField(field) && !isPlacementField(field))
   if (appearsEdited(connector) || appearsEdited(parts.line) || appearsEdited(parts.label))
     return null
-  for (const endpoint of [connector.connectorStart, connector.connectorEnd]) {
-    let layer = endpoint?.nodeId ? graph.getNode(endpoint.nodeId) : undefined
-    while (layer && layer.type !== 'CANVAS') {
-      if (layer.source.editedFields.some((field) => !isDerivedField(field))) return null
-      layer = layer.parentId ? graph.getNode(layer.parentId) : undefined
-    }
+  for (const startId of [
+    connector.parentId,
+    connector.connectorStart?.nodeId,
+    connector.connectorEnd?.nodeId
+  ]) {
+    if (!startId) continue
+    const edited = graph.closest(
+      startId,
+      (layer) =>
+        layer.type === 'CANVAS' || layer.source.editedFields.some((field) => !isDerivedField(field))
+    )
+    if (edited && edited.type !== 'CANVAS') return null
   }
   return kept
 }

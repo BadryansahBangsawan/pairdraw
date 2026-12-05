@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
 
 import { parseDrawIOFile } from '@pairdraw/drawio'
-import { BUILTIN_IO_FORMATS, IORegistry } from '#core/io'
-
 import { SceneGraph } from '@pairdraw/scene-graph'
+import { layoutConnector } from '@pairdraw/scene-graph/connectors'
+
+import { BUILTIN_IO_FORMATS, IORegistry } from '#core/io'
 
 const io = new IORegistry(BUILTIN_IO_FORMATS)
 
@@ -28,7 +29,6 @@ async function writtenEdge(graph: SceneGraph) {
   const file = parseDrawIOFile(text)
   return file?.pages[0]?.cells.find((cell) => cell.kind === 'edge')
 }
-
 
 /** A card of the kinds a Figma document uses most, written to draw.io and read back. */
 function card() {
@@ -61,7 +61,8 @@ function card() {
 
 async function roundTrip(graph: SceneGraph): Promise<SceneGraph> {
   const written = await io.writeDocument('drawio', graph)
-  const text = typeof written.data === 'string' ? written.data : new TextDecoder().decode(written.data)
+  const text =
+    typeof written.data === 'string' ? written.data : new TextDecoder().decode(written.data)
   const { graph: back } = await io.readDocument({
     name: 'roundtrip.drawio',
     data: new TextEncoder().encode(text)
@@ -128,4 +129,45 @@ test('writes a connector whose route was dragged with the route it now takes', a
   const edge = await writtenEdge(graph)
 
   expect(edge?.geometry.points).not.toEqual(ROUTE)
+})
+
+test('writes a connector inside an edited frame with its live geometry rather than the stale draw.io route', async () => {
+  const withParentFrame = `<mxfile><diagram id="p" name="Flow"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="80" height="40" as="geometry"/></mxCell><mxCell id="b" value="B" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="440" y="240" width="80" height="40" as="geometry"/></mxCell><mxCell id="f" value="" style="container=1;html=1;" vertex="1" parent="1"><mxGeometry x="100" y="100" width="200" height="200" as="geometry"/></mxCell><mxCell id="free" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;" edge="1" parent="f"><mxGeometry relative="1" as="geometry"><mxPoint x="20" y="40" as="sourcePoint"/><mxPoint x="180" y="40" as="targetPoint"/><mxArray as="points"><mxPoint x="100" y="120"/></mxArray></mxGeometry></mxCell><mxCell id="bridged" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="f" source="a" target="b"><mxGeometry relative="1" as="geometry"><mxArray as="points"><mxPoint x="160" y="60"/></mxArray></mxGeometry></mxCell></root></mxGraphModel></diagram></mxfile>`
+
+  const { graph } = await read(withParentFrame)
+  const frame = graph.getChildren(graph.getPages()[0].id).find((node) => node.type === 'FRAME')
+  if (!frame) throw new Error('expected a frame')
+  const [free, bridged] = [...graph.getAllNodes()].filter((node) => node.type === 'CONNECTOR')
+  if (!free || !bridged) throw new Error('expected two connectors')
+
+  // Unedited connectors inside a frame keep their original draw.io waypoints.
+  const initialWritten = await io.writeDocument('drawio', graph)
+  const initialText =
+    typeof initialWritten.data === 'string'
+      ? initialWritten.data
+      : new TextDecoder().decode(initialWritten.data)
+  const initialCells = parseDrawIOFile(initialText)?.pages[0]?.cells ?? []
+  expect(
+    initialCells.find((cell) => cell.kind === 'edge' && !cell.source && !cell.target)?.geometry
+      .points
+  ).toEqual([{ x: 100, y: 120 }])
+  expect(
+    initialCells.find((cell) => cell.kind === 'edge' && cell.source && cell.target)?.geometry.points
+  ).toEqual([{ x: 160, y: 60 }])
+
+  // Rotating and moving the parent frame changes the coordinate frame of connectors inside it.
+  graph.updateNode(frame.id, { rotation: 90, x: 400, y: 250 })
+  layoutConnector(graph, bridged)
+
+  const written = await io.writeDocument('drawio', graph)
+  const text =
+    typeof written.data === 'string' ? written.data : new TextDecoder().decode(written.data)
+  const cells = parseDrawIOFile(text)?.pages[0]?.cells ?? []
+  const freeCell = cells.find((cell) => cell.kind === 'edge' && !cell.source && !cell.target)
+  const bridgedCell = cells.find((cell) => cell.kind === 'edge' && cell.source && cell.target)
+
+  expect(freeCell?.geometry.sourcePoint).toEqual({ x: 160, y: 20 })
+  expect(freeCell?.geometry.targetPoint).toEqual({ x: 160, y: 180 })
+  expect(freeCell?.geometry.points).not.toEqual([{ x: 100, y: 120 }])
+  expect(bridgedCell?.geometry.points).not.toEqual([{ x: 160, y: 60 }])
 })

@@ -1,0 +1,5 @@
+- SVG export now clips layers under a rotated, flipped, or nested vector mask to the outline you see, instead of writing a clip path some viewers ignore.
+- SVG export no longer cuts off a line's shadow or blur, a wide outside stroke, or content that spills out of an unclipped frame or group.
+- Exporting draw.io now attaches a connector to the side you see on a rotated or flipped shape.
+- Opening a draw.io file keeps the rotation and flips of frames, sections, rectangles, and ellipses, and lays out their children where draw.io draws them.
+- Saving a draw.io file after moving or rotating a frame routes connectors inside it from their current position instead of the route they were opened with.

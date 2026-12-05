@@ -54,9 +54,11 @@ function dropPosition(slide: SlideSummary): 'before' | 'after' | undefined {
 
 function setupItem(value: Element | ComponentPublicInstance | null, slide: SlideSummary) {
   const element = value && '$el' in value ? value.$el : value
-  reorder.setupItem(canReorder.value && element instanceof HTMLElement ? element : null, () => ({
-    id: slide.id
-  }))
+  reorder.setupItem(
+    element instanceof HTMLElement ? element : null,
+    () => ({ id: slide.id }),
+    canReorder.value
+  )
 }
 
 /** Tells a screen reader where a moved slide landed. */

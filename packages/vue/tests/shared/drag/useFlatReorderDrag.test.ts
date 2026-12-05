@@ -136,6 +136,32 @@ describe('useFlatReorderDrag', () => {
     }
   })
 
+  test('turns drag off when the caller disables an item while its element stays mounted', () => {
+    const scope = effectScope()
+    const drag = scope.run(() =>
+      useFlatReorderDrag({
+        items: () => [{ id: 'SECTION' }],
+        onMove: () => undefined
+      })
+    )
+    if (!drag) throw new Error('expected effectScope to return drag state')
+
+    const el = createConnectedDiv()
+    try {
+      drag.setupItem(el, () => ({ id: 'SECTION' }))
+      expect(el.getAttribute('draggable')).toBe('true')
+      expect(el.getAttribute('data-drop-target-for-element')).toBe('true')
+
+      // A document becoming read-only disables the same, still mounted slide.
+      drag.setupItem(el, () => ({ id: 'SECTION' }), false)
+      expect(el.getAttribute('draggable')).toBeNull()
+      expect(el.getAttribute('data-drop-target-for-element')).toBeNull()
+    } finally {
+      scope.stop()
+      el.remove()
+    }
+  })
+
   test('calls onMove on same-index neighbor edge drops when allowSameIndexMove is enabled', () => {
     const moves: Array<{ sourceId: string; targetIndex: number }> = []
     const scope = effectScope()

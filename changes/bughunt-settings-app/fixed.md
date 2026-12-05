@@ -12,3 +12,4 @@
 - An unrecognized saved theme value now falls back to the default dark theme instead of leaving the theme setting corrupted.
 - Copy diagnostics now reports an error instead of showing Copied when writing to the clipboard fails.
 - Changing AI settings or toggling the chat column no longer breaks saving preferences.
+- Slides stop accepting drags when a document becomes read-only, while rows moved in Customize toolbar stay draggable.

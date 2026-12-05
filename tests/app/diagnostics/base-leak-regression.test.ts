@@ -43,7 +43,12 @@ const WRAPPERS: ((line: string) => string)[] = [
   (line) => `[${line}]`,
   (line) => JSON.stringify({ a: { b: { c: line } } }, null, 2),
   (line) => `{"msg":"${line.replaceAll('\n', '\\n')}"`,
-  (line) => `{"msg":"${line}"}`
+  (line) => `{"msg":"${line}"}`,
+  // A wrapped header dump folds a line ending before the value or the separator.
+  (line) => line.replace(' ', '\n'),
+  (line) => line.replace(' ', '\r\n'),
+  (line) => line.replace(/[=:]/, (separator) => `\n${separator}`),
+  (line) => JSON.stringify({ msg: line.replace(' ', '\n') })
 ]
 
 /** Every generated case where the base scrubber redacted the secret. */
@@ -61,9 +66,14 @@ function cases(): { text: string; secret: string }[] {
   return generated
 }
 
+/** The exact number of cases the base already redacts; an empty corpus must fail. */
+const EXPECTED_CASES = 316
+
 describe('leak regression against the base scrubber', () => {
   test('never keeps a secret the base scrubber redacted', () => {
-    const failures = cases().filter(({ text, secret }) =>
+    const generated = cases()
+    expect(generated).toHaveLength(EXPECTED_CASES)
+    const failures = generated.filter(({ text, secret }) =>
       scrubDiagnosticText(text).includes(secret)
     )
     expect(failures.map(({ text }) => text)).toEqual([])

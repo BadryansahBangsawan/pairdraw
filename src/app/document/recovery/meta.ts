@@ -5,7 +5,7 @@ import type {
 } from '@/app/document/recovery/types'
 
 /**
- * The browser file each backup written or matched in this session belongs to. A stored backup
+ * The browser file each backup written in this session belongs to. A stored backup
  * cannot keep a live handle (Chromium crashes reading one back from IndexedDB); while the session
  * lasts, the live handle tells same-named files apart with `isSameEntry`.
  */

@@ -197,4 +197,37 @@ describe('backups of two browser files with the same name', () => {
       await store.clear()
     }
   })
+
+  test('an older earlier-session backup is kept when a newer one of the same file is offered', async () => {
+    const store = createIdbRecoveryStore()
+    await store.clear()
+    try {
+      const stats = { size: 512, lastModified: 1_700_000_001_000 }
+      await store.write({
+        id: 'older-backup',
+        documentName: 'landing',
+        figBytes: new Uint8Array([1]),
+        source: browserFile('landing.fig', stats)
+      })
+      await Bun.sleep(5)
+      await store.write({
+        id: 'newer-backup',
+        documentName: 'landing',
+        figBytes: new Uint8Array([2]),
+        source: browserFile('landing.fig', stats)
+      })
+      clearSessionBackupHandles()
+
+      // Both match only by fingerprint, so neither is certainly this file's: the newer one is
+      // offered and the older one stays for the person to answer, never deleted as stale.
+      const reopened = browserFile('landing.fig', stats)
+      expect((await takeFileBackup(reopened, { store }))?.id).toBe('newer-backup')
+      expect((await store.list()).map((snapshot) => snapshot.id).sort()).toEqual([
+        'newer-backup',
+        'older-backup'
+      ])
+    } finally {
+      await store.clear()
+    }
+  })
 })

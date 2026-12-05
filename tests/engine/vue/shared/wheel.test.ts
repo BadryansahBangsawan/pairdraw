@@ -217,4 +217,13 @@ describe('wheel zoom preferences', () => {
   test('pans a plain wheel by default', () => {
     expect(createWheelSteps('mac')(event(4))).toEqual({ kind: 'pan', dx: 0, dy: 8 })
   })
+
+  test('inverts a Windows or Linux Ctrl+wheel mouse notch under fractional display scaling', () => {
+    for (const platform of ['windows', 'other'] as const) {
+      const step = createWheelSteps(platform, () => 1, inverted)
+      // At 150% DPI scaling, a single mouse wheel notch reports fractional deltaY alongside wheelDeltaY: -120.
+      const scaledNotch = event(66.6667, { ctrlKey: true, wheelDeltaX: 0, wheelDeltaY: -120 })
+      expect(zoomScale(step(scaledNotch))).toBeGreaterThan(1)
+    }
+  })
 })

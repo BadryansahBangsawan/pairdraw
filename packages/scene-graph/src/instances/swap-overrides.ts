@@ -70,10 +70,10 @@ export function captureInstanceOverrides(
   return captured
 }
 
-function changesFor(layer: CapturedLayer): Partial<SceneNode> {
+function changesFor(child: SceneNode, layer: CapturedLayer): Partial<SceneNode> {
   const changes: Partial<SceneNode> = {}
-  const bindings: Record<string, string> = {}
-  const modes: Record<string, string> = {}
+  const bindings: Record<string, string> = { ...child.boundVariables }
+  const modes: Record<string, string> = { ...child.variableModes }
   let bindingsTouched = false
   let modesTouched = false
   for (const field of layer.fields) {
@@ -82,6 +82,7 @@ function changesFor(layer: CapturedLayer): Partial<SceneNode> {
       bindingsTouched = true
       if (binding in layer.snapshot.boundVariables)
         bindings[binding] = layer.snapshot.boundVariables[binding]
+      else Reflect.deleteProperty(bindings, binding)
       continue
     }
     const collection = overriddenVariableModeCollection(field)
@@ -89,6 +90,7 @@ function changesFor(layer: CapturedLayer): Partial<SceneNode> {
       modesTouched = true
       if (collection in layer.snapshot.variableModes)
         modes[collection] = layer.snapshot.variableModes[collection]
+      else Reflect.deleteProperty(modes, collection)
       continue
     }
     if (isInstanceOverrideField(field)) copyProp(changes, layer.snapshot, field)
@@ -115,7 +117,7 @@ export function restoreInstanceOverrides(
   })
   if (!paths.length) return
   for (const { child, layer } of paths) {
-    const changes = changesFor(layer)
+    const changes = changesFor(child, layer)
     if (Object.keys(changes).length) graph.updateNode(child.id, changes)
     for (const field of layer.fields)
       setInstanceOverride(ownInstanceOverrides(instance), instance.id, child.id, field)

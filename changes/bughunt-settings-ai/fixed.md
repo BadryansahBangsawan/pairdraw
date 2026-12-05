@@ -1,0 +1,1 @@
+- Editing a model in **Settings → Models** into a coding agent no longer breaks Review and Fast tasks, and unticking **Vision** on the Design model clears a Vision role set to "Same as Design" right away instead of after a restart.

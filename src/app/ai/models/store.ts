@@ -478,7 +478,6 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
   if (takesDesignRole(settings, profile)) {
     settings.assignments.design = profile.id
     removeUnusedPlaceholderModel(settings)
-    enforceModelRoleRules(settings)
   }
   if (
     aiModelSettings.value.assignments.vision === null &&
@@ -487,12 +486,8 @@ export function saveModelProfileDraft(draft: AIModelProfileDraft): AIModelProfil
   ) {
     aiModelSettings.value.assignments.vision = 'design'
   }
-  if (
-    aiModelSettings.value.assignments.vision === profile.id &&
-    !profile.capabilities.includes('vision')
-  ) {
-    aiModelSettings.value.assignments.vision = null
-  }
+  // An edit can turn a model into an agent or drop Vision: apply the rules a restart applies.
+  enforceModelRoleRules(aiModelSettings.value)
   return profile
 }
 

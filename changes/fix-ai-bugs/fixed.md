@@ -1,1 +1,2 @@
 - Review keeps working after you switch the chat to a coding agent: Review set to "Same as Design" now shows no Review model instead of failing.
+- A provider that rejects the output limit (for example `max_tokens`) no longer shows "Your provider API key is invalid or expired".

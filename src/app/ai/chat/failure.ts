@@ -178,7 +178,8 @@ function failureReason(error: unknown): AIChatFailureReason {
 function messageFailureReason(text: string): AIChatFailureReason {
   if (
     (text.includes('expired') || text.includes('invalid') || text.includes('authentication')) &&
-    (text.includes('key') || text.includes('token') || text.includes('credential'))
+    // A bare "token" is a credential; "max_tokens" or "tokens" is an output or context size.
+    (text.includes('key') || /\btoken\b/.test(text) || text.includes('credential'))
   ) {
     return 'authentication'
   }

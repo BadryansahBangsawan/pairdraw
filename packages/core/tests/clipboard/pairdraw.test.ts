@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
-import { deflateSync } from 'fflate'
-import { fromUint8Array } from 'js-base64'
+import { deflateSync, inflateSync } from 'fflate'
+import { fromUint8Array, toUint8Array } from 'js-base64'
 
 import { buildPairdrawClipboardHTML, parsePairdrawClipboard } from '@pairdraw/core/clipboard'
 import { SceneGraph } from '@pairdraw/scene-graph'
@@ -150,3 +150,23 @@ describe('Pairdraw clipboard and script nodes', () => {
     })
   })
 })
+
+describe('Pairdraw clipboard limits', () => {
+  test('refuses a payload that unpacks to a bomb instead of unpacking it', () => {
+    // A real payload followed by 80 MiB of spaces still parses as JSON once unpacked, but deflates
+    // to about 80 KiB, far past the 200:1 a `.fig` reader allows.
+    const { graph, node } = copiedNode()
+    const html = buildPairdrawClipboardHTML([node], graph)
+    const payload = parsePairdrawPayload(html)
+    const padded = new Uint8Array(payload.length + 80 * 1024 * 1024).fill(0x20)
+    padded.set(payload)
+    const bomb = `<!--(pairdraw)${fromUint8Array(deflateSync(padded))}(/pairdraw)-->`
+    expect(parsePairdrawClipboard(bomb)).toBeNull()
+  })
+})
+
+/** The JSON a Pairdraw clipboard HTML carries, unpacked. */
+function parsePairdrawPayload(html: string): Uint8Array {
+  const base64 = /\(pairdraw\)(.*?)\(\/pairdraw\)/s.exec(html)?.[1] ?? ''
+  return inflateSync(toUint8Array(base64))
+}

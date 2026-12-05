@@ -4,3 +4,4 @@
 - HTML and Tailwind export quote font names such as "Source Sans 3" or "M PLUS 1p", so browsers use the font instead of dropping it.
 - A `.fig` file or a Figma paste whose schema would unpack to far more than it holds is refused with an error instead of running out of memory.
 - SVG export quotes font names such as "Source Sans 3", so browsers and other apps draw the text in its font.
+- A Pairdraw paste whose data would unpack to far more than it holds is refused instead of running out of memory.

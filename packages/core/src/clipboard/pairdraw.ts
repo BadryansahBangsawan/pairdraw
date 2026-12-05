@@ -1,8 +1,9 @@
 import { isPlainObject, omit } from 'es-toolkit'
-import { deflateSync, inflateSync } from 'fflate'
+import { deflateSync } from 'fflate'
 import { fromUint8Array, isValid, toUint8Array } from 'js-base64'
 import * as v from 'valibot'
 
+import { inflateFigKiwiChunk } from '@pairdraw/kiwi/fig/container'
 import type {
   GeometryPath,
   NodeType,
@@ -155,8 +156,11 @@ export function parsePairdrawClipboard(html: string): PairdrawClipboardData | nu
     const raw = clipboardBytes(match[1])
     let bytes: Uint8Array
     try {
-      bytes = inflateSync(raw)
-    } catch {
+      // The same output limit as a `.fig` data chunk: clipboard HTML can come from anywhere.
+      bytes = inflateFigKiwiChunk(raw)
+    } catch (error) {
+      // A payload too large to unpack is refused; one that is not deflate is read as it is.
+      if (error instanceof RangeError) throw error
       bytes = raw
     }
     const decoded = v.safeParse(pairdrawClipboardSchema, new TextDecoder().decode(bytes))

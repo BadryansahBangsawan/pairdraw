@@ -12,9 +12,11 @@ import type { EditorStore } from '@/app/editor/session/create'
 
 import { authorizePluginCall } from '../grants'
 import {
+  PLUGIN_DISABLED_MESSAGE,
+  PLUGIN_RUN_ENDED_MESSAGE,
   pluginCallDeniedMessage,
   pluginCallUnknownMessage,
-  PLUGIN_RUN_ENDED_MESSAGE
+  pluginRunMissingMessage
 } from '../messages'
 import { beginPluginPointer } from '../pointer'
 import type { InstalledPlugin } from '../schema'
@@ -56,17 +58,26 @@ export function createPluginHost(
   // as when its deadline passes. It must not edit after the run committed or rolled back.
   let finished = false
 
-  async function call(name: string, args: unknown): Promise<unknown> {
-    // The pointer is not a document tool: it resolves when the canvas sequence ends.
-    if (name === PLUGIN_POINTER_CALL) return pointer.request()
-    if (finished) refusal(new Error(PLUGIN_RUN_ENDED_MESSAGE))
-    const def = ALL_TOOLS.find((tool) => tool.name === name)
-    if (!def) refusal(new Error(pluginCallUnknownMessage(name)))
+  function assertAuthorized(def: ToolDef): void {
     for (const capability of uniq(def.capabilities)) {
       if (authorizePluginCall(readPlugins(), id, capability) !== 'allowed') {
         refusal(new Error(pluginCallDeniedMessage(capability)))
       }
     }
+  }
+
+  async function call(name: string, args: unknown): Promise<unknown> {
+    if (finished) refusal(new Error(PLUGIN_RUN_ENDED_MESSAGE))
+    // The pointer is not a document tool: it resolves when the canvas sequence ends.
+    if (name === PLUGIN_POINTER_CALL) {
+      const plugin = readPlugins().find((item) => item.id === id)
+      if (!plugin) refusal(new Error(pluginRunMissingMessage(id)))
+      if (!plugin.enabled) refusal(new Error(PLUGIN_DISABLED_MESSAGE))
+      return pointer.request()
+    }
+    const def = ALL_TOOLS.find((tool) => tool.name === name)
+    if (!def) refusal(new Error(pluginCallUnknownMessage(name)))
+    assertAuthorized(def)
     try {
       return await perform(def, args)
     } catch (error) {
@@ -93,6 +104,7 @@ export function createPluginHost(
     if (def.execution.kind === 'async') refusal(new Error(PLUGIN_ASYNC_TOOL_MESSAGE))
     await def.loadFonts(figma, values)
     if (finished) refusal(new Error(PLUGIN_RUN_ENDED_MESSAGE))
+    assertAuthorized(def)
     const pageId = store.state.currentPageId
     return store.recordEdit({ label: `Plugin: ${def.name}`, pageId }, () =>
       store.runMutationWithLayout(() => def.execute(figma, values), pageId)

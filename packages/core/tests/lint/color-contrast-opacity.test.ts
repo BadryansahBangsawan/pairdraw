@@ -70,7 +70,11 @@ describe('color-contrast with layer opacity', () => {
   })
 })
 
-function frame(graph: SceneGraph, parentId: string, props: Parameters<SceneGraph['createNode']>[2]) {
+function frame(
+  graph: SceneGraph,
+  parentId: string,
+  props: Parameters<SceneGraph['createNode']>[2]
+) {
   return graph.createNode('FRAME', parentId, { width: 200, height: 100, ...props })
 }
 
@@ -149,7 +153,11 @@ describe('color-contrast composites layer opacity as the canvas renders it', () 
     const page = graph.getPages()[0]
     const outer = frame(graph, page.id, { fills: solidFill('#000000') })
     const faded = frame(graph, outer.id, { fills: [], opacity: 0.1 })
-    graph.createNode('RECTANGLE', faded.id, { width: 200, height: 100, fills: solidFill('#FFFFFF') })
+    graph.createNode('RECTANGLE', faded.id, {
+      width: 200,
+      height: 100,
+      fills: solidFill('#FFFFFF')
+    })
     const text = label(graph, faded.id, '#000000')
 
     const result = lintContrast(graph, page.id)
@@ -180,6 +188,66 @@ describe('color-contrast composites layer opacity as the canvas renders it', () 
     const card = frame(graph, page.id, { fills: solidFill('#FFFFFF') })
     label(graph, card.id, '#FFFFFF', { opacity: 0 })
 
+    expect(lintContrast(graph, page.id).messages).toEqual([])
+  })
+})
+
+// Binding a translucent color variable stores its alpha as the paint's opacity (color alpha 1),
+// and the canvas draws the paint at that opacity once.
+describe('color-contrast with a translucent color variable bound to a paint', () => {
+  test('counts a bound scrim behind the text once', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const colors = graph.createCollection('Colors')
+    const scrim = graph.createVariable('scrim', 'COLOR', colors.id, { r: 0, g: 0, b: 0, a: 0.6 })
+    const frame = graph.createNode('FRAME', page.id, {
+      name: 'Page',
+      width: 300,
+      height: 200,
+      fills: [{ type: 'SOLID', color: parseColor('#FFFFFF'), opacity: 1, visible: true }]
+    })
+    const card = graph.createNode('FRAME', frame.id, {
+      name: 'Scrim',
+      width: 200,
+      height: 100,
+      fills: [{ type: 'SOLID', color: parseColor('#000000'), opacity: 1, visible: true }]
+    })
+    graph.bindVariable(card.id, 'fills/0/color', scrim.id)
+    graph.createNode('TEXT', card.id, {
+      name: 'Label',
+      text: 'On scrim',
+      fontSize: 16,
+      width: 120,
+      height: 24,
+      fills: [{ type: 'SOLID', color: parseColor('#FFFFFF'), opacity: 1, visible: true }]
+    })
+
+    // Black at 0.6 over white is #666666; white on #666666 is 5.74:1, above AA.
+    expect(lintContrast(graph, page.id).messages).toEqual([])
+  })
+
+  test('counts a bound translucent text color once', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0]
+    const colors = graph.createCollection('Colors')
+    const ink = graph.createVariable('ink', 'COLOR', colors.id, { r: 0, g: 0, b: 0, a: 0.7 })
+    const frame = graph.createNode('FRAME', page.id, {
+      name: 'Page',
+      width: 300,
+      height: 200,
+      fills: [{ type: 'SOLID', color: parseColor('#FFFFFF'), opacity: 1, visible: true }]
+    })
+    const text = graph.createNode('TEXT', frame.id, {
+      name: 'Body',
+      text: 'Ink at 70%',
+      fontSize: 16,
+      width: 120,
+      height: 24,
+      fills: [{ type: 'SOLID', color: parseColor('#000000'), opacity: 1, visible: true }]
+    })
+    graph.bindVariable(text.id, 'fills/0/color', ink.id)
+
+    // Black at 0.7 over white is #4D4D4D; on white that is about 8.4:1, above AA.
     expect(lintContrast(graph, page.id).messages).toEqual([])
   })
 })

@@ -136,13 +136,16 @@ export class Linter {
 
   private toLintNode(graph: SceneGraph, raw: SceneNode): LintNode {
     // Rules see the color a paint renders with, including a bound variable in this node's mode.
+    // Binding stores the variable's alpha as the paint's opacity, so the paint keeps its own alpha
+    // here and a translucent variable is not counted twice.
     const paintColor = (
       field: 'fills' | 'strokes',
       index: number,
       color: SceneNode['fills'][number]['color']
     ) => {
       const variableId = raw.boundVariables[`${field}/${index}/color`]
-      return (variableId && graph.resolveColorVariableForNode(raw.id, variableId)) || color
+      const resolved = variableId && graph.resolveColorVariableForNode(raw.id, variableId)
+      return resolved ? { ...resolved, a: color.a } : color
     }
     return {
       id: raw.id,

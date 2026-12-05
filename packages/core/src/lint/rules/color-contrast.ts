@@ -252,8 +252,10 @@ export default defineRule({
     if (!textCoat || textCoat.alpha <= 0) return
     const drawn = render(node, pixel(textCoat), context)
     if (!drawn) return
-    // Measured over black and over white, the darkest and lightest that can show through, the
-    // better of the two counts; over an opaque design both agree.
+    // What shows through a see-through design is not part of it, so the text is measured over
+    // black and over white and the better of the two counts: a report means it fails over both
+    // extremes, though a mid-tone backdrop can still differ slightly. Over an opaque design both
+    // agree.
     const overBlack = measure(drawn, BLACK)
     const overWhite = measure(drawn, WHITE)
     const { fg, bg, ratio } = overBlack.ratio >= overWhite.ratio ? overBlack : overWhite

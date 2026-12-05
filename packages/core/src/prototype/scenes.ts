@@ -11,7 +11,14 @@ import type {
 } from '@pairdraw/scene-graph'
 import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
 import type { Vector } from '@pairdraw/scene-graph/primitives'
-import { getActiveModeId, getNodeVariableModeId } from '@pairdraw/scene-graph/variables'
+import {
+  createVariableResolver,
+  getActiveModeId,
+  getNodeVariableModeId,
+  hasBoundPaints,
+  refreshBoundPaints,
+  type VariableResolver
+} from '@pairdraw/scene-graph/variables'
 
 import { extractPageContext, findPageId } from '#core/io/subgraph'
 
@@ -289,10 +296,25 @@ export function createPlayScenes(
     return change
   }
 
+  /**
+   * Refreshes bound paints on layers a Change to swap touched: the swap writes applied paint
+   * colors on its cloned layers, which otherwise shadow later variable or mode changes.
+   */
+  function refreshTouchedBoundPaints(scene: PlayScene): void {
+    if (scene.touched.size === 0) return
+    let resolver: VariableResolver | undefined
+    for (const id of scene.touched) {
+      const node = scene.graph.getNode(id)
+      if (!node || !hasBoundPaints(node)) continue
+      resolver ??= createVariableResolver(scene.graph)
+      refreshBoundPaints(scene.graph, node, resolver)
+    }
+  }
+
   /** Brings every frame play keeps a copy of up to the session, `rootId`'s included. */
-  function applyToScenes(rootId: string, apply: (graph: SceneGraph) => void): void {
+  function applyToScenes(rootId: string, apply: (scene: PlayScene) => void): void {
     sceneFor(rootId)
-    for (const scene of scenes.values()) apply(scene.graph)
+    for (const scene of scenes.values()) apply(scene)
   }
 
   function setVariableStep(
@@ -304,7 +326,11 @@ export function createPlayScenes(
     const result = evaluateVariable(action.value, (id) => valueOf(id, rootId))
     if (!result.ok) return { session, changed: null, variablesRefused: result.reason, action }
     values.set(action.variableId, result.value)
-    applyToScenes(rootId, applyValues)
+    const refreshPaints = typeof result.value === 'object'
+    applyToScenes(rootId, (scene) => {
+      applyValues(scene.graph)
+      if (refreshPaints) refreshTouchedBoundPaints(scene)
+    })
     return { session, changed: null, repaint: true, action }
   }
 
@@ -315,7 +341,10 @@ export function createPlayScenes(
   ): PlayStep {
     if (!action.collectionId || !action.modeId) return { session, changed: null, action }
     modes.set(action.collectionId, action.modeId)
-    applyToScenes(rootId, applyModes)
+    applyToScenes(rootId, (scene) => {
+      applyModes(scene.graph)
+      refreshTouchedBoundPaints(scene)
+    })
     return { session, changed: null, repaint: true, action }
   }
 

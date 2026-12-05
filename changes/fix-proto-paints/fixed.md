@@ -1,0 +1,1 @@
+- Prototype playback updates color-variable-bound fills and strokes on instances switched by a Change to action after later Set variable or Set variable mode actions.

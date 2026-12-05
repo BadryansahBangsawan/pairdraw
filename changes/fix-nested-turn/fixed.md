@@ -2,3 +2,4 @@
 - Exporting SVG, PDF, or draw.io picture fallbacks for a layer or slice inside a rotated or flipped parent now places and transforms the artwork where it sits on the page.
 - Exporting a line inside a rotated or flipped parent as an image or PowerPoint fallback now places it around its own pivot instead of shifting it by half its length.
 - Recording a prototype video with a rotated, flipped, or nested-turned frame now sizes and places the frames where they sit on the page.
+- Live preview entrance animations for a layer added inside a rotated or flipped parent now draw at the layer's position, rotation, and flip on the canvas.

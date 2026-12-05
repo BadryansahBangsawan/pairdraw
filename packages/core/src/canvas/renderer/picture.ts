@@ -1,6 +1,7 @@
 import type { Canvas, SkPicture } from 'canvaskit-wasm'
 
 import type { SceneGraph } from '@pairdraw/scene-graph'
+import { getParentWorldMatrix, isTranslationOnly } from '@pairdraw/scene-graph/coordinate'
 import type { VisualBounds } from '@pairdraw/scene-graph/geometry'
 
 import type { SkiaRenderer } from '#core/canvas/renderer'
@@ -32,8 +33,24 @@ export function recordNodePicture(
   return recordWorldPicture(r, bounds, (canvas) => {
     signal?.throwIfAborted()
     const parentId = graph.getNode(nodeId)?.parentId
-    const parent = parentId ? graph.getAbsolutePosition(parentId) : { x: 0, y: 0 }
-    r.renderNode(canvas, graph, nodeId, {}, parent.x, parent.y)
+    const parent = parentId ? graph.getNode(parentId) : undefined
+    const parentMatrix = getParentWorldMatrix(parent, graph)
+    const parentAbs = parent ? graph.getAbsolutePosition(parent.id) : { x: 0, y: 0 }
+    canvas.save()
+    try {
+      canvas.concat(parentMatrix)
+      r.renderNode(
+        canvas,
+        graph,
+        nodeId,
+        {},
+        parentAbs.x,
+        parentAbs.y,
+        !isTranslationOnly(parentMatrix)
+      )
+    } finally {
+      canvas.restore()
+    }
   })
 }
 

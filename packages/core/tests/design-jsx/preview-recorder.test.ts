@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { expectDefined } from '#core-tests/helpers/assert'
 
 import { createJSXPreviewRecorder, stageJSXPreview } from '@pairdraw/core/design-jsx'
-import { initCanvasKit } from '@pairdraw/core/io/formats/raster'
+import { computeContentBounds, initCanvasKit } from '@pairdraw/core/io/formats/raster'
 import { createStreamingJSXParser } from '@pairdraw/design-jsx'
 import { SceneGraph } from '@pairdraw/scene-graph'
 
@@ -56,5 +56,67 @@ describe('JSX preview recorder', () => {
     record.destroy()
     const preview = await staged('<Frame w={40} h={40} bg="#FF0000" />')
     expect(await record.record(preview, new AbortController().signal)).toBeNull()
+  })
+
+  test('recordNode draws a nested layer at its parent rotation and flip inside world bounds', async () => {
+    const ck = await initCanvasKit()
+    const record = await recorder()
+    const signal = new AbortController().signal
+
+    for (const turn of [{ rotation: 90 }, { flipX: true }, { rotation: 90, flipX: true }]) {
+      const graph = new SceneGraph()
+      const pageId = graph.getPages()[0].id
+      const frame = graph.createNode('FRAME', pageId, {
+        x: 100,
+        y: 100,
+        width: 200,
+        height: 100,
+        fills: [],
+        ...turn
+      })
+      const child = graph.createNode('RECTANGLE', frame.id, {
+        x: 10,
+        y: 20,
+        width: 60,
+        height: 30,
+        fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }]
+      })
+      const bounds = expectDefined(computeContentBounds(graph, [child.id]), 'child bounds')
+      const picture = expectDefined(
+        await record.recordNode(graph, child.id, bounds, signal),
+        'node picture'
+      )
+
+      const w = Math.ceil(bounds.maxX - bounds.minX)
+      const h = Math.ceil(bounds.maxY - bounds.minY)
+      const surface = expectDefined(ck.MakeSurface(w, h), 'surface')
+      try {
+        const canvas = surface.getCanvas()
+        canvas.clear(ck.TRANSPARENT)
+        canvas.translate(-bounds.minX, -bounds.minY)
+        canvas.drawPicture(picture)
+        surface.flush()
+        const image = surface.makeImageSnapshot()
+        const pixels = expectDefined(
+          image.readPixels(0, 0, {
+            alphaType: ck.AlphaType.Unpremul,
+            colorType: ck.ColorType.RGBA_8888,
+            colorSpace: ck.ColorSpace.SRGB,
+            width: w,
+            height: h
+          }),
+          'pixels'
+        )
+        image.delete()
+        let redPixels = 0
+        for (let i = 0; i < pixels.length; i += 4) {
+          if ((pixels[i] ?? 0) > 200 && (pixels[i + 3] ?? 0) > 200) redPixels++
+        }
+        expect(redPixels).toBe(60 * 30)
+      } finally {
+        picture.delete()
+        surface.delete()
+      }
+    }
   })
 })

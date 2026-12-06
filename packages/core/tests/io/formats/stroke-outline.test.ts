@@ -47,7 +47,8 @@ test('only the exported nodes decide whether a stroke outline is needed', () => 
         color: { r: 0, g: 0, b: 0, a: 1 },
         weight: 4,
         opacity: 1,
-        visible: true
+        visible: true,
+        align: 'CENTER'
       }
     ]
   })

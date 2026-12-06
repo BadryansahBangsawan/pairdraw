@@ -23,9 +23,12 @@ beforeEach(() => {
 // Later test files in the same process read these settings: an enabled bearer connection left
 // behind makes every agent session fail to start once its token is gone.
 afterEach(async () => {
-  await removeMCPConnection('mcp-example')
-  replaceMCPConnectionSettings(original)
-  clearTauriMocks()
+  try {
+    await removeMCPConnection('mcp-example')
+  } finally {
+    replaceMCPConnectionSettings(original)
+    await clearTauriMocks()
+  }
 })
 
 describe('Pi MCP configuration', () => {

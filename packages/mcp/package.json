@@ -1,6 +1,6 @@
 {
   "name": "@pairdraw/mcp",
-  "version": "0.22.3",
+  "version": "0.22.4",
   "description": "Model Context Protocol server for Pairdraw: inspect and edit designs over stdio or HTTP, and run coding agents for the web app.",
   "keywords": [
     "pairdraw",

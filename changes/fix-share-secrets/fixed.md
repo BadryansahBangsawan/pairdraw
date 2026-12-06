@@ -1,1 +1,0 @@
-- In the desktop app, disconnecting a Cloud server now also removes its share-link secrets from the system keychain, so reconnecting the same server later no longer shows old share links as copyable.

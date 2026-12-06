@@ -1,5 +1,0 @@
-- Wrapped auto-layout frames align wrapped lines as a block for center and end alignment and distribute free space under Space Between without overflowing from fixed counter-axis spacing.
-- Absolute-positioned auto-layout children keep their reflowed Hug size when a parent resize stretches them through constraints.
-- Curved vector segments drawn in reverse keep their shape in SVG export and `vectorPaths` instead of bending the wrong way.
-- Closing a Pen path on its first point keeps the handle pulled from the last point and no longer adds a handle to the first point.
-- Replace Fonts changes text that takes its font from the layer only when that face is in the replacement list, and keeps other styled text in its original font.

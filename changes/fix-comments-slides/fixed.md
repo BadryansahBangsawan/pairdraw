@@ -1,2 +1,0 @@
-- View-only documents no longer allow adding, replying to, resolving, moving, or deleting comments, and hide those controls, including dragging a pin.
-- Clicking a presented slide steps the deck forward when the Hand tool is active, while dragging with it still does nothing.

@@ -1,6 +1,0 @@
-- External MCP OAuth sign-in allows only HTTPS and loopback HTTP authorization endpoints, refusing other schemes before opening a browser.
-- Cancelling an app update and starting it again no longer lets the cancelled update continue or asks twice to restart.
-- The speaking indicator in a voice call no longer stays lit after you mute or after the other person's audio ends.
-- When a browser agent's edit is refused by the file's design rules and undone, the agent is told it failed instead of that it worked.
-- Closing a local stdio MCP server while it is still starting now shuts down the spawned process instead of leaking it.
-- Failed companion re-pairing keeps a lost connection marked lost instead of connected, and disconnecting cancels any in-flight pairing attempt.

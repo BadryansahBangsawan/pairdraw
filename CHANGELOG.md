@@ -2,6 +2,118 @@
 
 ## Unreleased
 
+## 0.22.4 — 2026-12-06
+
+### Added
+
+- **Always allow** in **Settings → AI** allows every agent's permission request without asking, so Claude Code, Codex, Gemini CLI, agy, and omp run commands and change files without the **Allow** or **Deny** dialog, and Pi may use every tool whatever its profile allows (a running Pi chat starts Pi again at its next message when the setting changes). Each request is allowed once, so agents ask again as soon as you turn it off. An agent leaving plan mode still asks you to approve its plan.
+
+### Changed
+
+- **Always allow** is the one permission setting for every agent. **Ask before changes** is gone: the built-in chat runs its edits, browser actions, and external MCP tools without asking, as it did by default.
+
+### Fixed
+
+- Wrapped auto-layout frames align wrapped lines as a block for center and end alignment and distribute free space under Space Between without overflowing from fixed counter-axis spacing.
+- Absolute-positioned auto-layout children keep their reflowed Hug size when a parent resize stretches them through constraints.
+- Curved vector segments drawn in reverse keep their shape in SVG export and `vectorPaths` instead of bending the wrong way.
+- Closing a Pen path on its first point keeps the handle pulled from the last point without adding one to the first point, and while you close a curved path the preview shows the curve and handles you get when you let go.
+- A boolean operation's stroke corners keep their own join instead of borrowing the previous layer's, so they no longer change shape depending on what was drawn before them.
+- Replace Fonts changes text that takes its font from the layer only when that face is in the replacement list, and keeps other styled text in its original font.
+- Cmd+B, Cmd+I and Cmd+U on selected text in a layer that is already bold, italic or underlined now turn that style off for the selection.
+- Text editing records undo history for every character style change, including text case, hyperlinks, font features, decoration styles, and empty fill overrides.
+- Frame click selection, Cmd/Ctrl deep marquee selection, and independent-corner, rounded-rectangle, polygon, and star masks respect mask outlines instead of selecting masked-out layers.
+- Layers inside a rotated or flipped frame or group are measured and placed with their parents' rotation and flips: image, SVG, PDF, PowerPoint, and draw.io picture exports show the layer (or slice, in SVG, PDF, and draw.io) where it sits (a line turns around its own pivot) instead of a cropped or shifted piece, and PDF page planning, visual diffs, change and vision previews, agent cursors, prototype video recording, and live preview entrance animations use the same position.
+- Image export and PowerPoint fallback pictures turn and flip a drop shadow's offset and spread with a rotated or flipped layer, also inside rotated or flipped parents, instead of cutting the shadow off at one edge.
+- Image export, thumbnails, and other pictures sized to what a layer draws include children that overflow a rotated or flipped frame that does not clip them, also when those children cast a shadow, instead of cutting them off.
+- `absoluteRenderBounds` includes shadows and blur on groups and overflowing children of frames that do not clip, ignores shadows that shrink to nothing, and clips against rotated frames by their real outline.
+- PowerPoint export places rasterized fallback shapes at their real position and size without double-rotating them, also inside a rotated or flipped parent, keeping rotated shapes at their real aspect ratio.
+- SVG export clips layers the way the canvas shows their vector masks: by the outline of a rotated, flipped, or nested mask instead of a clip path some viewers ignore, and by the combined area of overlapping masks instead of only where every mask overlaps. SVG and PDF export also keep a vector mask's stroke band, so a stroked or stroke-only mask clips to the area the canvas shows.
+- SVG export no longer cuts off a line's shadow or blur, a wide outside stroke, or content that spills out of an unclipped frame or group.
+- SVG export of text holding a control character, such as a vertical tab pasted from Word, writes a file browsers and Illustrator open.
+- HTML, Tailwind, and SVG export quote font names such as "Source Sans 3" or "M PLUS 1p", so browsers and other apps draw the text in its font.
+- A font stack such as `Inter, sans-serif` in the `font` prop of `render` sets its first family, so the text draws and exports in that font.
+- HTML export and `export_html` reject empty pages or hidden-only selections instead of succeeding with blank markup.
+- Exporting a page with `export_image` without explicit IDs ignores slice nodes instead of expanding the exported image bounds to include them, while targeting a slice ID still exports its region.
+- Headless PDF export embeds lossless WebP (`VP8L`) images instead of leaving them out. An image the PDF cannot hold, such as AVIF, BMP or a damaged file, is still left out without failing the export. A transparent WebP is embedded without its transparency (its clear areas are filled in, usually black).
+- An export tool given a `path` (`export_svg`, `export_image`, `export_pdf`, `export_video`, `get_jsx`) no longer reports success without writing the file: the MCP server started without `PAIRDRAW_MCP_ROOT`, and `pairdraw tool call` and `pairdraw shell`, now refuse the call and say how to get the data or write the file instead.
+- Code paste and import recognize arrow-function JSX components and React fragments as JSX, while keeping plain HTML as HTML and plain prose as text.
+- Imported HTML places the rows of a wrapped flex box with a fixed height by its `align-content` (start, center, end, or space-between), as a browser does, and items of different heights keep their `align-items` alignment inside a row. A box keeps its earlier layout when an item stretches to its row's height (except with start), or when it uses space-between with a `row-gap`.
+- Opening a draw.io file keeps the rotation and flips of groups, frames, sections, rectangles, and ellipses and lays out their children where draw.io draws them, and a file Pairdraw exported opens again with its group and FigJam shape names, its ellipses, its see-through fills and outlines, and repeated spaces in text as they were.
+- Exporting draw.io attaches a connector to the side you see on a rotated or flipped shape, and saving after moving or rotating a frame routes connectors inside it from their current position instead of the route they were opened with.
+- A `.fig` file, a Figma paste, or a Pairdraw paste whose data would unpack to far more than it holds is refused with an error instead of running out of memory.
+- A plugin you disable or remove mid-run can no longer take the canvas pointer or finish an edit it had already started, and if it was waiting for you to drag on the canvas, the canvas is handed back to you at once. Waiting for a drag, or asking for the pointer again after being refused, no longer gives a plugin extra running time; only the time you take to drag is not counted.
+- Answering a plugin's permission prompt no longer brings back a plugin you disabled or removed meanwhile, drops plugins you installed, or grants that answer to a different plugin installed under the same ID while the prompt was open.
+- Sharing only the selection with MCP clients no longer lets them read other open documents or other pages by naming their ID.
+- An MCP server you turn off or remove in Settings can no longer be called by a chat reply already in progress.
+- An MCP agent that is quiet for more than ten minutes keeps editing its own document for as long as its session lasts, instead of moving to the document in front: a stdio session for as long as it runs, an HTTP session until its 15-minute idle timeout ends it. A session whose document was closed keeps reporting that rather than sliding onto another document.
+- `find_nodes` and `pairdraw find --type RECTANGLE` now find rectangles in imported Figma `.fig` files, and `find_nodes` accepts the `ROUNDED_RECTANGLE` type its results report.
+- When a browser agent's edit is refused by the file's design rules and undone, the agent is told it failed instead of that it worked.
+- External MCP OAuth sign-in allows only HTTPS and loopback HTTP authorization endpoints, refusing other schemes before opening a browser.
+- Closing a local stdio MCP server while it is still starting now shuts down the spawned process instead of leaking it.
+- A local MCP connection's variables box holding only `#` comments keeps the saved variables, as an empty box does, instead of erasing them.
+- Turning Codex off or on in Settings → MCP no longer deletes later tables or duplicates the Pairdraw entry when your `config.toml` has `"""` inside a comment or string, and turning it off no longer fails when Pairdraw's `env` table ends the file after a blank line.
+- Turning off Pairdraw for an MCP client in Settings no longer reports a valid config file as invalid when a comment ends the line before the Pairdraw entry and the closing brace sits on the entry's line.
+- Saving to an S3 bucket in the desktop app goes through the native connection again instead of failing with a CORS error.
+- In voice calls, leaving or closing the room while switching microphones releases the new microphone instead of leaving it recording, a call you join right after keeps its own microphone, and the speaking indicator no longer stays lit after you mute or the other person's audio ends.
+- Switching an instance to another variant keeps the new variant's own variable bindings and variable modes on matching layers, and shows a variable-bound fill you rebound on the instance in that variable's colour, instead of the variant's.
+- Undoing a variant or instance swap restores layer overrides even when the two variants name their layers differently.
+- Restarting or leaving a prototype in Play starts its variables over from their designed values and modes, instead of keeping what the last run set.
+- Setting a variable or a variable mode in Play updates every screen already visited, and the new value shows on every layer, also on a screen or layer set to its own mode, on a layer with a shadow or blur, and on a component switched by Change to, including colors worked out from a number or true/false variable.
+- Prototype conditions and Set variable actions in Play read variables that point to other variables, instead of refusing them as having no value.
+- A prototype expression such as `x != 0 ? 10 / x : 0` works in Play: a condition's untaken branch, and the rest of an And or Or once its result is known, are no longer evaluated.
+- Undoing a delete or cut of several layers puts them back in their stacking order, whatever order they were selected in.
+- Moving a page in a Figma file whose internal canvas sits between pages moves it, and undoing a page delete puts the page back where it was.
+- Undoing a variable mode delete puts back the mode each layer had chosen and the collection's active mode.
+- Undoing a delete of a layer inside an instance leaves that layer following its main component again, instead of keeping a hidden visibility override.
+- Inserting a component from a disabled library is refused instead of silently turning the library back on.
+- Updating only some of a library's components keeps the remaining outdated components offered for update (and restores the offer after Undo), while new inserts use the updated revision.
+- Reordering or adding pages in a shared room keeps an orphaned layer on the same page for every collaborator instead of moving it onto the new first page for remote peers.
+- Opening a saved Cloud document into an active room drops variables that were already deleted in the room instead of keeping them locally.
+- Variable edits on a joining tab before the room's document arrives stay out of the shared room, and read-only viewers no longer write variable changes into the room.
+- Deleting a variable while another collaborator adds one to the same collection no longer leaves the deleted variable's entry in the collection.
+- In rooms with external image storage, an image left out of a store response stays in the room as bytes so other collaborators still receive it, and image fills inside vector regions and text decorations now sync their bytes too.
+- Malformed presence or sync packets from a peer are ignored instead of throwing errors in the room connection.
+- View-only documents no longer allow adding, replying to, resolving, moving, or deleting comments, and hide those controls, including dragging a pin.
+- Italic on bold comment text makes it bold italic instead of removing the bold.
+- Avatar initials keep a whole emoji or astral letter instead of showing a broken character.
+- Clicking a presented slide steps the deck forward when the Hand tool is active, while dragging with it still does nothing.
+- Closing version history keeps the edit and comment rights the host changed while it was open, and on a comment-only Cloud document restores comment permission and the Comment tool instead of leaving the document view-only.
+- Disconnecting a Cloud server closes its open documents first, removes its documents from Recent and from this device (also when the server can't be reached), drops documents queued to upload or delete and copies already marked for deletion so a removed server no longer shows up as a sync error, discards the changes that hadn't uploaded when you choose "Disconnect and discard changes", removes its share-link secrets (on desktop, from the system keychain too, so reconnecting later no longer shows old share links as copyable), and ends a sign-in the app never checked or that was waiting for approval or already closed. If anything on this device could not be cleared, Disconnect says so and keeps the server in Settings; on a Cloud server's own address the page leaves only after its documents and settings are gone.
+- Pressing Disconnect while the companion app is still pairing signs that pairing out of the companion too, a failed re-pairing keeps a lost connection marked lost, and disconnecting cancels any pairing in flight.
+- In the browser, the Remember on this device switch keeps cloud sign-ins, share links, and MCP sign-ins and environment values when you turn it on or off, removes all of them from the browser's storage when you turn it off (also when part of the cleanup fails), shows as busy while it switches, and no longer ends up in the wrong state after a fast double-click.
+- In the browser, saving an API or storage key works again after one failed attempt to create the encryption key, without reloading the page, and two app windows opening together create the key only once, so saved credentials keep working after a reload.
+- In the browser, saving or opening a file, also after a reload, no longer offers or deletes the unsaved-changes backup of a different file with the same name, while reopening the same file still offers its backup.
+- Freeing cached storage space no longer deletes an edit that autosave writes at the same moment.
+- On desktop, opening a file through a symlinked folder, such as ~/Dropbox, focuses the tab that already shows it instead of opening a second copy.
+- Cancelling an app update and starting it again no longer lets the cancelled update continue or asks twice to restart.
+- Editing a model in **Settings → Models** into a coding agent no longer breaks Review and Fast tasks, and unticking **Vision** on the Design model clears a Vision role set to "Same as Design" right away instead of after a restart.
+- Moving a model to another provider, base URL, or API type in **Settings → Models** now removes the old connection and its saved API key once no other model uses them, as removing the model does.
+- Review keeps working after you switch the chat to a coding agent: Review set to "Same as Design" now shows no Review model instead of failing.
+- **Start from Pairdraw’s** in **Settings → Prompts → Design** now switches to **Replace Pairdraw’s**, so the chat no longer gets Pairdraw’s instructions twice.
+- Clearing the **Review**, **Chat titles**, or **Compaction summaries** prompt in **Settings → Prompts** now uses Pairdraw’s prompt instead of sending the model an empty one, and the section says so.
+- A provider that rejects the output limit (for example `max_tokens`) no longer shows "Your provider API key is invalid or expired".
+- The context meter clears right after a compaction instead of still saying the chat is nearly full.
+- Usage totals update as soon as Usage history is switched on or off in Settings, and a reply stopped before it finished counts in the Usage panel's Requests total, alongside its tokens.
+- A skill uploaded again after it was switched off and deleted is on, as new uploads are.
+- A zipped skill whose SKILL.md is over 1 MB is refused as too large, as the bare file is, and a refused skill upload names the limit it went over: 1 MB for SKILL.md, 10 MB for the picked file, 20 MB unpacked, or 200 files, instead of always saying 10 MB.
+- Toggling Preserve unsaved work in Settings no longer crashes, and changing AI settings, toggling the chat column, or editing the toolbar no longer breaks saving preferences. Preference updates keep saved settings clean, toolbar settings saved by a newer build are kept, and malformed preferences synced from another tab fall back to defaults.
+- Clicking the label of a changed setting no longer resets it instead of focusing or toggling its control.
+- An unrecognized saved theme value now falls back to the default dark theme instead of leaving the theme setting corrupted.
+- Invert zoom direction now applies to Ctrl+scroll mouse wheel zooming on Windows and Linux displays with fractional scaling.
+- Toolbar flyouts no longer show or activate a previously selected tool after it is hidden, ungrouped, or reset, and tools grouped into a flyout under Shape stay reachable in the desktop and mobile toolbars.
+- In Customize toolbar, a row moved upward into an earlier group stays draggable, and dropping the first or last tool of a flyout onto the gap outside its group detaches it into a standalone button.
+- Slides stop accepting drags when a document becomes read-only.
+- Clearing the downloaded font cache shows an empty cache right away, and simultaneous font downloads no longer overwrite each other's cache entries.
+- Bunny Fonts and Fontshare font downloads now work in the web app when enabled in Font settings.
+- Font settings reports denial when local font permission is not granted, hides the request button in browsers without local font access, and uses readable provider names in status messages.
+- Diagnostics reports redact credentials much more thoroughly: every Bearer, Authorization, and Proxy-Authorization value with or without a scheme (including Digest, HMAC, and AWS signatures and comma- or semicolon-separated values), every cookie, secret-named headers and keys (camelCase, `x_`, and escaped or serialized JSON included), Google API keys, custom authorization header tokens, private key blocks (also with an inner END line or after a brace), token or path tails longer than the old limits, base64 split by slashes, JSON that starts later in a line or spans several lines, and credentials wrapped onto the next line. They keep JSON parseable with "[redacted]" values and the brackets, parentheses, and quotes around them, keep a stack frame's file and line, treat a short or generic error name as not quotable in a stack, keep ordinary prose and the rest of a line around an inline Cookie header, hide lowercase Windows user folder names, and scrub very long or unusual lines quickly.
+- Clearing or pruning diagnostics resets the category filter so new events remain visible, and Copy diagnostics reports an error instead of showing Copied when writing to the clipboard fails.
+- Design Check and `lint_fix` no longer offer to bind a see-through fill or stroke to a solid color variable, so a fix never makes a translucent paint opaque, whether its transparency is in the color or in the paint's opacity.
+- Design Check flags solid stroke colors that match a color variable in `no-hardcoded-colors`, and resolves color and number token candidates in each layer's active variable mode so non-default modes report accurate, fixable matches.
+- `color-contrast` now measures text the way the canvas draws it, including the text's opacity, its color's alpha and the opacity of the frames around it. Where the design is see-through, it reports text only when it fails over both a dark and a light background.
+- `token_drift` and `sync_tokens` recognize soft-deleted variable tombstones as deleted instead of recreating them or reporting them as missing, and no longer make an empty collection when every variable in it stays deleted.
+
 ## 0.22.3 — 2026-12-05
 
 ### Added

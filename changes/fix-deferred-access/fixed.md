@@ -1,2 +1,0 @@
-- Closing version history no longer gives back edit or comment rights the host took away while it was open, and keeps rights granted meanwhile.
-- Pressing Disconnect while the companion app is still pairing now signs that pairing out of the companion too, instead of leaving it an unused session until it restarts.

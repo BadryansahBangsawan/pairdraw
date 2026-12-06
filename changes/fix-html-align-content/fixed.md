@@ -1,1 +1,0 @@
-- Imported HTML places the rows of a wrapped flex box with a fixed height by its `align-content` (start, center, end, or space-between), as a browser does, and items of different heights keep their `align-items` alignment inside a row. A box keeps its earlier layout when an item stretches to its row's height (except with start), or when it uses space-between with a `row-gap`.

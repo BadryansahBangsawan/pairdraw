@@ -1,2 +1,0 @@
-- Inserting a component from a disabled library is refused instead of silently turning the library back on.
-- Updating only some of a library's components keeps the remaining outdated components offered for update (and restores the offer after Undo), while new inserts use the updated revision.

@@ -1,1 +1,0 @@
-- In the browser, opening or saving a file after a reload no longer offers or deletes an earlier session’s unsaved-changes backup for a different file with the same name, while reopening the same file still offers its backup.

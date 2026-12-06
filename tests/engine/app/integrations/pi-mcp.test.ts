@@ -2,13 +2,31 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { MCP_AGENT_HEADER } from '@pairdraw/core/constants'
 
-import { replaceMCPConnectionSettings, setMCPConnectionCredential } from '@/app/integrations/mcp'
+import {
+  mcpConnectionSettingsSnapshot,
+  removeMCPConnection,
+  replaceMCPConnectionSettings,
+  setMCPConnectionCredential,
+  type MCPConnectionSettings
+} from '@/app/integrations/mcp'
 import { buildPiMCPServers } from '@/app/integrations/mcp/pi'
 
 import { clearTauriMocks, installTauriMockWindow } from '#tests/helpers/tauri/mocks'
 
-beforeEach(installTauriMockWindow)
-afterEach(clearTauriMocks)
+let original: MCPConnectionSettings
+
+beforeEach(() => {
+  original = mcpConnectionSettingsSnapshot()
+  installTauriMockWindow()
+})
+
+// Later test files in the same process read these settings: an enabled bearer connection left
+// behind makes every agent session fail to start once its token is gone.
+afterEach(async () => {
+  await removeMCPConnection('mcp-example')
+  replaceMCPConnectionSettings(original)
+  clearTauriMocks()
+})
 
 describe('Pi MCP configuration', () => {
   test('adapts the built-in and external MCP servers to Pi native configuration', async () => {

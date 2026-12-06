@@ -178,3 +178,110 @@ test('a stroke-only boolean mask clips to its band without the operands behind i
     renderer.destroy()
   }
 })
+
+test('a line mask with no opacity adds nothing to the clip', async () => {
+  const renderer = freshRenderer()
+  try {
+    const { graph, page, frameId } = maskedFrame((g, f) => {
+      g.createNode('ELLIPSE', f, {
+        name: 'Ellipse mask',
+        x: 20,
+        y: 20,
+        width: 160,
+        height: 160,
+        isMask: true,
+        maskType: 'VECTOR',
+        fills: [],
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            weight: 20,
+            opacity: 1,
+            visible: true,
+            align: 'CENTER'
+          }
+        ]
+      })
+      g.createNode('LINE', f, {
+        name: 'Invisible line mask',
+        x: 10,
+        y: 100,
+        width: 180,
+        height: 0,
+        isMask: true,
+        maskType: 'VECTOR',
+        fills: [],
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            weight: 20,
+            opacity: 0,
+            visible: true,
+            align: 'CENTER'
+          }
+        ]
+      })
+    })
+    const svg = await exportLaidOut(renderer, graph, page, frameId)
+    expectSVGClipsLikeCanvas(renderer, graph, page, [frameId], svg)
+  } finally {
+    renderer.destroy()
+  }
+})
+
+test('a zero-weight line mask adds no band to the clip', async () => {
+  const renderer = freshRenderer()
+  try {
+    const { graph, page, frameId } = maskedFrame((g, f) => {
+      g.createNode('ELLIPSE', f, {
+        name: 'Ellipse mask',
+        x: 20,
+        y: 20,
+        width: 160,
+        height: 160,
+        isMask: true,
+        maskType: 'VECTOR',
+        fills: [],
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            weight: 20,
+            opacity: 1,
+            visible: true,
+            align: 'CENTER'
+          }
+        ]
+      })
+      g.createNode('LINE', f, {
+        name: 'Zero-weight line mask',
+        x: 10,
+        y: 100,
+        width: 180,
+        height: 0,
+        isMask: true,
+        maskType: 'VECTOR',
+        fills: [],
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            weight: 0,
+            opacity: 1,
+            visible: true,
+            align: 'CENTER'
+          }
+        ]
+      })
+    })
+    const svg = await exportLaidOut(renderer, graph, page, frameId)
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    const clipPath = expectDefined(doc.getElementsByTagName('clipPath')[0], 'clipPath')
+    const shapes = Array.from(clipPath.childNodes).filter((node) => node.nodeType === 1)
+    expect(shapes).toHaveLength(1)
+  } finally {
+    renderer.destroy()
+  }
+})

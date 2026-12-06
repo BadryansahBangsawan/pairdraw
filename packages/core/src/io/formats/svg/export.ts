@@ -782,7 +782,8 @@ function strokeOutlineShapes(
 
 function vectorMaskOwnShapes(node: SceneNode, ctx: SVGExportContext): SVGNode[] {
   const visibleFills = node.fills.filter((f) => f.visible)
-  const visibleStrokes = node.strokes.filter((s) => s.visible)
+  // A stroke that paints nothing contributes no band to the clip.
+  const visibleStrokes = node.strokes.filter((s) => s.visible && s.weight > 0 && s.opacity > 0)
   if (visibleFills.length === 0 && visibleStrokes.length === 0) return []
 
   const { fillAttr, fillOpacity } = vectorMaskFillAttr(visibleFills, node, ctx)

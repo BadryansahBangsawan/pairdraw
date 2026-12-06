@@ -33,6 +33,7 @@ export const strokeOutlineResolver: (
   canvasKit?: CanvasKit,
   renderer?: SkiaRenderer
 ) => Promise<StrokeOutlineResolver> = offscreenRendererResolver((renderer) => (graph, node) => {
+  if (!hasDrawnStroke(node)) return null
   const source = strokeSource(renderer, graph, node)
   if (!source) return null
   try {

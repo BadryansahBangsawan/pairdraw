@@ -439,6 +439,11 @@ test('a stroked vector mask clips the PDF to its stroke band', async () => {
   })
   expect(result?.pages).toEqual([{ label: 'Mask', width: 200, height: 200 }])
   const content = decompressedPDFContent(expectDefined(result).data)
-  // The band is a curved path, and it clips what follows.
-  expect(content).toMatch(/\bc\b[\s\S]*?\bW\b/)
+  // The band is a ring: two closed curves before the clip op that keeps what follows inside it.
+  // A stroke drawn as an SVG stroke would be one contour of four curves instead.
+  const clipOp = [...content.matchAll(/\bW\*?\b/g)].at(-1)
+  expect(clipOp?.index).toBeGreaterThan(0)
+  const clipped = content.slice(0, clipOp?.index)
+  expect((clipped.match(/\bc\b/g) ?? []).length).toBeGreaterThanOrEqual(8)
+  expect((clipped.match(/\bm\b/g) ?? []).length).toBeGreaterThanOrEqual(2)
 })

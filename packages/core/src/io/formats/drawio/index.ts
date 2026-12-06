@@ -32,7 +32,7 @@ function placementOf(style: DrawIOStyle, ownFlipH = false) {
   const flipX = style.values.flipH === '1' && !ownFlipH
   const flipY = style.values.flipV === '1'
   const turn = Number(style.values.rotation ?? 0) || 0
-  return { flipX, flipY, rotation: flipX === flipY ? turn : -turn }
+  return { flipX, flipY, rotation: flipX === flipY || turn === 0 ? turn : -turn }
 }
 
 /**
@@ -249,7 +249,7 @@ class PageBuilder {
     }
     if (kind.type === 'GROUP') {
       const group = graph.createNode('GROUP', parentId, {
-        ...placeAs('GROUP', box, { flipX: false, flipY: false, rotation: 0 }),
+        ...placeAs('GROUP', box, placementOf(cell.style)),
         name: layerName(cell.style, label.text, 'Group')
       })
       this.groups.push(group.id)

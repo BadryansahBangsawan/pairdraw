@@ -312,6 +312,133 @@ describe('draw.io shapes', () => {
     expect(afterPage.end.x).toBeCloseTo(beforePage.end.x, 1)
     expect(afterPage.end.y).toBeCloseTo(beforePage.end.y, 1)
   })
+
+  test('groups keep rotation and flips, and place their children where draw.io draws them', async () => {
+    const cases = [
+      {
+        id: 'g-rot',
+        name: 'RotatedGroup',
+        style: 'group;pairdrawName=RotatedGroup;rotation=25;',
+        box: [100, 100, 200, 120] as const,
+        expected: { rotation: 25, flipX: false, flipY: false },
+        drawio: { rotation: 25, flipH: false, flipV: false }
+      },
+      {
+        id: 'g-flip-h',
+        name: 'FlippedHGroup',
+        style: 'group;pairdrawName=FlippedHGroup;flipH=1;',
+        box: [360, 100, 200, 120] as const,
+        expected: { rotation: 0, flipX: true, flipY: false },
+        drawio: { rotation: 0, flipH: true, flipV: false }
+      },
+      {
+        id: 'g-flip-v',
+        name: 'FlippedVGroup',
+        style: 'group;pairdrawName=FlippedVGroup;flipV=1;',
+        box: [620, 100, 200, 120] as const,
+        expected: { rotation: 0, flipX: false, flipY: true },
+        drawio: { rotation: 0, flipH: false, flipV: true }
+      },
+      {
+        id: 'g-rot-flip',
+        name: 'RotatedFlippedGroup',
+        style: 'group;pairdrawName=RotatedFlippedGroup;rotation=25;flipH=1;',
+        box: [100, 300, 200, 120] as const,
+        expected: { rotation: -25, flipX: true, flipY: false },
+        drawio: { rotation: 25, flipH: true, flipV: false }
+      },
+      {
+        id: 'g-rot-flip-both',
+        name: 'RotatedFlippedBothGroup',
+        style: 'group;pairdrawName=RotatedFlippedBothGroup;rotation=25;flipH=1;flipV=1;',
+        box: [360, 300, 200, 120] as const,
+        expected: { rotation: 25, flipX: true, flipY: true },
+        drawio: { rotation: 25, flipH: true, flipV: true }
+      }
+    ]
+
+    const childA = [20, 30, 60, 40] as const
+    const childB = [110, 50, 70, 40] as const
+    const cells = cases
+      .map(
+        (c) =>
+          vertex(c.id, c.style, [...c.box]) +
+          vertex(
+            `${c.id}-a`,
+            `pairdrawType=RECTANGLE;pairdrawName=${c.name}-A;`,
+            [...childA],
+            '',
+            c.id
+          ) +
+          vertex(
+            `${c.id}-b`,
+            `pairdrawType=RECTANGLE;pairdrawName=${c.name}-B;rotation=15;flipH=1;`,
+            [...childB],
+            '',
+            c.id
+          )
+      )
+      .join('')
+
+    const graph = await read(file(cells))
+
+    const drawioCorners = (
+      [x, y, w, h]: readonly [number, number, number, number],
+      { rotation = 0, flipH = false, flipV = false } = {}
+    ) => {
+      let matrix = Matrix.translated(x, y)
+      if (rotation) {
+        matrix = Matrix.multiply(matrix, Matrix.rotated((rotation * Math.PI) / 180, w / 2, h / 2))
+      }
+      if (flipH || flipV) {
+        matrix = Matrix.multiply(
+          matrix,
+          Matrix.scaled(flipH ? -1 : 1, flipV ? -1 : 1, w / 2, h / 2)
+        )
+      }
+      return Matrix.mapPoints(matrix, [0, 0, w, 0, w, h, 0, h])
+    }
+
+    const expectCornersClose = (node: SceneNode, expected: readonly number[]) => {
+      const actual = Matrix.mapPoints(getWorldMatrix(node, graph), [
+        0,
+        0,
+        node.width,
+        0,
+        node.width,
+        node.height,
+        0,
+        node.height
+      ])
+      for (let i = 0; i < 8; i += 2) {
+        const dist = Math.hypot(
+          (actual[i] ?? 0) - (expected[i] ?? 0),
+          (actual[i + 1] ?? 0) - (expected[i + 1] ?? 0)
+        )
+        expect(dist).toBeLessThanOrEqual(0.5)
+      }
+    }
+
+    for (const c of cases) {
+      const group = byName(graph, c.name)
+      expect(group).toMatchObject({ type: 'GROUP', ...c.expected })
+      expectCornersClose(group, drawioCorners(c.box, c.drawio))
+
+      const [gx, gy] = c.box
+      const a = byName(graph, `${c.name}-A`)
+      const b = byName(graph, `${c.name}-B`)
+      expect(a.parentId).toBe(group.id)
+      expect(b.parentId).toBe(group.id)
+      expectCornersClose(a, drawioCorners([gx + childA[0], gy + childA[1], childA[2], childA[3]]))
+      expectCornersClose(
+        b,
+        drawioCorners([gx + childB[0], gy + childB[1], childB[2], childB[3]], {
+          rotation: 15,
+          flipH: true
+        })
+      )
+    }
+  })
 })
 
 describe('draw.io edges', () => {

@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test'
 
 import { parseDrawIOFile } from '@pairdraw/drawio'
-import { SceneGraph } from '@pairdraw/scene-graph'
+import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 import { layoutConnector } from '@pairdraw/scene-graph/connectors'
+import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
+import Matrix from '@pairdraw/scene-graph/matrix'
 
 import { BUILTIN_IO_FORMATS, IORegistry } from '#core/io'
 
@@ -170,4 +172,111 @@ test('writes a connector inside an edited frame with its live geometry rather th
   expect(freeCell?.geometry.targetPoint).toEqual({ x: 160, y: 180 })
   expect(freeCell?.geometry.points).not.toEqual([{ x: 100, y: 120 }])
   expect(bridgedCell?.geometry.points).not.toEqual([{ x: 160, y: 60 }])
+})
+
+test('round-trips rotated, flipped, and rotated+flipped groups with two children in place', async () => {
+  const byName = (graph: SceneGraph, name: string): SceneNode => {
+    const found = [...graph.getAllNodes()].find((node) => node.name === name)
+    if (!found) throw new Error(`expected node ${name}`)
+    return found
+  }
+  const corners = (graph: SceneGraph, node: SceneNode) =>
+    Matrix.mapPoints(getWorldMatrix(node, graph), [
+      0,
+      0,
+      node.width,
+      0,
+      node.width,
+      node.height,
+      0,
+      node.height
+    ])
+  const expectWithinHalfPx = (actual: readonly number[], expected: readonly number[]) => {
+    for (let i = 0; i < 8; i += 2) {
+      const dist = Math.hypot(
+        (actual[i] ?? 0) - (expected[i] ?? 0),
+        (actual[i + 1] ?? 0) - (expected[i + 1] ?? 0)
+      )
+      expect(dist).toBeLessThanOrEqual(0.5)
+    }
+  }
+
+  // 1. Pairdraw rotated / flipped / rotated+flipped GROUPs with two children export and re-import their children in place.
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0]
+  const configs = [
+    { name: 'GroupRot', x: 100, y: 100, rotation: 25, flipX: false, flipY: false },
+    { name: 'GroupFlip', x: 380, y: 100, rotation: 0, flipX: true, flipY: false },
+    { name: 'GroupRotFlip', x: 660, y: 100, rotation: 25, flipX: false, flipY: true }
+  ]
+  for (const cfg of configs) {
+    const group = graph.createNode('GROUP', page.id, {
+      name: cfg.name,
+      x: cfg.x,
+      y: cfg.y,
+      width: 200,
+      height: 120,
+      rotation: cfg.rotation,
+      flipX: cfg.flipX,
+      flipY: cfg.flipY
+    })
+    graph.createNode('RECTANGLE', group.id, {
+      name: `${cfg.name}-One`,
+      x: 20,
+      y: 30,
+      width: 60,
+      height: 40
+    })
+    graph.createNode('RECTANGLE', group.id, {
+      name: `${cfg.name}-Two`,
+      x: 110,
+      y: 50,
+      width: 70,
+      height: 40,
+      rotation: 15,
+      flipX: true
+    })
+  }
+
+  const back = await roundTrip(graph)
+  for (const cfg of configs) {
+    const groupBack = byName(back, cfg.name)
+    expect(groupBack.type).toBe('GROUP')
+    for (const suffix of ['One', 'Two']) {
+      const childName = `${cfg.name}-${suffix}`
+      const childBefore = byName(graph, childName)
+      const childAfter = byName(back, childName)
+      expect(childAfter.parentId).toBe(groupBack.id)
+      expectWithinHalfPx(corners(back, childAfter), corners(graph, childBefore))
+    }
+  }
+
+  // 2. Imported draw.io rotated / flipped / rotated+flipped group cells keep their transform on read and round-trip children in place.
+  const drawioSource = `<mxfile><diagram id="p" name="Groups"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="g1" value="" style="group;pairdrawName=DrawRot;rotation=25;" vertex="1" parent="1"><mxGeometry x="100" y="100" width="200" height="120" as="geometry"/></mxCell>
+    <mxCell id="g1a" value="" style="pairdrawType=RECTANGLE;pairdrawName=DrawRot-A;" vertex="1" parent="g1"><mxGeometry x="20" y="30" width="60" height="40" as="geometry"/></mxCell>
+    <mxCell id="g1b" value="" style="pairdrawType=RECTANGLE;pairdrawName=DrawRot-B;rotation=15;flipH=1;" vertex="1" parent="g1"><mxGeometry x="110" y="50" width="70" height="40" as="geometry"/></mxCell>
+    <mxCell id="g2" value="" style="group;pairdrawName=DrawFlip;flipH=1;" vertex="1" parent="1"><mxGeometry x="380" y="100" width="200" height="120" as="geometry"/></mxCell>
+    <mxCell id="g2a" value="" style="pairdrawType=RECTANGLE;pairdrawName=DrawFlip-A;" vertex="1" parent="g2"><mxGeometry x="20" y="30" width="60" height="40" as="geometry"/></mxCell>
+    <mxCell id="g2b" value="" style="pairdrawType=RECTANGLE;pairdrawName=DrawFlip-B;rotation=-10;" vertex="1" parent="g2"><mxGeometry x="110" y="50" width="70" height="40" as="geometry"/></mxCell>
+    <mxCell id="g3" value="" style="group;pairdrawName=DrawRotFlip;rotation=25;flipV=1;" vertex="1" parent="1"><mxGeometry x="660" y="100" width="200" height="120" as="geometry"/></mxCell>
+    <mxCell id="g3a" value="" style="pairdrawType=RECTANGLE;pairdrawName=DrawRotFlip-A;" vertex="1" parent="g3"><mxGeometry x="20" y="30" width="60" height="40" as="geometry"/></mxCell>
+    <mxCell id="g3b" value="" style="pairdrawType=RECTANGLE;pairdrawName=DrawRotFlip-B;flipV=1;" vertex="1" parent="g3"><mxGeometry x="110" y="50" width="70" height="40" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram></mxfile>`
+
+  const { graph: opened } = await read(drawioSource)
+  expect(byName(opened, 'DrawRot')).toMatchObject({ rotation: 25, flipX: false, flipY: false })
+  expect(byName(opened, 'DrawFlip')).toMatchObject({ rotation: 0, flipX: true, flipY: false })
+  expect(byName(opened, 'DrawRotFlip')).toMatchObject({ rotation: -25, flipX: false, flipY: true })
+
+  const reopened = await roundTrip(opened)
+  for (const name of ['DrawRot', 'DrawFlip', 'DrawRotFlip']) {
+    for (const suffix of ['A', 'B']) {
+      const childName = `${name}-${suffix}`
+      expectWithinHalfPx(
+        corners(reopened, byName(reopened, childName)),
+        corners(opened, byName(opened, childName))
+      )
+    }
+  }
 })

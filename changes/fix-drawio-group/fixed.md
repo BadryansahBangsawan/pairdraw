@@ -1,0 +1,1 @@
+- Opening a draw.io file now keeps the rotation and flips of groups and lays out their children where draw.io draws them.

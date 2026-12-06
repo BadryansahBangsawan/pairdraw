@@ -658,6 +658,7 @@ export function computeDescendantVisualBounds(
   getAbsolutePosition: (id: string) => Vector
 ): VisualBounds | null {
   let bounds: VisualBounds | null = null
+  const ancestorTurns = new Map<string, AncestorTurn>()
   for (const nodeId of nodeIds) {
     bounds = unionVisualBounds(
       bounds,
@@ -667,7 +668,7 @@ export function computeDescendantVisualBounds(
         getAbsolutePosition,
         null,
         true,
-        ancestorTurnOf(nodeId, getNode)
+        ancestorTurnOf(nodeId, getNode, ancestorTurns)
       )
     )
   }

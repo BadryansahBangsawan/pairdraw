@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { ancestorTurnOf, UNTURNED } from '#scene-graph/ancestor-turn'
+
 import { SceneGraph, type SceneNode } from '@pairdraw/scene-graph'
 import { getAxisAlignedWorldBounds } from '@pairdraw/scene-graph/coordinate'
 import {
@@ -164,4 +166,156 @@ test('a rotated clipping frame clips to its drawn box', () => {
   expect(bounds.maxY).toBeCloseTo(world.y + world.height, 6)
   expect(holds(bounds, 150, 150)).toBe(true)
   expect(holds(bounds, 235, 170)).toBe(false)
+})
+
+function buildDeepTree(depth: number, siblingCount: number, turned: boolean) {
+  const nodes = new Map<string, VisualBoundsNode>()
+  for (let i = 0; i < depth; i++) {
+    const id = `p${i}`
+    nodes.set(id, {
+      id,
+      parentId: i === 0 ? null : `p${i - 1}`,
+      width: 100,
+      height: 100,
+      rotation: turned && i % 5 === 0 ? 15 : 0,
+      flipX: turned && i % 7 === 0,
+      visible: true,
+      childIds: i + 1 < depth ? [`p${i + 1}`] : []
+    })
+  }
+  const parentId = depth > 0 ? `p${depth - 1}` : null
+  const siblings: string[] = []
+  for (let s = 0; s < siblingCount; s++) {
+    const id = `s${s}`
+    siblings.push(id)
+    nodes.set(id, {
+      id,
+      parentId,
+      width: 0.1,
+      height: 10,
+      visible: true,
+      childIds: [],
+      effects: [
+        {
+          type: 'DROP_SHADOW',
+          visible: true,
+          radius: 1.3,
+          spread: 8,
+          offset: { x: -3.3, y: 0 },
+          color: { r: 0, g: 0, b: 0, a: 1 }
+        }
+      ]
+    })
+  }
+  const parent = parentId ? nodes.get(parentId) : undefined
+  if (parent) parent.childIds = siblings
+  return { nodes, siblings }
+}
+
+describe('deep ancestor chains and sibling caching', () => {
+  test('5,000-deep chain finishes fast and keeps exact UNTURNED reference', () => {
+    const { nodes: unturnedNodes } = buildDeepTree(5_000, 1, false)
+    const startUnturned = performance.now()
+    const unturned = ancestorTurnOf('s0', (id) => unturnedNodes.get(id))
+    const unturnedBounds = computeDescendantVisualBounds(
+      ['s0'],
+      (id) => unturnedNodes.get(id),
+      () => ({ x: 0.1, y: 0 })
+    )
+    const unturnedMs = performance.now() - startUnturned
+    expect(unturned).toBe(UNTURNED)
+    expect(unturnedMs).toBeLessThan(200)
+    expect(unturnedBounds ? unturnedBounds.maxX - unturnedBounds.minX : 0).toBe(22)
+
+    const { nodes: turnedNodes } = buildDeepTree(5_000, 1, true)
+    const startTurned = performance.now()
+    const turned = ancestorTurnOf('s0', (id) => turnedNodes.get(id))
+    const turnedBounds = computeDescendantVisualBounds(
+      ['s0'],
+      (id) => turnedNodes.get(id),
+      () => ({ x: 10, y: 20 })
+    )
+    const turnedMs = performance.now() - startTurned
+    const leaf = turnedNodes.get('s0')
+    if (!leaf) throw new Error('Missing leaf')
+    expect(turnedMs).toBeLessThan(200)
+    expect(turnedBounds).toEqual(nodeVisualBounds(leaf, () => ({ x: 10, y: 20 }), turned))
+  })
+
+  test('1,000 siblings at depth 500 cache ancestor turns and match single-root bounds', () => {
+    const { nodes, siblings } = buildDeepTree(500, 1_000, true)
+    let getNodeCalls = 0
+    const getNode = (id: string) => {
+      getNodeCalls++
+      return nodes.get(id)
+    }
+    const at = (id: string) => {
+      const idx = Number(id.slice(1))
+      return { x: idx * 2, y: idx * 3 }
+    }
+    const start = performance.now()
+    const batchBounds = computeDescendantVisualBounds(siblings, getNode, at)
+    const elapsedMs = performance.now() - start
+
+    expect(elapsedMs).toBeLessThan(200)
+    expect(getNodeCalls).toBeLessThanOrEqual(5_000)
+
+    const firstBounds = computeDescendantVisualBounds([siblings[0]], (id) => nodes.get(id), at)
+    const lastBounds = computeDescendantVisualBounds([siblings[999]], (id) => nodes.get(id), at)
+    expect(batchBounds).toEqual({
+      minX: Math.min(firstBounds?.minX ?? Infinity, lastBounds?.minX ?? Infinity),
+      minY: Math.min(firstBounds?.minY ?? Infinity, lastBounds?.minY ?? Infinity),
+      maxX: Math.max(firstBounds?.maxX ?? -Infinity, lastBounds?.maxX ?? -Infinity),
+      maxY: Math.max(firstBounds?.maxY ?? -Infinity, lastBounds?.maxY ?? -Infinity)
+    })
+
+    const { nodes: unturnedNodes, siblings: unturnedSiblings } = buildDeepTree(500, 1_000, false)
+    const unturnedBatch = computeDescendantVisualBounds(
+      unturnedSiblings,
+      (id) => unturnedNodes.get(id),
+      () => ({ x: 0.1, y: 0 })
+    )
+    expect(unturnedBatch ? unturnedBatch.maxX - unturnedBatch.minX : 0).toBe(22)
+  })
+
+  test('does not poison cached ancestor turns across a parentId cycle', () => {
+    const nodes: Record<string, VisualBoundsNode> = {
+      outer: {
+        id: 'outer',
+        parentId: 'cycle',
+        width: 100,
+        height: 100,
+        rotation: 90,
+        visible: true,
+        childIds: ['child']
+      },
+      cycle: {
+        id: 'cycle',
+        parentId: 'outer',
+        width: 100,
+        height: 100,
+        flipX: true,
+        visible: true,
+        childIds: ['outer']
+      },
+      child: {
+        id: 'child',
+        parentId: 'outer',
+        width: 40,
+        height: 10,
+        visible: true,
+        childIds: []
+      }
+    }
+    const at = () => ({ x: 0, y: 0 })
+    const singleCycle = computeDescendantVisualBounds(['cycle'], (id) => nodes[id], at)
+    const singleChild = computeDescendantVisualBounds(['child'], (id) => nodes[id], at)
+    const combined = computeDescendantVisualBounds(['child', 'cycle'], (id) => nodes[id], at)
+    expect(combined).toEqual({
+      minX: Math.min(singleChild?.minX ?? Infinity, singleCycle?.minX ?? Infinity),
+      minY: Math.min(singleChild?.minY ?? Infinity, singleCycle?.minY ?? Infinity),
+      maxX: Math.max(singleChild?.maxX ?? -Infinity, singleCycle?.maxX ?? -Infinity),
+      maxY: Math.max(singleChild?.maxY ?? -Infinity, singleCycle?.maxY ?? -Infinity)
+    })
+  })
 })

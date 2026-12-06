@@ -93,22 +93,40 @@ export function childrenTurn(node: TurnedBox, ancestors: AncestorTurn): Ancestor
  */
 export function ancestorTurnOf(
   nodeId: string,
-  getNode: (id: string) => AncestorTurnNode | undefined
+  getNode: (id: string) => AncestorTurnNode | undefined,
+  cache?: Map<string, AncestorTurn>
 ): AncestorTurn {
-  const chain: TurnedBox[] = []
-  const visited = new Set<string>([nodeId])
   let parentId = getNode(nodeId)?.parentId
+  if (!parentId) return UNTURNED
+  const cached = cache?.get(parentId)
+  if (cached) return cached
+
+  const chain: TurnedBox[] = []
+  const chainIds: string[] = []
+  const visited = new Set<string>([nodeId])
+  let turn: AncestorTurn = UNTURNED
+  let hitCycle = false
   // A parent cycle in bad data must stop the walk instead of looping or double-turning `nodeId`.
-  while (parentId && !visited.has(parentId)) {
+  while (parentId) {
+    if (visited.has(parentId)) {
+      hitCycle = true
+      break
+    }
+    const cachedTurn = cache?.get(parentId)
+    if (cachedTurn) {
+      turn = cachedTurn
+      break
+    }
     visited.add(parentId)
     const parent = getNode(parentId)
     if (!parent) break
-    chain.unshift(parent)
+    chain.push(parent)
+    chainIds.push(parentId)
     parentId = parent.parentId
   }
-  let turn: AncestorTurn = UNTURNED
-  for (const ancestor of chain) {
-    turn = childrenTurn(ancestor, turn)
+  for (let i = chain.length - 1; i >= 0; i--) {
+    turn = childrenTurn(chain[i], turn)
+    if (!hitCycle && cache) cache.set(chainIds[i], turn)
   }
   return turn
 }

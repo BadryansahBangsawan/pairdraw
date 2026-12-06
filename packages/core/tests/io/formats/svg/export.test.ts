@@ -729,4 +729,62 @@ describe('rotated and flipped layers exported to SVG', () => {
       ])
     )
   })
+
+  test('exports a rotated and flipped LINE inside a turned parent where it is drawn', () => {
+    const cases = [
+      { parent: { rotation: 90 }, line: { rotation: 25, flipX: true } },
+      { parent: { flipX: true }, line: { rotation: -35, flipY: true } },
+      { parent: { rotation: 30, flipX: true }, line: { rotation: 25, flipX: true } },
+      { parent: { rotation: 30, flipY: true }, line: { rotation: 40, flipX: true, flipY: true } }
+    ]
+    for (const { parent, line: lineTurn } of cases) {
+      const graph = new SceneGraph()
+      const pageId = graph.getPages()[0].id
+      const frame = graph.createNode('FRAME', pageId, {
+        x: 100,
+        y: 100,
+        width: 200,
+        height: 120,
+        ...parent
+      })
+      const line = graph.createNode('LINE', frame.id, {
+        x: 20,
+        y: 30,
+        width: 80,
+        height: 0,
+        strokeWeight: 4,
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            opacity: 1,
+            visible: true,
+            weight: 4,
+            align: 'CENTER'
+          }
+        ],
+        ...lineTurn
+      })
+      const bounds = expectDefined(computeContentBounds(graph, [line.id]), 'line bounds')
+      const svg = expectDefined(
+        renderNodesToSVG(graph, pageId, [line.id], { xmlDeclaration: false }),
+        'SVG output'
+      )
+      const [vx, vy, vw, vh] = parseViewBox(svg)
+      expect(vx).toBe(0)
+      expect(vy).toBe(0)
+      expect(vw).toBeCloseTo(bounds.maxX - bounds.minX, 1)
+      expect(vh).toBeCloseTo(bounds.maxY - bounds.minY, 1)
+
+      const imported = expectDefined(prepareSVGImport(svg), 'imported SVG')
+      const worldEndpoints = Matrix.mapPoints(getWorldMatrix(line, graph), [0, -2, 80, -2])
+      expectVerticesClose(
+        sortedPoints(imported.paths[0]?.vectorNetwork.vertices ?? []),
+        sortedPoints([
+          { x: (worldEndpoints[0] ?? 0) - bounds.minX, y: (worldEndpoints[1] ?? 0) - bounds.minY },
+          { x: (worldEndpoints[2] ?? 0) - bounds.minX, y: (worldEndpoints[3] ?? 0) - bounds.minY }
+        ])
+      )
+    }
+  })
 })

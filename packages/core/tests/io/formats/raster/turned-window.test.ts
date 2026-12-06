@@ -369,6 +369,66 @@ test('sliceRegion measures a slice inside a 90° rotated frame', () => {
   expect(region.maxY).toBeCloseTo(120, 6)
 })
 
+async function expectExportedLineMatchesDrawn(graph: SceneGraph, pageId: string, lineId: string) {
+  const drawn = await drawnBounds(graph, pageId)
+  const window = exportWindow(graph, lineId)
+  const source = expectDefined(computeContentBounds(graph, [lineId]), 'source line bounds')
+  expect(window.minX).toBeCloseTo(source.minX, 6)
+  expect(window.minY).toBeCloseTo(source.minY, 6)
+  expect(window.maxX).toBeCloseTo(source.maxX, 6)
+  expect(window.maxY).toBeCloseTo(source.maxY, 6)
+
+  const surface = expectDefined(ck.MakeSurface(1, 1), 'surface')
+  const renderer = new SkiaRenderer(ck, surface)
+  try {
+    const png = expectDefined(
+      renderNodesToImage(ck, renderer, graph, pageId, [lineId], {
+        scale: 1,
+        format: 'PNG'
+      }),
+      'line png'
+    )
+    const image = expectDefined(ck.MakeImageFromEncoded(png), 'image')
+    const width = image.width()
+    const height = image.height()
+    const pixels = expectDefined(
+      image.readPixels(0, 0, {
+        alphaType: ck.AlphaType.Unpremul,
+        colorType: ck.ColorType.RGBA_8888,
+        colorSpace: ck.ColorSpace.SRGB,
+        width,
+        height
+      }),
+      'pixels'
+    )
+    image.delete()
+    let minX = width
+    let minY = height
+    let maxX = -1
+    let maxY = -1
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if ((pixels[(y * width + x) * 4 + 3] ?? 0) <= 10) continue
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x + 1)
+        maxY = Math.max(maxY, y + 1)
+      }
+    }
+    expectWithinPixel(
+      {
+        minX: window.minX + minX,
+        minY: window.minY + minY,
+        maxX: window.minX + maxX,
+        maxY: window.minY + maxY
+      },
+      drawn
+    )
+  } finally {
+    renderer.destroy()
+  }
+}
+
 test('a line inside a rotated or flipped parent is exported where it is drawn', async () => {
   for (const turn of [{ rotation: 90 }, { flipX: true }, { rotation: 30, flipX: true }]) {
     const { graph, pageId } = pageGraph()
@@ -390,62 +450,38 @@ test('a line inside a rotated or flipped parent is exported where it is drawn', 
         }
       ]
     })
-    const drawn = await drawnBounds(graph, pageId)
-    const window = exportWindow(graph, line.id)
-    const source = expectDefined(computeContentBounds(graph, [line.id]), 'source line bounds')
-    expect(window.minX).toBeCloseTo(source.minX, 6)
-    expect(window.minY).toBeCloseTo(source.minY, 6)
-    expect(window.maxX).toBeCloseTo(source.maxX, 6)
-    expect(window.maxY).toBeCloseTo(source.maxY, 6)
+    await expectExportedLineMatchesDrawn(graph, pageId, line.id)
+  }
+})
 
-    const surface = expectDefined(ck.MakeSurface(1, 1), 'surface')
-    const renderer = new SkiaRenderer(ck, surface)
-    try {
-      const png = expectDefined(
-        renderNodesToImage(ck, renderer, graph, pageId, [line.id], {
-          scale: 1,
-          format: 'PNG'
-        }),
-        'line png'
-      )
-      const image = expectDefined(ck.MakeImageFromEncoded(png), 'image')
-      const width = image.width()
-      const height = image.height()
-      const pixels = expectDefined(
-        image.readPixels(0, 0, {
-          alphaType: ck.AlphaType.Unpremul,
-          colorType: ck.ColorType.RGBA_8888,
-          colorSpace: ck.ColorSpace.SRGB,
-          width,
-          height
-        }),
-        'pixels'
-      )
-      image.delete()
-      let minX = width
-      let minY = height
-      let maxX = -1
-      let maxY = -1
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          if ((pixels[(y * width + x) * 4 + 3] ?? 0) <= 10) continue
-          minX = Math.min(minX, x)
-          minY = Math.min(minY, y)
-          maxX = Math.max(maxX, x + 1)
-          maxY = Math.max(maxY, y + 1)
-        }
-      }
-      expectWithinPixel(
+test('a rotated and flipped line inside a turned parent is exported where it is drawn', async () => {
+  const cases = [
+    { parent: { rotation: 90 }, line: { rotation: 25, flipX: true } },
+    { parent: { flipX: true }, line: { rotation: -35, flipY: true } },
+    { parent: { rotation: 30, flipX: true }, line: { rotation: 25, flipX: true } },
+    { parent: { rotation: 30, flipY: true }, line: { rotation: 40, flipX: true, flipY: true } }
+  ]
+  for (const { parent, line: lineTurn } of cases) {
+    const { graph, pageId } = pageGraph()
+    const frame = emptyFrame(graph, pageId, parent)
+    const line = graph.createNode('LINE', frame.id, {
+      x: 20,
+      y: 30,
+      width: 80,
+      height: 0,
+      strokeWeight: 4,
+      strokes: [
         {
-          minX: window.minX + minX,
-          minY: window.minY + minY,
-          maxX: window.minX + maxX,
-          maxY: window.minY + maxY
-        },
-        drawn
-      )
-    } finally {
-      renderer.destroy()
-    }
+          type: 'SOLID',
+          color: { r: 1, g: 0, b: 0, a: 1 },
+          opacity: 1,
+          visible: true,
+          weight: 4,
+          align: 'CENTER'
+        }
+      ],
+      ...lineTurn
+    })
+    await expectExportedLineMatchesDrawn(graph, pageId, line.id)
   }
 })

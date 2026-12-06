@@ -10,20 +10,20 @@ import { needsStrokeOutlines, strokeOutlineResolver } from '#core/io/formats/str
 const ck = await initCanvasKit()
 
 test('a transient offscreen renderer failure does not stay cached', async () => {
+  // Renderers are cached per CanvasKit and other suites in this process may already hold one for
+  // `ck`, so the failing load needs a CanvasKit of its own.
+  const fresh = Object.create(ck) as CanvasKit
   const original = ck.MakeSurface
   let surfaces = 0
-  ck.MakeSurface = (...args: Parameters<CanvasKit['MakeSurface']>) => {
+  fresh.MakeSurface = (...args: Parameters<CanvasKit['MakeSurface']>) => {
     surfaces++
     return surfaces === 1 ? null : original(...args)
   }
-  try {
-    await expect(strokeOutlineResolver(ck)).rejects.toThrow('Failed to create CanvasKit surface')
-    // The failed load is not a verdict on the CanvasKit: the next export tries again.
-    const resolve = await strokeOutlineResolver(ck)
-    expect(typeof resolve).toBe('function')
-  } finally {
-    ck.MakeSurface = original
-  }
+  await expect(strokeOutlineResolver(fresh)).rejects.toThrow('Failed to create CanvasKit surface')
+  // The failed load is not a verdict on the CanvasKit: the next export tries again.
+  const resolve = await strokeOutlineResolver(fresh)
+  expect(typeof resolve).toBe('function')
+  expect(surfaces).toBe(2)
 })
 
 test('only the exported nodes decide whether a stroke outline is needed', () => {

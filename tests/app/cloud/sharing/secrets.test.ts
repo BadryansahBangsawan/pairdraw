@@ -10,10 +10,18 @@ import {
   forgetCloudShareSecret,
   removeCloudServer
 } from '@/app/cloud/servers/store'
+import { disconnectCloudServer } from '@/app/cloud/sessions/disconnect'
 import { readShareSecret, saveShareSecret } from '@/app/cloud/sharing/secrets'
 import { clearRecentFiles } from '@/app/recent-files'
+import { createDeferred } from '@/app/runtime/deferred'
 import { appCredentialStore } from '@/app/settings/credentials/app'
 import { MemoryCredentialStore } from '@/app/settings/credentials/memory'
+import { credentialKey } from '@/app/settings/credentials/reference'
+import type {
+  CredentialRef,
+  CredentialStatus,
+  CredentialStore
+} from '@/app/settings/credentials/types'
 import {
   createMemoryLocalCanvasStore,
   resetLocalCanvasStoreForTests
@@ -144,5 +152,64 @@ test('refuses the secret when the index cannot be saved, leaving neither behind'
     expect(await readShareSecret(server.id, 'share-1')).toBeNull()
   } finally {
     restoreBrowserStorage()
+  }
+})
+
+/**
+ * Native-style credentials: Disconnect's removal waits for the test, so a rotation can be saved
+ * while it runs, and the second removal, the rotation's cleanup, fails as a locked keychain does.
+ */
+class UnreliableCleanupCredentialStore implements CredentialStore {
+  readonly backend = 'native' as const
+  readonly removalStarted = createDeferred<undefined>()
+  readonly removalReleased = createDeferred<undefined>()
+  readonly #values = new Map<string, string>()
+  #removals = 0
+  async availability() {
+    return 'available' as const
+  }
+  async status(reference: CredentialRef): Promise<CredentialStatus> {
+    return this.#values.has(credentialKey(reference)) ? 'configured' : 'missing'
+  }
+  async read(reference: CredentialRef) {
+    return this.#values.get(credentialKey(reference)) ?? null
+  }
+  async write(reference: CredentialRef, value: string): Promise<void> {
+    this.#values.set(credentialKey(reference), value)
+  }
+  async remove(reference: CredentialRef): Promise<void> {
+    this.#removals += 1
+    if (this.#removals === 1) {
+      this.removalStarted.resolve(undefined)
+      await this.removalReleased.promise
+    } else {
+      throw new Error('keychain locked on cleanup')
+    }
+    this.#values.delete(credentialKey(reference))
+  }
+}
+
+test('keeps the index id when a rotated secret cannot be cleaned up', async () => {
+  const store = new UnreliableCleanupCredentialStore()
+  await appCredentialStore.switchTo(store, [])
+  const server = await addCloudServer({ kind: 'self-hosted', url: SERVER_URL })
+  try {
+    await saveShareSecret(server.id, 'share-1', 'original-secret')
+    const disconnecting = disconnectCloudServer(server.id, null, {
+      revoke: () => Promise.resolve(),
+      clear: () => Promise.resolve(),
+      discover: () => Promise.reject(new Error('offline'))
+    })
+    await store.removalStarted.promise
+    const rotating = saveShareSecret(server.id, 'share-1', 'rotated-secret')
+    store.removalReleased.resolve(undefined)
+    await disconnecting
+    await expect(rotating).rejects.toThrow('keychain locked on cleanup')
+    expect(await readShareSecret(server.id, 'share-1')).toBe('rotated-secret')
+    expect(cloudShareSecretIds(server.id)).toEqual(['share-1'])
+  } finally {
+    forgetCloudShareSecret(server.id, 'share-1')
+    removeCloudServer(server.id)
+    await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
   }
 })

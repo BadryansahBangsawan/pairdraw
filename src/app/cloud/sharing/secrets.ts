@@ -35,7 +35,9 @@ export async function saveShareSecret(
   }
   // Disconnect ran while the write was in flight, or the server is gone: keep neither.
   if (isCloudServerDisconnecting(serverId) || !findCloudServer(serverId)) {
-    // A failed clear keeps the index id, so the next Disconnect of this server finds it again.
+    // Re-recorded first: Disconnect may have removed the id while this write was in flight, and a
+    // failed clear keeps the id, so the next Disconnect of this server finds the secret again.
+    rememberCloudShareSecret(serverId, shareId)
     await appCredentialServices.manager.clear(shareSecretRef(serverId, shareId))
     forgetCloudShareSecret(serverId, shareId)
   }

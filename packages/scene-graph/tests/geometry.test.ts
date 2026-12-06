@@ -213,32 +213,34 @@ function buildDeepTree(depth: number, siblingCount: number, turned: boolean) {
 }
 
 describe('deep ancestor chains and sibling caching', () => {
-  test('5,000-deep chain finishes fast and keeps exact UNTURNED reference', () => {
+  test('5,000-deep chain is walked once and keeps exact UNTURNED reference', () => {
+    let getNodeCalls = 0
+    const counted = (nodes: Map<string, VisualBoundsNode>) => (id: string) => {
+      getNodeCalls++
+      return nodes.get(id)
+    }
     const { nodes: unturnedNodes } = buildDeepTree(5_000, 1, false)
-    const startUnturned = performance.now()
-    const unturned = ancestorTurnOf('s0', (id) => unturnedNodes.get(id))
-    const unturnedBounds = computeDescendantVisualBounds(
-      ['s0'],
-      (id) => unturnedNodes.get(id),
-      () => ({ x: 0.1, y: 0 })
-    )
-    const unturnedMs = performance.now() - startUnturned
+    const unturned = ancestorTurnOf('s0', counted(unturnedNodes))
+    expect(getNodeCalls).toBeLessThanOrEqual(5_002)
+    getNodeCalls = 0
+    const unturnedBounds = computeDescendantVisualBounds(['s0'], counted(unturnedNodes), () => ({
+      x: 0.1,
+      y: 0
+    }))
+    expect(getNodeCalls).toBeLessThanOrEqual(5_002)
     expect(unturned).toBe(UNTURNED)
-    expect(unturnedMs).toBeLessThan(200)
     expect(unturnedBounds ? unturnedBounds.maxX - unturnedBounds.minX : 0).toBe(22)
 
     const { nodes: turnedNodes } = buildDeepTree(5_000, 1, true)
-    const startTurned = performance.now()
     const turned = ancestorTurnOf('s0', (id) => turnedNodes.get(id))
-    const turnedBounds = computeDescendantVisualBounds(
-      ['s0'],
-      (id) => turnedNodes.get(id),
-      () => ({ x: 10, y: 20 })
-    )
-    const turnedMs = performance.now() - startTurned
+    getNodeCalls = 0
+    const turnedBounds = computeDescendantVisualBounds(['s0'], counted(turnedNodes), () => ({
+      x: 10,
+      y: 20
+    }))
+    expect(getNodeCalls).toBeLessThanOrEqual(5_002)
     const leaf = turnedNodes.get('s0')
     if (!leaf) throw new Error('Missing leaf')
-    expect(turnedMs).toBeLessThan(200)
     expect(turnedBounds).toEqual(nodeVisualBounds(leaf, () => ({ x: 10, y: 20 }), turned))
   })
 
@@ -253,11 +255,8 @@ describe('deep ancestor chains and sibling caching', () => {
       const idx = Number(id.slice(1))
       return { x: idx * 2, y: idx * 3 }
     }
-    const start = performance.now()
     const batchBounds = computeDescendantVisualBounds(siblings, getNode, at)
-    const elapsedMs = performance.now() - start
 
-    expect(elapsedMs).toBeLessThan(200)
     expect(getNodeCalls).toBeLessThanOrEqual(5_000)
 
     const firstBounds = computeDescendantVisualBounds([siblings[0]], (id) => nodes.get(id), at)

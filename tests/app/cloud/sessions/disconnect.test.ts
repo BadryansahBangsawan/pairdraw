@@ -11,9 +11,12 @@ import {
 import { cloudConnection, refreshCloudConnection } from '@/app/cloud/sessions/connection'
 import { disconnectCloudServer } from '@/app/cloud/sessions/disconnect'
 import { CLOUD_STORAGE_PROVIDER_ID, saveCloudSessionToken } from '@/app/cloud/sessions/token'
-import { readShareSecret, saveShareSecret } from '@/app/cloud/sharing/secrets'
+import { clearShareSecret, readShareSecret, saveShareSecret } from '@/app/cloud/sharing/secrets'
 import { clearRecentFiles, recentFiles, rememberRecentStorageDocument } from '@/app/recent-files'
 import { appCredentialStore } from '@/app/settings/credentials/app'
+import { MemoryCredentialStore } from '@/app/settings/credentials/memory'
+import { credentialKey, credentialRef } from '@/app/settings/credentials/reference'
+import type { CredentialRef, CredentialStore } from '@/app/settings/credentials/types'
 import {
   createMemoryLocalCanvasStore,
   getLocalCanvasStore,
@@ -33,6 +36,37 @@ type Dependencies = {
   clear?: (serverId: string) => Promise<void>
   discover?: (url: string) => Promise<CloudDiscovery>
   leave?: (serverId: string, discovery: CloudDiscovery) => void
+}
+
+class NativeStyleCredentialStore implements CredentialStore {
+  readonly backend = 'native' as const
+  readonly #values = new Map<string, string>()
+
+  async availability() {
+    return 'available' as const
+  }
+
+  async status(reference: CredentialRef) {
+    return this.#values.has(credentialKey(reference))
+      ? ('configured' as const)
+      : ('missing' as const)
+  }
+
+  async read(reference: CredentialRef) {
+    return this.#values.get(credentialKey(reference)) ?? null
+  }
+
+  async write(reference: CredentialRef, value: string) {
+    this.#values.set(credentialKey(reference), value)
+  }
+
+  async remove(reference: CredentialRef) {
+    this.#values.delete(credentialKey(reference))
+  }
+
+  clear() {
+    this.#values.clear()
+  }
 }
 
 async function keepCopy(
@@ -90,6 +124,9 @@ beforeEach(async () => {
 afterEach(async () => {
   for (const tab of getTabsSnapshot()) await closeTab(tab.id, 'discard').catch(() => undefined)
   for (const server of cloudServers.value) removeCloudServer(server.id)
+  for (const reference of await appCredentialStore.list()) {
+    await appCredentialStore.remove(reference)
+  }
   await clearRecentFiles()
   resetOutboxForTests()
 })
@@ -322,5 +359,116 @@ describe('disconnecting a Cloud server', () => {
     const kept = await appCredentialStore.list()
     expect(kept.filter((reference) => reference.profileId === server.id)).toEqual([])
     expect(await readShareSecret(other.id, 'share-2')).toBe('secret-2')
+  })
+
+  test('removes share secrets and clears them across reconnect when the credential store has no list()', async () => {
+    const store = new NativeStyleCredentialStore()
+    await appCredentialStore.switchTo(store, [])
+    try {
+      const serverA = await cloudServer(SERVER_URL)
+      const serverB = await cloudServer(OTHER_SERVER_URL)
+      await saveShareSecret(serverA.id, 'share-1', 'secret-1')
+      await saveShareSecret(serverA.id, 'share-2', 'secret-2')
+      await saveShareSecret(serverB.id, 'share-3', 'secret-3')
+
+      await disconnect(serverA.id, cloudDiscoveryFixture(SERVER_URL))
+
+      expect(await readShareSecret(serverA.id, 'share-1')).toBeNull()
+      expect(await readShareSecret(serverA.id, 'share-2')).toBeNull()
+      expect(await readShareSecret(serverB.id, 'share-3')).toBe('secret-3')
+
+      const reconnectedA = await cloudServer(SERVER_URL)
+      expect(reconnectedA.id).toBe(serverA.id)
+      expect(await readShareSecret(reconnectedA.id, 'share-1')).toBeNull()
+      expect(await readShareSecret(reconnectedA.id, 'share-2')).toBeNull()
+    } finally {
+      store.clear()
+      await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
+    }
+  })
+
+  test('drops a deleted share id so disconnect only removes remaining secrets', async () => {
+    const store = new NativeStyleCredentialStore()
+    await appCredentialStore.switchTo(store, [])
+    try {
+      const server = await cloudServer(SERVER_URL)
+      await saveShareSecret(server.id, 'share-1', 'secret-1')
+      await saveShareSecret(server.id, 'share-2', 'secret-2')
+
+      await clearShareSecret(server.id, 'share-1')
+      expect(await readShareSecret(server.id, 'share-1')).toBeNull()
+
+      const removeSpy = spyOn(store, 'remove')
+      try {
+        await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+        expect(removeSpy.mock.calls.map(([reference]) => reference.field)).toEqual([
+          'share.share-2'
+        ])
+      } finally {
+        removeSpy.mockRestore()
+      }
+
+      expect(await readShareSecret(server.id, 'share-2')).toBeNull()
+    } finally {
+      store.clear()
+      await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
+    }
+  })
+
+  test('keeps the server and remaining secrets when removing a secret fails, then clears on retry', async () => {
+    const store = new NativeStyleCredentialStore()
+    await appCredentialStore.switchTo(store, [])
+    try {
+      const server = await cloudServer(SERVER_URL)
+      await saveShareSecret(server.id, 'share-1', 'secret-1')
+      await saveShareSecret(server.id, 'share-2', 'secret-2')
+
+      const originalRemove = store.remove.bind(store)
+      const removeSpy = spyOn(store, 'remove').mockImplementation((reference) => {
+        if (reference.field === 'share.share-2') {
+          return Promise.reject(new Error('keychain is locked'))
+        }
+        return originalRemove(reference)
+      })
+      try {
+        await expect(disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))).rejects.toThrow(
+          'keychain is locked'
+        )
+        expect(cloudServers.value.map(({ id }) => id)).toContain(server.id)
+      } finally {
+        removeSpy.mockRestore()
+      }
+
+      await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+      expect(cloudServers.value).toEqual([])
+      expect(await readShareSecret(server.id, 'share-1')).toBeNull()
+      expect(await readShareSecret(server.id, 'share-2')).toBeNull()
+    } finally {
+      store.clear()
+      await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
+    }
+  })
+
+  test('keeps the list() cleanup path working without duplicate removals', async () => {
+    const server = await cloudServer(SERVER_URL)
+    await saveShareSecret(server.id, 'share-1', 'secret-1')
+    await appCredentialStore.write(
+      credentialRef(CLOUD_STORAGE_PROVIDER_ID, 'share.legacy-share', server.id),
+      'legacy-secret'
+    )
+    await saveCloudSessionToken(server.id, 'token-1')
+
+    const removeSpy = spyOn(appCredentialStore, 'remove')
+    try {
+      await disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+      const removedFields = removeSpy.mock.calls.map(([reference]) => reference.field).sort()
+      expect(removedFields).toEqual(['session', 'share.legacy-share', 'share.share-1'])
+    } finally {
+      removeSpy.mockRestore()
+    }
+
+    expect(await readShareSecret(server.id, 'share-1')).toBeNull()
+    expect(await readShareSecret(server.id, 'legacy-share')).toBeNull()
+    expect(await appCredentialStore.list()).toEqual([])
   })
 })

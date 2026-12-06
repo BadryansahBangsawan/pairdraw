@@ -1,4 +1,5 @@
 import { StorageSerializers, useLocalStorage } from '@vueuse/core'
+import { isEmptyObject, omit, uniq } from 'es-toolkit'
 import * as v from 'valibot'
 import { computed, ref } from 'vue'
 
@@ -30,7 +31,9 @@ const cloudServerSchema = v.object({
 
 const cloudServersSchema = v.object({
   servers: v.array(cloudServerSchema),
-  home: v.nullable(v.string())
+  home: v.nullable(v.string()),
+  /** Share link ids with a saved secret, by server id, so stores without list() can forget them. */
+  shareSecretIds: v.optional(v.record(v.string(), v.array(v.string())))
 })
 
 export type CloudAccount = v.InferOutput<typeof cloudAccountSchema>
@@ -102,7 +105,7 @@ export async function addCloudServer(input: {
     addedAt: new Date().toISOString()
   }
   const current = state.value
-  write({ servers: [...current.servers, server], home: current.home ?? server.id })
+  write({ ...current, servers: [...current.servers, server], home: current.home ?? server.id })
   return server
 }
 
@@ -144,7 +147,8 @@ export function removeCloudServer(id: string): void {
   const current = state.value
   const servers = current.servers.filter((server) => server.id !== id)
   const home = current.home === id ? (servers[0]?.id ?? null) : current.home
-  write({ servers, home })
+  const shareSecretIds = updatedShareSecretIds(current.shareSecretIds, id, [])
+  write(withShareSecretIds({ servers, home }, shareSecretIds))
 }
 
 export function showCloudServerOnHome(id: string): void {
@@ -158,4 +162,56 @@ export function rememberCloudAccount(id: string, account: CloudAccount | null): 
     ...current,
     servers: current.servers.map((server) => (server.id === id ? { ...server, account } : server))
   })
+}
+
+function updatedShareSecretIds(
+  existing: Record<string, string[]> | undefined,
+  serverId: string,
+  ids: string[]
+): Record<string, string[]> | undefined {
+  const current = existing ?? {}
+  const next = ids.length > 0 ? { ...current, [serverId]: ids } : omit(current, [serverId])
+  return isEmptyObject(next) ? undefined : next
+}
+
+function withShareSecretIds(
+  current: CloudServers,
+  shareSecretIds: Record<string, string[]> | undefined
+): CloudServers {
+  return shareSecretIds ? { ...current, shareSecretIds } : omit(current, ['shareSecretIds'])
+}
+
+function setShareSecretIds(current: CloudServers, serverId: string, ids: string[]): void {
+  write(withShareSecretIds(current, updatedShareSecretIds(current.shareSecretIds, serverId, ids)))
+}
+
+/** Share ids currently indexed for a server (non-secret ids only). */
+export function cloudShareSecretIds(serverId: string): string[] {
+  const map = state.value.shareSecretIds
+  const ids = map && Object.hasOwn(map, serverId) ? map[serverId] : undefined
+  return ids ? [...ids] : []
+}
+
+export function rememberCloudShareSecret(serverId: string, shareId: string): void {
+  const current = state.value
+  const existing = cloudShareSecretIds(serverId)
+  if (existing.includes(shareId)) return
+  setShareSecretIds(current, serverId, uniq([...existing, shareId]))
+}
+
+export function forgetCloudShareSecret(serverId: string, shareId: string): void {
+  const current = state.value
+  const existing = cloudShareSecretIds(serverId)
+  if (!existing.includes(shareId)) return
+  setShareSecretIds(
+    current,
+    serverId,
+    existing.filter((id) => id !== shareId)
+  )
+}
+
+export function clearCloudShareSecrets(serverId: string): void {
+  const current = state.value
+  if (!current.shareSecretIds || !Object.hasOwn(current.shareSecretIds, serverId)) return
+  setShareSecretIds(current, serverId, [])
 }

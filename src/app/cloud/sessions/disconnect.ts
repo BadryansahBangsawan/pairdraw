@@ -2,9 +2,16 @@ import { signOutFromCloud } from '@pairdraw/cloud/client'
 import type { CloudDiscovery } from '@pairdraw/cloud/contract'
 
 import { appCredentialStore } from '@/app/settings/credentials/app'
+import { credentialKey } from '@/app/settings/credentials/reference'
 import { getTabsSnapshot, closeTab } from '@/app/tabs'
 
-import { findCloudServer, removeCloudServer } from '../servers/store'
+import {
+  clearCloudShareSecrets,
+  cloudShareSecretIds,
+  findCloudServer,
+  removeCloudServer
+} from '../servers/store'
+import { shareSecretRef } from '../sharing/secrets'
 import { cloudConnection, discoverCloudServer, forgetCloudConnection } from './connection'
 import { forgetCloudAccountCopies } from './forget'
 import {
@@ -41,15 +48,24 @@ async function closeServerTabs(serverId: string): Promise<void> {
   }
 }
 
-/** Every credential kept under the server here; share ids are not known up front. */
+/**
+ * Every credential kept under the server here. Stores without `list()`, such as the desktop
+ * keychain, rely on the per-server index of share ids so share link secrets are still removed.
+ */
 async function forgetServerSecrets(serverId: string): Promise<void> {
-  const references = await appCredentialStore.list()
-  // The session token and every share link's secret are kept under the server as their profile.
-  const secrets = references.filter(
+  const listed = (await appCredentialStore.list()).filter(
     (reference) =>
       reference.integrationId === CLOUD_STORAGE_PROVIDER_ID && reference.profileId === serverId
   )
+  const indexed = cloudShareSecretIds(serverId).map((shareId) => shareSecretRef(serverId, shareId))
+  // The session token and every share link's secret are kept under the server as their profile.
+  const secrets = [
+    ...new Map(
+      [...listed, ...indexed].map((reference) => [credentialKey(reference), reference])
+    ).values()
+  ]
   await Promise.all(secrets.map((reference) => appCredentialStore.remove(reference)))
+  clearCloudShareSecrets(serverId)
 }
 
 /**

@@ -3,7 +3,12 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { IDBFactory } from 'fake-indexeddb'
 
-import { saveCloudSessionToken, readCloudSessionToken } from '@/app/cloud/sessions/token'
+import { clearCloudShareSecrets } from '@/app/cloud/servers/store'
+import {
+  CLOUD_STORAGE_PROVIDER_ID,
+  saveCloudSessionToken,
+  readCloudSessionToken
+} from '@/app/cloud/sessions/token'
 import { saveShareSecret, readShareSecret } from '@/app/cloud/sharing/secrets'
 import { credentialMCPOAuthStore } from '@/app/integrations/mcp/oauth/state'
 import {
@@ -78,6 +83,12 @@ function restoreWindowStorage(): void {
 async function resetAppCredentialsState(): Promise<void> {
   const existing = (await appCredentialStore.list()) ?? []
   for (const reference of existing) {
+    if (
+      reference.integrationId === CLOUD_STORAGE_PROVIDER_ID &&
+      reference.field.startsWith('share.')
+    ) {
+      clearCloudShareSecrets(reference.profileId)
+    }
     await appCredentialStore.remove(reference)
   }
   await appCredentialStore.switchTo(new MemoryCredentialStore(), existing, {

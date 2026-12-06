@@ -3,16 +3,23 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { normalizeCloudServerURL } from '@/app/cloud/servers/address'
 import {
   addCloudServer,
+  clearCloudShareSecrets,
   cloudServerForLink,
   cloudServers,
+  cloudShareSecretIds,
+  forgetCloudShareSecret,
   homeCloudServer,
   isOfficialCloudURL,
+  rememberCloudShareSecret,
   removeCloudServer,
   showCloudServerOnHome
 } from '@/app/cloud/servers/store'
 
 afterEach(() => {
-  for (const server of cloudServers.value) removeCloudServer(server.id)
+  for (const server of cloudServers.value) {
+    clearCloudShareSecrets(server.id)
+    removeCloudServer(server.id)
+  }
 })
 
 describe('Cloud server addresses', () => {
@@ -76,5 +83,23 @@ describe('Cloud servers', () => {
 
   test('reject an address that cannot be a server', async () => {
     await expect(addCloudServer({ kind: 'self-hosted', url: 'ftp://nope' })).rejects.toThrow()
+  })
+
+  test('deduplicate indexed share ids and keep other servers’ share ids when adding or removing a server', async () => {
+    const first = await addCloudServer({ kind: 'self-hosted', url: 'cloud.example.com' })
+    rememberCloudShareSecret(first.id, 'share-1')
+    rememberCloudShareSecret(first.id, 'share-1')
+    rememberCloudShareSecret(first.id, 'share-2')
+
+    const second = await addCloudServer({ kind: 'self-hosted', url: 'design.acme.example' })
+    rememberCloudShareSecret(second.id, 'share-3')
+    removeCloudServer(second.id)
+
+    expect(cloudShareSecretIds(first.id)).toEqual(['share-1', 'share-2'])
+    expect(cloudShareSecretIds(second.id)).toEqual([])
+    forgetCloudShareSecret(first.id, 'share-1')
+    expect(cloudShareSecretIds(first.id)).toEqual(['share-2'])
+    clearCloudShareSecrets(first.id)
+    expect(cloudShareSecretIds(first.id)).toEqual([])
   })
 })

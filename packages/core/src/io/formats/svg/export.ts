@@ -741,6 +741,23 @@ function vectorMaskForVectorNode(
   return elements
 }
 
+/** A mask's stored stroke band as filled paths; the canvas paints this geometry when a layer saves it. */
+function storedStrokeGeometryPaths(node: SceneNode): SVGNode[] {
+  const elements: SVGNode[] = []
+  for (const geo of node.strokeGeometry) {
+    const d = geometryBlobToSVGPath(geo.commandsBlob)
+    if (!d) continue
+    elements.push(
+      svg('path', {
+        d,
+        'fill-rule': geo.windingRule === 'EVENODD' ? 'evenodd' : undefined,
+        fill: '#000000'
+      })
+    )
+  }
+  return elements
+}
+
 /** A mask's stroke band as a filled path, because a clip path ignores the stroke it would paint. */
 function strokeOutlineShapes(
   node: SceneNode,
@@ -748,6 +765,9 @@ function strokeOutlineShapes(
   ctx: SVGExportContext
 ): SVGNode[] {
   if (visibleStrokes.length === 0 || isGroupLike(node) || !ctx.strokeOutline) return []
+  // A saved band is the geometry the canvas paints; the outline only stands in for a live shape.
+  const stored = storedStrokeGeometryPaths(node)
+  if (stored.length > 0) return stored
   const outline = ctx.strokeOutline(ctx.graph, node)
   return outline
     ? [

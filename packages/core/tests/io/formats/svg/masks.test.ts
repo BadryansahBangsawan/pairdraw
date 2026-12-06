@@ -74,6 +74,21 @@ function boxBlob(x1: number, y1: number, x2: number, y2: number): Uint8Array {
   ])
 }
 
+/** Two nested boxes as one even-odd path, the band between their edges. */
+function ringBlob(
+  outer: [number, number, number, number],
+  inner: [number, number, number, number]
+): Uint8Array {
+  const contour = ([x1, y1, x2, y2]: [number, number, number, number]) => [
+    { type: 'M' as const, x: x1, y: y1 },
+    { type: 'L' as const, x: x2, y: y1 },
+    { type: 'L' as const, x: x2, y: y2 },
+    { type: 'L' as const, x: x1, y: y2 },
+    { type: 'Z' as const }
+  ]
+  return encodePathCommandsBlob([...contour(outer), ...contour(inner)])
+}
+
 function assertSVGClipsLikeCanvas(
   graph: SceneGraph,
   pageId: string,
@@ -736,6 +751,44 @@ describe('stroked vector masks exported to SVG', () => {
     const { graph, page, frameId } = strokedEllipse([], 'OUTSIDE')
     const svg = await exportLaidOut(graph, page, frameId)
     assertValidClipPaths(svg)
+    assertSVGClipsLikeCanvas(graph, page, [frameId], svg)
+  })
+
+  test('a mask with only saved stroke geometry keeps its stroke band', async () => {
+    const { graph, page, frameId } = vectorMaskScene((g, f) => {
+      g.createNode('VECTOR', f, {
+        name: 'Saved band mask',
+        x: 20,
+        y: 20,
+        width: 120,
+        height: 80,
+        rotation: 30,
+        isMask: true,
+        maskType: 'VECTOR',
+        fills: [],
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            weight: 20,
+            opacity: 1,
+            visible: true,
+            align: 'CENTER'
+          }
+        ],
+        strokeGeometry: [
+          {
+            windingRule: 'EVENODD',
+            commandsBlob: ringBlob([-10, -10, 130, 90], [10, 10, 110, 70])
+          }
+        ]
+      })
+    })
+    const svg = await exportLaidOut(graph, page, frameId)
+    const [clipPath] = assertValidClipPaths(svg)
+    const shapes = directElementChildren(expectDefined(clipPath, 'clipPath'))
+    expect(shapes).toHaveLength(1)
+    expect(shapes[0]?.getAttribute('clip-rule')).toBe('evenodd')
     assertSVGClipsLikeCanvas(graph, page, [frameId], svg)
   })
 })

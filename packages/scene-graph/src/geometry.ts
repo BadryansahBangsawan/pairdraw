@@ -513,9 +513,13 @@ function turnedVisualBox(
   ancestors: AncestorTurn = UNTURNED
 ): VisualBounds {
   const stroke = strokeOverflow(node.strokes, node.strokeCap, node.vectorNetwork, node)
-  if (ancestors === UNTURNED && (!isTurned(node) || !hasCastingEffect(node.effects))) {
+  if (
+    ancestors === UNTURNED &&
+    (!isTurned(node) || (node.type !== 'LINE' && !hasCastingEffect(node.effects)))
+  ) {
     // Nothing turns a margin here: add them in the order earlier releases did, so fractional
-    // sizes give the same last bit and an export keeps its pixel size.
+    // sizes give the same last bit and an export keeps its pixel size. Line pivots sit at (0, 0)
+    // rather than center, so turned lines fall through to `transformedLocalBounds` below.
     const bbox = rotatedBBox(abs.x, abs.y, node.width, node.height, node.rotation ?? 0)
     const effects = effectOverflow(node.effects)
     return {

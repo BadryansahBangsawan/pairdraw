@@ -1,3 +1,4 @@
+import { getNodeRotationOrigin } from './coordinate'
 import type { Rect, Vector } from './primitives'
 
 export interface VisualBounds {
@@ -8,6 +9,7 @@ export interface VisualBounds {
 }
 
 export interface TurnedBox {
+  type?: string
   width: number
   height: number
   rotation?: number
@@ -42,14 +44,16 @@ export function isTurned(node: TurnedBox): boolean {
 }
 
 /**
- * Where a local point lands relative to the box's unturned top-left, turned about the center and
- * then flipped about it, in the order `getNodeLocalMatrix` composes the same two steps.
+ * Where a local point lands relative to the box's unturned top-left, turned about
+ * `getNodeRotationOrigin` and then flipped about the center, in the order `getNodeLocalMatrix`
+ * composes the same two steps.
  */
 export function transformLocalPoint(node: TurnedBox, point: Vector): Vector {
   let { x, y } = point
   const rotation = node.rotation ?? 0
   if (rotation !== 0) {
-    const rotated = rotatePoint(x, y, node.width / 2, node.height / 2, degToRad(rotation))
+    const origin = getNodeRotationOrigin(node)
+    const rotated = rotatePoint(x, y, origin.x, origin.y, degToRad(rotation))
     x = rotated.x
     y = rotated.y
   }

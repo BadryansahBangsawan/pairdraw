@@ -166,7 +166,9 @@ export function getAbsolutePositionFull(node: SceneNode, graph: SceneGraph) {
   }
 }
 /** Lines retain their origin pivot; other shapes rotate around their center. */
-export function getNodeRotationOrigin(node: Pick<SceneNode, 'type' | 'width' | 'height'>): Vector {
+export function getNodeRotationOrigin(
+  node: Pick<SceneNode, 'width' | 'height'> & { type?: string }
+): Vector {
   return node.type === 'LINE' ? { x: 0, y: 0 } : { x: node.width / 2, y: node.height / 2 }
 }
 

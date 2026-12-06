@@ -49,7 +49,14 @@ test('the font settings gear opens Settings › Fonts without desktop-only cache
   await expect(panel).toBeVisible()
   await expect(page.getByTestId('settings-section-fonts')).toHaveAttribute('aria-selected', 'true')
   await expect(panel.getByText('Allow browser access to local fonts')).toBeVisible()
-  await expect(page.getByTestId('font-settings-request-access')).toBeVisible()
+  // Only a browser with the Local Font Access API can ask for local fonts; WebKit has none.
+  const canQueryLocalFonts = await page.evaluate(() => 'queryLocalFonts' in window)
+  if (canQueryLocalFonts) {
+    await expect(page.getByTestId('font-settings-request-access')).toBeVisible()
+  } else {
+    await expect(page.getByTestId('font-settings-request-access')).toHaveCount(0)
+    await expect(panel.getByText('Unavailable', { exact: true })).toBeVisible()
+  }
   const online = panel.getByRole('switch', { name: 'Online fonts', exact: true })
   const provider = (name: string) => panel.getByRole('switch', { name, exact: true })
   await expect(online).toBeChecked()

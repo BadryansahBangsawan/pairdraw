@@ -11,7 +11,7 @@ import { addOpenSegmentsToPath } from '#core/vector/path-helpers'
 
 import { sharedPath } from './paths/shared'
 import type { SkiaRenderer } from './renderer'
-import { getStrokeCapEntity, getStrokeJoinEntity } from './strokes'
+import { configureStrokePaint, getStrokeCapEntity, getStrokeJoinEntity } from './strokes'
 import { makeLineStrokeOutline } from './strokes/line'
 import { textNodeToOutlinePath } from './text/outlines'
 
@@ -533,8 +533,7 @@ export function paintBooleanOperation(
     for (const stroke of node.strokes) {
       if (!stroke.visible) continue
       const color = r.resolveStrokeColor(stroke, 0, node, graph)
-      r.strokePaint.setColor(r.ck.Color4f(color.r, color.g, color.b, color.a))
-      r.strokePaint.setAlphaf(stroke.opacity)
+      configureStrokePaint(r, node, stroke, color)
       drawAlignedStroke(r, canvas, path, stroke)
     }
   } finally {

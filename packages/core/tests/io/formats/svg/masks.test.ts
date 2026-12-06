@@ -635,3 +635,46 @@ describe('shape masks exported to SVG', () => {
     expect(directElementChildren(expectDefined(emptyClip, 'empty clipPath'))).toHaveLength(0)
   })
 })
+
+describe('consecutive vector masks exported to SVG', () => {
+  test('a run of vector masks clips to their union, as the canvas draws it', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', page, { width: 200, height: 200, fills: [] })
+    graph.createNode('RECTANGLE', frame.id, {
+      name: 'Mask A',
+      x: 10,
+      y: 10,
+      width: 100,
+      height: 100,
+      isMask: true,
+      maskType: 'VECTOR',
+      fills: [white]
+    })
+    graph.createNode('RECTANGLE', frame.id, {
+      name: 'Mask B',
+      x: 80,
+      y: 60,
+      width: 110,
+      height: 110,
+      isMask: true,
+      maskType: 'VECTOR',
+      fills: [white]
+    })
+    graph.createNode('RECTANGLE', frame.id, {
+      name: 'Masked',
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 200,
+      fills: [red]
+    })
+
+    const svg = renderFrameSVG(graph, page, frame.id)
+    assertSVGClipsLikeCanvas(graph, page, [frame.id], svg)
+    const clipPaths = assertValidClipPaths(svg)
+    expect(clipPaths).toHaveLength(1)
+    expect(directElementChildren(clipPaths[0]!)).toHaveLength(2)
+    expect(svg.match(/<g clip-path="url\(#[^)]+\)">/g)?.length).toBe(1)
+  })
+})

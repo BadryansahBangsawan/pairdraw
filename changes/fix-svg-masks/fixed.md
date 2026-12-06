@@ -1,0 +1,1 @@
+- SVG export now clips layers by the combined area of overlapping vector masks, as the canvas shows them, instead of only where every mask overlaps.

@@ -826,14 +826,17 @@ function vectorMaskElements(
   return [...own, ...vectorMaskChildren(node, ctx, transform, childClips)]
 }
 
+/** A `<mask>` or `<clipPath>` definition, and the attribute a masked element names it by. */
+interface MaskWire {
+  attribute: 'mask' | 'clip-path'
+  id: string
+}
+
 /**
  * A mask layer's definition: an alpha or luminance `<mask>`, or a `<clipPath>` for an outline
  * mask. The rendered layer carries its own position, opacity, and filters into the mask.
  */
-function maskWire(
-  mask: SceneNode,
-  ctx: SVGExportContext
-): { attribute: 'mask' | 'clip-path'; id: string } {
+function maskWire(mask: SceneNode, ctx: SVGExportContext): MaskWire {
   if (mask.maskType === 'VECTOR') {
     const id = nextDefId(ctx, 'clip')
     ctx.defs.push(
@@ -853,22 +856,42 @@ function maskWire(
 }
 
 /**
+ * The clips for a run of consecutive masks. The canvas draws every mask of a run into one layer,
+ * so their areas add up: a run of vector masks is one `<clipPath>` holding all their shapes, whose
+ * children a clip path unions. A run holding an alpha or luminance mask keeps a wire per mask,
+ * as those cannot be folded into a clip path.
+ */
+function maskRunWires(masks: readonly SceneNode[], ctx: SVGExportContext): MaskWire[] {
+  if (!masks.every((mask) => mask.maskType === 'VECTOR')) {
+    return masks.map((mask) => maskWire(mask, ctx))
+  }
+  const id = nextDefId(ctx, 'clip')
+  const shapes = masks.flatMap((mask) => vectorMaskElements(mask, ctx))
+  ctx.defs.push(svg('clipPath', { id, clipPathUnits: 'userSpaceOnUse' }, ...shapes))
+  return [{ attribute: 'clip-path', id }]
+}
+
+/**
  * The children as the canvas draws them: a run of visible masks masks the siblings that follow
  * it, until the next mask, and the mask layers themselves never draw on their own.
  */
 function maskedChildNodes(childNodes: SceneNode[], ctx: SVGExportContext): SVGNode[] {
   const content: SVGNode[] = []
-  let masks: Array<{ attribute: 'mask' | 'clip-path'; id: string }> = []
-  let afterMask = false
-  for (const child of childNodes) {
+  let masks: MaskWire[] = []
+  for (let index = 0; index < childNodes.length; index++) {
+    const child = childNodes[index]
     if (child.visible && child.isMask) {
-      const wire = maskWire(child, ctx)
-      masks = afterMask ? [...masks, wire] : [wire]
-      afterMask = true
+      const run = [child]
+      while (index + 1 < childNodes.length) {
+        const next = childNodes[index + 1]
+        if (!next.visible || !next.isMask) break
+        run.push(next)
+        index++
+      }
+      masks = maskRunWires(run, ctx)
       continue
     }
     const rendered = renderNode(child, ctx)
-    afterMask = false
     if (!rendered) continue
     let wrapped = rendered
     for (const wire of masks) wrapped = svg('g', { [wire.attribute]: `url(#${wire.id})` }, wrapped)

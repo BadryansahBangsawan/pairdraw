@@ -884,9 +884,13 @@ function vectorMaskElements(
   const own = vectorMaskOwnShapes(node, ctx).map((el) =>
     toClipPathElement(el, transform, ownClipId)
   )
-  if (node.type === 'BOOLEAN_OPERATION' && node.fillGeometry.length === 0 && ctx.booleanPath) {
-    return own
-  }
+  // A boolean's own result path stands for its operands; a stroke-only boolean has no fill, so
+  // the operands' fills must not stand in for it and fill the hollow band solid.
+  const ownsItsGeometry =
+    node.type === 'BOOLEAN_OPERATION' &&
+    node.fillGeometry.length === 0 &&
+    (ctx.booleanPath !== undefined || node.fills.every((fill) => !fill.visible))
+  if (ownsItsGeometry) return own
   const childClips =
     node.clipsContent && node.childIds.length > 0
       ? [...clips, { elements: [boxOutlineElement(node, {})], matrix: Matrix.identity() }]

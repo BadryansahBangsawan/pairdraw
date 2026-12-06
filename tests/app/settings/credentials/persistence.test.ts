@@ -3,7 +3,13 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { IDBFactory } from 'fake-indexeddb'
 
-import { clearCloudShareSecrets } from '@/app/cloud/servers/store'
+import {
+  addCloudServer,
+  cloudServers,
+  cloudShareSecretIds,
+  forgetCloudShareSecret,
+  removeCloudServer
+} from '@/app/cloud/servers/store'
 import {
   CLOUD_STORAGE_PROVIDER_ID,
   saveCloudSessionToken,
@@ -87,7 +93,8 @@ async function resetAppCredentialsState(): Promise<void> {
       reference.integrationId === CLOUD_STORAGE_PROVIDER_ID &&
       reference.field.startsWith('share.')
     ) {
-      clearCloudShareSecrets(reference.profileId)
+      for (const shareId of cloudShareSecretIds(reference.profileId))
+        forgetCloudShareSecret(reference.profileId, shareId)
     }
     await appCredentialStore.remove(reference)
   }
@@ -106,6 +113,11 @@ afterEach(async () => {
   try {
     await resetAppCredentialsState()
   } finally {
+    for (const server of cloudServers.value) {
+      for (const shareId of cloudShareSecretIds(server.id))
+        forgetCloudShareSecret(server.id, shareId)
+      removeCloudServer(server.id)
+    }
     restoreWindowStorage()
     globalThis.indexedDB = sharedIndexedDB
   }
@@ -115,8 +127,9 @@ test('turning on Remember on this device keeps the cloud sign-in, share secrets 
   const storage = installWindowStorage()
   expect(appCredentialStore.backend).toBe('memory')
   expect(browserCredentialsRemembered.value).toBe(false)
-  await saveCloudSessionToken('team.example.com', 'session-token')
-  await saveShareSecret('team.example.com', 'abc123', 'share-secret')
+  const server = await addCloudServer({ kind: 'self-hosted', url: 'https://team.example.com' })
+  await saveCloudSessionToken(server.id, 'session-token')
+  await saveShareSecret(server.id, 'abc123', 'share-secret')
   await writeMCPConnectionEnv('mcp-conn-1', { API_TOKEN: 'env-secret' })
   await credentialMCPOAuthStore.write('mcp-conn-1', {
     tokens: { access_token: 'oauth-token', token_type: 'Bearer' }
@@ -128,8 +141,8 @@ test('turning on Remember on this device keeps the cloud sign-in, share secrets 
   expect(browserCredentialsRemembered.value).toBe(true)
   expect(browserRemembersCredentials()).toBe(true)
   expect(storage.getItem('pairdraw:credential-persistence')).toBe('remembered')
-  expect(await readCloudSessionToken('team.example.com')).toBe('session-token')
-  expect(await readShareSecret('team.example.com', 'abc123')).toBe('share-secret')
+  expect(await readCloudSessionToken(server.id)).toBe('session-token')
+  expect(await readShareSecret(server.id, 'abc123')).toBe('share-secret')
   expect(await readMCPConnectionEnv('mcp-conn-1')).toEqual({ API_TOKEN: 'env-secret' })
   expect(await credentialMCPOAuthStore.read('mcp-conn-1')).toEqual({
     tokens: { access_token: 'oauth-token', token_type: 'Bearer' }
@@ -139,8 +152,9 @@ test('turning on Remember on this device keeps the cloud sign-in, share secrets 
 test('turning off Remember on this device clears every saved credential from the browser, and keeps this session signed in', async () => {
   const storage = installWindowStorage()
   await setAppCredentialPersistence(true)
-  await saveCloudSessionToken('other.example.com', 'session-token-2')
-  await saveShareSecret('other.example.com', 'share-2', 'share-secret-2')
+  const server = await addCloudServer({ kind: 'self-hosted', url: 'https://other.example.com' })
+  await saveCloudSessionToken(server.id, 'session-token-2')
+  await saveShareSecret(server.id, 'share-2', 'share-secret-2')
   await writeMCPConnectionEnv('mcp-conn-2', { API_TOKEN: 'env-secret-2' })
   await credentialMCPOAuthStore.write('mcp-conn-2', {
     tokens: { access_token: 'oauth-token-2', token_type: 'Bearer' }
@@ -152,20 +166,16 @@ test('turning off Remember on this device clears every saved credential from the
   expect(browserCredentialsRemembered.value).toBe(false)
   expect(browserRemembersCredentials()).toBe(false)
   expect(storage.getItem('pairdraw:credential-persistence')).toBe('session')
-  expect(await readCloudSessionToken('other.example.com')).toBe('session-token-2')
-  expect(await readShareSecret('other.example.com', 'share-2')).toBe('share-secret-2')
+  expect(await readCloudSessionToken(server.id)).toBe('session-token-2')
+  expect(await readShareSecret(server.id, 'share-2')).toBe('share-secret-2')
   expect(await readMCPConnectionEnv('mcp-conn-2')).toEqual({ API_TOKEN: 'env-secret-2' })
   expect(await credentialMCPOAuthStore.read('mcp-conn-2')).toEqual({
     tokens: { access_token: 'oauth-token-2', token_type: 'Bearer' }
   })
 
   const browser = new BrowserCredentialStore()
-  expect(
-    await browser.read(credentialRef('pairdraw-cloud', 'session', 'other.example.com'))
-  ).toBeNull()
-  expect(
-    await browser.read(credentialRef('pairdraw-cloud', 'share.share-2', 'other.example.com'))
-  ).toBeNull()
+  expect(await browser.read(credentialRef('pairdraw-cloud', 'session', server.id))).toBeNull()
+  expect(await browser.read(credentialRef('pairdraw-cloud', 'share.share-2', server.id))).toBeNull()
   expect(await browser.read(credentialRef('mcp', 'env', 'mcp-conn-2'))).toBeNull()
   expect(await browser.read(mcpConnectionOAuthCredentialRef('mcp-conn-2'))).toBeNull()
   expect(await browser.list()).toEqual([])

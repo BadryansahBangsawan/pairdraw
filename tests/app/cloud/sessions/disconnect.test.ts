@@ -5,6 +5,7 @@ import type { CloudDiscovery } from '@pairdraw/cloud/contract'
 import {
   addCloudServer,
   cloudServers,
+  cloudShareSecretIds,
   removeCloudServer,
   type CloudServer
 } from '@/app/cloud/servers/store'
@@ -13,6 +14,7 @@ import { disconnectCloudServer } from '@/app/cloud/sessions/disconnect'
 import { CLOUD_STORAGE_PROVIDER_ID, saveCloudSessionToken } from '@/app/cloud/sessions/token'
 import { clearShareSecret, readShareSecret, saveShareSecret } from '@/app/cloud/sharing/secrets'
 import { clearRecentFiles, recentFiles, rememberRecentStorageDocument } from '@/app/recent-files'
+import { createDeferred } from '@/app/runtime/deferred'
 import { appCredentialStore } from '@/app/settings/credentials/app'
 import { MemoryCredentialStore } from '@/app/settings/credentials/memory'
 import { credentialKey, credentialRef } from '@/app/settings/credentials/reference'
@@ -66,6 +68,17 @@ class NativeStyleCredentialStore implements CredentialStore {
 
   clear() {
     this.#values.clear()
+  }
+}
+
+/** Removals wait for the test, so a save can land while Disconnect is still removing secrets. */
+class SlowRemoveCredentialStore extends NativeStyleCredentialStore {
+  readonly removalStarted = createDeferred<undefined>()
+  readonly removalsReleased = createDeferred<undefined>()
+  override async remove(reference: CredentialRef) {
+    this.removalStarted.resolve(undefined)
+    await this.removalsReleased.promise
+    return super.remove(reference)
   }
 }
 
@@ -470,5 +483,71 @@ describe('disconnecting a Cloud server', () => {
     expect(await readShareSecret(server.id, 'share-1')).toBeNull()
     expect(await readShareSecret(server.id, 'legacy-share')).toBeNull()
     expect(await appCredentialStore.list()).toEqual([])
+  })
+  test('keeps no secret or index id for a save that finishes while disconnect removes secrets', async () => {
+    const store = new SlowRemoveCredentialStore()
+    await appCredentialStore.switchTo(store, [])
+    try {
+      const server = await cloudServer(SERVER_URL)
+      await saveShareSecret(server.id, 'share-1', 'secret-1')
+      const disconnecting = disconnect(server.id, cloudDiscoveryFixture(SERVER_URL))
+      await store.removalStarted.promise
+      const saving = saveShareSecret(server.id, 'share-2', 'secret-2')
+      store.removalsReleased.resolve(undefined)
+      await Promise.all([disconnecting, saving])
+      expect(await readShareSecret(server.id, 'share-1')).toBeNull()
+      expect(await readShareSecret(server.id, 'share-2')).toBeNull()
+      expect(cloudShareSecretIds(server.id)).toEqual([])
+      const reconnected = await cloudServer(SERVER_URL)
+      expect(reconnected.id).toBe(server.id)
+      expect(await readShareSecret(reconnected.id, 'share-2')).toBeNull()
+    } finally {
+      store.clear()
+      await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
+    }
+  })
+  test('drops the index id when saving a share secret fails', async () => {
+    const store = new NativeStyleCredentialStore()
+    await appCredentialStore.switchTo(store, [])
+    try {
+      const server = await cloudServer(SERVER_URL)
+      const writeSpy = spyOn(store, 'write').mockImplementation(() =>
+        Promise.reject(new Error('keychain is locked'))
+      )
+      try {
+        await expect(saveShareSecret(server.id, 'share-1', 'secret-1')).rejects.toThrow(
+          'keychain is locked'
+        )
+      } finally {
+        writeSpy.mockRestore()
+      }
+      expect(cloudShareSecretIds(server.id)).toEqual([])
+      expect(await readShareSecret(server.id, 'share-1')).toBeNull()
+    } finally {
+      store.clear()
+      await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
+    }
+  })
+  test('indexes a share id before its secret reaches the keychain', async () => {
+    const store = new NativeStyleCredentialStore()
+    await appCredentialStore.switchTo(store, [])
+    try {
+      const server = await cloudServer(SERVER_URL)
+      let indexedDuringWrite: string[] = []
+      const originalWrite = store.write.bind(store)
+      const writeSpy = spyOn(store, 'write').mockImplementation(async (reference, value) => {
+        indexedDuringWrite = cloudShareSecretIds(server.id)
+        return originalWrite(reference, value)
+      })
+      try {
+        await saveShareSecret(server.id, 'share-1', 'secret-1')
+      } finally {
+        writeSpy.mockRestore()
+      }
+      expect(indexedDuringWrite).toEqual(['share-1'])
+    } finally {
+      store.clear()
+      await appCredentialStore.switchTo(new MemoryCredentialStore(), [])
+    }
   })
 })

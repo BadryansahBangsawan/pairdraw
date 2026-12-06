@@ -6,9 +6,11 @@ import { credentialKey } from '@/app/settings/credentials/reference'
 import { getTabsSnapshot, closeTab } from '@/app/tabs'
 
 import {
-  clearCloudShareSecrets,
+  beginCloudServerDisconnect,
   cloudShareSecretIds,
+  endCloudServerDisconnect,
   findCloudServer,
+  forgetCloudShareSecret,
   removeCloudServer
 } from '../servers/store'
 import { shareSecretRef } from '../sharing/secrets'
@@ -57,7 +59,8 @@ async function forgetServerSecrets(serverId: string): Promise<void> {
     (reference) =>
       reference.integrationId === CLOUD_STORAGE_PROVIDER_ID && reference.profileId === serverId
   )
-  const indexed = cloudShareSecretIds(serverId).map((shareId) => shareSecretRef(serverId, shareId))
+  const indexedIds = cloudShareSecretIds(serverId)
+  const indexed = indexedIds.map((shareId) => shareSecretRef(serverId, shareId))
   // The session token and every share link's secret are kept under the server as their profile.
   const secrets = [
     ...new Map(
@@ -65,7 +68,9 @@ async function forgetServerSecrets(serverId: string): Promise<void> {
     ).values()
   ]
   await Promise.all(secrets.map((reference) => appCredentialStore.remove(reference)))
-  clearCloudShareSecrets(serverId)
+  // Only ids whose secret this removed leave the index: one saved while removal ran stays
+  // indexed, so the next Disconnect of the server still finds its secret.
+  for (const shareId of indexedIds) forgetCloudShareSecret(serverId, shareId)
 }
 
 /**
@@ -81,43 +86,48 @@ export async function disconnectCloudServer(
   dependencies: Partial<CloudDisconnectDependencies> = {}
 ): Promise<boolean> {
   const deps = { ...defaults, ...dependencies }
-  await closeServerTabs(serverId)
+  beginCloudServerDisconnect(serverId)
+  try {
+    await closeServerTabs(serverId)
 
-  // A server out of reach since startup has no live discovery; ask it once more before ending
-  // its session, since the token it issued is still there to end.
-  const server = findCloudServer(serverId)
-  const connection = cloudConnection(serverId)
-  const discover = deps.discover ?? discoverCloudServer
-  const reachable =
-    discovery ??
-    connection.discovery ??
-    (server ? await discover(server.url).catch(() => null) : null)
-  const token = await readCloudSessionToken(serverId).catch(() => null)
-  const hasSession = token !== null || Boolean(connection.account ?? server?.account)
+    // A server out of reach since startup has no live discovery; ask it once more before ending
+    // its session, since the token it issued is still there to end.
+    const server = findCloudServer(serverId)
+    const connection = cloudConnection(serverId)
+    const discover = deps.discover ?? discoverCloudServer
+    const reachable =
+      discovery ??
+      connection.discovery ??
+      (server ? await discover(server.url).catch(() => null) : null)
+    const token = await readCloudSessionToken(serverId).catch(() => null)
+    const hasSession = token !== null || Boolean(connection.account ?? server?.account)
 
-  let signedOut = true
-  if (reachable && (hasSession || discovery !== null)) {
-    signedOut = await signOutOfCloud(serverId, reachable, {
-      revoke: deps.revoke,
-      clear: deps.clear,
-      // The page leaves only when everything below is done, never from inside the sign-out.
-      leave: () => undefined
-    }).then(
-      () => true,
-      () => false
-    )
-  } else if (token !== null) {
-    // A session this device holds, on a server that cannot be reached to end it.
-    signedOut = false
+    let signedOut = true
+    if (reachable && (hasSession || discovery !== null)) {
+      signedOut = await signOutOfCloud(serverId, reachable, {
+        revoke: deps.revoke,
+        clear: deps.clear,
+        // The page leaves only when everything below is done, never from inside the sign-out.
+        leave: () => undefined
+      }).then(
+        () => true,
+        () => false
+      )
+    } else if (token !== null) {
+      // A session this device holds, on a server that cannot be reached to end it.
+      signedOut = false
+    }
+    // Signing out clears the token itself; a failed or impossible sign-out still ends it here, so a
+    // removed server cannot keep a live sign-in behind.
+    if (!signedOut) await deps.clear(serverId)
+
+    await forgetServerSecrets(serverId)
+    await forgetCloudAccountCopies(serverId, { discardUnsent: true })
+    forgetCloudConnection(serverId)
+    removeCloudServer(serverId)
+    if (signedOut && reachable) (deps.leave ?? leaveCloudSiteAfterSignOut)(serverId, reachable)
+    return signedOut
+  } finally {
+    endCloudServerDisconnect(serverId)
   }
-  // Signing out clears the token itself; a failed or impossible sign-out still ends it here, so a
-  // removed server cannot keep a live sign-in behind.
-  if (!signedOut) await deps.clear(serverId)
-
-  await forgetServerSecrets(serverId)
-  await forgetCloudAccountCopies(serverId, { discardUnsent: true })
-  forgetCloudConnection(serverId)
-  removeCloudServer(serverId)
-  if (signedOut && reachable) (deps.leave ?? leaveCloudSiteAfterSignOut)(serverId, reachable)
-  return signedOut
 }

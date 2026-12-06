@@ -46,7 +46,9 @@ const stored = !IS_BROWSER
   ? ref<unknown>(null)
   : useLocalStorage<unknown>(CLOUD_SERVERS_KEY, null, {
       serializer: StorageSerializers.object,
-      writeDefaults: false
+      writeDefaults: false,
+      // The share-secret index must reach storage before the secret itself is written.
+      flush: 'sync'
     })
 
 const state = computed<CloudServers>(() => {
@@ -142,13 +144,30 @@ export async function cloudServerForLink(url: string): Promise<CloudServer | nul
   return isOfficialCloudURL(url) ? addCloudServer({ kind: 'official' }) : null
 }
 
-/** Forgets a server; Home moves to the next one. */
+/**
+ * Forgets a server; Home moves to the next one. The share-id index stays: Disconnect forgets the
+ * ids whose secrets it removed, and one saved while it ran is found by the next Disconnect.
+ */
 export function removeCloudServer(id: string): void {
   const current = state.value
   const servers = current.servers.filter((server) => server.id !== id)
   const home = current.home === id ? (servers[0]?.id ?? null) : current.home
-  const shareSecretIds = updatedShareSecretIds(current.shareSecretIds, id, [])
-  write(withShareSecretIds({ servers, home }, shareSecretIds))
+  write({ ...current, servers, home })
+}
+
+/** Servers whose Disconnect is running, so a share secret saved meanwhile is cleaned up after it. */
+const disconnecting = new Set<string>()
+
+export function beginCloudServerDisconnect(serverId: string): void {
+  disconnecting.add(serverId)
+}
+
+export function endCloudServerDisconnect(serverId: string): void {
+  disconnecting.delete(serverId)
+}
+
+export function isCloudServerDisconnecting(serverId: string): boolean {
+  return disconnecting.has(serverId)
 }
 
 export function showCloudServerOnHome(id: string): void {
@@ -208,10 +227,4 @@ export function forgetCloudShareSecret(serverId: string, shareId: string): void 
     serverId,
     existing.filter((id) => id !== shareId)
   )
-}
-
-export function clearCloudShareSecrets(serverId: string): void {
-  const current = state.value
-  if (!current.shareSecretIds || !Object.hasOwn(current.shareSecretIds, serverId)) return
-  setShareSecretIds(current, serverId, [])
 }

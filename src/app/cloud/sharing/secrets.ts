@@ -1,7 +1,12 @@
 import { appCredentialServices } from '@/app/settings/credentials/app'
 import { credentialRef } from '@/app/settings/credentials/reference'
 
-import { forgetCloudShareSecret, rememberCloudShareSecret } from '../servers/store'
+import {
+  findCloudServer,
+  forgetCloudShareSecret,
+  isCloudServerDisconnecting,
+  rememberCloudShareSecret
+} from '../servers/store'
 import { CLOUD_STORAGE_PROVIDER_ID } from '../sessions/token'
 
 /**
@@ -20,8 +25,20 @@ export async function saveShareSecret(
   shareId: string,
   secret: string
 ): Promise<void> {
-  await appCredentialServices.manager.set(shareSecretRef(serverId, shareId), secret)
+  // Indexed first: a secret in the keychain with no index id is one Disconnect cannot find.
   rememberCloudShareSecret(serverId, shareId)
+  try {
+    await appCredentialServices.manager.set(shareSecretRef(serverId, shareId), secret)
+  } catch (error) {
+    forgetCloudShareSecret(serverId, shareId)
+    throw error
+  }
+  // Disconnect ran while the write was in flight, or the server is gone: keep neither.
+  if (isCloudServerDisconnecting(serverId) || !findCloudServer(serverId)) {
+    // A failed clear keeps the index id, so the next Disconnect of this server finds it again.
+    await appCredentialServices.manager.clear(shareSecretRef(serverId, shareId))
+    forgetCloudShareSecret(serverId, shareId)
+  }
 }
 
 export async function clearShareSecret(serverId: string, shareId: string): Promise<void> {

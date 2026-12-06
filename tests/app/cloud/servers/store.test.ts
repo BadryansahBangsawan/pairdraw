@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { normalizeCloudServerURL } from '@/app/cloud/servers/address'
 import {
   addCloudServer,
-  clearCloudShareSecrets,
   cloudServerForLink,
   cloudServers,
   cloudShareSecretIds,
@@ -17,7 +16,7 @@ import {
 
 afterEach(() => {
   for (const server of cloudServers.value) {
-    clearCloudShareSecrets(server.id)
+    for (const shareId of cloudShareSecretIds(server.id)) forgetCloudShareSecret(server.id, shareId)
     removeCloudServer(server.id)
   }
 })
@@ -85,7 +84,7 @@ describe('Cloud servers', () => {
     await expect(addCloudServer({ kind: 'self-hosted', url: 'ftp://nope' })).rejects.toThrow()
   })
 
-  test('deduplicate indexed share ids and keep other servers’ share ids when adding or removing a server', async () => {
+  test('deduplicate indexed share ids and keep each server’s ids when other servers are added or removed', async () => {
     const first = await addCloudServer({ kind: 'self-hosted', url: 'cloud.example.com' })
     rememberCloudShareSecret(first.id, 'share-1')
     rememberCloudShareSecret(first.id, 'share-1')
@@ -96,10 +95,12 @@ describe('Cloud servers', () => {
     removeCloudServer(second.id)
 
     expect(cloudShareSecretIds(first.id)).toEqual(['share-1', 'share-2'])
-    expect(cloudShareSecretIds(second.id)).toEqual([])
+    // Kept, so a save that lands during Disconnect stays findable by the next one.
+    expect(cloudShareSecretIds(second.id)).toEqual(['share-3'])
+    forgetCloudShareSecret(second.id, 'share-3')
     forgetCloudShareSecret(first.id, 'share-1')
     expect(cloudShareSecretIds(first.id)).toEqual(['share-2'])
-    clearCloudShareSecrets(first.id)
+    forgetCloudShareSecret(first.id, 'share-2')
     expect(cloudShareSecretIds(first.id)).toEqual([])
   })
 })

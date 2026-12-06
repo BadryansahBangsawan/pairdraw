@@ -23,6 +23,7 @@ const noDirectStorageAccess = {
     const allowedFiles = [
       '/src/app/ai/chat/storage.ts',
       '/src/app/cache/index.ts',
+      '/src/app/cloud/servers/storage.ts',
       '/src/app/settings/credentials/storage.ts',
       '/src/app/settings/renamed-keys.ts',
       '/src/app/settings/theme.ts',

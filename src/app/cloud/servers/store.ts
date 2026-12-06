@@ -1,15 +1,11 @@
-import { StorageSerializers, useLocalStorage } from '@vueuse/core'
 import { isEmptyObject, omit, uniq } from 'es-toolkit'
 import * as v from 'valibot'
 import { computed, ref } from 'vue'
 
-import { IS_BROWSER } from '@pairdraw/core/constants'
-
 import { OFFICIAL_CLOUD_URL } from '@/constants'
 
 import { normalizeCloudServerURL } from './address'
-
-const CLOUD_SERVERS_KEY = 'pairdraw:cloud-servers'
+import { readCloudServersText, watchCloudServersStorage, writeCloudServersText } from './storage'
 
 const cloudAccountSchema = v.object({
   id: v.string(),
@@ -42,14 +38,17 @@ type CloudServers = v.InferOutput<typeof cloudServersSchema>
 
 const EMPTY: CloudServers = { servers: [], home: null }
 
-const stored = !IS_BROWSER
-  ? ref<unknown>(null)
-  : useLocalStorage<unknown>(CLOUD_SERVERS_KEY, null, {
-      serializer: StorageSerializers.object,
-      writeDefaults: false,
-      // The share-secret index must reach storage before the secret itself is written.
-      flush: 'sync'
-    })
+function parseCloudServers(text: string | null): unknown {
+  if (text === null) return null
+  const parsed = v.safeParse(v.pipe(v.string(), v.parseJson(), cloudServersSchema), text)
+  return parsed.success ? parsed.output : null
+}
+
+const stored = ref<unknown>(parseCloudServers(readCloudServersText()))
+// Another tab's write replaces what this tab shows; this tab's own writes reach storage directly.
+watchCloudServersStorage(() => {
+  stored.value = parseCloudServers(readCloudServersText())
+})
 
 const state = computed<CloudServers>(() => {
   const parsed = v.safeParse(cloudServersSchema, stored.value)
@@ -57,6 +56,9 @@ const state = computed<CloudServers>(() => {
 })
 
 function write(next: CloudServers): void {
+  // Saved before the in-memory state, so a full disk throws here and leaves both unchanged: a share
+  // secret must never reach the keychain while its index id is only in memory.
+  writeCloudServersText(JSON.stringify(next))
   stored.value = next
 }
 

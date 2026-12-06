@@ -13,9 +13,10 @@ import {
 } from '@pairdraw/core/io/formats/raster'
 import { createSVGNodes, renderNodesToSVG, renderRegionSVG } from '@pairdraw/core/io/formats/svg'
 import { encodePathCommandsBlob } from '@pairdraw/fig/node-change'
-import { SceneGraph, type MaskType } from '@pairdraw/scene-graph'
+import { SceneGraph, type Fill, type MaskType } from '@pairdraw/scene-graph'
 
 import { booleanPathResolver } from '#core/io/formats/boolean-path'
+import { renderNodesToLaidOutSVG } from '#core/io/formats/svg/text/layout'
 
 const ck = await initCanvasKit()
 const renderer = new SkiaRenderer(ck, expectDefined(ck.MakeSurface(1, 1)))
@@ -674,7 +675,67 @@ describe('consecutive vector masks exported to SVG', () => {
     assertSVGClipsLikeCanvas(graph, page, [frame.id], svg)
     const clipPaths = assertValidClipPaths(svg)
     expect(clipPaths).toHaveLength(1)
-    expect(directElementChildren(clipPaths[0]!)).toHaveLength(2)
+    expect(directElementChildren(expectDefined(clipPaths[0], 'clipPath'))).toHaveLength(2)
     expect(svg.match(/<g clip-path="url\(#[^)]+\)">/g)?.length).toBe(1)
+  })
+})
+
+describe('stroked vector masks exported to SVG', () => {
+  const strokedEllipse = (fills: Fill[], align: 'CENTER' | 'OUTSIDE') =>
+    vectorMaskScene((g, f) => {
+      g.createNode('ELLIPSE', f, {
+        name: 'Stroked mask',
+        x: 40,
+        y: 60,
+        width: 120,
+        height: 80,
+        rotation: 30,
+        isMask: true,
+        maskType: 'VECTOR',
+        fills,
+        strokes: [
+          {
+            type: 'SOLID',
+            color: { r: 0, g: 0, b: 0, a: 1 },
+            weight: 20,
+            opacity: 1,
+            visible: true,
+            align
+          }
+        ]
+      })
+    })
+
+  async function exportLaidOut(graph: SceneGraph, page: string, id: string): Promise<string> {
+    return expectDefined(
+      await renderNodesToLaidOutSVG(graph, page, [id], { xmlDeclaration: false }, ck, renderer)
+    )
+  }
+
+  test('a centered stroke band joins the clip around a filled ellipse mask', async () => {
+    const { graph, page, frameId } = strokedEllipse([white], 'CENTER')
+    const svg = await exportLaidOut(graph, page, frameId)
+    const [clipPath] = assertValidClipPaths(svg)
+    const shapes = directElementChildren(expectDefined(clipPath, 'clipPath'))
+    expect(
+      shapes.filter((shape) => shape.tagName === 'path' && shape.getAttribute('d'))
+    ).not.toHaveLength(0)
+    expect(svg).not.toContain('<mask')
+    assertSVGClipsLikeCanvas(graph, page, [frameId], svg)
+  })
+
+  test('a stroke-only mask clips to the stroke band instead of nothing', async () => {
+    const { graph, page, frameId } = strokedEllipse([], 'CENTER')
+    const svg = await exportLaidOut(graph, page, frameId)
+    assertValidClipPaths(svg)
+    expect(svg).not.toContain('<mask')
+    assertSVGClipsLikeCanvas(graph, page, [frameId], svg)
+  })
+
+  test('an outside stroke-only mask clips to the band outside the ellipse', async () => {
+    const { graph, page, frameId } = strokedEllipse([], 'OUTSIDE')
+    const svg = await exportLaidOut(graph, page, frameId)
+    assertValidClipPaths(svg)
+    assertSVGClipsLikeCanvas(graph, page, [frameId], svg)
   })
 })

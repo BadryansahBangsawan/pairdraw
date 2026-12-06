@@ -403,3 +403,42 @@ test('places a selected child inside a 30° rotated frame and a 90° rotated + f
     }
   }
 })
+
+test('a stroked vector mask clips the PDF to its stroke band', async () => {
+  const graph = new SceneGraph()
+  const pageId = graph.getPages()[0].id
+  const frame = graph.createNode('FRAME', pageId, { width: 200, height: 200, fills: [] })
+  graph.createNode('ELLIPSE', frame.id, {
+    x: 40,
+    y: 60,
+    width: 120,
+    height: 80,
+    rotation: 30,
+    isMask: true,
+    maskType: 'VECTOR',
+    fills: [],
+    strokes: [
+      {
+        type: 'SOLID',
+        color: { r: 0, g: 0, b: 0, a: 1 },
+        weight: 20,
+        opacity: 1,
+        visible: true,
+        align: 'CENTER'
+      }
+    ]
+  })
+  graph.createNode('RECTANGLE', frame.id, {
+    width: 200,
+    height: 200,
+    fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }]
+  })
+
+  const result = await exportPDFDocument(graph, [{ pageId, nodeIds: [frame.id], label: 'Mask' }], {
+    embedFonts: false
+  })
+  expect(result?.pages).toEqual([{ label: 'Mask', width: 200, height: 200 }])
+  const content = decompressedPDFContent(expectDefined(result).data)
+  // The band is a curved path, and it clips what follows.
+  expect(content).toMatch(/\bc\b[\s\S]*?\bW\b/)
+})

@@ -6,6 +6,7 @@ import type { SkiaRenderer } from '#core/canvas/renderer'
 import { withPDFTextLayout } from '#core/io/formats/pdf/prepare'
 import { sliceRegion } from '#core/io/formats/raster'
 import { bakeAdjustedImages, hasAdjustedImagePaints } from '#core/io/formats/raster/adjusted-images'
+import type { StrokeOutlineResolver } from '#core/io/formats/stroke-outline'
 import { renderNodesToSVG, type SVGExportOptions } from '#core/io/formats/svg/export'
 import { resolveFontReadiness } from '#core/text/prepare'
 
@@ -28,7 +29,23 @@ export async function renderNodesToLaidOutSVG(
   const baked = hasAdjustedImagePaints(graph, prepareIds)
     ? await bakeAdjustedImages(graph, prepareIds, canvasKit, renderer)
     : graph
+  const strokeOutline =
+    options.strokeOutline ?? (await strokeOutlineFor(baked, canvasKit, renderer))
   return withPDFTextLayout(async (textLayout) =>
-    renderNodesToSVG(baked, pageId, nodeIds, { textLayout, ...options })
+    renderNodesToSVG(baked, pageId, nodeIds, { textLayout, ...options, strokeOutline })
   )
+}
+
+/**
+ * A mask's stroke band resolver, loaded only for an export that has a stroked vector mask, so a
+ * plain export does not carry the offscreen renderer.
+ */
+async function strokeOutlineFor(
+  graph: SceneGraph,
+  canvasKit?: CanvasKit,
+  renderer?: SkiaRenderer
+): Promise<StrokeOutlineResolver | undefined> {
+  const { needsStrokeOutlines, strokeOutlineResolver } =
+    await import('#core/io/formats/stroke-outline')
+  return needsStrokeOutlines(graph) ? strokeOutlineResolver(canvasKit, renderer) : undefined
 }

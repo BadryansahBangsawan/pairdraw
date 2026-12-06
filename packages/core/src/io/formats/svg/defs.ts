@@ -23,6 +23,7 @@ import { imageMimeType, makeImageFillLocalMatrix } from '@pairdraw/scene-graph/i
 import type { Color } from '@pairdraw/scene-graph/primitives'
 
 import type { BooleanPathResolver } from '#core/io/formats/boolean-path'
+import type { StrokeOutlineResolver } from '#core/io/formats/stroke-outline'
 import type { FontFaceRef } from '#core/text/font/faces'
 
 import { svg, type SVGNode } from './node'
@@ -61,6 +62,8 @@ export interface SVGExportContext {
   fontAlias?: SVGFontAlias
   /** The live result path of a boolean made in Pairdraw, which stores none. */
   booleanPath?: BooleanPathResolver
+  /** A mask layer's stroke band as filled path data, which a clip path cannot take from a stroke. */
+  strokeOutline?: StrokeOutlineResolver
 }
 
 export function nextDefId(ctx: SVGExportContext, prefix: string): string {

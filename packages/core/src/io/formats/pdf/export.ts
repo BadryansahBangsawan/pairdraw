@@ -1,6 +1,7 @@
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { computeContentBounds } from '#core/io/formats/raster'
+import type { StrokeOutlineResolver } from '#core/io/formats/stroke-outline'
 import {
   renderNodesToSVG,
   renderRegionSVG,
@@ -28,6 +29,8 @@ export interface PDFExportOptions {
   textLayout?: SVGTextLayout
   /** The files of fallback faces the text layout draws characters in, to embed them too. */
   fallbackFile?: PDFFallbackFontFile
+  /** A mask layer's stroke band as filled path data, which a clip path cannot take from a stroke. */
+  strokeOutline?: StrokeOutlineResolver
 }
 
 export interface PDFExportResult {
@@ -45,7 +48,7 @@ interface PreparedPage {
   height: number
 }
 
-type PageSVGOptions = Pick<SVGExportOptions, 'textLayout' | 'fontAlias'>
+type PageSVGOptions = Pick<SVGExportOptions, 'textLayout' | 'fontAlias' | 'strokeOutline'>
 
 function preparePage(
   graph: SceneGraph,
@@ -100,7 +103,8 @@ async function renderPages(
   const embedding = options.fonts ? planFontEmbedding(options.fonts, options.fallbackFile) : null
   const svgOptions: PageSVGOptions = {
     textLayout: options.textLayout,
-    fontAlias: embedding ? embeddedFontAlias(embedding) : undefined
+    fontAlias: embedding ? embeddedFontAlias(embedding) : undefined,
+    strokeOutline: options.strokeOutline
   }
   const preparePages = () =>
     specs

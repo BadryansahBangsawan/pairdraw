@@ -37,10 +37,17 @@ export async function exportPDFDocument(
     ? await preparePagesForPDF(baked, specs)
     : await preparePDFFonts(baked, specs)
   const fonts = options.embedFonts ? pdfFontFaces(status) : undefined
+  // Loaded only for a design with a stroked vector mask: a plain PDF does not need the renderer.
+  const { needsStrokeOutlines, strokeOutlineResolver } =
+    await import('#core/io/formats/stroke-outline')
+  const strokeOutline = needsStrokeOutlines(baked)
+    ? await strokeOutlineResolver(canvasKit, renderer)
+    : undefined
   return withPDFTextLayout((textLayout) =>
     renderPagesToPDFDetailed(baked, specs, {
       fonts,
       textLayout,
+      strokeOutline,
       fallbackFile: (family, style, file) =>
         file === 0
           ? fontManager.loadedData(family, style)

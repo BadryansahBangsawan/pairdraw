@@ -48,6 +48,7 @@ export { geometryBlobToSVGPath, nodeOutlinePath, type OutlineNode } from './path
 import { looseSegments, regionSVGPaths } from '@pairdraw/scene-graph/vector-network'
 
 import type { BooleanPathResolver } from '#core/io/formats/boolean-path'
+import type { StrokeOutlineResolver } from '#core/io/formats/stroke-outline'
 
 import { arrowHeadElements, openPathElements, vectorArrowHeads } from './arrows'
 import type { SVGExportContext, SVGFontAlias } from './defs'
@@ -706,7 +707,8 @@ function vectorMaskForVectorNode(
   node: SceneNode,
   visibleFills: readonly Fill[],
   visibleStrokes: readonly Stroke[],
-  fillAttr: string | null
+  fillAttr: string | null,
+  allowFallback = true
 ): SVGNode[] {
   const hasVisibleStrokes = visibleStrokes.length > 0
   const strokeAttrs = hasVisibleStrokes
@@ -728,10 +730,34 @@ function vectorMaskForVectorNode(
   }
 
   elements.push(...vectorStrokeTail(node, strokeAttrs))
-  if (elements.length === 0 && node.fillGeometry.length === 0 && !node.vectorNetwork) {
+  if (
+    allowFallback &&
+    elements.length === 0 &&
+    node.fillGeometry.length === 0 &&
+    !node.vectorNetwork
+  ) {
     return withVectorFallback(elements, node, { fill: fillAttr ?? 'none' })
   }
   return elements
+}
+
+/** A mask's stroke band as a filled path, because a clip path ignores the stroke it would paint. */
+function strokeOutlineShapes(
+  node: SceneNode,
+  visibleStrokes: readonly Stroke[],
+  ctx: SVGExportContext
+): SVGNode[] {
+  if (visibleStrokes.length === 0 || isGroupLike(node) || !ctx.strokeOutline) return []
+  const outline = ctx.strokeOutline(ctx.graph, node)
+  return outline
+    ? [
+        svg('path', {
+          d: outline.d,
+          'fill-rule': outline.evenOdd ? 'evenodd' : undefined,
+          fill: '#000000'
+        })
+      ]
+    : []
 }
 
 function vectorMaskOwnShapes(node: SceneNode, ctx: SVGExportContext): SVGNode[] {
@@ -740,27 +766,49 @@ function vectorMaskOwnShapes(node: SceneNode, ctx: SVGExportContext): SVGNode[] 
   if (visibleFills.length === 0 && visibleStrokes.length === 0) return []
 
   const { fillAttr, fillOpacity } = vectorMaskFillAttr(visibleFills, node, ctx)
+  // The resolver paints the stroke band as a filled path, so the clip keeps only fill geometry:
+  // a shape with no fill would otherwise add all of its area through its stroke-less outline.
+  const strokeOutlined =
+    visibleStrokes.length > 0 && !isGroupLike(node) && ctx.strokeOutline !== undefined
+  let shapes: SVGNode[]
 
-  if (node.type === 'TEXT') {
-    return [renderTextNode(node, fillAttr, ctx, fillOpacity)]
-  }
-
-  if (node.type === 'BOOLEAN_OPERATION' && node.fillGeometry.length === 0 && ctx.booleanPath) {
+  if (visibleFills.length === 0 && strokeOutlined) {
+    shapes = []
+  } else if (node.type === 'TEXT') {
+    shapes = [renderTextNode(node, fillAttr, ctx, fillOpacity)]
+  } else if (
+    node.type === 'BOOLEAN_OPERATION' &&
+    node.fillGeometry.length === 0 &&
+    ctx.booleanPath
+  ) {
     const d = ctx.booleanPath(ctx.graph, node)
-    return d ? [svg('path', { d, 'fill-rule': 'evenodd', fill: fillAttr ?? 'none' })] : []
+    shapes = d ? [svg('path', { d, 'fill-rule': 'evenodd', fill: fillAttr ?? 'none' })] : []
+  } else if (isGroupLike(node)) {
+    shapes = []
+  } else if (node.type === 'VECTOR') {
+    shapes = vectorMaskForVectorNode(
+      node,
+      visibleFills,
+      strokeOutlined ? [] : visibleStrokes,
+      fillAttr,
+      !strokeOutlined
+    )
+  } else {
+    const strokeAttrs =
+      visibleStrokes.length > 0 && !strokeOutlined
+        ? { stroke: '#000000', 'stroke-width': round(visibleStrokes[0].weight) }
+        : {}
+    shapes = nodeShapeElements(
+      node,
+      fillAttr,
+      undefined,
+      strokeAttrs,
+      ctx,
+      strokeOutlined ? undefined : visibleStrokes[0]
+    )
   }
 
-  if (isGroupLike(node)) return []
-
-  if (node.type === 'VECTOR') {
-    return vectorMaskForVectorNode(node, visibleFills, visibleStrokes, fillAttr)
-  }
-
-  const strokeAttrs =
-    visibleStrokes.length > 0
-      ? { stroke: '#000000', 'stroke-width': round(visibleStrokes[0].weight) }
-      : {}
-  return nodeShapeElements(node, fillAttr, undefined, strokeAttrs, ctx, visibleStrokes[0])
+  return [...shapes, ...strokeOutlineShapes(node, visibleStrokes, ctx)]
 }
 
 function vectorMaskChildren(
@@ -1082,6 +1130,11 @@ export interface SVGExportOptions {
    * such a boolean draws its box and its operands, as an archive-less reader sees it.
    */
   booleanPath?: BooleanPathResolver
+  /**
+   * A vector mask layer's stroke band as filled path data. Left out, a clip path keeps the fill
+   * geometry only and drops the stroke.
+   */
+  strokeOutline?: StrokeOutlineResolver
 }
 
 function svgExportContext(graph: SceneGraph, options: SVGExportOptions): SVGExportContext {
@@ -1093,7 +1146,8 @@ function svgExportContext(graph: SceneGraph, options: SVGExportOptions): SVGExpo
     documentColorSpace: options.documentColorSpace ?? graph.documentColorSpace,
     textLayout: options.textLayout,
     fontAlias: options.fontAlias,
-    booleanPath: options.booleanPath
+    booleanPath: options.booleanPath,
+    strokeOutline: options.strokeOutline
   }
 }
 

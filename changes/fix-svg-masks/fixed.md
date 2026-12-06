@@ -1,1 +1,2 @@
 - SVG export now clips layers by the combined area of overlapping vector masks, as the canvas shows them, instead of only where every mask overlaps.
+- SVG and PDF export now keep a vector mask's stroke band, so a stroked or stroke-only mask clips to the area the canvas shows.

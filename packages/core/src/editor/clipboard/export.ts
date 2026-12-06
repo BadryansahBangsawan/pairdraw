@@ -24,9 +24,14 @@ export function createClipboardExportActions(ctx: EditorContext) {
   async function copySelectionAsSVG(ids: string[]): Promise<string | null> {
     const nodeIds =
       ids.length > 0 ? ids : ctx.graph.getChildren(ctx.state.currentPageId).map((n) => n.id)
-    return renderNodesToLaidOutSVG(ctx.graph, ctx.state.currentPageId, nodeIds, {
-      booleanPath: await booleanPath()
-    })
+    return renderNodesToLaidOutSVG(
+      ctx.graph,
+      ctx.state.currentPageId,
+      nodeIds,
+      { booleanPath: await booleanPath() },
+      ctx.getCk() ?? undefined,
+      ctx.getRenderer() ?? undefined
+    )
   }
 
   function copySelectionAsJSX(ids: string[]): string | null {

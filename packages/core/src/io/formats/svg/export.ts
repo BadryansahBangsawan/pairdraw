@@ -840,20 +840,33 @@ function vectorMaskChildren(
   const elements: SVGNode[] = []
   let activeMasks: ClipLayer[] = []
   let afterMask = false
+  let afterVectorMask = false
 
   for (const child of ctx.graph.getChildren(node.id)) {
     if (child.visible && child.isMask) {
       if (child.maskType === 'VECTOR') {
-        const maskClip: ClipLayer = {
-          elements: vectorMaskElements(child, ctx),
-          matrix: Matrix.identity()
+        const maskElements = vectorMaskElements(child, ctx)
+        const last = activeMasks.at(-1)
+        if (afterVectorMask && last) {
+          // The canvas draws a run of masks into one layer, so their areas add up, and a clip
+          // path unions the shapes of one clip. A nested clip per mask would intersect them.
+          activeMasks = [
+            ...activeMasks.slice(0, -1),
+            { ...last, elements: [...last.elements, ...maskElements] }
+          ]
+        } else {
+          const maskClip: ClipLayer = { elements: maskElements, matrix: Matrix.identity() }
+          activeMasks = afterMask ? [...activeMasks, maskClip] : [maskClip]
         }
-        activeMasks = afterMask ? [...activeMasks, maskClip] : [maskClip]
+        afterVectorMask = true
+      } else {
+        afterVectorMask = false
       }
       afterMask = true
       continue
     }
     afterMask = false
+    afterVectorMask = false
     const combinedClips = [...clips, ...activeMasks]
     const childMatrix = combinedClips.length > 0 ? getNodeLocalMatrix(child) : null
     const nextClips =

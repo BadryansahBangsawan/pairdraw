@@ -693,6 +693,65 @@ describe('consecutive vector masks exported to SVG', () => {
     expect(directElementChildren(expectDefined(clipPaths[0], 'clipPath'))).toHaveLength(2)
     expect(svg.match(/<g clip-path="url\(#[^)]+\)">/g)?.length).toBe(1)
   })
+
+  test('consecutive vector masks inside a group mask clip to their union', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const frame = graph.createNode('FRAME', page, { width: 200, height: 200, fills: [] })
+    const group = graph.createNode('GROUP', frame.id, {
+      name: 'Mask group',
+      x: 30,
+      y: 30,
+      width: 140,
+      height: 140,
+      isMask: true,
+      maskType: 'VECTOR'
+    })
+    graph.createNode('RECTANGLE', group.id, {
+      name: 'Mask A',
+      width: 100,
+      height: 100,
+      isMask: true,
+      maskType: 'VECTOR',
+      fills: [white]
+    })
+    graph.createNode('RECTANGLE', group.id, {
+      name: 'Mask B',
+      x: 40,
+      y: 40,
+      width: 100,
+      height: 100,
+      isMask: true,
+      maskType: 'VECTOR',
+      fills: [white]
+    })
+    graph.createNode('RECTANGLE', group.id, {
+      name: 'Content',
+      width: 140,
+      height: 140,
+      fills: [white]
+    })
+    graph.createNode('RECTANGLE', frame.id, { width: 200, height: 200, fills: [red] })
+
+    const svg = renderFrameSVG(graph, page, frame.id)
+    const clipPaths = assertValidClipPaths(svg)
+    // The pair shares one clip; a clip applied inside another clip path intersects instead.
+    expect(clipPaths).toHaveLength(2)
+    const unionClip = expectDefined(
+      clipPaths.find((clipPath) => directElementChildren(clipPath).length === 2),
+      'union clip'
+    )
+    for (const shape of directElementChildren(unionClip)) {
+      expect(shape.getAttribute('clip-path')).toBeNull()
+    }
+    const groupClip = expectDefined(
+      clipPaths.find((clipPath) => clipPath !== unionClip),
+      'group clip'
+    )
+    expect(directElementChildren(groupClip)[0]?.getAttribute('clip-path')).toBe(
+      `url(#${unionClip.getAttribute('id')})`
+    )
+  })
 })
 
 describe('stroked vector masks exported to SVG', () => {

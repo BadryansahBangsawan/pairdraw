@@ -59,14 +59,24 @@ function subtreeHasDrawnStroke(graph: SceneGraph, node: SceneNode): boolean {
   return graph.getChildren(node.id).some((child) => subtreeHasDrawnStroke(graph, child))
 }
 
-/** Whether an export has a visible vector mask whose clip path would drop a stroke band. */
-export function needsStrokeOutlines(graph: SceneGraph): boolean {
-  return [...graph.getAllNodes()].some(
-    (node) =>
-      node.visible &&
-      node.isMask &&
-      node.maskType === 'VECTOR' &&
-      node.opacity > 0 &&
-      subtreeHasDrawnStroke(graph, node)
-  )
+/** Whether a node or anything under it is a visible vector mask with a stroke band to keep. */
+function subtreeNeedsStrokeOutline(graph: SceneGraph, node: SceneNode): boolean {
+  if (
+    node.visible &&
+    node.isMask &&
+    node.maskType === 'VECTOR' &&
+    node.opacity > 0 &&
+    subtreeHasDrawnStroke(graph, node)
+  ) {
+    return true
+  }
+  return graph.getChildren(node.id).some((child) => subtreeNeedsStrokeOutline(graph, child))
+}
+
+/** Whether exporting these layers has a visible vector mask whose clip path would drop a band. */
+export function needsStrokeOutlines(graph: SceneGraph, nodeIds: readonly string[]): boolean {
+  return nodeIds.some((id) => {
+    const node = graph.getNode(id)
+    return node ? subtreeNeedsStrokeOutline(graph, node) : false
+  })
 }

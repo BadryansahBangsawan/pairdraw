@@ -40,7 +40,7 @@ export async function exportPDFDocument(
   // Loaded only for a design with a stroked vector mask: a plain PDF does not need the renderer.
   const { needsStrokeOutlines, strokeOutlineResolver } =
     await import('#core/io/formats/stroke-outline')
-  const strokeOutline = needsStrokeOutlines(baked)
+  const strokeOutline = needsStrokeOutlines(baked, nodeIds)
     ? await strokeOutlineResolver(canvasKit, renderer)
     : undefined
   return withPDFTextLayout((textLayout) =>

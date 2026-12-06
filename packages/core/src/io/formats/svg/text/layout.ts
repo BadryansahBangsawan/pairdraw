@@ -30,7 +30,7 @@ export async function renderNodesToLaidOutSVG(
     ? await bakeAdjustedImages(graph, prepareIds, canvasKit, renderer)
     : graph
   const strokeOutline =
-    options.strokeOutline ?? (await strokeOutlineFor(baked, canvasKit, renderer))
+    options.strokeOutline ?? (await strokeOutlineFor(baked, prepareIds, canvasKit, renderer))
   return withPDFTextLayout(async (textLayout) =>
     renderNodesToSVG(baked, pageId, nodeIds, { textLayout, ...options, strokeOutline })
   )
@@ -42,10 +42,13 @@ export async function renderNodesToLaidOutSVG(
  */
 async function strokeOutlineFor(
   graph: SceneGraph,
+  nodeIds: readonly string[],
   canvasKit?: CanvasKit,
   renderer?: SkiaRenderer
 ): Promise<StrokeOutlineResolver | undefined> {
   const { needsStrokeOutlines, strokeOutlineResolver } =
     await import('#core/io/formats/stroke-outline')
-  return needsStrokeOutlines(graph) ? strokeOutlineResolver(canvasKit, renderer) : undefined
+  return needsStrokeOutlines(graph, nodeIds)
+    ? strokeOutlineResolver(canvasKit, renderer)
+    : undefined
 }

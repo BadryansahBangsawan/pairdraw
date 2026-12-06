@@ -1,4 +1,4 @@
-import type { Canvas, Path, PathOp } from 'canvaskit-wasm'
+import type { Canvas, EmbindEnumEntity, Path, PathOp } from 'canvaskit-wasm'
 
 import type { Fill, SceneGraph, SceneNode, Stroke, WindingRule } from '@pairdraw/scene-graph'
 import { getNodeLocalMatrix } from '@pairdraw/scene-graph/coordinate'
@@ -11,6 +11,7 @@ import { addOpenSegmentsToPath } from '#core/vector/path-helpers'
 
 import { sharedPath } from './paths/shared'
 import type { SkiaRenderer } from './renderer'
+import { getStrokeCapEntity, getStrokeJoinEntity } from './strokes'
 import { makeLineStrokeOutline } from './strokes/line'
 import { textNodeToOutlinePath } from './text/outlines'
 
@@ -194,12 +195,14 @@ function strokeArea(
   source: Path,
   weight: number,
   side: Stroke['align'],
-  filledShape: Path = source
+  filledShape: Path = source,
+  paint?: { cap: EmbindEnumEntity; join: EmbindEnumEntity }
 ): Path | null {
+  const width = side === 'CENTER' ? weight : weight * 2
+  const band = source.makeStroked(paint ? { width, ...paint } : { width })
   if (side === 'CENTER') {
-    return source.makeStroked({ width: weight })
+    return band
   }
-  const band = source.makeStroked({ width: weight * 2 })
   if (!band) {
     return null
   }
@@ -210,9 +213,14 @@ function strokeArea(
 }
 
 /** The area every visible stroke of `node` paints along `source`, or null when none paints. */
-export function strokeAreaPath(r: SkiaRenderer, source: Path, node: SceneNode): Path | null {
+export function strokeAreaPath(
+  r: SkiaRenderer,
+  source: Path,
+  node: SceneNode,
+  paint = false
+): Path | null {
   const pieces: Path[] = []
-  addVisibleStrokeOutlines(r, pieces, source, node, null)
+  addVisibleStrokeOutlines(r, pieces, source, node, null, paint)
   const path = unitedPieces(r, pieces)
   if (path && !path.isEmpty()) return path
   path?.delete()
@@ -224,7 +232,8 @@ function addVisibleStrokeOutlines(
   pieces: Path[],
   source: Path,
   node: SceneNode,
-  vectorSides: VectorStrokeSides | null
+  vectorSides: VectorStrokeSides | null,
+  paint = false
 ): void {
   for (const stroke of node.strokes) {
     if (!drawsPaint(stroke) || stroke.weight <= 0) continue
@@ -233,7 +242,14 @@ function addVisibleStrokeOutlines(
       addSidedVectorStroke(r, pieces, node, stroke.weight, side, vectorSides)
       continue
     }
-    keepPiece(pieces, strokeArea(r, source, stroke.weight, side))
+    // A clip band follows the stroke paint's caps and joins, as the canvas paints them.
+    const strokePaint = paint
+      ? {
+          cap: getStrokeCapEntity(r, stroke.cap ?? node.strokeCap),
+          join: getStrokeJoinEntity(r, stroke.join ?? node.strokeJoin)
+        }
+      : undefined
+    keepPiece(pieces, strokeArea(r, source, stroke.weight, side, source, strokePaint))
   }
 }
 

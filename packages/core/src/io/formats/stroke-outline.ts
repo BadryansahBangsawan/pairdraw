@@ -37,7 +37,7 @@ export const strokeOutlineResolver: (
   if (!source) return null
   try {
     // A line's source is already the area its stroke paints; every other layer strokes it.
-    const area = node.type === 'LINE' ? source.copy() : strokeAreaPath(renderer, source, node)
+    const area = node.type === 'LINE' ? source.copy() : strokeAreaPath(renderer, source, node, true)
     if (!area) return null
     try {
       if (area.isEmpty()) return null

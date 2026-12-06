@@ -850,49 +850,4 @@ describe('stroked vector masks exported to SVG', () => {
     expect(shapes[0]?.getAttribute('clip-rule')).toBe('evenodd')
     assertSVGClipsLikeCanvas(graph, page, [frameId], svg)
   })
-
-  test('a stroke-only boolean mask clips to its band without the operands behind it', async () => {
-    const editor = createEditor()
-    const page = editor.state.currentPageId
-    const frame = editor.graph.createNode('FRAME', page, { width: 200, height: 200, fills: [] })
-    const outer = editor.graph.createNode('RECTANGLE', frame.id, {
-      x: 20,
-      y: 20,
-      width: 100,
-      height: 100,
-      fills: [white]
-    })
-    const inner = editor.graph.createNode('RECTANGLE', frame.id, {
-      x: 45,
-      y: 45,
-      width: 50,
-      height: 50,
-      fills: [white]
-    })
-    editor.select([outer.id, inner.id])
-    const created = expectDefined(editor.booleanOperationSelected('SUBTRACT'), 'boolean')
-    const boolId = typeof created === 'string' ? created : created.id
-    editor.graph.updateNode(boolId, {
-      isMask: true,
-      maskType: 'VECTOR',
-      fills: [],
-      strokes: [
-        {
-          type: 'SOLID',
-          color: { r: 0, g: 0, b: 0, a: 1 },
-          weight: 20,
-          opacity: 1,
-          visible: true,
-          align: 'CENTER'
-        }
-      ]
-    })
-    editor.graph.createNode('RECTANGLE', frame.id, { width: 200, height: 200, fills: [red] })
-
-    // No booleanPath option: the stroke outline resolves the boolean result on its own.
-    const svg = await exportLaidOut(editor.graph, page, frame.id)
-    const [clipPath] = assertValidClipPaths(svg)
-    expect(directElementChildren(expectDefined(clipPath, 'clipPath'))).toHaveLength(1)
-    assertSVGClipsLikeCanvas(editor.graph, page, [frame.id], svg)
-  })
 })

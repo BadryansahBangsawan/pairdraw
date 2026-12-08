@@ -61,11 +61,34 @@ export function createClipboardAssetActions(
     return hash
   }
 
-  function decodeImageDimensions(bytes: Uint8Array): { width: number; height: number } | null {
+  /**
+   * Whether the image's pixels decode, so a valid header on a corrupt body is not placed. The
+   * browser decodes off the main thread; elsewhere CanvasKit decodes it, as placing always did.
+   */
+  async function decodes(file: Blob, bytes: Uint8Array): Promise<boolean> {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(file)
+        bitmap.close()
+        return true
+      } catch {
+        return false
+      }
+    }
+    const skImg = ctx.getCk()?.MakeImageFromEncoded(bytes)
+    skImg?.delete()
+    return Boolean(skImg)
+  }
+
+  async function decodeImageDimensions(
+    file: Blob,
+    bytes: Uint8Array
+  ): Promise<{ width: number; height: number } | null> {
     const header = imageSize(bytes)
     let width: number
     let height: number
     if (header) {
+      if (!(await decodes(file, bytes))) return null
       width = header.width
       height = header.height
     } else {
@@ -102,7 +125,7 @@ export function createClipboardAssetActions(
     }
     if (!IMPORTABLE_RASTER_TYPES.has(file.type)) return null
     const bytes = new Uint8Array(await file.arrayBuffer())
-    const dimensions = decodeImageDimensions(bytes)
+    const dimensions = await decodeImageDimensions(file, bytes)
     return dimensions ? { kind: 'raster', bytes, name: file.name, ...dimensions } : null
   }
 

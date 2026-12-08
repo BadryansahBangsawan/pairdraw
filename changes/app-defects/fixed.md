@@ -2,6 +2,7 @@
 - A file renamed or moved in Finder while it is open keeps saving to its new place instead of to its old path. A file deleted while it is open shows a notice and is not written back to its old path.
 - Saving refuses to overwrite a read-only or locked file. A failed save, such as to a full disk or an ejected drive, explains the problem in plain words, offers Save As, and pauses autosave until a save succeeds; your changes stay in recovery meanwhile.
 - Autosave stops and asks when the file changed on disk since Pairdraw last read or wrote it, instead of overwriting the other change.
+- With several windows open, a menu command such as Close or Save acts only on the window in front. Before, every window ran it, so Cmd+W in one window also closed a tab in another.
 - The window title shows the name of the document in front instead of always "Pairdraw".
 - The main window reopens at its last size and position.
 - Save As opens in the document's own folder instead of the folder used last.

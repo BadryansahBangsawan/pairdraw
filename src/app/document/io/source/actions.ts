@@ -20,6 +20,7 @@ import {
 } from '@/app/document/io/names'
 import { createSaveActions } from '@/app/document/io/save/actions'
 import { saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
+import { createExportGate } from '@/app/document/io/source/export-gate'
 import { createDocumentSourceState } from '@/app/document/io/source/state'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
 import { reportWriteWarnings } from '@/app/document/io/write/warnings'
@@ -132,10 +133,17 @@ export function createDocumentSourceActions({
     return path && isTauri() ? { handle: null, path } : null
   }
 
+  // One per-document gate shared by autosave, explicit Save, Save As, recovery, and drafts so two
+  // full `.fig`/`.pen` exports never overlap in memory on the same document.
+  const runExport = createExportGate()
+
+  const autosaveCoversFile = () =>
+    state.autosaveEnabled && state.saveFailure === null && !isDiskChangePending()
+
   const draft = createDocumentDraft({
     state,
     version: changes.revision,
-    buildFigFile,
+    buildFigFile: () => runExport(buildFigFile),
     isSourceless: () => !hasWritableSource() && !getFilePath() && !getDownloadName(),
     isEnabled: () => recoveryEnabled.value && !state.hostRestrictions.readOnly && draftsAvailable(),
     markSaved: (version) => changes.markSaved(version),
@@ -152,10 +160,10 @@ export function createDocumentSourceActions({
     fileSource: writableFile,
     // A failed autosave wrote nothing, so the file's edits need a recovery copy even though
     // autosave is on; the write clears `saveFailure` once one lands.
-    autosaveCovers: () =>
-      state.autosaveEnabled && state.saveFailure === null && !isDiskChangePending(),
+    autosaveCovers: autosaveCoversFile,
     keptElsewhere: () => draft.keepsChanges(),
-    hasChanges: changes.hasUnsavedChanges
+    hasChanges: changes.hasUnsavedChanges,
+    runExport
   })
 
   /**
@@ -206,7 +214,8 @@ export function createDocumentSourceActions({
     stopWatchingFile,
     // A download is not confirmed (the person can cancel the browser's prompt), so the draft and
     // recovery's copy stay until a save the app can confirm.
-    onWriteSuccess: afterSave
+    onWriteSuccess: afterSave,
+    runExport
   })
 
   const autosave = createAutosave({
@@ -218,8 +227,12 @@ export function createDocumentSourceActions({
     saveCurrentDocument: async (version) => {
       // Autosave stays quiet: the person already saw the warning on the manual save, and repeating
       // it every interval would turn a background write into a stream of toasts.
-      const { data } = await buildFile(saveFormat)
-      await saveAndTrack(async () => writeFile(data, version))
+      const { data, latestVersion } = await runExport(async () => {
+        const latest = Math.max(version, changes.revision())
+        const built = await buildFile(saveFormat)
+        return { data: built.data, latestVersion: latest }
+      })
+      await saveAndTrack(async () => writeFile(data, latestVersion))
     }
   })
 
@@ -432,6 +445,7 @@ export function createDocumentSourceActions({
     },
     persistRecoveryNow: async () => {
       await draft.persistNow()
+      if (writableFile() && autosaveCoversFile()) return
       await recovery.persistNow()
     },
     /** Writes an edit autosave still owes, such as one made just before a close. */

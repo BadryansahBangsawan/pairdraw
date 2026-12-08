@@ -298,7 +298,6 @@ onUnmounted(() => {
   <div data-test-id="editor-root" class="flex h-screen w-screen flex-col">
     <FileApiBanner />
     <ColorSpaceBanner />
-    <FontStatusBanner />
     <RenameSelectionDialog />
     <CommandPalette v-if="!embed" />
     <FindLayersDialog v-if="!embed" />
@@ -306,6 +305,8 @@ onUnmounted(() => {
     <ImageAIPromptDialog />
     <ShortcutSheetHost />
     <ShellTopBar v-if="!embed" />
+    <!-- Below the bar, which already leaves room for the macOS traffic lights. -->
+    <FontStatusBanner />
     <HomeWorkspace v-show="activeTab && activeTab.kind !== 'document'" />
     <CloudVersionDialog />
     <EditorWorkspace

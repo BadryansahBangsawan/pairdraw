@@ -109,5 +109,9 @@
   "preparationPreparingRender": "Preparando lienzo",
   "preparingDocument": "Preparando documento",
   "clipboardPatternSourceMissing": "El diseño pegado incluye un relleno de patrón cuya capa de origen no está en este archivo, así que dibuja su color; copia el diseño junto con la capa que usa el patrón para conservarlo.",
-  "clipboardPatternSourcesMissing": "El diseño pegado incluye {count} rellenos de patrón cuyas capas de origen no están en este archivo, así que dibujan su color; copia el diseño junto con las capas que usan los patrones para conservarlos."
+  "clipboardPatternSourcesMissing": "El diseño pegado incluye {count} rellenos de patrón cuyas capas de origen no están en este archivo, así que dibujan su color; copia el diseño junto con las capas que usan los patrones para conservarlos.",
+  "reviewUnsavedDocuments": "Tienes {count} documentos con cambios sin guardar. ¿Quieres revisar estos cambios antes de salir?",
+  "reviewUnsavedDocumentsDescription": "Si no revisas tus documentos, se perderán todos los cambios.",
+  "reviewChanges": "Revisar cambios…",
+  "discardChanges": "Descartar cambios"
 }

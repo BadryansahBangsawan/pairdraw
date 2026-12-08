@@ -8,6 +8,11 @@
   "openFileFailed": "Impossible d’ouvrir « {name} » : {error}",
   "saveFailed": "Impossible d’enregistrer « {name} ». {error}",
   "fileMovedOrDeleted": "« {name} » a été déplacé, renommé ou supprimé. Le document reste ouvert ; « Enregistrer sous » écrit une nouvelle copie.",
+  "saveFailedLocked": "« {name} » est verrouillé et ne peut pas être enregistré sur place. Utilisez Enregistrer sous… pour enregistrer une copie ailleurs.",
+  "saveFailedReadOnly": "« {name} » est en lecture seule et n’a pas été modifié. Utilisez Enregistrer sous… pour enregistrer une copie ailleurs.",
+  "saveFailedDiskFull": "Impossible d’enregistrer « {name} » car le disque est plein. Libérez de l’espace ou utilisez Enregistrer sous… sur un autre volume.",
+  "saveFailedVolumeMissing": "Impossible d’enregistrer « {name} » car son dossier ou volume n’est plus disponible. Reconnectez-le ou utilisez Enregistrer sous….",
+  "saveFailedPermissionDenied": "Impossible d’enregistrer « {name} » car vous n’avez pas l’autorisation d’écrire dans son dossier. Utilisez Enregistrer sous… ailleurs.",
   "importedLibrariesNeedDesktop": "Le navigateur ne peut pas ouvrir les bibliothèques importées par « {name} » ({paths}) : leurs composants s’affichent comme des espaces réservés. Ouvrez le fichier dans l’app de bureau pour les voir.",
   "importedLibrariesNeedOpenDialog": "Un fichier déposé ne peut pas ouvrir les bibliothèques importées par « {name} » ({paths}) : leurs composants s’affichent comme des espaces réservés. Ouvrez-le avec Fichier > Ouvrir… pour les voir.",
   "importedLibrariesUnreadable": "Impossible d’ouvrir les bibliothèques importées par « {name} » ({paths}) : leurs composants s’affichent comme des espaces réservés.",
@@ -146,5 +151,7 @@
   "readerDiagnosticsOne": "« {name} » s’est ouvert, mais un composant n’a pas pu être lu entièrement : {components}.",
   "readerDiagnosticsMany": "« {name} » s’est ouvert, mais {count} composants n’ont pas pu être lus entièrement : {components}.",
   "readerDiagnosticsMore": "et {count} autres",
-  "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée."
+  "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée.",
+  "sessionRestoreFailed": "Impossible de rouvrir {names} de la dernière session.",
+  "autosaveFlushTimedOut": "Impossible de terminer l’enregistrement de « {name} » à temps. Vos modifications sont conservées dans la récupération."
 }

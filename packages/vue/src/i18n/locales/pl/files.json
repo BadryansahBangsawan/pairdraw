@@ -113,5 +113,9 @@
   "preparationPreparingRender": "Przygotowywanie płótna",
   "preparingDocument": "Przygotowywanie dokumentu",
   "clipboardPatternSourceMissing": "Wklejony projekt zawiera wypełnienie wzorem, którego warstwy źródłowej nie ma w tym pliku, więc rysuje tylko swój kolor; skopiuj projekt razem z warstwą, której używa wzór, aby go zachować.",
-  "clipboardPatternSourcesMissing": "Wklejony projekt zawiera wypełnienia wzorem ({count}), których warstw źródłowych nie ma w tym pliku, więc rysują tylko swój kolor; skopiuj projekt razem z warstwami, których używają wzory, aby je zachować."
+  "clipboardPatternSourcesMissing": "Wklejony projekt zawiera wypełnienia wzorem ({count}), których warstw źródłowych nie ma w tym pliku, więc rysują tylko swój kolor; skopiuj projekt razem z warstwami, których używają wzory, aby je zachować.",
+  "reviewUnsavedDocuments": "Masz {count} dokumenty z niezapisanymi zmianami. Czy chcesz przejrzeć te zmiany przed zakończeniem?",
+  "reviewUnsavedDocumentsDescription": "Jeśli nie przejrzysz dokumentów, wszystkie zmiany zostaną utracone.",
+  "reviewChanges": "Przejrzyj zmiany…",
+  "discardChanges": "Odrzuć zmiany"
 }

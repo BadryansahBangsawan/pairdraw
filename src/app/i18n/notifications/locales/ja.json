@@ -8,6 +8,11 @@
   "openFileFailed": "「{name}」を開けませんでした: {error}",
   "saveFailed": "「{name}」を保存できませんでした。{error}",
   "fileMovedOrDeleted": "「{name}」は移動、名前変更、または削除されました。ドキュメントは開いたままです。「別名で保存」で新しいコピーを書き出します。",
+  "saveFailedLocked": "「{name}」はロックされているため上書き保存できません。「名前を付けて保存…」で別の場所にコピーを保存してください。",
+  "saveFailedReadOnly": "「{name}」は読み取り専用のため変更されませんでした。「名前を付けて保存…」で別の場所にコピーを保存してください。",
+  "saveFailedDiskFull": "ディスクの空き容量が不足しているため「{name}」を保存できませんでした。空き容量を確保するか、「名前を付けて保存…」で別のドライブに保存してください。",
+  "saveFailedVolumeMissing": "保存先のフォルダまたはボリュームが利用できないため「{name}」を保存できませんでした。再接続するか、「名前を付けて保存…」を使用してください。",
+  "saveFailedPermissionDenied": "保存先フォルダへの書き込み権限がないため「{name}」を保存できませんでした。「名前を付けて保存…」で別の場所に保存してください。",
   "importedLibrariesNeedDesktop": "ブラウザでは「{name}」がインポートしているライブラリ（{paths}）を開けないため、そのコンポーネントはプレースホルダーとして表示されます。表示するにはデスクトップアプリでファイルを開いてください。",
   "importedLibrariesNeedOpenDialog": "ドロップしたファイルでは「{name}」がインポートしているライブラリ（{paths}）を開けないため、そのコンポーネントはプレースホルダーとして表示されます。表示するには「ファイル > 開く…」で開いてください。",
   "importedLibrariesUnreadable": "「{name}」がインポートしているライブラリ（{paths}）を開けなかったため、そのコンポーネントはプレースホルダーとして表示されます。",
@@ -146,5 +151,7 @@
   "readerDiagnosticsOne": "「{name}」を開きましたが、1 つのコンポーネントを完全には読み取れませんでした: {components}。",
   "readerDiagnosticsMany": "「{name}」を開きましたが、{count} 個のコンポーネントを完全には読み取れませんでした: {components}。",
   "readerDiagnosticsMore": "ほか {count} 件",
-  "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。"
+  "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。",
+  "sessionRestoreFailed": "前回のセッションから {names} を再度開けませんでした。",
+  "autosaveFlushTimedOut": "「{name}」の保存が時間内に完了しませんでした。変更は復元データに保持されています。"
 }

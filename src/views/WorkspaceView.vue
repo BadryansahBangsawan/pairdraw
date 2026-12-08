@@ -41,6 +41,8 @@ import {
   type Tab
 } from '@/app/tabs'
 import { syncTabAddress } from '@/app/tabs/address'
+import { restoreSessionTabs } from '@/app/tabs/open/session'
+import { readSavedSession } from '@/app/tabs/session'
 import { isTauri } from '@/app/tauri/env'
 import { watchOpenDocuments } from '@/app/window/documents'
 import { useWindowTitle } from '@/app/window/title'
@@ -135,6 +137,10 @@ function openFirstTab(): Tab {
   return showHomeFirst || opensCloudLink ? createHomeTab() : createTab()
 }
 
+// Read before the first tab is made: saving the session starts as soon as tabs exist, and the
+// stored list is what this launch has to reopen.
+const sessionToRestore = readSavedSession()
+
 // Block-scoped so the view does not keep the first tab's store after that tab closes.
 {
   const firstTab = activeTab.value ?? openFirstTab()
@@ -149,6 +155,12 @@ function openFirstTab(): Tab {
       )
     })
   }
+}
+
+// Relaunch returns the files that were open, with the page each showed. A link's own document, a
+// room, a demo, an embed, and a test each open what they name instead.
+if (isTauri() && !embed && !appRuntimeConfig.test && route.path === '/' && !route.meta.demo) {
+  void restoreSessionTabs(sessionToRestore)
 }
 
 if (!embed) {

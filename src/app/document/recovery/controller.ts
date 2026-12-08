@@ -1,6 +1,7 @@
 import { watchDebounced } from '@vueuse/core'
 import { watch, type WatchHandle } from 'vue'
 
+import type { ExportGate } from '@/app/document/io/source/export-gate'
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
 import { getRecoveryStore } from '@/app/document/recovery/store'
 import type { RecoveryStore } from '@/app/document/recovery/types'
@@ -29,6 +30,8 @@ interface DocumentRecoveryOptions {
   isEnabled?: () => boolean
   store?: RecoveryStore
   recoveryId?: string
+  /** Serializes full document builds with autosave and explicit saves on the same document. */
+  runExport?: ExportGate
 }
 
 export interface DocumentRecoveryController {
@@ -53,7 +56,8 @@ export function createDocumentRecovery({
   hasChanges = () => true,
   isEnabled = () => true,
   store = getRecoveryStore(),
-  recoveryId = createCanvasId()
+  recoveryId = createCanvasId(),
+  runExport = (run) => run()
 }: DocumentRecoveryOptions): DocumentRecoveryController {
   let id = recoveryId
   let protectedVersion = currentVersion()
@@ -78,10 +82,15 @@ export function createDocumentRecovery({
   }
 
   async function runWrites(generation: number): Promise<void> {
-    if (disposed || generation !== lifecycleGeneration || !isEnabled()) return
-    if (!copyTarget() || requestedVersion === protectedVersion || !hasChanges()) return
-    const version = requestedVersion
-    const bytes = await buildFigFile()
+    const built = await runExport(async () => {
+      if (disposed || generation !== lifecycleGeneration || !isEnabled()) return null
+      if (!copyTarget() || requestedVersion === protectedVersion || !hasChanges()) return null
+      const version = requestedVersion
+      const bytes = await buildFigFile()
+      return { version, bytes }
+    })
+    if (!built) return
+    const { version, bytes } = built
     const target = copyTarget()
     if (generation !== lifecycleGeneration || !target || !isEnabled()) return
     await store.write({

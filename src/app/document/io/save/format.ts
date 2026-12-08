@@ -12,6 +12,20 @@ export function saveFormatForPath(path: string, fallback: SaveFormat = 'fig'): S
   return fallback
 }
 
+/**
+ * The format a file can be saved back into in place, or null when saving would convert it to a
+ * different format (for example `.drawio`, `.mmd`, or `.html`).
+ */
+export function directSaveFormatForSource(
+  fileNameOrPath: string,
+  sourceFormat: string
+): SaveFormat | null {
+  const lower = fileNameOrPath.toLowerCase()
+  if (sourceFormat === 'fig' && (lower.endsWith('.fig') || lower.endsWith('.jam'))) return 'fig'
+  if (sourceFormat === 'pen' && lower.endsWith('.pen')) return 'pen'
+  return null
+}
+
 /** The default file name for a format; `.fig`/`.jam` follow the document kind. */
 export function saveFileName(name: string, kind: DocumentKind, format: SaveFormat): string {
   return format === 'pen' ? `${name}.pen` : `${name}.${DOCUMENT_EXTENSIONS[kind]}`

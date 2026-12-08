@@ -147,6 +147,7 @@ export function createEditorStoreModules(
     getRecoveryId: documentIO.getRecoveryId,
     adoptRecoverySnapshot: documentIO.adoptRecoverySnapshot,
     persistRecoveryNow: documentIO.persistRecoveryNow,
+    flushAutosave: documentIO.flushAutosave,
     discardRecovery: documentIO.discardRecovery,
     /** The draft a new document keeps its changes in, once it has one. */
     getDraftId: documentIO.getDraftId,

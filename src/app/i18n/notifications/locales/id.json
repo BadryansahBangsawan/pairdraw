@@ -24,6 +24,11 @@
   "openFileFailed": "Tidak bisa membuka “{name}”: {error}",
   "saveFailed": "Tidak bisa menyimpan “{name}”. {error}",
   "fileMovedOrDeleted": "“{name}” dipindahkan, diganti namanya, atau dihapus. Dokumen tetap terbuka; “Simpan Sebagai” menulis salinan baru.",
+  "saveFailedLocked": "“{name}” terkunci dan tidak bisa disimpan langsung. Gunakan Simpan sebagai… untuk menyimpan salinan di tempat lain.",
+  "saveFailedReadOnly": "“{name}” hanya-baca, jadi file dibiarkan tetap sama. Gunakan Simpan sebagai… untuk menyimpan salinan di tempat lain.",
+  "saveFailedDiskFull": "Tidak bisa menyimpan “{name}” karena disk penuh. Kosongkan ruang atau gunakan Simpan sebagai… ke drive lain.",
+  "saveFailedVolumeMissing": "Tidak bisa menyimpan “{name}” karena folder atau volumenya tidak lagi tersedia. Sambungkan kembali atau gunakan Simpan sebagai….",
+  "saveFailedPermissionDenied": "Tidak bisa menyimpan “{name}” karena tidak ada izin menulis di foldernya. Gunakan Simpan sebagai… untuk menyimpan di tempat lain.",
   "importedLibrariesNeedDesktop": "Browser tidak bisa membuka library yang diimpor “{name}” ({paths}), jadi komponennya tampil sebagai placeholder. Buka berkas di aplikasi desktop untuk melihatnya.",
   "importedLibrariesNeedOpenDialog": "Berkas yang dijatuhkan tidak bisa membuka library yang diimpor “{name}” ({paths}), jadi komponennya tampil sebagai placeholder. Buka lewat Berkas > Buka… untuk melihatnya.",
   "importedLibrariesUnreadable": "Tidak bisa membuka library yang diimpor “{name}” ({paths}), jadi komponennya tampil sebagai placeholder.",
@@ -146,5 +151,7 @@
   "readerDiagnosticsOne": "“{name}” terbuka, tetapi satu komponen tidak bisa dibaca sepenuhnya: {components}.",
   "readerDiagnosticsMany": "“{name}” terbuka, tetapi {count} komponen tidak bisa dibaca sepenuhnya: {components}.",
   "readerDiagnosticsMore": "dan {count} lainnya",
-  "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat."
+  "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat.",
+  "sessionRestoreFailed": "Tidak bisa membuka kembali {names} dari sesi terakhir.",
+  "autosaveFlushTimedOut": "Tidak sempat menyelesaikan penyimpanan “{name}”. Perubahan kamu tetap disimpan di pemulihan."
 }

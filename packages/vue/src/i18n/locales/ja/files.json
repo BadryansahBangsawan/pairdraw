@@ -105,5 +105,9 @@
   "preparationPreparingRender": "キャンバスを準備中",
   "preparingDocument": "ドキュメントを準備中",
   "clipboardPatternSourceMissing": "貼り付けたデザインのパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。パターンが参照するレイヤーも一緒にデザインをコピーすると、パターンを保てます。",
-  "clipboardPatternSourcesMissing": "貼り付けたデザインの{count}個のパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。パターンが参照するレイヤーも一緒にデザインをコピーすると、パターンを保てます。"
+  "clipboardPatternSourcesMissing": "貼り付けたデザインの{count}個のパターン塗りの参照元レイヤーがこのファイルにないため、塗りは色で描画されます。パターンが参照するレイヤーも一緒にデザインをコピーすると、パターンを保てます。",
+  "reviewUnsavedDocuments": "未保存の変更があるドキュメントが {count} 件あります。終了する前に変更を確認しますか？",
+  "reviewUnsavedDocumentsDescription": "ドキュメントを確認しない場合、すべての変更は失われます。",
+  "reviewChanges": "変更を確認…",
+  "discardChanges": "変更を破棄"
 }

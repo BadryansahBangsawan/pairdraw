@@ -109,5 +109,9 @@
   "preparationPreparingRender": "Préparation du canevas",
   "preparingDocument": "Préparation du document",
   "clipboardPatternSourceMissing": "Le design collé contient un motif dont le calque source n’est pas dans ce fichier ; il dessine donc sa couleur ; copiez le design avec le calque que le motif utilise pour le conserver.",
-  "clipboardPatternSourcesMissing": "Le design collé contient {count} motifs dont les calques source ne sont pas dans ce fichier ; ils dessinent donc leur couleur ; copiez le design avec les calques que les motifs utilisent pour les conserver."
+  "clipboardPatternSourcesMissing": "Le design collé contient {count} motifs dont les calques source ne sont pas dans ce fichier ; ils dessinent donc leur couleur ; copiez le design avec les calques que les motifs utilisent pour les conserver.",
+  "reviewUnsavedDocuments": "Vous avez {count} documents avec des modifications non enregistrées. Voulez-vous vérifier ces modifications avant de quitter ?",
+  "reviewUnsavedDocumentsDescription": "Si vous ne vérifiez pas vos documents, toutes vos modifications seront perdues.",
+  "reviewChanges": "Vérifier les modifications…",
+  "discardChanges": "Ignorer les modifications"
 }

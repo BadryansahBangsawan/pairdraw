@@ -27,7 +27,12 @@ export function createAutosave({
   let disposed = false
 
   function canSave(version: number) {
-    return version > getSavedVersion() && state.autosaveEnabled && hasWritableSource()
+    return (
+      version > getSavedVersion() &&
+      state.autosaveEnabled &&
+      state.saveFailure === null &&
+      hasWritableSource()
+    )
   }
 
   async function runSaves() {
@@ -69,6 +74,14 @@ export function createAutosave({
 
   return {
     requestSave,
+    /** Writes the latest edit now, as a close or a quit must before it lets the tab go. */
+    flush: async () => {
+      try {
+        await requestSave(currentVersion())
+      } catch (error) {
+        reportFailure(error)
+      }
+    },
     disposeAutosave() {
       disposed = true
       requestedVersion = null

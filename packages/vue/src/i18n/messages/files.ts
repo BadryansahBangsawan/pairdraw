@@ -10,6 +10,13 @@ export const filesMessageDefaults = {
   saveBeforeClosing: params('Save changes to “{name}”?'),
   saveBeforeClosingDescription: 'Your changes will be discarded if you close without saving.',
   discard: 'Don’t Save',
+  reviewUnsavedDocuments: params(
+    'You have {count} documents with unsaved changes. Do you want to review these changes before quitting?'
+  ),
+  reviewUnsavedDocumentsDescription:
+    'If you don’t review your documents, all your changes will be lost.',
+  reviewChanges: 'Review Changes…',
+  discardChanges: 'Discard Changes',
   clipboardImageUnavailableWeb:
     'Pasted design includes 1 image that cannot be loaded in the web app. Use the desktop app to include it.',
   clipboardImagesUnavailableWeb: params(

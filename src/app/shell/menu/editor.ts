@@ -7,6 +7,7 @@ import {
   recentLocalFileAt,
   isCancelledOpen
 } from '@/app/recent-files'
+import { updateFilesAutosave } from '@/app/settings/preferences/store'
 import { runFocusedCommand } from '@/app/shell/commands/focused'
 import { createSharedEditorMenuActions } from '@/app/shell/menu/actions/editor'
 import { createSelectionMenuActions } from '@/app/shell/menu/actions/selection'
@@ -18,7 +19,12 @@ import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
 import { APP_MENU_SCHEMA, type AppMenuEntry } from '@/app/shell/menu/schema'
 import { SHELL_MENU_IDS } from '@/app/shell/menu/shell'
 import { useAppTheme } from '@/app/shell/theme'
-import { createTab, openNewFileTab, switchAdjacentTab } from '@/app/tabs'
+import {
+  createTab,
+  openNewFileTab,
+  setAutosaveForOpenDocuments,
+  switchAdjacentTab
+} from '@/app/tabs'
 import { isTauri } from '@/app/tauri/env'
 import { closeActiveTabOrWindow } from '@/app/window/close'
 
@@ -69,7 +75,9 @@ export function useEditorMenu() {
       if (store.state.selectedIds.size > 0) void store.exportSelection(1, 'fig')
     },
     autosave: () => {
-      store.state.autosaveEnabled = !store.state.autosaveEnabled
+      const next = !store.state.autosaveEnabled
+      updateFilesAutosave(next)
+      setAutosaveForOpenDocuments(next)
     },
     ...createSelectionMenuActions(store),
     ...createSharedEditorMenuActions(setTheme)

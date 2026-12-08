@@ -8,6 +8,11 @@
   "openFileFailed": "无法打开“{name}”：{error}",
   "saveFailed": "无法保存“{name}”。{error}",
   "fileMovedOrDeleted": "“{name}”已被移动、重命名或删除。文档保持打开；“另存为”会写入新的副本。",
+  "saveFailedLocked": "“{name}”已被锁定，无法直接覆盖保存。请使用“另存为…”将副本保存到其他位置。",
+  "saveFailedReadOnly": "“{name}”为只读文件，因此保持不变。请使用“另存为…”将副本保存到其他位置。",
+  "saveFailedDiskFull": "磁盘空间已满，无法保存“{name}”。请释放空间或使用“另存为…”保存到其他磁盘。",
+  "saveFailedVolumeMissing": "所在文件夹或宗卷已不可用，无法保存“{name}”。请重新连接或使用“另存为…”保存到其他位置。",
+  "saveFailedPermissionDenied": "没有写入该文件夹的权限，无法保存“{name}”。请使用“另存为…”保存到其他位置。",
   "importedLibrariesNeedDesktop": "浏览器无法打开“{name}”导入的库（{paths}），因此其组件显示为占位符。请在桌面应用中打开该文件以查看它们。",
   "importedLibrariesNeedOpenDialog": "拖入的文件无法打开“{name}”导入的库（{paths}），因此其组件显示为占位符。请通过“文件 > 打开…”打开它以查看。",
   "importedLibrariesUnreadable": "无法打开“{name}”导入的库（{paths}），因此其组件显示为占位符。",
@@ -146,5 +151,7 @@
   "readerDiagnosticsOne": "“{name}”已打开，但有 1 个组件无法完整读取：{components}。",
   "readerDiagnosticsMany": "“{name}”已打开，但有 {count} 个组件无法完整读取：{components}。",
   "readerDiagnosticsMore": "以及另外 {count} 个",
-  "readerDiagnosticsLibrary": "它们来自未加载的库。"
+  "readerDiagnosticsLibrary": "它们来自未加载的库。",
+  "sessionRestoreFailed": "无法重新打开上次会话中的 {names}。",
+  "autosaveFlushTimedOut": "未能及时完成“{name}”的保存。你的更改已保留在恢复副本中。"
 }

@@ -8,6 +8,11 @@
   "openFileFailed": "Nie udało się otworzyć „{name}”: {error}",
   "saveFailed": "Nie udało się zapisać „{name}”. {error}",
   "fileMovedOrDeleted": "„{name}” został przeniesiony, zmieniony lub usunięty. Dokument pozostaje otwarty; „Zapisz jako” zapisze nową kopię.",
+  "saveFailedLocked": "Plik „{name}” jest zablokowany i nie można go nadpisać. Użyj opcji Zapisz jako…, aby zapisać kopię w innym miejscu.",
+  "saveFailedReadOnly": "Plik „{name}” jest tylko do odczytu, więc pozostał bez zmian. Użyj opcji Zapisz jako…, aby zapisać kopię w innym miejscu.",
+  "saveFailedDiskFull": "Nie udało się zapisać „{name}”, ponieważ dysk jest pełny. Zwolnij miejsce lub użyj opcji Zapisz jako… na innym dysku.",
+  "saveFailedVolumeMissing": "Nie udało się zapisać „{name}”, ponieważ folder lub wolumin nie jest już dostępny. Podłącz go ponownie lub użyj opcji Zapisz jako….",
+  "saveFailedPermissionDenied": "Nie udało się zapisać „{name}” z powodu braku uprawnień do zapisu w tym folderze. Użyj opcji Zapisz jako… w innym miejscu.",
   "importedLibrariesNeedDesktop": "Przeglądarka nie może otworzyć bibliotek importowanych przez „{name}” ({paths}), więc ich komponenty są wyświetlane jako symbole zastępcze. Otwórz plik w aplikacji desktopowej, aby je zobaczyć.",
   "importedLibrariesNeedOpenDialog": "Upuszczony plik nie może otworzyć bibliotek importowanych przez „{name}” ({paths}), więc ich komponenty są wyświetlane jako symbole zastępcze. Otwórz go przez Plik > Otwórz…, aby je zobaczyć.",
   "importedLibrariesUnreadable": "Nie udało się otworzyć bibliotek importowanych przez „{name}” ({paths}), więc ich komponenty są wyświetlane jako symbole zastępcze.",
@@ -163,5 +168,7 @@
   "readerDiagnosticsOne": "Otwarto „{name}”, ale nie udało się w pełni odczytać jednego komponentu: {components}.",
   "readerDiagnosticsMany": "Otwarto „{name}”, ale nie udało się w pełni odczytać {count} komponentów: {components}.",
   "readerDiagnosticsMore": "i {count} więcej",
-  "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana."
+  "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana.",
+  "sessionRestoreFailed": "Nie udało się ponownie otworzyć {names} z poprzedniej sesji.",
+  "autosaveFlushTimedOut": "Nie udało się zapisać „{name}” na czas. Zmiany są zachowane w odzyskiwaniu."
 }

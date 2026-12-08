@@ -8,6 +8,11 @@
   "openFileFailed": "Impossibile aprire «{name}»: {error}",
   "saveFailed": "Impossibile salvare «{name}». {error}",
   "fileMovedOrDeleted": "«{name}» è stato spostato, rinominato o eliminato. Il documento resta aperto; «Salva con nome» scrive una nuova copia.",
+  "saveFailedLocked": "«{name}» è bloccato e non può essere sovrascritto. Usa Salva con nome… per salvare una copia altrove.",
+  "saveFailedReadOnly": "«{name}» è di sola lettura, quindi non è stato modificato. Usa Salva con nome… per salvare una copia altrove.",
+  "saveFailedDiskFull": "Impossibile salvare «{name}» perché il disco è pieno. Libera spazio o usa Salva con nome… su un altro volume.",
+  "saveFailedVolumeMissing": "Impossibile salvare «{name}» perché la cartella o il volume non è più disponibile. Ricollegalo o usa Salva con nome….",
+  "saveFailedPermissionDenied": "Impossibile salvare «{name}» perché non hai i permessi di scrittura per questa cartella. Usa Salva con nome… altrove.",
   "importedLibrariesNeedDesktop": "Il browser non può aprire le librerie importate da «{name}» ({paths}), quindi i loro componenti appaiono come segnaposto. Apri il file nell’app desktop per vederli.",
   "importedLibrariesNeedOpenDialog": "Un file trascinato non può aprire le librerie importate da «{name}» ({paths}), quindi i loro componenti appaiono come segnaposto. Aprilo con File > Apri… per vederli.",
   "importedLibrariesUnreadable": "Impossibile aprire le librerie importate da «{name}» ({paths}), quindi i loro componenti appaiono come segnaposto.",
@@ -146,5 +151,7 @@
   "readerDiagnosticsOne": "“{name}” è stato aperto, ma un componente non è stato letto per intero: {components}.",
   "readerDiagnosticsMany": "“{name}” è stato aperto, ma {count} componenti non sono stati letti per intero: {components}.",
   "readerDiagnosticsMore": "e altri {count}",
-  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata."
+  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata.",
+  "sessionRestoreFailed": "Impossibile riaprire {names} dalla sessione precedente.",
+  "autosaveFlushTimedOut": "Impossibile completare il salvataggio di «{name}» in tempo. Le modifiche sono conservate nel ripristino."
 }

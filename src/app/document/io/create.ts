@@ -44,6 +44,9 @@ export function createDocumentIOActions(
     getDocumentName: () => state.documentName,
     reloadFromDisk: () => {
       void reloadFromDisk()
+    },
+    onKeepMine: () => {
+      void sourceActions.adoptDiskFingerprint()
     }
   })
   const watcher = createFileWatcher({
@@ -82,6 +85,9 @@ export function createDocumentIOActions(
     stopWatchingFile,
     startWatchingFile,
     isDiskChangePending: diskChange.isPending,
+    onDiskChange: () => {
+      void diskChange.onDiskChange()
+    },
     getRenderer: () => editor.renderer,
     ...sourceState
   })
@@ -116,6 +122,7 @@ export function createDocumentIOActions(
     getRecoveryId: sourceActions.getRecoveryId,
     adoptRecoverySnapshot: sourceActions.adoptRecoverySnapshot,
     persistRecoveryNow: sourceActions.persistRecoveryNow,
+    flushAutosave: sourceActions.flushAutosave,
     discardRecovery: sourceActions.discardRecovery,
     getDraftId: sourceActions.getDraftId,
     adoptDraft: sourceActions.adoptDraft,

@@ -1,3 +1,4 @@
+import { promiseTimeout, useDebounceFn } from '@vueuse/core'
 import { filename } from 'pathe/utils'
 import { shallowRef, computed, triggerRef } from 'vue'
 
@@ -21,6 +22,7 @@ import { reportReaderDiagnostics } from '@/app/document/io/reader-diagnostics'
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
 import { getRecoveryStore, type RecoverySnapshotMeta } from '@/app/document/recovery'
 import { listedAtStartup } from '@/app/document/recovery/backups'
+import { reportSaveFailure } from '@/app/document/save-failure'
 import { setActiveEditorStore } from '@/app/editor/active-store'
 import { appIcons } from '@/app/editor/icons/provider'
 import type { EditorPreparationHandle as DocumentLoadSession } from '@/app/editor/preparation/types'
@@ -35,7 +37,7 @@ import {
   type StorageDocumentBinding,
   type StorageLocation
 } from '@/app/integrations/storage'
-import { rememberRecentStorageDocument } from '@/app/recent-files'
+import { rememberRecentFile, rememberRecentStorageDocument } from '@/app/recent-files'
 import { createDeferred } from '@/app/runtime/deferred'
 import { resolvedAppTheme } from '@/app/shell/theme'
 import { toast } from '@/app/shell/ui'
@@ -49,6 +51,8 @@ import { announceFileOpened } from '@/app/tabs/open/events'
 import { figFile } from '@/app/tabs/open/fig'
 import { findTabByFileIdentity, hasFileIdentity } from '@/app/tabs/open/identity'
 import { readStorageDocument } from '@/app/tabs/open/storage'
+import { rememberSessionTabs, type SessionTab } from '@/app/tabs/session'
+import { isTauri } from '@/app/tauri/env'
 
 /**
  * Home, pinned first; a New file tab, which offers what to create and the recent files, as
@@ -73,6 +77,44 @@ function generateTabId(): string {
 
 const tabsRef = shallowRef<Tab[]>([])
 const activeTabId = shallowRef('')
+
+/** How soon after the tab list settles the session it describes is kept for the next launch. */
+const SESSION_SAVE_DELAY_MS = 300
+let sessionRestoreDepth = 0
+let preservedSessionTabs: SessionTab[] = []
+
+const debouncedPersistSession = useDebounceFn(() => {
+  persistSessionNow()
+}, SESSION_SAVE_DELAY_MS)
+
+/** Keeps the open files for the next launch, after the flurry of tabs a startup or a restore makes. */
+function scheduleSessionSave(): void {
+  if (!isTauri() || sessionRestoreDepth > 0) return
+  void debouncedPersistSession()
+}
+
+/**
+ * Pauses session writes while a previous session is reopening, then records the restored tabs
+ * alongside any entries that failed to reopen (for example on an unmounted volume).
+ */
+export async function withSessionRestore(
+  run: () => Promise<readonly SessionTab[] | void>
+): Promise<void> {
+  sessionRestoreDepth++
+  try {
+    const failed = await run()
+    if (failed) preservedSessionTabs = [...failed]
+  } finally {
+    sessionRestoreDepth--
+    if (sessionRestoreDepth === 0) persistSessionNow()
+  }
+}
+
+/** Writes the session now, as a quit must before its window goes. */
+export function persistSessionNow(): void {
+  if (sessionRestoreDepth > 0) return
+  rememberSessionTabs(tabsRef.value, activeTabId.value, preservedSessionTabs)
+}
 
 export const activeTab = computed(() => tabsRef.value.find((t) => t.id === activeTabId.value))
 
@@ -212,12 +254,16 @@ function activateTab(tab: Tab) {
   previous?.store.setSnapGuides([])
   previous?.store.setLayoutInsertIndicator(null)
   previous?.store.setDropTarget(null)
+  // The tab leaving the front writes what autosave still owes it, so switching never loses an
+  // edit the next tab's work would otherwise hide.
+  if (previous && previous !== tab) void previous.store.flushAutosave()
   activeTabId.value = tab.id
   setActiveEditorStore(tab.store)
   triggerRef(tabsRef)
   const disposeNavigation = setPairdrawStore(tab.store)
   stopNavigationHooks.get(tab.store)?.()
   stopNavigationHooks.set(tab.store, tab.store.onDispose(disposeNavigation))
+  scheduleSessionSave()
 }
 
 /** Activates the tab. False when no tab carries that id, so callers can tell a no-op apart. */
@@ -252,6 +298,8 @@ export interface CloseOptions {
    * for them. A deletion the person asked for leaves this off, so the copies go with the tab.
    */
   keepCopies?: boolean
+  /** Override for tests; defaults to `AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS`. */
+  flushTimeoutMs?: number
 }
 
 /**
@@ -262,7 +310,7 @@ export interface CloseOptions {
 export async function closeTab(
   tabId: string,
   unsaved?: 'save' | 'discard',
-  { keepCopies = false }: CloseOptions = {}
+  { keepCopies = false, flushTimeoutMs }: CloseOptions = {}
 ): Promise<void> {
   const idx = tabsRef.value.findIndex((t) => t.id === tabId)
   if (idx === -1) return
@@ -278,10 +326,27 @@ export async function closeTab(
   // that discards takes the document as it is now first: the tab goes, what it kept does not.
   if (unsaved === 'discard') {
     if (keepCopies) await closingTab.store.persistRecoveryNow()
-  } else await persistDraftBeforeClose(closingTab.store)
-  const choice = unsaved
-    ? await confirmDocumentClose(closingTab.store, async () => unsaved)
-    : await requestDocumentClose(closingTab.store, closingTab.store.state.documentName)
+  } else {
+    // Autosave writes the last edit before the prompt, so only a failed or slow write still asks.
+    await flushDocumentAutosaveWithTimeout(closingTab.store, flushTimeoutMs)
+    await persistDraftBeforeClose(closingTab.store)
+  }
+  let choice: 'saved' | 'discard' | 'cancel'
+  try {
+    choice = unsaved
+      ? await confirmDocumentClose(closingTab.store, async () => unsaved)
+      : await requestDocumentClose(closingTab.store, closingTab.store.state.documentName)
+  } catch (error) {
+    if (tabsRef.value.includes(closingTab)) {
+      if (closingTab.store.state.saveFailure === null) {
+        reportSaveFailure(closingTab.store.state, error)
+      }
+      switchTab(closingTab.id)
+    }
+    if (unsaved) throw error
+    console.warn('Save before close failed:', error)
+    return
+  }
   if (choice === 'cancel') return
   // Only a close that keeps copies leaves them: automation closes the tab while Home keeps
   // offering the draft or recovery copy, and everyone else decides for the document's own copies.
@@ -319,7 +384,7 @@ function removeTab(closingTab: Tab): void {
   if (wasActive) {
     const newIdx = Math.min(idx, tabsRef.value.length - 1)
     activateTab(tabsRef.value[newIdx])
-  }
+  } else scheduleSessionSave()
 }
 
 function isDOMImportFile(file: File): boolean {
@@ -526,6 +591,11 @@ export async function openStorageDocumentInNewTab(
   return store
 }
 
+/** Records a desktop path every open route shares; a browser handle or URL has none to record. */
+function rememberOpenedPath(path: string | undefined): void {
+  if (path && isTauri()) rememberRecentFile(path)
+}
+
 export interface OpenFileOptions {
   /** An agent opened the file to work on it; the person did not ask for its warning. */
   quietReaderDiagnostics?: boolean
@@ -541,17 +611,20 @@ export async function openFileInNewTab(
     handle: handle ?? null,
     path: path ?? null
   }
+  // Every open route — dialog, drop, Finder or a pairdraw:// link, MCP, CLI — reaches this seam.
   const decision = await fileOpenCoordinator.decide(async () => {
     const pending = await fileOpenCoordinator.findPending(identity)
     if (pending) {
       const tab = getTabForStore(pending.store)
       if (tab) switchTab(tab.id)
+      rememberOpenedPath(path)
       return { kind: 'pending' as const, completion: pending.completion, store: pending.store }
     }
 
     const existing = await findTabByFileIdentity(tabsRef.value, identity)
     if (existing) {
       switchTab(existing.id)
+      rememberOpenedPath(path)
       if (path && isFigArchiveName(path)) {
         watchOpenedFigCover(path, existing.store)
         refreshOpenedFigCover(path, existing.store)
@@ -628,6 +701,8 @@ export async function openFileInNewTab(
     if (isFig && path) {
       refreshOpenedFigCover(path, store)
     }
+    rememberOpenedPath(path)
+    scheduleSessionSave()
     if (isFig && hasFileIdentity(identity)) {
       // A browser file handle reports when the file last changed; desktop bytes carry no date.
       announceFileOpened({ store, identity, modifiedAt: handle ? file.lastModified : undefined })
@@ -711,11 +786,69 @@ export async function openKeptDocument(kept: KeptDocument): Promise<EditorStore>
   }
 }
 
+/** How long a quit waits for the writes autosave still owes before it asks the person. */
+const AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS = 5_000
+
+/** Writes every open document's pending autosave now, as going to the background does. */
+export function flushAllAutosaves(): void {
+  for (const tab of tabsRef.value) {
+    if (tab.kind === 'document') void tab.store.flushAutosave()
+  }
+}
+
+/** Applies a File › Autosave toggle to every open local (non-cloud) document. */
+export function setAutosaveForOpenDocuments(enabled: boolean): void {
+  for (const tab of tabsRef.value) {
+    if (tab.kind !== 'document') continue
+    if (tab.store.getStorageBinding() !== null) continue
+    tab.store.state.autosaveEnabled = enabled
+  }
+}
+
+/**
+ * Waits for one document's pending autosave with a bounded budget. A hung disk cannot hold a tab
+ * or the app open: after the timeout the person is told which document timed out and that its
+ * changes stay in recovery, and the normal close prompt still runs.
+ */
+async function flushDocumentAutosaveWithTimeout(
+  store: EditorStore,
+  timeoutMs = AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS
+): Promise<boolean> {
+  // VueUse `promiseTimeout` has no cancel handle (and `useTimeoutFn` checks module-load
+  // `isClient`), so the bounded 5 s timer resolves harmlessly if the flush wins first.
+  const finished = await Promise.race([
+    store.flushAutosave().then(() => true),
+    promiseTimeout(timeoutMs).then(() => false)
+  ])
+  if (!finished) {
+    toast.error(
+      notificationMessages.get().autosaveFlushTimedOut({
+        name: store.state.documentName || 'Untitled'
+      })
+    )
+    return false
+  }
+  return store.state.saveFailure === null
+}
+
+/**
+ * Waits for each open document's pending autosave before a quit or window close, giving each
+ * document its own budget.
+ */
+async function flushAllAutosavesBeforeClose(): Promise<void> {
+  const docs = tabsRef.value.filter((tab) => tab.kind === 'document')
+  await Promise.all(docs.map((tab) => flushDocumentAutosaveWithTimeout(tab.store)))
+}
+
 export async function prepareForClose(): Promise<boolean> {
+  // The pages the tabs show are part of the session, so a page swap made just before quitting is
+  // kept even though no tab change would have scheduled a save.
+  persistSessionNow()
   const documents = () =>
     tabsRef.value
       .filter((tab) => tab.kind === 'document' || tab.store.hasUnsavedChanges())
       .map((tab) => tab.store)
+  await flushAllAutosavesBeforeClose()
   await Promise.all(documents().map(persistDraftBeforeClose))
   return confirmAllDocuments(documents)
 }

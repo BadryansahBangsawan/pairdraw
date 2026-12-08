@@ -2,7 +2,10 @@ import { afterEach, expect, test } from 'bun:test'
 
 import { nextTick, shallowReactive, shallowRef } from 'vue'
 
-import { followNativeCanvasViewMenu } from '@/app/settings/preferences/native-menu'
+import {
+  followNativeAutosaveMenu,
+  followNativeCanvasViewMenu
+} from '@/app/settings/preferences/native-menu'
 
 import { clearTauriMocks, mockTauriIPC } from '#tests/helpers/tauri/mocks'
 
@@ -91,5 +94,28 @@ test('the native items end on the latest state however their calls are answered'
     'view-pixel-grid': true,
     'view-layout-grids': true
   })
+  stop()
+})
+
+test('the native File > Autosave item follows the active document autosave state', async () => {
+  const checked = new Map<string, boolean>()
+  await mockTauriIPC((command, args) => {
+    expect(command).toBe('set_native_menu_checked')
+    const { id, checked: value } = args as { id: string; checked: boolean }
+    checked.set(id, value)
+  })
+  const first = { state: shallowReactive({ autosaveEnabled: false }) }
+  const active = shallowRef<{ state: { autosaveEnabled: boolean } } | undefined>(first)
+  const stop = followNativeAutosaveMenu(active)
+  await settle()
+  expect(checked.get('autosave')).toBe(false)
+
+  first.state.autosaveEnabled = true
+  await settle()
+  expect(checked.get('autosave')).toBe(true)
+
+  active.value = { state: shallowReactive({ autosaveEnabled: false }) }
+  await settle()
+  expect(checked.get('autosave')).toBe(false)
   stop()
 })

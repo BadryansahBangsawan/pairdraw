@@ -4,6 +4,7 @@ type DiskChangeGuardOptions = {
   hasUnsavedChanges: () => boolean
   getDocumentName: () => string
   reloadFromDisk: () => void
+  onKeepMine?: () => void
   ask?: (documentName: string) => DiskChangeRequest
 }
 
@@ -16,6 +17,7 @@ export function createDiskChangeGuard({
   hasUnsavedChanges,
   getDocumentName,
   reloadFromDisk,
+  onKeepMine,
   ask = requestDiskChangeChoice
 }: DiskChangeGuardOptions) {
   let pending: DiskChangeRequest | null = null
@@ -36,6 +38,7 @@ export function createDiskChangeGuard({
     if (pending !== request) return
     pending = null
     if (choice === 'reload') reloadFromDisk()
+    else onKeepMine?.()
   }
 
   function withdraw(): void {

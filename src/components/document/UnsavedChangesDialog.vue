@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useStore } from '@nanostores/vue'
 import { useFocus } from '@vueuse/core'
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import { commonMessages, filesMessages } from '@pairdraw/vue/i18n'
 
@@ -18,6 +18,25 @@ const common = useStore(commonMessages)
 const saveButton = useTemplateRef('saveButton')
 const prompt = useHeldContent(closePrompt)
 
+const isMultiple = computed(() => prompt.value?.kind === 'multiple')
+const heading = computed(() => {
+  const current = prompt.value
+  if (current?.kind === 'multiple')
+    return files.value.reviewUnsavedDocuments({ count: current.count })
+  return files.value.saveBeforeClosing({ name: current?.documentName ?? '' })
+})
+const description = computed(() =>
+  isMultiple.value
+    ? files.value.reviewUnsavedDocumentsDescription
+    : files.value.saveBeforeClosingDescription
+)
+const discardLabel = computed(() =>
+  isMultiple.value ? files.value.discardChanges : files.value.discard
+)
+const primaryLabel = computed(() =>
+  isMultiple.value ? files.value.reviewChanges : common.value.save
+)
+
 // The dialog mounts on open, so focusing the primary action when the target appears keeps
 // Return on Save while Escape still cancels.
 useFocus(saveButton, { initialValue: true, preventScroll: true })
@@ -30,8 +49,8 @@ function updateOpen(open: boolean) {
 <template>
   <AppAlertDialogRoot :open="closePrompt !== null" @update:open="updateOpen">
     <AppDialogHeader
-      :heading="files.saveBeforeClosing({ name: prompt?.documentName ?? '' })"
-      :description="files.saveBeforeClosingDescription"
+      :heading="heading"
+      :description="description"
       :show-close="false"
       :ui="documentCloseUI"
     />
@@ -42,7 +61,7 @@ function updateOpen(open: boolean) {
         class="mr-auto"
         @click="answerClosePrompt('discard')"
       >
-        {{ files.discard }}
+        {{ discardLabel }}
       </AppButton>
       <AppButton
         color="neutral"
@@ -59,7 +78,7 @@ function updateOpen(open: boolean) {
         :ui="documentCloseButtonUI"
         @click="answerClosePrompt('save')"
       >
-        {{ common.save }}
+        {{ primaryLabel }}
       </AppButton>
     </AppDialogFooter>
   </AppAlertDialogRoot>

@@ -4,6 +4,7 @@ import type { SnappingPreferences } from '@pairdraw/core'
 
 import { isTauri } from '@/app/tauri/env'
 
+const AUTOSAVE_MENU_ID = 'autosave'
 const COMMENTS_MENU_ID = 'view-comments'
 const RULERS_MENU_ID = 'view-rulers'
 const PIXEL_GRID_MENU_ID = 'view-pixel-grid'
@@ -83,6 +84,37 @@ export function followNativeCanvasViewMenu(store: Ref<CanvasViewSource | undefin
         })
     },
     { immediate: true, deep: true }
+  )
+}
+
+/** What {@link followNativeAutosaveMenu} reads of a document. */
+interface AutosaveSource {
+  state: { autosaveEnabled: boolean }
+}
+
+async function syncNativeAutosaveMenu(enabled: boolean): Promise<void> {
+  if (!isTauri()) return
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('set_native_menu_checked', { id: AUTOSAVE_MENU_ID, checked: enabled })
+}
+
+/**
+ * Keeps File → Autosave checked as the active document's autosave state, so startup opt-out,
+ * tab switches, and in-app toggles never leave the native checkmark out of sync.
+ */
+export function followNativeAutosaveMenu(store: Ref<AutosaveSource | undefined>): () => void {
+  let pending: Promise<void> = Promise.resolve()
+  return watch(
+    () => store.value?.state.autosaveEnabled,
+    (enabled) => {
+      if (enabled === undefined) return
+      pending = pending
+        .then(() => syncNativeAutosaveMenu(enabled))
+        .catch((error: unknown) => {
+          console.error('[Menu] Failed to synchronize the native autosave menu:', error)
+        })
+    },
+    { immediate: true }
   )
 }
 

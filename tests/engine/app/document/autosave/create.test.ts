@@ -150,3 +150,47 @@ describe('document autosave', () => {
     autosave.disposeAutosave()
   })
 })
+
+describe('flushing autosave', () => {
+  test('writes the latest edit now instead of waiting for the debounce', async () => {
+    const saved: number[] = []
+    const { version, autosave } = setup(async (at) => {
+      saved.push(at)
+    })
+    version.value = 4
+
+    await autosave.flush()
+
+    expect(saved).toEqual([4])
+    autosave.disposeAutosave()
+  })
+
+  test('reports a failed flush on the document and keeps it unsaved', async () => {
+    const { state, version, autosave, getSavedVersion } = setup(async () => {
+      throw new Error('The volume is read-only.')
+    })
+    version.value = 2
+
+    await autosave.flush()
+
+    expect(state.saveFailure).toEqual({ error: 'The volume is read-only.' })
+    expect(getSavedVersion()).toBe(0)
+    autosave.disposeAutosave()
+  })
+
+  test('does not write when autosave is off or the document has no writable source', async () => {
+    const saved: number[] = []
+    const { state, version, autosave, setWritable } = setup(async (at) => {
+      saved.push(at)
+    })
+    version.value = 1
+    state.autosaveEnabled = false
+    await autosave.flush()
+    state.autosaveEnabled = true
+    setWritable(false)
+    await autosave.flush()
+
+    expect(saved).toEqual([])
+    autosave.disposeAutosave()
+  })
+})

@@ -32,9 +32,28 @@ const notificationMessageDefaults = {
   xPaths: 'XPaths',
   pngClipboardUnavailable: 'PNG clipboard export is not available in this browser.',
   openFileFailed: params('Could not open “{name}”: {error}'),
+  sessionRestoreFailed: params('Couldn’t reopen {names} from your last session.'),
+  autosaveFlushTimedOut: params(
+    'Couldn’t finish saving “{name}” in time. Your changes are kept in recovery.'
+  ),
   saveFailed: params('Couldn’t save “{name}”. {error}'),
   fileMovedOrDeleted: params(
     '“{name}” was moved, renamed, or deleted. The document stays open; Save As writes a new copy.'
+  ),
+  saveFailedLocked: params(
+    '“{name}” is locked and can’t be saved in place. Use Save As… to save a copy somewhere else.'
+  ),
+  saveFailedReadOnly: params(
+    '“{name}” is read-only, so it was left unchanged. Use Save As… to save a copy somewhere else.'
+  ),
+  saveFailedDiskFull: params(
+    'Couldn’t save “{name}” because the disk is full. Free up space or use Save As… to save to another drive.'
+  ),
+  saveFailedVolumeMissing: params(
+    'Couldn’t save “{name}” because its folder or volume is no longer available. Reconnect it or use Save As… to save somewhere else.'
+  ),
+  saveFailedPermissionDenied: params(
+    'Couldn’t save “{name}” because you don’t have permission to write to its folder. Use Save As… to save somewhere else.'
   ),
   importedLibrariesNeedDesktop: params(
     'The browser can’t open the libraries “{name}” imports ({paths}), so their components show as placeholders. Open the file in the desktop app to see them.'

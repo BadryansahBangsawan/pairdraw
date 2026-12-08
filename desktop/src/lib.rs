@@ -116,6 +116,7 @@ pub fn run() {
             system::opener::take_native_test_opened_urls,
             system::opener::reveal_local_file,
             system::window::open_window,
+            system::window::set_document_edited,
             launch::paths::path_matches_suffix,
             list_system_fonts,
             load_system_font,

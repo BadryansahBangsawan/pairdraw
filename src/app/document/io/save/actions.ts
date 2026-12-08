@@ -8,6 +8,7 @@ import { isFileWriteRefused } from '@/app/document/io/capability'
 import { documentNameFromFigPath } from '@/app/document/io/names'
 import { saveFileName, saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
 import { chooseBrowserFigSaveHandle, chooseTauriFigSavePath } from '@/app/document/io/save/targets'
+import type { ExportGate } from '@/app/document/io/source/export-gate'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
 import { createDocumentWriter } from '@/app/document/io/write'
 import { IS_TAURI } from '@/constants'
@@ -30,6 +31,8 @@ type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   /** Stops following the file the document used to save to, such as after Save As elsewhere. */
   stopWatchingFile?: () => void
   onWriteSuccess?: (version: number) => void | Promise<void>
+  /** Serializes full document builds with autosave and recovery on the same document. */
+  runExport?: ExportGate
 }
 
 export function createSaveActions({
@@ -54,7 +57,8 @@ export function createSaveActions({
   buildFile,
   getSaveFormat = () => 'fig',
   setSaveFormat = () => undefined,
-  reportWarnings
+  reportWarnings,
+  runExport = (run) => run()
 }: SaveActionsOptions) {
   const writeFile = createDocumentWriter({
     state,
@@ -67,9 +71,11 @@ export function createSaveActions({
   })
 
   async function buildVersionedFile(format: SaveFormat) {
-    const version = currentVersion()
-    const built = buildFile ? await buildFile(format) : { data: await buildFigFile() }
-    return { data: built.data, warnings: built.warnings ?? [], version }
+    return runExport(async () => {
+      const version = currentVersion()
+      const built = buildFile ? await buildFile(format) : { data: await buildFigFile() }
+      return { data: built.data, warnings: built.warnings ?? [], version }
+    })
   }
 
   /** A save to a real target follows it for disk changes, in either format. */

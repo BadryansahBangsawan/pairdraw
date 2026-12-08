@@ -1,16 +1,29 @@
 import { useEventListener } from '@vueuse/core'
-import { onMounted, onScopeDispose } from 'vue'
+import { computed, onMounted, onScopeDispose } from 'vue'
 
+import { followNativeDocumentEdited } from '@/app/document/close/document-edited'
 import { confirmAppExit, isExitApproved } from '@/app/document/close/exit'
 import { notificationMessages } from '@/app/i18n/notifications'
 import { toast } from '@/app/shell/ui'
-import { allTabs } from '@/app/tabs'
+import { activeTab, allTabs, flushAllAutosaves } from '@/app/tabs'
 import { IS_TAURI } from '@/constants'
 
 export function useDocumentCloseProtection() {
   let closing = false
   let disposed = false
   const cleanup: Array<() => void> = []
+
+  const activeDocumentDirty = computed(
+    () => activeTab.value?.kind === 'document' && activeTab.value.store.hasUnsavedChanges()
+  )
+  cleanup.push(followNativeDocumentEdited(activeDocumentDirty))
+
+  // Leaving the app, or the window losing focus, writes what autosave still owes; the person may
+  // close the lid or switch away and never come back to this tab.
+  useEventListener(window, 'blur', () => flushAllAutosaves())
+  useEventListener(document, 'visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushAllAutosaves()
+  })
 
   useEventListener(window, 'beforeunload', (event) => {
     if (isExitApproved() || !allTabs.value.some((tab) => tab.isDirty)) return

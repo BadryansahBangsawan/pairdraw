@@ -19,18 +19,24 @@ import {
   figDownloadName
 } from '@/app/document/io/names'
 import { createSaveActions } from '@/app/document/io/save/actions'
-import { saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
+import {
+  directSaveFormatForSource,
+  saveFormatForPath,
+  type SaveFormat
+} from '@/app/document/io/save/format'
+import { createExportGate } from '@/app/document/io/source/export-gate'
 import { createDocumentSourceState } from '@/app/document/io/source/state'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
 import { reportWriteWarnings } from '@/app/document/io/write/warnings'
 import { createDocumentRecovery } from '@/app/document/recovery'
 import { removeFileBackups } from '@/app/document/recovery/backups'
 import { recoveryEnabled } from '@/app/document/recovery/preferences'
-import type { SaveFailure } from '@/app/document/save-failure'
+import { reportSaveFailure, type SaveFailure } from '@/app/document/save-failure'
 import { notificationMessages } from '@/app/i18n/notifications'
 import { storageLocationOf } from '@/app/integrations/storage/location'
 import type { StorageDocumentBinding, StorageLocation } from '@/app/integrations/storage/types'
 import { forgetRecentFile, rememberRecentFile } from '@/app/recent-files'
+import { appPreferences } from '@/app/settings/preferences/store'
 import { toast } from '@/app/shell/ui'
 import { createCanvasId } from '@/app/storage/id'
 import { isTauri } from '@/app/tauri/env'
@@ -52,7 +58,31 @@ type DocumentSourceOptions = DocumentSourceAccess & {
   startWatchingFile: () => Promise<void>
   /** Whether the file changed on disk and the person has not chosen what to keep yet. */
   isDiskChangePending?: () => boolean
+  /** Raises the existing disk-change flow when autosave detects an external edit before writing. */
+  onDiskChange?: () => void
   getRenderer: () => Editor['renderer']
+}
+
+type FileFingerprint = { mtimeMs: number; size: number }
+
+async function readFileFingerprint(
+  path: string | null,
+  handle: FileSystemFileHandle | null
+): Promise<FileFingerprint | null> {
+  try {
+    if (path && isTauri()) {
+      const { stat } = await import('@tauri-apps/plugin-fs')
+      const info = await stat(path)
+      return info.mtime ? { mtimeMs: info.mtime.getTime(), size: info.size } : null
+    }
+    if (handle) {
+      const file = await handle.getFile()
+      return { mtimeMs: file.lastModified, size: file.size }
+    }
+  } catch {
+    return null
+  }
+  return null
 }
 
 export function createDocumentSourceActions({
@@ -74,9 +104,18 @@ export function createDocumentSourceActions({
   setSavedVersion,
   setLastWriteTime,
   isDiskChangePending = () => false,
+  onDiskChange,
   getRenderer
 }: DocumentSourceOptions) {
   const changes = createDocumentChanges(editor)
+  let lastDiskFingerprint: FileFingerprint | null = null
+  let fingerprintGeneration = 0
+
+  async function refreshDiskFingerprint(): Promise<void> {
+    const generation = ++fingerprintGeneration
+    const next = await readFileFingerprint(getFilePath(), getFileHandle())
+    if (generation === fingerprintGeneration) lastDiskFingerprint = next
+  }
 
   /** Runs a save, marking the revision it started from saved if it succeeds, releasing it if not. */
   async function saveAndTrack(save: () => Promise<boolean>) {
@@ -84,6 +123,9 @@ export function createDocumentSourceActions({
     let saved = false
     try {
       saved = await save()
+    } catch (error) {
+      reportSaveFailure(state, error)
+      throw error
     } finally {
       if (saved) changes.markSaved(revision)
       else changes.release(revision)
@@ -134,10 +176,17 @@ export function createDocumentSourceActions({
     return path && isTauri() ? { handle: null, path } : null
   }
 
+  // One per-document gate shared by autosave, explicit Save, Save As, recovery, and drafts so two
+  // full `.fig`/`.pen` exports never overlap in memory on the same document.
+  const runExport = createExportGate()
+
+  const autosaveCoversFile = () =>
+    state.autosaveEnabled && state.saveFailure === null && !isDiskChangePending()
+
   const draft = createDocumentDraft({
     state,
     version: changes.revision,
-    buildFigFile,
+    buildFigFile: () => runExport(buildFigFile),
     isSourceless: () => !hasWritableSource() && !getFilePath() && !getDownloadName(),
     isEnabled: () => recoveryEnabled.value && !state.hostRestrictions.readOnly && draftsAvailable(),
     markSaved: (version) => changes.markSaved(version),
@@ -152,9 +201,12 @@ export function createDocumentSourceActions({
     buildFigFile: buildRecoveryFigFile,
     hasWritableSource,
     fileSource: writableFile,
-    autosaveCovers: () => state.autosaveEnabled && !isDiskChangePending(),
+    // A failed autosave wrote nothing, so the file's edits need a recovery copy even though
+    // autosave is on; the write clears `saveFailure` once one lands.
+    autosaveCovers: autosaveCoversFile,
     keptElsewhere: () => draft.keepsChanges(),
-    hasChanges: changes.hasUnsavedChanges
+    hasChanges: changes.hasUnsavedChanges,
+    runExport
   })
 
   /**
@@ -175,6 +227,7 @@ export function createDocumentSourceActions({
     }
     // Rename replaces the inode. A watch started on the previous file does not see the new one.
     if (file?.path) await startWatchingFile()
+    await refreshDiskFingerprint()
   }
 
   const { saveFigFile, saveFigFileAs, writeFile } = createSaveActions({
@@ -205,7 +258,8 @@ export function createDocumentSourceActions({
     stopWatchingFile,
     // A download is not confirmed (the person can cancel the browser's prompt), so the draft and
     // recovery's copy stay until a save the app can confirm.
-    onWriteSuccess: afterSave
+    onWriteSuccess: afterSave,
+    runExport
   })
 
   const autosave = createAutosave({
@@ -217,14 +271,45 @@ export function createDocumentSourceActions({
     saveCurrentDocument: async (version) => {
       // Autosave stays quiet: the person already saw the warning on the manual save, and repeating
       // it every interval would turn a background write into a stream of toasts.
-      const { data } = await buildFile(saveFormat)
-      await saveAndTrack(async () => writeFile(data, version))
+      let revision: ReturnType<typeof changes.capture> | null = null
+      let saved = false
+      try {
+        const { data, latestVersion } = await runExport(async () => {
+          revision = changes.capture()
+          const latest = Math.max(version, changes.revision())
+          const built = await buildFile(saveFormat)
+          return { data: built.data, latestVersion: latest }
+        })
+        if (lastDiskFingerprint !== null) {
+          const current = await readFileFingerprint(getFilePath(), getFileHandle())
+          if (current === null) {
+            // Fail closed: if a file previously had a fingerprint and we cannot read it now
+            // (transient stat/getFile error or missing mtime), skip this autosave without
+            // prompting; the document stays dirty and recovery keeps its edits for the next retry.
+            return
+          }
+          if (
+            current.mtimeMs !== lastDiskFingerprint.mtimeMs ||
+            current.size !== lastDiskFingerprint.size
+          ) {
+            onDiskChange?.()
+            return
+          }
+        }
+        saved = await writeFile(data, latestVersion)
+      } finally {
+        if (revision !== null) {
+          if (saved) changes.markSaved(revision)
+          else changes.release(revision)
+        }
+      }
     }
   })
 
   function markDocumentSaved() {
     changes.markSaved()
     setSavedVersion(changes.revision())
+    void refreshDiskFingerprint()
   }
 
   // Only names the person gives; a save's provisional name and the room's own are no rename.
@@ -281,8 +366,22 @@ export function createDocumentSourceActions({
   ) {
     stopWatchingFile()
     setStorageBinding(null)
-    const isFig = sourceFormat === 'fig'
-    saveFormat = isFig ? 'fig' : 'pen'
+    const directFormat = directSaveFormatForSource(path ?? handle?.name ?? fileName, sourceFormat)
+    if (directFormat === null) {
+      // Imported formats such as `.drawio`, `.mmd`, and `.html` cannot be written back in place:
+      // keep no writable target so autosave stays off and manual Save asks for a `.fig`/`.pen` name.
+      saveFormat = 'fig'
+      setFileHandle(null)
+      setFilePath(null)
+      setDownloadName(null)
+      setSourceIdentity({ handle: null, path: null })
+      state.autosaveEnabled = false
+      markDocumentSaved()
+      void recovery.markProtectedVersion(changes.revision())
+      return
+    }
+    const isFig = directFormat === 'fig'
+    saveFormat = directFormat
     // A .pen keeps a writable source so Save writes back in that format, and it is watched like a
     // Figma file: asking before a reload means external changes never replace unsaved work silently.
     setFileHandle(handle ?? null)
@@ -453,9 +552,17 @@ export function createDocumentSourceActions({
     startWatchingCurrentFile,
     disposeDocumentIO,
     saveFigFile: () => saveAndTrack(saveFigFile),
-    saveFigFileAs: () => saveAndTrack(saveFigFileAs),
+    saveFigFileAs: () =>
+      saveAndTrack(async () => {
+        const saved = await saveFigFileAs()
+        if (saved && hasWritableSource()) {
+          state.autosaveEnabled = appPreferences.value.files.autosave
+        }
+        return saved
+      }),
     hasUnsavedChanges: changes.hasUnsavedChanges,
     markDocumentSaved,
+    adoptDiskFingerprint: () => refreshDiskFingerprint(),
     markDocumentChanged: changes.markChanged,
     adoptChanges: changes.adopt,
     getStorageBinding,
@@ -466,8 +573,11 @@ export function createDocumentSourceActions({
     },
     persistRecoveryNow: async () => {
       await draft.persistNow()
+      if (writableFile() && autosaveCoversFile() && getSavedVersion() === changes.revision()) return
       await recovery.persistNow()
     },
+    /** Writes an edit autosave still owes, such as one made just before a close. */
+    flushAutosave: () => autosave.flush(),
     discardRecovery: () => recovery.discardRecovery(),
     getDraftId: () => draft.getDraftId(),
     /** Ties the document to the draft it was opened from, saved as it is now. */

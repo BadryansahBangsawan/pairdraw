@@ -26,7 +26,7 @@ export function createInitialAppEditorState(pageId: string): AppEditorState {
     panelMode: 'design',
     actionToast: null,
     mobileDrawerSnap: 'closed',
-    autosaveEnabled: false,
+    autosaveEnabled: appPreferences.value.files.autosave,
     saveFailure: null,
     cursorCanvasX: null,
     cursorCanvasY: null,

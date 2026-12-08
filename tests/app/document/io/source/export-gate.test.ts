@@ -46,8 +46,8 @@ afterEach(() => {
 
 describe('per-document export gate', () => {
   test('a Save requested during an in-flight autosave waits for autosave and writes the newest version', async () => {
-    const firstBuild = createDeferred<void>()
-    const firstStarted = createDeferred<void>()
+    const firstBuild = createDeferred<undefined>()
+    const firstStarted = createDeferred<undefined>()
     let inFlight = 0
     let maxInFlight = 0
     let buildNumber = 0
@@ -85,7 +85,9 @@ describe('per-document export gate', () => {
     const recoveryDone = tab.store.persistRecoveryNow()
 
     // Give queued microtasks/timers a turn; neither Save nor recovery may overlap build #1.
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20)
+    })
     expect(maxInFlight).toBe(1)
     expect(events).toEqual(['build:start:1'])
 

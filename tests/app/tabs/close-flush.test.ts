@@ -75,7 +75,7 @@ describe('closeTab autosave flush and timeout (review fix #7 & #10)', () => {
   test('times out a hung flush on closeTab and shows a named recovery toast', async () => {
     const tab = createTab()
     tab.store.state.documentName = 'Hung Design'
-    const never = createDeferred<void>()
+    const never = createDeferred<undefined>()
     vi.spyOn(tab.store, 'flushAutosave').mockReturnValue(never.promise)
     const errorSpy = vi.spyOn(toast, 'error').mockImplementation(() => 0)
 

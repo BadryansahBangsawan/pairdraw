@@ -45,8 +45,8 @@ afterEach(() => {
 
 describe('autosave revision capture (review fix #4)', () => {
   test('an edit made during an in-flight autosave leaves the document dirty and is written next', async () => {
-    const firstBuild = createDeferred<void>()
-    const firstStarted = createDeferred<void>()
+    const firstBuild = createDeferred<undefined>()
+    const firstStarted = createDeferred<undefined>()
     let buildCalls = 0
 
     vi.spyOn(figFormat, 'exportFigFile').mockImplementation(async (graph) => {

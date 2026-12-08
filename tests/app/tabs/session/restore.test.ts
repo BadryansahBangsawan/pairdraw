@@ -66,7 +66,7 @@ describe('session restore window ownership (review fix #2)', () => {
       activeIndex: 1
     }
     savedSession.value = previous
-    const blocker = createDeferred<void>()
+    const blocker = createDeferred<undefined>()
     const restoring = withSessionRestore(async () => {
       // Simulate Cmd+Q -> prepareForClose() -> persistSessionNow() mid-restore.
       persistSessionNow()

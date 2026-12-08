@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
 import { readFixtureArrayBuffer } from '#core-tests/helpers/fig/fixtures'
 
@@ -11,25 +11,22 @@ describe('checking an archive’s image names', () => {
     const graph = await parseFigFile(readFixtureArrayBuffer('gold-preview.fig'), {
       populate: 'none'
     })
-    const subtle = crypto.subtle as unknown as {
-      digest: (algorithm: string, data: BufferSource) => Promise<ArrayBuffer>
-    }
-    const platformDigest = subtle.digest.bind(subtle)
+    const platformDigest = crypto.subtle.digest.bind(crypto.subtle)
     const algorithms: string[] = []
     let inFlight = 0
     let mostInFlight = 0
-    subtle.digest = async (algorithm, data) => {
-      algorithms.push(algorithm)
+    const digest = spyOn(crypto.subtle, 'digest').mockImplementation(async (algorithm, data) => {
+      algorithms.push(typeof algorithm === 'string' ? algorithm : algorithm.name)
       inFlight++
       mostInFlight = Math.max(mostInFlight, inFlight)
       await Promise.resolve()
       inFlight--
       return platformDigest(algorithm, data)
-    }
+    })
     try {
       expect(await archiveImagesNamedForFigma(graph)).toBe(true)
     } finally {
-      subtle.digest = platformDigest
+      digest.mockRestore()
     }
 
     expect(algorithms).toEqual(['SHA-1', 'SHA-1', 'SHA-1'])

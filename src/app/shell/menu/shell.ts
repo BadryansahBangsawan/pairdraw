@@ -8,6 +8,7 @@ import { useActiveEditorStoreRef } from '@/app/editor/active-store'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { setSnappingPreference } from '@/app/settings/preferences/apply'
 import {
+  followNativeAutosaveMenu,
   followNativeCanvasViewMenu,
   syncNativeCommentsMenu,
   syncNativeSidePanelsMenu,
@@ -66,7 +67,9 @@ export function useShellMenu() {
     { immediate: true }
   )
 
-  followNativeCanvasViewMenu(useActiveEditorStoreRef())
+  const activeStore = useActiveEditorStoreRef()
+  followNativeAutosaveMenu(activeStore)
+  followNativeCanvasViewMenu(activeStore)
 
   const { setTheme } = useAppTheme()
   const { updates } = useI18n()

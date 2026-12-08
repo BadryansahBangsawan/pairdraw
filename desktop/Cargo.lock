@@ -3385,6 +3385,7 @@ version = "0.22.5"
 dependencies = [
  "base64 0.22.1",
  "block2",
+ "file-id",
  "fix-path-env",
  "fontique",
  "getrandom 0.2.17",

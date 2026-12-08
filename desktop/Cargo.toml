@@ -79,6 +79,10 @@ objc2-core-text = { version = "0.3.2", default-features = false, features = ["st
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk-sys = "2"
 
+# The file's volume and ID on Windows, where `std` keeps them unstable (`files::identity`).
+[target.'cfg(windows)'.dependencies]
+file-id = "0.2.3"
+
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 

@@ -60,12 +60,29 @@ fn identity_value(path: &Path) -> io::Result<Option<String>> {
         use std::os::unix::fs::MetadataExt;
         Ok(Some(format!("{}:{}", metadata.dev(), metadata.ino())))
     }
+    // `std`'s volume serial number and file index are unstable (`windows_by_handle`), so Windows
+    // asks the system through `file-id`, which `notify` already uses for the same purpose.
     #[cfg(windows)]
     {
-        use std::os::windows::fs::MetadataExt;
-        let volume = metadata.volume_serial_number().unwrap_or_default();
-        let index = metadata.file_index().unwrap_or_default();
-        Ok(Some(format!("{volume}:{index}")))
+        let id = match file_id::get_file_id(path) {
+            Ok(id) => id,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        Ok(Some(match id {
+            file_id::FileId::HighRes {
+                volume_serial_number,
+                file_id,
+            } => format!("{volume_serial_number}:{file_id}"),
+            file_id::FileId::LowRes {
+                volume_serial_number,
+                file_index,
+            } => format!("{volume_serial_number}:{file_index}"),
+            file_id::FileId::Inode {
+                device_id,
+                inode_number,
+            } => format!("{device_id}:{inode_number}"),
+        }))
     }
 }
 

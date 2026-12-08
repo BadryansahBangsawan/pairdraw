@@ -1,19 +1,20 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { omit } from 'es-toolkit'
 import { toRaw } from 'vue'
 
 import { allRules } from '@pairdraw/core/lint'
 import { locale, setLocale } from '@pairdraw/vue/i18n'
 
 import { readAutomationSettings, updateAutomationSettings } from '@/app/settings/automation'
-import { appPreferences } from '@/app/settings/preferences/store'
+import { appPreferences, type AppPreferences } from '@/app/settings/preferences/store'
 import { getAppTheme, setAppTheme } from '@/app/shell/theme'
 
 /**
- * Preferences automation may read but never change. `chat.alwaysAllow` lets an agent approve its
+ * Chat preferences automation may read but never change. `alwaysAllow` lets an agent approve its
  * own permission requests, so only the person may turn it on in Settings → AI inside the app.
  */
-const PERSON_ONLY_SETTINGS = ['chat.alwaysAllow'] as const
+const PERSON_ONLY_CHAT_SETTINGS: (keyof AppPreferences['chat'])[] = ['alwaysAllow']
 
 let previousPreferences: typeof appPreferences.value
 let previousTheme: ReturnType<typeof getAppTheme>
@@ -118,14 +119,11 @@ test('sets a preset or custom accent and rejects one that is not a color', () =>
 test('sets every settable key the settings read lists, and still rejects a bad value', () => {
   const listed = readAutomationSettings()
   const expected = structuredClone(listed)
-  const patch = structuredClone(listed)
-  for (const key of PERSON_ONLY_SETTINGS) {
-    const [group, name] = key.split('.')
+  for (const name of PERSON_ONLY_CHAT_SETTINGS) {
     // The key must be listed, or the exclusion has gone stale.
-    const fields = (listed as Record<string, Record<string, unknown>>)[group]
-    expect(fields).toHaveProperty(name)
-    delete (patch as Record<string, Record<string, unknown>>)[group]?.[name]
+    expect(listed.chat).toHaveProperty(name)
   }
+  const patch = { ...structuredClone(listed), chat: omit(listed.chat, PERSON_ONLY_CHAT_SETTINGS) }
   // A key read lists but the patch schema does not know would throw here, which is how the
   // chat.showTokenUsage divergence went unnoticed.
   expect(() => updateAutomationSettings(patch)).not.toThrow()

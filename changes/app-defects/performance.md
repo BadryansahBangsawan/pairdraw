@@ -1,4 +1,0 @@
-- Large agent edits, such as rendering a whole landing page or importing a website's HTML, no longer freeze the editor: a render that held the app for 4 to 7 seconds now pauses it for under 0.3 seconds at a time, so the canvas keeps answering clicks, scrolling, and panning. Edits and undo you make meanwhile stay out of the agent's undo step.
-- Switching to a page with many component sets no longer stalls the editor for up to half a second.
-- Placing a large image no longer stalls the editor while it is decoded.
-- The first save of a file with many images no longer freezes the app while their names are computed.

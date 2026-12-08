@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+## 0.22.5 — 2026-12-09
+
+### Added
+
+- Pairdraw reopens the files and pages that were open when you last quit. A file on a disk that is not connected stays in the list until the disk is back, and a deleted file is left out.
+- The desktop app on macOS has a Window menu with Minimize (Cmd+M), Zoom, Cycle Through Windows (Cmd+\`), Bring All to Front, and the list of open windows, and a Help menu with the system's search field (Cmd+Shift+/).
+- The close button on macOS shows the edited dot while the document in front has unsaved changes.
+- Quitting with several unsaved documents asks once, with Review Changes…, Discard Changes, and Cancel, instead of showing one sheet per document.
+
+### Changed
+
+- Autosave is on by default for local `.fig`, `.jam`, and `.pen` files. Turning it off in File → Autosave applies to every open document and is remembered.
+- Pending autosave changes are written before a tab or window closes, before quitting, when switching tabs, and when the app goes to the background. A document that cannot finish in time is named, and its changes stay in recovery.
+- Cmd+W closes the active tab, and closes the window only once no document tab is left.
+- On macOS, closing the last window keeps Pairdraw running, as Mac document apps do: the Dock icon and the File menu open a window again. Windows and Linux still quit with the last window.
+
+### Fixed
+
+- Saving a very large `.fig` file in the desktop app no longer crashes the editor, and the recovery copy of your changes is kept before the save starts.
+- A file renamed or moved in Finder while it is open keeps saving to its new place instead of to its old path. A file deleted while it is open shows a notice and is not written back to its old path.
+- Saving refuses to overwrite a read-only or locked file. A failed save, such as to a full disk or an ejected drive, explains the problem in plain words, offers Save As, and pauses autosave until a save succeeds; your changes stay in recovery meanwhile.
+- Autosave stops and asks when the file changed on disk since Pairdraw last read or wrote it, instead of overwriting the other change.
+- With several windows open, a menu command such as Close or Save acts only on the window in front. Before, every window ran it, so Cmd+W in one window also closed a tab in another.
+- The window title shows the name of the document in front instead of always "Pairdraw".
+- The main window reopens at its last size and position.
+- Save As opens in the document's own folder instead of the folder used last.
+- File → Autosave shows a checkmark that matches the document in front.
+- Opening a file that is already open, from Finder, the CLI, or MCP, adds it to recent files.
+- The missing fonts warning sits below the macOS title bar instead of under the window buttons.
+- The undo history names the property an edit changed, such as Opacity, instead of "Edit bound value".
+- `pairdraw settings set` and the MCP `update_settings` tool accept every chat setting `settings get` lists, such as `chat.showTokenUsage`. **Always allow** can still be changed only in Settings.
+- Opening or saving a large document with the CLI or MCP waits for the app instead of reporting a timeout while the document is still opening.
+
+### Performance
+
+- Large agent edits, such as rendering a whole landing page or importing a website's HTML, no longer freeze the editor: a render that held the app for 4 to 7 seconds now pauses it for under 0.3 seconds at a time, so the canvas keeps answering clicks, scrolling, and panning. Edits and undo you make meanwhile stay out of the agent's undo step.
+- Switching to a page with many component sets no longer stalls the editor for up to half a second.
+- Placing a large image no longer stalls the editor while it is decoded.
+- The first save of a file with many images no longer freezes the app while their names are computed.
+
 ## 0.22.4 — 2026-12-06
 
 ### Added

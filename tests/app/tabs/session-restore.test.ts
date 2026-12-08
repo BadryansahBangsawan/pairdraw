@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test'
 
 import { createDeferred } from '@/app/runtime/deferred'
 import { toast } from '@/app/shell/ui'
-import { createHomeTab, persistSessionNow, withSessionRestore } from '@/app/tabs'
+import {
+  activeTab,
+  closeTab,
+  createHomeTab,
+  getTabsSnapshot,
+  persistSessionNow,
+  withSessionRestore
+} from '@/app/tabs'
 import { restoreSessionTabs } from '@/app/tabs/open/session'
 import { savedSession } from '@/app/tabs/session'
 import { installWindowIdentity } from '@/app/window/identity'
@@ -87,5 +94,24 @@ describe('session restore window ownership (review fix #2)', () => {
     })
     expect(warnSpy).toHaveBeenCalledTimes(1)
     expect(String(warnSpy.mock.calls[0]?.[0] ?? '')).toContain('brand.fig')
+  })
+
+  test('selects the saved active tab after reopening multiple files', async () => {
+    const emptyPen = JSON.stringify({ version: '2.6', children: [] })
+    const session = {
+      tabs: [{ path: '/tmp/first.pen' }, { path: '/tmp/second.pen' }],
+      activeIndex: 0
+    }
+    savedSession.value = session
+
+    await restoreSessionTabs(session, {
+      focusWindow: async () => false,
+      readFile: async (path) => new File([emptyPen], path.split('/').pop() ?? 'doc.pen')
+    })
+
+    expect(activeTab.value?.store.getDocumentFilePath()).toBe('/tmp/first.pen')
+    for (const tab of getTabsSnapshot()) {
+      if (tab.kind !== 'home') await closeTab(tab.id, 'discard')
+    }
   })
 })

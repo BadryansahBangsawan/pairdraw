@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { recentDocuments, recentLocalFilePaths } from '@/app/recent-files'
-import { createHomeTab, createTab, openFileInNewTab } from '@/app/tabs'
+import { closeTab, createHomeTab, createTab, getTabsSnapshot, openFileInNewTab } from '@/app/tabs'
 
 import { asDouble } from '#tests/helpers/doubles'
 import { clearTabGlobals, setupTabGlobals } from '#tests/helpers/tabs/globals'
@@ -39,5 +39,17 @@ describe('recent files', () => {
     await openFileInNewTab(asDouble<File>({ name: 'dashboard.pen' }), undefined, path)
 
     expect(recentLocalFilePaths.value).toContain(path)
+  })
+
+  test('remember a file opened in a brand-new tab', async () => {
+    const path = '/Users/someone/Designs/brand-new.pen'
+    const emptyPen = JSON.stringify({ version: '2.6', children: [] })
+
+    await openFileInNewTab(new File([emptyPen], 'brand-new.pen'), undefined, path)
+
+    expect(recentLocalFilePaths.value).toContain(path)
+    for (const tab of getTabsSnapshot()) {
+      if (tab.kind !== 'home') await closeTab(tab.id, 'discard')
+    }
   })
 })

@@ -15,6 +15,8 @@ export interface SceneGraphFromStyledHTMLOptions {
   pageName?: string
   /** The family a CSS stack should draw; null keeps its first family. See the dom-css option. */
   resolveFontFamily?: (value: string) => string | null
+  /** Optional turn yield between building layers and laying them out. */
+  yieldTurn?: () => Promise<void>
 }
 
 /**
@@ -63,6 +65,26 @@ export function sceneGraphFromStyledHTML(
     pageName: options.pageName,
     resolveFontFamily: options.resolveFontFamily
   })
+  layoutAuthoredNodes(
+    graph,
+    graph.getPages().map((page) => page.id)
+  )
+  return graph
+}
+
+/**
+ * Same as `sceneGraphFromStyledHTML`, yielding a turn between layer construction and Yoga layout
+ * so large HTML imports do not block the UI thread as one monolithic task.
+ */
+export async function sceneGraphFromStyledHTMLAsync(
+  styled: DesignDocument,
+  options: SceneGraphFromStyledHTMLOptions = {}
+): Promise<SceneGraph> {
+  const graph = designDocumentToSceneGraph(styled, {
+    pageName: options.pageName,
+    resolveFontFamily: options.resolveFontFamily
+  })
+  await options.yieldTurn?.()
   layoutAuthoredNodes(
     graph,
     graph.getPages().map((page) => page.id)

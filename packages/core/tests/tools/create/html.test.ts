@@ -90,6 +90,30 @@ describe('import_html', () => {
       error: 'Parent "9:9" not found'
     })
   })
+
+  test('yields outside the edit between stages and aborts cleanly if the parent is removed', async () => {
+    const { graph, figma } = setup()
+    const parent = graph.createNode('FRAME', figma.currentPage.id, { width: 400, height: 400 })
+    let pauses = 0
+    const unobserve = graph.observeNodeChanges({
+      created: () => undefined,
+      before: () => undefined,
+      pause: () => {
+        pauses += 1
+        if (pauses === 1 && graph.getNode(parent.id)) {
+          graph.deleteNode(parent.id)
+        }
+      }
+    })
+    try {
+      const result = await run(figma, { html: CARD, parent_id: parent.id })
+      expect(pauses).toBeGreaterThan(0)
+      expect(result.error).toContain('not found')
+      expect(graph.getChildren(figma.currentPage.id)).toEqual([])
+    } finally {
+      unobserve()
+    }
+  })
 })
 
 describe('htmlClassNames', () => {

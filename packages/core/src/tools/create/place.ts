@@ -3,7 +3,7 @@ import { getAxisAlignedBoundsInParent } from '@pairdraw/scene-graph/coordinate'
 import { applyGraphTransfer, prepareGraphTransfer } from '@pairdraw/scene-graph/transfer'
 
 import type { FigmaAPI } from '#core/figma-api'
-import { layoutAuthoredNodes } from '#core/layout'
+import { computeLayout, layoutAuthoredNodes } from '#core/layout'
 import { spaceBesideContent } from '#core/tools/read/space'
 
 export interface ImportPosition {
@@ -38,7 +38,8 @@ export function placeGraphLayers(
   parentId: string,
   source: SceneGraph,
   position: ImportPosition,
-  afterTransfer?: (ids: string[]) => void
+  afterTransfer?: (ids: string[]) => void,
+  laidOut = false
 ): PlacedLayers | null {
   const page = source.getPages().at(0)
   const roots = page ? page.childIds.flatMap((id) => source.getNode(id) ?? []) : []
@@ -64,7 +65,19 @@ export function placeGraphLayers(
   }
   applyGraphTransfer(graph, plan)
   afterTransfer?.(plan.rootIds)
-  layoutAuthoredNodes(graph, plan.rootIds)
+  if (laidOut && !afterTransfer) {
+    // `source` was already laid out before transfer; only auto-layout ancestors of `parentId`
+    // need reflowing so a large HTML import does not pay for a second full-tree Yoga pass.
+    let ancestorId: string | null = parentId
+    while (ancestorId) {
+      const ancestor = graph.getNode(ancestorId)
+      if (!ancestor) break
+      if (ancestor.layoutMode !== 'NONE') computeLayout(graph, ancestor.id)
+      ancestorId = ancestor.parentId
+    }
+  } else {
+    layoutAuthoredNodes(graph, plan.rootIds)
+  }
   const layers = plan.rootIds.flatMap((id) => {
     const node = graph.getNode(id)
     return node ? [{ id: node.id, name: node.name, type: node.type }] : []

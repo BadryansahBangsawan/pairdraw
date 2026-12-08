@@ -12,7 +12,6 @@ import {
   readBoundedBody
 } from '@/app/document/io/browser'
 import { notificationMessages } from '@/app/i18n/notifications'
-import { rememberRecentFile } from '@/app/recent-files'
 import { toast } from '@/app/shell/ui'
 import { getTabsSnapshot, openFileInNewTab, switchTab, type OpenFileOptions } from '@/app/tabs'
 import { findTabByFileIdentity } from '@/app/tabs/open/identity'
@@ -149,7 +148,6 @@ export async function openFileFromPath(path: string, options?: OpenFileOptions) 
   if (await focusDocumentWindow(path)) return
   const file = await readTauriDesignFile(path)
   await openFileInNewTab(file, undefined, path, options)
-  rememberRecentFile(path)
 }
 
 /**

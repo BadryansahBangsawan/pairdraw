@@ -35,7 +35,7 @@ import {
   type StorageDocumentBinding,
   type StorageLocation
 } from '@/app/integrations/storage'
-import { rememberRecentStorageDocument } from '@/app/recent-files'
+import { rememberRecentFile, rememberRecentStorageDocument } from '@/app/recent-files'
 import { createDeferred } from '@/app/runtime/deferred'
 import { resolvedAppTheme } from '@/app/shell/theme'
 import { toast } from '@/app/shell/ui'
@@ -554,6 +554,11 @@ export async function openStorageDocumentInNewTab(
   return store
 }
 
+/** Records a desktop path every open route shares; a browser handle or URL has none to record. */
+function rememberOpenedPath(path: string | undefined): void {
+  if (path && isTauri()) rememberRecentFile(path)
+}
+
 export interface OpenFileOptions {
   /** An agent opened the file to work on it; the person did not ask for its warning. */
   quietReaderDiagnostics?: boolean
@@ -575,12 +580,14 @@ export async function openFileInNewTab(
     if (pending) {
       const tab = getTabForStore(pending.store)
       if (tab) switchTab(tab.id)
+      rememberOpenedPath(path)
       return { kind: 'pending' as const, completion: pending.completion, store: pending.store }
     }
 
     const existing = await findTabByFileIdentity(tabsRef.value, identity)
     if (existing) {
       switchTab(existing.id)
+      rememberOpenedPath(path)
       if (path && isFigArchiveName(path)) {
         watchOpenedFigCover(path, existing.store)
         refreshOpenedFigCover(path, existing.store)
@@ -657,6 +664,7 @@ export async function openFileInNewTab(
     if (isFig && path) {
       refreshOpenedFigCover(path, store)
     }
+    rememberOpenedPath(path)
     if (isFig && hasFileIdentity(identity)) {
       // A browser file handle reports when the file last changed; desktop bytes carry no date.
       announceFileOpened({ store, identity, modifiedAt: handle ? file.lastModified : undefined })

@@ -146,5 +146,6 @@
   "readerDiagnosticsMany": "« {name} » s’est ouvert, mais {count} composants n’ont pas pu être lus entièrement : {components}.",
   "readerDiagnosticsMore": "et {count} autres",
   "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée.",
-  "sessionRestoreFailed": "Impossible de rouvrir {names} de la dernière session."
+  "sessionRestoreFailed": "Impossible de rouvrir {names} de la dernière session.",
+  "autosaveFlushTimedOut": "Impossible de terminer l’enregistrement de « {name} » à temps. Vos modifications sont conservées dans la récupération."
 }

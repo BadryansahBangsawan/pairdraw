@@ -146,5 +146,6 @@
   "readerDiagnosticsMany": "「{name}」を開きましたが、{count} 個のコンポーネントを完全には読み取れませんでした: {components}。",
   "readerDiagnosticsMore": "ほか {count} 件",
   "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。",
-  "sessionRestoreFailed": "前回のセッションから {names} を再度開けませんでした。"
+  "sessionRestoreFailed": "前回のセッションから {names} を再度開けませんでした。",
+  "autosaveFlushTimedOut": "「{name}」の保存が時間内に完了しませんでした。変更は復元データに保持されています。"
 }

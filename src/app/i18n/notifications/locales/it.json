@@ -146,5 +146,6 @@
   "readerDiagnosticsMany": "“{name}” è stato aperto, ma {count} componenti non sono stati letti per intero: {components}.",
   "readerDiagnosticsMore": "e altri {count}",
   "readerDiagnosticsLibrary": "Provengono da una libreria non caricata.",
-  "sessionRestoreFailed": "Impossibile riaprire {names} dalla sessione precedente."
+  "sessionRestoreFailed": "Impossibile riaprire {names} dalla sessione precedente.",
+  "autosaveFlushTimedOut": "Impossibile completare il salvataggio di «{name}» in tempo. Le modifiche sono conservate nel ripristino."
 }

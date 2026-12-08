@@ -163,5 +163,6 @@
   "readerDiagnosticsMany": "«{name}» открыт, но {count} компонентов прочитать полностью не удалось: {components}.",
   "readerDiagnosticsMore": "и ещё {count}",
   "readerDiagnosticsLibrary": "Они из библиотеки, которая не загружена.",
-  "sessionRestoreFailed": "Не удалось повторно открыть {names} из прошлого сеанса."
+  "sessionRestoreFailed": "Не удалось повторно открыть {names} из прошлого сеанса.",
+  "autosaveFlushTimedOut": "Не удалось вовремя завершить сохранение «{name}». Изменения сохранены в восстановлении."
 }

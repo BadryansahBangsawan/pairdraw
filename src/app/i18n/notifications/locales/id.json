@@ -146,5 +146,6 @@
   "readerDiagnosticsMany": "“{name}” terbuka, tetapi {count} komponen tidak bisa dibaca sepenuhnya: {components}.",
   "readerDiagnosticsMore": "dan {count} lainnya",
   "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat.",
-  "sessionRestoreFailed": "Tidak bisa membuka kembali {names} dari sesi terakhir."
+  "sessionRestoreFailed": "Tidak bisa membuka kembali {names} dari sesi terakhir.",
+  "autosaveFlushTimedOut": "Tidak sempat menyelesaikan penyimpanan “{name}”. Perubahan kamu tetap disimpan di pemulihan."
 }

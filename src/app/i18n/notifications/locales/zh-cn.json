@@ -146,5 +146,6 @@
   "readerDiagnosticsMany": "“{name}”已打开，但有 {count} 个组件无法完整读取：{components}。",
   "readerDiagnosticsMore": "以及另外 {count} 个",
   "readerDiagnosticsLibrary": "它们来自未加载的库。",
-  "sessionRestoreFailed": "无法重新打开上次会话中的 {names}。"
+  "sessionRestoreFailed": "无法重新打开上次会话中的 {names}。",
+  "autosaveFlushTimedOut": "未能及时完成“{name}”的保存。你的更改已保留在恢复副本中。"
 }

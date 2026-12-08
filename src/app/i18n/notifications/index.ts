@@ -33,6 +33,9 @@ const notificationMessageDefaults = {
   pngClipboardUnavailable: 'PNG clipboard export is not available in this browser.',
   openFileFailed: params('Could not open “{name}”: {error}'),
   sessionRestoreFailed: params('Couldn’t reopen {names} from your last session.'),
+  autosaveFlushTimedOut: params(
+    'Couldn’t finish saving “{name}” in time. Your changes are kept in recovery.'
+  ),
   saveFailed: params('Couldn’t save “{name}”. {error}'),
   importedLibrariesNeedDesktop: params(
     'The browser can’t open the libraries “{name}” imports ({paths}), so their components show as placeholders. Open the file in the desktop app to see them.'

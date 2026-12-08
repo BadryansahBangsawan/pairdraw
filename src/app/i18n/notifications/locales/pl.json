@@ -163,5 +163,6 @@
   "readerDiagnosticsMany": "Otwarto „{name}”, ale nie udało się w pełni odczytać {count} komponentów: {components}.",
   "readerDiagnosticsMore": "i {count} więcej",
   "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana.",
-  "sessionRestoreFailed": "Nie udało się ponownie otworzyć {names} z poprzedniej sesji."
+  "sessionRestoreFailed": "Nie udało się ponownie otworzyć {names} z poprzedniej sesji.",
+  "autosaveFlushTimedOut": "Nie udało się zapisać „{name}” na czas. Zmiany są zachowane w odzyskiwaniu."
 }

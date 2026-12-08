@@ -146,5 +146,6 @@
   "readerDiagnosticsMany": "Se abrió «{name}», pero {count} componentes no se pudieron leer por completo: {components}.",
   "readerDiagnosticsMore": "y {count} más",
   "readerDiagnosticsLibrary": "Provienen de una biblioteca que no está cargada.",
-  "sessionRestoreFailed": "No se pudo volver a abrir {names} de la última sesión."
+  "sessionRestoreFailed": "No se pudo volver a abrir {names} de la última sesión.",
+  "autosaveFlushTimedOut": "No se pudo terminar de guardar «{name}» a tiempo. Tus cambios se conservan en la recuperación."
 }

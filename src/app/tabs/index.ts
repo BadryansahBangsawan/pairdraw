@@ -1,4 +1,4 @@
-import { useDebounceFn } from '@vueuse/core'
+import { promiseTimeout, useDebounceFn } from '@vueuse/core'
 import { filename } from 'pathe/utils'
 import { shallowRef, computed, triggerRef } from 'vue'
 
@@ -297,6 +297,8 @@ export interface CloseOptions {
    * for them. A deletion the person asked for leaves this off, so the copies go with the tab.
    */
   keepCopies?: boolean
+  /** Override for tests; defaults to `AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS`. */
+  flushTimeoutMs?: number
 }
 
 /**
@@ -307,7 +309,7 @@ export interface CloseOptions {
 export async function closeTab(
   tabId: string,
   unsaved?: 'save' | 'discard',
-  { keepCopies = false }: CloseOptions = {}
+  { keepCopies = false, flushTimeoutMs }: CloseOptions = {}
 ): Promise<void> {
   const idx = tabsRef.value.findIndex((t) => t.id === tabId)
   if (idx === -1) return
@@ -324,8 +326,8 @@ export async function closeTab(
   if (unsaved === 'discard') {
     if (keepCopies) await closingTab.store.persistRecoveryNow()
   } else {
-    // Autosave writes the last edit before the prompt, so only a failed write still asks.
-    await closingTab.store.flushAutosave()
+    // Autosave writes the last edit before the prompt, so only a failed or slow write still asks.
+    await flushDocumentAutosaveWithTimeout(closingTab.store, flushTimeoutMs)
     await persistDraftBeforeClose(closingTab.store)
   }
   const choice = unsaved
@@ -781,23 +783,36 @@ export function flushAllAutosaves(): void {
 }
 
 /**
- * Waits for those writes before a quit or a window close. A disk that never answers cannot hold
- * the app open: after the timeout the person is told, and the close still asks per document.
+ * Waits for one document's pending autosave with a bounded budget. A hung disk cannot hold a tab
+ * or the app open: after the timeout the person is told which document timed out and that its
+ * changes stay in recovery, and the normal close prompt still runs.
  */
-async function flushAllAutosavesBeforeClose(): Promise<boolean> {
-  const writes = tabsRef.value
-    .filter((tab) => tab.kind === 'document')
-    .map((tab) => tab.store.flushAutosave())
-  if (writes.length === 0) return true
-  let timer: ReturnType<typeof setTimeout> | undefined
+async function flushDocumentAutosaveWithTimeout(
+  store: EditorStore,
+  timeoutMs = AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS
+): Promise<boolean> {
   const finished = await Promise.race([
-    Promise.all(writes).then(() => true),
-    new Promise<boolean>((resolve) => {
-      timer = setTimeout(() => resolve(false), AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS)
-    })
+    store.flushAutosave().then(() => true),
+    promiseTimeout(timeoutMs).then(() => false)
   ])
-  clearTimeout(timer)
-  return finished
+  if (!finished || store.state.saveFailure !== null) {
+    toast.error(
+      notificationMessages.get().autosaveFlushTimedOut({
+        name: store.state.documentName || 'Untitled'
+      })
+    )
+    return false
+  }
+  return true
+}
+
+/**
+ * Waits for each open document's pending autosave before a quit or window close, giving each
+ * document its own budget.
+ */
+async function flushAllAutosavesBeforeClose(): Promise<void> {
+  const docs = tabsRef.value.filter((tab) => tab.kind === 'document')
+  await Promise.all(docs.map((tab) => flushDocumentAutosaveWithTimeout(tab.store)))
 }
 
 export async function prepareForClose(): Promise<boolean> {
@@ -808,14 +823,7 @@ export async function prepareForClose(): Promise<boolean> {
     tabsRef.value
       .filter((tab) => tab.kind === 'document' || tab.store.hasUnsavedChanges())
       .map((tab) => tab.store)
-  const flushed = await flushAllAutosavesBeforeClose()
-  if (!flushed) {
-    toast.error(
-      notificationMessages.get().operationFailed({
-        error: `Saving did not finish within ${AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS / 1000} seconds.`
-      })
-    )
-  }
+  await flushAllAutosavesBeforeClose()
   await Promise.all(documents().map(persistDraftBeforeClose))
   return confirmAllDocuments(documents)
 }

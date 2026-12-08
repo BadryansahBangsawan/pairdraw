@@ -576,3 +576,122 @@ test('a second agent render arriving mid-render waits for the first via the docu
     expect(store.graph.getChildren(pageId)).toEqual([])
   })
 })
+
+test('subtree-scoped layout handles auto-layout siblings, hug ancestors, constraints, instances, and undo/redo', async () => {
+  const pageId = store.state.currentPageId
+  const figma = makeFigmaFromStore(store, pageId)
+
+  // 1 & 3 & 5: Render into nested HUG auto-layout ancestors with an existing sibling, then undo/redo.
+  const outer = store.graph.createNode('FRAME', pageId, {
+    name: 'Outer',
+    layoutMode: 'VERTICAL',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 10,
+    paddingRight: 10
+  })
+  const row = store.graph.createNode('FRAME', outer.id, {
+    name: 'Row',
+    layoutMode: 'HORIZONTAL',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    itemSpacing: 12
+  })
+  const sibling = store.graph.createNode('RECTANGLE', row.id, {
+    name: 'Sibling',
+    width: 40,
+    height: 30
+  })
+  store.runLayoutForNode(outer.id)
+  expect(store.graph.getNode(sibling.id)?.x).toBe(0)
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 60, height: 50 })
+
+  await runEditorTool({
+    store,
+    figma,
+    def: renderTool(),
+    args: {
+      parent_id: row.id,
+      insert_index: 0,
+      jsx: '<Frame name="Inserted" style={{width: 80, height: 70}} />'
+    },
+    source: 'MCP'
+  })
+
+  // Sibling reflowed right by 80 + 12 = 92; both HUG ancestors grew.
+  expect(store.graph.getNode(sibling.id)?.x).toBe(92)
+  expect(store.graph.getNode(row.id)).toMatchObject({ width: 132, height: 70 })
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 152, height: 90 })
+
+  // Undo restores original sibling position and HUG ancestor dimensions.
+  store.undoAction()
+  expect(store.graph.getNode(sibling.id)?.x).toBe(0)
+  expect(store.graph.getNode(row.id)).toMatchObject({ width: 40, height: 30 })
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 60, height: 50 })
+
+  // Redo restores the inserted child, sibling reflow, and HUG growth.
+  store.redoAction()
+  expect(store.graph.getNode(sibling.id)?.x).toBe(92)
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 152, height: 90 })
+
+  // 2: Non-auto-layout frame resized by an edit updates a right/bottom-constrained child.
+  const resizeTool = expectDefined(
+    ALL_TOOLS.find((tool) => tool.name === 'node_resize'),
+    'node_resize'
+  )
+  const box = store.graph.createNode('FRAME', pageId, {
+    name: 'ConstrainedBox',
+    layoutMode: 'NONE',
+    width: 200,
+    height: 100
+  })
+  const pinned = store.graph.createNode('RECTANGLE', box.id, {
+    name: 'Pinned',
+    x: 160,
+    y: 70,
+    width: 30,
+    height: 20,
+    horizontalConstraint: 'MAX',
+    verticalConstraint: 'MAX'
+  })
+  await runEditorTool({
+    store,
+    figma,
+    def: resizeTool,
+    args: { id: box.id, width: 300, height: 150 },
+    source: 'MCP'
+  })
+  expect(store.graph.getNode(pinned.id)).toMatchObject({ x: 260, y: 120 })
+
+  // 4: Component edit via render propagates to its instance on the page.
+  const comp = store.graph.createNode('COMPONENT', pageId, {
+    name: 'CardComp',
+    layoutMode: 'VERTICAL',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    width: 100,
+    height: 40
+  })
+  store.graph.createNode('RECTANGLE', comp.id, { name: 'Base', width: 100, height: 40 })
+  const inst = expectDefined(store.graph.createInstance(comp.id, pageId), 'instance')
+  store.runLayoutForNode(comp.id)
+  store.runLayoutForNode(inst.id)
+  expect(store.graph.getNode(inst.id)?.childIds).toHaveLength(1)
+
+  await runEditorTool({
+    store,
+    figma,
+    def: renderTool(),
+    args: {
+      parent_id: comp.id,
+      jsx: '<Frame name="Badge" style={{width: 100, height: 30}} />'
+    },
+    source: 'MCP'
+  })
+  // Component sync runs on a microtask/flush.
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(store.graph.getNode(inst.id)?.childIds).toHaveLength(2)
+  expect(store.graph.getNode(inst.id)?.height).toBe(70)
+})

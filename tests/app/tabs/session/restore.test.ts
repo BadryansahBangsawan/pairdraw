@@ -21,6 +21,10 @@ beforeEach(async () => {
   const tauriWindow = globalThis.window as Window & { __TAURI_INTERNALS__?: object }
   tauriWindow.__TAURI_INTERNALS__ = {}
   await installWindowIdentity(async () => 'main')
+  for (const tab of getTabsSnapshot()) {
+    if (tab.kind === 'home') tab.store.markDocumentSaved()
+    else await closeTab(tab.id, 'discard')
+  }
   createHomeTab()
 })
 

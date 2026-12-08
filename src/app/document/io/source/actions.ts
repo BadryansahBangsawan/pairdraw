@@ -283,11 +283,12 @@ export function createDocumentSourceActions({
     saveCurrentDocument: async (version) => {
       // Autosave stays quiet: the person already saw the warning on the manual save, and repeating
       // it every interval would turn a background write into a stream of toasts.
-      let revision: ReturnType<typeof changes.capture> | null = null
+      // Captured inside the export gate; a holder keeps the type the callback can assign.
+      const pending: { revision: ReturnType<typeof changes.capture> | null } = { revision: null }
       let saved = false
       try {
         const { data, latestVersion } = await runExport(async () => {
-          revision = changes.capture()
+          pending.revision = changes.capture()
           const latest = Math.max(version, changes.revision())
           const built = await buildFile(saveFormat)
           return { data: built.data, latestVersion: latest }
@@ -310,6 +311,7 @@ export function createDocumentSourceActions({
         }
         saved = await writeFile(data, latestVersion)
       } finally {
+        const { revision } = pending
         if (revision !== null) {
           if (saved) changes.markSaved(revision)
           else changes.release(revision)

@@ -98,7 +98,7 @@ function scheduleSessionSave(): void {
  * alongside any entries that failed to reopen (for example on an unmounted volume).
  */
 export async function withSessionRestore(
-  run: () => Promise<readonly SessionTab[] | void>
+  run: () => Promise<readonly SessionTab[] | undefined>
 ): Promise<void> {
   sessionRestoreDepth++
   try {

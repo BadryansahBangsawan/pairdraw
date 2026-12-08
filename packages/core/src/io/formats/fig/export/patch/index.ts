@@ -403,7 +403,7 @@ const archiveImagesChecked = new WeakMap<FigArchiveAccess, Promise<boolean>>()
 
 /** Whether `name` is the SHA-1 of `bytes`, hashed where the platform does it off the page's thread. */
 async function imageNamedByItsHash(name: string, bytes: Uint8Array): Promise<boolean> {
-  if (typeof crypto === 'undefined' || !crypto.subtle) return computeImageHash(bytes) === name
+  if (typeof crypto === 'undefined') return computeImageHash(bytes) === name
   try {
     // A view over the bytes as stored; only a shared buffer has to be copied for the digest.
     const view =

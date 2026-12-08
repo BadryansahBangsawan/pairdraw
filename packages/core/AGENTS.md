@@ -74,6 +74,8 @@ Renderer, layout, editor, Figma API, tools, clipboard, vector conversion, and do
 
 Canvas is CanvasKit (Skia WASM) on a WebGL surface, not DOM.
 
+- A raster export that draws more than 2 MP (`renderNodesToImageAsync`, `packages/core/src/io/formats/raster/cooperative.ts`) draws its own copy of the selection with a renderer of its own and hands the page a turn between layers. `renderNodeCooperative` makes exactly the canvas calls `renderNode` makes, adding no clip, so a drawing step added to one belongs in the other or the export stops matching the synchronous one byte for byte (`packages/core/tests/io/formats/raster/cooperative.test.ts`).
+
 ### Invalidation
 
 - `renderVersion` is a canvas repaint (pan, zoom, hover); `sceneVersion` is a scene-graph mutation. `requestRender()` bumps both; `requestRepaint()` bumps only `renderVersion`. UI that only cares about graph data must not watch repaint-only state.

@@ -2,3 +2,4 @@
 - Switching to a page with many component sets no longer stalls the editor for up to half a second.
 - Placing a large image no longer stalls the editor while it is decoded.
 - The first save of a file with many images no longer freezes the app while their names are computed.
+- Exporting a large frame as PNG or JPG keeps the editor responding while the image is drawn, and the file is the same, byte for byte, as before. Encoding the finished image still holds the app for up to about 2 seconds for a 2x PNG.

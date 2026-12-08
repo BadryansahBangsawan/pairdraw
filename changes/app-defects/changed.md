@@ -1,0 +1,4 @@
+- Autosave is on by default for local `.fig`, `.jam`, and `.pen` files. Turning it off in File → Autosave applies to every open document and is remembered.
+- Pending autosave changes are written before a tab or window closes, before quitting, when switching tabs, and when the app goes to the background. A document that cannot finish in time is named, and its changes stay in recovery.
+- Cmd+W closes the active tab, and closes the window only once no document tab is left.
+- On macOS, closing the last window keeps Pairdraw running, as Mac document apps do: the Dock icon and the File menu open a window again. Windows and Linux still quit with the last window.

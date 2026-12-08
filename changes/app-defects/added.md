@@ -1,0 +1,4 @@
+- Pairdraw reopens the files and pages that were open when you last quit. A file on a disk that is not connected stays in the list until the disk is back, and a deleted file is left out.
+- The desktop app on macOS has a Window menu with Minimize (Cmd+M), Zoom, Cycle Through Windows (Cmd+\`), Bring All to Front, and the list of open windows, and a Help menu with the system's search field (Cmd+Shift+/).
+- The close button on macOS shows the edited dot while the document in front has unsaved changes.
+- Quitting with several unsaved documents asks once, with Review Changes…, Discard Changes, and Cancel, instead of showing one sheet per document.

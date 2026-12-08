@@ -401,24 +401,47 @@ async function buildPatch(
 
 const archiveImagesChecked = new WeakMap<FigArchiveAccess, Promise<boolean>>()
 
+/** Whether `name` is the SHA-1 of `bytes`, hashed where the platform does it off the page's thread. */
+async function imageNamedByItsHash(name: string, bytes: Uint8Array): Promise<boolean> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return computeImageHash(bytes) === name
+  try {
+    // A view over the bytes as stored; only a shared buffer has to be copied for the digest.
+    const view =
+      bytes.buffer instanceof ArrayBuffer
+        ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+        : bytes.slice()
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', view))
+    let hex = ''
+    for (const byte of digest) hex += byte.toString(16).padStart(2, '0')
+    return hex === name
+  } catch {
+    return computeImageHash(bytes) === name
+  }
+}
+
 /**
  * Whether every image the archive `graph` was opened from holds is stored under the SHA-1 of its
  * bytes, the only name Figma reads. Archives Pairdraw wrote before image names were SHA-1 are
  * not, and records a save leaves untouched point at those names, so such a document is written
  * whole, which names every image as Figma needs, instead of reusing its archive. The archive
  * does not change, so it is checked once; a document with no archive has nothing to check.
+ *
+ * Images are hashed one at a time with the platform digest: hashing a large document's images in
+ * JavaScript blocked the page for the whole check before there was anything else to do.
  */
 export function archiveImagesNamedForFigma(graph: SceneGraph): Promise<boolean> {
   const archive = figArchive(graph)
   if (!archive) return Promise.resolve(true)
   let checked = archiveImagesChecked.get(archive)
   if (!checked) {
-    checked = archive.info().then(({ imageHashes }) =>
-      imageHashes.every((name) => {
+    checked = (async () => {
+      const { imageHashes } = await archive.info()
+      for (const name of imageHashes) {
         const bytes = graph.images.get(name)
-        return !bytes || computeImageHash(bytes) === name
-      })
-    )
+        if (bytes && !(await imageNamedByItsHash(name, bytes))) return false
+      }
+      return true
+    })()
     archiveImagesChecked.set(archive, checked)
   }
   return checked

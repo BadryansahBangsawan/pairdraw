@@ -49,6 +49,8 @@ fix-path-env = { git = "https://github.com/tauri-apps/fix-path-env-rs", branch =
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-os = "2"
+# Pinned: 2.5 requires Rust 1.94 and this workspace builds on 1.90.
+tauri-plugin-window-state = "=2.4.0"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-deep-link = "2"
 keyring = "4.1.5"

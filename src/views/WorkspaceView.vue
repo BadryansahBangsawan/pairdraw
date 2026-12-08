@@ -43,6 +43,7 @@ import {
 import { syncTabAddress } from '@/app/tabs/address'
 import { isTauri } from '@/app/tauri/env'
 import { watchOpenDocuments } from '@/app/window/documents'
+import { useWindowTitle } from '@/app/window/title'
 import ColorSpaceBanner from '@/components/canvas/ColorSpaceBanner.vue'
 import { CloudVersionDialog } from '@/components/cloud/integration'
 import CommandPalette from '@/components/commands/CommandPalette.vue'
@@ -245,6 +246,8 @@ async function bindAssociatedFileOpen(): Promise<void> {
 
 let stopWebMCP: (() => void) | undefined
 
+useWindowTitle()
+
 onMounted(async () => {
   if (!embed) {
     stopWebMCP = startWebMCP(getActiveStore)
@@ -298,7 +301,6 @@ onUnmounted(() => {
   <div data-test-id="editor-root" class="flex h-screen w-screen flex-col">
     <FileApiBanner />
     <ColorSpaceBanner />
-    <FontStatusBanner />
     <RenameSelectionDialog />
     <CommandPalette v-if="!embed" />
     <FindLayersDialog v-if="!embed" />
@@ -306,6 +308,8 @@ onUnmounted(() => {
     <ImageAIPromptDialog />
     <ShortcutSheetHost />
     <ShellTopBar v-if="!embed" />
+    <!-- Below the bar, which already leaves room for the macOS traffic lights. -->
+    <FontStatusBanner />
     <HomeWorkspace v-show="activeTab && activeTab.kind !== 'document'" />
     <CloudVersionDialog />
     <EditorWorkspace

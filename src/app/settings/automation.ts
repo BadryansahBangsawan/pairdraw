@@ -82,7 +82,19 @@ const automationSettingsPatchSchema = v.strictObject({
     v.strictObject({
       reasoningDisplay: v.optional(v.picklist(REASONING_DISPLAYS)),
       maxAgentSteps: v.optional(agentStepLimitSchema),
-      changePreviewSize: v.optional(v.picklist(CHANGE_PREVIEW_SIZES))
+      changePreviewSize: v.optional(v.picklist(CHANGE_PREVIEW_SIZES)),
+      followAgents: optionalBooleanSchema,
+      columnOpen: optionalBooleanSchema,
+      canvasPrompt: optionalBooleanSchema,
+      animateEdits: optionalBooleanSchema,
+      // An agent that could set this would approve its own permission requests; only the
+      // person may turn it on in Settings → AI inside the app.
+      alwaysAllow: v.optional(
+        v.never('This can only be changed in Settings inside the app, not through automation.')
+      ),
+      turnRenders: optionalBooleanSchema,
+      compactAutomatically: optionalBooleanSchema,
+      showTokenUsage: optionalBooleanSchema
     })
   ),
   designCheck: v.optional(

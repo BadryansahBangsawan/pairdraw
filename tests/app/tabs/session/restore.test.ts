@@ -73,7 +73,7 @@ describe('session restore window ownership (review fix #2)', () => {
     await restoring
   })
 
-  test('a file that fails to reopen stays in the stored session and notifies the user once', async () => {
+  test('a file on an unmounted volume stays in the stored session and notifies only once across launches', async () => {
     const session = {
       tabs: [{ path: '/Volumes/OfflineSSD/brand.fig', pageId: '0:1' }],
       activeIndex: 0
@@ -83,6 +83,7 @@ describe('session restore window ownership (review fix #2)', () => {
 
     await restoreSessionTabs(session, {
       focusWindow: async () => false,
+      exists: async () => false,
       readFile: async () => {
         throw new Error('Volume not mounted')
       }
@@ -90,10 +91,43 @@ describe('session restore window ownership (review fix #2)', () => {
 
     expect(savedSession.value?.tabs).toContainEqual({
       path: '/Volumes/OfflineSSD/brand.fig',
-      pageId: '0:1'
+      pageId: '0:1',
+      notified: true
     })
     expect(warnSpy).toHaveBeenCalledTimes(1)
     expect(String(warnSpy.mock.calls[0]?.[0] ?? '')).toContain('brand.fig')
+
+    // Second launch while the volume is still unmounted keeps the entry without repeating the toast.
+    await restoreSessionTabs(savedSession.value, {
+      focusWindow: async () => false,
+      exists: async () => false,
+      readFile: async () => {
+        throw new Error('Volume not mounted')
+      }
+    })
+    expect(savedSession.value?.tabs).toHaveLength(1)
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+  })
+
+  test('a deleted file whose parent folder exists is dropped from the stored session', async () => {
+    const session = {
+      tabs: [{ path: '/Users/someone/Designs/deleted.fig', pageId: '0:1' }],
+      activeIndex: 0
+    }
+    savedSession.value = session
+    const warnSpy = vi.spyOn(toast, 'warning').mockImplementation(() => '')
+
+    await restoreSessionTabs(session, {
+      focusWindow: async () => false,
+      exists: async (path) => path === '/Users/someone/Designs',
+      readFile: async () => {
+        throw new Error('No such file or directory')
+      }
+    })
+
+    expect(savedSession.value?.tabs).toEqual([])
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(String(warnSpy.mock.calls[0]?.[0] ?? '')).toContain('deleted.fig')
   })
 
   test('selects the saved active tab after reopening multiple files', async () => {

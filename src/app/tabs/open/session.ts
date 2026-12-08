@@ -1,4 +1,4 @@
-import { basename } from 'pathe'
+import { basename, dirname } from 'pathe'
 
 import { notificationMessages } from '@/app/i18n/notifications'
 import { readTauriDesignFile } from '@/app/shell/menu/files'
@@ -11,12 +11,38 @@ import { windowLabel } from '@/app/window/identity'
 export interface RestoreSessionIo {
   focusWindow?: (path: string) => Promise<boolean>
   readFile?: (path: string) => Promise<File>
+  exists?: (path: string) => Promise<boolean>
+}
+
+async function defaultPathExists(path: string): Promise<boolean> {
+  const { exists } = await import('@tauri-apps/plugin-fs')
+  return exists(path)
+}
+
+/**
+ * Distinguishes a file deleted on a mounted folder (drop from session) from one whose volume is
+ * unmounted or whose read was refused (keep so it can reopen once available again).
+ */
+async function shouldPreserveUnreadableEntry(
+  path: string,
+  checkExists: (path: string) => Promise<boolean>
+): Promise<boolean> {
+  try {
+    const parent = dirname(path)
+    if (parent && parent !== path && (await checkExists(parent)) && !(await checkExists(path))) {
+      return false
+    }
+  } catch {
+    // If checking existence fails, err on keeping the entry rather than dropping it.
+  }
+  return true
 }
 
 /**
  * Reopens the files the last session showed, and the pages they were on, in the main window only.
- * A file already open in another window is never opened twice; a file that cannot be read stays
- * in the stored session and notifies the user once so the app still starts.
+ * A file already open in another window is never opened twice. A file deleted while its folder
+ * exists is dropped from the stored session; one on an unmounted volume or with a permission error
+ * stays in the stored session and notifies the user once.
  */
 export async function restoreSessionTabs(
   session: SavedSession | null,
@@ -25,8 +51,10 @@ export async function restoreSessionTabs(
   if (windowLabel() !== 'main' || !session || session.tabs.length === 0) return
   const focusWindow = io.focusWindow ?? focusDocumentWindow
   const readFile = io.readFile ?? readTauriDesignFile
+  const checkExists = io.exists ?? defaultPathExists
   await withSessionRestore(async () => {
-    const failed: SessionTab[] = []
+    const preserved: SessionTab[] = []
+    const toNotify: SessionTab[] = []
     for (const entry of session.tabs) {
       try {
         if (await focusWindow(entry.path)) continue
@@ -36,12 +64,15 @@ export async function restoreSessionTabs(
           await store.switchPage(entry.pageId)
         }
       } catch (error) {
-        failed.push(entry)
         console.warn('[Session] Could not reopen a file from the last session:', entry.path, error)
+        if (!entry.notified) toNotify.push(entry)
+        if (await shouldPreserveUnreadableEntry(entry.path, checkExists)) {
+          preserved.push({ ...entry, notified: true })
+        }
       }
     }
-    if (failed.length > 0) {
-      const names = failed.map((entry) => basename(entry.path) || entry.path).join(', ')
+    if (toNotify.length > 0) {
+      const names = toNotify.map((entry) => basename(entry.path) || entry.path).join(', ')
       toast.warning(notificationMessages.get().sessionRestoreFailed({ names }))
     }
     const active = session.tabs.at(session.activeIndex)
@@ -51,6 +82,6 @@ export async function restoreSessionTabs(
       )
       if (tab) switchTab(tab.id)
     }
-    return failed
+    return preserved
   })
 }

@@ -10,7 +10,8 @@ const SESSION_STORAGE_KEY = 'pairdraw:session-tabs'
 
 const sessionTabSchema = v.object({
   path: v.string(),
-  pageId: v.optional(v.string())
+  pageId: v.optional(v.string()),
+  notified: v.optional(v.boolean())
 })
 
 const savedSessionSchema = v.object({

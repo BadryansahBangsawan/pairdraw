@@ -1,6 +1,7 @@
 import type { EditorState } from '@pairdraw/core'
 import type { WriteDocumentWarning } from '@pairdraw/core/io'
 import { filesMessages } from '@pairdraw/vue/i18n'
+import { dirname } from 'pathe'
 
 import { downloadBlob } from '@/app/document/io/browser'
 import { isFileWriteRefused } from '@/app/document/io/capability'
@@ -108,9 +109,11 @@ export function createSaveActions({
     const format = getSaveFormat()
 
     if (IS_TAURI) {
+      const currentPath = getFilePath()
       const path = await chooseTauriFigSavePath(state.documentKind, {
         name: state.documentName,
-        format
+        format,
+        directory: currentPath ? dirname(currentPath) : null
       })
       if (!path) return false
       const chosen = saveFormatForPath(path, format)

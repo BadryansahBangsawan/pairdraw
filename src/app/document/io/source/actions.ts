@@ -19,7 +19,11 @@ import {
   figDownloadName
 } from '@/app/document/io/names'
 import { createSaveActions } from '@/app/document/io/save/actions'
-import { saveFormatForPath, type SaveFormat } from '@/app/document/io/save/format'
+import {
+  directSaveFormatForSource,
+  saveFormatForPath,
+  type SaveFormat
+} from '@/app/document/io/save/format'
 import { createExportGate } from '@/app/document/io/source/export-gate'
 import { createDocumentSourceState } from '@/app/document/io/source/state'
 import type { DocumentSourceAccess } from '@/app/document/io/types'
@@ -262,8 +266,22 @@ export function createDocumentSourceActions({
   ) {
     stopWatchingFile()
     setStorageBinding(null)
-    const isFig = sourceFormat === 'fig'
-    saveFormat = isFig ? 'fig' : 'pen'
+    const directFormat = directSaveFormatForSource(path ?? fileName, sourceFormat)
+    if (directFormat === null) {
+      // Imported formats such as `.drawio`, `.mmd`, and `.html` cannot be written back in place:
+      // keep no writable target so autosave stays off and manual Save asks for a `.fig`/`.pen` name.
+      saveFormat = 'fig'
+      setFileHandle(null)
+      setFilePath(null)
+      setDownloadName(null)
+      setSourceIdentity({ handle: null, path: null })
+      state.autosaveEnabled = false
+      markDocumentSaved()
+      void recovery.markProtectedVersion(changes.revision())
+      return
+    }
+    const isFig = directFormat === 'fig'
+    saveFormat = directFormat
     // A .pen keeps a writable source so Save writes back in that format, and it is watched like a
     // Figma file: asking before a reload means external changes never replace unsaved work silently.
     setFileHandle(handle ?? null)

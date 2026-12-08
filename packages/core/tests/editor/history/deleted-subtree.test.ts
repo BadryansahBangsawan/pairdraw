@@ -1,10 +1,11 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 
-import { captureDocumentChange } from '#core/editor/history/document-change'
 import { expectDefined } from '#core-tests/helpers/assert'
 
 import { createEditor } from '@pairdraw/core'
 import type { SceneNode } from '@pairdraw/scene-graph'
+
+import { captureDocumentChange } from '#core/editor/history/document-change'
 
 /**
  * A screen in vertical auto layout holding a row in horizontal auto layout, an instance of a
@@ -113,6 +114,32 @@ describe('undoing a deleted subtree', () => {
     } finally {
       clone.mockRestore()
     }
+  })
+
+  test('records each created layer without a deep clone per layer, and undo/redo stays intact', () => {
+    const editor = createEditor()
+    const pageId = editor.state.currentPageId
+    const finish = captureDocumentChange(editor.graph, pageId)
+    const root = editor.graph.createNode('FRAME', pageId, { name: 'Root' })
+    for (let index = 0; index < 500; index++) {
+      editor.graph.createNode('RECTANGLE', root.id, { name: `Card ${index}` })
+    }
+    const clone = spyOn(globalThis, 'structuredClone')
+    let change: ReturnType<typeof finish>
+    try {
+      change = finish()
+      expect(change.created.length).toBe(501)
+      expect(clone.mock.calls.length).toBeLessThan(10)
+    } finally {
+      clone.mockRestore()
+    }
+    // Mutating the live graph after recording must not corrupt the recorded undo/redo snapshot.
+    editor.graph.updateNode(root.id, { name: 'Mutated' })
+    editor.restoreDocumentChange(change, 'before')
+    expect(editor.graph.getNode(root.id)).toBeUndefined()
+    editor.restoreDocumentChange(change, 'after')
+    expect(editor.graph.getNode(root.id)?.name).toBe('Root')
+    expect(editor.graph.getNode(root.id)?.childIds).toHaveLength(500)
   })
 
   test('undo sends one created event per layer brought back and nothing else', () => {

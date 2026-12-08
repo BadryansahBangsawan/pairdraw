@@ -83,6 +83,8 @@ pub fn run() {
             agents::lookup::agent_lookup,
             agents::lookup::agent_workspace,
             files::fig::build_fig_file,
+            files::identity::document_file_identity,
+            files::identity::document_moved_path,
             files::write::write_document_file,
             network::oauth::chatgpt_oauth_listen,
             network::oauth::chatgpt_oauth_wait,

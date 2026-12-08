@@ -52,6 +52,12 @@ export function createDocumentIOActions(
     getLastWriteTime: sourceState.getLastWriteTime,
     onDiskChange: () => {
       void diskChange.onDiskChange()
+    },
+    onMoved: (path) => {
+      sourceActions.followMovedFile(path)
+    },
+    onGone: () => {
+      sourceActions.leaveMissingFile()
     }
   })
   // A question about a file the document no longer follows has no answer worth acting on.

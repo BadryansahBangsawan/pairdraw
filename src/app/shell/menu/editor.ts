@@ -19,6 +19,7 @@ import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
 import { APP_MENU_SCHEMA, type AppMenuEntry } from '@/app/shell/menu/schema'
 import { SHELL_MENU_IDS } from '@/app/shell/menu/shell'
 import { useAppTheme } from '@/app/shell/theme'
+import { setAutosaveForOpenDocuments } from '@/app/tabs'
 import { createTab, closeTab, activeTab, openNewFileTab, switchAdjacentTab } from '@/app/tabs'
 import { isTauri } from '@/app/tauri/env'
 
@@ -71,8 +72,9 @@ export function useEditorMenu() {
       if (store.state.selectedIds.size > 0) void store.exportSelection(1, 'fig')
     },
     autosave: () => {
-      store.state.autosaveEnabled = !store.state.autosaveEnabled
-      updateFilesAutosave(store.state.autosaveEnabled)
+      const next = !store.state.autosaveEnabled
+      updateFilesAutosave(next)
+      setAutosaveForOpenDocuments(next)
     },
     ...createSelectionMenuActions(store),
     ...createSharedEditorMenuActions(setTheme)

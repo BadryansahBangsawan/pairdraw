@@ -52,6 +52,7 @@ import {
   toggleLayersPanel
 } from '@/app/shell/side-panels'
 import { useAppTheme } from '@/app/shell/theme'
+import { setAutosaveForOpenDocuments } from '@/app/tabs'
 import { closeTab, activeTab, switchAdjacentTab } from '@/app/tabs'
 
 export interface AppMenuGroup {
@@ -272,8 +273,8 @@ export function useAppMenu() {
     switch (item.id) {
       case 'autosave':
         return (value: boolean) => {
-          store.state.autosaveEnabled = value
           updateFilesAutosave(value)
+          setAutosaveForOpenDocuments(value)
         }
       case 'profiler':
         return () => store.toggleProfiler()

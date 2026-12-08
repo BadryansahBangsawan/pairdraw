@@ -782,6 +782,16 @@ export function flushAllAutosaves(): void {
   }
 }
 
+/** Applies a File › Autosave toggle to every open document that supports local autosave. */
+export function setAutosaveForOpenDocuments(enabled: boolean): void {
+  for (const tab of tabsRef.value) {
+    if (tab.kind !== 'document') continue
+    if (tab.store.getStorageBinding() !== null) continue
+    if (enabled && !tab.store.hasWritableSource()) continue
+    tab.store.state.autosaveEnabled = enabled
+  }
+}
+
 /**
  * Waits for one document's pending autosave with a bounded budget. A hung disk cannot hold a tab
  * or the app open: after the timeout the person is told which document timed out and that its

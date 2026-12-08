@@ -18,8 +18,12 @@ const RPC_TIMEOUT_MS = 30_000
  */
 const LONG_RPC_TIMEOUT_MS = 135_000
 
-/** How long to wait for `command`: longer for a Core tool that runs long. */
+/** Commands that open or write a whole document, which the app may spend a minute on. */
+const DOCUMENT_COMMANDS = new Set(['open_file', 'save_file'])
+
+/** How long to wait for `command`: longer while a document is opened or written, or a long tool runs. */
 export function rpcTimeoutMs(command: string, args: unknown): number {
+  if (DOCUMENT_COMMANDS.has(command)) return LONG_RPC_TIMEOUT_MS
   if (command !== 'tool' || !isPlainObject(args)) return RPC_TIMEOUT_MS
   const tool = ALL_TOOLS.find((candidate) => candidate.name === args.name)
   return tool?.execution.kind === 'async' && tool.execution.long

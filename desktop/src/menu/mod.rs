@@ -137,7 +137,10 @@ fn has_command_modifier(accelerator: &str) -> bool {
 /// skip text fields (`src/app/shell/keyboard/registry.ts`).
 fn native_accelerator(entry: &MenuEntry) -> Option<&str> {
     let accelerator = if cfg!(target_os = "macos") {
-        entry.accelerator_mac.as_deref().or(entry.accelerator.as_deref())?
+        entry
+            .accelerator_mac
+            .as_deref()
+            .or(entry.accelerator.as_deref())?
     } else {
         entry.accelerator.as_deref()?
     };
@@ -203,6 +206,62 @@ fn about_metadata<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> AboutMetadata
         .version(Some(info.version.to_string()))
         .icon(app.default_window_icon().cloned())
         .build()
+}
+
+/// The macOS Window menu, as Apple's menu bar guidance orders it: Minimize, Zoom, then switching
+/// between windows and Bring All to Front, with the app's windows listed below by AppKit.
+#[cfg(target_os = "macos")]
+const MACOS_WINDOW_MENU: [WindowMenuEntry; 6] = [
+    WindowMenuEntry::Minimize,
+    WindowMenuEntry::Zoom,
+    WindowMenuEntry::Separator,
+    WindowMenuEntry::CycleWindows,
+    WindowMenuEntry::Separator,
+    WindowMenuEntry::BringAllToFront,
+];
+
+#[cfg(target_os = "macos")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WindowMenuEntry {
+    Minimize,
+    Zoom,
+    CycleWindows,
+    Separator,
+    BringAllToFront,
+}
+
+/// Builds the Window menu the app bar is missing on macOS: without it Cmd+M, Zoom, Bring All to
+/// Front, and the window list have no menu item to run them. Its Tauri window-menu id makes
+/// `set_menu` install it as the app's windows menu, which is what makes AppKit list the open
+/// windows itself.
+#[cfg(target_os = "macos")]
+fn build_window_menu<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Submenu<R>> {
+    let mut builder = SubmenuBuilder::with_id(app, tauri::menu::WINDOW_SUBMENU_ID, "Window");
+    for entry in MACOS_WINDOW_MENU {
+        builder = match entry {
+            WindowMenuEntry::Minimize => builder.item(&PredefinedMenuItem::minimize(app, None)?),
+            WindowMenuEntry::Zoom => builder.item(&PredefinedMenuItem::maximize(app, None)?),
+            WindowMenuEntry::CycleWindows => builder.item(
+                &MenuItemBuilder::new("Cycle Through Windows")
+                    .id("cycle-windows")
+                    .accelerator("Cmd+`")
+                    .build(app)?,
+            ),
+            WindowMenuEntry::Separator => builder.separator(),
+            WindowMenuEntry::BringAllToFront => {
+                builder.item(&PredefinedMenuItem::bring_all_to_front(app, None)?)
+            }
+        };
+    }
+    builder.build()
+}
+
+/// The Help menu macOS needs before it draws its search field (Cmd+Shift+/). The schema's Help
+/// entries belong to the application menu on macOS, so this menu is empty; its Tauri help-menu
+/// id makes `set_menu` install it as the app's help menu, and the system adds the search field.
+#[cfg(target_os = "macos")]
+fn build_help_menu<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<Submenu<R>> {
+    SubmenuBuilder::with_id(app, tauri::menu::HELP_SUBMENU_ID, "Help").build()
 }
 
 fn build_submenu<R: tauri::Runtime>(
@@ -547,6 +606,15 @@ pub fn install_app_menu<R: tauri::Runtime>(
     };
 
     let schema_menus = build_schema_menus(app, &build)?;
+    // macOS keeps Toggle Full Screen in View, where the menu bar guidance puts it when the app
+    // has a View menu; the schema cannot express a predefined item. AppKit pairs the visible
+    // shortcut (fn+F by default) with a hidden Control-Command-F alternate, so both work.
+    #[cfg(target_os = "macos")]
+    for menu in &schema_menus {
+        if matches!(menu.text().as_deref(), Ok("View")) {
+            menu.append(&PredefinedMenuItem::fullscreen(app, None)?)?;
+        }
+    }
     let mut builder = MenuBuilder::new(app);
 
     #[cfg(target_os = "macos")]
@@ -556,6 +624,17 @@ pub fn install_app_menu<R: tauri::Runtime>(
 
     for menu in &schema_menus {
         builder = builder.item(menu);
+    }
+
+    // Window and Help come last, in the menu bar guidance's order: the schema's Help entries are
+    // in the application menu on macOS, and the empty Help menu is what gives the system its
+    // search field.
+    #[cfg(target_os = "macos")]
+    let (window_menu, help_menu) = (build_window_menu(app)?, build_help_menu(app)?);
+
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.item(&window_menu).item(&help_menu);
     }
 
     let menu = builder.build()?;
@@ -751,6 +830,7 @@ mod tests {
             id: Some(id.to_owned()),
             label: Some(id.to_owned()),
             accelerator: Some(accelerator.to_owned()),
+            accelerator_mac: None,
             checkbox: false,
             feature: None,
             sub: Vec::new(),

@@ -14,13 +14,8 @@ import { bindNodeEditKeys } from '@/app/shell/keyboard/node-edit'
 import { bindNudgeKeys } from '@/app/shell/keyboard/nudging'
 import { registerKeyboardShortcuts } from '@/app/shell/keyboard/registry'
 import { openFileDialog } from '@/app/shell/menu/use'
-import {
-  closeTab,
-  openNewFileTab,
-  createTab,
-  switchAdjacentTab,
-  activeTab as activeTabRef
-} from '@/app/tabs'
+import { openNewFileTab, createTab, switchAdjacentTab } from '@/app/tabs'
+import { closeActiveTabOrWindow } from '@/app/window/close'
 
 export function useKeyboard() {
   const { chatColumnOpen } = useAIChat()
@@ -54,7 +49,7 @@ export function useKeyboard() {
       if (opensTabs) void openFileDialog()
     },
     closeActiveTab: () => {
-      if (opensTabs && activeTabRef.value) void closeTab(activeTabRef.value.id)
+      if (opensTabs) void closeActiveTabOrWindow()
     },
     createTab: () => {
       if (opensTabs) createTab()

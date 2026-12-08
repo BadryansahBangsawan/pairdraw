@@ -40,18 +40,12 @@ fn build_editor_window<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     label: &str,
 ) -> tauri::Result<WebviewWindow<R>> {
-    let mut config = app
-        .config()
-        .app
-        .windows
-        .first()
-        .cloned()
-        .ok_or_else(|| {
-            Error::new(
-                ErrorKind::NotFound,
-                "no window is configured in tauri.conf.json",
-            )
-        })?;
+    let mut config = app.config().app.windows.first().cloned().ok_or_else(|| {
+        Error::new(
+            ErrorKind::NotFound,
+            "no window is configured in tauri.conf.json",
+        )
+    })?;
     config.label = label.to_owned();
     tauri::WebviewWindowBuilder::from_config(app, &config)?
         .on_new_window(super::opener::open_new_window_externally(app.clone()))
@@ -70,13 +64,27 @@ pub fn build_main_window<R: tauri::Runtime>(
 /// The command is async because creating a window in a synchronous command deadlocks WebView2 on
 /// Windows (`tauri::WebviewWindowBuilder::from_config`).
 #[tauri::command]
-pub async fn open_window<R: tauri::Runtime>(
-    app: tauri::AppHandle<R>,
-) -> Result<String, String> {
+pub async fn open_window<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Result<String, String> {
     let taken = app.webview_windows().keys().cloned().collect::<Vec<_>>();
     let label = next_editor_label(&taken);
     build_editor_window(&app, &label).map_err(|error| error.to_string())?;
     Ok(label)
+}
+
+/// The window the keyboard reaches, editor or not: an updater or browser window in front must
+/// keep ⌘W for itself instead of closing the editor behind it.
+pub fn key_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<WebviewWindow<R>> {
+    app.webview_windows()
+        .into_iter()
+        .find(|(_, window)| window.is_focused().unwrap_or(false))
+        .map(|(_, window)| window)
+}
+
+/// Menu commands that open an editor window when the app has none: macOS keeps running after
+/// its last window closes, so File › New Design, New Tab, New Window, and Open must build one
+/// again rather than deliver to no window.
+pub fn menu_command_opens_window(event_id: &str) -> bool {
+    matches!(event_id, "new" | "new-tab" | "new-window" | "open")
 }
 
 /// Brings a window forward for something that arrived for it.
@@ -122,9 +130,7 @@ pub fn unowned_file_window(focused: Option<&str>, labels: &[String]) -> Option<S
 /// The window a command belongs to: the one with focus among the editor windows. Before any
 /// window has focus, as during startup, the main window stands in; with several and none focused,
 /// any editor window does.
-pub fn focused_window<R: tauri::Runtime>(
-    app: &tauri::AppHandle<R>,
-) -> Option<WebviewWindow<R>> {
+pub fn focused_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<WebviewWindow<R>> {
     let windows = app.webview_windows();
     let focused = windows
         .iter()
@@ -157,7 +163,17 @@ pub fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_editor_label, next_editor_label};
+    use super::{is_editor_label, menu_command_opens_window, next_editor_label};
+
+    #[test]
+    fn commands_that_make_work_open_a_window_when_none_is_left() {
+        for id in ["new", "new-tab", "new-window", "open"] {
+            assert!(menu_command_opens_window(id), "{id}");
+        }
+        for id in ["save", "close", "theme-dark", "open-recent:0"] {
+            assert!(!menu_command_opens_window(id), "{id}");
+        }
+    }
 
     fn labels(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()

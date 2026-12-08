@@ -18,8 +18,9 @@ import { createSaveMenuActions } from '@/app/shell/menu/save-actions'
 import { APP_MENU_SCHEMA, type AppMenuEntry } from '@/app/shell/menu/schema'
 import { SHELL_MENU_IDS } from '@/app/shell/menu/shell'
 import { useAppTheme } from '@/app/shell/theme'
-import { createTab, closeTab, activeTab, openNewFileTab, switchAdjacentTab } from '@/app/tabs'
+import { createTab, openNewFileTab, switchAdjacentTab } from '@/app/tabs'
 import { isTauri } from '@/app/tauri/env'
+import { closeActiveTabOrWindow } from '@/app/window/close'
 
 function commandMenuIds(entries: readonly AppMenuEntry[]): EditorCommandId[] {
   return entries.flatMap((entry) => {
@@ -45,9 +46,7 @@ export function useEditorMenu() {
     new: () => createTab(),
     'new-tab': () => openNewFileTab(),
     open: () => void openFileDialog(),
-    close: () => {
-      if (activeTab.value) void closeTab(activeTab.value.id)
-    },
+    close: () => void closeActiveTabOrWindow(),
     'previous-tab': () => switchAdjacentTab(-1),
     'next-tab': () => switchAdjacentTab(1),
     ...createSaveMenuActions(store),

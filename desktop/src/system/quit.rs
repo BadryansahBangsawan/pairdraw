@@ -44,6 +44,14 @@ fn record_answer(waiting: &mut Option<HashSet<String>>, window: &str, approved: 
     false
 }
 
+/// Whether an exit request keeps the app running after its last window closed. macOS document
+/// apps stay open with no windows, so the Dock icon and the File menu can open one again;
+/// Windows and Linux follow their convention and quit with the last window. An explicit quit
+/// carries an exit code and is never kept.
+pub fn keeps_running_after_last_window(macos: bool, code: Option<i32>) -> bool {
+    macos && code.is_none()
+}
+
 /// Asks every editor window whether its documents may close. The app exits once the last one
 /// agrees; a window that declines cancels the whole quit, and answers that arrive afterwards are
 /// ignored. The updater webview owns no documents and is never asked.
@@ -101,7 +109,17 @@ pub fn note_window_destroyed<R: tauri::Runtime>(app: &tauri::AppHandle<R>, windo
 mod tests {
     use std::collections::HashSet;
 
-    use super::record_answer;
+    use super::{keeps_running_after_last_window, record_answer};
+
+    #[test]
+    fn macos_keeps_running_after_its_last_window_but_an_explicit_quit_exits() {
+        // Closing the last window: the event loop asks with no exit code.
+        assert!(keeps_running_after_last_window(true, None));
+        assert!(!keeps_running_after_last_window(false, None));
+        // Pairdraw › Quit and every other programmatic exit carry a code.
+        assert!(!keeps_running_after_last_window(true, Some(0)));
+        assert!(!keeps_running_after_last_window(false, Some(0)));
+    }
 
     fn waiting(labels: &[&str]) -> Option<HashSet<String>> {
         Some(labels.iter().map(|label| label.to_string()).collect())

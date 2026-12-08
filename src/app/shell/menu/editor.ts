@@ -7,6 +7,7 @@ import {
   recentLocalFileAt,
   isCancelledOpen
 } from '@/app/recent-files'
+import { updateFilesAutosave } from '@/app/settings/preferences/store'
 import { runFocusedCommand } from '@/app/shell/commands/focused'
 import { createSharedEditorMenuActions } from '@/app/shell/menu/actions/editor'
 import { createSelectionMenuActions } from '@/app/shell/menu/actions/selection'
@@ -71,6 +72,7 @@ export function useEditorMenu() {
     },
     autosave: () => {
       store.state.autosaveEnabled = !store.state.autosaveEnabled
+      updateFilesAutosave(store.state.autosaveEnabled)
     },
     ...createSelectionMenuActions(store),
     ...createSharedEditorMenuActions(setTheme)

@@ -26,7 +26,7 @@ import { useEditorStore } from '@/app/editor/active-store'
 import { textLinkTargets } from '@/app/editor/links'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { setCommentsOnCanvas, setSnappingPreference } from '@/app/settings/preferences/apply'
-import { appPreferences } from '@/app/settings/preferences/store'
+import { appPreferences, updateFilesAutosave } from '@/app/settings/preferences/store'
 import { openShortcutSheet } from '@/app/shell/keyboard/sheet'
 import { createSharedEditorMenuActions } from '@/app/shell/menu/actions/editor'
 import { createSelectionMenuActions } from '@/app/shell/menu/actions/selection'
@@ -273,6 +273,7 @@ export function useAppMenu() {
       case 'autosave':
         return (value: boolean) => {
           store.state.autosaveEnabled = value
+          updateFilesAutosave(value)
         }
       case 'profiler':
         return () => store.toggleProfiler()

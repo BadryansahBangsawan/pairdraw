@@ -117,7 +117,11 @@ export interface AppPreferences {
     /** Whether the chat shows each reply's token usage and the conversation's running cost. */
     showTokenUsage: boolean
   }
-  files: { recentLimit: number }
+  files: {
+    recentLimit: number
+    /** Whether a document with a writable source saves its edits after a pause; the menu's opt-out. */
+    autosave: boolean
+  }
   version: 1
   recovery: {
     enabled: boolean
@@ -183,7 +187,8 @@ export const DEFAULT_APP_PREFERENCES: Readonly<AppPreferences> = {
     // The token and cost meter shows by default; Settings → AI turns it off.
     showTokenUsage: true
   },
-  files: { recentLimit: DEFAULT_RECENT_FILES_LIMIT },
+  // A design saves itself once its tab has a writable source; File → Autosave turns it off.
+  files: { recentLimit: DEFAULT_RECENT_FILES_LIMIT, autosave: true },
   version: 1,
   recovery: { enabled: true },
   editing: {
@@ -273,7 +278,8 @@ const appPreferencesSchema = section(
       REMOVED_KEYS.chat
     ),
     files: section({
-      recentLimit: v.fallback(recentFilesLimitSchema, defaults.files.recentLimit)
+      recentLimit: v.fallback(recentFilesLimitSchema, defaults.files.recentLimit),
+      autosave: v.fallback(v.boolean(), defaults.files.autosave)
     }),
     version: v.fallback(v.literal(1), 1),
     recovery: section({ enabled: v.fallback(v.boolean(), defaults.recovery.enabled) }),
@@ -404,6 +410,14 @@ export function updateAccentPreference(accent: AccentPreference): void {
   appPreferences.value = {
     ...preferences,
     appearance: { ...toRaw(preferences.appearance), accent: { ...toRaw(accent) } }
+  }
+}
+
+export function updateFilesAutosave(autosave: boolean): void {
+  const preferences = toRaw(appPreferences.value)
+  appPreferences.value = {
+    ...preferences,
+    files: { ...toRaw(preferences.files), autosave }
   }
 }
 

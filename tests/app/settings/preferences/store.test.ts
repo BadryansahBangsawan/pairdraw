@@ -411,3 +411,11 @@ test('unwraps unknown nested toolbar keys mixed with an edit', () => {
     appPreferences.value = saved
   }
 })
+
+describe('autosave preference', () => {
+  test('saves a local file by default and keeps the menu opt-out', () => {
+    expect(parseAppPreferences({}).files.autosave).toBe(true)
+    expect(parseAppPreferences({ files: { autosave: false } }).files.autosave).toBe(false)
+    expect(parseAppPreferences({ files: { autosave: 'no' } }).files.autosave).toBe(true)
+  })
+})

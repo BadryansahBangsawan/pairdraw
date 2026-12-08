@@ -512,6 +512,7 @@ export function createDocumentSourceActions({
     saveFigFileAs: () => saveAndTrack(saveFigFileAs),
     hasUnsavedChanges: changes.hasUnsavedChanges,
     markDocumentSaved,
+    adoptDiskFingerprint: () => refreshDiskFingerprint(),
     markDocumentChanged: changes.markChanged,
     adoptChanges: changes.adopt,
     getStorageBinding,

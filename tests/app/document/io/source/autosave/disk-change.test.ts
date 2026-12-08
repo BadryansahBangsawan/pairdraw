@@ -91,4 +91,30 @@ describe('autosave disk-change blind-window guard (review fix #6 & #10)', () => 
     await tab.store.flushAutosave()
     expect(file.writes).toHaveLength(0)
   })
+
+  test('after choosing Keep mine, the next autosave writes once and does not re-prompt', async () => {
+    const file = mutatingHandle('keep-mine.fig', 1_000, 500)
+    const tab = createTab()
+    tab.store.state.documentName = 'keep-mine'
+    tab.store.setDocumentSource('keep-mine.fig', 'fig', file.handle)
+    tab.store.state.autosaveEnabled = true
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    file.simulateExternalChange(2_000, 650)
+    tab.store.createShape('RECTANGLE', 0, 0, 10, 10)
+    await tab.store.flushAutosave()
+    expect(diskChangePrompt.value?.documentName).toBe('keep-mine')
+
+    // User chooses Keep mine ('ignore'): adopts the current disk fingerprint.
+    answerDiskChangePrompt('ignore')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(diskChangePrompt.value).toBeNull()
+
+    // Next edit autosaves cleanly with no second disk-change prompt.
+    tab.store.createShape('RECTANGLE', 20, 20, 10, 10)
+    await tab.store.flushAutosave()
+    expect(file.writes).toHaveLength(1)
+    expect(diskChangePrompt.value).toBeNull()
+    expect(tab.store.hasUnsavedChanges()).toBe(false)
+  })
 })

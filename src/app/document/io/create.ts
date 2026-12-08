@@ -44,6 +44,9 @@ export function createDocumentIOActions(
     getDocumentName: () => state.documentName,
     reloadFromDisk: () => {
       void reloadFromDisk()
+    },
+    onKeepMine: () => {
+      void sourceActions.adoptDiskFingerprint()
     }
   })
   const watcher = createFileWatcher({

@@ -79,6 +79,36 @@ pub async fn open_window<R: tauri::Runtime>(
     Ok(label)
 }
 
+/// Sets the macOS close-button edited dot (`NSWindow.setDocumentEdited`) for this window.
+#[tauri::command]
+pub fn set_document_edited<R: tauri::Runtime>(
+    window: WebviewWindow<R>,
+    edited: bool,
+) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let handle = window.clone();
+        window
+            .run_on_main_thread(move || {
+                if let Ok(ptr) = handle.ns_window() {
+                    // SAFETY: `ns_window` returns this window's live `NSWindow` pointer, and
+                    // `run_on_main_thread` executes on the AppKit main thread.
+                    unsafe {
+                        if let Some(ns_window) = (ptr as *const objc2_app_kit::NSWindow).as_ref() {
+                            ns_window.setDocumentEdited(edited);
+                        }
+                    }
+                }
+            })
+            .map_err(|error| error.to_string())?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (window, edited);
+    }
+    Ok(())
+}
+
 /// Brings a window forward for something that arrived for it.
 pub fn focus<R: tauri::Runtime>(window: &WebviewWindow<R>) {
     let _ = window.unminimize();

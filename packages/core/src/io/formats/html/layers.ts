@@ -52,6 +52,24 @@ export function htmlElementCount(html: string): number {
   return html.match(OPENING_ELEMENT)?.length ?? 0
 }
 
+function buildStyledHTMLGraph(
+  styled: DesignDocument,
+  options: SceneGraphFromStyledHTMLOptions
+): SceneGraph {
+  return designDocumentToSceneGraph(styled, {
+    pageName: options.pageName,
+    resolveFontFamily: options.resolveFontFamily
+  })
+}
+
+function layoutStyledHTMLGraph(graph: SceneGraph): SceneGraph {
+  layoutAuthoredNodes(
+    graph,
+    graph.getPages().map((page) => page.id)
+  )
+  return graph
+}
+
 /**
  * The layers a styled DOM describes, with the sizes and positions its layout implies. Styling
  * belongs to whoever has a CSS runtime, such as a browser or the headless runtime; building and
@@ -61,15 +79,7 @@ export function sceneGraphFromStyledHTML(
   styled: DesignDocument,
   options: SceneGraphFromStyledHTMLOptions = {}
 ): SceneGraph {
-  const graph = designDocumentToSceneGraph(styled, {
-    pageName: options.pageName,
-    resolveFontFamily: options.resolveFontFamily
-  })
-  layoutAuthoredNodes(
-    graph,
-    graph.getPages().map((page) => page.id)
-  )
-  return graph
+  return layoutStyledHTMLGraph(buildStyledHTMLGraph(styled, options))
 }
 
 /**
@@ -80,14 +90,7 @@ export async function sceneGraphFromStyledHTMLAsync(
   styled: DesignDocument,
   options: SceneGraphFromStyledHTMLOptions = {}
 ): Promise<SceneGraph> {
-  const graph = designDocumentToSceneGraph(styled, {
-    pageName: options.pageName,
-    resolveFontFamily: options.resolveFontFamily
-  })
+  const graph = buildStyledHTMLGraph(styled, options)
   await options.yieldTurn?.()
-  layoutAuthoredNodes(
-    graph,
-    graph.getPages().map((page) => page.id)
-  )
-  return graph
+  return layoutStyledHTMLGraph(graph)
 }

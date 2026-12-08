@@ -3,17 +3,17 @@
   "version": "0.22.4",
   "description": "The framework-neutral Pairdraw design document model: node types, geometry, variables, instances, and hit testing.",
   "keywords": [
-    "pairdraw",
     "design",
-    "scene-graph",
-    "geometry"
+    "geometry",
+    "pairdraw",
+    "scene-graph"
   ],
-  "license": "MIT",
-  "author": "Badryansah Bangsawan",
   "homepage": "https://github.com/BadryansahBangsawan/pairdraw/tree/main/packages/scene-graph#readme",
   "bugs": {
     "url": "https://github.com/BadryansahBangsawan/pairdraw/issues"
   },
+  "license": "MIT",
+  "author": "Badryansah Bangsawan",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BadryansahBangsawan/pairdraw.git",
@@ -206,7 +206,7 @@
       "import": "./dist/grid-values.js",
       "default": "./dist/grid-values.js"
     },
-  "./hit-test": {
+    "./hit-test": {
       "types": "./dist/hit-test.d.ts",
       "bun": "./src/hit-test.ts",
       "import": "./dist/hit-test.js",
@@ -451,6 +451,12 @@
       "bun": "./src/vector-network.ts",
       "import": "./dist/vector-network.js",
       "default": "./dist/vector-network.js"
+    },
+    "./yield": {
+      "types": "./dist/yield.d.ts",
+      "bun": "./src/yield.ts",
+      "import": "./dist/yield.js",
+      "default": "./dist/yield.js"
     }
   },
   "publishConfig": {

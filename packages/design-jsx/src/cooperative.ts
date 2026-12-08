@@ -1,3 +1,5 @@
+import { yieldTask } from '@pairdraw/scene-graph/yield'
+
 /** How long a render works before handing the main thread back to the page. */
 export const RENDER_YIELD_INTERVAL_MS = 48
 
@@ -11,21 +13,6 @@ export interface RenderScheduler {
   yield(): Promise<void>
   /** True when the page is hidden/occluded and does not need frame-paced yields. */
   isHidden?: () => boolean
-}
-
-function yieldTask(): Promise<void> {
-  if (typeof MessageChannel !== 'undefined') {
-    return new Promise((resolve) => {
-      const channel = new MessageChannel()
-      channel.port1.onmessage = () => {
-        channel.port1.close()
-        channel.port2.close()
-        resolve()
-      }
-      channel.port2.postMessage(undefined)
-    })
-  }
-  return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 const defaultScheduler: RenderScheduler = {

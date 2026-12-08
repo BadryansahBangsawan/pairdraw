@@ -71,7 +71,8 @@ export default defineConfig({
     'variant-name': './src/variant-name.ts',
     'variant-properties': './src/variant-properties.ts',
     'variations/index': './src/variations/index.ts',
-    'vector-network': './src/vector-network.ts'
+    'vector-network': './src/vector-network.ts',
+    yield: './src/yield.ts'
   },
   platform: 'neutral',
   format: ['esm'],

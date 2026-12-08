@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 
 import type { SceneGraph } from '@pairdraw/scene-graph'
+import { yieldTask } from '@pairdraw/scene-graph/yield'
 
 import { prepareSlotInsertion } from '#core/figma-api/slots'
 import { sceneGraphFromStyledHTMLAsync } from '#core/io/formats/html/layers'
@@ -10,21 +11,6 @@ import { defineTool, toolFailure } from '#core/tools/schema'
 
 import { insertionInput } from './inputs'
 import { insertionParent, placeGraphLayers } from './place'
-
-function yieldTask(): Promise<void> {
-  if (typeof MessageChannel !== 'undefined') {
-    return new Promise((resolve) => {
-      const channel = new MessageChannel()
-      channel.port1.onmessage = () => {
-        channel.port1.close()
-        channel.port2.close()
-        resolve()
-      }
-      channel.port2.postMessage(undefined)
-    })
-  }
-  return new Promise((resolve) => setTimeout(resolve, 0))
-}
 
 export const importHTML = defineTool({
   name: 'import_html',

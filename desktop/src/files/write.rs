@@ -287,12 +287,12 @@ pub fn classify_write_error(path: &Path, error: &io::Error) -> WriteDocumentErro
             Some(28 | 69 | 122) => WriteDocumentErrorCode::DiskFull,
             #[cfg(unix)]
             Some(30) => WriteDocumentErrorCode::ReadOnly,
+            // ENOENT (2), ENXIO (6), ENODEV (19), ESTALE (70 macOS / 116 Linux). EIO (5) stays
+            // Unknown so hardware/filesystem I/O errors surface their raw OS text.
             #[cfg(unix)]
-            Some(2 | 5 | 6 | 70 | 116) => WriteDocumentErrorCode::VolumeMissing,
+            Some(2 | 6 | 19 | 70 | 116) => WriteDocumentErrorCode::VolumeMissing,
             #[cfg(unix)]
-            Some(1) => classify_permission_error(path),
-            #[cfg(unix)]
-            Some(13) => WriteDocumentErrorCode::PermissionDenied,
+            Some(1 | 13) => classify_permission_error(path),
             #[cfg(windows)]
             Some(39 | 112) => WriteDocumentErrorCode::DiskFull,
             #[cfg(windows)]
@@ -571,5 +571,56 @@ mod tests {
             classify_write_error(&path, &io::Error::from(ErrorKind::PermissionDenied)).code,
             WriteDocumentErrorCode::PermissionDenied
         );
+        #[cfg(unix)]
+        assert_eq!(
+            classify_write_error(&path, &io::Error::from_raw_os_error(5)).code,
+            WriteDocumentErrorCode::Unknown
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn classifies_read_only_file_as_read_only() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let scratch = Scratch::new();
+        let path = scratch.0.join("readonly.fig");
+        fs::write(&path, b"ORIGINAL").unwrap();
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_mode(0o444);
+        fs::set_permissions(&path, perms).unwrap();
+
+        let classified = classify_write_error(&path, &io::Error::from(ErrorKind::PermissionDenied));
+
+        let mut writable = fs::metadata(&path).unwrap().permissions();
+        writable.set_mode(0o644);
+        fs::set_permissions(&path, writable).unwrap();
+
+        assert_eq!(classified.code, WriteDocumentErrorCode::ReadOnly);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn classifies_finder_locked_file_as_locked() {
+        use std::process::Command;
+
+        let scratch = Scratch::new();
+        let path = scratch.0.join("locked.fig");
+        fs::write(&path, b"ORIGINAL").unwrap();
+
+        let locked = Command::new("chflags").arg("uchg").arg(&path).status();
+        let Ok(status) = locked else {
+            eprintln!("skipping locked-file test: chflags unavailable");
+            return;
+        };
+        if !status.success() {
+            eprintln!("skipping locked-file test: chflags uchg exited {status}");
+            return;
+        }
+
+        let classified = classify_write_error(&path, &io::Error::from(ErrorKind::PermissionDenied));
+        let _ = Command::new("chflags").arg("nouchg").arg(&path).status();
+
+        assert_eq!(classified.code, WriteDocumentErrorCode::Locked);
     }
 }

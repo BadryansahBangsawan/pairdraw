@@ -322,7 +322,7 @@ export function createDocumentSourceActions({
   ) {
     stopWatchingFile()
     setStorageBinding(null)
-    const directFormat = directSaveFormatForSource(path ?? fileName, sourceFormat)
+    const directFormat = directSaveFormatForSource(path ?? handle?.name ?? fileName, sourceFormat)
     if (directFormat === null) {
       // Imported formats such as `.drawio`, `.mmd`, and `.html` cannot be written back in place:
       // keep no writable target so autosave stays off and manual Save asks for a `.fig`/`.pen` name.

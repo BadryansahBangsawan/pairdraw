@@ -557,3 +557,35 @@ test('clip content checkbox toggles clipsContent', async () => {
   expect(after?.clipsContent).toBe(!initialValue)
   editor.canvas.assertNoErrors()
 })
+
+test('typing a value records an undo label that names the field', async () => {
+  await editor.canvas.clearCanvas()
+  await editor.canvas.drawRect(200, 200, 80, 80)
+
+  const opacity = propertySection(editor.page, 'Appearance').getByRole('spinbutton', {
+    name: 'Opacity'
+  })
+  await opacity.click()
+  await opacity.press('ControlOrMeta+A')
+  await opacity.pressSequentially('40')
+  await opacity.press('Enter')
+  await expect
+    .poll(() =>
+      editor.page.evaluate(() => window.pairdraw?.getStore?.().undo.undoLabel ?? null)
+    )
+    .toBe('Change opacity')
+
+  const radius = propertySection(editor.page, 'Appearance').getByRole('spinbutton', {
+    name: 'Radius'
+  })
+  await radius.click()
+  await radius.press('ControlOrMeta+A')
+  await radius.pressSequentially('12')
+  await radius.press('Enter')
+  await expect
+    .poll(() =>
+      editor.page.evaluate(() => window.pairdraw?.getStore?.().undo.undoLabel ?? null)
+    )
+    .toBe('Change cornerRadius')
+  editor.canvas.assertNoErrors()
+})

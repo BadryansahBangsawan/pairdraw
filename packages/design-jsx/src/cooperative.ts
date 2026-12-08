@@ -24,7 +24,8 @@ export interface CooperativeRender {
  * between layers and gives the page a turn, keeping every stall near a frame instead.
  */
 export function createCooperativeRender(
-  scheduler: RenderScheduler = defaultScheduler
+  scheduler: RenderScheduler = defaultScheduler,
+  wrapYield: (yieldTurn: () => Promise<void>) => Promise<void> = (yieldTurn) => yieldTurn()
 ): CooperativeRender {
   let lastYieldAt = scheduler.now()
   return {
@@ -32,7 +33,7 @@ export function createCooperativeRender(
       const now = scheduler.now()
       if (now - lastYieldAt < RENDER_YIELD_INTERVAL_MS) return
       lastYieldAt = now
-      await scheduler.yield()
+      await wrapYield(() => scheduler.yield())
     }
   }
 }

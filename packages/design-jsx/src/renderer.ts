@@ -56,6 +56,12 @@ function treeRoots(tree: TreeNode): TreeNode[] {
   return tree.type === FRAGMENT ? tree.children.filter(isTreeNode) : [tree]
 }
 
+const RENDER_PARENT_REMOVED = 'Render aborted: target parent was removed while rendering'
+
+function assertContainerAlive(graph: SceneGraph, id: string): void {
+  if (!graph.getNode(id)) throw new Error(RENDER_PARENT_REMOVED)
+}
+
 /** Render every root of `tree` into the parent and lay out once. */
 export async function renderRoots<Artwork>(
   services: DesignJSXServices<Artwork>,
@@ -73,6 +79,7 @@ export async function renderRoots<Artwork>(
   // written before its `<Component ref={card}>` still finds the component (RenderOrder).
   const order = new RenderOrder()
   const nodes: SceneNode[] = []
+  const createdRootIds: string[] = []
   const connectors: Array<{ node: SceneNode; tree: TreeNode }> = []
   const refs = new LayerRefs()
   const onNode = (element: TreeNode, node: SceneNode) => {
@@ -80,22 +87,41 @@ export async function renderRoots<Artwork>(
     else refs.mark(element.props.ref, node)
     options.onNode?.(element, node)
   }
-  const cooperative = createCooperativeRender(options.scheduler)
-  for (const index of order.of(roots)) {
-    const node = await renderNode(
-      services,
-      graph,
-      roots[index],
-      parentId,
-      onNode,
-      undefined,
-      refs,
-      cooperative
-    )
-    const { x, y } = options.positions?.[index] ?? options
-    if (x !== undefined) graph.updateNode(node.id, { x })
-    if (y !== undefined) graph.updateNode(node.id, { y })
-    nodes[index] = node
+  // Pausing graph observers while yielding keeps any concurrent user edit or undo out of this
+  // render's undo step and rollback scope.
+  const cooperative = createCooperativeRender(options.scheduler, (yieldTurn) =>
+    graph.waitOutsideEdit(Promise.resolve().then(yieldTurn))
+  )
+  try {
+    for (const index of order.of(roots)) {
+      assertContainerAlive(graph, parentId)
+      const node = await renderNode(
+        services,
+        graph,
+        roots[index],
+        parentId,
+        onNode,
+        undefined,
+        refs,
+        cooperative
+      )
+      createdRootIds.push(node.id)
+      assertContainerAlive(graph, parentId)
+      assertContainerAlive(graph, node.id)
+      const { x, y } = options.positions?.[index] ?? options
+      if (x !== undefined) graph.updateNode(node.id, { x })
+      if (y !== undefined) graph.updateNode(node.id, { y })
+      nodes[index] = node
+    }
+    assertContainerAlive(graph, parentId)
+    for (const node of nodes) assertContainerAlive(graph, node.id)
+  } catch (error) {
+    if (error instanceof Error && error.message === RENDER_PARENT_REMOVED) {
+      for (const id of createdRootIds) {
+        if (graph.getNode(id)) graph.deleteNode(id)
+      }
+    }
+    throw error
   }
   // Keep the written layer order even though components rendered first.
   nodes.forEach((node, index) => graph.insertChildAt(node.id, parentId, originalChildCount + index))
@@ -624,6 +650,7 @@ async function renderNode<Artwork>(
     cooperative
   )
   await cooperative?.yieldIfDue()
+  assertContainerAlive(graph, node.id)
   onNode?.(tree, node)
   return node
 }
@@ -696,6 +723,7 @@ async function renderNodeContent<Artwork>(
     // Text holds characters and style runs, not layers: a child layer would exist in the graph but
     // not in the text's export, so it is refused rather than silently lost.
     if (node.type === 'TEXT') throw new Error(`<${child.type}> cannot be inside <Text>`)
+    assertContainerAlive(graph, node.id)
     await renderNode(services, graph, child, node.id, onNode, scope, refs, cooperative)
   }
 

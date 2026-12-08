@@ -104,7 +104,11 @@ function releaseOpenRecorder(ctx: EditorContext, recorder: DocumentChangeRecorde
  * changes as someone else's: their steps leave it alone. The edit is synchronous, so nothing it
  * runs interleaves with their awaits.
  */
-function withOpenEditsPaused<T>(ctx: EditorContext, run: () => T, own?: DocumentChangeRecorder): T {
+export function withOpenEditsPaused<T>(
+  ctx: EditorContext,
+  run: () => T,
+  own?: DocumentChangeRecorder
+): T {
   const recorders = [...(openRecorders.get(ctx) ?? [])].filter((recorder) => recorder !== own)
   for (const recorder of recorders) recorder.pause()
   try {

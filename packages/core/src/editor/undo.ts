@@ -18,6 +18,7 @@ import {
 import {
   recordEdit as recordEditIn,
   recordEditAsync as recordEditAsyncIn,
+  withOpenEditsPaused,
   type RecordEditOptions
 } from './history/edit'
 import { collectNodePositions, pushPositionUndo } from './history/position'
@@ -256,13 +257,17 @@ export function createUndoActions(ctx: EditorContext) {
   }
 
   function undoAction(validateEnteredContainer: () => void) {
-    ctx.undo.undo()
+    withOpenEditsPaused(ctx, () => {
+      ctx.undo.undo()
+    })
     validateEnteredContainer()
     ctx.requestRender()
   }
 
   function redoAction(validateEnteredContainer: () => void) {
-    ctx.undo.redo()
+    withOpenEditsPaused(ctx, () => {
+      ctx.undo.redo()
+    })
     validateEnteredContainer()
     ctx.requestRender()
   }

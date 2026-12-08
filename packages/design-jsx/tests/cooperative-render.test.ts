@@ -64,4 +64,103 @@ describe('cooperative Design JSX rendering', () => {
 
     expect(yields()).toBe(0)
   })
+
+  test('pauses graph change observers while yielding so outside writes stay separate', async () => {
+    const graph = new SceneGraph()
+    const events: string[] = []
+    const unobserve = graph.observeNodeChanges({
+      created: () => undefined,
+      before: () => undefined,
+      pause: () => events.push('pause'),
+      resume: () => events.push('resume')
+    })
+    let clock = 0
+    const scheduler: RenderScheduler = {
+      now: () => {
+        clock += 20
+        return clock
+      },
+      yield: async () => {
+        events.push('yield')
+        await Promise.resolve()
+      }
+    }
+
+    try {
+      await renderer.renderJSX(
+        graph,
+        '<Frame name="Grid"><Frame name="A" /><Frame name="B" /></Frame>',
+        { scheduler }
+      )
+    } finally {
+      unobserve()
+    }
+
+    expect(events.slice(0, 3)).toEqual(['pause', 'yield', 'resume'])
+  })
+
+  test('aborts cleanly with no orphans when the parent frame is deleted mid-render', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    const container = graph.createNode('FRAME', pageId, { name: 'Container' })
+    let clock = 0
+    let deleted = false
+    const scheduler: RenderScheduler = {
+      now: () => {
+        clock += 20
+        return clock
+      },
+      yield: async () => {
+        if (!deleted) {
+          deleted = true
+          graph.deleteNode(container.id)
+        }
+        await Promise.resolve()
+      }
+    }
+
+    await expect(
+      renderer.renderJSX(
+        graph,
+        '<Frame name="Grid"><Frame name="A" /><Frame name="B" /><Frame name="C" /></Frame>',
+        { parentId: container.id, scheduler }
+      )
+    ).rejects.toThrow(/removed while rendering/i)
+
+    expect(graph.getNode(container.id)).toBeUndefined()
+    expect(graph.getChildren(pageId)).toEqual([])
+  })
+
+  test('cleans up earlier roots when a later root is deleted mid-render', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    let clock = 0
+    let deleted = false
+    const scheduler: RenderScheduler = {
+      now: () => {
+        clock += 20
+        return clock
+      },
+      yield: async () => {
+        if (!deleted) {
+          const second = graph.getChildren(pageId).find((node) => node.name === 'Second')
+          if (second) {
+            deleted = true
+            graph.deleteNode(second.id)
+          }
+        }
+        await Promise.resolve()
+      }
+    }
+
+    await expect(
+      renderer.renderJSX(
+        graph,
+        '<><Frame name="First" /><Frame name="Second"><Frame name="Child 1" /><Frame name="Child 2" /></Frame></>',
+        { parentId: pageId, scheduler }
+      )
+    ).rejects.toThrow(/removed while rendering/i)
+
+    expect(graph.getChildren(pageId)).toEqual([])
+  })
 })

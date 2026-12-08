@@ -105,5 +105,9 @@
   "pasteImportAsIs": "Tempel apa adanya",
   "pasteImportConfirm": "Ya, impor",
   "clipboardPatternSourceMissing": "Desain yang ditempel memuat isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya; salin desain bersama lapisan yang dipakai polanya agar polanya tetap ada.",
-  "clipboardPatternSourcesMissing": "Desain yang ditempel memuat {count} isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya; salin desain bersama lapisan yang dipakai pola-pola itu agar polanya tetap ada."
+  "clipboardPatternSourcesMissing": "Desain yang ditempel memuat {count} isian pola yang lapisan sumbernya tidak ada di berkas ini, jadi polanya digambar sebagai warnanya; salin desain bersama lapisan yang dipakai pola-pola itu agar polanya tetap ada.",
+  "reviewUnsavedDocuments": "Ada {count} dokumen dengan perubahan belum disimpan. Ingin meninjau perubahan ini sebelum keluar?",
+  "reviewUnsavedDocumentsDescription": "Jika dokumen tidak ditinjau, semua perubahan akan hilang.",
+  "reviewChanges": "Tinjau Perubahan…",
+  "discardChanges": "Buang Perubahan"
 }

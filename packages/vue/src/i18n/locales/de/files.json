@@ -109,5 +109,9 @@
   "preparationPreparingRender": "Zeichenfläche wird vorbereitet",
   "preparingDocument": "Dokument wird vorbereitet",
   "clipboardPatternSourceMissing": "Dem eingefügten Entwurf fehlt die Quell-Ebene einer Musterfüllung, deshalb zeichnet sie nur ihre Farbe; kopiere das Design zusammen mit der Ebene, auf die das Muster verweist, damit es erhalten bleibt.",
-  "clipboardPatternSourcesMissing": "Dem eingefügten Entwurf fehlen die Quell-Ebenen von {count} Musterfüllungen, deshalb zeichnen sie nur ihre Farbe; kopiere das Design zusammen mit den Ebenen, auf die die Muster verweisen, damit sie erhalten bleiben."
+  "clipboardPatternSourcesMissing": "Dem eingefügten Entwurf fehlen die Quell-Ebenen von {count} Musterfüllungen, deshalb zeichnen sie nur ihre Farbe; kopiere das Design zusammen mit den Ebenen, auf die die Muster verweisen, damit sie erhalten bleiben.",
+  "reviewUnsavedDocuments": "Du hast {count} Dokumente mit ungespeicherten Änderungen. Möchtest du diese vor dem Beenden überprüfen?",
+  "reviewUnsavedDocumentsDescription": "Wenn du deine Dokumente nicht überprüfst, gehen alle Änderungen verloren.",
+  "reviewChanges": "Änderungen überprüfen…",
+  "discardChanges": "Änderungen verwerfen"
 }

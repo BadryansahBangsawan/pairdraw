@@ -29,6 +29,11 @@ type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   /** Stops following the file the document used to save to, such as after Save As elsewhere. */
   stopWatchingFile?: () => void
   onWriteSuccess?: (version: number) => void | Promise<void>
+  /**
+   * Runs before the document is built for a save, such as keeping a recovery copy of the same
+   * changes: the build is the largest allocation the editor makes, and the page may not survive it.
+   */
+  beforeBuild?: () => Promise<void>
 }
 
 export function createSaveActions({
@@ -50,6 +55,7 @@ export function createSaveActions({
   startWatchingFile,
   stopWatchingFile = () => undefined,
   onWriteSuccess,
+  beforeBuild = async () => undefined,
   buildFile,
   getSaveFormat = () => 'fig',
   setSaveFormat = () => undefined,
@@ -66,6 +72,7 @@ export function createSaveActions({
   })
 
   async function buildVersionedFile(format: SaveFormat) {
+    await beforeBuild()
     const version = currentVersion()
     const built = buildFile ? await buildFile(format) : { data: await buildFigFile() }
     return { data: built.data, warnings: built.warnings ?? [], version }

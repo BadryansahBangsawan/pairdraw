@@ -161,6 +161,19 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_os::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                // Visibility is written while the app exits, when windows are already hidden;
+                // restoring it would open every launch with no window. Keep the frame only.
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::SIZE
+                        | tauri_plugin_window_state::StateFlags::POSITION
+                        | tauri_plugin_window_state::StateFlags::MAXIMIZED
+                        | tauri_plugin_window_state::StateFlags::FULLSCREEN,
+                )
+                .with_denylist(&["updater", system::browser::BROWSER_WINDOW_LABEL])
+                .build(),
+        )
         .on_menu_event(|app, event| {
             handle_menu_event(app, event.id().0.as_str());
         })

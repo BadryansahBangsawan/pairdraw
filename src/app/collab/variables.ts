@@ -183,12 +183,7 @@ export function bindVariableSync({
     events: Y.YEvent<Y.Map<unknown>>[]
   ): Set<string> {
     const ids = changedIds(records, events)
-    if (ids.size > 0) graph().willChangeVariables()
-    for (const id of ids) {
-      const value: unknown = records.get(id)?.toJSON()
-      if (value === undefined) target.delete(id)
-      else if (isValid(value)) applyRecord(target, id, value)
-    }
+    takeAll(records, target, isValid, ids)
     return ids
   }
 

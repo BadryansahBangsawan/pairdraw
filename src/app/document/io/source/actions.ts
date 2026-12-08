@@ -463,7 +463,7 @@ export function createDocumentSourceActions({
     },
     persistRecoveryNow: async () => {
       await draft.persistNow()
-      if (writableFile() && autosaveCoversFile()) return
+      if (writableFile() && autosaveCoversFile() && getSavedVersion() === changes.revision()) return
       await recovery.persistNow()
     },
     /** Writes an edit autosave still owes, such as one made just before a close. */

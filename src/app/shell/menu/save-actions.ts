@@ -35,8 +35,16 @@ function onDocument(run: () => void): () => void {
 
 export function createSaveMenuActions(store: EditorStore) {
   return {
-    save: onDocument(() => void store.saveFigFile()),
-    'save-as': onDocument(() => void store.saveFigFileAs()),
+    save: onDocument(() => {
+      void store.saveFigFile().catch((error: unknown) => {
+        console.warn('Save failed:', error)
+      })
+    }),
+    'save-as': onDocument(() => {
+      void store.saveFigFileAs().catch((error: unknown) => {
+        console.warn('Save As failed:', error)
+      })
+    }),
     'save-to': onDocument(() => void openSaveTo(store)),
     'save-version': onDocument(() => openVersionDialog(store)),
     'version-history': onDocument(() => openVersionHistory(store))

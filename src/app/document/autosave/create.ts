@@ -27,7 +27,12 @@ export function createAutosave({
   let disposed = false
 
   function canSave(version: number) {
-    return version > getSavedVersion() && state.autosaveEnabled && hasWritableSource()
+    return (
+      version > getSavedVersion() &&
+      state.autosaveEnabled &&
+      state.saveFailure === null &&
+      hasWritableSource()
+    )
   }
 
   async function runSaves() {

@@ -1,5 +1,5 @@
 import { describeDiagnosticError, recordDocumentFailure } from '@/app/diagnostics'
-import { clearSaveFailure, type SaveFailure } from '@/app/document/save-failure'
+import { clearSaveFailure, reportSaveFailure, type SaveFailure } from '@/app/document/save-failure'
 import { storageLocationOf } from '@/app/integrations/storage/location'
 import type { StorageDocumentBinding } from '@/app/integrations/storage/types'
 import { persistStorageCanvasLocally } from '@/app/storage/sync/persist'
@@ -72,6 +72,7 @@ export function createDocumentWriter({
       }
       return false
     } catch (error) {
+      reportSaveFailure(state, error)
       recordDocumentFailure({
         operation: 'save',
         format: 'fig',

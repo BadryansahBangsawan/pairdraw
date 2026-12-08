@@ -226,13 +226,103 @@ fn body_bytes(request: &tauri::ipc::Request<'_>) -> Result<Vec<u8>, String> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WriteDocumentErrorCode {
+    ReadOnly,
+    Locked,
+    DiskFull,
+    VolumeMissing,
+    PermissionDenied,
+    InvalidInput,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct WriteDocumentError {
+    pub code: WriteDocumentErrorCode,
+    pub message: String,
+}
+
+#[cfg(target_os = "macos")]
+fn is_file_locked(path: &Path) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    const UF_IMMUTABLE: u32 = 0x0000_0002;
+    const SF_IMMUTABLE: u32 = 0x0002_0000;
+    fs::metadata(path)
+        .map(|meta| (meta.st_flags() & (UF_IMMUTABLE | SF_IMMUTABLE)) != 0)
+        .unwrap_or(false)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn is_file_locked(_path: &Path) -> bool {
+    false
+}
+
+fn is_file_readonly(path: &Path) -> bool {
+    fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.permissions().readonly())
+        .unwrap_or(false)
+}
+
+fn classify_permission_error(path: &Path) -> WriteDocumentErrorCode {
+    if is_file_locked(path) {
+        WriteDocumentErrorCode::Locked
+    } else if is_file_readonly(path) {
+        WriteDocumentErrorCode::ReadOnly
+    } else {
+        WriteDocumentErrorCode::PermissionDenied
+    }
+}
+
+pub fn classify_write_error(path: &Path, error: &io::Error) -> WriteDocumentError {
+    let code = match error.kind() {
+        ErrorKind::StorageFull => WriteDocumentErrorCode::DiskFull,
+        ErrorKind::ReadOnlyFilesystem => WriteDocumentErrorCode::ReadOnly,
+        ErrorKind::NotFound => WriteDocumentErrorCode::VolumeMissing,
+        ErrorKind::InvalidInput => WriteDocumentErrorCode::InvalidInput,
+        ErrorKind::PermissionDenied => classify_permission_error(path),
+        _ => match error.raw_os_error() {
+            #[cfg(unix)]
+            Some(28 | 69 | 122) => WriteDocumentErrorCode::DiskFull,
+            #[cfg(unix)]
+            Some(30) => WriteDocumentErrorCode::ReadOnly,
+            #[cfg(unix)]
+            Some(2 | 5 | 6 | 70 | 116) => WriteDocumentErrorCode::VolumeMissing,
+            #[cfg(unix)]
+            Some(1) => classify_permission_error(path),
+            #[cfg(unix)]
+            Some(13) => WriteDocumentErrorCode::PermissionDenied,
+            #[cfg(windows)]
+            Some(39 | 112) => WriteDocumentErrorCode::DiskFull,
+            #[cfg(windows)]
+            Some(19) => WriteDocumentErrorCode::ReadOnly,
+            #[cfg(windows)]
+            Some(2 | 3 | 21) => WriteDocumentErrorCode::VolumeMissing,
+            #[cfg(windows)]
+            Some(5) => classify_permission_error(path),
+            _ => WriteDocumentErrorCode::Unknown,
+        },
+    };
+    WriteDocumentError {
+        code,
+        message: error.to_string(),
+    }
+}
+
 /// Replaces the document at the `path` header with the raw body. The path is percent-encoded,
 /// the same way the fs plugin names a file.
 #[tauri::command]
-pub fn write_document_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
-    let path = path_header(&request)?;
-    let bytes = body_bytes(&request)?;
-    write_document_bytes(&path, &bytes).map_err(|error| error.to_string())
+pub fn write_document_file(request: tauri::ipc::Request<'_>) -> Result<(), WriteDocumentError> {
+    let path = path_header(&request).map_err(|message| WriteDocumentError {
+        code: WriteDocumentErrorCode::InvalidInput,
+        message,
+    })?;
+    let bytes = body_bytes(&request).map_err(|message| WriteDocumentError {
+        code: WriteDocumentErrorCode::InvalidInput,
+        message,
+    })?;
+    write_document_bytes(&path, &bytes).map_err(|error| classify_write_error(&path, &error))
 }
 
 #[cfg(test)]
@@ -459,5 +549,27 @@ mod tests {
         );
         assert!(percent_decode("%2").is_err());
         assert!(percent_decode("%ZZ").is_err());
+    }
+
+    #[test]
+    fn classifies_write_errors_into_structured_codes() {
+        let scratch = Scratch::new();
+        let path = scratch.0.join("doc.fig");
+        assert_eq!(
+            classify_write_error(&path, &io::Error::from(ErrorKind::StorageFull)).code,
+            WriteDocumentErrorCode::DiskFull
+        );
+        assert_eq!(
+            classify_write_error(&path, &io::Error::from(ErrorKind::NotFound)).code,
+            WriteDocumentErrorCode::VolumeMissing
+        );
+        assert_eq!(
+            classify_write_error(&path, &io::Error::from(ErrorKind::ReadOnlyFilesystem)).code,
+            WriteDocumentErrorCode::ReadOnly
+        );
+        assert_eq!(
+            classify_write_error(&path, &io::Error::from(ErrorKind::PermissionDenied)).code,
+            WriteDocumentErrorCode::PermissionDenied
+        );
     }
 }

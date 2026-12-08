@@ -1,7 +1,8 @@
+import { dirname } from 'pathe'
+
 import type { EditorState } from '@pairdraw/core'
 import type { WriteDocumentWarning } from '@pairdraw/core/io'
 import { filesMessages } from '@pairdraw/vue/i18n'
-import { dirname } from 'pathe'
 
 import { downloadBlob } from '@/app/document/io/browser'
 import { isFileWriteRefused } from '@/app/document/io/capability'

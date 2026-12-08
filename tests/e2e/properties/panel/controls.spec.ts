@@ -570,9 +570,7 @@ test('typing a value records an undo label that names the field', async () => {
   await opacity.pressSequentially('40')
   await opacity.press('Enter')
   await expect
-    .poll(() =>
-      editor.page.evaluate(() => window.pairdraw?.getStore?.().undo.undoLabel ?? null)
-    )
+    .poll(() => editor.page.evaluate(() => window.pairdraw?.getStore?.().undo.undoLabel ?? null))
     .toBe('Change opacity')
 
   const radius = propertySection(editor.page, 'Appearance').getByRole('spinbutton', {
@@ -583,9 +581,7 @@ test('typing a value records an undo label that names the field', async () => {
   await radius.pressSequentially('12')
   await radius.press('Enter')
   await expect
-    .poll(() =>
-      editor.page.evaluate(() => window.pairdraw?.getStore?.().undo.undoLabel ?? null)
-    )
+    .poll(() => editor.page.evaluate(() => window.pairdraw?.getStore?.().undo.undoLabel ?? null))
     .toBe('Change cornerRadius')
   editor.canvas.assertNoErrors()
 })

@@ -7,9 +7,7 @@ import { APP_NAME, IS_TAURI } from '@/constants'
  * The window title an active tab produces: the document's own name, or the app name on Home
  * and a New file tab, where no document is open.
  */
-export function windowTitleFor(
-  tab: { kind: string; documentName?: string } | undefined
-): string {
+export function windowTitleFor(tab: { kind: string; documentName?: string } | undefined): string {
   if (tab?.kind !== 'document') return APP_NAME
   return tab.documentName?.trim() || APP_NAME
 }
@@ -22,9 +20,7 @@ export function useWindowTitle(): void {
   watch(
     () => {
       const tab = activeTab.value
-      return windowTitleFor(
-        tab && { kind: tab.kind, documentName: tab.store.state.documentName }
-      )
+      return windowTitleFor(tab && { kind: tab.kind, documentName: tab.store.state.documentName })
     },
     (title) => {
       document.title = title

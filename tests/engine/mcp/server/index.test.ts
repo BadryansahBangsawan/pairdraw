@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import * as v from 'valibot'
 
 import { MCP_AGENT_HEADER, MCP_CHAT_HEADER } from '@pairdraw/core/constants'
 import { SceneGraph } from '@pairdraw/scene-graph'
@@ -1214,9 +1215,16 @@ describe('app call deadlines', () => {
           Authorization: `Bearer ${TEST_CLIENT_AUTH_TOKEN}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ command: 'open_file', args: { path: '/tmp/nuxtui.fig' } })
+        body: JSON.stringify({ command: 'open_file', args: { path: '/tmp/large.fig' } })
       })
-      const body = (await response.json()) as { ok?: boolean; error?: string }
+      const body = v.parse(
+        v.pipe(
+          v.string(),
+          v.parseJson(),
+          v.object({ ok: v.optional(v.boolean()), error: v.optional(v.string()) })
+        ),
+        await response.text()
+      )
 
       // Opening a large file is document work: the app's own answer must arrive, not a timeout.
       expect(body.error ?? '').not.toContain('RPC timeout')

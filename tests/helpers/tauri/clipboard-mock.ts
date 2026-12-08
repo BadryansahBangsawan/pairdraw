@@ -30,6 +30,7 @@ const APP_COMMAND_RESULTS: Record<string, unknown> = {
   credential_status: 'missing',
   load_system_font: null,
   set_native_menu_checked: null,
+  set_document_edited: null,
   'plugin:event|listen': null,
   'plugin:event|unlisten': null,
   'plugin:process|exit': null,

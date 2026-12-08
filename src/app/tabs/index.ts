@@ -22,6 +22,7 @@ import { reportReaderDiagnostics } from '@/app/document/io/reader-diagnostics'
 import type { DocumentSourceIdentity } from '@/app/document/io/types'
 import { getRecoveryStore, type RecoverySnapshotMeta } from '@/app/document/recovery'
 import { listedAtStartup } from '@/app/document/recovery/backups'
+import { reportSaveFailure } from '@/app/document/save-failure'
 import { setActiveEditorStore } from '@/app/editor/active-store'
 import { appIcons } from '@/app/editor/icons/provider'
 import type { EditorPreparationHandle as DocumentLoadSession } from '@/app/editor/preparation/types'
@@ -330,9 +331,22 @@ export async function closeTab(
     await flushDocumentAutosaveWithTimeout(closingTab.store, flushTimeoutMs)
     await persistDraftBeforeClose(closingTab.store)
   }
-  const choice = unsaved
-    ? await confirmDocumentClose(closingTab.store, async () => unsaved)
-    : await requestDocumentClose(closingTab.store, closingTab.store.state.documentName)
+  let choice: 'saved' | 'discard' | 'cancel'
+  try {
+    choice = unsaved
+      ? await confirmDocumentClose(closingTab.store, async () => unsaved)
+      : await requestDocumentClose(closingTab.store, closingTab.store.state.documentName)
+  } catch (error) {
+    if (tabsRef.value.includes(closingTab)) {
+      if (closingTab.store.state.saveFailure === null) {
+        reportSaveFailure(closingTab.store.state, error)
+      }
+      switchTab(closingTab.id)
+    }
+    if (unsaved) throw error
+    console.warn('Save before close failed:', error)
+    return
+  }
   if (choice === 'cancel') return
   // Only a close that keeps copies leaves them: automation closes the tab while Home keeps
   // offering the draft or recovery copy, and everyone else decides for the document's own copies.

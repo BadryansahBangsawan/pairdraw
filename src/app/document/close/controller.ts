@@ -13,10 +13,6 @@ export async function confirmDocumentClose(
   if (!document.hasUnsavedChanges()) return 'saved'
   const choice = await choose()
   if (choice !== 'save') return choice
-  try {
-    const saved = await document.saveFigFile()
-    return saved && !document.hasUnsavedChanges() ? 'saved' : 'cancel'
-  } catch {
-    return 'cancel'
-  }
+  const saved = await document.saveFigFile()
+  return saved && !document.hasUnsavedChanges() ? 'saved' : 'cancel'
 }

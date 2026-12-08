@@ -6,7 +6,14 @@ import { resetRecoveryStoreForTests } from '@/app/document/recovery'
 import { createMemoryRecoveryStore } from '@/app/document/recovery/memory'
 import { createDeferred } from '@/app/runtime/deferred'
 import { toast } from '@/app/shell/ui'
-import { closeTab, createHomeTab, createTab, getTabsSnapshot } from '@/app/tabs'
+import {
+  activeTab,
+  closeTab,
+  createHomeTab,
+  createTab,
+  getTabsSnapshot,
+  switchTab
+} from '@/app/tabs'
 
 import { asDouble } from '#tests/helpers/doubles'
 import { clearTabGlobals, setupTabGlobals } from '#tests/helpers/tabs/globals'
@@ -78,5 +85,22 @@ describe('closeTab autosave flush and timeout (review fix #7 & #10)', () => {
     const message = String(errorSpy.mock.calls[0]?.[0] ?? '')
     expect(message).toContain('Hung Design')
     expect(message.toLowerCase()).toContain('recovery')
+  })
+
+  test('a build/export failure during close keeps the tab open, focuses it, and shows saveFailure', async () => {
+    const { handle } = recordingHandle('broken-export.fig')
+    const failingTab = createTab()
+    failingTab.store.setDocumentSource('broken-export.fig', 'fig', handle)
+    failingTab.store.state.autosaveEnabled = false
+    failingTab.store.createShape('RECTANGLE', 0, 0, 10, 10)
+    const otherTab = createTab()
+    switchTab(otherTab.id)
+
+    vi.spyOn(failingTab.store, 'saveFigFile').mockRejectedValue(new Error('Export exploded'))
+
+    await expect(closeTab(failingTab.id, 'save')).rejects.toThrow('Export exploded')
+    expect(getTabsSnapshot().some((t) => t.id === failingTab.id)).toBe(true)
+    expect(activeTab.value?.id).toBe(failingTab.id)
+    expect(failingTab.store.state.saveFailure?.error).toBe('Export exploded')
   })
 })

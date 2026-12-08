@@ -1,3 +1,4 @@
+import { useDebounceFn } from '@vueuse/core'
 import { filename } from 'pathe/utils'
 import { shallowRef, computed, triggerRef } from 'vue'
 
@@ -49,7 +50,7 @@ import { announceFileOpened } from '@/app/tabs/open/events'
 import { figFile } from '@/app/tabs/open/fig'
 import { findTabByFileIdentity, hasFileIdentity } from '@/app/tabs/open/identity'
 import { readStorageDocument } from '@/app/tabs/open/storage'
-import { rememberSessionTabs } from '@/app/tabs/session'
+import { rememberSessionTabs, type SessionTab } from '@/app/tabs/session'
 import { isTauri } from '@/app/tauri/env'
 
 /**
@@ -78,23 +79,30 @@ const activeTabId = shallowRef('')
 
 /** How soon after the tab list settles the session it describes is kept for the next launch. */
 const SESSION_SAVE_DELAY_MS = 300
-let sessionSaveTimer: ReturnType<typeof setTimeout> | undefined
 let sessionRestoreDepth = 0
+let preservedSessionTabs: SessionTab[] = []
+
+const debouncedPersistSession = useDebounceFn(() => {
+  persistSessionNow()
+}, SESSION_SAVE_DELAY_MS)
 
 /** Keeps the open files for the next launch, after the flurry of tabs a startup or a restore makes. */
 function scheduleSessionSave(): void {
   if (!isTauri() || sessionRestoreDepth > 0) return
-  clearTimeout(sessionSaveTimer)
-  sessionSaveTimer = setTimeout(persistSessionNow, SESSION_SAVE_DELAY_MS)
+  void debouncedPersistSession()
 }
 
-/** Pauses session writes while a previous session is reopening, then records the restored tabs. */
-export async function withSessionRestore<T>(run: () => Promise<T>): Promise<T> {
+/**
+ * Pauses session writes while a previous session is reopening, then records the restored tabs
+ * alongside any entries that failed to reopen (for example on an unmounted volume).
+ */
+export async function withSessionRestore(
+  run: () => Promise<readonly SessionTab[] | void>
+): Promise<void> {
   sessionRestoreDepth++
-  clearTimeout(sessionSaveTimer)
-  sessionSaveTimer = undefined
   try {
-    return await run()
+    const failed = await run()
+    if (failed) preservedSessionTabs = [...failed]
   } finally {
     sessionRestoreDepth--
     if (sessionRestoreDepth === 0) persistSessionNow()
@@ -103,9 +111,8 @@ export async function withSessionRestore<T>(run: () => Promise<T>): Promise<T> {
 
 /** Writes the session now, as a quit must before its window goes. */
 export function persistSessionNow(): void {
-  clearTimeout(sessionSaveTimer)
-  sessionSaveTimer = undefined
-  rememberSessionTabs(tabsRef.value, activeTabId.value)
+  if (sessionRestoreDepth > 0) return
+  rememberSessionTabs(tabsRef.value, activeTabId.value, preservedSessionTabs)
 }
 
 export const activeTab = computed(() => tabsRef.value.find((t) => t.id === activeTabId.value))

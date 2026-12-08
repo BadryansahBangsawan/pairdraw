@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test'
 
-import { createHomeTab, persistSessionNow } from '@/app/tabs'
+import { createDeferred } from '@/app/runtime/deferred'
+import { toast } from '@/app/shell/ui'
+import { createHomeTab, persistSessionNow, withSessionRestore } from '@/app/tabs'
 import { restoreSessionTabs } from '@/app/tabs/open/session'
 import { savedSession } from '@/app/tabs/session'
 import { installWindowIdentity } from '@/app/window/identity'
@@ -42,5 +44,48 @@ describe('session restore window ownership (review fix #2)', () => {
 
     expect(opened).toEqual([])
     expect(savedSession.value).toEqual(mainSession)
+  })
+
+  test('Cmd+Q (persistSessionNow) during session restore does not truncate the stored session', async () => {
+    const previous = {
+      tabs: [
+        { path: '/tmp/one.fig', pageId: '0:1' },
+        { path: '/tmp/two.fig', pageId: '0:2' }
+      ],
+      activeIndex: 1
+    }
+    savedSession.value = previous
+    const blocker = createDeferred<void>()
+    const restoring = withSessionRestore(async () => {
+      // Simulate Cmd+Q -> prepareForClose() -> persistSessionNow() mid-restore.
+      persistSessionNow()
+      expect(savedSession.value).toEqual(previous)
+      await blocker.promise
+    })
+    blocker.resolve(undefined)
+    await restoring
+  })
+
+  test('a file that fails to reopen stays in the stored session and notifies the user once', async () => {
+    const session = {
+      tabs: [{ path: '/Volumes/OfflineSSD/brand.fig', pageId: '0:1' }],
+      activeIndex: 0
+    }
+    savedSession.value = session
+    const warnSpy = vi.spyOn(toast, 'warning').mockImplementation(() => '')
+
+    await restoreSessionTabs(session, {
+      focusWindow: async () => false,
+      readFile: async () => {
+        throw new Error('Volume not mounted')
+      }
+    })
+
+    expect(savedSession.value?.tabs).toContainEqual({
+      path: '/Volumes/OfflineSSD/brand.fig',
+      pageId: '0:1'
+    })
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(String(warnSpy.mock.calls[0]?.[0] ?? '')).toContain('brand.fig')
   })
 })

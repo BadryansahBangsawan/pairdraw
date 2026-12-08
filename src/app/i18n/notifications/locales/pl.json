@@ -162,5 +162,6 @@
   "readerDiagnosticsOne": "Otwarto „{name}”, ale nie udało się w pełni odczytać jednego komponentu: {components}.",
   "readerDiagnosticsMany": "Otwarto „{name}”, ale nie udało się w pełni odczytać {count} komponentów: {components}.",
   "readerDiagnosticsMore": "i {count} więcej",
-  "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana."
+  "readerDiagnosticsLibrary": "Pochodzą z biblioteki, która nie jest wczytana.",
+  "sessionRestoreFailed": "Nie udało się ponownie otworzyć {names} z poprzedniej sesji."
 }

@@ -59,7 +59,21 @@ export function sessionOfTabs(tabs: readonly Tab[], activeTabId: string): SavedS
   }
 }
 
-export function rememberSessionTabs(tabs: readonly Tab[], activeTabId: string): void {
+export function rememberSessionTabs(
+  tabs: readonly Tab[],
+  activeTabId: string,
+  preservedTabs: readonly SessionTab[] = []
+): void {
   if (!isTauri() || windowLabel() !== 'main') return
-  savedSession.value = sessionOfTabs(tabs, activeTabId)
+  const current = sessionOfTabs(tabs, activeTabId)
+  if (preservedTabs.length === 0) {
+    savedSession.value = current
+    return
+  }
+  const openedPaths = new Set(current.tabs.map((entry) => entry.path))
+  const kept = preservedTabs.filter((entry) => !openedPaths.has(entry.path))
+  savedSession.value = {
+    tabs: [...current.tabs, ...kept],
+    activeIndex: current.activeIndex
+  }
 }

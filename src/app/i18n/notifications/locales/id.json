@@ -145,5 +145,6 @@
   "readerDiagnosticsOne": "“{name}” terbuka, tetapi satu komponen tidak bisa dibaca sepenuhnya: {components}.",
   "readerDiagnosticsMany": "“{name}” terbuka, tetapi {count} komponen tidak bisa dibaca sepenuhnya: {components}.",
   "readerDiagnosticsMore": "dan {count} lainnya",
-  "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat."
+  "readerDiagnosticsLibrary": "Komponen itu berasal dari library yang belum dimuat.",
+  "sessionRestoreFailed": "Tidak bisa membuka kembali {names} dari sesi terakhir."
 }

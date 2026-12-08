@@ -145,5 +145,6 @@
   "readerDiagnosticsOne": "“{name}” è stato aperto, ma un componente non è stato letto per intero: {components}.",
   "readerDiagnosticsMany": "“{name}” è stato aperto, ma {count} componenti non sono stati letti per intero: {components}.",
   "readerDiagnosticsMore": "e altri {count}",
-  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata."
+  "readerDiagnosticsLibrary": "Provengono da una libreria non caricata.",
+  "sessionRestoreFailed": "Impossibile riaprire {names} dalla sessione precedente."
 }

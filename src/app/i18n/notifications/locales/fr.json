@@ -145,5 +145,6 @@
   "readerDiagnosticsOne": "« {name} » s’est ouvert, mais un composant n’a pas pu être lu entièrement : {components}.",
   "readerDiagnosticsMany": "« {name} » s’est ouvert, mais {count} composants n’ont pas pu être lus entièrement : {components}.",
   "readerDiagnosticsMore": "et {count} autres",
-  "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée."
+  "readerDiagnosticsLibrary": "Ils viennent d’une bibliothèque qui n’est pas chargée.",
+  "sessionRestoreFailed": "Impossible de rouvrir {names} de la dernière session."
 }

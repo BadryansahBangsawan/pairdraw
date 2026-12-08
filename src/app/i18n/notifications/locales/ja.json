@@ -145,5 +145,6 @@
   "readerDiagnosticsOne": "「{name}」を開きましたが、1 つのコンポーネントを完全には読み取れませんでした: {components}。",
   "readerDiagnosticsMany": "「{name}」を開きましたが、{count} 個のコンポーネントを完全には読み取れませんでした: {components}。",
   "readerDiagnosticsMore": "ほか {count} 件",
-  "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。"
+  "readerDiagnosticsLibrary": "読み込まれていないライブラリのコンポーネントです。",
+  "sessionRestoreFailed": "前回のセッションから {names} を再度開けませんでした。"
 }

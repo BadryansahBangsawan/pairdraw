@@ -162,5 +162,6 @@
   "readerDiagnosticsOne": "«{name}» открыт, но один компонент прочитать полностью не удалось: {components}.",
   "readerDiagnosticsMany": "«{name}» открыт, но {count} компонентов прочитать полностью не удалось: {components}.",
   "readerDiagnosticsMore": "и ещё {count}",
-  "readerDiagnosticsLibrary": "Они из библиотеки, которая не загружена."
+  "readerDiagnosticsLibrary": "Они из библиотеки, которая не загружена.",
+  "sessionRestoreFailed": "Не удалось повторно открыть {names} из прошлого сеанса."
 }

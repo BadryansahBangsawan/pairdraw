@@ -145,5 +145,6 @@
   "readerDiagnosticsOne": "„{name}“ wurde geöffnet, aber eine Komponente konnte nicht vollständig gelesen werden: {components}.",
   "readerDiagnosticsMany": "„{name}“ wurde geöffnet, aber {count} Komponenten konnten nicht vollständig gelesen werden: {components}.",
   "readerDiagnosticsMore": "und {count} weitere",
-  "readerDiagnosticsLibrary": "Sie stammen aus einer Bibliothek, die nicht geladen ist."
+  "readerDiagnosticsLibrary": "Sie stammen aus einer Bibliothek, die nicht geladen ist.",
+  "sessionRestoreFailed": "Konnte {names} aus der letzten Sitzung nicht erneut öffnen."
 }

@@ -1215,7 +1215,7 @@ describe('app call deadlines', () => {
           Authorization: `Bearer ${TEST_CLIENT_AUTH_TOKEN}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ command: 'open_file', args: { path: '/tmp/nuxtui.fig' } })
+        body: JSON.stringify({ command: 'open_file', args: { path: '/tmp/large.fig' } })
       })
       const body = v.parse(
         v.pipe(

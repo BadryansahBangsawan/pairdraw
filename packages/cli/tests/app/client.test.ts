@@ -15,7 +15,7 @@ describe('how long the CLI waits for the app', () => {
 
   test('waits past the app’s document deadline for an open or a save', () => {
     // Opening a large file and saving one both outlast the read deadline in the app.
-    expect(rpcTimeoutMs('open_file', { path: '/tmp/nuxtui.fig' })).toBeGreaterThan(120_000)
-    expect(rpcTimeoutMs('save_file', { path: '/tmp/nuxtui.fig' })).toBeGreaterThan(120_000)
+    expect(rpcTimeoutMs('open_file', { path: '/tmp/large.fig' })).toBeGreaterThan(120_000)
+    expect(rpcTimeoutMs('save_file', { path: '/tmp/large.fig' })).toBeGreaterThan(120_000)
   })
 })

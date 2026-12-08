@@ -69,14 +69,14 @@ describe('cooperative async raster export', () => {
         ]
       })
 
-      const syncPng = renderNodesToImage(ck, renderer, graph, pageId, [frame.id], {
+      const syncPNG = renderNodesToImage(ck, renderer, graph, pageId, [frame.id], {
         scale: 1,
         format: 'PNG'
       })
-      expect(syncPng).not.toBeNull()
+      expect(syncPNG).not.toBeNull()
 
       let yields = 0
-      const asyncPng = await renderNodesToImageAsync(ck, renderer, graph, pageId, [frame.id], {
+      const asyncPNG = await renderNodesToImageAsync(ck, renderer, graph, pageId, [frame.id], {
         scale: 1,
         format: 'PNG',
         tileThresholdPixels: 1,
@@ -86,12 +86,12 @@ describe('cooperative async raster export', () => {
           return Promise.resolve()
         }
       })
-      expect(asyncPng).not.toBeNull()
+      expect(asyncPNG).not.toBeNull()
       // 400px tall / 128px strip = 4 strips + pre-record/post-record yields.
       expect(yields).toBeGreaterThanOrEqual(4)
 
-      if (syncPng && asyncPng) {
-        const diff = comparePNGs(createCanvasKitRasterCodec(ck), syncPng, asyncPng)
+      if (syncPNG && asyncPNG) {
+        const diff = comparePNGs(createCanvasKitRasterCodec(ck), syncPNG, asyncPNG)
         expect(diff).not.toBeNull()
         expect(diff?.changedPixels).toBe(0)
       }

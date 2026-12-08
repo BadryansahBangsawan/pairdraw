@@ -7,7 +7,7 @@ afterEach(() => setTextMeasurer(null))
 
 function measureByLength() {
   setTextMeasurer((node, maxWidth) => {
-    const width = (node.text?.length ?? 0) * 10
+    const width = node.text.length * 10
     if (maxWidth && width > maxWidth) return { width: maxWidth, height: 40 }
     return { width, height: 20 }
   })

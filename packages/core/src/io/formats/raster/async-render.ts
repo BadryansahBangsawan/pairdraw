@@ -1,4 +1,4 @@
-import type { Canvas, CanvasKit, SkPicture } from 'canvaskit-wasm'
+import type { AlphaType, Canvas, CanvasKit, SkPicture } from 'canvaskit-wasm'
 
 import type { SceneGraph } from '@pairdraw/scene-graph'
 import type { RenderColorSpace } from '@pairdraw/scene-graph/color'
@@ -10,12 +10,10 @@ import { skColorSpace } from '#core/canvas/renderer/colors'
 import { findPageId } from '#core/io/subgraph'
 
 import {
-  assertExportSize,
-  computeContentBounds,
   encodeImage,
   exportRenderScale,
   renderNodesToImage,
-  selectionRenderGraph,
+  sizedSelection,
   sliceRegion,
   type ExportFormat
 } from './render'
@@ -115,7 +113,7 @@ function renderStripPixels(
   documentSpace: ReturnType<typeof skColorSpace>,
   stripPixels: ReturnType<CanvasKit['Malloc']>,
   downsamplePixels: ReturnType<CanvasKit['Malloc']> | null,
-  alphaType: CanvasKit['AlphaType']['Premul'] | CanvasKit['AlphaType']['Unpremul']
+  alphaType: AlphaType
 ): Uint8Array | null {
   const renderWidth = width * renderScale
   const renderPaddedH = paddedH * renderScale
@@ -197,6 +195,67 @@ function renderStripPixels(
   }
 }
 
+/** Puts a rendered strip into the output, the offscreen canvas or the CanvasKit pixels. */
+function writeStrip(
+  raw: Uint8Array,
+  offscreen: ReturnType<typeof createOffscreenOutput>,
+  fallbackPixels: ReturnType<CanvasKit['Malloc']> | null,
+  width: number,
+  h: number,
+  y: number
+): void {
+  if (offscreen) {
+    const clamped = new Uint8ClampedArray(width * h * 4)
+    clamped.set(raw)
+    offscreen.ctx.putImageData(new ImageData(clamped, width, h), 0, y)
+  } else if (fallbackPixels) {
+    fallbackPixels.toTypedArray().set(raw, y * width * 4)
+  }
+}
+
+/** Encodes the assembled strips, off the main thread when the offscreen canvas holds them. */
+async function encodeStrips(
+  ck: CanvasKit,
+  renderer: SkiaRenderer,
+  offscreen: ReturnType<typeof createOffscreenOutput>,
+  fallbackPixels: ReturnType<CanvasKit['Malloc']> | null,
+  documentSpace: ReturnType<typeof skColorSpace>,
+  width: number,
+  height: number,
+  { format, quality }: { format: AsyncRenderOptions['format']; quality: number }
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (offscreen) {
+    const blob = await offscreen.canvas.convertToBlob({
+      type: offscreenMimeType(format),
+      ...(format === 'PNG' ? {} : { quality: quality / 100 })
+    })
+    return new Uint8Array(await blob.arrayBuffer())
+  }
+
+  if (!fallbackPixels) return null
+  const outSurface = ck.MakeRasterDirectSurface(
+    {
+      alphaType: ck.AlphaType.Premul,
+      colorType: ck.ColorType.RGBA_8888,
+      colorSpace: documentSpace,
+      width,
+      height
+    },
+    fallbackPixels,
+    width * 4
+  )
+  if (!outSurface) {
+    throw new Error(`Could not allocate a ${width}×${height} export surface.`)
+  }
+  const image = outSurface.makeImageSnapshot()
+  try {
+    return encodeImage(ck, renderer, image, width, height, format, quality)
+  } finally {
+    image.delete()
+    outSurface.delete()
+  }
+}
+
 /**
  * Cooperative version of `renderNodesToImage` that yields to the event loop between horizontal
  * raster strips and encodes off the main thread via `OffscreenCanvas.convertToBlob` when available.
@@ -218,19 +277,9 @@ export async function renderNodesToImageAsync(
     return renderNodesToImage(ck, renderer, graph, pageId, nodeIds, options)
   }
 
-  const extracted = selectionRenderGraph(graph, nodeIds)
-  if (!extracted?.pageId) return null
-  const bounds = computeContentBounds(extracted.graph, nodeIds)
-  if (!bounds) return null
-
-  const contentW = bounds.maxX - bounds.minX
-  const contentH = bounds.maxY - bounds.minY
-  if (contentW <= 0 || contentH <= 0) return null
-
-  const width = Math.ceil(contentW * options.scale)
-  const height = Math.ceil(contentH * options.scale)
-  if (width <= 0 || height <= 0) return null
-  assertExportSize(width, height)
+  const sized = sizedSelection(graph, nodeIds, options.scale)
+  if (!sized) return null
+  const { extracted, extractedPageId, bounds, width, height } = sized
 
   const threshold = options.tileThresholdPixels ?? ASYNC_TILE_THRESHOLD_PIXELS
   if (width * height <= threshold) {
@@ -250,7 +299,7 @@ export async function renderNodesToImageAsync(
     ck,
     renderer,
     extracted.graph,
-    extracted.pageId,
+    extractedPageId,
     renderWidth,
     renderHeight,
     renderScale,
@@ -290,46 +339,23 @@ export async function renderNodesToImageAsync(
         alphaType
       )
       if (!raw) return null
-      if (offscreen) {
-        const clamped = new Uint8ClampedArray(width * h * 4)
-        clamped.set(raw)
-        offscreen.ctx.putImageData(new ImageData(clamped, width, h), 0, y)
-      } else if (fallbackPixels) {
-        fallbackPixels.toTypedArray().set(raw, y * width * 4)
-      }
+      writeStrip(raw, offscreen, fallbackPixels, width, h, y)
       await yieldTurn()
     }
 
-    if (offscreen) {
-      const blob = await offscreen.canvas.convertToBlob({
-        type: offscreenMimeType(options.format),
-        ...(options.format === 'PNG' ? {} : { quality: quality / 100 })
-      })
-      return new Uint8Array(await blob.arrayBuffer())
-    }
-
-    if (!fallbackPixels) return null
-    const outSurface = ck.MakeRasterDirectSurface(
-      {
-        alphaType: ck.AlphaType.Premul,
-        colorType: ck.ColorType.RGBA_8888,
-        colorSpace: documentSpace,
-        width,
-        height
-      },
+    return await encodeStrips(
+      ck,
+      renderer,
+      offscreen,
       fallbackPixels,
-      width * 4
+      documentSpace,
+      width,
+      height,
+      {
+        format: options.format,
+        quality
+      }
     )
-    if (!outSurface) {
-      throw new Error(`Could not allocate a ${width}×${height} export surface.`)
-    }
-    const image = outSurface.makeImageSnapshot()
-    try {
-      return encodeImage(ck, renderer, image, width, height, options.format, quality)
-    } finally {
-      image.delete()
-      outSurface.delete()
-    }
   } finally {
     picture.delete()
     ck.Free(stripPixels)

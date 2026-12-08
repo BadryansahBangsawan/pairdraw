@@ -327,6 +327,25 @@ export function prepareSelectionRenderGraph(
 }
 
 /**
+ * The selection copied out for export, by itself without the page behind it as Figma exports a
+ * layer even when it blends, with its bounds and its size in pixels; null when nothing shows.
+ */
+export function sizedSelection(graph: SceneGraph, nodeIds: string[], scale: number) {
+  const extracted = selectionRenderGraph(graph, nodeIds)
+  if (!extracted?.pageId) return null
+  const bounds = computeContentBounds(extracted.graph, nodeIds)
+  if (!bounds) return null
+  const contentW = bounds.maxX - bounds.minX
+  const contentH = bounds.maxY - bounds.minY
+  if (contentW <= 0 || contentH <= 0) return null
+  const width = Math.ceil(contentW * scale)
+  const height = Math.ceil(contentH * scale)
+  if (width <= 0 || height <= 0) return null
+  assertExportSize(width, height)
+  return { extracted, extractedPageId: extracted.pageId, bounds, width, height }
+}
+
+/**
  * A copy of the graph holding only `nodeIds`, each moved onto the page with its ancestors' turns
  * and flips taken into its own transform, as `renderNodesToImage` draws them. Bounds measured in
  * it are where the nodes really are, also inside a turned or flipped parent.
@@ -369,27 +388,16 @@ export function renderNodesToImage(
     })
   }
 
-  // Figma exports a layer by itself, without the page behind it, even when it blends.
-  const extracted = selectionRenderGraph(graph, nodeIds)
-  if (!extracted?.pageId) return null
-  const bounds = computeContentBounds(extracted.graph, nodeIds)
-  if (!bounds) return null
-
-  const contentW = bounds.maxX - bounds.minX
-  const contentH = bounds.maxY - bounds.minY
-  if (contentW <= 0 || contentH <= 0) return null
-
-  const pixelW = Math.ceil(contentW * options.scale)
-  const pixelH = Math.ceil(contentH * options.scale)
-  if (pixelW <= 0 || pixelH <= 0) return null
-  assertExportSize(pixelW, pixelH)
+  const sized = sizedSelection(graph, nodeIds, options.scale)
+  if (!sized) return null
+  const { extracted, extractedPageId, bounds, width: pixelW, height: pixelH } = sized
 
   const quality = options.quality ?? (options.format === 'PNG' ? 100 : 90)
   return renderToSurface(
     ck,
     renderer,
     extracted.graph,
-    extracted.pageId,
+    extractedPageId,
     pixelW,
     pixelH,
     options.format,

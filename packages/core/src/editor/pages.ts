@@ -211,6 +211,28 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     }
   }
 
+  /**
+   * Lays out component sets one by one, giving the page a turn every so often; false when a
+   * newer page switch superseded this one meanwhile.
+   */
+  async function layOutComponentSets(
+    sets: readonly string[],
+    generation: number,
+    signal?: AbortSignal
+  ): Promise<boolean> {
+    let lastYieldAt = performance.now()
+    for (const setId of sets) {
+      ctx.graph.applyDerivedLayoutDuring(() => computeAllLayouts(ctx.graph, setId))
+      if (performance.now() - lastYieldAt >= PAGE_PREPARE_YIELD_INTERVAL_MS) {
+        await yieldTask()
+        throwIfAborted(signal)
+        if (generation !== pageSwitchGeneration) return false
+        lastYieldAt = performance.now()
+      }
+    }
+    return true
+  }
+
   async function preparePage(
     pageId: string,
     options: PreparePageOptions = {}
@@ -230,18 +252,7 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     await resolveFonts([pageId, ...sets], page.name, options)
     throwIfAborted(options.signal)
     if (generation !== pageSwitchGeneration) return null
-    if (sets.length > 0) {
-      let lastYieldAt = performance.now()
-      for (const setId of sets) {
-        ctx.graph.applyDerivedLayoutDuring(() => computeAllLayouts(ctx.graph, setId))
-        if (performance.now() - lastYieldAt >= PAGE_PREPARE_YIELD_INTERVAL_MS) {
-          await yieldTask()
-          throwIfAborted(options.signal)
-          if (generation !== pageSwitchGeneration) return null
-          lastYieldAt = performance.now()
-        }
-      }
-    }
+    if (!(await layOutComponentSets(sets, generation, options.signal))) return null
     // A page visited before keeps the layout it got then, unless something it depends on changed.
     if ((ctx.getRenderer() || populated) && !pageLayouts.isCurrent(pageId)) {
       options.onProgress?.({ phase: 'layout', detail: page.name })

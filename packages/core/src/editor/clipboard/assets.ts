@@ -3,7 +3,12 @@ import { filename } from 'pathe/utils'
 
 import type { Fill } from '@pairdraw/scene-graph'
 import { getWorldMatrix } from '@pairdraw/scene-graph/coordinate'
-import { computeImageHash, IMPORTABLE_RASTER_TYPES, isSVGFile } from '@pairdraw/scene-graph/images'
+import {
+  computeImageHash,
+  imageSize,
+  IMPORTABLE_RASTER_TYPES,
+  isSVGFile
+} from '@pairdraw/scene-graph/images'
 import Matrix from '@pairdraw/scene-graph/matrix'
 
 import { TRANSPARENT } from '#core/constants'
@@ -16,7 +21,7 @@ import {
   svgImportFonts,
   type SVGImportData
 } from '#core/io/formats/svg'
-import { computeAllLayouts } from '#core/layout'
+import { layoutAuthoredNodes } from '#core/layout'
 
 const IMAGE_MAX_DIMENSION = 4096
 const ASSET_GAP = 20
@@ -57,13 +62,21 @@ export function createClipboardAssetActions(
   }
 
   function decodeImageDimensions(bytes: Uint8Array): { width: number; height: number } | null {
-    const ck = ctx.getCk()
-    if (!ck) return null
-    const skImg = ck.MakeImageFromEncoded(bytes)
-    if (!skImg) return null
-    let width = skImg.width()
-    let height = skImg.height()
-    skImg.delete()
+    const header = imageSize(bytes)
+    let width: number
+    let height: number
+    if (header) {
+      width = header.width
+      height = header.height
+    } else {
+      const ck = ctx.getCk()
+      if (!ck) return null
+      const skImg = ck.MakeImageFromEncoded(bytes)
+      if (!skImg) return null
+      width = skImg.width()
+      height = skImg.height()
+      skImg.delete()
+    }
     if (width > IMAGE_MAX_DIMENSION || height > IMAGE_MAX_DIMENSION) {
       const ratio = Math.min(IMAGE_MAX_DIMENSION / width, IMAGE_MAX_DIMENSION / height)
       width = Math.round(width * ratio)
@@ -156,7 +169,7 @@ export function createClipboardAssetActions(
     }
 
     if (created.length === 0) return false
-    computeAllLayouts(ctx.graph, ctx.state.currentPageId)
+    layoutAuthoredNodes(ctx.graph, created)
     ctx.setSelectedIds(new Set(created))
     pushCreatedNodesUndo(created, previousSelection, label)
     ctx.requestRender()

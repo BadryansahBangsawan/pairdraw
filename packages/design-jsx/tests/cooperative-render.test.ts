@@ -188,4 +188,31 @@ describe('cooperative Design JSX rendering', () => {
     // 16 layers * 10ms = 160ms < 250ms hidden budget: 0 yields (would have yielded ~8x when visible).
     expect(yields).toBe(0)
   })
+
+  test('does not count time spent yielded against the next work budget', async () => {
+    let clock = 0
+    let yields = 0
+    const scheduler: RenderScheduler = {
+      now: () => {
+        clock += 4
+        return clock
+      },
+      yield: () => {
+        yields += 1
+        // Simulate a 40 ms browser paint/frame happening while yielded.
+        clock += 40
+        return Promise.resolve()
+      }
+    }
+    const graph = new SceneGraph()
+    const cards = Array.from({ length: 24 }, (_, index) => `<Frame name="Card ${index}" />`).join(
+      ''
+    )
+
+    await renderer.renderJSX(graph, `<Frame name="Grid">${cards}</Frame>`, { scheduler })
+
+    // 25 layers * 4 ms = 100 ms of work; must yield only a handful of times, not on every layer.
+    expect(yields).toBeGreaterThan(0)
+    expect(yields).toBeLessThanOrEqual(6)
+  })
 })

@@ -1,5 +1,5 @@
 /** How long a render works before handing the main thread back to the page. */
-export const RENDER_YIELD_INTERVAL_MS = 16
+export const RENDER_YIELD_INTERVAL_MS = 48
 
 /** Wider yield budget while the window is hidden and WebKit throttles background tasks. */
 export const HIDDEN_RENDER_YIELD_INTERVAL_MS = 250
@@ -56,8 +56,10 @@ export function createCooperativeRender(
         ? HIDDEN_RENDER_YIELD_INTERVAL_MS
         : RENDER_YIELD_INTERVAL_MS
       if (now - lastYieldAt < interval) return
-      lastYieldAt = now
       await wrapYield(() => scheduler.yield())
+      // Start the next slice after resuming so time spent yielding (e.g. a browser paint) does
+      // not immediately trigger another yield on the very next layer.
+      lastYieldAt = scheduler.now()
     }
   }
 }

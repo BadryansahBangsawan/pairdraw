@@ -86,6 +86,7 @@ function pinRunBindingScales(
 }
 
 export function addVariable(graph: SceneGraph, variable: Variable): void {
+  graph.willChangeVariables()
   graph.variables.set(variable.id, variable)
   const collection = graph.variableCollections.get(variable.collectionId)
   if (!collection) return
@@ -99,6 +100,7 @@ export function addVariable(graph: SceneGraph, variable: Variable): void {
 export function removeVariable(graph: SceneGraph, id: string): void {
   const variable = graph.variables.get(id)
   if (!variable) return
+  graph.willChangeVariables()
   graph.variables.delete(id)
   const collection = graph.variableCollections.get(variable.collectionId)
   if (collection) {
@@ -127,6 +129,7 @@ export function removeVariable(graph: SceneGraph, id: string): void {
 }
 
 export function addCollection(graph: SceneGraph, collection: VariableCollection): void {
+  graph.willChangeVariables()
   graph.variableCollections.set(collection.id, collection)
   if (!graph.activeMode.has(collection.id)) {
     graph.activeMode.set(collection.id, collection.defaultModeId)
@@ -191,6 +194,7 @@ export function createCollection(
 export function removeCollection(graph: SceneGraph, id: string): void {
   const collection = graph.variableCollections.get(id)
   if (collection) {
+    graph.willChangeVariables()
     for (const varId of Array.from(collection.variableIds)) {
       removeVariable(graph, varId)
     }
@@ -221,6 +225,7 @@ export function addMode(
 ): void {
   const collection = graph.variableCollections.get(collectionId)
   if (!collection) return
+  graph.willChangeVariables()
   collection.modes.push({ modeId, name })
   const sourceModeId = sourceMode ?? collection.defaultModeId
   for (const varId of collection.variableIds) {
@@ -249,6 +254,7 @@ export function createMode(
 export function removeMode(graph: SceneGraph, collectionId: string, modeId: string): void {
   const collection = graph.variableCollections.get(collectionId)
   if (!collection || collection.modes.length <= 1) return
+  graph.willChangeVariables()
   collection.modes = collection.modes.filter((m) => m.modeId !== modeId)
   if (collection.defaultModeId === modeId) {
     // The next default is the next listed mode, as Figma picks it, not the next saved entry.
@@ -291,13 +297,16 @@ export function renameMode(
   const collection = graph.variableCollections.get(collectionId)
   if (!collection) return
   const mode = collection.modes.find((m) => m.modeId === modeId)
-  if (mode) mode.name = name
+  if (!mode) return
+  graph.willChangeVariables()
+  mode.name = name
 }
 
 export function setDefaultMode(graph: SceneGraph, collectionId: string, modeId: string): void {
   const collection = graph.variableCollections.get(collectionId)
   if (!collection) return
   if (!collection.modes.some((m) => m.modeId === modeId)) return
+  graph.willChangeVariables()
   collection.defaultModeId = modeId
   if (collection.modes.every((mode) => !mode.sortPosition)) {
     // No sort positions carry an order of their own: the array is the order, so the new

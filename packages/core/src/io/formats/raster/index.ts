@@ -12,6 +12,7 @@ export {
   type ThumbnailFrame,
   type ExportFormat
 } from './render'
+export { renderNodesToImageAsync, type AsyncRenderOptions } from './async-render'
 export { initCanvasKit, headlessRenderNodes, headlessRenderThumbnail } from './headless'
 export {
   createCanvasKitRasterCodec,

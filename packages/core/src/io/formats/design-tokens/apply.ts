@@ -262,7 +262,6 @@ function graphTokenImportTarget(
   pageId: string,
   changed: Set<string>
 ): TokenImportTarget {
-  const collection = (id: string) => graph.variableCollections.get(id)
   return {
     graph,
     addCollection: (name) => graph.createCollection(name),
@@ -270,27 +269,30 @@ function graphTokenImportTarget(
     renameMode: (collectionId, modeId, name) => graph.renameMode(collectionId, modeId, name),
     setDefaultMode: (collectionId, modeId) => graph.setDefaultMode(collectionId, modeId),
     setModeCondition: (collectionId, modeId, condition) => {
-      const mode = collection(collectionId)?.modes.find((entry) => entry.modeId === modeId)
-      if (mode) mode.condition = condition
+      graph.updateVariableCollection(collectionId, (collection) => {
+        const mode = collection.modes.find((entry) => entry.modeId === modeId)
+        if (mode) mode.condition = condition
+      })
     },
     setModeAttribute: (collectionId, name) => {
-      const found = collection(collectionId)
-      if (found) found.modeAttribute = name
+      graph.updateVariableCollection(collectionId, (collection) => {
+        collection.modeAttribute = name
+      })
     },
     addVariable: (planned, collectionId) =>
       graph.createVariable(planned.name, planned.type, collectionId),
     setValue: (variableId, modeId, value) => {
-      const variable = graph.variables.get(variableId)
-      if (!variable) return
-      variable.valuesByMode[modeId] = structuredClone(value)
-      changed.add(variableId)
+      const written = graph.updateVariable(variableId, (variable) => {
+        variable.valuesByMode[modeId] = structuredClone(value)
+      })
+      if (written) changed.add(variableId)
     },
     setTokenFields: (variableId, fields) => {
-      const variable = graph.variables.get(variableId)
-      if (!variable) return
-      for (const [key, value] of Object.entries(fields))
-        if (value === undefined) Reflect.deleteProperty(variable, key)
-        else Object.assign(variable, { [key]: structuredClone(value) })
+      graph.updateVariable(variableId, (variable) => {
+        for (const [key, value] of Object.entries(fields))
+          if (value === undefined) Reflect.deleteProperty(variable, key)
+          else Object.assign(variable, { [key]: structuredClone(value) })
+      })
     },
     addStyle: (style, fields) => {
       const node = graph.createNode(styleNodeType(style), pageId, styleNodeProps(style, fields))

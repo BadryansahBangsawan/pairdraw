@@ -1,9 +1,10 @@
 import * as v from 'valibot'
 
 import type { SceneGraph } from '@pairdraw/scene-graph'
+import { yieldTask } from '@pairdraw/scene-graph/yield'
 
 import { prepareSlotInsertion } from '#core/figma-api/slots'
-import { sceneGraphFromStyledHTML } from '#core/io/formats/html/layers'
+import { sceneGraphFromStyledHTMLAsync } from '#core/io/formats/html/layers'
 import { findPageId } from '#core/io/subgraph'
 import { getHTMLToolHost } from '#core/tools/html-host'
 import { defineTool, toolFailure } from '#core/tools/schema'
@@ -41,17 +42,25 @@ export const importHTML = defineTool({
     if (!parent || (parent.type !== 'CANVAS' && !findPageId(graph, parentId))) {
       return { error: `Parent "${parentId}" not found` }
     }
+    const yieldTurn = () => graph.waitOutsideEdit(Promise.resolve().then(yieldTask))
     let source: SceneGraph
     try {
-      const styled = await host.style(args.html, {
-        cssText: args.css,
-        tailwind: args.tailwind
-      })
-      source = sceneGraphFromStyledHTML(styled)
+      const styled = await graph.waitOutsideEdit(
+        host.style(args.html, {
+          cssText: args.css,
+          tailwind: args.tailwind
+        })
+      )
+      await yieldTurn()
+      source = await sceneGraphFromStyledHTMLAsync(styled, { yieldTurn })
     } catch (error) {
       return toolFailure(error)
     }
-    const placed = placeGraphLayers(graph, parentId, source, args)
+    await yieldTurn()
+    if (!graph.getNode(parentId)) {
+      return { error: `Parent "${parentId}" not found` }
+    }
+    const placed = placeGraphLayers(graph, parentId, source, args, undefined, true)
     if (!placed) return { error: 'The HTML has no content to import' }
     return placed
   }

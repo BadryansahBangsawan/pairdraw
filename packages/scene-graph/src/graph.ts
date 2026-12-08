@@ -197,6 +197,11 @@ export class SceneGraph {
     for (const observer of this.changeObservers) observer.before(node)
   }
 
+  /** Tells `observeNodeChanges` observers that variables or collections are about to change. */
+  willChangeVariables(): void {
+    for (const observer of this.changeObservers) observer.beforeVariables?.()
+  }
+
   countDescendants(nodeId: string): number {
     const node = this.nodes.get(nodeId)
     if (!node) return 0
@@ -220,6 +225,26 @@ export class SceneGraph {
   }
   removeVariable(id: string): void {
     Variables.removeVariable(this, id)
+  }
+  /**
+   * Changes a stored variable in place. Every write into a variable the graph holds goes through
+   * here, `updateVariableCollection`, or the variable and mode methods, so observers that keep
+   * what a paused edit must leave alone see it first. Returns whether the variable exists.
+   */
+  updateVariable(id: string, update: (variable: Variable) => void): boolean {
+    const variable = this.variables.get(id)
+    if (!variable) return false
+    this.willChangeVariables()
+    update(variable)
+    return true
+  }
+  /** Changes a stored collection in place, as `updateVariable` does a variable. */
+  updateVariableCollection(id: string, update: (collection: VariableCollection) => void): boolean {
+    const collection = this.variableCollections.get(id)
+    if (!collection) return false
+    this.willChangeVariables()
+    update(collection)
+    return true
   }
   addCollection(collection: VariableCollection): void {
     Variables.addCollection(this, collection)

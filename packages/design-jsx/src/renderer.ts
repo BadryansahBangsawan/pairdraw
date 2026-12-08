@@ -19,6 +19,7 @@ import {
   inferComponentSetProperties
 } from './component-properties'
 import { CONNECTOR_ELEMENT, resolveConnectorEnds } from './connectors'
+import { createCooperativeRender, type CooperativeRender } from './cooperative'
 import { elementNodeType, elementOwnLayer, type OwnLayerRenderer } from './elements'
 import { RenderOrder } from './order'
 import { placeVectorPaths } from './overrides/vector'
@@ -55,6 +56,17 @@ function treeRoots(tree: TreeNode): TreeNode[] {
   return tree.type === FRAGMENT ? tree.children.filter(isTreeNode) : [tree]
 }
 
+class RenderContainerRemovedError extends Error {
+  constructor() {
+    super('Render aborted: target parent was removed while rendering')
+    this.name = 'RenderContainerRemovedError'
+  }
+}
+
+function assertContainerAlive(graph: SceneGraph, id: string): void {
+  if (!graph.getNode(id)) throw new RenderContainerRemovedError()
+}
+
 /** Render every root of `tree` into the parent and lay out once. */
 export async function renderRoots<Artwork>(
   services: DesignJSXServices<Artwork>,
@@ -72,6 +84,10 @@ export async function renderRoots<Artwork>(
   // written before its `<Component ref={card}>` still finds the component (RenderOrder).
   const order = new RenderOrder()
   const nodes: SceneNode[] = []
+  const createdRootIds = new Set<string>()
+  const trackRoot = (id: string) => {
+    createdRootIds.add(id)
+  }
   const connectors: Array<{ node: SceneNode; tree: TreeNode }> = []
   const refs = new LayerRefs()
   const onNode = (element: TreeNode, node: SceneNode) => {
@@ -79,12 +95,42 @@ export async function renderRoots<Artwork>(
     else refs.mark(element.props.ref, node)
     options.onNode?.(element, node)
   }
-  for (const index of order.of(roots)) {
-    const node = await renderNode(services, graph, roots[index], parentId, onNode, undefined, refs)
-    const { x, y } = options.positions?.[index] ?? options
-    if (x !== undefined) graph.updateNode(node.id, { x })
-    if (y !== undefined) graph.updateNode(node.id, { y })
-    nodes[index] = node
+  // Pausing graph observers while yielding keeps any concurrent user edit or undo out of this
+  // render's undo step and rollback scope.
+  const cooperative = createCooperativeRender(options.scheduler, (yieldTurn) =>
+    graph.waitOutsideEdit(Promise.resolve().then(yieldTurn))
+  )
+  try {
+    for (const index of order.of(roots)) {
+      assertContainerAlive(graph, parentId)
+      const node = await renderNode(
+        services,
+        graph,
+        roots[index],
+        parentId,
+        onNode,
+        undefined,
+        refs,
+        cooperative,
+        trackRoot
+      )
+      createdRootIds.add(node.id)
+      assertContainerAlive(graph, parentId)
+      assertContainerAlive(graph, node.id)
+      const { x, y } = options.positions?.[index] ?? options
+      if (x !== undefined) graph.updateNode(node.id, { x })
+      if (y !== undefined) graph.updateNode(node.id, { y })
+      nodes[index] = node
+    }
+    assertContainerAlive(graph, parentId)
+    for (const node of nodes) assertContainerAlive(graph, node.id)
+  } catch (error) {
+    if (error instanceof RenderContainerRemovedError) {
+      for (const id of createdRootIds) {
+        if (graph.getNode(id)) graph.deleteNode(id)
+      }
+    }
+    throw error
   }
   // Keep the written layer order even though components rendered first.
   nodes.forEach((node, index) => graph.insertChildAt(node.id, parentId, originalChildCount + index))
@@ -599,9 +645,23 @@ async function renderNode<Artwork>(
   parentId: string,
   onNode?: RenderOptions['onNode'],
   scope?: RekaScope,
-  refs?: LayerRefs
+  refs?: LayerRefs,
+  cooperative?: CooperativeRender,
+  trackRoot?: (id: string) => void
 ): Promise<SceneNode> {
-  const node = await renderNodeContent(services, graph, tree, parentId, onNode, scope, refs)
+  const node = await renderNodeContent(
+    services,
+    graph,
+    tree,
+    parentId,
+    onNode,
+    scope,
+    refs,
+    cooperative,
+    trackRoot
+  )
+  await cooperative?.yieldIfDue()
+  assertContainerAlive(graph, node.id)
   onNode?.(tree, node)
   return node
 }
@@ -637,16 +697,23 @@ async function renderNodeContent<Artwork>(
   parentId: string,
   onNode?: RenderOptions['onNode'],
   scope?: RekaScope,
-  refs?: LayerRefs
+  refs?: LayerRefs,
+  cooperative?: CooperativeRender,
+  trackRoot?: (id: string) => void
 ): Promise<SceneNode> {
   const own = renderOwnElement(services, graph, tree, parentId, refs)
-  if (own) return own
+  if (own) {
+    const created = await own
+    trackRoot?.(created.id)
+    return created
+  }
   const reka = await renderRekaNode(graph, tree, parentId, scope, {
     render: (child, childParentId, childScope) =>
-      renderNode(services, graph, child, childParentId, onNode, childScope, refs),
+      renderNode(services, graph, child, childParentId, onNode, childScope, refs, cooperative),
     create: (nodeType, element, elementParentId) => {
       const { overrides, bindings } = elementOverrides(graph, nodeType, element, elementParentId)
       const created = graph.createNode(nodeType, elementParentId, overrides)
+      if (elementParentId === parentId) trackRoot?.(created.id)
       applyBindings(graph, created.id, bindings)
       placeVectorPaths(graph, created, element.props, (network) => services.vectorBounds(network))
       return created
@@ -664,6 +731,7 @@ async function renderNodeContent<Artwork>(
 
   const { overrides, bindings } = elementOverrides(graph, nodeType, tree, parentId)
   const node = graph.createNode(nodeType, parentId, overrides)
+  trackRoot?.(node.id)
   applyBindings(graph, node.id, bindings)
   placeVectorPaths(graph, node, tree.props, (network) => services.vectorBounds(network))
 
@@ -673,7 +741,8 @@ async function renderNodeContent<Artwork>(
     // Text holds characters and style runs, not layers: a child layer would exist in the graph but
     // not in the text's export, so it is refused rather than silently lost.
     if (node.type === 'TEXT') throw new Error(`<${child.type}> cannot be inside <Text>`)
-    await renderNode(services, graph, child, node.id, onNode, scope, refs)
+    assertContainerAlive(graph, node.id)
+    await renderNode(services, graph, child, node.id, onNode, scope, refs, cooperative)
   }
 
   if (node.type === 'COMPONENT_SET') inferComponentSetProperties(graph, node.id)

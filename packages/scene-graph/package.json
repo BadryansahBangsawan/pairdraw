@@ -451,6 +451,12 @@
       "bun": "./src/vector-network.ts",
       "import": "./dist/vector-network.js",
       "default": "./dist/vector-network.js"
+    },
+    "./yield": {
+      "types": "./dist/yield.d.ts",
+      "bun": "./src/yield.ts",
+      "import": "./dist/yield.js",
+      "default": "./dist/yield.js"
     }
   },
   "publishConfig": {

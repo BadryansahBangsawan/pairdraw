@@ -38,7 +38,8 @@ export function placeGraphLayers(
   parentId: string,
   source: SceneGraph,
   position: ImportPosition,
-  afterTransfer?: (ids: string[]) => void
+  afterTransfer?: (ids: string[]) => void,
+  laidOut = false
 ): PlacedLayers | null {
   const page = source.getPages().at(0)
   const roots = page ? page.childIds.flatMap((id) => source.getNode(id) ?? []) : []
@@ -64,7 +65,13 @@ export function placeGraphLayers(
   }
   applyGraphTransfer(graph, plan)
   afterTransfer?.(plan.rootIds)
-  layoutAuthoredNodes(graph, plan.rootIds)
+  // When `source` was already laid out and no ancestor has auto-layout, skip the second full-tree
+  // Yoga pass. Any auto-layout ancestor can constrain width and change wrapped-text heights.
+  const hasAutoLayoutAncestor =
+    graph.closest(parentId, (node) => node.layoutMode !== 'NONE') !== undefined
+  if (!laidOut || afterTransfer || hasAutoLayoutAncestor) {
+    layoutAuthoredNodes(graph, plan.rootIds)
+  }
   const layers = plan.rootIds.flatMap((id) => {
     const node = graph.getNode(id)
     return node ? [{ id: node.id, name: node.name, type: node.type }] : []

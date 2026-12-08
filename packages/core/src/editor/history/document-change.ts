@@ -182,7 +182,9 @@ function recordLayer(
     change.children.after.push({ id, childIds: [...current.childIds] })
   }
   if (!previous) {
-    if (current) change.created.push(structuredClone(current))
+    // `captureNode` copies the mutable containers without deep-cloning every value tree; restoring
+    // copies the layer again, so recording thousands of created layers avoids N structuredClones.
+    if (current) change.created.push(captureNode(current))
   } else if (!current) {
     // `previous` is this edit's own copy, made before the layer changed (`captureNode`), and the
     // layer it copies is gone; restoring it copies it again, so the record stays as it is.
@@ -268,6 +270,7 @@ function adoptRecords<T extends object>(
     if (!before) continue
     const now = live.get(id)
     if (!now) baseline.delete(id)
+    else if (isEqual(paused, now)) continue
     else if (isEqual(before, paused)) baseline.set(id, structuredClone(now))
     else baseline.set(id, adoptChanges(before, paused, now))
   }
@@ -313,8 +316,8 @@ export function recordDocumentChange(graph: SceneGraph, pageId: string): Documen
     pausedDepth += 1
     if (pausedDepth > 1) return
     layersAtPause = new Map()
-    variablesAtPause = structuredClone(graph.variables)
-    collectionsAtPause = structuredClone(graph.variableCollections)
+    variablesAtPause = null
+    collectionsAtPause = null
   }
 
   function resume(): void {
@@ -355,6 +358,12 @@ export function recordDocumentChange(graph: SceneGraph, pageId: string): Documen
       }
       if (!captured.has(node.id)) captured.set(node.id, captureNode(node))
     },
+    beforeVariables: () => {
+      if (pausedDepth > 0 && !variablesAtPause) {
+        variablesAtPause = structuredClone(graph.variables)
+        collectionsAtPause = structuredClone(graph.variableCollections)
+      }
+    },
     pause,
     resume
   })
@@ -393,8 +402,18 @@ export function recordDocumentChange(graph: SceneGraph, pageId: string): Documen
         if (page) pageIds.add(page)
     }
     change.pageIds = [...pageIds]
-    const byDepth = (nodes: Lookup) => (a: { id: string }, b: { id: string }) =>
-      depthIn(nodes, a.id) - depthIn(nodes, b.id)
+    const byDepth = (nodes: Lookup) => {
+      const depths = new Map<string, number>()
+      const of = (id: string) => {
+        let depth = depths.get(id)
+        if (depth === undefined) {
+          depth = depthIn(nodes, id)
+          depths.set(id, depth)
+        }
+        return depth
+      }
+      return (a: { id: string }, b: { id: string }) => of(a.id) - of(b.id)
+    }
     change.created.sort(byDepth(graph.nodes))
     change.children.after.sort(byDepth(graph.nodes))
     change.deleted.sort(byDepth(captured))
@@ -547,6 +566,7 @@ export function isEmptyDocumentChange(change: DocumentChange): boolean {
 export function applyDocumentChange(graph: SceneGraph, change: DocumentChange, side: Side): void {
   const restored = side === 'before' ? change.deleted : change.created
   const removed = side === 'before' ? change.created : change.deleted
+  if (change.collections.length > 0 || change.variables.length > 0) graph.willChangeVariables()
   restoreRecords(graph.variableCollections, change.collections, side)
   restoreRecords(graph.variables, change.variables, side)
   graph.preserveSourceMetadataDuring(() => {

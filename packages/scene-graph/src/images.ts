@@ -103,8 +103,8 @@ export interface ImageHeader extends Size {
 }
 
 /**
- * The type and size of a PNG, JPEG, GIF, or WebP, read from its header by `image-size`; null for
- * bytes it cannot read and for other formats.
+ * The type and size of a PNG, JPEG, GIF, or WebP, read from its header by `image-size`, as shown
+ * after its EXIF orientation; null for bytes it cannot read and for other formats.
  */
 export function imageHeader(data: Uint8Array): ImageHeader | null {
   let header: ReturnType<typeof readImageHeader>
@@ -114,7 +114,12 @@ export function imageHeader(data: Uint8Array): ImageHeader | null {
     return null
   }
   const type = header.type === undefined ? undefined : IMAGE_MIME_TYPES[header.type]
-  return type ? { type, width: header.width, height: header.height } : null
+  if (!type) return null
+  // EXIF orientations 5 to 8 turn the stored pixels a quarter turn, and decoders draw them so.
+  const turned = header.orientation !== undefined && header.orientation >= 5
+  return turned
+    ? { type, width: header.height, height: header.width }
+    : { type, width: header.width, height: header.height }
 }
 
 /** A four-character ISO media brand at `start`, or an empty string when the bytes are short. */

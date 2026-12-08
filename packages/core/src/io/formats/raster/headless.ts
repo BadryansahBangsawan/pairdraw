@@ -4,13 +4,8 @@ import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { SkiaRenderer } from '#core/canvas'
 
-import {
-  renderNodesToImage,
-  renderThumbnail,
-  sliceRegion,
-  type ExportFormat,
-  type RasterExportFormat
-} from './render'
+import { renderNodesToImageAsync } from './async-render'
+import { renderThumbnail, sliceRegion, type ExportFormat, type RasterExportFormat } from './render'
 
 let cachedCk: CanvasKit | null = null
 /** One offscreen renderer per CanvasKit: the CLI's own, and the app's build when it passes one. */
@@ -72,7 +67,7 @@ export async function headlessRenderNodes(
   renderer.invalidateAllPictures()
   const prepareIds = sliceRegion(graph, nodeIds) ? (graph.getNode(pageId)?.childIds ?? []) : nodeIds
   await renderer.prepareForExport(graph, pageId, prepareIds)
-  return renderNodesToImage(ck, renderer, graph, pageId, nodeIds, {
+  return renderNodesToImageAsync(ck, renderer, graph, pageId, nodeIds, {
     scale: options.scale ?? 1,
     format: options.format ?? 'PNG',
     quality: options.quality,

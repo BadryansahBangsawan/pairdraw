@@ -240,3 +240,452 @@ test('an agent edit with an off-scale gap goes through with a warning', async ()
     design_memory: { violations: [expect.objectContaining({ group: 'spacing', value: 13 })] }
   })
 })
+
+function withYieldingClock<T>(run: () => Promise<T>): Promise<T> {
+  const originalNow = performance.now.bind(performance)
+  let clock = 0
+  performance.now = () => {
+    clock += 20
+    return clock
+  }
+  return run().finally(() => {
+    performance.now = originalNow
+  })
+}
+
+function renderTool() {
+  return expectDefined(
+    ALL_TOOLS.find((tool) => tool.name === 'render'),
+    'render'
+  )
+}
+
+function fiveCardJSX(rootName = 'Agent Grid'): string {
+  const cards = Array.from({ length: 5 }, (_, i) => `<Frame name="Card ${i}" />`).join('')
+  return `<Frame name="${rootName}">${cards}</Frame>`
+}
+
+/** Runs `action` on the next task after the first node of a yielding render is created. */
+function onFirstRenderYield(targetStore: EditorStore, action: () => void): () => void {
+  let scheduled = false
+  const stop = targetStore.onEditorEvent('node:created', () => {
+    if (scheduled) return
+    scheduled = true
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => {
+      channel.port1.close()
+      channel.port2.close()
+      action()
+    }
+    channel.port2.postMessage(undefined)
+  })
+  return stop
+}
+
+test('user edit made while an agent render yields stays out of the agent undo entry', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
+    const unrelated = store.graph.createNode('RECTANGLE', pageId, {
+      name: 'Unrelated',
+      x: 10,
+      y: 20,
+      width: 50,
+      height: 50,
+      fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 0, g: 0, b: 0, a: 1 } }]
+    })
+    let userEdited = false
+    const stop = onFirstRenderYield(store, () => {
+      userEdited = true
+      store.updateNodeWithUndo(
+        unrelated.id,
+        {
+          x: 200,
+          fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0, a: 1 } }]
+        },
+        'Recolor'
+      )
+    })
+
+    try {
+      await runEditorTool({
+        store,
+        figma: makeFigmaFromStore(store, pageId),
+        def: renderTool(),
+        args: { jsx: fiveCardJSX() },
+        source: 'MCP'
+      })
+    } finally {
+      stop()
+    }
+
+    expect(userEdited).toBe(true)
+    expect(store.undo.undoLabel).toBe('MCP: render')
+    store.undoAction()
+    expect(store.graph.getChildren(pageId).map((node) => node.id)).toEqual([unrelated.id])
+    expect(store.graph.getNode(unrelated.id)?.x).toBe(200)
+    expect(store.graph.getNode(unrelated.id)?.fills[0]?.color.r).toBe(1)
+
+    expect(store.undo.undoLabel).toBe('Recolor')
+    store.undoAction()
+    expect(store.graph.getNode(unrelated.id)?.x).toBe(10)
+    expect(store.graph.getNode(unrelated.id)?.fills[0]?.color.r).toBe(0)
+  })
+})
+
+test('user edit made while an agent render yields is not rolled back when render throws or guard refuses', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
+    const unrelated = store.graph.createNode('RECTANGLE', pageId, {
+      name: 'Unrelated',
+      x: 10,
+      width: 50,
+      height: 50
+    })
+    // Case 1: render throws mid-way after yielding (invalid element at end), user drags unrelated without committing yet.
+    let dragged = false
+    const stop1 = onFirstRenderYield(store, () => {
+      dragged = true
+      store.graph.updateNode(unrelated.id, { x: 180 })
+    })
+    try {
+      await expect(
+        runEditorTool({
+          store,
+          figma: makeFigmaFromStore(store, pageId),
+          def: renderTool(),
+          args: {
+            jsx: '<Frame name="Bad"><Frame name="A" /><Frame name="B" /><Text><Frame name="Illegal" /></Text></Frame>'
+          },
+          source: 'MCP'
+        })
+      ).rejects.toThrow()
+    } finally {
+      stop1()
+    }
+    expect(dragged).toBe(true)
+    expect(store.graph.getNode(unrelated.id)?.x).toBe(180)
+    expect(store.graph.getChildren(pageId).map((node) => node.id)).toEqual([unrelated.id])
+
+    // Case 2: design guard refuses an off-system color, user edits unrelated mid-render.
+    store.setDesignMemory(allowDesignValue(createDesignMemory(), 'colors', '#1A73E8'))
+    let editedForGuard = false
+    const stop2 = onFirstRenderYield(store, () => {
+      editedForGuard = true
+      store.updateNodeWithUndo(unrelated.id, { x: 320 }, 'Move')
+    })
+    try {
+      await runEditorTool({
+        store,
+        figma: makeFigmaFromStore(store, pageId),
+        def: renderTool(),
+        args: {
+          jsx: '<Frame name="OffSystem" style={{background: "#FF00AA"}}><Frame name="A" /><Frame name="B" /></Frame>'
+        },
+        source: 'MCP'
+      })
+    } finally {
+      stop2()
+    }
+    expect(editedForGuard).toBe(true)
+    expect(store.graph.getNode(unrelated.id)?.x).toBe(320)
+  })
+})
+
+test('deleting the render parent mid-render aborts cleanly with no orphans', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
+    const parentFrame = store.graph.createNode('FRAME', pageId, {
+      name: 'Parent',
+      width: 200,
+      height: 200
+    })
+    let deletedParent = false
+    const stopDelete = onFirstRenderYield(store, () => {
+      deletedParent = true
+      store.recordEdit({ label: 'Delete' }, () => store.graph.deleteNode(parentFrame.id))
+    })
+    try {
+      await expect(
+        runEditorTool({
+          store,
+          figma: makeFigmaFromStore(store, pageId),
+          def: renderTool(),
+          args: { parent_id: parentFrame.id, jsx: fiveCardJSX('Inside Parent') },
+          source: 'MCP'
+        })
+      ).rejects.toThrow(/removed while rendering/i)
+    } finally {
+      stopDelete()
+    }
+    expect(deletedParent).toBe(true)
+    expect(store.graph.getNode(parentFrame.id)).toBeUndefined()
+    expect(store.graph.getChildren(pageId)).toEqual([])
+  })
+})
+
+test('switching pages mid-render lands layers on the target page and keeps undo intact', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
+    const page2 = store.graph.addPage('Page 2')
+    let switched = false
+    let switchDone: Promise<void> | undefined
+    const stopSwitch = onFirstRenderYield(store, () => {
+      switched = true
+      switchDone = store.switchPage(page2.id)
+    })
+    let result: { id?: string; error?: string }
+    try {
+      result = (await runEditorTool({
+        store,
+        figma: makeFigmaFromStore(store, pageId),
+        def: renderTool(),
+        args: { jsx: fiveCardJSX('On Page 1') },
+        source: 'MCP'
+      })) as { id?: string; error?: string }
+      await switchDone
+    } finally {
+      stopSwitch()
+    }
+    expect(result.error).toBeUndefined()
+    expect(result.id).toBeDefined()
+    expect(switched).toBe(true)
+    expect(store.state.currentPageId).toBe(page2.id)
+    expect(store.graph.getChildren(pageId).map((node) => node.name)).toEqual(['On Page 1'])
+    expect(store.graph.getNode(result.id ?? '')?.childIds).toHaveLength(5)
+    expect(store.graph.getChildren(page2.id)).toEqual([])
+    expect(store.undo.undoLabel).toBe('MCP: render')
+    store.undoAction()
+    expect(store.graph.getChildren(pageId)).toEqual([])
+  })
+})
+
+test('Cmd+Z and Cmd+Shift+Z pressed mid-render stay isolated from the agent step', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
+    const box = store.graph.createNode('RECTANGLE', pageId, {
+      name: 'Box',
+      x: 10,
+      width: 40,
+      height: 40
+    })
+    store.updateNodeWithUndo(box.id, { x: 90 }, 'Move box')
+    expect(store.graph.getNode(box.id)?.x).toBe(90)
+
+    let undid = false
+    const stopUndo = onFirstRenderYield(store, () => {
+      undid = true
+      store.undoAction()
+    })
+    try {
+      await runEditorTool({
+        store,
+        figma: makeFigmaFromStore(store, pageId),
+        def: renderTool(),
+        args: { jsx: fiveCardJSX('With Undo') },
+        source: 'MCP'
+      })
+    } finally {
+      stopUndo()
+    }
+
+    expect(undid).toBe(true)
+    expect(store.graph.getNode(box.id)?.x).toBe(10)
+    // Undoing the agent render must NOT jump box back to 90.
+    expect(store.undo.undoLabel).toBe('MCP: render')
+    store.undoAction()
+    expect(store.graph.getNode(box.id)?.x).toBe(10)
+
+    // Redo mid-render: redo Move box while a second render yields.
+    store.updateNodeWithUndo(box.id, { x: 75 }, 'Move box 2')
+    store.undoAction()
+    expect(store.graph.getNode(box.id)?.x).toBe(10)
+    let redid = false
+    const stopRedo = onFirstRenderYield(store, () => {
+      redid = true
+      store.redoAction()
+    })
+    try {
+      await runEditorTool({
+        store,
+        figma: makeFigmaFromStore(store, pageId),
+        def: renderTool(),
+        args: { jsx: fiveCardJSX('With Redo') },
+        source: 'MCP'
+      })
+    } finally {
+      stopRedo()
+    }
+
+    expect(redid).toBe(true)
+    expect(store.graph.getNode(box.id)?.x).toBe(75)
+    store.undoAction()
+    expect(store.graph.getNode(box.id)?.x).toBe(75)
+  })
+})
+
+test('a second agent render arriving mid-render waits for the first via the document lock', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
+    const figma = makeFigmaFromStore(store, pageId)
+    const createdOrder: string[] = []
+    const stop = store.onEditorEvent('node:created', (node) => {
+      if (node.name === 'First Grid' || node.name === 'Second Grid') {
+        createdOrder.push(node.name)
+      }
+    })
+
+    const first = runEditorTool({
+      store,
+      figma,
+      def: renderTool(),
+      args: { jsx: fiveCardJSX('First Grid') },
+      source: 'MCP'
+    })
+    const second = runEditorTool({
+      store,
+      figma,
+      def: renderTool(),
+      args: { jsx: fiveCardJSX('Second Grid') },
+      source: 'MCP'
+    })
+
+    try {
+      await Promise.all([first, second])
+    } finally {
+      stop()
+    }
+
+    expect(createdOrder).toEqual(['First Grid', 'Second Grid'])
+    expect(store.graph.getChildren(pageId).map((node) => node.name)).toEqual([
+      'First Grid',
+      'Second Grid'
+    ])
+    store.undoAction()
+    expect(store.graph.getChildren(pageId).map((node) => node.name)).toEqual(['First Grid'])
+    store.undoAction()
+    expect(store.graph.getChildren(pageId)).toEqual([])
+  })
+})
+
+function waitForStoreCondition(
+  targetStore: EditorStore,
+  predicate: () => boolean,
+  timeoutMs = 1000
+): Promise<void> {
+  if (predicate()) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (!predicate()) return
+      cleanup()
+      resolve()
+    }
+    const offCreated = targetStore.onEditorEvent('node:created', check)
+    const offUpdated = targetStore.onEditorEvent('node:updated', check)
+    const timer = setTimeout(() => {
+      cleanup()
+      reject(new Error('Timed out waiting for store condition'))
+    }, timeoutMs)
+    const cleanup = () => {
+      clearTimeout(timer)
+      offCreated()
+      offUpdated()
+    }
+  })
+}
+
+test('render into nested HUG auto-layout ancestors reflows siblings and supports undo/redo', async () => {
+  const pageId = store.state.currentPageId
+  const figma = makeFigmaFromStore(store, pageId)
+
+  const outer = store.graph.createNode('FRAME', pageId, {
+    name: 'Outer',
+    layoutMode: 'VERTICAL',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 10,
+    paddingRight: 10
+  })
+  const row = store.graph.createNode('FRAME', outer.id, {
+    name: 'Row',
+    layoutMode: 'HORIZONTAL',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    itemSpacing: 12
+  })
+  const sibling = store.graph.createNode('RECTANGLE', row.id, {
+    name: 'Sibling',
+    width: 40,
+    height: 30
+  })
+  store.runLayoutForNode(outer.id)
+  expect(store.graph.getNode(sibling.id)?.x).toBe(0)
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 60, height: 50 })
+
+  await runEditorTool({
+    store,
+    figma,
+    def: renderTool(),
+    args: {
+      parent_id: row.id,
+      insert_index: 0,
+      jsx: '<Frame name="Inserted" style={{width: 80, height: 70}} />'
+    },
+    source: 'MCP'
+  })
+
+  // Sibling reflowed right by 80 + 12 = 92; both HUG ancestors grew.
+  expect(store.graph.getNode(sibling.id)?.x).toBe(92)
+  expect(store.graph.getNode(row.id)).toMatchObject({ width: 132, height: 70 })
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 152, height: 90 })
+
+  // Undo restores original sibling position and HUG ancestor dimensions.
+  store.undoAction()
+  expect(store.graph.getNode(sibling.id)?.x).toBe(0)
+  expect(store.graph.getNode(row.id)).toMatchObject({ width: 40, height: 30 })
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 60, height: 50 })
+
+  // Redo restores the inserted child, sibling reflow, and HUG growth.
+  store.redoAction()
+  expect(store.graph.getNode(sibling.id)?.x).toBe(92)
+  expect(store.graph.getNode(outer.id)).toMatchObject({ width: 152, height: 90 })
+})
+
+test('render into a component propagates to its instance on the page', async () => {
+  const pageId = store.state.currentPageId
+  const figma = makeFigmaFromStore(store, pageId)
+
+  const comp = store.graph.createNode('COMPONENT', pageId, {
+    name: 'CardComp',
+    layoutMode: 'VERTICAL',
+    primaryAxisSizing: 'HUG',
+    counterAxisSizing: 'HUG',
+    width: 100,
+    height: 40
+  })
+  store.graph.createNode('RECTANGLE', comp.id, { name: 'Base', width: 100, height: 40 })
+  const inst = expectDefined(store.graph.createInstance(comp.id, pageId), 'instance')
+  store.runLayoutForNode(comp.id)
+  store.runLayoutForNode(inst.id)
+  expect(store.graph.getNode(inst.id)?.childIds).toHaveLength(1)
+
+  await runEditorTool({
+    store,
+    figma,
+    def: renderTool(),
+    args: {
+      parent_id: comp.id,
+      jsx: '<Frame name="Badge" style={{width: 100, height: 30}} />'
+    },
+    source: 'MCP'
+  })
+  await waitForStoreCondition(
+    store,
+    () =>
+      (store.graph.getNode(inst.id)?.childIds.length ?? 0) === 2 &&
+      store.graph.getNode(inst.id)?.height === 70
+  )
+  expect(store.graph.getNode(inst.id)?.childIds).toHaveLength(2)
+  expect(store.graph.getNode(inst.id)?.height).toBe(70)
+})

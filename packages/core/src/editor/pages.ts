@@ -3,6 +3,7 @@ import { limitAsync } from 'es-toolkit/promise'
 import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { instanceMainComponent } from '@pairdraw/scene-graph/instances'
 import type { Color } from '@pairdraw/scene-graph/primitives'
+import { yieldTask } from '@pairdraw/scene-graph/yield'
 
 import { restoreDeletedEntries } from '#core/editor/clipboard/history'
 import { snapshotSubtree } from '#core/editor/history/subtree'
@@ -58,6 +59,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 }
 
 const MAX_CONCURRENT_FONT_LOADS = 4
+const PAGE_PREPARE_YIELD_INTERVAL_MS = 32
 /** What preparing a page needs drawn once it is laid out, such as its shaders' frames. */
 interface PageDrawing {
   drawPageShaderFrames(
@@ -209,6 +211,28 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     }
   }
 
+  /**
+   * Lays out component sets one by one, giving the page a turn every so often; false when a
+   * newer page switch superseded this one meanwhile.
+   */
+  async function layOutComponentSets(
+    sets: readonly string[],
+    generation: number,
+    signal?: AbortSignal
+  ): Promise<boolean> {
+    let lastYieldAt = performance.now()
+    for (const setId of sets) {
+      ctx.graph.applyDerivedLayoutDuring(() => computeAllLayouts(ctx.graph, setId))
+      if (performance.now() - lastYieldAt >= PAGE_PREPARE_YIELD_INTERVAL_MS) {
+        await yieldTask()
+        throwIfAborted(signal)
+        if (generation !== pageSwitchGeneration) return false
+        lastYieldAt = performance.now()
+      }
+    }
+    return true
+  }
+
   async function preparePage(
     pageId: string,
     options: PreparePageOptions = {}
@@ -228,13 +252,15 @@ export function createPageActions(ctx: EditorContext, drawing?: PageDrawing) {
     await resolveFonts([pageId, ...sets], page.name, options)
     throwIfAborted(options.signal)
     if (generation !== pageSwitchGeneration) return null
-    if (sets.length > 0)
-      ctx.graph.applyDerivedLayoutDuring(() => {
-        for (const setId of sets) computeAllLayouts(ctx.graph, setId)
-      })
+    if (!(await layOutComponentSets(sets, generation, options.signal))) return null
     // A page visited before keeps the layout it got then, unless something it depends on changed.
     if ((ctx.getRenderer() || populated) && !pageLayouts.isCurrent(pageId)) {
       options.onProgress?.({ phase: 'layout', detail: page.name })
+      if (sets.length > 0) {
+        await yieldTask()
+        throwIfAborted(options.signal)
+        if (generation !== pageSwitchGeneration) return null
+      }
       ctx.graph.applyDerivedLayoutDuring(() => computeAllLayouts(ctx.graph, pageId))
       pageLayouts.record(pageId)
     }

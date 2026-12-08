@@ -13,7 +13,7 @@ import {
 import {
   headlessRenderNodes,
   type RasterExportFormat,
-  renderNodesToImage
+  renderNodesToImageAsync
 } from '@pairdraw/core/io/formats/raster'
 import type { SceneGraph } from '@pairdraw/scene-graph'
 
@@ -168,7 +168,7 @@ export function createExportTargetActions(editor: Editor, state: EditorState, io
         await getCanvasKit()
       )
     }
-    return renderNodesToImage(renderer.ck, renderer, editor.graph, ownerPageId, ids, {
+    return renderNodesToImageAsync(renderer.ck, renderer, editor.graph, ownerPageId, ids, {
       scale,
       format,
       quality

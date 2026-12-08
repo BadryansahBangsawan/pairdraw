@@ -62,8 +62,10 @@ export function writeVariableValue(
   modeId: string,
   value: VariableValue
 ): void {
-  variable.valuesByMode[modeId] = structuredClone(value)
-  updateTokenExpression(variable, modeId, value)
+  graph.updateVariable(variable.id, (stored) => {
+    stored.valuesByMode[modeId] = structuredClone(value)
+    updateTokenExpression(stored, modeId, value)
+  })
   reconcileVariableLayouts(graph, { variables: [variable.id] })
 }
 
@@ -84,6 +86,11 @@ export class FigmaVariable {
     return variable
   }
 
+  /** Writes into the stored variable, so a paused edit leaves the write alone. */
+  #update(update: (variable: Variable) => void): void {
+    this.#graph.updateVariable(this.#variable.id, update)
+  }
+
   get name(): string {
     return this.#variable.name
   }
@@ -91,7 +98,9 @@ export class FigmaVariable {
   set name(name: string) {
     const variable = this.#variable
     assertVariableName(this.#graph, 'set_name', name, variable.collectionId, variable.id)
-    variable.name = name
+    this.#update((stored) => {
+      stored.name = name
+    })
   }
 
   get description(): string {
@@ -99,7 +108,9 @@ export class FigmaVariable {
   }
 
   set description(description: string) {
-    this.#variable.description = description
+    this.#update((variable) => {
+      variable.description = description
+    })
   }
 
   get hiddenFromPublishing(): boolean {
@@ -107,7 +118,9 @@ export class FigmaVariable {
   }
 
   set hiddenFromPublishing(hidden: boolean) {
-    this.#variable.hiddenFromPublishing = hidden
+    this.#update((variable) => {
+      variable.hiddenFromPublishing = hidden
+    })
   }
 
   get variableCollectionId(): string {
@@ -140,11 +153,16 @@ export class FigmaVariable {
   set scopes(scopes: FigmaVariableScope[]) {
     const variable = this.#variable
     if (scopes.includes('ALL_SCOPES')) {
-      delete variable.scopes
+      this.#update((stored) => {
+        delete stored.scopes
+      })
       return
     }
     const unnamed = (variable.scopes ?? []).filter((scope) => figmaScope(scope).length === 0)
-    variable.scopes = uniq([...scopes.map(documentScope), ...unnamed])
+    const next = uniq([...scopes.map(documentScope), ...unnamed])
+    this.#update((stored) => {
+      stored.scopes = next
+    })
   }
 
   get codeSyntax(): Partial<Record<CodeSyntaxPlatform, string>> {
@@ -152,14 +170,16 @@ export class FigmaVariable {
   }
 
   setVariableCodeSyntax(platform: CodeSyntaxPlatform, value: string): void {
-    const variable = this.#variable
-    variable.codeSyntax = { ...variable.codeSyntax, [platform]: value }
+    this.#update((variable) => {
+      variable.codeSyntax = { ...variable.codeSyntax, [platform]: value }
+    })
   }
 
   removeVariableCodeSyntax(platform: CodeSyntaxPlatform): void {
-    const variable = this.#variable
-    const { [platform]: _removed, ...rest } = variable.codeSyntax ?? {}
-    variable.codeSyntax = rest
+    this.#update((variable) => {
+      const { [platform]: _removed, ...rest } = variable.codeSyntax ?? {}
+      variable.codeSyntax = rest
+    })
   }
 
   /** Sets one mode's value; a reference that would make the variable read itself is ignored. */
@@ -224,7 +244,9 @@ export class FigmaVariableCollection {
   }
 
   set name(name: string) {
-    this.#collection.name = name
+    this.#graph.updateVariableCollection(this.#collection.id, (collection) => {
+      collection.name = name
+    })
   }
 
   get hiddenFromPublishing(): boolean {

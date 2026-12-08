@@ -72,6 +72,7 @@ export function applyGraphTransfer(target: SceneGraph, input: GraphTransferPlan)
     } catch (error) {
       for (const node of plan.nodes.toReversed())
         if (target.getNode(node.id)) target.deleteNode(node.id)
+      target.willChangeVariables()
       for (const variable of plan.variables) target.variables.delete(variable.id)
       for (const collection of plan.collections) {
         target.variableCollections.delete(collection.id)

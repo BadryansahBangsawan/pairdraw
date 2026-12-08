@@ -139,6 +139,8 @@ export function bindVariableSync({
     isValid: (value: unknown) => value is T,
     ids: ReadonlySet<string>
   ): void {
+    // A paused edit keeps what it holds of variables before a peer's records replace them.
+    if (ids.size > 0) graph().willChangeVariables()
     for (const id of ids) {
       const value: unknown = records.get(id)?.toJSON()
       if (value === undefined) target.delete(id)
@@ -166,7 +168,10 @@ export function bindVariableSync({
         .map((variable) => variable.id)
         .toSorted()
       const next = [...existing, ...missing]
-      if (!isEqual(collection.variableIds, next)) collection.variableIds = next
+      if (isEqual(collection.variableIds, next)) continue
+      graph().updateVariableCollection(id, (target) => {
+        target.variableIds = next
+      })
     }
   }
 
@@ -178,11 +183,7 @@ export function bindVariableSync({
     events: Y.YEvent<Y.Map<unknown>>[]
   ): Set<string> {
     const ids = changedIds(records, events)
-    for (const id of ids) {
-      const value: unknown = records.get(id)?.toJSON()
-      if (value === undefined) target.delete(id)
-      else if (isValid(value)) applyRecord(target, id, value)
-    }
+    takeAll(records, target, isValid, ids)
     return ids
   }
 

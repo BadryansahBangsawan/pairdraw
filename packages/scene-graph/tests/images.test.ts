@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 
 import { toUint8Array } from 'js-base64'
 
@@ -96,8 +97,7 @@ describe('imageMimeType', () => {
 
   test('reads an AVIF brand from the ISO media header', () => {
     const avif = new Uint8Array([
-      0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0x00, 0x00, 0x00,
-      0x00
+      0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0x00, 0x00, 0x00, 0x00
     ])
     expect(imageMimeType(avif)).toBe('image/avif')
   })
@@ -112,6 +112,15 @@ describe('imageSize', () => {
   test('gives the size from the header, or null for bytes it cannot read', () => {
     expect(imageSize(toUint8Array(IMAGES[0][2]))).toEqual({ width: 37, height: 21 })
     expect(imageSize(new TextEncoder().encode('not an image'))).toBeNull()
+  })
+
+  test('gives the size an EXIF orientation shows, as decoders draw it', () => {
+    // A 4 × 2 JPEG whose EXIF orientation 6 turns it upright, as a phone saves a portrait photo.
+    const rotated = new Uint8Array(
+      readFileSync(new URL('fixtures/orientation-6.jpg', import.meta.url))
+    )
+    expect(imageSize(rotated)).toEqual({ width: 2, height: 4 })
+    expect(imageHeader(rotated)).toEqual({ type: 'image/jpeg', width: 2, height: 4 })
   })
 })
 

@@ -5,6 +5,7 @@
   "windows": ["main", "editor-*"],
   "permissions": [
     "core:default",
+    "core:window:allow-close",
     "core:window:allow-destroy",
     "core:webview:allow-create-webview-window",
     "core:window:allow-set-focus",

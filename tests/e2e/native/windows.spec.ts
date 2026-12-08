@@ -40,4 +40,42 @@ describe('native multi-window', () => {
     const second = await invokeNative<string>('open_window')
     assert.equal(second, 'editor-3')
   })
+
+  it('lets an editor window close itself, as Cmd+W does for a window holding only Home', async function () {
+    this.timeout(180_000)
+    const original = await browser.getWindowHandle()
+    const before = await browser.getWindowHandles()
+    const label = await invokeNative<string>('open_window')
+
+    let created: string | undefined
+    await browser.waitUntil(
+      async () => {
+        const handles = await browser.getWindowHandles()
+        created = handles.find((handle) => !before.includes(handle))
+        return created !== undefined
+      },
+      { timeout: 30_000, timeoutMsg: 'the new window did not appear' }
+    )
+    assert.ok(created)
+    try {
+      await browser.switchToWindow(created)
+      await browser.waitUntil(
+        async () => browser.execute(() => Boolean(window.pairdraw?.getStore?.())),
+        { timeout: 30_000, timeoutMsg: 'the new editor window did not boot' }
+      )
+      // What `getCurrentWindow().close()` sends: the window asks to close, and its close guard
+      // destroys it once nothing is left unsaved. The reply dies with the window, so whether the
+      // window went is what this checks, and a refused close fails on the wait below.
+      await invokeNative('plugin:window|close', { label }).catch(() => undefined)
+      await browser.waitUntil(
+        async () => {
+          const handles = await browser.getWindowHandles()
+          return !handles.includes(created ?? '')
+        },
+        { timeout: 30_000, timeoutMsg: 'the editor window did not close' }
+      )
+    } finally {
+      await browser.switchToWindow(original)
+    }
+  })
 })

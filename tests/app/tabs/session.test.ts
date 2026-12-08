@@ -29,7 +29,7 @@ describe('the session a tab list describes', () => {
         tab('two', '/Users/someone/Designs/dashboard.pen', 'page-dashboard')
       ],
       'two'
-    ).session
+    )
 
     expect(session).toEqual({
       tabs: [
@@ -43,8 +43,8 @@ describe('the session a tab list describes', () => {
   test('falls back to the first file when the tab in front has no path', () => {
     const session = sessionOfTabs([tab('one', '/tmp/one.fig'), tab('untitled', null)], 'untitled')
 
-    expect(session.session.activeIndex).toBe(0)
-    expect(session.opened).toBe(1)
+    expect(session.activeIndex).toBe(0)
+    expect(session.tabs).toHaveLength(1)
   })
 
   test('does not wipe the stored session while tabs are still restoring', async () => {

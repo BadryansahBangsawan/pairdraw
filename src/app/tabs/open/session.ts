@@ -1,17 +1,31 @@
 import { readTauriDesignFile } from '@/app/shell/menu/files'
 import { getTabsSnapshot, openFileInNewTab, switchTab, withSessionRestore } from '@/app/tabs'
 import type { SavedSession } from '@/app/tabs/session'
+import { focusDocumentWindow } from '@/app/window/documents'
+import { windowLabel } from '@/app/window/identity'
+
+export interface RestoreSessionIo {
+  focusWindow?: (path: string) => Promise<boolean>
+  readFile?: (path: string) => Promise<File>
+}
 
 /**
- * Reopens the files the last session showed, and the pages they were on. A file that moved or can
- * no longer be read is skipped: the session must not stop the app from starting.
+ * Reopens the files the last session showed, and the pages they were on, in the main window only.
+ * A file already open in another window is never opened twice, and a file that moved or can no
+ * longer be read is skipped so the app still starts.
  */
-export async function restoreSessionTabs(session: SavedSession | null): Promise<void> {
-  if (!session || session.tabs.length === 0) return
+export async function restoreSessionTabs(
+  session: SavedSession | null,
+  io: RestoreSessionIo = {}
+): Promise<void> {
+  if (windowLabel() !== 'main' || !session || session.tabs.length === 0) return
+  const focusWindow = io.focusWindow ?? focusDocumentWindow
+  const readFile = io.readFile ?? readTauriDesignFile
   await withSessionRestore(async () => {
     for (const entry of session.tabs) {
       try {
-        const file = await readTauriDesignFile(entry.path)
+        if (await focusWindow(entry.path)) continue
+        const file = await readFile(entry.path)
         const store = await openFileInNewTab(file, undefined, entry.path)
         if (entry.pageId && store.graph.getPages().some((page) => page.id === entry.pageId)) {
           await store.switchPage(entry.pageId)

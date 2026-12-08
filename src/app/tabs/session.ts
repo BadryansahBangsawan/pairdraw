@@ -2,6 +2,7 @@ import { useLocalStorage } from '@vueuse/core'
 import * as v from 'valibot'
 
 import { isTauri } from '@/app/tauri/env'
+import { windowLabel } from '@/app/window/identity'
 
 import type { Tab } from './index'
 
@@ -44,10 +45,7 @@ export function readSavedSession(): SavedSession | null {
 }
 
 /** The session a tab list describes, in the order the tabs hold it. */
-export function sessionOfTabs(
-  tabs: readonly Tab[],
-  activeTabId: string
-): { session: SavedSession; opened: number } {
+export function sessionOfTabs(tabs: readonly Tab[], activeTabId: string): SavedSession {
   const entries = tabs.flatMap((tab) => {
     if (tab.kind !== 'document') return []
     const path = tab.store.getDocumentFilePath()
@@ -56,15 +54,12 @@ export function sessionOfTabs(
   })
   const activeIndex = entries.findIndex((entry) => entry.id === activeTabId)
   return {
-    session: {
-      tabs: entries.map(({ path, pageId }) => ({ path, pageId })),
-      activeIndex: Math.max(activeIndex, 0)
-    },
-    opened: entries.length
+    tabs: entries.map(({ path, pageId }) => ({ path, pageId })),
+    activeIndex: Math.max(activeIndex, 0)
   }
 }
 
 export function rememberSessionTabs(tabs: readonly Tab[], activeTabId: string): void {
-  if (!isTauri()) return
-  savedSession.value = sessionOfTabs(tabs, activeTabId).session
+  if (!isTauri() || windowLabel() !== 'main') return
+  savedSession.value = sessionOfTabs(tabs, activeTabId)
 }

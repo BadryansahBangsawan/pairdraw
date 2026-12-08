@@ -49,6 +49,8 @@ import { announceFileOpened } from '@/app/tabs/open/events'
 import { figFile } from '@/app/tabs/open/fig'
 import { findTabByFileIdentity, hasFileIdentity } from '@/app/tabs/open/identity'
 import { readStorageDocument } from '@/app/tabs/open/storage'
+import { rememberSessionTabs } from '@/app/tabs/session'
+import { isTauri } from '@/app/tauri/env'
 
 /**
  * Home, pinned first; a New file tab, which offers what to create and the recent files, as
@@ -73,6 +75,24 @@ function generateTabId(): string {
 
 const tabsRef = shallowRef<Tab[]>([])
 const activeTabId = shallowRef('')
+
+/** How soon after the tab list settles the session it describes is kept for the next launch. */
+const SESSION_SAVE_DELAY_MS = 300
+let sessionSaveTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Keeps the open files for the next launch, after the flurry of tabs a startup or a restore makes. */
+function scheduleSessionSave(): void {
+  if (!isTauri()) return
+  clearTimeout(sessionSaveTimer)
+  sessionSaveTimer = setTimeout(persistSessionNow, SESSION_SAVE_DELAY_MS)
+}
+
+/** Writes the session now, as a quit must before its window goes. */
+export function persistSessionNow(): void {
+  clearTimeout(sessionSaveTimer)
+  sessionSaveTimer = undefined
+  rememberSessionTabs(tabsRef.value, activeTabId.value)
+}
 
 export const activeTab = computed(() => tabsRef.value.find((t) => t.id === activeTabId.value))
 
@@ -221,6 +241,7 @@ function activateTab(tab: Tab) {
   const disposeNavigation = setPairdrawStore(tab.store)
   stopNavigationHooks.get(tab.store)?.()
   stopNavigationHooks.set(tab.store, tab.store.onDispose(disposeNavigation))
+  scheduleSessionSave()
 }
 
 /** Activates the tab. False when no tab carries that id, so callers can tell a no-op apart. */
@@ -326,7 +347,7 @@ function removeTab(closingTab: Tab): void {
   if (wasActive) {
     const newIdx = Math.min(idx, tabsRef.value.length - 1)
     activateTab(tabsRef.value[newIdx])
-  }
+  } else scheduleSessionSave()
 }
 
 function isDOMImportFile(file: File): boolean {
@@ -750,6 +771,9 @@ async function flushAllAutosavesBeforeClose(): Promise<boolean> {
 }
 
 export async function prepareForClose(): Promise<boolean> {
+  // The pages the tabs show are part of the session, so a page swap made just before quitting is
+  // kept even though no tab change would have scheduled a save.
+  persistSessionNow()
   const documents = () =>
     tabsRef.value
       .filter((tab) => tab.kind === 'document' || tab.store.hasUnsavedChanges())

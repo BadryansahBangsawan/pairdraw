@@ -6,7 +6,7 @@ import { computeDescendantVisualBounds } from '@pairdraw/scene-graph/geometry'
 
 import { needsImagePreviews } from '#core/canvas/images/previews'
 import type { RenderOverlays, SkiaRenderer } from '#core/canvas/renderer'
-import { renderChildIds, renderNodeCooperative } from '#core/canvas/scene'
+import { renderChildIds } from '#core/canvas/scene'
 import { playIslandRoots } from '#core/editor/play/islands'
 import type { EditorState } from '#core/editor/types'
 import { resolveEditorProfile } from '#core/editor/views/profile'
@@ -17,13 +17,15 @@ import { drawChromePass, drawLabelPass, drawOverlayPass } from './overlay-pass'
 import { renderSceneBacking, updateSceneBackingPreviewState } from './retained-backing'
 import { hasTransientPreviews, renderPageWithPreviews } from './transient-previews'
 
-type ExportDrawRenderer = Pick<
-  SkiaRenderer,
-  'worldViewport' | 'viewportImageRendering' | 'drawingFullEffects' | 'nodePaths'
->
-
-/** Sets `r` up to draw a whole page for an export; the returned function puts it back. */
-function beginExportDraw(r: ExportDrawRenderer): () => void {
+export function renderSceneToCanvas(
+  r: Pick<
+    SkiaRenderer,
+    'worldViewport' | 'viewportImageRendering' | 'drawingFullEffects' | 'renderNode' | 'nodePaths'
+  >,
+  canvas: Canvas,
+  graph: SceneGraph,
+  pageId: string
+): void {
   r.nodePaths.releaseUncached()
   const prevViewport = r.worldViewport
   const previewMode = r.viewportImageRendering
@@ -32,48 +34,15 @@ function beginExportDraw(r: ExportDrawRenderer): () => void {
   // An export matches the document even when the canvas draws effects cheaply.
   r.drawingFullEffects = true
   r.worldViewport = { x: -1e9, y: -1e9, w: 2e9, h: 2e9 }
-  return () => {
-    r.worldViewport = prevViewport
-    r.viewportImageRendering = previewMode
-    r.drawingFullEffects = previousFullEffects
-  }
-}
-
-export function renderSceneToCanvas(
-  r: ExportDrawRenderer & Pick<SkiaRenderer, 'renderNode'>,
-  canvas: Canvas,
-  graph: SceneGraph,
-  pageId: string
-): void {
-  const end = beginExportDraw(r)
   try {
     const pageNode = graph.getNode(pageId)
     if (pageNode) {
       for (const childId of pageNode.childIds) r.renderNode(canvas, graph, childId, {})
     }
   } finally {
-    end()
-  }
-}
-
-/**
- * `renderSceneToCanvas`, awaiting `pause` between the layers it draws whole, so the page can
- * answer while a large export draws. The canvas gets the same calls, so the pixels match.
- */
-export async function renderSceneToCanvasCooperative(
-  r: SkiaRenderer,
-  canvas: Canvas,
-  graph: SceneGraph,
-  pageId: string,
-  pause: () => Promise<void>
-): Promise<void> {
-  const end = beginExportDraw(r)
-  try {
-    for (const childId of graph.getNode(pageId)?.childIds ?? []) {
-      await renderNodeCooperative(r, canvas, graph, childId, 0, 0, false, pause)
-    }
-  } finally {
-    end()
+    r.worldViewport = prevViewport
+    r.viewportImageRendering = previewMode
+    r.drawingFullEffects = previousFullEffects
   }
 }
 

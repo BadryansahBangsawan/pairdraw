@@ -294,13 +294,6 @@ export function renderChildIds(
   )
 }
 
-/** Whether a frame clips the children it draws to its shape. */
-function clipsChildren(node: SceneNode, childIds: readonly string[]): boolean {
-  const isClippableContainer =
-    node.type === 'FRAME' || node.type === 'COMPONENT' || node.type === 'INSTANCE'
-  return isClippableContainer && node.clipsContent && childIds.length > 0
-}
-
 function renderChildren(
   r: SkiaRenderer,
   canvas: Canvas,
@@ -312,8 +305,10 @@ function renderChildren(
   hasTransformedAncestor: boolean
 ): void {
   if (node.type === 'BOOLEAN_OPERATION') return
+  const isClippableContainer =
+    node.type === 'FRAME' || node.type === 'COMPONENT' || node.type === 'INSTANCE'
   const childIds = drawnChildIds(node)
-  if (clipsChildren(node, childIds)) {
+  if (isClippableContainer && node.clipsContent && childIds.length > 0) {
     canvas.save()
     r.clipNodeShape(canvas, node)
     // A frame a playing prototype scrolled draws its content moved by the offset, inside the clip.
@@ -435,25 +430,6 @@ function drawsNode(node: SceneNode, overlays: RenderOverlays): boolean {
   return overlays.nodeEditState?.nodeId !== node.id && !overlays.playIslands?.has(node.id)
 }
 
-/** Unwinds a layer whose drawing threw, so the layers after it draw as if it were absent. */
-function recoverNodeDrawFailure(
-  r: SkiaRenderer,
-  canvas: Canvas,
-  depth: number,
-  nodeId: string,
-  error: unknown
-): void {
-  canvas.restoreToCount(depth)
-  // A throw skips the exit guards, so the next layer must not inherit their paints.
-  r.effectLayerPaint.setImageFilter(null)
-  r.effectLayerPaint.setColorFilter(null)
-  r.effectLayerPaint.setBlendMode(r.ck.BlendMode.SrcOver)
-  r.opacityPaint.setAlphaf(1)
-  r.opacityPaint.setBlendMode(r.ck.BlendMode.SrcOver)
-  r.opacityPaint.setImageFilter(null)
-  reportNodeDrawFailure(r, nodeId, error)
-}
-
 export function renderNode(
   r: SkiaRenderer,
   canvas: Canvas,
@@ -573,85 +549,15 @@ export function renderNode(
     }
     canvas.restore()
   } catch (error) {
-    recoverNodeDrawFailure(r, canvas, depth, node.id, error)
-  }
-}
-
-/**
- * Whether `renderNode` draws `node`'s children straight onto the canvas one after another, with
- * nothing that takes them as a whole: no layer, effect, mask run, or boolean.
- */
-function drawsChildrenInPlace(graph: SceneGraph, node: SceneNode): boolean {
-  return (
-    node.childIds.length > 0 &&
-    node.type !== 'BOOLEAN_OPERATION' &&
-    node.opacity >= 1 &&
-    !needsIsolatedBlendLayer(node.blendMode) &&
-    !node.effects.some((effect) => effect.visible) &&
-    !node.childIds.some((childId) => graph.getNode(childId)?.isMask === true)
-  )
-}
-
-/**
- * `renderNode` without overlays, awaiting `pause` after each layer it draws whole. A layer that
- * draws its children in place is opened as `renderNode` opens it and its children are walked the
- * same way, so the canvas gets the same calls in the same order: the pixels match.
- */
-export async function renderNodeCooperative(
-  r: SkiaRenderer,
-  canvas: Canvas,
-  graph: SceneGraph,
-  nodeId: string,
-  parentAbsX: number,
-  parentAbsY: number,
-  hasTransformedAncestor: boolean,
-  pause: () => Promise<void>
-): Promise<void> {
-  const overlays: RenderOverlays = {}
-  const node = graph.getNode(nodeId)
-  // A play scene or a sticky placeholder swaps the node drawn; `renderNode` handles those.
-  const open =
-    node !== undefined &&
-    drawsChildrenInPlace(graph, node) &&
-    r.stickyPlaceholder === null &&
-    playSceneGraph(r, nodeId, overlays) === null
-  if (!open) {
-    r.renderNode(canvas, graph, nodeId, overlays, parentAbsX, parentAbsY, hasTransformedAncestor)
-    await pause()
-    return
-  }
-  if (!drawsNode(node, overlays)) return
-  r._nodeCount++
-  const absX = parentAbsX + node.x
-  const absY = parentAbsY + node.y
-  if (isCulled(r, graph, node, absX, absY, hasTransformedAncestor)) {
-    r._culledCount++
-    return
-  }
-  r.useDocumentColorSpace(graph.documentColorSpace)
-  const depth = canvas.getSaveCount()
-  try {
-    const childIds = drawnChildIds(node)
-    try {
-      canvas.save()
-      canvas.translate(node.x, node.y)
-      applyNodeTransforms(canvas, node, overlays)
-      renderNodeContent(r, canvas, graph, node, overlays)
-      drawLayoutGrids(r, canvas, node, overlays)
-      if (clipsChildren(node, childIds)) {
-        canvas.save()
-        r.clipNodeShape(canvas, node)
-      }
-    } catch (error) {
-      recoverNodeDrawFailure(r, canvas, depth, node.id, error)
-      return
-    }
-    const transformed = hasTransformedAncestor || hasNodeTransform(projectedNode(node))
-    for (const childId of childIds) {
-      await renderNodeCooperative(r, canvas, graph, childId, absX, absY, transformed, pause)
-    }
-  } finally {
     canvas.restoreToCount(depth)
+    // A throw skips the exit guards, so the next layer must not inherit their paints.
+    r.effectLayerPaint.setImageFilter(null)
+    r.effectLayerPaint.setColorFilter(null)
+    r.effectLayerPaint.setBlendMode(r.ck.BlendMode.SrcOver)
+    r.opacityPaint.setAlphaf(1)
+    r.opacityPaint.setBlendMode(r.ck.BlendMode.SrcOver)
+    r.opacityPaint.setImageFilter(null)
+    reportNodeDrawFailure(r, node.id, error)
   }
 }
 

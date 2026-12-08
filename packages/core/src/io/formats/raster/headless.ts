@@ -26,8 +26,7 @@ export async function initCanvasKit(): Promise<CanvasKit> {
   return cachedCk
 }
 
-/** A renderer that draws only what it is given, offscreen, with no editor state of its own. */
-export async function createRenderer(ck: CanvasKit): Promise<SkiaRenderer> {
+async function createRenderer(ck: CanvasKit): Promise<SkiaRenderer> {
   const surface = ck.MakeSurface(1, 1)
   if (!surface) throw new Error('Failed to create CanvasKit surface')
   const renderer = new SkiaRenderer(ck, surface)

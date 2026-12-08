@@ -13,7 +13,6 @@ export {
   type ExportFormat
 } from './render'
 export { initCanvasKit, headlessRenderNodes, headlessRenderThumbnail } from './headless'
-export { renderNodesToImageAsync } from './cooperative'
 export {
   createCanvasKitRasterCodec,
   type EncodedPNG,

@@ -1,9 +1,12 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 
-import type { Tab } from '@/app/tabs'
-import { sessionOfTabs } from '@/app/tabs/session'
+import { createHomeTab, withSessionRestore, type Tab } from '@/app/tabs'
+import { savedSession, sessionOfTabs } from '@/app/tabs/session'
 
 import { asDouble } from '#tests/helpers/doubles'
+import { clearTabGlobals, setupTabGlobals } from '#tests/helpers/tabs/globals'
+
+afterEach(clearTabGlobals)
 
 function tab(id: string, path: string | null, pageId = 'page-1'): Tab {
   return asDouble<Tab>({
@@ -42,5 +45,23 @@ describe('the session a tab list describes', () => {
 
     expect(session.session.activeIndex).toBe(0)
     expect(session.opened).toBe(1)
+  })
+
+  test('does not wipe the stored session while tabs are still restoring', async () => {
+    setupTabGlobals()
+    const tauriWindow = globalThis.window as Window & { __TAURI_INTERNALS__?: object }
+    tauriWindow.__TAURI_INTERNALS__ = {}
+    const previous = {
+      tabs: [{ path: '/tmp/a.fig', pageId: '0:1' }],
+      activeIndex: 0
+    }
+    savedSession.value = previous
+    createHomeTab()
+
+    await withSessionRestore(async () => {
+      // Longer than SESSION_SAVE_DELAY_MS (300 ms): the Home tab must not overwrite the session.
+      await new Promise((resolve) => setTimeout(resolve, 350))
+      expect(savedSession.value).toEqual(previous)
+    })
   })
 })

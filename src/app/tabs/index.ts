@@ -79,12 +79,26 @@ const activeTabId = shallowRef('')
 /** How soon after the tab list settles the session it describes is kept for the next launch. */
 const SESSION_SAVE_DELAY_MS = 300
 let sessionSaveTimer: ReturnType<typeof setTimeout> | undefined
+let sessionRestoreDepth = 0
 
 /** Keeps the open files for the next launch, after the flurry of tabs a startup or a restore makes. */
 function scheduleSessionSave(): void {
-  if (!isTauri()) return
+  if (!isTauri() || sessionRestoreDepth > 0) return
   clearTimeout(sessionSaveTimer)
   sessionSaveTimer = setTimeout(persistSessionNow, SESSION_SAVE_DELAY_MS)
+}
+
+/** Pauses session writes while a previous session is reopening, then records the restored tabs. */
+export async function withSessionRestore<T>(run: () => Promise<T>): Promise<T> {
+  sessionRestoreDepth++
+  clearTimeout(sessionSaveTimer)
+  sessionSaveTimer = undefined
+  try {
+    return await run()
+  } finally {
+    sessionRestoreDepth--
+    if (sessionRestoreDepth === 0) persistSessionNow()
+  }
 }
 
 /** Writes the session now, as a quit must before its window goes. */
@@ -665,6 +679,7 @@ export async function openFileInNewTab(
       refreshOpenedFigCover(path, store)
     }
     rememberOpenedPath(path)
+    scheduleSessionSave()
     if (isFig && hasFileIdentity(identity)) {
       // A browser file handle reports when the file last changed; desktop bytes carry no date.
       announceFileOpened({ store, identity, modifiedAt: handle ? file.lastModified : undefined })

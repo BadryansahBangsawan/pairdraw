@@ -1,16 +1,37 @@
 /** How long a render works before handing the main thread back to the page. */
 export const RENDER_YIELD_INTERVAL_MS = 16
 
+/** Wider yield budget while the window is hidden and WebKit throttles background tasks. */
+export const HIDDEN_RENDER_YIELD_INTERVAL_MS = 250
+
 /** Hands a long render's turns back to the page, so input and frames run while it continues. */
 export interface RenderScheduler {
   now(): number
   /** Resolves on a later task, after the page has had a turn. */
   yield(): Promise<void>
+  /** True when the page is hidden/occluded and does not need frame-paced yields. */
+  isHidden?: () => boolean
+}
+
+function yieldTask(): Promise<void> {
+  if (typeof MessageChannel !== 'undefined') {
+    return new Promise((resolve) => {
+      const channel = new MessageChannel()
+      channel.port1.onmessage = () => {
+        channel.port1.close()
+        channel.port2.close()
+        resolve()
+      }
+      channel.port2.postMessage(undefined)
+    })
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 const defaultScheduler: RenderScheduler = {
   now: () => performance.now(),
-  yield: () => new Promise((resolve) => setTimeout(resolve, 0))
+  yield: yieldTask,
+  isHidden: () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
 }
 
 export interface CooperativeRender {
@@ -31,7 +52,10 @@ export function createCooperativeRender(
   return {
     async yieldIfDue() {
       const now = scheduler.now()
-      if (now - lastYieldAt < RENDER_YIELD_INTERVAL_MS) return
+      const interval = scheduler.isHidden?.()
+        ? HIDDEN_RENDER_YIELD_INTERVAL_MS
+        : RENDER_YIELD_INTERVAL_MS
+      if (now - lastYieldAt < interval) return
       lastYieldAt = now
       await wrapYield(() => scheduler.yield())
     }

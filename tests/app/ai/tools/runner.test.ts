@@ -271,7 +271,13 @@ function onFirstRenderYield(targetStore: EditorStore, action: () => void): () =>
   const stop = targetStore.onEditorEvent('node:created', () => {
     if (scheduled) return
     scheduled = true
-    setTimeout(action, 0)
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => {
+      channel.port1.close()
+      channel.port2.close()
+      action()
+    }
+    channel.port2.postMessage(undefined)
   })
   return stop
 }
@@ -419,9 +425,10 @@ test('deleting the render parent, switching pages, or closing the tab mid-render
     // 2. Switch page mid-render: lands on target page, user stays on second page.
     const page2 = store.graph.addPage('Page 2')
     let switched = false
+    let switchDone: Promise<void> | undefined
     const stopSwitch = onFirstRenderYield(store, () => {
       switched = true
-      void store.switchPage(page2.id)
+      switchDone = store.switchPage(page2.id)
     })
     try {
       await runEditorTool({
@@ -431,6 +438,7 @@ test('deleting the render parent, switching pages, or closing the tab mid-render
         args: { jsx: fiveCardJsx('On Page 1') },
         source: 'MCP'
       })
+      await switchDone
     } finally {
       stopSwitch()
     }

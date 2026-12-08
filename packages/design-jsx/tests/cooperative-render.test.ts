@@ -163,4 +163,29 @@ describe('cooperative Design JSX rendering', () => {
 
     expect(graph.getChildren(pageId)).toEqual([])
   })
+
+  test('yields less frequently when the page is hidden to avoid background timer throttling', async () => {
+    let clock = 0
+    let yields = 0
+    const scheduler: RenderScheduler = {
+      now: () => {
+        clock += 10
+        return clock
+      },
+      yield: () => {
+        yields += 1
+        return Promise.resolve()
+      },
+      isHidden: () => true
+    }
+    const graph = new SceneGraph()
+    const cards = Array.from({ length: 15 }, (_, index) => `<Frame name="Card ${index}" />`).join(
+      ''
+    )
+
+    await renderer.renderJSX(graph, `<Frame name="Grid">${cards}</Frame>`, { scheduler })
+
+    // 16 layers * 10ms = 160ms < 250ms hidden budget: 0 yields (would have yielded ~8x when visible).
+    expect(yields).toBe(0)
+  })
 })

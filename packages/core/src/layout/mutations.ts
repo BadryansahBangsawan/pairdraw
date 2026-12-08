@@ -4,7 +4,6 @@ import type { SceneGraph, SceneNode } from '@pairdraw/scene-graph'
 import { connectorsAffectedBy, layoutConnector } from '@pairdraw/scene-graph/connectors'
 import {
   collectSceneMutation,
-  mutationLayoutScopeIds,
   type SceneMutationImpact
 } from '@pairdraw/scene-graph/mutation-impact'
 
@@ -41,7 +40,23 @@ export function createLayoutRunner(getGraph: () => SceneGraph) {
 
   function compactLayoutScope(impact: SceneMutationImpact): string[] {
     const graph = getGraph()
-    const candidates = new Set(mutationLayoutScopeIds(impact).filter((id) => graph.getNode(id)))
+    const candidates = new Set<string>()
+    for (const id of impact.changedNodeIds) {
+      const node = graph.getNode(id)
+      if (
+        !node ||
+        ((node.type === 'CANVAS' || node.id === graph.rootId) && node.layoutMode === 'NONE')
+      ) {
+        continue
+      }
+      candidates.add(id)
+    }
+    // Only auto-layout parents place their children; including a page or plain frame would
+    // subsume the changed subtree and re-layout every unrelated layer under that parent.
+    for (const id of [...impact.previousParentIds, ...impact.currentParentIds]) {
+      const node = graph.getNode(id)
+      if (node && node.layoutMode !== 'NONE') candidates.add(id)
+    }
     return [...candidates].filter((id) => {
       let parentId = graph.getNode(id)?.parentId ?? null
       while (parentId) {
@@ -60,7 +75,13 @@ export function createLayoutRunner(getGraph: () => SceneGraph) {
     const graph = getGraph()
     const { result, impact } = await collectSceneMutation(graph, operation)
     await beforeLayout?.(result, impact)
-    if (!runLayoutForImpact(impact) && fallbackId) computeAllLayouts(graph, fallbackId)
+    const hasImpact =
+      impact.changedNodeIds.size > 0 ||
+      impact.previousParentIds.size > 0 ||
+      impact.currentParentIds.size > 0
+    if (!runLayoutForImpact(impact) && !hasImpact && fallbackId) {
+      computeAllLayouts(graph, fallbackId)
+    }
     return result
   }
 

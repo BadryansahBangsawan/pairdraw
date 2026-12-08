@@ -139,18 +139,21 @@ export function routeUnroutedConnectors(graph: SceneGraph, rootId: string): void
  * Documents that store their geometry, such as `.fig` files, keep theirs and do not come here.
  */
 export function layoutAuthoredNodes(graph: SceneGraph, rootIds: Iterable<string>): void {
-  const roots = [...rootIds]
-  const pageIds = new Set<string>()
-  let outsidePages = false
-  for (const id of roots) {
-    sizeAutoResizingText(graph, id)
-    const page = graph.pageOf(id)
-    if (page !== null) pageIds.add(page)
-    else outsidePages = true
-  }
+  const roots = [...rootIds].filter((id) => graph.getNode(id))
+  for (const id of roots) sizeAutoResizingText(graph, id)
   const layout = () => {
-    if (outsidePages) computeAllLayouts(graph)
-    else for (const pageId of pageIds) computeAllLayouts(graph, pageId)
+    const ancestors = new Set<string>()
+    for (const id of roots) {
+      computeAllLayouts(graph, id)
+      let parentId = graph.getNode(id)?.parentId ?? null
+      while (parentId) {
+        const parent = graph.getNode(parentId)
+        if (!parent) break
+        if (parent.layoutMode !== 'NONE') ancestors.add(parent.id)
+        parentId = parent.parentId
+      }
+    }
+    for (const ancestorId of ancestors) computeLayout(graph, ancestorId)
   }
   layout()
   // Layout gives wrapping text its width, which its height follows.

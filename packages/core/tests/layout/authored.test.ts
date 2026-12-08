@@ -80,4 +80,53 @@ describe('laying out authored content', () => {
     expect(graph.getNode(first.id)).toMatchObject({ x: 24, y: 24 })
     expect(graph.getNode(second.id)).toMatchObject({ x: 24, y: 90 })
   })
+
+  test('lays out only the authored subtree and its auto-layout ancestors, not unrelated frames on the page', () => {
+    const graph = new SceneGraph()
+    const page = graph.getPages()[0].id
+    const unrelated = graph.createNode('FRAME', page, {
+      name: 'Unrelated',
+      layoutMode: 'VERTICAL',
+      paddingTop: 10,
+      paddingLeft: 10,
+      width: 200,
+      height: 100
+    })
+    const unrelatedChild = graph.createNode('RECTANGLE', unrelated.id, {
+      name: 'Unrelated child',
+      width: 40,
+      height: 40
+    })
+    const host = graph.createNode('FRAME', page, {
+      name: 'Host',
+      layoutMode: 'VERTICAL',
+      primaryAxisSizing: 'HUG',
+      paddingTop: 12,
+      paddingBottom: 12,
+      width: 200
+    })
+    const authored = graph.createNode('FRAME', host.id, {
+      name: 'Authored',
+      layoutMode: 'HORIZONTAL',
+      width: 120,
+      height: 50
+    })
+    const leaf = graph.createNode('RECTANGLE', authored.id, { width: 30, height: 30 })
+
+    const updated = new Set<string>()
+    const unsub = graph.observeNodeChanges({
+      created: () => undefined,
+      before: (node) => updated.add(node.id)
+    })
+    try {
+      layoutAuthoredNodes(graph, [authored.id])
+    } finally {
+      unsub()
+    }
+
+    expect(updated.has(unrelated.id)).toBe(false)
+    expect(updated.has(unrelatedChild.id)).toBe(false)
+    expect(graph.getNode(host.id)?.height).toBe(74)
+    expect(graph.getNode(leaf.id)).toMatchObject({ x: 0, y: 0 })
+  })
 })

@@ -230,6 +230,17 @@ export function createDocumentSourceActions({
     await refreshDiskFingerprint()
   }
 
+  /**
+   * A save's export is the largest allocation the editor makes; the page can die in it. The
+   * changes it never wrote must already be kept, so a recovery copy lands before a save builds,
+   * and a recovery failure never blocks the save itself.
+   */
+  async function persistRecoveryForSave(): Promise<void> {
+    await recovery.persistNow().catch((error: unknown) => {
+      console.warn('[Recovery] Keeping a copy before saving failed:', error)
+    })
+  }
+
   const { saveFigFile, saveFigFileAs, writeFile } = createSaveActions({
     state,
     version: changes.revision,
@@ -259,7 +270,8 @@ export function createDocumentSourceActions({
     // A download is not confirmed (the person can cancel the browser's prompt), so the draft and
     // recovery's copy stay until a save the app can confirm.
     onWriteSuccess: afterSave,
-    runExport
+    runExport,
+    beforeBuild: persistRecoveryForSave
   })
 
   const autosave = createAutosave({

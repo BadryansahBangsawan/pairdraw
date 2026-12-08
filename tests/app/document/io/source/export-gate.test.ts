@@ -94,8 +94,11 @@ describe('per-document export gate', () => {
     await Promise.all([autosaveDone, saveDone, recoveryDone])
 
     expect(maxInFlight).toBe(1)
-    expect(buildNumber).toBe(2)
+    // The Save keeps a recovery copy (build #2, which also answers the queued recovery request)
+    // before it builds what it writes (build #3); every build waits for the one before it.
+    expect(buildNumber).toBe(3)
     expect(events.indexOf('build:end:1')).toBeLessThan(events.indexOf('build:start:2'))
+    expect(events.indexOf('build:end:2')).toBeLessThan(events.indexOf('build:start:3'))
     expect(writes.at(-1)?.[1]).toBe(expectedNewestLayerCount)
     expect(tab.store.hasUnsavedChanges()).toBe(false)
   })
@@ -119,7 +122,8 @@ describe('per-document export gate', () => {
 
     const saved = await tab.store.saveFigFile()
     expect(saved).toBe(true)
-    expect(writes).toEqual([new Uint8Array([2])])
+    // Build #2 is the recovery copy the Save keeps first; the file gets the Save's own build #3.
+    expect(writes).toEqual([new Uint8Array([3])])
     expect(tab.store.hasUnsavedChanges()).toBe(false)
   })
 })

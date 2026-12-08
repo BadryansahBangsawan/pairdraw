@@ -156,3 +156,46 @@ describe('saving a desktop document to a chosen path', () => {
     expect(startWatchingFile).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('saving with recovery', () => {
+  test('keeps the recovery copy of the changes before it writes the file', async () => {
+    resetRecoveryStoreForTests(createMemoryRecoveryStore())
+    const { actions } = createDesktopDocument(async () => undefined)
+    const recoveryId = actions.getRecoveryId()
+    let backupAtWrite: unknown = 'not written'
+    await mockTauriIPC(async (cmd) => {
+      if (cmd === 'write_document_file') backupAtWrite = await getRecoveryStore().read(recoveryId)
+      return null
+    })
+
+    actions.markDocumentChanged()
+    expect(await actions.saveFigFile()).toBe(true)
+
+    // The page can die in the save's own export; the changes it never wrote must already be kept.
+    expect(backupAtWrite).not.toBeNull()
+    expect(backupAtWrite).not.toBe('not written')
+  })
+
+  test('still writes the file when keeping the recovery copy fails', async () => {
+    const store = createMemoryRecoveryStore()
+    resetRecoveryStoreForTests({
+      ...store,
+      write: async () => {
+        throw new Error('quota exceeded')
+      }
+    })
+    await mockTauriIPC(() => null)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { actions } = createDesktopDocument(async () => undefined)
+
+    actions.markDocumentChanged()
+    expect(await actions.saveFigFile()).toBe(true)
+
+    expect(warn).toHaveBeenCalledWith(
+      '[Recovery] Keeping a copy before saving failed:',
+      expect.any(Error)
+    )
+    expect(actions.hasUnsavedChanges()).toBe(false)
+    warn.mockRestore()
+  })
+})

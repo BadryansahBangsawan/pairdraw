@@ -34,6 +34,12 @@ type SaveActionsOptions = Omit<DocumentSourceAccess, 'getSavedVersion'> & {
   onWriteSuccess?: (version: number) => void | Promise<void>
   /** Serializes full document builds with autosave and recovery on the same document. */
   runExport?: ExportGate
+  /**
+   * Runs before the document is built for a save, such as keeping a recovery copy of the same
+   * changes: the build is the largest allocation the editor makes, and the page may not survive it.
+   * It runs outside `runExport`, because the recovery copy is itself built through that gate.
+   */
+  beforeBuild?: () => Promise<void>
 }
 
 export function createSaveActions({
@@ -55,6 +61,7 @@ export function createSaveActions({
   startWatchingFile,
   stopWatchingFile = () => undefined,
   onWriteSuccess,
+  beforeBuild = async () => undefined,
   buildFile,
   getSaveFormat = () => 'fig',
   setSaveFormat = () => undefined,
@@ -72,6 +79,7 @@ export function createSaveActions({
   })
 
   async function buildVersionedFile(format: SaveFormat) {
+    await beforeBuild()
     return runExport(async () => {
       const version = currentVersion()
       const built = buildFile ? await buildFile(format) : { data: await buildFigFile() }

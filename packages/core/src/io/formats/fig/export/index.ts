@@ -32,6 +32,7 @@ import {
 import { originalFigArchive } from '#core/kiwi/fig/session/original-archive'
 
 import { archiveImagesNamedForFigma, writePatchedFigFile } from './patch'
+import { encodeFigFilePayload } from './payload'
 import {
   exportSchema,
   figExportRecordOptions,
@@ -231,22 +232,23 @@ async function writeFigFile(
 
   if (IS_TAURI) {
     const { invoke } = await import('@tauri-apps/api/core')
-    return new Uint8Array(
-      await invoke<ArrayBuffer>('build_fig_file', {
-        file: {
-          schemaDeflated: Array.from(schemaDeflated),
-          kiwiData: Array.from(kiwiData),
-          thumbnailPng: Array.from(extras.thumbnailPNG),
-          metaJson: extras.metaJSON,
-          images: extras.images.map((e) => ({ name: e.name, data: Array.from(e.data) })),
-          fonts: extras.fonts.map((e) => ({ name: e.name, data: Array.from(e.data) })),
-          fontsJson: extras.fontsJSON,
-          figKiwiVersion: version,
-          compressionLevel,
-          board: graph.documentKind === 'board'
-        }
-      })
-    )
+    const payload = encodeFigFilePayload({
+      schemaDeflated,
+      kiwiData,
+      thumbnailPNG: extras.thumbnailPNG,
+      metaJSON: extras.metaJSON,
+      images: extras.images,
+      fonts: extras.fonts,
+      fontsJSON: extras.fontsJSON
+    })
+    const built = await invoke<ArrayBuffer>('build_fig_file', payload, {
+      headers: {
+        figKiwiVersion: String(version ?? ''),
+        compressionLevel: String(compressionLevel ?? ''),
+        board: graph.documentKind === 'board' ? '1' : '0'
+      }
+    })
+    return new Uint8Array(built)
   }
 
   return compressFigData(

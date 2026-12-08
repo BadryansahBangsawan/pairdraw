@@ -164,6 +164,40 @@ describe('cooperative Design JSX rendering', () => {
     expect(graph.getChildren(pageId)).toEqual([])
   })
 
+  test('cleans up the in-progress root when a nested child is deleted mid-render', async () => {
+    const graph = new SceneGraph()
+    const pageId = graph.getPages()[0].id
+    let clock = 0
+    let deleted = false
+    const scheduler: RenderScheduler = {
+      now: () => {
+        clock += 60
+        return clock
+      },
+      yield: async () => {
+        if (!deleted) {
+          const child2 = [...graph.getAllNodes()].find((node) => node.name === 'Child 2')
+          if (child2) {
+            deleted = true
+            graph.deleteNode(child2.id)
+          }
+        }
+        await Promise.resolve()
+      }
+    }
+
+    await expect(
+      renderer.renderJSX(
+        graph,
+        '<><Frame name="First" /><Frame name="Second"><Frame name="Child 1" /><Frame name="Child 2" /><Frame name="Child 3" /></Frame></>',
+        { parentId: pageId, scheduler }
+      )
+    ).rejects.toThrow(/removed while rendering/i)
+
+    expect(deleted).toBe(true)
+    expect(graph.getChildren(pageId)).toEqual([])
+  })
+
   test('yields less frequently when the page is hidden to avoid background timer throttling', async () => {
     let clock = 0
     let yields = 0

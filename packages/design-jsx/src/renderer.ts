@@ -56,10 +56,15 @@ function treeRoots(tree: TreeNode): TreeNode[] {
   return tree.type === FRAGMENT ? tree.children.filter(isTreeNode) : [tree]
 }
 
-const RENDER_PARENT_REMOVED = 'Render aborted: target parent was removed while rendering'
+class RenderContainerRemovedError extends Error {
+  constructor() {
+    super('Render aborted: target parent was removed while rendering')
+    this.name = 'RenderContainerRemovedError'
+  }
+}
 
 function assertContainerAlive(graph: SceneGraph, id: string): void {
-  if (!graph.getNode(id)) throw new Error(RENDER_PARENT_REMOVED)
+  if (!graph.getNode(id)) throw new RenderContainerRemovedError()
 }
 
 /** Render every root of `tree` into the parent and lay out once. */
@@ -79,7 +84,10 @@ export async function renderRoots<Artwork>(
   // written before its `<Component ref={card}>` still finds the component (RenderOrder).
   const order = new RenderOrder()
   const nodes: SceneNode[] = []
-  const createdRootIds: string[] = []
+  const createdRootIds = new Set<string>()
+  const trackRoot = (id: string) => {
+    createdRootIds.add(id)
+  }
   const connectors: Array<{ node: SceneNode; tree: TreeNode }> = []
   const refs = new LayerRefs()
   const onNode = (element: TreeNode, node: SceneNode) => {
@@ -103,9 +111,10 @@ export async function renderRoots<Artwork>(
         onNode,
         undefined,
         refs,
-        cooperative
+        cooperative,
+        trackRoot
       )
-      createdRootIds.push(node.id)
+      createdRootIds.add(node.id)
       assertContainerAlive(graph, parentId)
       assertContainerAlive(graph, node.id)
       const { x, y } = options.positions?.[index] ?? options
@@ -116,7 +125,7 @@ export async function renderRoots<Artwork>(
     assertContainerAlive(graph, parentId)
     for (const node of nodes) assertContainerAlive(graph, node.id)
   } catch (error) {
-    if (error instanceof Error && error.message === RENDER_PARENT_REMOVED) {
+    if (error instanceof RenderContainerRemovedError) {
       for (const id of createdRootIds) {
         if (graph.getNode(id)) graph.deleteNode(id)
       }
@@ -637,7 +646,8 @@ async function renderNode<Artwork>(
   onNode?: RenderOptions['onNode'],
   scope?: RekaScope,
   refs?: LayerRefs,
-  cooperative?: CooperativeRender
+  cooperative?: CooperativeRender,
+  trackRoot?: (id: string) => void
 ): Promise<SceneNode> {
   const node = await renderNodeContent(
     services,
@@ -647,7 +657,8 @@ async function renderNode<Artwork>(
     onNode,
     scope,
     refs,
-    cooperative
+    cooperative,
+    trackRoot
   )
   await cooperative?.yieldIfDue()
   assertContainerAlive(graph, node.id)
@@ -687,16 +698,22 @@ async function renderNodeContent<Artwork>(
   onNode?: RenderOptions['onNode'],
   scope?: RekaScope,
   refs?: LayerRefs,
-  cooperative?: CooperativeRender
+  cooperative?: CooperativeRender,
+  trackRoot?: (id: string) => void
 ): Promise<SceneNode> {
   const own = renderOwnElement(services, graph, tree, parentId, refs)
-  if (own) return own
+  if (own) {
+    const created = await own
+    trackRoot?.(created.id)
+    return created
+  }
   const reka = await renderRekaNode(graph, tree, parentId, scope, {
     render: (child, childParentId, childScope) =>
       renderNode(services, graph, child, childParentId, onNode, childScope, refs, cooperative),
     create: (nodeType, element, elementParentId) => {
       const { overrides, bindings } = elementOverrides(graph, nodeType, element, elementParentId)
       const created = graph.createNode(nodeType, elementParentId, overrides)
+      if (elementParentId === parentId) trackRoot?.(created.id)
       applyBindings(graph, created.id, bindings)
       placeVectorPaths(graph, created, element.props, (network) => services.vectorBounds(network))
       return created
@@ -714,6 +731,7 @@ async function renderNodeContent<Artwork>(
 
   const { overrides, bindings } = elementOverrides(graph, nodeType, tree, parentId)
   const node = graph.createNode(nodeType, parentId, overrides)
+  trackRoot?.(node.id)
   applyBindings(graph, node.id, bindings)
   placeVectorPaths(graph, node, tree.props, (network) => services.vectorBounds(network))
 

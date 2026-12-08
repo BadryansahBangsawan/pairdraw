@@ -244,7 +244,7 @@ async function writeFigFile(
     const built = await invoke<ArrayBuffer>('build_fig_file', payload, {
       headers: {
         figKiwiVersion: String(version ?? ''),
-        compressionLevel: String(compressionLevel ?? ''),
+        compressionLevel: String(compressionLevel),
         board: graph.documentKind === 'board' ? '1' : '0'
       }
     })

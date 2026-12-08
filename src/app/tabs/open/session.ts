@@ -32,8 +32,9 @@ async function shouldPreserveUnreadableEntry(
     if (parent && parent !== path && (await checkExists(parent)) && !(await checkExists(path))) {
       return false
     }
-  } catch {
+  } catch (error) {
     // If checking existence fails, err on keeping the entry rather than dropping it.
+    console.warn('[Session] Could not check whether a restored file still exists:', path, error)
   }
   return true
 }

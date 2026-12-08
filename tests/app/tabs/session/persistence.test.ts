@@ -60,7 +60,9 @@ describe('the session a tab list describes', () => {
 
     await withSessionRestore(async () => {
       // Longer than SESSION_SAVE_DELAY_MS (300 ms): the Home tab must not overwrite the session.
-      await new Promise((resolve) => setTimeout(resolve, 350))
+      await new Promise((resolve) => {
+        setTimeout(resolve, 350)
+      })
       expect(savedSession.value).toEqual(previous)
     })
   })

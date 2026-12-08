@@ -15,7 +15,9 @@ async function waitFor(condition: () => boolean, timeoutMs = 1_000): Promise<voi
   const deadline = Date.now() + timeoutMs
   while (!condition()) {
     if (Date.now() >= deadline) throw new Error('Timed out waiting for condition')
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5)
+    })
   }
 }
 

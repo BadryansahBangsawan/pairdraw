@@ -19,11 +19,11 @@ function readPayload(bytes: Uint8Array) {
   }
   const decoder = new TextDecoder()
   const version = u32()
-  const metaJson = decoder.decode(part())
+  const metaJSON = decoder.decode(part())
   decoder.decode(part())
   const schemaDeflated = part()
   const kiwiData = part()
-  const thumbnailPng = part()
+  const thumbnailPNG = part()
   const images = Array.from({ length: u32() }, () => ({
     name: decoder.decode(part()),
     data: part()
@@ -34,10 +34,10 @@ function readPayload(bytes: Uint8Array) {
   }))
   return {
     version,
-    metaJson,
+    metaJSON,
     schemaDeflated,
     kiwiData,
-    thumbnailPng,
+    thumbnailPNG,
     images,
     fonts,
     rest: bytes.byteLength - offset
@@ -46,22 +46,22 @@ function readPayload(bytes: Uint8Array) {
 
 await mockTauriIPC((cmd, args, options) => {
   if (cmd !== 'build_fig_file') throw new Error(`Unexpected command: ${cmd}`)
-  if (!(args instanceof Uint8Array)) throw new Error('the archive was not sent as bytes')
+  if (!(args instanceof Uint8Array)) throw new TypeError('the archive was not sent as bytes')
   const payload = readPayload(args)
   const headers = (options as { headers?: Record<string, string> } | undefined)?.headers ?? {}
   if (payload.version !== 1) throw new Error(`payload version ${payload.version}`)
   if (headers.board !== '0') throw new Error('a new design is no board')
   if (headers.figKiwiVersion === undefined) throw new Error('figKiwiVersion header is missing')
   if (!Number.isFinite(Number(headers.compressionLevel))) {
-    throw new Error(`compressionLevel header is ${headers.compressionLevel}`)
+    throw new TypeError(`compressionLevel header is ${headers.compressionLevel}`)
   }
   if (payload.schemaDeflated.length === 0) throw new Error('schemaDeflated is empty')
   if (payload.kiwiData.length === 0) throw new Error('kiwiData is empty')
-  if (payload.thumbnailPng.length === 0) throw new Error('thumbnailPng is empty')
+  if (payload.thumbnailPNG.length === 0) throw new Error('thumbnailPNG is empty')
   if (payload.images.length !== 0) throw new Error('images should be empty')
   if (payload.fonts.length !== 0) throw new Error('fonts should be empty')
   if (payload.rest !== 0) throw new Error(`${payload.rest} trailing bytes`)
-  JSON.parse(payload.metaJson)
+  JSON.parse(payload.metaJSON)
   return new Uint8Array([7, 8, 9]).buffer
 })
 

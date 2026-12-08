@@ -52,8 +52,7 @@ import {
   toggleLayersPanel
 } from '@/app/shell/side-panels'
 import { useAppTheme } from '@/app/shell/theme'
-import { setAutosaveForOpenDocuments } from '@/app/tabs'
-import { closeTab, activeTab, switchAdjacentTab } from '@/app/tabs'
+import { closeTab, activeTab, setAutosaveForOpenDocuments, switchAdjacentTab } from '@/app/tabs'
 
 export interface AppMenuGroup {
   label: string

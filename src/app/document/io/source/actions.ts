@@ -35,6 +35,7 @@ import { reportSaveFailure, type SaveFailure } from '@/app/document/save-failure
 import { storageLocationOf } from '@/app/integrations/storage/location'
 import type { StorageDocumentBinding, StorageLocation } from '@/app/integrations/storage/types'
 import { rememberRecentFile } from '@/app/recent-files'
+import { appPreferences } from '@/app/settings/preferences/store'
 import { createCanvasId } from '@/app/storage/id'
 import { isTauri } from '@/app/tauri/env'
 
@@ -514,7 +515,14 @@ export function createDocumentSourceActions({
     startWatchingCurrentFile,
     disposeDocumentIO,
     saveFigFile: () => saveAndTrack(saveFigFile),
-    saveFigFileAs: () => saveAndTrack(saveFigFileAs),
+    saveFigFileAs: () =>
+      saveAndTrack(async () => {
+        const saved = await saveFigFileAs()
+        if (saved && hasWritableSource()) {
+          state.autosaveEnabled = appPreferences.value.files.autosave
+        }
+        return saved
+      }),
     hasUnsavedChanges: changes.hasUnsavedChanges,
     markDocumentSaved,
     adoptDiskFingerprint: () => refreshDiskFingerprint(),

@@ -796,12 +796,11 @@ export function flushAllAutosaves(): void {
   }
 }
 
-/** Applies a File › Autosave toggle to every open document that supports local autosave. */
+/** Applies a File › Autosave toggle to every open local (non-cloud) document. */
 export function setAutosaveForOpenDocuments(enabled: boolean): void {
   for (const tab of tabsRef.value) {
     if (tab.kind !== 'document') continue
     if (tab.store.getStorageBinding() !== null) continue
-    if (enabled && !tab.store.hasWritableSource()) continue
     tab.store.state.autosaveEnabled = enabled
   }
 }

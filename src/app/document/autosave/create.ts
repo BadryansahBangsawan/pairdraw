@@ -69,6 +69,14 @@ export function createAutosave({
 
   return {
     requestSave,
+    /** Writes the latest edit now, as a close or a quit must before it lets the tab go. */
+    flush: async () => {
+      try {
+        await requestSave(currentVersion())
+      } catch (error) {
+        reportFailure(error)
+      }
+    },
     disposeAutosave() {
       disposed = true
       requestedVersion = null

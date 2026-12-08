@@ -150,7 +150,10 @@ export function createDocumentSourceActions({
     buildFigFile: buildRecoveryFigFile,
     hasWritableSource,
     fileSource: writableFile,
-    autosaveCovers: () => state.autosaveEnabled && !isDiskChangePending(),
+    // A failed autosave wrote nothing, so the file's edits need a recovery copy even though
+    // autosave is on; the write clears `saveFailure` once one lands.
+    autosaveCovers: () =>
+      state.autosaveEnabled && state.saveFailure === null && !isDiskChangePending(),
     keptElsewhere: () => draft.keepsChanges(),
     hasChanges: changes.hasUnsavedChanges
   })
@@ -431,6 +434,8 @@ export function createDocumentSourceActions({
       await draft.persistNow()
       await recovery.persistNow()
     },
+    /** Writes an edit autosave still owes, such as one made just before a close. */
+    flushAutosave: () => autosave.flush(),
     discardRecovery: () => recovery.discardRecovery(),
     getDraftId: () => draft.getDraftId(),
     /** Ties the document to the draft it was opened from, saved as it is now. */

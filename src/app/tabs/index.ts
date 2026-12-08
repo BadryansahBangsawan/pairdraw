@@ -212,6 +212,9 @@ function activateTab(tab: Tab) {
   previous?.store.setSnapGuides([])
   previous?.store.setLayoutInsertIndicator(null)
   previous?.store.setDropTarget(null)
+  // The tab leaving the front writes what autosave still owes it, so switching never loses an
+  // edit the next tab's work would otherwise hide.
+  if (previous && previous !== tab) void previous.store.flushAutosave()
   activeTabId.value = tab.id
   setActiveEditorStore(tab.store)
   triggerRef(tabsRef)
@@ -278,7 +281,11 @@ export async function closeTab(
   // that discards takes the document as it is now first: the tab goes, what it kept does not.
   if (unsaved === 'discard') {
     if (keepCopies) await closingTab.store.persistRecoveryNow()
-  } else await persistDraftBeforeClose(closingTab.store)
+  } else {
+    // Autosave writes the last edit before the prompt, so only a failed write still asks.
+    await closingTab.store.flushAutosave()
+    await persistDraftBeforeClose(closingTab.store)
+  }
   const choice = unsaved
     ? await confirmDocumentClose(closingTab.store, async () => unsaved)
     : await requestDocumentClose(closingTab.store, closingTab.store.state.documentName)
@@ -541,6 +548,7 @@ export async function openFileInNewTab(
     handle: handle ?? null,
     path: path ?? null
   }
+  // Every open route — dialog, drop, Finder or a pairdraw:// link, MCP, CLI — reaches this seam.
   const decision = await fileOpenCoordinator.decide(async () => {
     const pending = await fileOpenCoordinator.findPending(identity)
     if (pending) {
@@ -711,11 +719,49 @@ export async function openKeptDocument(kept: KeptDocument): Promise<EditorStore>
   }
 }
 
+/** How long a quit waits for the writes autosave still owes before it asks the person. */
+const AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS = 5_000
+
+/** Writes every open document's pending autosave now, as going to the background does. */
+export function flushAllAutosaves(): void {
+  for (const tab of tabsRef.value) {
+    if (tab.kind === 'document') void tab.store.flushAutosave()
+  }
+}
+
+/**
+ * Waits for those writes before a quit or a window close. A disk that never answers cannot hold
+ * the app open: after the timeout the person is told, and the close still asks per document.
+ */
+async function flushAllAutosavesBeforeClose(): Promise<boolean> {
+  const writes = tabsRef.value
+    .filter((tab) => tab.kind === 'document')
+    .map((tab) => tab.store.flushAutosave())
+  if (writes.length === 0) return true
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const finished = await Promise.race([
+    Promise.all(writes).then(() => true),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS)
+    })
+  ])
+  clearTimeout(timer)
+  return finished
+}
+
 export async function prepareForClose(): Promise<boolean> {
   const documents = () =>
     tabsRef.value
       .filter((tab) => tab.kind === 'document' || tab.store.hasUnsavedChanges())
       .map((tab) => tab.store)
+  const flushed = await flushAllAutosavesBeforeClose()
+  if (!flushed) {
+    toast.error(
+      notificationMessages.get().operationFailed({
+        error: `Saving did not finish within ${AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS / 1000} seconds.`
+      })
+    )
+  }
   await Promise.all(documents().map(persistDraftBeforeClose))
   return confirmAllDocuments(documents)
 }

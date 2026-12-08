@@ -110,6 +110,7 @@ export function createDocumentIOActions(
     getRecoveryId: sourceActions.getRecoveryId,
     adoptRecoverySnapshot: sourceActions.adoptRecoverySnapshot,
     persistRecoveryNow: sourceActions.persistRecoveryNow,
+    flushAutosave: sourceActions.flushAutosave,
     discardRecovery: sourceActions.discardRecovery,
     getDraftId: sourceActions.getDraftId,
     adoptDraft: sourceActions.adoptDraft,

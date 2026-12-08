@@ -1,5 +1,6 @@
-import type { DocumentKind } from '@pairdraw/scene-graph'
 import { join } from 'pathe'
+
+import type { DocumentKind } from '@pairdraw/scene-graph'
 
 import { pickBrowserSaveFile } from '@/app/document/io/capability'
 import { saveFileName, saveFilters, type SaveFormat } from '@/app/document/io/save/format'
@@ -20,10 +21,7 @@ export function saveDialogDefaultPath(kind: DocumentKind, options: SavePathOptio
   return options.directory ? join(options.directory, name) : name
 }
 
-export async function chooseTauriFigSavePath(
-  kind: DocumentKind,
-  options: SavePathOptions = {}
-) {
+export async function chooseTauriFigSavePath(kind: DocumentKind, options: SavePathOptions = {}) {
   const { save } = await import('@tauri-apps/plugin-dialog')
   return save({
     defaultPath: saveDialogDefaultPath(kind, options),

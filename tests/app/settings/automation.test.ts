@@ -9,6 +9,12 @@ import { readAutomationSettings, updateAutomationSettings } from '@/app/settings
 import { appPreferences } from '@/app/settings/preferences/store'
 import { getAppTheme, setAppTheme } from '@/app/shell/theme'
 
+/**
+ * Preferences automation may read but never change. `chat.alwaysAllow` lets an agent approve its
+ * own permission requests, so only the person may turn it on in Settings → AI inside the app.
+ */
+const PERSON_ONLY_SETTINGS = ['chat.alwaysAllow'] as const
+
 let previousPreferences: typeof appPreferences.value
 let previousTheme: ReturnType<typeof getAppTheme>
 let previousLocale: ReturnType<typeof locale.get>
@@ -107,4 +113,35 @@ test('sets a preset or custom accent and rejects one that is not a color', () =>
     updateAutomationSettings({ appearance: { accent: { kind: 'custom', color: 'orange' } } })
   ).toThrow('appearance.accent')
   expect(appPreferences.value.appearance.accent).toEqual({ kind: 'custom', color: '#FF6600' })
+})
+
+test('sets every settable key the settings read lists, and still rejects a bad value', () => {
+  const listed = readAutomationSettings()
+  const expected = structuredClone(listed)
+  const patch = structuredClone(listed)
+  for (const key of PERSON_ONLY_SETTINGS) {
+    const [group, name] = key.split('.')
+    // The key must be listed, or the exclusion has gone stale.
+    const fields = (listed as Record<string, Record<string, unknown>>)[group]
+    expect(fields).toHaveProperty(name)
+    delete (patch as Record<string, Record<string, unknown>>)[group]?.[name]
+  }
+  // A key read lists but the patch schema does not know would throw here, which is how the
+  // chat.showTokenUsage divergence went unnoticed.
+  expect(() => updateAutomationSettings(patch)).not.toThrow()
+  expect(readAutomationSettings()).toEqual(expected)
+  expect(() => updateAutomationSettings({ chat: { showTokenUsage: 'yes' } })).toThrow(
+    'chat.showTokenUsage'
+  )
+})
+
+test('refuses to let automation turn on alwaysAllow', () => {
+  appPreferences.value = {
+    ...appPreferences.value,
+    chat: { ...appPreferences.value.chat, alwaysAllow: false }
+  }
+  expect(() => updateAutomationSettings({ chat: { alwaysAllow: true } })).toThrow(
+    /chat\.alwaysAllow.*Settings inside the app/
+  )
+  expect(appPreferences.value.chat.alwaysAllow).toBe(false)
 })

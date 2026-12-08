@@ -14,7 +14,12 @@ const targets = computed(() => [{ nodeId, path: 'text' }])
 </script>
 
 <template>
-  <BindableValueRoot :provider="provider" :targets="targets" :value="text">
+  <BindableValueRoot
+    :provider="provider"
+    :targets="targets"
+    :value="text"
+    batch-label="Change text content"
+  >
     <FieldBindingPicker :node-id="nodeId" field="TEXT" />
   </BindableValueRoot>
 </template>

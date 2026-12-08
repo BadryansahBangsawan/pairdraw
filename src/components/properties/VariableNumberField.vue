@@ -89,7 +89,13 @@ defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
-  <BindableValueRoot v-slot="binding" :provider="provider" :targets="targets" :value="createdValue">
+  <BindableValueRoot
+    v-slot="binding"
+    :provider="provider"
+    :targets="targets"
+    :value="createdValue"
+    :batch-label="`Change ${bindingPath}`"
+  >
     <NumberField
       v-bind="$attrs"
       :icon="icon"

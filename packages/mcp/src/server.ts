@@ -210,9 +210,9 @@ function buildServerContext(options: ServerOptions) {
     }
   })
   const toolDescriptors = applyToolPolicy(createToolDescriptors(mcpRoot !== null), toolPolicy)
-  // A tool that writes, a long one such as a video recording, and eval or a save may draw a page,
-  // so they get the longer deadline; a read sent while one runs waits with it rather than failing
-  // at the read deadline.
+  // A tool that writes, a long one such as a video recording, an open that decodes a document,
+  // and eval or a save may draw a page, so they get the longer deadline; a read sent while a write
+  // runs waits with it rather than failing at the read deadline.
   const writeTools = new Set(
     toolDescriptors.filter((tool) => tool.effect === 'write').map((tool) => tool.name)
   )
@@ -229,6 +229,8 @@ function buildServerContext(options: ServerOptions) {
     return typeof name === 'string' && writeTools.has(name)
   }
   const longRunning = (body: RPCJSONObject): boolean => {
+    // Opening a file reads and lays out the whole document before it answers.
+    if (body.command === 'open_file') return true
     if (typeof body.command !== 'string' || body.command !== 'tool') return false
     const args = body.args
     const name =

@@ -1201,6 +1201,31 @@ describe('app call deadlines', () => {
     }
   })
 
+  test('an open_file that outlasts the read deadline gets the document deadline', async () => {
+    const ctx = await createTestClient([], 'document', {
+      rpcTimeoutMs: 100,
+      documentRPCTimeoutMs: 5_000
+    })
+    try {
+      ctx.browser.delays.set('open_file', 400)
+      const response = await fetch(`http://127.0.0.1:${ctx.handle.httpPort}/rpc`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${TEST_CLIENT_AUTH_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ command: 'open_file', args: { path: '/tmp/nuxtui.fig' } })
+      })
+      const body = (await response.json()) as { ok?: boolean; error?: string }
+
+      // Opening a large file is document work: the app's own answer must arrive, not a timeout.
+      expect(body.error ?? '').not.toContain('RPC timeout')
+      expect(ctx.browser.requests.map((request) => request.command)).toContain('open_file')
+    } finally {
+      await ctx.close()
+    }
+  })
+
   test('a read sent while an edit runs waits for it instead of timing out', async () => {
     const ctx = await createTestClient([], 'document', {
       rpcTimeoutMs: 100,

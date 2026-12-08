@@ -18,7 +18,7 @@ export interface RenderScheduler {
 const defaultScheduler: RenderScheduler = {
   now: () => performance.now(),
   yield: yieldTask,
-  isHidden: () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+  isHidden: () => 'document' in globalThis && document.visibilityState === 'hidden'
 }
 
 export interface CooperativeRender {

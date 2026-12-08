@@ -131,7 +131,7 @@ test('records an agent edit on another page, as MCP does', async () => {
     width: 20,
     height: 20
   })
-  editor.recordEditAsync({ label: 'Agent: tokens', pageId: otherPage.id }, async () => {
+  void editor.recordEditAsync({ label: 'Agent: tokens', pageId: otherPage.id }, async () => {
     await Promise.resolve()
     editor.graph.updateNode(note.id, { x: 30 })
   })
@@ -201,7 +201,7 @@ test('does not clone variables during waitOutsideEdit when no variable is writte
   const cloneSpy = spyOn(globalThis, 'structuredClone').mockImplementation(((value: unknown) => {
     if (inPause) clonesDuringPauses += 1
     return originalClone(value)
-  }) as typeof structuredClone)
+  }))
 
   try {
     await editor.recordEditAsync({ label: 'Agent: render' }, async () => {

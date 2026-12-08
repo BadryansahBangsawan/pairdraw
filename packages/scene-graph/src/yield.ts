@@ -15,5 +15,7 @@ export function yieldTask(): Promise<void> {
       channel.port2.postMessage(undefined)
     })
   }
-  return new Promise((resolve) => setTimeout(resolve, 0))
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
 }

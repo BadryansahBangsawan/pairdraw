@@ -260,7 +260,7 @@ function renderTool() {
   )
 }
 
-function fiveCardJsx(rootName = 'Agent Grid'): string {
+function fiveCardJSX(rootName = 'Agent Grid'): string {
   const cards = Array.from({ length: 5 }, (_, i) => `<Frame name="Card ${i}" />`).join('')
   return `<Frame name="${rootName}">${cards}</Frame>`
 }
@@ -311,7 +311,7 @@ test('user edit made while an agent render yields stays out of the agent undo en
         store,
         figma: makeFigmaFromStore(store, pageId),
         def: renderTool(),
-        args: { jsx: fiveCardJsx() },
+        args: { jsx: fiveCardJSX() },
         source: 'MCP'
       })
     } finally {
@@ -410,7 +410,7 @@ test('deleting the render parent mid-render aborts cleanly with no orphans', asy
           store,
           figma: makeFigmaFromStore(store, pageId),
           def: renderTool(),
-          args: { parent_id: parentFrame.id, jsx: fiveCardJsx('Inside Parent') },
+          args: { parent_id: parentFrame.id, jsx: fiveCardJSX('Inside Parent') },
           source: 'MCP'
         })
       ).rejects.toThrow(/removed while rendering/i)
@@ -439,7 +439,7 @@ test('switching pages mid-render lands layers on the target page and keeps undo 
         store,
         figma: makeFigmaFromStore(store, pageId),
         def: renderTool(),
-        args: { jsx: fiveCardJsx('On Page 1') },
+        args: { jsx: fiveCardJSX('On Page 1') },
         source: 'MCP'
       })) as { id?: string; error?: string }
       await switchDone
@@ -481,7 +481,7 @@ test('Cmd+Z and Cmd+Shift+Z pressed mid-render stay isolated from the agent step
         store,
         figma: makeFigmaFromStore(store, pageId),
         def: renderTool(),
-        args: { jsx: fiveCardJsx('With Undo') },
+        args: { jsx: fiveCardJSX('With Undo') },
         source: 'MCP'
       })
     } finally {
@@ -509,7 +509,7 @@ test('Cmd+Z and Cmd+Shift+Z pressed mid-render stay isolated from the agent step
         store,
         figma: makeFigmaFromStore(store, pageId),
         def: renderTool(),
-        args: { jsx: fiveCardJsx('With Redo') },
+        args: { jsx: fiveCardJSX('With Redo') },
         source: 'MCP'
       })
     } finally {
@@ -538,14 +538,14 @@ test('a second agent render arriving mid-render waits for the first via the docu
       store,
       figma,
       def: renderTool(),
-      args: { jsx: fiveCardJsx('First Grid') },
+      args: { jsx: fiveCardJSX('First Grid') },
       source: 'MCP'
     })
     const second = runEditorTool({
       store,
       figma,
       def: renderTool(),
-      args: { jsx: fiveCardJsx('Second Grid') },
+      args: { jsx: fiveCardJSX('Second Grid') },
       source: 'MCP'
     })
 

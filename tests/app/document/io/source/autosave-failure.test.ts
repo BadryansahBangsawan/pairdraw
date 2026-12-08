@@ -11,11 +11,12 @@ import { clearTabGlobals, setupTabGlobals } from '#tests/helpers/tabs/globals'
 
 /** A file handle whose write fails, as a file on a read-only or missing volume does. */
 function unwritableHandle(name: string) {
+  const file = new File([], name, { lastModified: 1_000 })
   const handle = asDouble<FileSystemFileHandle>({
     kind: 'file',
     name,
     isSameEntry: async (other: FileSystemHandle) => other === handle,
-    getFile: async () => new File([], name),
+    getFile: async () => file,
     createWritable: async () => {
       throw new Error('The volume is read-only.')
     }

@@ -55,7 +55,31 @@ type DocumentSourceOptions = DocumentSourceAccess & {
   startWatchingFile: () => Promise<void>
   /** Whether the file changed on disk and the person has not chosen what to keep yet. */
   isDiskChangePending?: () => boolean
+  /** Raises the existing disk-change flow when autosave detects an external edit before writing. */
+  onDiskChange?: () => void
   getRenderer: () => Editor['renderer']
+}
+
+type FileFingerprint = { mtimeMs: number; size: number }
+
+async function readFileFingerprint(
+  path: string | null,
+  handle: FileSystemFileHandle | null
+): Promise<FileFingerprint | null> {
+  try {
+    if (path && isTauri()) {
+      const { stat } = await import('@tauri-apps/plugin-fs')
+      const info = await stat(path)
+      return info.mtime ? { mtimeMs: info.mtime.getTime(), size: info.size } : null
+    }
+    if (handle) {
+      const file = await handle.getFile()
+      return { mtimeMs: file.lastModified, size: file.size }
+    }
+  } catch {
+    return null
+  }
+  return null
 }
 
 export function createDocumentSourceActions({
@@ -77,9 +101,18 @@ export function createDocumentSourceActions({
   setSavedVersion,
   setLastWriteTime,
   isDiskChangePending = () => false,
+  onDiskChange,
   getRenderer
 }: DocumentSourceOptions) {
   const changes = createDocumentChanges(editor)
+  let lastDiskFingerprint: FileFingerprint | null = null
+  let fingerprintGeneration = 0
+
+  async function refreshDiskFingerprint(): Promise<void> {
+    const generation = ++fingerprintGeneration
+    const next = await readFileFingerprint(getFilePath(), getFileHandle())
+    if (generation === fingerprintGeneration) lastDiskFingerprint = next
+  }
 
   /** Runs a save, marking the revision it started from saved if it succeeds, releasing it if not. */
   async function saveAndTrack(save: () => Promise<boolean>) {
@@ -188,6 +221,7 @@ export function createDocumentSourceActions({
     }
     // Rename replaces the inode. A watch started on the previous file does not see the new one.
     if (file?.path) await startWatchingFile()
+    await refreshDiskFingerprint()
   }
 
   const { saveFigFile, saveFigFileAs, writeFile } = createSaveActions({
@@ -240,6 +274,17 @@ export function createDocumentSourceActions({
           const built = await buildFile(saveFormat)
           return { data: built.data, latestVersion: latest }
         })
+        if (lastDiskFingerprint !== null) {
+          const current = await readFileFingerprint(getFilePath(), getFileHandle())
+          if (
+            current !== null &&
+            (current.mtimeMs !== lastDiskFingerprint.mtimeMs ||
+              current.size !== lastDiskFingerprint.size)
+          ) {
+            onDiskChange?.()
+            return
+          }
+        }
         saved = await writeFile(data, latestVersion)
       } finally {
         if (revision !== null) {
@@ -253,6 +298,7 @@ export function createDocumentSourceActions({
   function markDocumentSaved() {
     changes.markSaved()
     setSavedVersion(changes.revision())
+    void refreshDiskFingerprint()
   }
 
   // Only names the person gives; a save's provisional name and the room's own are no rename.

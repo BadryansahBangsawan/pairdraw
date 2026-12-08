@@ -13,11 +13,12 @@ import { clearTabGlobals, setupTabGlobals } from '#tests/helpers/tabs/globals'
 
 function recordingHandle(name: string) {
   const writes: Uint8Array[] = []
+  const file = new File([], name, { lastModified: 1_000 })
   const handle = asDouble<FileSystemFileHandle>({
     kind: 'file',
     name,
     isSameEntry: async (other: FileSystemHandle) => other === handle,
-    getFile: async () => new File([], name),
+    getFile: async () => file,
     createWritable: async () =>
       asDouble<FileSystemWritableFileStream>({
         write: async (data: Uint8Array) => {

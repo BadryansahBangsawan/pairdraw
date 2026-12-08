@@ -10,11 +10,12 @@ import { asDouble } from '#tests/helpers/doubles'
 import { clearTabGlobals, setupTabGlobals } from '#tests/helpers/tabs/globals'
 
 function writableHandle(name: string) {
+  const file = new File([], name, { lastModified: 1_000 })
   const handle = asDouble<FileSystemFileHandle>({
     kind: 'file',
     name,
     isSameEntry: async (other: FileSystemHandle) => other === handle,
-    getFile: async () => new File([], name),
+    getFile: async () => file,
     createWritable: async () =>
       asDouble<FileSystemWritableFileStream>({
         write: async () => undefined,

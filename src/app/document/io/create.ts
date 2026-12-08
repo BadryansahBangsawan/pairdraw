@@ -76,6 +76,9 @@ export function createDocumentIOActions(
     stopWatchingFile,
     startWatchingFile,
     isDiskChangePending: diskChange.isPending,
+    onDiskChange: () => {
+      void diskChange.onDiskChange()
+    },
     getRenderer: () => editor.renderer,
     ...sourceState
   })

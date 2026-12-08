@@ -4,8 +4,13 @@ import type { SceneGraph } from '@pairdraw/scene-graph'
 
 import { SkiaRenderer } from '#core/canvas'
 
-import { renderNodesToImageAsync } from './async-render'
-import { renderThumbnail, sliceRegion, type ExportFormat, type RasterExportFormat } from './render'
+import {
+  renderNodesToImage,
+  renderThumbnail,
+  sliceRegion,
+  type ExportFormat,
+  type RasterExportFormat
+} from './render'
 
 let cachedCk: CanvasKit | null = null
 /** One offscreen renderer per CanvasKit: the CLI's own, and the app's build when it passes one. */
@@ -21,7 +26,8 @@ export async function initCanvasKit(): Promise<CanvasKit> {
   return cachedCk
 }
 
-async function createRenderer(ck: CanvasKit): Promise<SkiaRenderer> {
+/** A renderer that draws only what it is given, offscreen, with no editor state of its own. */
+export async function createRenderer(ck: CanvasKit): Promise<SkiaRenderer> {
   const surface = ck.MakeSurface(1, 1)
   if (!surface) throw new Error('Failed to create CanvasKit surface')
   const renderer = new SkiaRenderer(ck, surface)
@@ -67,7 +73,7 @@ export async function headlessRenderNodes(
   renderer.invalidateAllPictures()
   const prepareIds = sliceRegion(graph, nodeIds) ? (graph.getNode(pageId)?.childIds ?? []) : nodeIds
   await renderer.prepareForExport(graph, pageId, prepareIds)
-  return renderNodesToImageAsync(ck, renderer, graph, pageId, nodeIds, {
+  return renderNodesToImage(ck, renderer, graph, pageId, nodeIds, {
     scale: options.scale ?? 1,
     format: options.format ?? 'PNG',
     quality: options.quality,

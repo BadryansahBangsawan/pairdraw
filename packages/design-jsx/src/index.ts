@@ -110,7 +110,7 @@ export { createElement } from './mini-react'
 export { buildComponent, createDesignJSXRenderer, type DesignJSXRenderer } from './render'
 export type { ArtworkPlacement, DesignJSXServices, SVGSource } from './services'
 export type { RenderOptions } from './types'
-export type { RenderScheduler } from './cooperative'
+export { createCooperativeRender, type RenderScheduler } from './cooperative'
 export {
   DESIGN_JSX_ELEMENTS,
   elementPropsByName,

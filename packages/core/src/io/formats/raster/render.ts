@@ -15,7 +15,7 @@ import { extractExportGraph, findPageId } from '#core/io/subgraph'
 export type RasterExportFormat = 'PNG' | 'JPG' | 'WEBP'
 export type ExportFormat = RasterExportFormat | 'SVG'
 
-interface RenderOptions {
+export interface RenderOptions {
   scale: number
   format: ExportFormat
   quality?: number
@@ -113,7 +113,7 @@ function shouldTrimAlphaBounds(
 }
 
 /** Encodes `image`, whose pixels are `width`×`height`, falling back to the host's encoder. */
-export function encodeImage(
+function encodeImage(
   ck: CanvasKit,
   renderer: SkiaRenderer,
   image: CanvasImage,
@@ -137,18 +137,24 @@ export function encodeImage(
     : null
 }
 
-function renderToSurface(
+/**
+ * An export surface's work around drawing the scene: the first `next()` opens the surface and
+ * stops at the canvas the scene is drawn on, the second encodes it, and `return()` frees it when
+ * the drawing failed or was abandoned.
+ */
+export type SurfaceSteps = Generator<Canvas, Uint8Array<ArrayBuffer> | null, void>
+
+export function* surfaceSteps(
   ck: CanvasKit,
   renderer: SkiaRenderer,
   renderGraph: SceneGraph,
-  pageId: string,
   width: number,
   height: number,
   format: ExportFormat,
   quality: number,
   setup: (canvas: Canvas) => void,
-  trimTransparent = false
-): Uint8Array<ArrayBuffer> | null {
+  trimTransparent: boolean
+): SurfaceSteps {
   renderer.useDocumentColorSpace(renderGraph.documentColorSpace)
   const documentSpace = skColorSpace(ck, renderGraph.documentColorSpace)
   const renderScale = exportRenderScale(width, height)
@@ -185,7 +191,7 @@ function renderToSurface(
             )
           }
         : null
-    renderer.renderSceneToCanvas(canvas, renderGraph, pageId)
+    yield canvas
     surface.flush()
 
     const highResImage = surface.makeImageSnapshot()
@@ -282,6 +288,51 @@ function renderToSurface(
   }
 }
 
+/** Opens the surface `steps` draws on and returns its canvas. */
+export function surfaceCanvas(steps: SurfaceSteps): Canvas {
+  const step = steps.next()
+  if (step.done) throw new Error('The export surface closed before it was drawn.')
+  return step.value
+}
+
+/** Encodes the surface `steps` drew. */
+export function surfaceBytes(steps: SurfaceSteps): Uint8Array<ArrayBuffer> | null {
+  const step = steps.next()
+  if (!step.done) throw new Error('The export surface was not encoded.')
+  return step.value
+}
+
+function renderToSurface(
+  ck: CanvasKit,
+  renderer: SkiaRenderer,
+  renderGraph: SceneGraph,
+  pageId: string,
+  width: number,
+  height: number,
+  format: ExportFormat,
+  quality: number,
+  setup: (canvas: Canvas) => void,
+  trimTransparent = false
+): Uint8Array<ArrayBuffer> | null {
+  const steps = surfaceSteps(
+    ck,
+    renderer,
+    renderGraph,
+    width,
+    height,
+    format,
+    quality,
+    setup,
+    trimTransparent
+  )
+  try {
+    renderer.renderSceneToCanvas(surfaceCanvas(steps), renderGraph, pageId)
+    return surfaceBytes(steps)
+  } finally {
+    steps.return(null)
+  }
+}
+
 /**
  * `nodeIds` in the order the source page paints them, bottom to top, whatever order they came in,
  * without those a selected ancestor already paints.
@@ -330,7 +381,7 @@ export function prepareSelectionRenderGraph(
  * The selection copied out for export, by itself without the page behind it as Figma exports a
  * layer even when it blends, with its bounds and its size in pixels; null when nothing shows.
  */
-export function sizedSelection(graph: SceneGraph, nodeIds: string[], scale: number) {
+function sizedSelection(graph: SceneGraph, nodeIds: string[], scale: number) {
   const extracted = selectionRenderGraph(graph, nodeIds)
   if (!extracted?.pageId) return null
   const bounds = computeContentBounds(extracted.graph, nodeIds)
@@ -367,14 +418,30 @@ function applyWorldTransform(node: SceneNode, matrix: Mat3): void {
   node.flipY = placed.flipY
 }
 
-export function renderNodesToImage(
+/** A selection export, drawn from its own copy of the layers. */
+export interface SelectionPlan {
+  graph: SceneGraph
+  pageId: string
+  /** The export's size in pixels. */
+  width: number
+  height: number
+  quality: number
+  setup: (canvas: Canvas) => void
+}
+
+/**
+ * Exports `nodeIds`: a slice draws the live page here; a selection is copied and handed to
+ * `render`, which draws it now or later.
+ */
+export function exportNodes<T>(
   ck: CanvasKit,
   renderer: SkiaRenderer,
   graph: SceneGraph,
   pageId: string,
   nodeIds: string[],
-  options: RenderOptions
-): Uint8Array<ArrayBuffer> | null {
+  options: RenderOptions,
+  render: (plan: SelectionPlan) => T
+): T | Uint8Array<ArrayBuffer> | null {
   if (!ensureSinglePageSelection(graph, pageId, nodeIds)) {
     throw new Error('Raster export selection must stay on a single page')
   }
@@ -392,23 +459,54 @@ export function renderNodesToImage(
   if (!sized) return null
   const { extracted, extractedPageId, bounds, width: pixelW, height: pixelH } = sized
 
-  const quality = options.quality ?? (options.format === 'PNG' ? 100 : 90)
-  return renderToSurface(
-    ck,
-    renderer,
-    extracted.graph,
-    extractedPageId,
-    pixelW,
-    pixelH,
-    options.format,
-    quality,
-    (canvas) => {
+  return render({
+    graph: extracted.graph,
+    pageId: extractedPageId,
+    width: pixelW,
+    height: pixelH,
+    quality: options.quality ?? (options.format === 'PNG' ? 100 : 90),
+    setup: (canvas) => {
       // JPEG has no transparency; Figma fills whatever the layer leaves clear with white.
       canvas.clear(options.format === 'JPG' ? ck.WHITE : ck.TRANSPARENT)
       canvas.scale(options.scale, options.scale)
       canvas.translate(-bounds.minX, -bounds.minY)
-    },
-    options.trimTransparent
+    }
+  })
+}
+
+/** Draws and encodes a selection export in one task. */
+export function renderSelection(
+  ck: CanvasKit,
+  renderer: SkiaRenderer,
+  plan: SelectionPlan,
+  options: RenderOptions
+): Uint8Array<ArrayBuffer> | null {
+  const { graph, pageId, width, height, quality, setup } = plan
+  const trim = options.trimTransparent
+  return renderToSurface(
+    ck,
+    renderer,
+    graph,
+    pageId,
+    width,
+    height,
+    options.format,
+    quality,
+    setup,
+    trim
+  )
+}
+
+export function renderNodesToImage(
+  ck: CanvasKit,
+  renderer: SkiaRenderer,
+  graph: SceneGraph,
+  pageId: string,
+  nodeIds: string[],
+  options: RenderOptions
+): Uint8Array<ArrayBuffer> | null {
+  return exportNodes(ck, renderer, graph, pageId, nodeIds, options, (plan) =>
+    renderSelection(ck, renderer, plan, options)
   )
 }
 

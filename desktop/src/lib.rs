@@ -214,12 +214,17 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app, event| match event {
-            tauri::RunEvent::ExitRequested {
-                api, code: None, ..
-            } if !_app.webview_windows().is_empty() => {
-                api.prevent_exit();
-                // Every window confirms its own documents; the app exits when the last agrees.
-                system::quit::request_quit(_app);
+            tauri::RunEvent::ExitRequested { api, code, .. } => {
+                if system::quit::keeps_running_after_last_window(cfg!(target_os = "macos"), code) {
+                    // macOS document apps stay open with no windows, so the Dock icon and the
+                    // File menu can open one again; Windows and Linux quit with their last
+                    // window. An explicit quit carries a code and still exits.
+                    api.prevent_exit();
+                } else if code.is_none() && !_app.webview_windows().is_empty() {
+                    api.prevent_exit();
+                    // Every window confirms its own documents; the app exits when the last agrees.
+                    system::quit::request_quit(_app);
+                }
             }
             tauri::RunEvent::WindowEvent {
                 label,

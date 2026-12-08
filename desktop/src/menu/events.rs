@@ -89,6 +89,13 @@ pub fn handle_menu_event<R: tauri::Runtime>(app: &tauri::AppHandle<R>, event_id:
         }
     }
     let focused = focused_window(app);
+    // macOS keeps running with no windows: a command that makes work opens one first, since no
+    // window would otherwise receive its event.
+    #[cfg(target_os = "macos")]
+    if focused.is_none() && crate::system::window::menu_command_opens_window(event_id) {
+        crate::system::window::show_main_window(app);
+        return;
+    }
     #[cfg(debug_assertions)]
     if event_id == "dev-tools" {
         if let Some(window) = focused {

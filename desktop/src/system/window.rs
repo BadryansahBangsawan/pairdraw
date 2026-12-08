@@ -80,6 +80,13 @@ pub fn key_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<Webvie
         .map(|(_, window)| window)
 }
 
+/// Menu commands that open an editor window when the app has none: macOS keeps running after
+/// its last window closes, so File › New Design, New Tab, New Window, and Open must build one
+/// again rather than deliver to no window.
+pub fn menu_command_opens_window(event_id: &str) -> bool {
+    matches!(event_id, "new" | "new-tab" | "new-window" | "open")
+}
+
 /// Brings a window forward for something that arrived for it.
 pub fn focus<R: tauri::Runtime>(window: &WebviewWindow<R>) {
     let _ = window.unminimize();
@@ -156,7 +163,17 @@ pub fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_editor_label, next_editor_label};
+    use super::{is_editor_label, menu_command_opens_window, next_editor_label};
+
+    #[test]
+    fn commands_that_make_work_open_a_window_when_none_is_left() {
+        for id in ["new", "new-tab", "new-window", "open"] {
+            assert!(menu_command_opens_window(id), "{id}");
+        }
+        for id in ["save", "close", "theme-dark", "open-recent:0"] {
+            assert!(!menu_command_opens_window(id), "{id}");
+        }
+    }
 
     fn labels(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()

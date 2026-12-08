@@ -113,7 +113,7 @@ function shouldTrimAlphaBounds(
 }
 
 /** Encodes `image`, whose pixels are `width`×`height`, falling back to the host's encoder. */
-export function encodeImage(
+function encodeImage(
   ck: CanvasKit,
   renderer: SkiaRenderer,
   image: CanvasImage,

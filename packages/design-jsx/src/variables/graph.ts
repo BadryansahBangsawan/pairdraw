@@ -158,7 +158,10 @@ export function applyVariableDefinitions(graph: SceneGraph, tree: TreeNode): voi
         const modeId = collection.modes.find((existing) => existing.name === mode.name)?.modeId
         if (!modeId) continue
         const value = mode.values[variable.name] ?? first.values[variable.name]
-        variable.valuesByMode[modeId] = storedValue(graph, variable.type, variable.name, value)
+        const stored = storedValue(graph, variable.type, variable.name, value)
+        graph.updateVariable(variable.id, (target) => {
+          target.valuesByMode[modeId] = stored
+        })
       }
     }
   })

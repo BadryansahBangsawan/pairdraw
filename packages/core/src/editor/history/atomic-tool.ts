@@ -84,11 +84,10 @@ export function executeAtomicTool(
   ) => {
     if (editor.graph !== graph) throw new Error('The target document has been replaced')
     for (const change of variableChanges) {
-      const variable = graph.variables.get(change.id)
-      if (variable) {
+      graph.updateVariable(change.id, (variable) => {
         Object.assign(variable, structuredClone(change[direction]))
         for (const key of change.absent[direction]) Reflect.deleteProperty(variable, key)
-      }
+      })
     }
     graph.preserveSourceMetadataDuring(() => {
       for (const change of nodeChanges)

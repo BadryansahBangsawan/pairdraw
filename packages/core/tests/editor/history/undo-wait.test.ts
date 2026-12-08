@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
+import { FigmaAPI } from '@pairdraw/core/figma-api'
 
 function setup() {
   const editor = createEditor()
@@ -237,4 +238,44 @@ test('leaves a variable change made during waitOutsideEdit out of the waiting ed
   expect(editor.undo.undo()).toBe('Agent: render')
   expect(editor.graph.getNode(card.id)).toMatchObject({ width: 100, x: 0 })
   expect(editor.graph.variables.get(spacing.id)?.valuesByMode[modeId]).toBe(24)
+})
+
+test('leaves a Figma API variable value set during waitOutsideEdit out of the waiting edit step', async () => {
+  const { editor, card } = setup()
+  const collection = editor.graph.createCollection('Tokens')
+  const modeId = collection.defaultModeId
+  const spacing = editor.graph.createVariable('spacing', 'FLOAT', collection.id, 8)
+  const wait = Promise.withResolvers<undefined>()
+
+  const edit = editor.recordEditAsync({ label: 'Agent: render' }, async () => {
+    editor.graph.updateNode(card.id, { width: 120 })
+    await editor.graph.waitOutsideEdit(wait.promise)
+  })
+  // Another agent's set_variable goes through the Figma API.
+  new FigmaAPI(editor.graph).variables.getVariableById(spacing.id)?.setValueForMode(modeId, 24)
+  wait.resolve(undefined)
+  await edit
+
+  expect(editor.undo.undo()).toBe('Agent: render')
+  expect(editor.graph.getNode(card.id)?.width).toBe(100)
+  expect(editor.graph.variables.get(spacing.id)?.valuesByMode[modeId]).toBe(24)
+})
+
+test('leaves a collection renamed during waitOutsideEdit out of the waiting edit step', async () => {
+  const { editor, card } = setup()
+  const collection = editor.graph.createCollection('Tokens')
+  const wait = Promise.withResolvers<undefined>()
+
+  const edit = editor.recordEditAsync({ label: 'Agent: render' }, async () => {
+    editor.graph.updateNode(card.id, { width: 120 })
+    await editor.graph.waitOutsideEdit(wait.promise)
+  })
+  const api = new FigmaAPI(editor.graph)
+  const figmaCollection = api.variables.getVariableCollectionById(collection.id)
+  if (figmaCollection) figmaCollection.name = 'Spacing'
+  wait.resolve(undefined)
+  await edit
+
+  expect(editor.undo.undo()).toBe('Agent: render')
+  expect(editor.graph.variableCollections.get(collection.id)?.name).toBe('Spacing')
 })

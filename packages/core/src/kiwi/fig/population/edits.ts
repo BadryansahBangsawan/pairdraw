@@ -218,6 +218,7 @@ export function applyFigGraphEdits(graph: SceneGraph, edits: FigGraphEdits): voi
       }
     }
     for (const id of edits.removed) graph.deleteNode(id)
+    if (edits.variables.length > 0 || edits.collections.length > 0) graph.willChangeVariables()
     for (const [id, variable] of edits.variables) {
       if (variable) graph.variables.set(id, variable)
       else graph.variables.delete(id)

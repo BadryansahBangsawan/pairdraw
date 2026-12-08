@@ -30,6 +30,7 @@ export function removeGraphTransfer(graph: SceneGraph, plan: GraphTransferPlan):
   }
   graph.withBufferedEvents(() => {
     for (const node of plan.nodes.toReversed()) graph.deleteNode(node.id)
+    if (variables.size > 0 || collections.size > 0) graph.willChangeVariables()
     for (const id of variables) graph.variables.delete(id)
     for (const id of collections) {
       graph.variableCollections.delete(id)

@@ -279,10 +279,15 @@ export function createDocumentSourceActions({
         })
         if (lastDiskFingerprint !== null) {
           const current = await readFileFingerprint(getFilePath(), getFileHandle())
+          if (current === null) {
+            // Fail closed: if a file previously had a fingerprint and we cannot read it now
+            // (transient stat/getFile error or missing mtime), skip this autosave without
+            // prompting; the document stays dirty and recovery keeps its edits for the next retry.
+            return
+          }
           if (
-            current !== null &&
-            (current.mtimeMs !== lastDiskFingerprint.mtimeMs ||
-              current.size !== lastDiskFingerprint.size)
+            current.mtimeMs !== lastDiskFingerprint.mtimeMs ||
+            current.size !== lastDiskFingerprint.size
           ) {
             onDiskChange?.()
             return

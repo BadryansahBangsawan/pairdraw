@@ -41,6 +41,8 @@ export interface NodeChangeObserver {
   before: (node: SceneNode) => void
   /** A node was just added. */
   created: (node: SceneNode) => void
+  /** Variables or collections are about to change and are still as they were. */
+  beforeVariables?: () => void
   /** What changes from now until `resume` is someone else's; `waitOutsideEdit` calls this. */
   pause?: () => void
   /** The wait ended, and what changed meanwhile belongs outside the edit. */

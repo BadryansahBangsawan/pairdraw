@@ -197,6 +197,11 @@ export class SceneGraph {
     for (const observer of this.changeObservers) observer.before(node)
   }
 
+  /** Tells `observeNodeChanges` observers that variables or collections are about to change. */
+  willChangeVariables(): void {
+    for (const observer of this.changeObservers) observer.beforeVariables?.()
+  }
+
   countDescendants(nodeId: string): number {
     const node = this.nodes.get(nodeId)
     if (!node) return 0

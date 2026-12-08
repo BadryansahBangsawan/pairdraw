@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
 import { createEditor } from '@pairdraw/core'
 
@@ -112,9 +112,7 @@ describe('an async edit that waits', () => {
       await wait.promise
     })
     await Promise.resolve()
-    editor.recordEdit({ label: 'Move note' }, () =>
-      editor.graph.updateNode(note.id, { x: 30 })
-    )
+    editor.recordEdit({ label: 'Move note' }, () => editor.graph.updateNode(note.id, { x: 30 }))
     wait.resolve(undefined)
     await edit
 
@@ -187,4 +185,56 @@ test('does not bring back a layer someone deleted during a marked wait', async (
   expect(editor.undo.undo()).toBe('Agent: render')
   expect(editor.graph.getNode(doomed.id)).toBeUndefined()
   expect(editor.graph.getNode(card.id)).toMatchObject({ width: 100, x: 0 })
+})
+
+test('does not clone variables during waitOutsideEdit when no variable is written', async () => {
+  const { editor, card } = setup()
+  const collection = editor.graph.createCollection('Tokens')
+  for (let i = 0; i < 20; i++) {
+    editor.graph.createVariable(`token-${i}`, 'FLOAT', collection.id, i)
+  }
+
+  let clonesDuringPauses = 0
+  let inPause = false
+  const originalClone = globalThis.structuredClone
+  const cloneSpy = spyOn(globalThis, 'structuredClone').mockImplementation(((value: unknown) => {
+    if (inPause) clonesDuringPauses += 1
+    return originalClone(value)
+  }) as typeof structuredClone)
+
+  try {
+    await editor.recordEditAsync({ label: 'Agent: render' }, async () => {
+      for (let i = 0; i < 5; i++) {
+        editor.graph.updateNode(card.id, { x: i * 10 })
+        inPause = true
+        await editor.graph.waitOutsideEdit(Promise.resolve())
+        inPause = false
+      }
+    })
+  } finally {
+    cloneSpy.mockRestore()
+  }
+
+  expect(clonesDuringPauses).toBe(0)
+})
+
+test('leaves a variable change made during waitOutsideEdit out of the waiting edit step', async () => {
+  const { editor, card } = setup()
+  const collection = editor.graph.createCollection('Tokens')
+  const modeId = collection.defaultModeId
+  const spacing = editor.graph.createVariable('spacing', 'FLOAT', collection.id, 8)
+  const wait = Promise.withResolvers<undefined>()
+
+  const edit = editor.recordEditAsync({ label: 'Agent: render' }, async () => {
+    editor.graph.updateNode(card.id, { width: 120 })
+    await editor.graph.waitOutsideEdit(wait.promise)
+    editor.graph.updateNode(card.id, { x: 40 })
+  })
+  editor.updateVariableValue(spacing.id, modeId, 24)
+  wait.resolve(undefined)
+  await edit
+
+  expect(editor.undo.undo()).toBe('Agent: render')
+  expect(editor.graph.getNode(card.id)).toMatchObject({ width: 100, x: 0 })
+  expect(editor.graph.variables.get(spacing.id)?.valuesByMode[modeId]).toBe(24)
 })

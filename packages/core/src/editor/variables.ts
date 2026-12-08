@@ -132,17 +132,24 @@ export function createVariableActions(ctx: EditorContext) {
     const collection = ctx.graph.variableCollections.get(id)
     if (!collection) return
     const prevName = collection.name
+    ctx.graph.willChangeVariables()
     collection.name = newName
     ctx.undo.push({
       label: 'Rename collection',
       forward: () => {
         const c = ctx.graph.variableCollections.get(id)
-        if (c) c.name = newName
+        if (c) {
+          ctx.graph.willChangeVariables()
+          c.name = newName
+        }
         ctx.requestRefresh()
       },
       inverse: () => {
         const c = ctx.graph.variableCollections.get(id)
-        if (c) c.name = prevName
+        if (c) {
+          ctx.graph.willChangeVariables()
+          c.name = prevName
+        }
         ctx.requestRefresh()
       }
     })
@@ -301,6 +308,7 @@ export function createVariableActions(ctx: EditorContext) {
     const held = new Set(collection.variableIds)
     const placed = order.filter((id) => held.has(id))
     const rest = collection.variableIds.filter((id) => !placed.includes(id))
+    ctx.graph.willChangeVariables()
     collection.variableIds = [...placed, ...rest]
   }
 
@@ -358,17 +366,24 @@ export function createVariableActions(ctx: EditorContext) {
     const variable = ctx.graph.variables.get(id)
     if (!variable) return
     const prevName = variable.name
+    ctx.graph.willChangeVariables()
     variable.name = newName
     ctx.undo.push({
       label: 'Rename variable',
       forward: () => {
         const v = ctx.graph.variables.get(id)
-        if (v) v.name = newName
+        if (v) {
+          ctx.graph.willChangeVariables()
+          v.name = newName
+        }
         ctx.requestRefresh()
       },
       inverse: () => {
         const v = ctx.graph.variables.get(id)
-        if (v) v.name = prevName
+        if (v) {
+          ctx.graph.willChangeVariables()
+          v.name = prevName
+        }
         ctx.requestRefresh()
       }
     })
@@ -550,7 +565,10 @@ export function createVariableActions(ctx: EditorContext) {
     }
     const apply = (entry: ModeEntry) => {
       const target = ctx.graph.variables.get(id)
-      if (target) setModeEntry(target, modeId, entry)
+      if (target) {
+        ctx.graph.willChangeVariables()
+        setModeEntry(target, modeId, entry)
+      }
       refreshVariables({ variables: [id] })
     }
     apply(next)
@@ -571,6 +589,7 @@ export function createVariableActions(ctx: EditorContext) {
     const apply = (values: Partial<VariableTokenFields>) => {
       const target = ctx.graph.variables.get(id)
       if (!target) return
+      ctx.graph.willChangeVariables()
       const { description, ...fields } = structuredClone(values)
       // A cleared field is removed, not kept as a key set to `undefined`.
       for (const key of Object.keys(fields) as Array<keyof typeof fields>) {
@@ -605,7 +624,10 @@ export function createVariableActions(ctx: EditorContext) {
       const target = ctx.graph.variableCollections
         .get(collectionId)
         ?.modes.find((candidate) => candidate.modeId === modeId)
-      if (target) target.condition = value
+      if (target) {
+        ctx.graph.willChangeVariables()
+        target.condition = value
+      }
       ctx.requestRefresh()
     }
     apply(next)
@@ -628,7 +650,10 @@ export function createVariableActions(ctx: EditorContext) {
     if (next === previous || (next !== undefined && !isModeAttributeName(next))) return
     const apply = (value: string | undefined) => {
       const target = ctx.graph.variableCollections.get(collectionId)
-      if (target) target.modeAttribute = value
+      if (target) {
+        ctx.graph.willChangeVariables()
+        target.modeAttribute = value
+      }
       ctx.requestRefresh()
     }
     apply(next)

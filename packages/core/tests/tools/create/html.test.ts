@@ -114,6 +114,45 @@ describe('import_html', () => {
       unobserve()
     }
   })
+
+  test('remeasures wrapped text when imported into a narrower stretching auto-layout parent', async () => {
+    const { graph, figma } = setup()
+    const parent = graph.createNode('FRAME', figma.currentPage.id, {
+      name: 'Column',
+      layoutMode: 'VERTICAL',
+      counterAxisAlign: 'STRETCH',
+      primaryAxisSizing: 'HUG',
+      counterAxisSizing: 'FIXED',
+      width: 160,
+      height: 100,
+      paddingTop: 10,
+      paddingBottom: 10
+    })
+    const longText =
+      'Long wrapping paragraph text that fits on fewer lines at 300px wide than when constrained inside a 160px wide auto-layout container.'
+    const html = `<div style="display:flex;flex-direction:column;width:300px"><p>${longText}</p></div>`
+
+    // Reference: measure at 300px wide on a plain page first so we can verify wrapping grows height.
+    const wideRef = setup()
+    const wideResult = await run(wideRef.figma, { html, x: 0, y: 0 })
+    expect(wideResult.error).toBeUndefined()
+    const wideText = [...wideRef.graph.getAllNodes()].find((node) => node.type === 'TEXT')
+    expect(wideText).toBeDefined()
+
+    const result = await run(figma, { html, parent_id: parent.id })
+    expect(result.error).toBeUndefined()
+    const importedRoot = graph.getNode(result.ids?.[0] ?? '')
+    const narrowText = [...graph.getAllNodes()].find((node) => node.type === 'TEXT')
+    expect(importedRoot).toBeDefined()
+    expect(narrowText).toBeDefined()
+
+    // Stretched into the 160px parent, text wraps onto more lines and grows taller than at 300px.
+    expect(importedRoot?.width).toBe(160)
+    expect(narrowText?.width).toBe(160)
+    expect(narrowText?.height ?? 0).toBeGreaterThan(wideText?.height ?? 0)
+    expect(importedRoot?.height).toBe(narrowText?.height)
+    expect(graph.getNode(parent.id)?.height).toBe((narrowText?.height ?? 0) + 20)
+  })
 })
 
 describe('htmlClassNames', () => {

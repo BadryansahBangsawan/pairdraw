@@ -3,7 +3,7 @@ import { getAxisAlignedBoundsInParent } from '@pairdraw/scene-graph/coordinate'
 import { applyGraphTransfer, prepareGraphTransfer } from '@pairdraw/scene-graph/transfer'
 
 import type { FigmaAPI } from '#core/figma-api'
-import { computeLayout, layoutAuthoredNodes } from '#core/layout'
+import { layoutAuthoredNodes } from '#core/layout'
 import { spaceBesideContent } from '#core/tools/read/space'
 
 export interface ImportPosition {
@@ -65,17 +65,11 @@ export function placeGraphLayers(
   }
   applyGraphTransfer(graph, plan)
   afterTransfer?.(plan.rootIds)
-  if (laidOut && !afterTransfer) {
-    // `source` was already laid out before transfer; only auto-layout ancestors of `parentId`
-    // need reflowing so a large HTML import does not pay for a second full-tree Yoga pass.
-    let ancestorId: string | null = parentId
-    while (ancestorId) {
-      const ancestor = graph.getNode(ancestorId)
-      if (!ancestor) break
-      if (ancestor.layoutMode !== 'NONE') computeLayout(graph, ancestor.id)
-      ancestorId = ancestor.parentId
-    }
-  } else {
+  // When `source` was already laid out and no ancestor has auto-layout, skip the second full-tree
+  // Yoga pass. Any auto-layout ancestor can constrain width and change wrapped-text heights.
+  const hasAutoLayoutAncestor =
+    graph.closest(parentId, (node) => node.layoutMode !== 'NONE') !== undefined
+  if (!laidOut || afterTransfer || hasAutoLayoutAncestor) {
     layoutAuthoredNodes(graph, plan.rootIds)
   }
   const layers = plan.rootIds.flatMap((id) => {

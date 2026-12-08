@@ -87,6 +87,20 @@ describe('closeTab autosave flush and timeout (review fix #7 & #10)', () => {
     expect(message.toLowerCase()).toContain('recovery')
   })
 
+  test('does not show the timeout toast on close when saveFailure was already set', async () => {
+    const { handle } = recordingHandle('locked.fig')
+    const tab = createTab()
+    tab.store.setDocumentSource('locked.fig', 'fig', handle)
+    tab.store.state.autosaveEnabled = true
+    tab.store.state.saveFailure = { code: 'locked', error: 'Operation not permitted (os error 1)' }
+    tab.store.createShape('RECTANGLE', 0, 0, 10, 10)
+    const errorSpy = vi.spyOn(toast, 'error').mockImplementation(() => 0)
+
+    await closeTab(tab.id, 'save')
+
+    expect(errorSpy).not.toHaveBeenCalled()
+  })
+
   test('a build/export failure during close keeps the tab open, focuses it, and shows saveFailure', async () => {
     const { handle } = recordingHandle('broken-export.fig')
     const failingTab = createTab()

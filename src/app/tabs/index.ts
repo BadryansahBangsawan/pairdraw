@@ -814,11 +814,13 @@ async function flushDocumentAutosaveWithTimeout(
   store: EditorStore,
   timeoutMs = AUTOSAVE_BEFORE_CLOSE_TIMEOUT_MS
 ): Promise<boolean> {
+  // VueUse `promiseTimeout` has no cancel handle (and `useTimeoutFn` checks module-load
+  // `isClient`), so the bounded 5 s timer resolves harmlessly if the flush wins first.
   const finished = await Promise.race([
     store.flushAutosave().then(() => true),
     promiseTimeout(timeoutMs).then(() => false)
   ])
-  if (!finished || store.state.saveFailure !== null) {
+  if (!finished) {
     toast.error(
       notificationMessages.get().autosaveFlushTimedOut({
         name: store.state.documentName || 'Untitled'
@@ -826,7 +828,7 @@ async function flushDocumentAutosaveWithTimeout(
     )
     return false
   }
-  return true
+  return store.state.saveFailure === null
 }
 
 /**

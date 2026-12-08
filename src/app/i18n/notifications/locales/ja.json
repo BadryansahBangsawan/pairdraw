@@ -7,6 +7,7 @@
   "pngClipboardUnavailable": "このブラウザーでは PNG をクリップボードに書き出せません。",
   "openFileFailed": "「{name}」を開けませんでした: {error}",
   "saveFailed": "「{name}」を保存できませんでした。{error}",
+  "fileMovedOrDeleted": "「{name}」は移動、名前変更、または削除されました。ドキュメントは開いたままです。「別名で保存」で新しいコピーを書き出します。",
   "importedLibrariesNeedDesktop": "ブラウザでは「{name}」がインポートしているライブラリ（{paths}）を開けないため、そのコンポーネントはプレースホルダーとして表示されます。表示するにはデスクトップアプリでファイルを開いてください。",
   "importedLibrariesNeedOpenDialog": "ドロップしたファイルでは「{name}」がインポートしているライブラリ（{paths}）を開けないため、そのコンポーネントはプレースホルダーとして表示されます。表示するには「ファイル > 開く…」で開いてください。",
   "importedLibrariesUnreadable": "「{name}」がインポートしているライブラリ（{paths}）を開けなかったため、そのコンポーネントはプレースホルダーとして表示されます。",

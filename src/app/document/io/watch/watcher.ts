@@ -6,13 +6,19 @@ type FileWatchOptions = {
   getFileHandle: () => FileSystemFileHandle | null
   getLastWriteTime: () => number
   onDiskChange: () => void
+  /** The watched file was renamed or moved within its folder. */
+  onMoved: (path: string) => void
+  /** The watched file is gone: deleted, or moved where it cannot be found. */
+  onGone: () => void
 }
 
 export function createFileWatcher({
   getFilePath,
   getFileHandle,
   getLastWriteTime,
-  onDiskChange
+  onDiskChange,
+  onMoved,
+  onGone
 }: FileWatchOptions) {
   let unwatchFile: (() => void) | null = null
 
@@ -29,7 +35,11 @@ export function createFileWatcher({
     const fileHandle = getFileHandle()
 
     if (filePath && IS_TAURI) {
-      unwatchFile = await watchTauriFile(filePath, getLastWriteTime, onDiskChange)
+      unwatchFile = await watchTauriFile(filePath, getLastWriteTime, {
+        onDiskChange,
+        onMoved,
+        onGone
+      })
     } else if (fileHandle) {
       unwatchFile = await watchBrowserFile(
         fileHandle,

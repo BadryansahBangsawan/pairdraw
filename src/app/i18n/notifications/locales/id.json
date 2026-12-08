@@ -23,6 +23,7 @@
   "pngClipboardUnavailable": "Ekspor PNG ke papan klip tidak tersedia di browser ini.",
   "openFileFailed": "Tidak bisa membuka “{name}”: {error}",
   "saveFailed": "Tidak bisa menyimpan “{name}”. {error}",
+  "fileMovedOrDeleted": "“{name}” dipindahkan, diganti namanya, atau dihapus. Dokumen tetap terbuka; “Simpan Sebagai” menulis salinan baru.",
   "importedLibrariesNeedDesktop": "Browser tidak bisa membuka library yang diimpor “{name}” ({paths}), jadi komponennya tampil sebagai placeholder. Buka berkas di aplikasi desktop untuk melihatnya.",
   "importedLibrariesNeedOpenDialog": "Berkas yang dijatuhkan tidak bisa membuka library yang diimpor “{name}” ({paths}), jadi komponennya tampil sebagai placeholder. Buka lewat Berkas > Buka… untuk melihatnya.",
   "importedLibrariesUnreadable": "Tidak bisa membuka library yang diimpor “{name}” ({paths}), jadi komponennya tampil sebagai placeholder.",

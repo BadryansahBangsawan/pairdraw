@@ -27,9 +27,11 @@ import { createDocumentRecovery } from '@/app/document/recovery'
 import { removeFileBackups } from '@/app/document/recovery/backups'
 import { recoveryEnabled } from '@/app/document/recovery/preferences'
 import type { SaveFailure } from '@/app/document/save-failure'
+import { notificationMessages } from '@/app/i18n/notifications'
 import { storageLocationOf } from '@/app/integrations/storage/location'
 import type { StorageDocumentBinding, StorageLocation } from '@/app/integrations/storage/types'
-import { rememberRecentFile } from '@/app/recent-files'
+import { forgetRecentFile, rememberRecentFile } from '@/app/recent-files'
+import { toast } from '@/app/shell/ui'
 import { createCanvasId } from '@/app/storage/id'
 import { isTauri } from '@/app/tauri/env'
 
@@ -238,6 +240,39 @@ export function createDocumentSourceActions({
     void renamed.trigger(trimmed)
   }
 
+  /**
+   * Follows the document's file after a rename or a move within its folder: the title, path,
+   * recent entry and watcher move with it. The edits are still unsaved, so the revision does not.
+   */
+  function followMovedFile(path: string): void {
+    const previous = getFilePath()
+    if (!previous || previous === path) return
+    saveFormat = saveFormatForPath(path, saveFormat)
+    setFilePath(path)
+    setSourceIdentity({ handle: null, path })
+    const downloadName = downloadNameFromPath(path)
+    setDownloadName(downloadName)
+    state.documentName = documentNameFromFigPath(downloadName)
+    forgetRecentFile(previous)
+    rememberRecentFile(path)
+    void startWatchingFile()
+  }
+
+  /**
+   * The file is gone from where it was: deleted, or moved where it cannot be found. Keep the
+   * document and its edits, tell the person once, and drop the writable source so the next Save
+   * goes through Save As instead of silently re-creating the old path.
+   */
+  function leaveMissingFile(): void {
+    const previous = getFilePath()
+    stopWatchingFile()
+    setFilePath(null)
+    setDownloadName(null)
+    setSourceIdentity({ handle: null, path: null })
+    if (previous) forgetRecentFile(previous)
+    toast.warning(notificationMessages.get().fileMovedOrDeleted({ name: state.documentName }))
+  }
+
   function setDocumentSource(
     fileName: string,
     sourceFormat: string,
@@ -405,6 +440,8 @@ export function createDocumentSourceActions({
   return {
     renameDocument,
     onDocumentRenamed: renamed.on,
+    followMovedFile,
+    leaveMissingFile,
     setDocumentSource,
     setStorageDocumentSource,
     setPlannedFilePath,

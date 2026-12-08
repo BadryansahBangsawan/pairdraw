@@ -483,7 +483,11 @@ export async function watchTokenCSS(store: EditorStore, watching: boolean): Prom
     getFilePath: () => link.path ?? null,
     getFileHandle: () => link.handle ?? null,
     getLastWriteTime: () => state.lastWrite,
-    onDiskChange: () => void pullChanged(store, link)
+    onDiskChange: () => void pullChanged(store, link),
+    // A linked stylesheet is not the document's own file: a rename or a deletion just ends the
+    // watch, as it did before the watcher could tell those events apart.
+    onMoved: () => undefined,
+    onGone: () => undefined
   })
   state.stopWatching = watcher.stopWatchingFile
   await watcher.startWatchingFile()

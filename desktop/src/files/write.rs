@@ -119,6 +119,19 @@ fn sync_parent(target: &Path) {
     }
 }
 
+/// Refuses a file this process cannot write. Permission bits alone do not account for ownership,
+/// ACLs, or the user immutable flag (`uchg`) Finder sets on a locked file.
+fn ensure_writable(path: &Path) -> io::Result<()> {
+    match OpenOptions::new().write(true).open(path) {
+        Ok(_) => Ok(()),
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => Err(io::Error::new(
+            ErrorKind::PermissionDenied,
+            "The document is read-only, so it was left unchanged.",
+        )),
+        Err(error) => Err(error),
+    }
+}
+
 /// Writes through `write`, then publishes the temp file. `write` runs only against the temp file.
 /// A directory that refuses a new file fails the save and leaves the existing document as it was:
 /// opening that file with truncation would replace it before the new bytes were durable.
@@ -141,6 +154,9 @@ fn commit(
         Err(error) if error.kind() == ErrorKind::NotFound => None,
         Err(error) => return Err(error),
     };
+    if existing.is_some() {
+        ensure_writable(&target)?;
+    }
 
     let temporary = temporary_path(&target)?;
     let file = match create_exclusive(&temporary) {
@@ -327,6 +343,57 @@ mod tests {
             fs::metadata(&path).unwrap().permissions().mode() & 0o777,
             0o640
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_read_only_file_is_refused_and_left_unchanged() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let scratch = Scratch::new();
+        let path = scratch.0.join("design.fig");
+        fs::write(&path, b"ORIGINAL").unwrap();
+        let mut permissions = fs::metadata(&path).unwrap().permissions();
+        permissions.set_mode(0o444);
+        fs::set_permissions(&path, permissions).unwrap();
+
+        let error = commit(&path, &scratch.roots(), |file| file.write_all(b"NEXT")).unwrap_err();
+
+        assert_eq!(error.kind(), ErrorKind::PermissionDenied);
+        assert!(error.to_string().contains("read-only"), "{error}");
+        assert_eq!(fs::read(&path).unwrap(), b"ORIGINAL");
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o444
+        );
+        assert_eq!(entry_names(&scratch.0), ["design.fig"]);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_finder_locked_file_is_refused_and_left_unchanged() {
+        let scratch = Scratch::new();
+        let path = scratch.0.join("design.fig");
+        fs::write(&path, b"ORIGINAL").unwrap();
+        let lock = std::process::Command::new("chflags")
+            .arg("uchg")
+            .arg(&path)
+            .status()
+            .unwrap();
+        assert!(lock.success());
+
+        let error = commit(&path, &scratch.roots(), |file| file.write_all(b"NEXT")).unwrap_err();
+        let unlock = std::process::Command::new("chflags")
+            .arg("nouchg")
+            .arg(&path)
+            .status()
+            .unwrap();
+
+        assert!(unlock.success());
+        assert_eq!(error.kind(), ErrorKind::PermissionDenied);
+        assert!(error.to_string().contains("read-only"), "{error}");
+        assert_eq!(fs::read(&path).unwrap(), b"ORIGINAL");
+        assert_eq!(entry_names(&scratch.0), ["design.fig"]);
     }
 
     #[test]

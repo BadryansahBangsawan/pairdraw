@@ -35,41 +35,47 @@ afterEach(() => {
 })
 
 describe('grids in a Figma file', () => {
-  test('read a real frame and keep it through a save and reopen', async () => {
-    const name = 'Building Blocks/Standard/Icon button toggleable'
-    // Keep the parsed graph inside this block: GC can reclaim it before the reopened parse below.
-    const prepared = await (async () => {
-      const original = await parseFigFile(await Bun.file(`${FIXTURES}/material3.fig`).arrayBuffer())
-      const frame = nodeNamed(original, name, 'GRID')
-      expect(frame.gridTemplateRows).toHaveLength(2)
-      expect(frame.gridTemplateColumns).toHaveLength(5)
-      expect(frame.gridRowGap).toBe(10)
-      expect(frame.gridColumnGap).toBe(10)
-      expect(frame.gridTemplateColumns.map((track) => track.sizing)).toEqual([
-        'FR',
-        'FR',
-        'FR',
-        'FR',
-        'FR'
-      ])
-      const expected = {
-        rows: frame.gridTemplateRows,
-        columns: frame.gridTemplateColumns,
-        placement: placement(original, frame)
-      }
-      expect(expected.placement.every(([, cell]) => cell !== null)).toBe(true)
-      return { expected, savedBytes: await exportFigFile(original) }
-    })()
-    Bun.gc(true)
+  test(
+    'read a real frame and keep it through a save and reopen',
+    async () => {
+      const name = 'Building Blocks/Standard/Icon button toggleable'
+      // Keep the parsed graph inside this block: GC can reclaim it before the reopened parse below.
+      const prepared = await (async () => {
+        const original = await parseFigFile(
+          await Bun.file(`${FIXTURES}/material3.fig`).arrayBuffer()
+        )
+        const frame = nodeNamed(original, name, 'GRID')
+        expect(frame.gridTemplateRows).toHaveLength(2)
+        expect(frame.gridTemplateColumns).toHaveLength(5)
+        expect(frame.gridRowGap).toBe(10)
+        expect(frame.gridColumnGap).toBe(10)
+        expect(frame.gridTemplateColumns.map((track) => track.sizing)).toEqual([
+          'FR',
+          'FR',
+          'FR',
+          'FR',
+          'FR'
+        ])
+        const expected = {
+          rows: frame.gridTemplateRows,
+          columns: frame.gridTemplateColumns,
+          placement: placement(original, frame)
+        }
+        expect(expected.placement.every(([, cell]) => cell !== null)).toBe(true)
+        return { expected, savedBytes: await exportFigFile(original) }
+      })()
+      Bun.gc(true)
 
-    const reopened = await parseFigFile(prepared.savedBytes.slice().buffer)
-    const saved = nodeNamed(reopened, name, 'GRID')
-    expect(saved.gridTemplateRows).toEqual(prepared.expected.rows)
-    expect(saved.gridTemplateColumns).toEqual(prepared.expected.columns)
-    expect(saved.gridRowGap).toBe(10)
-    expect(saved.gridColumnGap).toBe(10)
-    expect(placement(reopened, saved)).toEqual(prepared.expected.placement)
-  })
+      const reopened = await parseFigFile(prepared.savedBytes.slice().buffer)
+      const saved = nodeNamed(reopened, name, 'GRID')
+      expect(saved.gridTemplateRows).toEqual(prepared.expected.rows)
+      expect(saved.gridTemplateColumns).toEqual(prepared.expected.columns)
+      expect(saved.gridRowGap).toBe(10)
+      expect(saved.gridColumnGap).toBe(10)
+      expect(placement(reopened, saved)).toEqual(prepared.expected.placement)
+    },
+    HEAVY_TEST_TIMEOUT_MS
+  )
 
   test('write and reopen a cell alignment authored in Pairdraw', async () => {
     const editor = createEditor()
@@ -177,40 +183,46 @@ describe('editing a grid after import', () => {
     HEAVY_TEST_TIMEOUT_MS
   )
 
-  test('switches a real grid to horizontal and clears its grid fields', async () => {
-    const prepared = await (async () => {
-      const original = await parseFigFile(await Bun.file(`${FIXTURES}/material3.fig`).arrayBuffer())
-      const frame = nodeNamed(original, GRID_FRAME, 'GRID')
-      const frameSourceId = frame.source.id ?? undefined
-      const childNames = original.getChildren(frame.id).map((child) => child.name)
-      original.updateNode(frame.id, { layoutMode: 'HORIZONTAL' })
-      return { frameSourceId, childNames, savedBytes: await exportFigFile(original) }
-    })()
-    Bun.gc(true)
+  test(
+    'switches a real grid to horizontal and clears its grid fields',
+    async () => {
+      const prepared = await (async () => {
+        const original = await parseFigFile(
+          await Bun.file(`${FIXTURES}/material3.fig`).arrayBuffer()
+        )
+        const frame = nodeNamed(original, GRID_FRAME, 'GRID')
+        const frameSourceId = frame.source.id ?? undefined
+        const childNames = original.getChildren(frame.id).map((child) => child.name)
+        original.updateNode(frame.id, { layoutMode: 'HORIZONTAL' })
+        return { frameSourceId, childNames, savedBytes: await exportFigFile(original) }
+      })()
+      Bun.gc(true)
 
-    const records = parseFigBuffer(prepared.savedBytes.slice().buffer).nodeChanges
-    const saved = recordOf(records, prepared.frameSourceId)
-    expect(saved?.stackMode).toBe('HORIZONTAL')
-    expect(saved?.gridRowGap ?? 0).toBe(0)
-    expect(saved?.gridColumnGap ?? 0).toBe(0)
-    for (const childName of prepared.childNames) {
-      const childRecord = records.find(
-        (record) =>
-          record.name === childName &&
-          record.parentIndex?.guid !== undefined &&
-          `${record.parentIndex.guid.sessionID}:${record.parentIndex.guid.localID}` ===
-            prepared.frameSourceId
-      )
-      expect(childRecord?.gridRowAnchor ?? { sessionID: 0, localID: 0 }).toEqual({
-        sessionID: 0,
-        localID: 0
-      })
-      expect(childRecord?.gridColumnAnchor ?? { sessionID: 0, localID: 0 }).toEqual({
-        sessionID: 0,
-        localID: 0
-      })
-    }
-  })
+      const records = parseFigBuffer(prepared.savedBytes.slice().buffer).nodeChanges
+      const saved = recordOf(records, prepared.frameSourceId)
+      expect(saved?.stackMode).toBe('HORIZONTAL')
+      expect(saved?.gridRowGap ?? 0).toBe(0)
+      expect(saved?.gridColumnGap ?? 0).toBe(0)
+      for (const childName of prepared.childNames) {
+        const childRecord = records.find(
+          (record) =>
+            record.name === childName &&
+            record.parentIndex?.guid !== undefined &&
+            `${record.parentIndex.guid.sessionID}:${record.parentIndex.guid.localID}` ===
+              prepared.frameSourceId
+        )
+        expect(childRecord?.gridRowAnchor ?? { sessionID: 0, localID: 0 }).toEqual({
+          sessionID: 0,
+          localID: 0
+        })
+        expect(childRecord?.gridColumnAnchor ?? { sessionID: 0, localID: 0 }).toEqual({
+          sessionID: 0,
+          localID: 0
+        })
+      }
+    },
+    HEAVY_TEST_TIMEOUT_MS
+  )
 
   test('reopens an instance of a grid component with its children in their cells', async () => {
     const editor = createEditor()

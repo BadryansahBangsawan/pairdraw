@@ -110,6 +110,7 @@ describe('Tauri file actions', () => {
     const watcher: { onEvent: ((event: unknown) => void) | null } = { onEvent: null }
     const calls: string[] = []
     await mockTauriIPC((cmd, args) => {
+      if (cmd === 'document_file_identity') return '1:2'
       if (cmd === 'plugin:fs|watch') {
         expect(args).toMatchObject({
           paths: ['/tmp/design.fig'],
@@ -124,16 +125,22 @@ describe('Tauri file actions', () => {
       return null
     })
 
-    const unwatch = await watchTauriFile(
-      '/tmp/design.fig',
-      () => 0,
-      () => calls.push('reload')
-    )
+    const unwatch = await watchTauriFile('/tmp/design.fig', () => 0, {
+      onDiskChange: () => calls.push('reload'),
+      onMoved: () => calls.push('moved'),
+      onGone: () => calls.push('gone')
+    })
+    calls.length = 0
     watcher.onEvent?.({ type: { modify: { kind: 'data' } } })
+    // The handler inspects the file through the mocked IPC before it reports the change.
+    await Promise.resolve()
+    await Promise.resolve()
+    await Promise.resolve()
     expect(calls).toEqual(['reload'])
 
     await clearTauriMocks()
     await mockTauriIPC((cmd, args) => {
+      if (cmd === 'document_file_identity') return '1:2'
       if (cmd === 'plugin:fs|watch') {
         watcher.onEvent = (
           args as { onEvent: { onmessage: (event: unknown) => void } }
@@ -144,11 +151,12 @@ describe('Tauri file actions', () => {
       return null
     })
     calls.length = 0
-    await watchTauriFile(
-      '/tmp/design.fig',
-      () => Date.now(),
-      () => calls.push('reload')
-    )
+    await watchTauriFile('/tmp/design.fig', () => Date.now(), {
+      onDiskChange: () => calls.push('reload'),
+      onMoved: () => calls.push('moved'),
+      onGone: () => calls.push('gone')
+    })
+    calls.length = 0
     watcher.onEvent?.({ type: { modify: { kind: 'data' } } })
     expect(calls).toEqual([])
 

@@ -91,4 +91,72 @@ describe('mutation layout reconciliation', () => {
     expect(updated.has(unrelated.id)).toBe(false)
     expect(updated.has(unrelatedChild.id)).toBe(false)
   })
+
+  test('resizing an auto-layout sibling updates constrained children inside a stretched non-auto-layout frame without touching unrelated frames', async () => {
+    const graph = new SceneGraph()
+    const page = pageId(graph)
+    const outer = graph.createNode('FRAME', page, {
+      name: 'Outer',
+      layoutMode: 'VERTICAL',
+      primaryAxisSizing: 'HUG',
+      counterAxisSizing: 'HUG'
+    })
+    const box = graph.createNode('FRAME', outer.id, {
+      name: 'ConstrainedBox',
+      layoutMode: 'NONE',
+      layoutAlignSelf: 'STRETCH',
+      width: 100,
+      height: 60
+    })
+    const pinned = graph.createNode('RECTANGLE', box.id, {
+      name: 'Pinned',
+      x: 70,
+      y: 20,
+      width: 20,
+      height: 20,
+      horizontalConstraint: 'MAX',
+      verticalConstraint: 'MIN'
+    })
+    const sibling = graph.createNode('RECTANGLE', outer.id, {
+      name: 'WideSibling',
+      width: 100,
+      height: 20
+    })
+    const unrelated = graph.createNode('FRAME', page, {
+      name: 'Unrelated',
+      layoutMode: 'VERTICAL',
+      paddingTop: 10,
+      width: 120,
+      height: 60
+    })
+    const unrelatedChild = graph.createNode('RECTANGLE', unrelated.id, {
+      width: 30,
+      height: 30
+    })
+
+    const { runLayoutForNode, runMutationWithLayout } = createLayoutRunner(() => graph)
+    runLayoutForNode(outer.id)
+    runLayoutForNode(unrelated.id)
+    expect(graph.getNode(box.id)?.width).toBe(100)
+    expect(graph.getNode(pinned.id)?.x).toBe(70)
+
+    const updated = new Set<string>()
+    const unsub = graph.observeNodeChanges({
+      created: () => undefined,
+      before: (node) => updated.add(node.id)
+    })
+    try {
+      await runMutationWithLayout(() => {
+        graph.updateNode(sibling.id, { width: 200 })
+      }, page)
+    } finally {
+      unsub()
+    }
+
+    expect(graph.getNode(outer.id)?.width).toBe(200)
+    expect(graph.getNode(box.id)?.width).toBe(200)
+    expect(graph.getNode(pinned.id)?.x).toBe(170)
+    expect(updated.has(unrelated.id)).toBe(false)
+    expect(updated.has(unrelatedChild.id)).toBe(false)
+  })
 })

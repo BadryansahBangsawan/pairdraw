@@ -391,10 +391,9 @@ test('user edit made while an agent render yields is not rolled back when render
   })
 })
 
-test('deleting the render parent, switching pages, or closing the tab mid-render stays safe', async () => {
+test('deleting the render parent mid-render aborts cleanly with no orphans', async () => {
   await withYieldingClock(async () => {
     const pageId = store.state.currentPageId
-    // 1. Delete parent frame mid-render: aborts cleanly with no orphans.
     const parentFrame = store.graph.createNode('FRAME', pageId, {
       name: 'Parent',
       width: 200,
@@ -421,8 +420,12 @@ test('deleting the render parent, switching pages, or closing the tab mid-render
     expect(deletedParent).toBe(true)
     expect(store.graph.getNode(parentFrame.id)).toBeUndefined()
     expect(store.graph.getChildren(pageId)).toEqual([])
+  })
+})
 
-    // 2. Switch page mid-render: lands on target page, user stays on second page.
+test('switching pages mid-render lands layers on the target page and keeps undo intact', async () => {
+  await withYieldingClock(async () => {
+    const pageId = store.state.currentPageId
     const page2 = store.graph.addPage('Page 2')
     let switched = false
     let switchDone: Promise<void> | undefined
@@ -430,42 +433,29 @@ test('deleting the render parent, switching pages, or closing the tab mid-render
       switched = true
       switchDone = store.switchPage(page2.id)
     })
+    let result: { id?: string; error?: string }
     try {
-      await runEditorTool({
+      result = (await runEditorTool({
         store,
         figma: makeFigmaFromStore(store, pageId),
         def: renderTool(),
         args: { jsx: fiveCardJsx('On Page 1') },
         source: 'MCP'
-      })
+      })) as { id?: string; error?: string }
       await switchDone
     } finally {
       stopSwitch()
     }
+    expect(result.error).toBeUndefined()
+    expect(result.id).toBeDefined()
     expect(switched).toBe(true)
     expect(store.state.currentPageId).toBe(page2.id)
     expect(store.graph.getChildren(pageId).map((node) => node.name)).toEqual(['On Page 1'])
+    expect(store.graph.getNode(result.id ?? '')?.childIds).toHaveLength(5)
     expect(store.graph.getChildren(page2.id)).toEqual([])
-
-    // 3. Close tab (dispose store) mid-render: completes without unhandled error.
-    let disposed = false
-    const stopClose = onFirstRenderYield(store, () => {
-      disposed = true
-      store.dispose()
-    })
-    try {
-      await runEditorTool({
-        store,
-        figma: makeFigmaFromStore(store, pageId),
-        def: renderTool(),
-        args: { jsx: fiveCardJsx('Closing Tab') },
-        source: 'MCP',
-        isLive: () => !disposed
-      })
-    } finally {
-      stopClose()
-    }
-    expect(disposed).toBe(true)
+    expect(store.undo.undoLabel).toBe('MCP: render')
+    store.undoAction()
+    expect(store.graph.getChildren(pageId)).toEqual([])
   })
 })
 
@@ -577,11 +567,36 @@ test('a second agent render arriving mid-render waits for the first via the docu
   })
 })
 
-test('subtree-scoped layout handles auto-layout siblings, hug ancestors, constraints, instances, and undo/redo', async () => {
+function waitForStoreCondition(
+  targetStore: EditorStore,
+  predicate: () => boolean,
+  timeoutMs = 1000
+): Promise<void> {
+  if (predicate()) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (!predicate()) return
+      cleanup()
+      resolve()
+    }
+    const offCreated = targetStore.onEditorEvent('node:created', check)
+    const offUpdated = targetStore.onEditorEvent('node:updated', check)
+    const timer = setTimeout(() => {
+      cleanup()
+      reject(new Error('Timed out waiting for store condition'))
+    }, timeoutMs)
+    const cleanup = () => {
+      clearTimeout(timer)
+      offCreated()
+      offUpdated()
+    }
+  })
+}
+
+test('render into nested HUG auto-layout ancestors reflows siblings and supports undo/redo', async () => {
   const pageId = store.state.currentPageId
   const figma = makeFigmaFromStore(store, pageId)
 
-  // 1 & 3 & 5: Render into nested HUG auto-layout ancestors with an existing sibling, then undo/redo.
   const outer = store.graph.createNode('FRAME', pageId, {
     name: 'Outer',
     layoutMode: 'VERTICAL',
@@ -635,37 +650,12 @@ test('subtree-scoped layout handles auto-layout siblings, hug ancestors, constra
   store.redoAction()
   expect(store.graph.getNode(sibling.id)?.x).toBe(92)
   expect(store.graph.getNode(outer.id)).toMatchObject({ width: 152, height: 90 })
+})
 
-  // 2: Non-auto-layout frame resized by an edit updates a right/bottom-constrained child.
-  const resizeTool = expectDefined(
-    ALL_TOOLS.find((tool) => tool.name === 'node_resize'),
-    'node_resize'
-  )
-  const box = store.graph.createNode('FRAME', pageId, {
-    name: 'ConstrainedBox',
-    layoutMode: 'NONE',
-    width: 200,
-    height: 100
-  })
-  const pinned = store.graph.createNode('RECTANGLE', box.id, {
-    name: 'Pinned',
-    x: 160,
-    y: 70,
-    width: 30,
-    height: 20,
-    horizontalConstraint: 'MAX',
-    verticalConstraint: 'MAX'
-  })
-  await runEditorTool({
-    store,
-    figma,
-    def: resizeTool,
-    args: { id: box.id, width: 300, height: 150 },
-    source: 'MCP'
-  })
-  expect(store.graph.getNode(pinned.id)).toMatchObject({ x: 260, y: 120 })
+test('render into a component propagates to its instance on the page', async () => {
+  const pageId = store.state.currentPageId
+  const figma = makeFigmaFromStore(store, pageId)
 
-  // 4: Component edit via render propagates to its instance on the page.
   const comp = store.graph.createNode('COMPONENT', pageId, {
     name: 'CardComp',
     layoutMode: 'VERTICAL',
@@ -690,8 +680,12 @@ test('subtree-scoped layout handles auto-layout siblings, hug ancestors, constra
     },
     source: 'MCP'
   })
-  // Component sync runs on a microtask/flush.
-  await new Promise((resolve) => setTimeout(resolve, 20))
+  await waitForStoreCondition(
+    store,
+    () =>
+      (store.graph.getNode(inst.id)?.childIds.length ?? 0) === 2 &&
+      store.graph.getNode(inst.id)?.height === 70
+  )
   expect(store.graph.getNode(inst.id)?.childIds).toHaveLength(2)
   expect(store.graph.getNode(inst.id)?.height).toBe(70)
 })

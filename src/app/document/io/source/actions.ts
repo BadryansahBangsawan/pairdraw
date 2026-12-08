@@ -27,9 +27,11 @@ import { createDocumentRecovery } from '@/app/document/recovery'
 import { removeFileBackups } from '@/app/document/recovery/backups'
 import { recoveryEnabled } from '@/app/document/recovery/preferences'
 import type { SaveFailure } from '@/app/document/save-failure'
+import { notificationMessages } from '@/app/i18n/notifications'
 import { storageLocationOf } from '@/app/integrations/storage/location'
 import type { StorageDocumentBinding, StorageLocation } from '@/app/integrations/storage/types'
 import { forgetRecentFile, rememberRecentFile } from '@/app/recent-files'
+import { toast } from '@/app/shell/ui'
 import { createCanvasId } from '@/app/storage/id'
 import { isTauri } from '@/app/tauri/env'
 
@@ -257,11 +259,18 @@ export function createDocumentSourceActions({
   }
 
   /**
-   * The file is gone from where it was: deleted, or moved where it cannot be found. The watcher
-   * stops either way, so no event re-creates the old path behind the person's back.
+   * The file is gone from where it was: deleted, or moved where it cannot be found. Keep the
+   * document and its edits, tell the person once, and drop the writable source so the next Save
+   * goes through Save As instead of silently re-creating the old path.
    */
   function leaveMissingFile(): void {
+    const previous = getFilePath()
     stopWatchingFile()
+    setFilePath(null)
+    setDownloadName(null)
+    setSourceIdentity({ handle: null, path: null })
+    if (previous) forgetRecentFile(previous)
+    toast.warning(notificationMessages.get().fileMovedOrDeleted({ name: state.documentName }))
   }
 
   function setDocumentSource(

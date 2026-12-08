@@ -19,6 +19,7 @@ import {
   inferComponentSetProperties
 } from './component-properties'
 import { CONNECTOR_ELEMENT, resolveConnectorEnds } from './connectors'
+import { createCooperativeRender, type CooperativeRender } from './cooperative'
 import { elementNodeType, elementOwnLayer, type OwnLayerRenderer } from './elements'
 import { RenderOrder } from './order'
 import { placeVectorPaths } from './overrides/vector'
@@ -79,8 +80,18 @@ export async function renderRoots<Artwork>(
     else refs.mark(element.props.ref, node)
     options.onNode?.(element, node)
   }
+  const cooperative = createCooperativeRender(options.scheduler)
   for (const index of order.of(roots)) {
-    const node = await renderNode(services, graph, roots[index], parentId, onNode, undefined, refs)
+    const node = await renderNode(
+      services,
+      graph,
+      roots[index],
+      parentId,
+      onNode,
+      undefined,
+      refs,
+      cooperative
+    )
     const { x, y } = options.positions?.[index] ?? options
     if (x !== undefined) graph.updateNode(node.id, { x })
     if (y !== undefined) graph.updateNode(node.id, { y })
@@ -599,9 +610,20 @@ async function renderNode<Artwork>(
   parentId: string,
   onNode?: RenderOptions['onNode'],
   scope?: RekaScope,
-  refs?: LayerRefs
+  refs?: LayerRefs,
+  cooperative?: CooperativeRender
 ): Promise<SceneNode> {
-  const node = await renderNodeContent(services, graph, tree, parentId, onNode, scope, refs)
+  const node = await renderNodeContent(
+    services,
+    graph,
+    tree,
+    parentId,
+    onNode,
+    scope,
+    refs,
+    cooperative
+  )
+  await cooperative?.yieldIfDue()
   onNode?.(tree, node)
   return node
 }
@@ -637,13 +659,14 @@ async function renderNodeContent<Artwork>(
   parentId: string,
   onNode?: RenderOptions['onNode'],
   scope?: RekaScope,
-  refs?: LayerRefs
+  refs?: LayerRefs,
+  cooperative?: CooperativeRender
 ): Promise<SceneNode> {
   const own = renderOwnElement(services, graph, tree, parentId, refs)
   if (own) return own
   const reka = await renderRekaNode(graph, tree, parentId, scope, {
     render: (child, childParentId, childScope) =>
-      renderNode(services, graph, child, childParentId, onNode, childScope, refs),
+      renderNode(services, graph, child, childParentId, onNode, childScope, refs, cooperative),
     create: (nodeType, element, elementParentId) => {
       const { overrides, bindings } = elementOverrides(graph, nodeType, element, elementParentId)
       const created = graph.createNode(nodeType, elementParentId, overrides)
@@ -673,7 +696,7 @@ async function renderNodeContent<Artwork>(
     // Text holds characters and style runs, not layers: a child layer would exist in the graph but
     // not in the text's export, so it is refused rather than silently lost.
     if (node.type === 'TEXT') throw new Error(`<${child.type}> cannot be inside <Text>`)
-    await renderNode(services, graph, child, node.id, onNode, scope, refs)
+    await renderNode(services, graph, child, node.id, onNode, scope, refs, cooperative)
   }
 
   if (node.type === 'COMPONENT_SET') inferComponentSetProperties(graph, node.id)

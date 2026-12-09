@@ -1,0 +1,104 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/figjam/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-figjam-rs",
+  "exports": [
+    {
+      "name": "figJamFillMode",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 191,
+      "params": [
+        {
+          "name": "fill",
+          "ts_type": "Fill | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('fill' | 'transparent' | 'none')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "figJamColor",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 175,
+      "reason": "uses `PALETTE`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figJamColorName",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 186,
+      "reason": "uses `PALETTE`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figJamPairedStroke",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 197,
+      "reason": "uses `PALETTE`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figJamShapePaint",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 227,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "figJamLineStyleFields",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 265,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "figJamLineStyle",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 279,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "figJamLineColorFields",
+      "file": "packages/scene-graph/src/figjam/palette.ts",
+      "line": 289,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "isFigJamTypeface",
+      "file": "packages/scene-graph/src/figjam/text.ts",
+      "line": 31,
+      "reason": "uses `FIGJAM_TYPEFACES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figJamTextSizeFields",
+      "file": "packages/scene-graph/src/figjam/text.ts",
+      "line": 36,
+      "reason": "uses `FIGJAM_TEXT_SIZES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figJamTextSize",
+      "file": "packages/scene-graph/src/figjam/text.ts",
+      "line": 51,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "figJamTypeface",
+      "file": "packages/scene-graph/src/figjam/text.ts",
+      "line": 61,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "figJamTypefaceFields",
+      "file": "packages/scene-graph/src/figjam/text.ts",
+      "line": 67,
+      "reason": "uses `FIGJAM_TYPEFACES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

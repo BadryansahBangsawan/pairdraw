@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/figjam/",
+  "files": 46,
+  "fingerprint": "b73e3fd16861cf6c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 201,
+  "cases_hash": "c5f1bf4a76b2fb53",
+  "generated": 201,
+  "dropped": 0,
+  "inapplicable": 0
+}

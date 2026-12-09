@@ -60,3 +60,9 @@ regexes = [
   '''componentKey''',
   '''"fileKey"'''
 ]
+
+[[allowlists]]
+description = "Figma style asset keys in Rust port recordings, taken from the test fixtures"
+regexTarget = "line"
+paths = ['''^rust/[^/]+-rs/(cases|inputs|test-inputs)\.jsonl$''']
+regexes = ['''"assetRef":\s*\{"key"''']

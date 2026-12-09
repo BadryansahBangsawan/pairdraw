@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/placement.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "placement-rs",
+  "exports": [
+    {
+      "name": "isPlain",
+      "file": "packages/pen/src/placement.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "placement",
+          "ts_type": "PenPlacement",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "placeLayers",
+      "file": "packages/pen/src/placement.ts",
+      "line": 59,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

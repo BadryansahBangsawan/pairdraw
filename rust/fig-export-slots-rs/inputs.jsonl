@@ -1,0 +1,12 @@
+{"fn": "slotDefinitionFields", "args": [{"id": "p1", "name": "Slot", "type": "SLOT", "defaultValue": "", "slotSettings": {"stretchChildOnInsert": true, "displayEmptyByDefault": false, "allowPreferredValuesOnly": true, "minChildren": 1, "maxChildren": 4}}]}
+{"fn": "slotDefinitionFields", "args": [{"type": "SLOT", "slotSettings": {"stretchChildOnInsert": false}}]}
+{"fn": "slotDefinitionFields", "args": [{"type": "SLOT", "slotSettings": {"minChildren": null, "maxChildren": 0}}]}
+{"fn": "slotDefinitionFields", "args": [{"type": "SLOT", "slotSettings": {}}]}
+{"fn": "slotDefinitionFields", "args": [{"type": "SLOT", "slotSettings": null}]}
+{"fn": "slotDefinitionFields", "args": [{"type": "SLOT"}]}
+{"fn": "slotDefinitionFields", "args": [{"slotSettings": 0}]}
+{"fn": "slotDefinitionFields", "args": [{"slotSettings": "x"}]}
+{"fn": "slotDefinitionFields", "args": [{"slotSettings": [1]}]}
+{"fn": "slotDefinitionFields", "args": [null]}
+{"fn": "slotDefinitionFields", "args": ["str"]}
+{"fn": "slotDefinitionFields", "args": [{"slotSettings": {"minChildren": {"$undefined": true}, "maxChildren": 2.5}}]}

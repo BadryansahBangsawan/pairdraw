@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/export/slots.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-export-slots-rs",
+  "exports": [
+    {
+      "name": "slotDefinitionFields",
+      "file": "packages/fig/src/node-change/export/slots.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "definition",
+          "ts_type": "ComponentPropertyDefinition",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "slotContentAssignment",
+      "file": "packages/fig/src/node-change/export/slots.ts",
+      "line": 63,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "placeSlotContent",
+      "file": "packages/fig/src/node-change/export/slots.ts",
+      "line": 100,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

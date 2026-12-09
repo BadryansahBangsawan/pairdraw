@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/export/slots.ts",
+  "files": 1,
+  "fingerprint": "adc953f8615325b8",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 212,
+  "cases_hash": "d5b3ece15068b84c",
+  "generated": 212,
+  "dropped": 0,
+  "inapplicable": 0
+}

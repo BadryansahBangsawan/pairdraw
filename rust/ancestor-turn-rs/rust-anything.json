@@ -1,0 +1,236 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/ancestor-turn.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "ancestor-turn-rs",
+  "exports": [
+    {
+      "name": "degToRad",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "degrees",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rotatePoint",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "px",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "py",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cx",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cy",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rad",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isTurned",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "TurnedBox",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "transformLocalPoint",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "TurnedBox",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unturnedTopLeft",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "TurnedBox",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "origin",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "childrenTurn",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "TurnedBox",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ancestors",
+          "ts_type": "readonly [number, number, number, number]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "readonly [number, number, number, number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "turnedLocalPoint",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 142,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "TurnedBox",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ancestors",
+          "ts_type": "readonly [number, number, number, number]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "transformedLocalBounds",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 154,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "TurnedBox",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "local",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "abs",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ancestors",
+          "ts_type": "readonly [number, number, number, number]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VisualBounds",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ancestorTurnOf",
+      "file": "packages/scene-graph/src/ancestor-turn.ts",
+      "line": 98,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

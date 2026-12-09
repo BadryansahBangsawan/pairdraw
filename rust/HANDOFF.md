@@ -120,6 +120,14 @@ been written, and nothing is wired or enabled.
 | `sg-generated-rs` | `scene-graph/src/generated/` | `stickyShadows`, `stickyWidth` | per bridge | 45/45; gate passed |
 | `sg-figjam-rs` | `scene-graph/src/figjam/` | `figJamFillMode` | per bridge | 201/201; gate passed |
 | `sg-plugin-data-rs` | `scene-graph/src/plugin-data/` | `isPluginDataEntry`, `hasPluginData`, `withoutPluginData` | `contentPluginData` (`--keep`: ICU sort over the whole table; owner to confirm) | 685/685; gate passed |
+| `sg-mutation-impact-rs` | `scene-graph/src/mutation-impact.ts` | bridged exports | per bridge | 215/215; gate passed; `--dyn` wire patch |
+| `sg-images-rs` | `scene-graph/src/images.ts` | bridged exports | per bridge | 1168/1168; gate passed |
+| `sg-coordinate-rs` | `scene-graph/src/coordinate.ts` | bridged exports | per bridge | 214/214; gate passed |
+| `sg-node-defaults-rs` | `scene-graph/src/node-defaults.ts` | bridged exports | per bridge | 471/471; gate passed |
+| `sg-snap-rs` | `scene-graph/src/snap.ts` | bridged exports | per bridge | 661/661; gate passed |
+| `sg-resize-rs` | `scene-graph/src/resize.ts` | bridged exports | per bridge | 722/722; gate passed |
+| `sg-geometry-rs` | `scene-graph/src/geometry.ts` | bridged exports | `polygonVertices` (`--keep`: 2^31 point counts crash the original; owner to confirm) | 3751/3751; gate passed; object-marker wire patch |
+| `pen-annotations-rs` | `pen/src/annotations.ts` | bridged exports | per bridge | 44/44; gate passed; held-out tried nothing new |
 | `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | `convertFills`, `convertStrokes` (`--keep`: read module-level `variableColorResolver`) | 1034/1034; gate passed; wire patch |
 | `fig-annotations-rs` | `fig/src/node-change/annotations.ts` | bridged exports | per bridge | 1048/1048; gate passed |
 | `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 1302/1302; gate passed |
@@ -162,6 +170,8 @@ Held for the owner, not committed (crates stay in the worktree):
 | `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (869 lines, limit 368) | inlines the shader Valibot schema, V8-exact `JSON.parse`/`stringify` and SHA-1 (`sha1` 0.11, re-add after `refresh`); `[[size]]` decision or keep `nameImagesForFigma`, `figImageEntries` in TS |
 | kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
 | fig `document/dependency-closure`, `document/replaced-layers`, `document/bindings/references` (its export returns a function), `instance-overrides/source-children`, `fields`, `occurrence/claims`, `scale/layout`, `style/inherited-text`, `node-change/instance/geometry`, `instance/linkage`, `export/assignments/nested` | not bridgeable now | every export takes `SceneGraph`/`SceneNode`/functions |
+| pen `text`, `imports`, `library`, `icons`, `instances`, `nodes`, `read`; draw.io `xml`, `model`; scene graph `bindings`, `events`, `guides`, `canvas-layout`, `constants` | not bridgeable now | SceneNode, SceneGraph, Valibot `InferOutput`, xmldom `Element`, function arguments, or no functions |
+| scene graph `group-bounds.ts` | kept in TS (owner to confirm) | `groupFitCount` returns a module-level counter; a Rust copy would return 0 and still match every case |
 | `zip.ts`, scene graph `variations/`, `slots/`, `statuses/`, `hit-test/` | not bridgeable now | exports return fflate's `Unzipped` or take `SceneGraph`/`SceneNode` |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
@@ -173,6 +183,7 @@ local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps t
 In `sg-css-rs`, culori's 16 non-standard `color(--…)` profiles return an error where TS returns a color, `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
 In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
 `fig-override-claims-rs`/`fig-source-index-rs` `mergeOverrides` throws a TypeError for a `Map`, `Set` or `Uint8Array` path where TS fails later or builds a key; `bySavedPosition` with a bigint returns 1.
+In `sg-snap-rs`, `sg-resize-rs` and `sg-geometry-rs`, a string in a number field is converted (`{x: "1", width: 2}` gives 3) where TS concatenates (`"12"`).
 In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argument `0`.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable

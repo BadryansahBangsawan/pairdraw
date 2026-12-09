@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/asset-keys.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "asset-keys-rs",
+  "exports": [
+    {
+      "name": "derivedAssetKey",
+      "file": "packages/scene-graph/src/asset-keys.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "seed",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "derivedAssetVersion",
+      "file": "packages/scene-graph/src/asset-keys.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

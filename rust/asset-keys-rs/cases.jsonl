@@ -1,0 +1,422 @@
+{"fn":"derivedAssetKey","args":["{name} has {count} itemsa"],"ok":"1d716d6b58d730b45371389ae5c44bdf8287aac7","post":true}
+{"fn":"derivedAssetKey","args":["./x/**/*.json"],"ok":"a02d4882ff9ff381bdceefbadf6dd884755a7691","post":true}
+{"fn":"derivedAssetKey","args":["a:b:c"],"ok":"70bce09e827a98fe6acf7c3e9b0bcf136bc382ed","post":true}
+{"fn":"derivedAssetKey","args":["ns:key.path"],"ok":"b7cc91751a29391be7964712e98b8c5b72de3a12","post":true}
+{"fn":"derivedAssetKey","args":["ab"],"ok":"da23614e02469a0d7c7bd1bdab5c9c474b1904dc","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparated"],"ok":"c2840e712dfdf4f39d74403ee3bb493351d691fb","post":true}
+{"fn":"derivedAssetKey","args":["İstanbul"],"ok":"da19ec0a30889dfc79dd54d72118e86a3cc78df7","post":true}
+{"fn":"derivedAssetKey","args":["hellotrailing."],"ok":"6cb5c67b71f8fc41f9091f6563d7aa34d9175b25","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.tshello"],"ok":"6cacc0272ed16f274a4907fc8a0ac50b85df9011","post":true}
+{"fn":"derivedAssetKey","args":["line1\nline2"],"ok":"05eed6236c8bda5ecf7af09bae911f9d5f90998b","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1"],"ok":"e400781675df5818ffe8fae4ecb426a5e96e7db8","post":true}
+{"fn":"derivedAssetKey","args":["a😀b😀c"],"ok":"a70c53dd4598116f54bc999efeaa13adf16cdeb2","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparatedtab\tseparated"],"ok":"34ce92faee4b0be6ef22911ac2e4f707e500d31d","post":true}
+{"fn":"derivedAssetKey","args":["trailing."],"ok":"07a86d5eb2ff0a0fe10db588102e40551ba06339","post":true}
+{"fn":"derivedAssetKey","args":["ΣΊΣΥΦΟΣ"],"ok":"1865958b52abf9f3f600916141ea927226d383f4","post":true}
+{"fn":"derivedAssetKey","args":["  padded  "],"ok":"4809cd5b61c206703caf5a9f0037d840772cdbb9","post":true}
+{"fn":"derivedAssetKey","args":["Hello World"],"ok":"0a4d55a8d778e5022fab701977c5d840bbc486d0","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mix"],"ok":"924634b2a21c11ee8eb743e2b74b806e532e899d","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéΣΊΣΥΦΟΣ"],"ok":"d2d15573784e348148bf7d15f252f84dce470530","post":true}
+{"fn":"derivedAssetKey","args":["a.b.c./x/**/*.json"],"ok":"e98bc041207abd02a63d649cf39a366ee3ba8db8","post":true}
+{"fn":"derivedAssetKey","args":["HELLO"],"ok":"c65f99f8c5376adadddc46d5cbcf5762f9e55eb7","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキスト"],"ok":"5978763927b179070813a25e91274880a2c16892","post":true}
+{"fn":"derivedAssetKey","args":["😀hello world"],"ok":"5086decdd74e04edec200440f82d8bcf5f1d7742","post":true}
+{"fn":"derivedAssetKey","args":["{name} has {count} items"],"ok":"94960b46864862c69aef22e6f6e8f79c679f23f1","post":true}
+{"fn":"derivedAssetKey","args":["﻿bom"],"ok":"8977a09340e2003f904fc36dccadad4d0e6e54a8","post":true}
+{"fn":"derivedAssetKey","args":["éünïcödé"],"ok":"3ff44b1a3b33259c5c8a23914318da6a47bcf835","post":true}
+{"fn":"derivedAssetKey","args":["a..b"],"ok":"89cf32c3485db5a7ef8d53c8ad5b9b5fff9b466f","post":true}
+{"fn":"derivedAssetKey","args":["abc"],"ok":"a9993e364706816aba3e25717850c26c9cd0d89d","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mixa😀b😀c"],"ok":"4e2ec88ed90455e20f62c319047f0ee8f6ae4fdf","post":true}
+{"fn":"derivedAssetKey","args":[""],"ok":"da39a3ee5e6b4b0d3255bfef95601890afd80709","post":true}
+{"fn":"derivedAssetKey","args":["straße"],"ok":"62394a9f293949fe6b7e9fc5118337cb6311cd3f","post":true}
+{"fn":"derivedAssetKey","args":["😀"],"ok":"9c533688a979a858cbd6a43c9f91aba624651f18","post":true}
+{"fn":"derivedAssetKey","args":[":a:b:c"],"ok":"21bc4176b1cf83778aa370483788de7a167e8c3d","post":true}
+{"fn":"derivedAssetKey","args":["ΣΊΣΥΦΟΣhello"],"ok":"42260208db354493d82afbcc92c006c86865dc2b","post":true}
+{"fn":"derivedAssetKey","args":["hello world"],"ok":"2aae6c35c94fcfb415dbe95f408b9ce91ee846ed","post":true}
+{"fn":"derivedAssetKey","args":["HELLOtab\tseparated"],"ok":"88bb2d1c81c30c086d2a000ce2f8657a75bca2f5","post":true}
+{"fn":"derivedAssetKey","args":["straßetab\tseparated"],"ok":"5cad85351f9392ac5faaeb706df8c497b7d268d9","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéhello world"],"ok":"43a14d1461f84160f4b1438f4c1d7c50e0af6c53","post":true}
+{"fn":"derivedAssetKey","args":["straßeHELLO"],"ok":"9b66b3da3e48cd6bed9cd6257daea938a048aa06","post":true}
+{"fn":"derivedAssetKey","args":["hello"],"ok":"aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d","post":true}
+{"fn":"derivedAssetKey","args":["a..btrailing."],"ok":"20da7ccebbf3cf7447ea84a92832f71dedf21d32","post":true}
+{"fn":"derivedAssetKey","args":["ab:"],"ok":"fa0e66faa857ddaa61bc0e849f8f8d48039956ce","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödé"],"ok":"bf5f8ac304f8a364c02e108151c3a18c4c6eb4ce","post":true}
+{"fn":"derivedAssetKey","args":["éHello World"],"ok":"043a204f0c031bee78a857d8de1b5dff8dbd6599","post":true}
+{"fn":"derivedAssetKey","args":["é😀"],"ok":"818c345209f6aac15606f6639c35ecff95de26bc","post":true}
+{"fn":"derivedAssetKey","args":["a.b.c"],"ok":"62322b00c8c084c1c93c431e795e92e1f2216efa","post":true}
+{"fn":"derivedAssetKey","args":["a:b:cHello World"],"ok":"e3f841943d4b6d7c65f295c8d2d9ee0f2d04c493","post":true}
+{"fn":"derivedAssetKey","args":["helloa"],"ok":"254c83b354a04b5c06bcb18671f2dcb340ce3165","post":true}
+{"fn":"derivedAssetKey","args":["ns:key.path😀"],"ok":"c440d34d485bed8591aa19cdfd51934de42046c8","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mixsrc/a/b.ts"],"ok":"9539f9a9b0e036e814528c270b94c0f70c53ef3c","post":true}
+{"fn":"derivedAssetKey","args":["a.b.c  padded  "],"ok":"a441b233ef7647ddfcc6a255f623697a360dbfef","post":true}
+{"fn":"derivedAssetKey","args":[".leading"],"ok":"e44554b8953ec171598bdd204966bddc7c5176ff","post":true}
+{"fn":"derivedAssetKey","args":["é"],"ok":"7e3fbcf1b6a69221cd8eef7442ef3b51a253bb49","post":true}
+{"fn":"derivedAssetKey","args":[":"],"ok":"05a79f06cf3f67f726dae68d18a2290f6c9a50c9","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéa.b.c"],"ok":"39163c9e70faf7806392bf5cfec8f43c36fe9c17","post":true}
+{"fn":"derivedAssetKey","args":["a:b:ckey_name-1"],"ok":"610b351cae3eda666d03fd1d81a85159b90e589d","post":true}
+{"fn":"derivedAssetKey","args":[":  padded  "],"ok":"133fa45623f9b4886f0b65d6f84a7ed0311e0486","post":true}
+{"fn":"derivedAssetKey","args":["Hello World日本語のテキスト"],"ok":"fa3c70daf9bb094e497ce118b6f29191fd409626","post":true}
+{"fn":"derivedAssetKey","args":["a:b:ca😀b😀c"],"ok":"f5efdb3870a24a942ec5693e47035c37581219b1","post":true}
+{"fn":"derivedAssetKey","args":["aba:b:c"],"ok":"ca7edbeb666c9b669d9d2964c8264fb0c940d919","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.ts"],"ok":"fe6c19f8d4a8d6185c23698c6b7aad2799ea63ff","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1tab\tseparated"],"ok":"b4ebcc6ee42e1061eb8ad3d4c1ba7ae5ec3c3c20","post":true}
+{"fn":"derivedAssetKey","args":["Hello Worldstraße"],"ok":"06172d4e702a6f7c6beccd96e56fcab94cf603ab","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1日本語のテキスト"],"ok":"01c2e34d262b1efba9abaa5f546a4db3b818024d","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödé  padded  "],"ok":"2e9836823f26568f268f3e5a3ed2d279b49469bd","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1Hello World"],"ok":"ff09833b70de8aa045812aeedbe08c7279c5e0e4","post":true}
+{"fn":"derivedAssetKey","args":["a"],"ok":"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8","post":true}
+{"fn":"derivedAssetKey","args":["HELLOhello"],"ok":"8c7c0b6c4d2374c2b1a802344ce4144f6c66849d","post":true}
+{"fn":"derivedAssetKey","args":["a😀"],"ok":"6557926fc49d5263a35479e7c4ac5218786409be","post":true}
+{"fn":"derivedAssetKey","args":["straßekey_name-1"],"ok":"9f9c0be293043fbcbc05ead8c21c4165336d6465","post":true}
+{"fn":"derivedAssetKey","args":["abc.leading"],"ok":"1937d417ef643b9b41fc8148c98f03f4707ff901","post":true}
+{"fn":"derivedAssetKey","args":["ns:key.pathİstanbul"],"ok":"ea72b874cfc7ed658ee4a785b2eb7e8af93bbf2d","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparatedünïcödé"],"ok":"8a18a85d91ae3d14efd8edb162df8ffa50ef2b8c","post":true}
+{"fn":"derivedAssetKey","args":["abcline1\nline2"],"ok":"7501091e764654cdb217866861dbf126426e5d42","post":true}
+{"fn":"derivedAssetKey","args":["😀trailing."],"ok":"772c74534519eba634858ab114f7c4e7f44c0723","post":true}
+{"fn":"derivedAssetKey","args":["İstanbulHELLO"],"ok":"2837de7870ab2305bbeeaa8ac3b067efe2281700","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.tstrailing."],"ok":"0f390bfea52540f76d61ef432034710baff0bbc2","post":true}
+{"fn":"derivedAssetKey","args":["trailing.hello"],"ok":"ef2023f6b58f67ae1861e386e23aa227eb3413ae","post":true}
+{"fn":"derivedAssetKey","args":["étrailing."],"ok":"7ae72baddfb944abe887ed1bab1e056d87638e1d","post":true}
+{"fn":"derivedAssetKey","args":["HELLOns:key.path"],"ok":"05e19af3999153ddcd838ab7498ff95745ed8b14","post":true}
+{"fn":"derivedAssetKey","args":["😀é"],"ok":"92177ea8c4f4cb4b6a36a44e160fbdaedf2a64d4","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mix{name} has {count} items"],"ok":"d259b55f5ecfc26c9a60d0f82d9b84106863a54e","post":true}
+{"fn":"derivedAssetKey","args":["hello worldab"],"ok":"ef7e4bdadb63e979e8884f0912fcba9bdf4cbc09","post":true}
+{"fn":"derivedAssetKey","args":["hello worldHELLO"],"ok":"20e8c19b0fd5680ba24d8bc0e0efa1f69f236e02","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキストline1\nline2"],"ok":"c5111dfd113113d85b2f94792c02ff306b927768","post":true}
+{"fn":"derivedAssetKey","args":["  padded  a.b.c"],"ok":"506daf437039887804a932c66c07c9066311cd9a","post":true}
+{"fn":"derivedAssetKey","args":["  padded  src/a/b.ts"],"ok":"c402d69a552f17d00ad4217126081babb01a9b16","post":true}
+{"fn":"derivedAssetKey","args":[".leadingstraße"],"ok":"28e45db0dca5ba46cedf9ba292ad312aad1f95c8","post":true}
+{"fn":"derivedAssetKey","args":["HELLOa.b.c"],"ok":"abe84ec0fc23e2b6472b7d2f14f6714fe612db1e","post":true}
+{"fn":"derivedAssetKey","args":[".leadinga.b.c"],"ok":"108ea19eb3f2e80b6dee7eda86c499981a103b63","post":true}
+{"fn":"derivedAssetKey","args":["ΣΊΣΥΦΟΣabc"],"ok":"e05d66099ab4306703e08340e9febd676208f88c","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキストsrc/a/b.ts"],"ok":"0230c6e5ddc9a24252eab39defd4a0e2ab423fde","post":true}
+{"fn":"derivedAssetKey","args":["éa:b:c"],"ok":"abbfa2dd1df1eb27844736c2302b0ddca1d23463","post":true}
+{"fn":"derivedAssetKey","args":["a😀b😀c﻿bom"],"ok":"10db2f2d22641d6bc0103541973ad4d70efc9b16","post":true}
+{"fn":"derivedAssetKey","args":["HELLO﻿bom"],"ok":"b30fdeaff879280325fbeb944468c15f0bf88a69","post":true}
+{"fn":"derivedAssetKey","args":[":﻿bom"],"ok":"28705c19821122ec1eab2a5b7d1f525e3b853794","post":true}
+{"fn":"derivedAssetKey","args":["a:b:cünïcödé"],"ok":"238e133654e693f71b4943d54de54eda73b1b58c","post":true}
+{"fn":"derivedAssetKey","args":["HELLOab"],"ok":"58b0b731996a2dc34aa03eae6b428833f3c496a5","post":true}
+{"fn":"derivedAssetKey","args":["﻿bomabc"],"ok":"a61251ba5b1cab6c04d331384d39f914d80db451","post":true}
+{"fn":"derivedAssetKey","args":["hello worlda😀b😀c"],"ok":"8d4df2921d0cb14dd975d9505bc8ca5d0997f574","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéabc"],"ok":"dcfff26670a1b1d175a6918ba606ccdfcaa56cc5","post":true}
+{"fn":"derivedAssetKey","args":[":hello world"],"ok":"7ed3d1735a7993e82c33ac4c726b532fbc4ed844","post":true}
+{"fn":"derivedAssetKey","args":["ab  padded  "],"ok":"3eb038d75c1395f6b061f0aae3fe11ac520258d1","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mix:"],"ok":"96d81e33b32c1e1d52dd21718aa8ea127d3bdd29","post":true}
+{"fn":"derivedAssetKey","args":["  padded  .leading"],"ok":"4c66d1b44df5ed31374f765baa2b2220cc638dbd","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparated😀"],"ok":"454826feda52236f01f36b84fc2ce21367c70bfb","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.tsé"],"ok":"d6f255dbb6e18c4deb1ad430a5830daacf98de2d","post":true}
+{"fn":"derivedAssetKey","args":["HELLO日本語のテキスト"],"ok":"52493a886a2d83fdf0423d49d319dab40a4af3a2","post":true}
+{"fn":"derivedAssetKey","args":["a.b.ca.b.c"],"ok":"97b96e34b769588e33d440939fc870439c8026ae","post":true}
+{"fn":"derivedAssetKey","args":["trailing.ΣΊΣΥΦΟΣ"],"ok":"e5ac16ac785b294dd2b37ed55461a9c6f038b035","post":true}
+{"fn":"derivedAssetKey","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":"170f09b6b7ffff8aa51445a2403ea15f6542fbaf","post":true}
+{"fn":"derivedAssetKey","args":["Hello WorldHello World"],"ok":"e6e4650798d2dc91d0c4d0ae89ba3e14f067bf44","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödé:"],"ok":"19bc9dba6850d4200fa5deb59e4244a0c489e790","post":true}
+{"fn":"derivedAssetKey","args":["{name} has {count} itemsa😀b😀c"],"ok":"f92298d70e489ec2edd5cac12cb85a8f7f67ff51","post":true}
+{"fn":"derivedAssetKey","args":["straßeHello World"],"ok":"b88a7b1b837b1480cc5980e38fa4538c3ebdcbfe","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mixa.b.c"],"ok":"8340029f18863ff192d8aeffd2d0d26c2cc6a289","post":true}
+{"fn":"derivedAssetKey","args":["﻿bomünïcödé"],"ok":"4c573008f8c927a769bd461aebec136e94dbc5cb","post":true}
+{"fn":"derivedAssetKey","args":["straßestraße"],"ok":"410c9aafc62183d72f93f646195305656a2098f3","post":true}
+{"fn":"derivedAssetKey","args":["{name} has {count} itemsa:b:c"],"ok":"fb76e4ff8a14797f1f629079ee8c6024835df149","post":true}
+{"fn":"derivedAssetKey","args":["::"],"ok":"f62e0ea6edbc4288ff84c8da24f410ecf986229d","post":true}
+{"fn":"derivedAssetKey","args":["İstanbul日本語のテキスト"],"ok":"b4f62b710a69c019f04c2d6c00d14286d1be5be5","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéa..b"],"ok":"3f1a2b6a9aa546ba0bb5ac7222067d8a80eee50b","post":true}
+{"fn":"derivedAssetKey","args":["straßetrailing."],"ok":"7570462175eb99927f027d3e95f2ad89a0ce613a","post":true}
+{"fn":"derivedAssetKey","args":["line1\nline2ns:key.path"],"ok":"e9be236436c8f9c385ee3bedcca8d170ec39d5ec","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキストkey_name-1"],"ok":"114a4fca7c174bd8efd1003052b43c4cd436eb08","post":true}
+{"fn":"derivedAssetKey","args":["a..b﻿bom"],"ok":"cd210802238ac529ec436a4f2f4f3176aaa3be17","post":true}
+{"fn":"derivedAssetKey","args":["abtab\tseparated"],"ok":"13a3cc2cacded8d23385bc90e2bd96cadaddd192","post":true}
+{"fn":"derivedAssetKey","args":["😀tab\tseparated"],"ok":"a3ef21bb753d5a90f555cca0e19986a2c7b7ecb1","post":true}
+{"fn":"derivedAssetKey","args":[":abc"],"ok":"afb589f0e7edb17efdfe4c76328350244a4f4110","post":true}
+{"fn":"derivedAssetKey","args":["abemoji 👍🏽 mix"],"ok":"0d8e15bf20d8621a55fd66d053bb0bce3b1da938","post":true}
+{"fn":"derivedAssetKey","args":["hello worldhello"],"ok":"0dc8047531c333a96d4fc1695f954d29580e2dda","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.tsHello World"],"ok":"d445331b86e03724e16cb1f4fc5e23a8ec713c66","post":true}
+{"fn":"derivedAssetKey","args":["  padded  日本語のテキスト"],"ok":"9a66e579dabf526bdea5a63c5b4b35fa99021189","post":true}
+{"fn":"derivedAssetKey","args":["a😀b😀ca..b"],"ok":"7aa0f4a6319d22e652b323be78e9a45fa221888d","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキスト{name} has {count} items"],"ok":"ee0905c7d5a026d6fc8594e730cbce612543da16","post":true}
+{"fn":"derivedAssetKey","args":[".leadingİstanbul"],"ok":"94889c5a428a66f06d7917876ea6cff3f9c77929","post":true}
+{"fn":"derivedAssetKey","args":["😀line1\nline2"],"ok":"eb50c6411b5fe760bc5912e5d09596683cbb56db","post":true}
+{"fn":"derivedAssetKey","args":["  padded  ./x/**/*.json"],"ok":"5931c9dbd3771e672e7cfcd9fb3d27b0736f949f","post":true}
+{"fn":"derivedAssetKey","args":["trailing.  padded  "],"ok":"4064d79b27dfe5129dd6c58a28a9ba6d35d31c91","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparateda.b.c"],"ok":"55137644cfe10a671988925a1f13387c184d55d0","post":true}
+{"fn":"derivedAssetKey","args":["ns:key.pathab"],"ok":"9558a6a093ea64767fc89cfeda2fd6e8207e0258","post":true}
+{"fn":"derivedAssetKey","args":["aba.b.c"],"ok":"9d899b816aaa87f4510fffd867f79284ddc903d9","post":true}
+{"fn":"derivedAssetKey","args":["éé"],"ok":"7efcd8e9deba84a805e75284a43c40276d4142d2","post":true}
+{"fn":"derivedAssetKey","args":["abca😀b😀c"],"ok":"1865ffdd8048177f11b6057a6f802c22805558f6","post":true}
+{"fn":"derivedAssetKey","args":["{name} has {count} itemsa..b"],"ok":"052c7bb369ffdef43fa3ad70d839a6f7b00f5a82","post":true}
+{"fn":"derivedAssetKey","args":["atrailing."],"ok":"32eb84e5cc51c138ef6f877fc36db7b482758c2a","post":true}
+{"fn":"derivedAssetKey","args":["İstanbultrailing."],"ok":"2d02323714f1f673b952497d37abee96dcc51d8c","post":true}
+{"fn":"derivedAssetKey","args":["Hello World./x/**/*.json"],"ok":"83f3d6b24502988299f323b28db405919a66901f","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1key_name-1"],"ok":"d58127dac90d941ad11d00e16eeb214db415c650","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparatedhello world"],"ok":"6eb7ecd10460afe3a4bd6c9b77e65a18be4ea7f5","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mixhello world"],"ok":"53f6a56bf9d1edf87bfaf1423d02f6d31519d888","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéé"],"ok":"a787511654a342796eaf8e87560ef271d5fb5243","post":true}
+{"fn":"derivedAssetKey","args":["abΣΊΣΥΦΟΣ"],"ok":"a93b688a670ebf769f634b36a852d4b3fbaed2e0","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1hello"],"ok":"8a3de7e1be71adca2d88a7c82b7f3167c20b6313","post":true}
+{"fn":"derivedAssetKey","args":["ünïcödéstraße"],"ok":"8a795295ce45df3836d59f869474ee801ea212d5","post":true}
+{"fn":"derivedAssetKey","args":["hello world﻿bom"],"ok":"f91a5dc3f8160ce5a6ab15930371cd402db894fc","post":true}
+{"fn":"derivedAssetKey","args":[".leadinga:b:c"],"ok":"f6b18b07de4cdfe6a08ab1da822c587c7828e498","post":true}
+{"fn":"derivedAssetKey","args":["helloemoji 👍🏽 mix"],"ok":"2f172c3ba8a0654aa8e8207d8138b2e6913ff503","post":true}
+{"fn":"derivedAssetKey","args":["a:b:c﻿bom"],"ok":"ea85ff5a275c4aa708adfe16f2735116ab84bd34","post":true}
+{"fn":"derivedAssetKey","args":["Hello Worldline1\nline2"],"ok":"f45519ec55e9e31e02aa10147fca27753a250e0a","post":true}
+{"fn":"derivedAssetKey","args":["straßeline1\nline2"],"ok":"fe104b008319f106dc7b9923c02b57fc85842ab5","post":true}
+{"fn":"derivedAssetKey","args":["abcab"],"ok":"bdc5173e49797abe39b682ccb8e2b9e7cabc44e6","post":true}
+{"fn":"derivedAssetKey","args":["İstanbultab\tseparated"],"ok":"1574fe32d5c05cb84a61e8c795c6965a60f9ddaf","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mixab"],"ok":"2a1582c166c1d94924ae51f4cec1c02d27e64e9a","post":true}
+{"fn":"derivedAssetKey","args":[".leadingHello World"],"ok":"3b22f6f39799e9d500238f9fb90e8d33d48f9646","post":true}
+{"fn":"derivedAssetKey","args":["ns:key.pathkey_name-1"],"ok":"065985fa087c5bfa44b40ac9e0429f590ece4151","post":true}
+{"fn":"derivedAssetKey","args":["{name} has {count} itemstrailing."],"ok":"ae801ecf025da28db716f1cb8f1064e4787c5be6","post":true}
+{"fn":"derivedAssetKey","args":["trailing.a..b"],"ok":"d7440262a2ad381b4f06a63f918f879c8b27ca2d","post":true}
+{"fn":"derivedAssetKey","args":["Hello Worlda:b:c"],"ok":"9961ba0d5f97f265478d98dfff2e48287d295d15","post":true}
+{"fn":"derivedAssetKey","args":["./x/**/*.json.leading"],"ok":"e5bce8623ce5c74b3ebff1fe141921a99bc5c17d","post":true}
+{"fn":"derivedAssetKey","args":["straßehello world"],"ok":"cb5658006501273e116a96c7983ed851fd408d6f","post":true}
+{"fn":"derivedAssetKey","args":["{name} has {count} items😀"],"ok":"8f918fb7b1b9202b1a6ddeb89a6ab6e0b32776a6","post":true}
+{"fn":"derivedAssetKey","args":["a:b:cns:key.path"],"ok":"943d0dd181a612a12f3922ac6e000ab49a372d56","post":true}
+{"fn":"derivedAssetKey","args":["a..bé"],"ok":"bdc6bd5b669b8b55aaff9e2fda6fbde674554df2","post":true}
+{"fn":"derivedAssetKey","args":["éHELLO"],"ok":"b6ae36383213a1dd8694b2199ff94c1804acc13f","post":true}
+{"fn":"derivedAssetKey","args":["﻿boma..b"],"ok":"325d8823ea48295618835941aecc5fc67d9c63f2","post":true}
+{"fn":"derivedAssetKey","args":[":İstanbul"],"ok":"ab8c1596b82abb152517ace2bd5266826a854967","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキストa..b"],"ok":"f7f5badaa17ac6ff039171f7559034188f217817","post":true}
+{"fn":"derivedAssetKey","args":["😀a"],"ok":"d91fef6a89159e4d555fcec60c4fffa720bbf268","post":true}
+{"fn":"derivedAssetKey","args":["./x/**/*.jsonline1\nline2"],"ok":"b04d4682168d9a6d85b8c3fe03e3419fe7d4b54d","post":true}
+{"fn":"derivedAssetKey","args":["﻿bom./x/**/*.json"],"ok":"e6d6d4ef5237656775875632d06f631bf7cb1e1d","post":true}
+{"fn":"derivedAssetKey","args":["hello worldΣΊΣΥΦΟΣ"],"ok":"c71d62f901b2ab1e348f9adf4ab2c73772057796","post":true}
+{"fn":"derivedAssetKey","args":["trailing.src/a/b.ts"],"ok":"48675f5e81905842eecc0f5c2633f5ebe385215f","post":true}
+{"fn":"derivedAssetKey","args":["a😀b😀ctrailing."],"ok":"82edfa381546826216b2e742e9dcf57756081221","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.tshello world"],"ok":"61b5ae4db26ac3bb554b3dfec04a2db589959f91","post":true}
+{"fn":"derivedAssetKey","args":["hello日本語のテキスト"],"ok":"d9591c3d751b234cd74a96f2d86c251131132079","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1{name} has {count} items"],"ok":"9d374fc8bc60807b457fbab728e7cd269403785a","post":true}
+{"fn":"derivedAssetKey","args":["key_name-1İstanbul"],"ok":"a38c96297d767ca21a201711d10d1017ed69d26f","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparated  padded  "],"ok":"5d2b5cf2181f2c02b45a19c99d644fcac1b1d8c4","post":true}
+{"fn":"derivedAssetKey","args":["éab"],"ok":"ca6c8f9f470a1b0bd00cf9501742e79b7e0f5d8c","post":true}
+{"fn":"derivedAssetKey","args":["tab\tseparatedstraße"],"ok":"c1f43d8eb536259ae1060f3a4e8ee62d7600a451","post":true}
+{"fn":"derivedAssetKey","args":["HELLOline1\nline2"],"ok":"5f092c2ef7c624b7be69ccaaa4a201739ffcd759","post":true}
+{"fn":"derivedAssetKey","args":["./x/**/*.json﻿bom"],"ok":"14c58498858428048d1b975e74b61fbaab6ca220","post":true}
+{"fn":"derivedAssetKey","args":["Hello Worldkey_name-1"],"ok":"e5fd76a3c3894d6e92e1a3b3d9922b757e0a856d","post":true}
+{"fn":"derivedAssetKey","args":["emoji 👍🏽 mixns:key.path"],"ok":"536bb63f8d7dcf83315b7d924da9ff13d0220460","post":true}
+{"fn":"derivedAssetKey","args":["a.b.cstraße"],"ok":"44e4b533b1afa847e08921268bd76bfec9a4eef7","post":true}
+{"fn":"derivedAssetKey","args":["src/a/b.ts😀"],"ok":"0fcf822d0cf141d4773b620d19d15c3027a1ccf5","post":true}
+{"fn":"derivedAssetKey","args":["﻿bomtab\tseparated"],"ok":"fd857d3bb5384275360f85f57182a21d18db7fc0","post":true}
+{"fn":"derivedAssetKey","args":["aHELLO"],"ok":"6f79a55dcd28d27d0d4faa06b48933444fd2027e","post":true}
+{"fn":"derivedAssetKey","args":["日本語のテキストstraße"],"ok":"1c1db7e06efd1df1e2fb982383ec6d61d79f8ce9","post":true}
+{"fn":"derivedAssetKey","args":["héllo wörld"],"ok":"24e9f5c07847ff8a2a9fa77456655792f5bc7f9f","post":true}
+{"fn":"derivedAssetKey","args":["👍🏽 thumbs"],"ok":"726cbaa07a10c2a748b4c946582112e9cbd90029","post":true}
+{"fn":"derivedAssetKey","args":["日本語"],"ok":"c12140a0ffb4e56481b4fe0a7a25040c2eafa9ca","post":true}
+{"fn":"derivedAssetKey","args":["ılık ırmak"],"ok":"3258ead692824e51bfaab6d864a8a8685a3d80af","post":true}
+{"fn":"derivedAssetKey","args":["👨‍👩‍👧 family"],"ok":"e6c60f439826f2d75677da9d5b4859344e5b4c1a","post":true}
+{"fn":"derivedAssetKey","args":["a b"],"ok":"a3256d02eb06787d15078a7ed2a32962ab7721e2","post":true}
+{"fn":"derivedAssetKey","args":["a😀b"],"ok":"d8f2abf43e7fb847e1ea01b8422ea7e47baf2dbe","post":true}
+{"fn":"derivedAssetKey","args":["a²b x½ y①"],"ok":"204a6e44446dd114d7b26ae02913d045c2ca171b","post":true}
+{"fn":"derivedAssetKey","args":["aⅠb Ⅻ"],"ok":"35a75c15ac770100b4b14008e79193bc88304874","post":true}
+{"fn":"derivedAssetKey","args":["a𐐀b 𝐀bc"],"ok":"17d143913bd3185cd25cfed02962e91743ba4db9","post":true}
+{"fn":"derivedAssetKey","args":["कि ٣٤"],"ok":"155b33bb1834d6ecc7966387a324bc8e653aaf70","post":true}
+{"fn":"derivedAssetVersion","args":["hello"],"ok":"720684573:1556474018","post":true}
+{"fn":"derivedAssetVersion","args":["İstanbul"],"ok":"1511648266:814259708","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀c"],"ok":"655119325:1167593839","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:c"],"ok":"1891426462:41588990","post":true}
+{"fn":"derivedAssetVersion","args":["a"],"ok":"116909111:2057676796","post":true}
+{"fn":"derivedAssetVersion","args":[""],"ok":"1513726958:1584089869","post":true}
+{"fn":"derivedAssetVersion","args":[".leadingtrailing."],"ok":"1446848573:1032195852","post":true}
+{"fn":"derivedAssetVersion","args":["😀"],"ok":"475215496:695838808","post":true}
+{"fn":"derivedAssetVersion","args":["ab"],"ok":"1512268110:38181389","post":true}
+{"fn":"derivedAssetVersion","args":["trailing."],"ok":"128478558:855575055","post":true}
+{"fn":"derivedAssetVersion","args":["abc"],"ok":"697908790:1191608682","post":true}
+{"fn":"derivedAssetVersion","args":["{name} has {count} items"],"ok":"345377606:105407174","post":true}
+{"fn":"derivedAssetVersion","args":["src/a/b.ts"],"ok":"2121013752:1420351000","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2"],"ok":"99538467:1821104734","post":true}
+{"fn":"derivedAssetVersion","args":["straße"],"ok":"1647921823:691620350","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀c  padded  "],"ok":"2028966449:235942886","post":true}
+{"fn":"derivedAssetVersion","args":["HELLO"],"ok":"1180670456:1161259738","post":true}
+{"fn":"derivedAssetVersion","args":["abctrailing."],"ok":"1524993096:1630544317","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1"],"ok":"1677752342:1977571352","post":true}
+{"fn":"derivedAssetVersion","args":["ΣΊΣΥΦΟΣ"],"ok":"409310603:1387002355","post":true}
+{"fn":"derivedAssetVersion","args":["a.b.cünïcödé"],"ok":"1052666002:1464494384","post":true}
+{"fn":"derivedAssetVersion","args":["emoji 👍🏽 mix"],"ok":"306590898:572264942","post":true}
+{"fn":"derivedAssetVersion","args":["a..b"],"ok":"164573891:1214100903","post":true}
+{"fn":"derivedAssetVersion","args":[".leading"],"ok":"1682265272:356434289","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキスト"],"ok":"1501066809:665942279","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキストΣΊΣΥΦΟΣ"],"ok":"1965187535:1011530339","post":true}
+{"fn":"derivedAssetVersion","args":["hello world"],"ok":"716074037:1229967284","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  "],"ok":"1208601947:1640105584","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.jsonHELLO"],"ok":"1213993254:2011283395","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.path"],"ok":"936153461:438909211","post":true}
+{"fn":"derivedAssetVersion","args":["Hello World"],"ok":"172840360:1467540738","post":true}
+{"fn":"derivedAssetVersion","args":["a.b.c"],"ok":"1647454976:1220576449","post":true}
+{"fn":"derivedAssetVersion","args":[":"],"ok":"94871302:1329555447","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  .leading"],"ok":"1281806772:1307962673","post":true}
+{"fn":"derivedAssetVersion","args":["tab\tseparated"],"ok":"1115950705:771618035","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.  padded  "],"ok":"1080350619:668984594","post":true}
+{"fn":"derivedAssetVersion","args":["straße  padded  "],"ok":"956185162:1060171001","post":true}
+{"fn":"derivedAssetVersion","args":["emoji 👍🏽 mixkey_name-1"],"ok":"1108626005:1295721004","post":true}
+{"fn":"derivedAssetVersion","args":["src/a/b.tsHELLO"],"ok":"1093501838:854585975","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.a..b"],"ok":"1464074850:581777435","post":true}
+{"fn":"derivedAssetVersion","args":["abca.b.c"],"ok":"2022466272:527959554","post":true}
+{"fn":"derivedAssetVersion","args":["emoji 👍🏽 mix😀"],"ok":"601484572:1755492146","post":true}
+{"fn":"derivedAssetVersion","args":["é"],"ok":"2118106353:916886049","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.jsonhello world"],"ok":"1403298191:2037732246","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  abc"],"ok":"762639301:1609806257","post":true}
+{"fn":"derivedAssetVersion","args":["😀  padded  "],"ok":"1066716265:240977783","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.jsontab\tseparated"],"ok":"593877994:33052588","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.ünïcödé"],"ok":"2574989:1556200648","post":true}
+{"fn":"derivedAssetVersion","args":["﻿bom"],"ok":"158834835:1088553023","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:chello"],"ok":"790963768:628187209","post":true}
+{"fn":"derivedAssetVersion","args":["tab\tseparated  padded  "],"ok":"1563122930:404696066","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödé"],"ok":"1063226051:83403620","post":true}
+{"fn":"derivedAssetVersion","args":["straße﻿bom"],"ok":"1397707588:2013499740","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀cünïcödé"],"ok":"268485697:558818268","post":true}
+{"fn":"derivedAssetVersion","args":["é./x/**/*.json"],"ok":"1077985506:195191760","post":true}
+{"fn":"derivedAssetVersion","args":["tab\tseparatedab"],"ok":"1177963746:766231611","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.日本語のテキスト"],"ok":"2097594373:1586641151","post":true}
+{"fn":"derivedAssetVersion","args":["İstanbulab"],"ok":"1452709252:1478072154","post":true}
+{"fn":"derivedAssetVersion","args":["a.b.ca😀b😀c"],"ok":"1497335852:545580640","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキストHello World"],"ok":"946168328:1160110089","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2tab\tseparated"],"ok":"1867192216:1926582775","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.json"],"ok":"539838594:2141188993","post":true}
+{"fn":"derivedAssetVersion","args":[".leadingİstanbul"],"ok":"344497242:1116366576","post":true}
+{"fn":"derivedAssetVersion","args":["{name} has {count} itemsΣΊΣΥΦΟΣ"],"ok":"503806271:953546139","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀cé"],"ok":"1883803574:209484978","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1😀"],"ok":"1693721923:822327638","post":true}
+{"fn":"derivedAssetVersion","args":[":./x/**/*.json"],"ok":"1116626022:54974124","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:csrc/a/b.ts"],"ok":"552762012:323940113","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.é"],"ok":"1405157216:118255173","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀c﻿bom"],"ok":"282799917:576986475","post":true}
+{"fn":"derivedAssetVersion","args":["aba.b.c"],"ok":"495557505:1789560820","post":true}
+{"fn":"derivedAssetVersion","args":["abcHello World"],"ok":"11713567:769790447","post":true}
+{"fn":"derivedAssetVersion","args":["﻿bom:"],"ok":"1469574455:39432753","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2{name} has {count} items"],"ok":"1178564253:229492533","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキストhello world"],"ok":"928837954:1204931956","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.jsonns:key.path"],"ok":"167273848:512639642","post":true}
+{"fn":"derivedAssetVersion","args":["a.b.chello world"],"ok":"540863070:1279094704","post":true}
+{"fn":"derivedAssetVersion","args":["😀src/a/b.ts"],"ok":"337776432:682138281","post":true}
+{"fn":"derivedAssetVersion","args":["ΣΊΣΥΦΟΣns:key.path"],"ok":"868053715:1062286157","post":true}
+{"fn":"derivedAssetVersion","args":["é日本語のテキスト"],"ok":"617327970:1843464064","post":true}
+{"fn":"derivedAssetVersion","args":[":HELLO"],"ok":"654626880:1160666457","post":true}
+{"fn":"derivedAssetVersion","args":["Hello Worldline1\nline2"],"ok":"1951734252:1441391390","post":true}
+{"fn":"derivedAssetVersion","args":["étab\tseparated"],"ok":"1408241007:858820461","post":true}
+{"fn":"derivedAssetVersion","args":["src/a/b.tsé"],"ok":"1458722267:920751181","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:c  padded  "],"ok":"1682157978:742415688","post":true}
+{"fn":"derivedAssetVersion","args":["hello worldtrailing."],"ok":"204195990:617276179","post":true}
+{"fn":"derivedAssetVersion","args":["a.b.ca.b.c"],"ok":"398028340:929650830","post":true}
+{"fn":"derivedAssetVersion","args":["straßehello world"],"ok":"1263949824:1694574398","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödéΣΊΣΥΦΟΣ"],"ok":"1389450611:2018391169","post":true}
+{"fn":"derivedAssetVersion","args":["src/a/b.tsabc"],"ok":"377303242:1809889324","post":true}
+{"fn":"derivedAssetVersion","args":[".leadinga..b"],"ok":"557093344:124740577","post":true}
+{"fn":"derivedAssetVersion","args":["a日本語のテキスト"],"ok":"1186669859:1972776116","post":true}
+{"fn":"derivedAssetVersion","args":["İstanbulsrc/a/b.ts"],"ok":"1816171185:148242340","post":true}
+{"fn":"derivedAssetVersion","args":["éHello World"],"ok":"70918223:201530350","post":true}
+{"fn":"derivedAssetVersion","args":["hello world{name} has {count} items"],"ok":"977826069:1511301849","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:ca"],"ok":"1799069419:1935642619","post":true}
+{"fn":"derivedAssetVersion","args":["Hello Worldsrc/a/b.ts"],"ok":"245445085:1688525369","post":true}
+{"fn":"derivedAssetVersion","args":["HELLO日本語のテキスト"],"ok":"1380530824:1781367805","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödéé"],"ok":"663179542:1419985529","post":true}
+{"fn":"derivedAssetVersion","args":["Hello World日本語のテキスト"],"ok":"2050781402:2042300750","post":true}
+{"fn":"derivedAssetVersion","args":["hellokey_name-1"],"ok":"1511017457:1829688928","post":true}
+{"fn":"derivedAssetVersion","args":["abstraße"],"ok":"1524559366:459126959","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  a"],"ok":"157757620:1335678133","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  ünïcödé"],"ok":"615504517:1779756493","post":true}
+{"fn":"derivedAssetVersion","args":["emoji 👍🏽 mixHello World"],"ok":"218536352:1167908020","post":true}
+{"fn":"derivedAssetVersion","args":["﻿bomtab\tseparated"],"ok":"2105900347:892879477","post":true}
+{"fn":"derivedAssetVersion","args":["Hello World﻿bom"],"ok":"821073425:371107746","post":true}
+{"fn":"derivedAssetVersion","args":[":a😀b😀c"],"ok":"1762513611:1285910438","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  a.b.c"],"ok":"1349365571:1882818680","post":true}
+{"fn":"derivedAssetVersion","args":["hello worlda:b:c"],"ok":"1009372885:1032009489","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1HELLO"],"ok":"1891602579:1231110223","post":true}
+{"fn":"derivedAssetVersion","args":["﻿bomsrc/a/b.ts"],"ok":"1857330470:1202816909","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.path  padded  "],"ok":"1457049674:1880363421","post":true}
+{"fn":"derivedAssetVersion","args":["İstanbulé"],"ok":"1209471428:1367355271","post":true}
+{"fn":"derivedAssetVersion","args":["😀emoji 👍🏽 mix"],"ok":"495732836:596084035","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキストHELLO"],"ok":"2051131950:1275753895","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1abc"],"ok":"247049002:1892200815","post":true}
+{"fn":"derivedAssetVersion","args":["ababc"],"ok":"1620753657:128383798","post":true}
+{"fn":"derivedAssetVersion","args":["abcünïcödé"],"ok":"60782836:2130179794","post":true}
+{"fn":"derivedAssetVersion","args":["😀a.b.c"],"ok":"240411820:1909174343","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödéstraße"],"ok":"175723157:1313201976","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1﻿bom"],"ok":"214308363:1599575323","post":true}
+{"fn":"derivedAssetVersion","args":["emoji 👍🏽 mixemoji 👍🏽 mix"],"ok":"2005504227:1609222043","post":true}
+{"fn":"derivedAssetVersion","args":["aa:b:c"],"ok":"411188541:1089308807","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.Hello World"],"ok":"1755003154:2094438913","post":true}
+{"fn":"derivedAssetVersion","args":["é.leading"],"ok":"1944536234:1201749450","post":true}
+{"fn":"derivedAssetVersion","args":["😀.leading"],"ok":"1442745002:1279194147","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキストline1\nline2"],"ok":"1158749693:288429016","post":true}
+{"fn":"derivedAssetVersion","args":["ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":"41449513:557337391","post":true}
+{"fn":"derivedAssetVersion","args":["éabc"],"ok":"497426168:1630820094","post":true}
+{"fn":"derivedAssetVersion","args":["akey_name-1"],"ok":"785634808:2097391294","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキスト./x/**/*.json"],"ok":"723485890:2028466380","post":true}
+{"fn":"derivedAssetVersion","args":["a.b.c./x/**/*.json"],"ok":"1770766401:544914690","post":true}
+{"fn":"derivedAssetVersion","args":["src/a/b.ts:"],"ok":"889369118:1513914622","post":true}
+{"fn":"derivedAssetVersion","args":["a.leading"],"ok":"473356853:1156375478","post":true}
+{"fn":"derivedAssetVersion","args":["atrailing."],"ok":"854295781:1280426296","post":true}
+{"fn":"derivedAssetVersion","args":["﻿boma.b.c"],"ok":"401945599:1955385682","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:cHello World"],"ok":"1677214100:1028353404","post":true}
+{"fn":"derivedAssetVersion","args":["HELLO  padded  "],"ok":"869653085:2103996685","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.jsonkey_name-1"],"ok":"929600528:1173475841","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.pathtab\tseparated"],"ok":"1368807831:2003497554","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2a..b"],"ok":"1289492092:839453973","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.hello"],"ok":"1864377334:898590638","post":true}
+{"fn":"derivedAssetVersion","args":["﻿bomhello"],"ok":"1959478204:632373227","post":true}
+{"fn":"derivedAssetVersion","args":["ΣΊΣΥΦΟΣstraße"],"ok":"734971369:2006740848","post":true}
+{"fn":"derivedAssetVersion","args":["tab\tseparateda.b.c"],"ok":"1427338820:1340148327","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1hello"],"ok":"171829217:1047637450","post":true}
+{"fn":"derivedAssetVersion","args":["hello worlda..b"],"ok":"927204579:1002572923","post":true}
+{"fn":"derivedAssetVersion","args":["straßesrc/a/b.ts"],"ok":"292139468:1081149343","post":true}
+{"fn":"derivedAssetVersion","args":["éa..b"],"ok":"1427768310:1006965600","post":true}
+{"fn":"derivedAssetVersion","args":["İstanbul😀"],"ok":"836358385:1023450034","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödésrc/a/b.ts"],"ok":"1013366592:473653416","post":true}
+{"fn":"derivedAssetVersion","args":["hello.leading"],"ok":"1419060554:1396644499","post":true}
+{"fn":"derivedAssetVersion","args":["😀HELLO"],"ok":"1226670766:358798443","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödéa..b"],"ok":"1058679658:447039162","post":true}
+{"fn":"derivedAssetVersion","args":["﻿bomkey_name-1"],"ok":"1562795086:1457833966","post":true}
+{"fn":"derivedAssetVersion","args":["abΣΊΣΥΦΟΣ"],"ok":"691759242:1729019766","post":true}
+{"fn":"derivedAssetVersion","args":["abcé"],"ok":"391246617:304249917","post":true}
+{"fn":"derivedAssetVersion","args":["Hello Worlda:b:c"],"ok":"425835021:1603793509","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:ckey_name-1"],"ok":"1628124444:775871078","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2trailing."],"ok":"1165793308:1686286504","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödéhello"],"ok":"1483077337:1097298152","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.pathkey_name-1"],"ok":"106530298:142367738","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2  padded  "],"ok":"1958513998:1755673055","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀chello world"],"ok":"1498722885:1502713920","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:ctab\tseparated"],"ok":"1857246250:356339575","post":true}
+{"fn":"derivedAssetVersion","args":["ünïcödé  padded  "],"ok":"781727362:1059477135","post":true}
+{"fn":"derivedAssetVersion","args":["HELLOstraße"],"ok":"1730189572:480272052","post":true}
+{"fn":"derivedAssetVersion","args":["HELLOé"],"ok":"889084246:1294966574","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.a😀b😀c"],"ok":"1679150378:16899526","post":true}
+{"fn":"derivedAssetVersion","args":[".leadinghello world"],"ok":"340872306:661318281","post":true}
+{"fn":"derivedAssetVersion","args":[":emoji 👍🏽 mix"],"ok":"2008717297:2098594697","post":true}
+{"fn":"derivedAssetVersion","args":["abtrailing."],"ok":"756987463:908590681","post":true}
+{"fn":"derivedAssetVersion","args":["hello😀"],"ok":"1956304738:1459261273","post":true}
+{"fn":"derivedAssetVersion","args":[".leadingHello World"],"ok":"992147187:395962837","post":true}
+{"fn":"derivedAssetVersion","args":["emoji 👍🏽 mixtrailing."],"ok":"683616564:32196414","post":true}
+{"fn":"derivedAssetVersion","args":["straße.leading"],"ok":"508364006:2100121649","post":true}
+{"fn":"derivedAssetVersion","args":["trailing.İstanbul"],"ok":"1841394602:408505847","post":true}
+{"fn":"derivedAssetVersion","args":["  padded  trailing."],"ok":"342526376:854343274","post":true}
+{"fn":"derivedAssetVersion","args":["éhello world"],"ok":"346484894:1592040791","post":true}
+{"fn":"derivedAssetVersion","args":[":Hello World"],"ok":"644712749:514465125","post":true}
+{"fn":"derivedAssetVersion","args":[":hello"],"ok":"121216221:2025119198","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀c日本語のテキスト"],"ok":"1304596404:31829697","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b😀ca😀b😀c"],"ok":"1614620817:280299983","post":true}
+{"fn":"derivedAssetVersion","args":["tab\tseparateda😀b😀c"],"ok":"1740228819:1033475225","post":true}
+{"fn":"derivedAssetVersion","args":["./x/**/*.jsona😀b😀c"],"ok":"502387506:1885434747","post":true}
+{"fn":"derivedAssetVersion","args":["a:b:cünïcödé"],"ok":"596513590:1424397303","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1ns:key.path"],"ok":"788986151:1365814201","post":true}
+{"fn":"derivedAssetVersion","args":["tab\tseparatedΣΊΣΥΦΟΣ"],"ok":"1320283311:1366353947","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.pathhello"],"ok":"424745942:1051397645","post":true}
+{"fn":"derivedAssetVersion","args":["İstanbulline1\nline2"],"ok":"1021236699:178735923","post":true}
+{"fn":"derivedAssetVersion","args":["日本語のテキストabc"],"ok":"1098615335:289751011","post":true}
+{"fn":"derivedAssetVersion","args":["key_name-1日本語のテキスト"],"ok":"29549389:640360187","post":true}
+{"fn":"derivedAssetVersion","args":["line1\nline2hello world"],"ok":"735680794:618362916","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.pathemoji 👍🏽 mix"],"ok":"1533517551:1717855640","post":true}
+{"fn":"derivedAssetVersion","args":["ns:key.pathünïcödé"],"ok":"689453816:1921001671","post":true}
+{"fn":"derivedAssetVersion","args":[".leadinga:b:c"],"ok":"1991346951:1582096358","post":true}
+{"fn":"derivedAssetVersion","args":["abcstraße"],"ok":"959865832:1364765570","post":true}
+{"fn":"derivedAssetVersion","args":["a..bline1\nline2"],"ok":"851865958:780542281","post":true}
+{"fn":"derivedAssetVersion","args":["aİstanbul"],"ok":"726559416:1070786719","post":true}
+{"fn":"derivedAssetVersion","args":["héllo wörld"],"ok":"619312576:2017984394","post":true}
+{"fn":"derivedAssetVersion","args":["👍🏽 thumbs"],"ok":"1919728288:2047918759","post":true}
+{"fn":"derivedAssetVersion","args":["日本語"],"ok":"1092698272:2142561636","post":true}
+{"fn":"derivedAssetVersion","args":["ılık ırmak"],"ok":"844688086:310529617","post":true}
+{"fn":"derivedAssetVersion","args":["👨‍👩‍👧 family"],"ok":"1724256067:405205719","post":true}
+{"fn":"derivedAssetVersion","args":["a b"],"ok":"589655298:1795586173","post":true}
+{"fn":"derivedAssetVersion","args":["a😀b"],"ok":"1492298740:1048557639","post":true}
+{"fn":"derivedAssetVersion","args":["a²b x½ y①"],"ok":"541748804:1148047636","post":true}
+{"fn":"derivedAssetVersion","args":["aⅠb Ⅻ"],"ok":"900160533:745996544","post":true}
+{"fn":"derivedAssetVersion","args":["a𐐀b 𝐀bc"],"ok":"399590289:1003690076","post":true}
+{"fn":"derivedAssetVersion","args":["कि ٣٤"],"ok":"358298555:406116076","post":true}

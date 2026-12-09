@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/asset-keys.ts",
+  "files": 1,
+  "fingerprint": "41699c82cfb21be0",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 422,
+  "cases_hash": "6e75a7ab5f1c28e0",
+  "generated": 422,
+  "dropped": 0,
+  "inapplicable": 0
+}

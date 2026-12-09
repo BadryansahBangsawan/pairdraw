@@ -1,0 +1,32 @@
+{"fn": "parseGuidOrNull", "args": ["1:94"]}
+{"fn": "parseGuidOrNull", "args": ["0:0"]}
+{"fn": "parseGuidOrNull", "args": ["001:002"]}
+{"fn": "parseGuidOrNull", "args": ["2147483647:2147483647"]}
+{"fn": "parseGuidOrNull", "args": ["2147483648:1"]}
+{"fn": "parseGuidOrNull", "args": ["1:2147483648"]}
+{"fn": "parseGuidOrNull", "args": ["99999999999999999999:1"]}
+{"fn": "parseGuidOrNull", "args": ["1:2:3"]}
+{"fn": "parseGuidOrNull", "args": [":1"]}
+{"fn": "parseGuidOrNull", "args": ["1:"]}
+{"fn": "parseGuidOrNull", "args": ["1:2\n"]}
+{"fn": "parseGuidOrNull", "args": ["\n1:2"]}
+{"fn": "parseGuidOrNull", "args": [" 1:2"]}
+{"fn": "parseGuidOrNull", "args": ["1:2 "]}
+{"fn": "parseGuidOrNull", "args": ["\uff11:\uff12"]}
+{"fn": "parseGuidOrNull", "args": ["\u0663:4"]}
+{"fn": "parseGuidOrNull", "args": ["VariableID:1:2"]}
+{"fn": "parseGuidOrNull", "args": ["a:b"]}
+{"fn": "parseGuidOrNull", "args": ["1-2"]}
+{"fn": "parseGuidOrNull", "args": [""]}
+{"fn": "parseGuidOrNull", "args": [null]}
+{"fn": "parseGuidOrNull", "args": [12]}
+{"fn": "parseGuidOrNull", "args": [true]}
+{"fn": "parseGuidOrNull", "args": [["1:2"]]}
+{"fn": "parseGuidOrNull", "args": [["1", ":2"]]}
+{"fn": "parseGuidOrNull", "args": [{"a": 1}]}
+{"fn": "parseGuidOrNull", "args": ["12345678901234567890123:5"]}
+{"fn": "parseGuidOrNull", "args": ["-1:2"]}
+{"fn": "parseGuidOrNull", "args": ["+1:2"]}
+{"fn": "parseGuidOrNull", "args": ["1.5:2"]}
+{"fn": "parseGuidOrNull", "args": ["1e3:2"]}
+{"fn": "parseGuidOrNull", "args": ["0x1:2"]}

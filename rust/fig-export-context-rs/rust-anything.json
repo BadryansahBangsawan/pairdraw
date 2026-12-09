@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/export/context.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-export-context-rs",
+  "exports": [
+    {
+      "name": "parseGuidOrNull",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 152,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "exportedStyleReference",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 65,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "resolveInstanceComponentId",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 158,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "getOrCreateNodeGuid",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 173,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "getOrCreatePropertyGuid",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 211,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "isDescendantOf",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 226,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "applyColorVariableBinding",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 239,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "createFillPaints",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 264,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "createStrokePaints",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 271,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "instanceGuidResolver",
+      "file": "packages/fig/src/node-change/export/context.ts",
+      "line": 283,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

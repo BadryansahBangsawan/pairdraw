@@ -1,0 +1,103 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/drawio/src/style.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "style-rs",
+  "exports": [
+    {
+      "name": "parseStyle",
+      "file": "packages/drawio/src/style.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DrawIOStyle",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatStyle",
+      "file": "packages/drawio/src/style.ts",
+      "line": 17,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "styleNumber",
+      "file": "packages/drawio/src/style.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallback",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "styleFlag",
+      "file": "packages/drawio/src/style.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

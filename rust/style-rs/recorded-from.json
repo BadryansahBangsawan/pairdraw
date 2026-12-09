@@ -1,0 +1,15 @@
+{
+  "unit": "packages/drawio/src/style.ts",
+  "files": 1,
+  "fingerprint": "f3dd4267e2a6ae5d",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 977,
+  "cases_hash": "efe625774e56105d",
+  "generated": 977,
+  "dropped": 0,
+  "inapplicable": 0
+}

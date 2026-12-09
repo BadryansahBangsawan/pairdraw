@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/comments/",
+  "files": 26,
+  "fingerprint": "2aab8024054402cb",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 2487,
+  "cases_hash": "6f086ce50c8166fd",
+  "generated": 2487,
+  "dropped": 0,
+  "inapplicable": 0
+}

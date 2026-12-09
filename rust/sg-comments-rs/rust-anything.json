@@ -1,0 +1,344 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/comments/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-comments-rs",
+  "exports": [
+    {
+      "name": "withLiveComments",
+      "file": "packages/scene-graph/src/comments/document.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly PluginDataEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "live",
+          "ts_type": "readonly PluginDataEntry[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginDataEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "commentThreadNumbers",
+      "file": "packages/scene-graph/src/comments/list.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "threads",
+          "ts_type": "readonly CommentThread[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, number>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mergeCommentThreads",
+      "file": "packages/scene-graph/src/comments/merge.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "local",
+          "ts_type": "readonly CommentThread[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "remote",
+          "ts_type": "readonly CommentThread[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentThread[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasNewerComments",
+      "file": "packages/scene-graph/src/comments/merge.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "local",
+          "ts_type": "readonly CommentThread[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "remote",
+          "ts_type": "readonly CommentThread[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "byCreatedAt",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "{ createdAt: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "{ createdAt: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "liveReplies",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "thread",
+          "ts_type": "CommentThread",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentReply[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "takesPartInThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "thread",
+          "ts_type": "CommentThread",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "author",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findLiveCommentThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "threads",
+          "ts_type": "readonly CommentThread[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentThread | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "replyToCommentThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 135,
+      "params": [
+        {
+          "name": "thread",
+          "ts_type": "CommentThread",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "reply",
+          "ts_type": "CommentReply",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentThread",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveCommentThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "thread",
+          "ts_type": "CommentThread",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "resolved",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentThread",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deleteCommentThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 148,
+      "params": [
+        {
+          "name": "thread",
+          "ts_type": "CommentThread",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentThread",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deleteCommentReply",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 152,
+      "params": [
+        {
+          "name": "thread",
+          "ts_type": "CommentThread",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "replyId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CommentThread",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readComments",
+      "file": "packages/scene-graph/src/comments/document.ts",
+      "line": 19,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "writeComments",
+      "file": "packages/scene-graph/src/comments/document.ts",
+      "line": 27,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "listCommentThreads",
+      "file": "packages/scene-graph/src/comments/list.ts",
+      "line": 35,
+      "reason": "uses `CommentListOptions`, which mentions `COMMENT_SORTS`, a class or library type"
+    },
+    {
+      "name": "commentTimestamp",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 17,
+      "reason": "takes nothing and reads the clock or randomness (`new Date`): one recorded case is one moment"
+    },
+    {
+      "name": "commentAnchor",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 60,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "commentPosition",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 75,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createCommentThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 83,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createCommentReply",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 114,
+      "reason": "builds its id from crypto.getRandomValues, which record --pin-clock does not pin"
+    },
+    {
+      "name": "editCommentThread",
+      "file": "packages/scene-graph/src/comments/threads.ts",
+      "line": 125,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

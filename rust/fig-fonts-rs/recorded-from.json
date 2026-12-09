@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/fonts.ts",
+  "files": 2,
+  "fingerprint": "ef1bc7db9bc2ce8e",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 614,
+  "cases_hash": "29592bf01fcd1c54",
+  "generated": 614,
+  "dropped": 0,
+  "inapplicable": 0
+}

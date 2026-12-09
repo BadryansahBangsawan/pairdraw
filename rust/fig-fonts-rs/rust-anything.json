@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/fonts.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-fonts-rs",
+  "exports": [
+    {
+      "name": "figFontsManifest",
+      "file": "packages/fig/src/fonts.ts",
+      "line": 60,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "ReadonlyArray<{ name: string; family: string; style: string }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveFigFonts",
+      "file": "packages/fig/src/fonts.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "manifestText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "files",
+          "ts_type": "ReadonlyMap<string, Uint8Array>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FigDocumentFont[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "fontFileExtension",
+      "file": "packages/fig/src/fonts.ts",
+      "line": 26,
+      "reason": "uses `FONT_EXTENSIONS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figFontEntries",
+      "file": "packages/fig/src/fonts.ts",
+      "line": 48,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,680 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/variables/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-variables-rs",
+  "exports": [
+    {
+      "name": "boundNumberValue",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | TextLength",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "listBindingsAfterEdit",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 413,
+      "params": [
+        {
+          "name": "boundVariables",
+          "ts_type": "Readonly<Record<string, string>>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "list",
+          "ts_type": "('fills' | 'strokes' | 'effects' | 'layoutGrids')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "sources",
+          "ts_type": "readonly (number | null)[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effectColorBindingTarget",
+      "file": "packages/scene-graph/src/variables/fields.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ index: number } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effectBindingTarget",
+      "file": "packages/scene-graph/src/variables/fields.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ index: number; field: ('radius' | 'spread' | 'offsetX' | 'offsetY') } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "layoutGridBindingTarget",
+      "file": "packages/scene-graph/src/variables/fields.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ index: number; field: ('count' | 'gutterSize' | 'offset' | 'sectionSize') } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isNumericVariableBindingField",
+      "file": "packages/scene-graph/src/variables/fields.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "paintBindingTarget",
+      "file": "packages/scene-graph/src/variables/fields.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ list: ('fills' | 'strokes'); index: number } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "uniformBindingTarget",
+      "file": "packages/scene-graph/src/variables/fields.ts",
+      "line": 138,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ list: ('fills' | 'strokes'); index: number; name: string } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modesDefaultFirst",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 329,
+      "params": [
+        {
+          "name": "collection",
+          "ts_type": "VariableCollection",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VariableCollectionMode[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modesInListedOrder",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 341,
+      "params": [
+        {
+          "name": "collection",
+          "ts_type": "VariableCollection",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VariableCollectionMode[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "variableBindingOwner",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 35,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assignVariableBindingUnits",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 46,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolvedNumericBindings",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 95,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolvedEffectColorBindings",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 129,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolvedValueBindings",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 227,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolvedIconBinding",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 254,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolvedRunBindings",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 280,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variablesResolvingThrough",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 327,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "collectionsBoundIn",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 350,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layersUsingVariables",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 364,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "reconcileVariableBindings",
+      "file": "packages/scene-graph/src/variables/bindings.ts",
+      "line": 384,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "independentCornerChanges",
+      "file": "packages/scene-graph/src/variables/corners.ts",
+      "line": 18,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "liveVariables",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 52,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "liveCollections",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 60,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "deletedVariablesOf",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 68,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "addVariable",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 88,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "removeVariable",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 100,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "addCollection",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 131,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createVariable",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 147,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createCollection",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 176,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "removeCollection",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 194,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setActiveMode",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 215,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "addMode",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 219,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createMode",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 241,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "removeMode",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 254,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renameMode",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 291,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setDefaultMode",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 305,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getVariablesForCollection",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 345,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getVariablesByType",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 353,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindVariable",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 444,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "unbindVariable",
+      "file": "packages/scene-graph/src/variables/index.ts",
+      "line": 527,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 50,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "paintColorApplied",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 60,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "copyAppliedBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 115,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "captureAppliedBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 127,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "keepPastedBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 147,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "copiesComponentPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 197,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "refreshBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 267,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyBoundPaintColor",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 276,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyBoundPaintColorsIn",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 290,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "refreshBoundPaintsIn",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 301,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "recordWrittenBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 314,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shownPaintBindings",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 335,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "refreshMovedBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 364,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "keepCopyBoundPaints",
+      "file": "packages/scene-graph/src/variables/paints.ts",
+      "line": 415,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "VariableResolutionError",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 106,
+      "reason": "class: extends another class, public field `name`, public parameter properties"
+    },
+    {
+      "name": "resolvedVariableModes",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 12,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getActiveModeId",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 24,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getNodeVariableModeId",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 37,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getNodeExplicitVariableModeId",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 51,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "collectionsResolving",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 69,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveVariable",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 88,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveVariableInModes",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 123,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "variableValueInMode",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 253,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createBatchVariableResolver",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 271,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "resolveColorVariable",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 292,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveNumberVariable",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 298,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveColorVariableForNode",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 303,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveNumberVariableForNode",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 314,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveVariableForNode",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 325,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveStringVariableForNode",
+      "file": "packages/scene-graph/src/variables/resolution.ts",
+      "line": 336,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createVariableResolver",
+      "file": "packages/scene-graph/src/variables/resolver.ts",
+      "line": 128,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "subtreeNodes",
+      "file": "packages/scene-graph/src/variables/subtree.ts",
+      "line": 5,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variableText",
+      "file": "packages/scene-graph/src/variables/text.ts",
+      "line": 8,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "variableFontFamily",
+      "file": "packages/scene-graph/src/variables/text.ts",
+      "line": 19,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "variableTruthy",
+      "file": "packages/scene-graph/src/variables/text.ts",
+      "line": 56,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "tokenNumberFromUnit",
+      "file": "packages/scene-graph/src/variables/token.ts",
+      "line": 10,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "tokenNumberInUnit",
+      "file": "packages/scene-graph/src/variables/token.ts",
+      "line": 15,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "tokenExpressionForValue",
+      "file": "packages/scene-graph/src/variables/token.ts",
+      "line": 23,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "updateTokenExpression",
+      "file": "packages/scene-graph/src/variables/token.ts",
+      "line": 34,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "runBindingScale",
+      "file": "packages/scene-graph/src/variables/units.ts",
+      "line": 22,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "withBoundBindingScales",
+      "file": "packages/scene-graph/src/variables/units.ts",
+      "line": 33,
+      "reason": "uses `CharacterStyleOverride`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "pinnedRunBindingScales",
+      "file": "packages/scene-graph/src/variables/units.ts",
+      "line": 70,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "scaleVariableBindingUnits",
+      "file": "packages/scene-graph/src/variables/units.ts",
+      "line": 83,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isUnsupportedVariableValue",
+      "file": "packages/scene-graph/src/variables/value.ts",
+      "line": 10,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "variableValueReferences",
+      "file": "packages/scene-graph/src/variables/value.ts",
+      "line": 17,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "mapVariableValueReferences",
+      "file": "packages/scene-graph/src/variables/value.ts",
+      "line": 35,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "resolveVariableValue",
+      "file": "packages/scene-graph/src/variables/value.ts",
+      "line": 61,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

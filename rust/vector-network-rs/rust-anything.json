@@ -1,0 +1,217 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/vector-network.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "vector-network-rs",
+  "exports": [
+    {
+      "name": "mergeVectorNetworks",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "networks",
+          "ts_type": "readonly VectorNetwork[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "transformVectorNetwork",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "m",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vn",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vectorNetworksEqual",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cloneVectorNetwork",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "vn",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validateVectorNetwork",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 100,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeVectorNetwork",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 282,
+      "params": [
+        {
+          "name": "vn",
+          "ts_type": "Omit<VectorNetwork, 'regions'> & {\n  regions?: VectorNetwork['regions']\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vectorNetworkToSVGPaths",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 434,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "decimals",
+          "ts_type": "number | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "regionSVGPaths",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 454,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "decimals",
+          "ts_type": "number | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "looseSegments",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 462,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork['segments']",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vectorNetworkPaths",
+      "file": "packages/scene-graph/src/vector-network.ts",
+      "line": 477,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorPath[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

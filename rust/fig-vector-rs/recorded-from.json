@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/vector/",
+  "files": 4,
+  "fingerprint": "f637459b44fc760c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1977,
+  "cases_hash": "0f7f56972ded640a",
+  "generated": 1977,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,206 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/vector/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-vector-rs",
+  "exports": [
+    {
+      "name": "toKiwiWindingRule",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 10,
+      "params": [
+        {
+          "name": "rule",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "'ODD' | 'NONZERO'",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fromKiwiWindingRule",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "rule",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "'EVENODD' | 'NONZERO'",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "alignGeometryWindingRules",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "geometry",
+          "ts_type": "GeometryPath[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vectorNetwork",
+          "ts_type": "VectorNetwork | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GeometryPath[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveVectorNetwork",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blobs",
+          "ts_type": "Uint8Array[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodeVectorNetworkBlob",
+      "file": "packages/fig/src/node-change/vector/network.ts",
+      "line": 20,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "styleOverrideTable",
+          "ts_type": "StyleOverride[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildStyleOverrideTable",
+      "file": "packages/fig/src/node-change/vector/network.ts",
+      "line": 124,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{\n  table: StyleOverride[]\n  styleToId: Map<string, number>\n}",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "encodeVectorNetworkBlob",
+      "file": "packages/fig/src/node-change/vector/network.ts",
+      "line": 158,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "styleToId",
+          "ts_type": "Map<string, number>",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "regionStyleIds",
+          "ts_type": "readonly number[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textPathStartSegment",
+      "file": "packages/fig/src/node-change/vector/network.ts",
+      "line": 235,
+      "params": [
+        {
+          "name": "blob",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "resolveStyleOverrideFills",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 85,
+      "reason": "calls convertFills (packages/fig/src/node-change/paint.ts), a separate unit not ported yet"
+    },
+    {
+      "name": "resolveVectorStyleOverrideFills",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 97,
+      "reason": "calls convertFills (packages/fig/src/node-change/paint.ts), a separate unit not ported yet"
+    },
+    {
+      "name": "resolveGeometryPaths",
+      "file": "packages/fig/src/node-change/vector/geometry.ts",
+      "line": 104,
+      "reason": "calls copyFills (packages/scene-graph/src/copy.ts), whose fill normalisation is a separate unit not ported yet"
+    }
+  ],
+  "end_state": "scaffold"
+}

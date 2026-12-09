@@ -1,0 +1,305 @@
+{"fn": "parseCSSColor", "args": ["lab(50 40 -20)"]}
+{"fn": "parseCSSColor", "args": ["lab(50 40 -20)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lab(50 40 -20), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lab(50% 40% -20% / 0.5)"]}
+{"fn": "parseCSSColor", "args": ["lab(50% 40% -20% / 0.5)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lab(50% 40% -20% / 0.5), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lch(60 80 30)"]}
+{"fn": "parseCSSColor", "args": ["lch(60 80 30)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lch(60 80 30), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lch(60 200 30)"]}
+{"fn": "parseCSSColor", "args": ["lch(60 200 30)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lch(60 200 30), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lch(none 50 120)"]}
+{"fn": "parseCSSColor", "args": ["lch(none 50 120)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lch(none 50 120), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklab(0.6 0.1 -0.1)"]}
+{"fn": "parseCSSColor", "args": ["oklab(0.6 0.1 -0.1)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklab(0.6 0.1 -0.1), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklab(60% 20% none)"]}
+{"fn": "parseCSSColor", "args": ["oklab(60% 20% none)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklab(60% 20% none), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0.7 0.3 140)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0.7 0.3 140)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0.7 0.3 140), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0.9 0.37 145)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0.9 0.37 145)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0.9 0.37 145), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(1 0.1 20)"]}
+{"fn": "parseCSSColor", "args": ["oklch(1 0.1 20)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(1 0.1 20), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0 0.1 20)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0 0.1 20)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0 0.1 20), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0.5 none 10)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0.5 none 10)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0.5 none 10), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(70% 50% 2rad)"]}
+{"fn": "parseCSSColor", "args": ["oklch(70% 50% 2rad)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(70% 50% 2rad), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0.6 0.2 0.5turn / 50%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hwb(120 20% 30%)"]}
+{"fn": "parseCSSColor", "args": ["hwb(120 20% 30%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hwb(120 20% 30%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hwb(30deg 60% 60%)"]}
+{"fn": "parseCSSColor", "args": ["hwb(30deg 60% 60%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hwb(30deg 60% 60%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hwb(none 10% 10%)"]}
+{"fn": "parseCSSColor", "args": ["hwb(none 10% 10%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hwb(none 10% 10%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hsl(200 50% 40%)"]}
+{"fn": "parseCSSColor", "args": ["hsl(200 50% 40%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hsl(200 50% 40%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hsl(200, 50%, 40%)"]}
+{"fn": "parseCSSColor", "args": ["hsl(200, 50%, 40%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hsl(200, 50%, 40%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)"]}
+{"fn": "parseCSSColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hsla(1.5rad, 20%, 80%, 0.3), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hsl(400grad 100% 50% / 20%)"]}
+{"fn": "parseCSSColor", "args": ["hsl(400grad 100% 50% / 20%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hsl(400grad 100% 50% / 20%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hsl(-60 100% 50%)"]}
+{"fn": "parseCSSColor", "args": ["hsl(-60 100% 50%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hsl(-60 100% 50%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(10 20 30 / 0.5)"]}
+{"fn": "parseCSSColor", "args": ["rgb(10 20 30 / 0.5)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(10 20 30 / 0.5), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgba(10%, 20%, 30%, 40%)"]}
+{"fn": "parseCSSColor", "args": ["rgba(10%, 20%, 30%, 40%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgba(10%, 20%, 30%, 40%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(255,0,0)"]}
+{"fn": "parseCSSColor", "args": ["rgb(255,0,0)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(255,0,0), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(none 255 0)"]}
+{"fn": "parseCSSColor", "args": ["rgb(none 255 0)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(none 255 0), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(1e2 2e1 3)"]}
+{"fn": "parseCSSColor", "args": ["rgb(1e2 2e1 3)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(1e2 2e1 3), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["#abcd"]}
+{"fn": "parseCSSColor", "args": ["#abcd", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(#abcd, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["#ABCDEF80"]}
+{"fn": "parseCSSColor", "args": ["#ABCDEF80", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(#ABCDEF80, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["RebeccaPurple"]}
+{"fn": "parseCSSColor", "args": ["RebeccaPurple", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(RebeccaPurple, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["transparent"]}
+{"fn": "parseCSSColor", "args": ["transparent", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(transparent, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["TRANSPARENT"]}
+{"fn": "parseCSSColor", "args": ["TRANSPARENT", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(TRANSPARENT, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(srgb 0.5 0.2 0.1)"]}
+{"fn": "parseCSSColor", "args": ["color(srgb 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(srgb 0.5 0.2 0.1), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(srgb-linear 0.5 0.2 0.1)"]}
+{"fn": "parseCSSColor", "args": ["color(srgb-linear 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(srgb-linear 0.5 0.2 0.1), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)"]}
+{"fn": "parseCSSColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(display-p3 0.1 0.9 0.2 / 0.4), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(a98-rgb 0.2 0.8 0.3)"]}
+{"fn": "parseCSSColor", "args": ["color(a98-rgb 0.2 0.8 0.3)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(a98-rgb 0.2 0.8 0.3), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)"]}
+{"fn": "parseCSSColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(prophoto-rgb 0.4 0.5 0.6), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(prophoto-rgb 0.01 0.02 1)"]}
+{"fn": "parseCSSColor", "args": ["color(prophoto-rgb 0.01 0.02 1)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(prophoto-rgb 0.01 0.02 1), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(rec2020 0.9 0.1 0.1)"]}
+{"fn": "parseCSSColor", "args": ["color(rec2020 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(rec2020 0.9 0.1 0.1), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(rec2020 0.001 0.5 0.5)"]}
+{"fn": "parseCSSColor", "args": ["color(rec2020 0.001 0.5 0.5)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(rec2020 0.001 0.5 0.5), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(xyz 0.3 0.4 0.5)"]}
+{"fn": "parseCSSColor", "args": ["color(xyz 0.3 0.4 0.5)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(xyz 0.3 0.4 0.5), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(xyz-d65 0.9 0.1 0.1)"]}
+{"fn": "parseCSSColor", "args": ["color(xyz-d65 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(xyz-d65 0.9 0.1 0.1), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(xyz-d50 0.3 0.4 0.2)"]}
+{"fn": "parseCSSColor", "args": ["color(xyz-d50 0.3 0.4 0.2)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(xyz-d50 0.3 0.4 0.2), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(display-p3 50% none 20%)"]}
+{"fn": "parseCSSColor", "args": ["color(display-p3 50% none 20%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(display-p3 50% none 20%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(display-p3 1 0 0"]}
+{"fn": "parseCSSColor", "args": ["color(display-p3 1 0 0", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(display-p3 1 0 0, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color("]}
+{"fn": "parseCSSColor", "args": ["color(", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(, red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(10px 0 0)"]}
+{"fn": "parseCSSColor", "args": ["rgb(10px 0 0)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(10px 0 0), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(0 0 0 / 5px)"]}
+{"fn": "parseCSSColor", "args": ["rgb(0 0 0 / 5px)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(0 0 0 / 5px), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(constructor 1 2 3)"]}
+{"fn": "parseCSSColor", "args": ["color(constructor 1 2 3)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(constructor 1 2 3), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["color(foo 1 2 3)"]}
+{"fn": "parseCSSColor", "args": ["color(foo 1 2 3)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(color(foo 1 2 3), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lab(1e999 0 0)"]}
+{"fn": "parseCSSColor", "args": ["lab(1e999 0 0)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lab(1e999 0 0), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["rgb(1e999 0 0)"]}
+{"fn": "parseCSSColor", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(rgb(1e999 0 0), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0.62 0.25 29)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0.62 0.25 29)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0.62 0.25 29), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lch(30 140 300)"]}
+{"fn": "parseCSSColor", "args": ["lch(30 140 300)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lch(30 140 300), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["lab(90 -120 100)"]}
+{"fn": "parseCSSColor", "args": ["lab(90 -120 100)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(lab(90 -120 100), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklab(0.3 -0.3 0.3)"]}
+{"fn": "parseCSSColor", "args": ["oklab(0.3 -0.3 0.3)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklab(0.3 -0.3 0.3), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["hsl(120deg 100% 25%)"]}
+{"fn": "parseCSSColor", "args": ["hsl(120deg 100% 25%)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(hsl(120deg 100% 25%), red)", 100, 50]}
+{"fn": "parseCSSColor", "args": ["oklch(0.5 0.15 none)"]}
+{"fn": "parseCSSColor", "args": ["oklch(0.5 0.15 none)", "display-p3"]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(oklch(0.5 0.15 none), red)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to bottom left, red 10px 30px, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to bottom left, red 10px 30px, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to bottom left, red 10px 30px, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to left top, oklch(0.9 0.37 145), lab(50 40 -20) 70%)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to left top, oklch(0.9 0.37 145), lab(50 40 -20) 70%)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to left top, oklch(0.9 0.37 145), lab(50 40 -20) 70%)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(1.2rad, red, 50%, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(1.2rad, red, 50%, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(1.2rad, red, 50%, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(200grad, red, blue 120%, green 10%)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(200grad, red, blue 120%, green 10%)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(200grad, red, blue 120%, green 10%)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(0.25turn, red 0 0, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(0.25turn, red 0 0, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(0.25turn, red 0 0, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue, green, yellow 90%, black)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue, green, yellow 90%, black)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue, green, yellow 90%, black)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(farthest-side at left top, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(farthest-side at left top, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(farthest-side at left top, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(closest-corner circle at 10px 20px, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(closest-corner circle at 10px 20px, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(closest-corner circle at 10px 20px, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(40px 20px, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(40px 20px, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(40px 20px, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(40px 20px at 90% 10%, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(40px 20px at 90% 10%, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(40px 20px at 90% 10%, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(ellipse 50% 25% at center bottom, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(ellipse 50% 25% at center bottom, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(ellipse 50% 25% at center bottom, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(circle 10px 20px, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(circle 10px 20px, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(circle 10px 20px, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at right, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at right, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at right, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(farthest-corner, red 20px, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(farthest-corner, red 20px, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(farthest-corner, red 20px, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(from 1rad at 10% 90%, red, blue 50%, green)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(from 1rad at 10% 90%, red, blue 50%, green)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(from 1rad at 10% 90%, red, blue 50%, green)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(from 0.5turn, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(from 0.5turn, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(from 0.5turn, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(at left top, red 10%, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(at left top, red 10%, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(at left top, red 10%, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(red 10px, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(red 10px, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["conic-gradient(red 10px, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["url(a.png), url( 'b c.png' ), url(\"d.png\")", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["url(a.png), url( 'b c.png' ), url(\"d.png\")", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["url(a.png), url( 'b c.png' ), url(\"d.png\")", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["url()", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["url()", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["url()", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue) no-repeat", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue) no-repeat", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue) no-repeat", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["LINEAR-GRADIENT(TO RIGHT, RED, BLUE)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["LINEAR-GRADIENT(TO RIGHT, RED, BLUE)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["LINEAR-GRADIENT(TO RIGHT, RED, BLUE)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red /* c */, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red /* c */, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red /* c */, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["constructor(red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["constructor(red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["constructor(red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(constructor, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(constructor, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(constructor, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at constructor top, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at constructor top, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(at constructor top, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["calc(1px + 2px), linear-gradient(red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["calc(1px + 2px), linear-gradient(red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["calc(1px + 2px), linear-gradient(red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to top top, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to top top, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(to top top, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(-5px, red, blue)", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(-5px, red, blue)", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["radial-gradient(-5px, red, blue)", 37.5, 120]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue", 100, 50]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue", 0, 10]}
+{"fn": "parseCSSBackgroundImages", "args": ["linear-gradient(red, blue", 37.5, 120]}
+{"fn": "parseCSSGridTracks", "args": ["repeat(0x3, 1fr 20px)"]}
+{"fn": "parseCSSGridTracks", "args": ["repeat(1e1, 2fr)"]}
+{"fn": "parseCSSGridTracks", "args": ["repeat(500, 1px)"]}
+{"fn": "parseCSSGridTracks", "args": ["repeat(auto-fill, 100px) minmax(10px, 0fr) fit-content(20px) 2rem 3em"]}
+{"fn": "parseCSSGridTracks", "args": ["repeat(2.5, 1fr)"]}
+{"fn": "splitCSSValue", "args": ["1px solid rgb(0, 0, 0) /* x */ 'a b' url( x y )"]}
+{"fn": "splitCSSValue", "args": ["a / b , c : d calc(1px / 2 * 3)"]}
+{"fn": "splitCSSValue", "args": ["U+0025-00FF, u+4?? 'unclosed"]}
+{"fn": "splitCSSValue", "args": ["f(a) / b"]}
+{"fn": "splitCSSValue", "args": ["f( a , b ) x \\( y"]}
+{"fn": "parseCSSFontFamilies", "args": ["'Open Sans', \"Helvetica Neue\", Arial  Black ,sans-serif"]}
+{"fn": "parseCSSFontFamilies", "args": ["O'Reilly Sans, serif"]}
+{"fn": "parseCSSFontFamily", "args": ["\\31 23 Font, serif"]}
+{"fn": "parseCSSFontFamily", "args": ["'a\\'b' , c"]}
+{"fn": "parseCSSFontFamily", "args": ["\"\\0 x\\110000\\D800\""]}
+{"fn": "formatCSSFontFamily", "args": ["Source Sans 3"]}
+{"fn": "formatCSSFontFamily", "args": ["inherit"]}
+{"fn": "formatCSSFontFamily", "args": ["a\u0001b'c\\d\u0000"]}
+{"fn": "formatCSSFontFamily", "args": ["--x -y _z ñ"]}
+{"fn": "parseCSSLineHeight", "args": ["1.5"]}
+{"fn": "parseCSSLineHeight", "args": ["150%"]}
+{"fn": "parseCSSLineHeight", "args": ["2em"]}
+{"fn": "parseCSSLineHeight", "args": ["1.5rem"]}
+{"fn": "parseCSSLineHeight", "args": ["normal"]}
+{"fn": "parseCSSLetterSpacing", "args": ["0.1em"]}
+{"fn": "parseCSSLetterSpacing", "args": ["2px"]}
+{"fn": "parseCSSLetterSpacing", "args": ["normal"]}
+{"fn": "parseCSSLetterSpacing", "args": ["1.5REM"]}
+{"fn": "parseCSSJustifyContent", "args": ["safe center"]}
+{"fn": "parseCSSJustifyContent", "args": ["space-between"]}
+{"fn": "parseCSSJustifyContent", "args": ["between"]}
+{"fn": "parseCSSJustifyContent", "args": [" between"]}
+{"fn": "parseCSSAlignItems", "args": ["first baseline"]}
+{"fn": "parseCSSAlignItems", "args": ["normal"]}
+{"fn": "parseCSSAlignSelf", "args": ["auto"]}
+{"fn": "parseCSSAlignSelf", "args": ["unsafe end"]}
+{"fn": "parseCSSFlexDirection", "args": ["column"]}
+{"fn": "parseCSSFlexDirection", "args": ["row-reverse"]}
+{"fn": "parseCSSNumber", "args": ["1.5rem"]}
+{"fn": "parseCSSNumber", "args": [" -2PX "]}
+{"fn": "parseCSSNumber", "args": ["1e999px"]}

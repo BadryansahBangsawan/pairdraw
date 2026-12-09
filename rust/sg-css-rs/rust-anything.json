@@ -1,0 +1,338 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/css/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-css-rs",
+  "exports": [
+    {
+      "name": "parseCSSBackgroundImages",
+      "file": "packages/scene-graph/src/css/gradient.ts",
+      "line": 417,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ kind: 'gradient'; fill: Fill } | { kind: 'image'; url: string })[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSGridTracks",
+      "file": "packages/scene-graph/src/css/grid.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GridTrack[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSFlexDirection",
+      "file": "packages/scene-graph/src/css/layout.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('HORIZONTAL' | 'VERTICAL') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSJustifyContent",
+      "file": "packages/scene-graph/src/css/layout.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN' | 'SPACE_AROUND') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSAlignItems",
+      "file": "packages/scene-graph/src/css/layout.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'BASELINE') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSAlignSelf",
+      "file": "packages/scene-graph/src/css/layout.ts",
+      "line": 50,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('AUTO' | 'MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'BASELINE') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSFontFamily",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatCSSFontFamily",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSFontFamilies",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isGenericFontFamily",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 129,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "genericFontFamilyClass",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 166,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('sans-serif' | 'serif' | 'monospace') | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSLineHeight",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 183,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength | null | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSLetterSpacing",
+      "file": "packages/scene-graph/src/css/text.ts",
+      "line": 198,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSNumber",
+      "file": "packages/scene-graph/src/css/values.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSColor",
+      "file": "packages/scene-graph/src/css/values.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "splitCSSValue",
+      "file": "packages/scene-graph/src/css/values.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseCSSShadows",
+      "file": "packages/scene-graph/src/css/shadows.ts",
+      "line": 49,
+      "reason": "uses `ShaderEffect`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "cssLayers",
+      "file": "packages/scene-graph/src/css/values.ts",
+      "line": 53,
+      "reason": "uses `Node`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "cssDimension",
+      "file": "packages/scene-graph/src/css/values.ts",
+      "line": 69,
+      "reason": "uses `Node`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

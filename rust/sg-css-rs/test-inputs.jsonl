@@ -1,0 +1,135 @@
+{"fn":"genericFontFamilyClass","args":["ui-monospace"]}
+{"fn":"genericFontFamilyClass","args":["  UI-MonoSpace "]}
+{"fn":"genericFontFamilyClass","args":["SERIF"]}
+{"fn":"genericFontFamilyClass","args":["System-UI"]}
+{"fn":"genericFontFamilyClass","args":["cursive"]}
+{"fn":"genericFontFamilyClass","args":["Inter"]}
+{"fn":"genericFontFamilyClass","args":[""]}
+{"fn":"parseCSSAlignItems","args":["first baseline"]}
+{"fn":"parseCSSAlignItems","args":["last baseline"]}
+{"fn":"parseCSSAlignItems","args":["var(--align)"]}
+{"fn":"parseCSSAlignItems","args":["normal"]}
+{"fn":"parseCSSAlignSelf","args":["normal"]}
+{"fn":"parseCSSAlignSelf","args":["auto"]}
+{"fn":"parseCSSBackgroundImages","args":[{"$undefined":true},100,100]}
+{"fn":"parseCSSBackgroundImages","args":["none",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(red)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["not-a-gradient(red, blue)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(red, blue)",100,200]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(to right, red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(90deg, red, blue)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(0deg, red, blue)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(45deg, red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(to top right, red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(to right, rgba(255, 0, 0, 0.5) 20%, hsl(240, 100%, 50%) 80%)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(#ff0000, #00f)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(red 0%, yellow, green, blue 100%)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(transparent, red)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(circle 50px at 25% 75%, red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(ellipse closest-side at 25% 50%, red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["conic-gradient(red, blue)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["conic-gradient(from 90deg at 50% 50%, red, blue)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["conic-gradient(from 45deg at 50% 50%, red, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(red 20px, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(90deg, red 20px, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(90deg, red 20%, blue)",200,100]}
+{"fn":"parseCSSBackgroundImages","args":["radial-gradient(circle 100px at 50% 50%, red 25px, blue)",200,200]}
+{"fn":"parseCSSBackgroundImages","args":["linear-gradient(red, blue), radial-gradient(green, yellow)",100,100]}
+{"fn":"parseCSSBackgroundImages","args":["url(\"data:image/png;base64,AAAA\"), linear-gradient(red, blue)",100,100]}
+{"fn":"parseCSSColor","args":["color(display-p3 1 0 0)","display-p3"]}
+{"fn":"parseCSSColor","args":["color(display-p3 1 0 0)"]}
+{"fn":"parseCSSColor","args":["oklch(0.5 0.1 200)"]}
+{"fn":"parseCSSColor","args":["color(display-p3 0 1 0)"]}
+{"fn":"parseCSSColor","args":["rgb(300 0 0)"]}
+{"fn":"parseCSSColor","args":[" #ff0000 "]}
+{"fn":"parseCSSColor","args":[{"$undefined":true}]}
+{"fn":"parseCSSColor","args":[""]}
+{"fn":"parseCSSColor","args":["nope"]}
+{"fn":"parseCSSColor","args":["transparent"]}
+{"fn":"parseCSSColor","args":["rgba(0, 0, 0, 0)"]}
+{"fn":"parseCSSColor","args":["rgb(0 0 0 / 0)"]}
+{"fn":"parseCSSColor","args":["#0000"]}
+{"fn":"parseCSSFlexDirection","args":["row"]}
+{"fn":"parseCSSFlexDirection","args":[" COLUMN "]}
+{"fn":"parseCSSFlexDirection","args":["row-reverse"]}
+{"fn":"parseCSSFlexDirection","args":["col"]}
+{"fn":"parseCSSFontFamily","args":["'Noto Sans KR', sans-serif"]}
+{"fn":"parseCSSFontFamily","args":["\"Fira Code\", monospace"]}
+{"fn":"parseCSSFontFamily","args":["\"Foo, Bar\", serif"]}
+{"fn":"parseCSSFontFamily","args":["\"O'Reilly\""]}
+{"fn":"parseCSSFontFamily","args":["Noto   Sans KR, Arial"]}
+{"fn":"parseCSSFontFamily","args":["O'Reilly, Arial"]}
+{"fn":"parseCSSFontFamily","args":["'O\\'Reilly', serif"]}
+{"fn":"parseCSSFontFamily","args":["\"A\\26 B\""]}
+{"fn":"parseCSSFontFamily","args":["Foo\\,Bar, serif"]}
+{"fn":"parseCSSFontFamily","args":["Inter"]}
+{"fn":"parseCSSFontFamily","args":[""]}
+{"fn":"parseCSSGridTracks","args":["1fr 200px 1fr"]}
+{"fn":"parseCSSGridTracks","args":["2fr 64"]}
+{"fn":"parseCSSGridTracks","args":["repeat(3, 1fr)"]}
+{"fn":"parseCSSGridTracks","args":["repeat(2, 40px 1fr)"]}
+{"fn":"parseCSSGridTracks","args":["minmax(0, 1fr) auto"]}
+{"fn":"parseCSSGridTracks","args":["repeat(2, minmax(0, 1fr) 100px)"]}
+{"fn":"parseCSSGridTracks","args":["  REPEAT( 2 ,  1fr )   120px  "]}
+{"fn":"parseCSSGridTracks","args":["10rem 1fr"]}
+{"fn":"parseCSSGridTracks","args":["10em 1fr"]}
+{"fn":"parseCSSGridTracks","args":["fit-content(200px) 1fr"]}
+{"fn":"parseCSSGridTracks","args":["repeat(auto-fill, 100px)"]}
+{"fn":"parseCSSGridTracks","args":["repeat(100000, 1fr)"]}
+{"fn":"parseCSSGridTracks","args":["repeat(2, 1fr)"]}
+{"fn":"parseCSSJustifyContent","args":["between"]}
+{"fn":"parseCSSJustifyContent","args":["around"]}
+{"fn":"parseCSSJustifyContent","args":["space-between"]}
+{"fn":"parseCSSJustifyContent","args":["safe center"]}
+{"fn":"parseCSSJustifyContent","args":["unsafe flex-end"]}
+{"fn":"parseCSSJustifyContent","args":["space-around"]}
+{"fn":"parseCSSJustifyContent","args":["space-evenly"]}
+{"fn":"parseCSSJustifyContent","args":["normal"]}
+{"fn":"parseCSSLetterSpacing","args":["0.1em"]}
+{"fn":"parseCSSLetterSpacing","args":["2px"]}
+{"fn":"parseCSSLetterSpacing","args":["normal"]}
+{"fn":"parseCSSLetterSpacing","args":["10%"]}
+{"fn":"parseCSSLineHeight","args":["1.5"]}
+{"fn":"parseCSSLineHeight","args":["120%"]}
+{"fn":"parseCSSLineHeight","args":["24px"]}
+{"fn":"parseCSSLineHeight","args":["1.5rem"]}
+{"fn":"parseCSSLineHeight","args":["normal"]}
+{"fn":"parseCSSLineHeight","args":["2em"]}
+{"fn":"parseCSSLineHeight","args":["2vh"]}
+{"fn":"parseCSSLineHeight","args":[""]}
+{"fn":"parseCSSNumber","args":["24px"]}
+{"fn":"parseCSSNumber","args":["1.5rem"]}
+{"fn":"parseCSSNumber","args":["2vh"]}
+{"fn":"parseCSSNumber","args":["2px"]}
+{"fn":"parseCSSNumber","args":["10%"]}
+{"fn":"parseCSSNumber","args":["12"]}
+{"fn":"parseCSSNumber","args":["12px"]}
+{"fn":"parseCSSNumber","args":[" -4.5PX "]}
+{"fn":"parseCSSNumber","args":["0.75rem"]}
+{"fn":"parseCSSNumber","args":[".5"]}
+{"fn":"parseCSSNumber","args":[{"$undefined":true}]}
+{"fn":"parseCSSNumber","args":[""]}
+{"fn":"parseCSSNumber","args":["auto"]}
+{"fn":"parseCSSNumber","args":["50%"]}
+{"fn":"parseCSSNumber","args":["1.5em"]}
+{"fn":"parseCSSNumber","args":["10vh"]}
+{"fn":"parseCSSNumber","args":["calc(1px + 2px)"]}
+{"fn":"parseCSSNumber","args":["abc"]}
+{"fn":"parseCSSNumber","args":["0"]}
+{"fn":"parseCSSNumber","args":["4px"]}
+{"fn":"parseCSSNumber","args":["8px"]}
+{"fn":"parseCSSNumber","args":["red"]}
+{"fn":"parseCSSNumber","args":["0.25rem"]}
+{"fn":"parseCSSNumber","args":["1px"]}
+{"fn":"parseCSSNumber","args":["#000"]}
+{"fn":"parseCSSNumber","args":["none"]}
+{"fn":"parseCSSNumber","args":["transparent"]}
+{"fn":"parseCSSNumber","args":["blue"]}
+{"fn":"parseCSSNumber","args":["200px"]}
+{"fn":"parseCSSNumber","args":["64"]}
+{"fn":"parseCSSNumber","args":["40px"]}
+{"fn":"parseCSSNumber","args":["100px"]}
+{"fn":"parseCSSNumber","args":["120px"]}
+{"fn":"parseCSSNumber","args":["10rem"]}
+{"fn":"parseCSSNumber","args":["10em"]}

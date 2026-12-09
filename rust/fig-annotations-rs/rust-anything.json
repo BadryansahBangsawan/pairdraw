@@ -1,0 +1,110 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/annotations.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-annotations-rs",
+  "exports": [
+    {
+      "name": "annotationFromChange",
+      "file": "packages/fig/src/node-change/annotations.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "change",
+          "ts_type": "KiwiAnnotation",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Annotation",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "annotationToChange",
+      "file": "packages/fig/src/node-change/annotations.ts",
+      "line": 105,
+      "params": [
+        {
+          "name": "annotation",
+          "ts_type": "Annotation",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "KiwiAnnotation",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "measurementFromChange",
+      "file": "packages/fig/src/node-change/annotations.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "change",
+          "ts_type": "KiwiMeasurement",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AnnotationMeasurement",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "categoryFromChange",
+      "file": "packages/fig/src/node-change/annotations.ts",
+      "line": 172,
+      "params": [
+        {
+          "name": "change",
+          "ts_type": "KiwiCategory",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "AnnotationCategory",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "categoryToChange",
+      "file": "packages/fig/src/node-change/annotations.ts",
+      "line": 193,
+      "params": [
+        {
+          "name": "category",
+          "ts_type": "AnnotationCategory",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "KiwiCategory",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "measurementToChange",
+      "file": "packages/fig/src/node-change/annotations.ts",
+      "line": 141,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

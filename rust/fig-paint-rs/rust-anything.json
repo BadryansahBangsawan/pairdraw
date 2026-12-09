@@ -1,0 +1,128 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/paint.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-paint-rs",
+  "exports": [
+    {
+      "name": "safeColor",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 59,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color | Omit<Color, 'a'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fillToKiwiPaint",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "fill",
+          "ts_type": "Fill",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Paint",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertStrokeAlign",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 225,
+      "params": [
+        {
+          "name": "align",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Stroke['align']",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeledEffectType",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 262,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Exclude<(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)['type'], 'SHADER'> | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeledEffectIndexes",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 271,
+      "params": [
+        {
+          "name": "effects",
+          "ts_type": "readonly unknown[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(number | null)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "setVariableColorResolver",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 131,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "convertFills",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 219,
+      "reason": "reads the module-level variableColorResolver that setVariableColorResolver (kept in TS) sets"
+    },
+    {
+      "name": "convertStrokes",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 229,
+      "reason": "reads the module-level variableColorResolver that setVariableColorResolver (kept in TS) sets"
+    },
+    {
+      "name": "convertEffects",
+      "file": "packages/fig/src/node-change/paint.ts",
+      "line": 285,
+      "reason": "uses `KiwiEffect`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

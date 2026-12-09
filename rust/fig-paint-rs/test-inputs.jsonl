@@ -1,0 +1,12 @@
+{"fn":"convertStrokeAlign","args":[{"$undefined":true}]}
+{"fn":"convertStrokeAlign","args":["OUTSIDE"]}
+{"fn":"convertStrokeAlign","args":["INSIDE"]}
+{"fn":"fillToKiwiPaint","args":[{"type":"IMAGE","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL","imageScaleMode":"CROP","imageTransform":{"m00":2,"m01":0,"m02":-0.25,"m10":0,"m11":2,"m12":0.125}}]}
+{"fn":"fillToKiwiPaint","args":[{"type":"IMAGE","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL","imageScaleMode":"TILE","imageRotation":90,"scale":0.5}]}
+{"fn":"fillToKiwiPaint","args":[{"type":"IMAGE","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"imageHash":"abababababababababababababababababababab","imageScaleMode":"FILL","filters":{"exposure":0.5,"contrast":-0.25,"saturation":0.75,"temperature":-0.5,"tint":0.125,"highlights":-0.75,"shadows":0.25}}]}
+{"fn":"fillToKiwiPaint","args":[{"type":"IMAGE","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"imageHash":"abababababababababababababababababababab","imageScaleMode":"FILL","filters":{"saturation":-1,"tint":0}}]}
+{"fn":"modeledEffectIndexes","args":[[{"type":"REPEAT","color":{"r":0,"g":0,"b":0,"a":1},"radius":0,"visible":true},{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.2},"offset":{"x":0,"y":2},"radius":4,"visible":true},{"type":"NOISE","color":{"r":0,"g":0,"b":0,"a":0.25},"noiseType":"MONOTONE","visible":true,"noiseSize":{"x":0.5,"y":0.5},"density":1}]]}
+{"fn":"modeledEffectType","args":["REPEAT"]}
+{"fn":"modeledEffectType","args":["DROP_SHADOW"]}
+{"fn":"modeledEffectType","args":["NOISE"]}
+{"fn":"safeColor","args":[{"r":0,"g":0,"b":0,"a":1}]}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/pen/src/paints.ts",
+  "files": 5,
+  "fingerprint": "0e5a065c04c899de",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1466,
+  "cases_hash": "9af2cb26b6209489",
+  "generated": 1466,
+  "dropped": 0,
+  "inapplicable": 0
+}

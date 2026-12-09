@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/paints.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "paints-rs",
+  "exports": [
+    {
+      "name": "mapBlendMode",
+      "file": "packages/pen/src/paints.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| 'NORMAL'\n  | 'DARKEN'\n  | 'MULTIPLY'\n  | 'LINEAR_BURN'\n  | 'COLOR_BURN'\n  | 'LIGHTEN'\n  | 'SCREEN'\n  | 'LINEAR_DODGE'\n  | 'COLOR_DODGE'\n  | 'OVERLAY'\n  | 'SOFT_LIGHT'\n  | 'HARD_LIGHT'\n  | 'DIFFERENCE'\n  | 'EXCLUSION'\n  | 'HUE'\n  | 'SATURATION'\n  | 'COLOR'\n  | 'LUMINOSITY'\n  | 'PASS_THROUGH') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "strokeFields",
+      "file": "packages/pen/src/paints.ts",
+      "line": 340,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "PenOverride",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "base",
+          "ts_type": "PenStrokeFields",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "PenStrokeFields",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "convertPaints",
+      "file": "packages/pen/src/paints.ts",
+      "line": 284,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyStroke",
+      "file": "packages/pen/src/paints.ts",
+      "line": 383,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,104 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/transfer/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-transfer-rs",
+  "exports": [
+    {
+      "name": "requireTransferReference",
+      "file": "packages/scene-graph/src/transfer/references.ts",
+      "line": 1,
+      "params": [
+        {
+          "name": "ids",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kind",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applyGraphTransfer",
+      "file": "packages/scene-graph/src/transfer/apply.ts",
+      "line": 59,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "remapCopiedReferences",
+      "file": "packages/scene-graph/src/transfer/copied.ts",
+      "line": 56,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "captureTransferredState",
+      "file": "packages/scene-graph/src/transfer/history.ts",
+      "line": 6,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variableIdentityReferences",
+      "file": "packages/scene-graph/src/transfer/identity.ts",
+      "line": 3,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "semanticTransferReferences",
+      "file": "packages/scene-graph/src/transfer/nodes.ts",
+      "line": 12,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "prepareNodeTransfer",
+      "file": "packages/scene-graph/src/transfer/nodes.ts",
+      "line": 57,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "prepareGraphTransfer",
+      "file": "packages/scene-graph/src/transfer/plan.ts",
+      "line": 28,
+      "reason": "uses `GraphTransferInput`, which mentions `SceneGraph`, a class or library type"
+    },
+    {
+      "name": "removeGraphTransfer",
+      "file": "packages/scene-graph/src/transfer/remove.ts",
+      "line": 6,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "validateTransferReferences",
+      "file": "packages/scene-graph/src/transfer/validation.ts",
+      "line": 9,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareVariableTransfer",
+      "file": "packages/scene-graph/src/transfer/variables.ts",
+      "line": 46,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

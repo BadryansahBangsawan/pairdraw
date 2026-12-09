@@ -1,0 +1,284 @@
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","😀hello"],"error":"Missing 😀hello transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c","a:b:c"],["hello","a"],["Hello World","İstanbul"]]},"abc","tab\tseparated"],"error":"Missing tab\tseparated transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bom","é{name} has {count} items"]]},"ab","Hello World"],"error":"Missing Hello World transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀",".leading"],["hellosrc/a/b.ts","emoji 👍🏽 mix"],["ab",".leading"]]},"😀b","a😀b😀c"],"error":"Missing a😀b😀c transfer mapping: 😀b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["","é"]]},"ns:key.path","H"],"error":"Missing H transfer mapping: ns:key.path","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","trailing."],["HELLO","ab"],["key_name-1","key_name-1"]]},"é","ΣΊΣΥΦΟΣ"],"error":"Missing ΣΊΣΥΦΟΣ transfer mapping: é","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello",".leading"],["HELLO","src/a/b.ts"],["line1\nline2","İstanbul"]]},"a","Hello World"],"error":"Missing Hello World transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"straße","helloa.b.c"],"error":"Missing helloa.b.c transfer mapping: straße","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c","é"],["a","  padded  "]]},"hello world","O WOR"],"error":"Missing O WOR transfer mapping: hello world","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀","a:b:c"]]},"a..ba:b:c","a"],"error":"Missing a transfer mapping: a..ba:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"line1\nline2","a😀b😀cabc"],"error":"Missing a😀b😀cabc transfer mapping: line1\nline2","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c","hello world"]]},"ΣΊΣΥΦΟΣ",".leading"],"error":"Missing .leading transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","a"],["ns:key.path","src/a/b.ts"]]},"hello worlda😀b😀c","é"],"error":"Missing é transfer mapping: hello worlda😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"src/a/b.tsa..b","İstanbul"],"error":"Missing İstanbul transfer mapping: src/a/b.tsa..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"trailing.","hello world"],"error":"Missing hello world transfer mapping: trailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["日本語のテキスト","HELLO"],["日本語のテキストa.b.c","line1\nline2abc"],["ünïcödé","é"]]},"ab","b"],"error":"Missing b transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["straßeHello World","a..b"]]},"./x/**/*.jsonstraße","é"],"error":"Missing é transfer mapping: ./x/**/*.jsonstraße","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a:b:c","B"],"error":"Missing B transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["emoji 👍🏽 mix",".leading"],["hello world","é"]]},"Hello Worlda😀b😀c","da😀b😀"],"error":"Missing da😀b😀 transfer mapping: Hello Worlda😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","straße"],["ΣΊΣΥΦΟΣ","src/a/b.ts"],["日本語のテキスト","ΣΊΣΥΦΟΣ"]]},"trailing.","trailing."],"error":"Missing trailing. transfer mapping: trailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ΣΊΣΥΦΟΣ","abc"],["helloé","a😀b😀c"]]},"  padded  ","Hello World😀"],"error":"Missing Hello World😀 transfer mapping:   padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ab",".leading"],["ns:key.path","src/a/b.ts"],["ΣΊΣΥΦΟΣ","日本語のテキスト"]]},"trailing.","😀"],"error":"Missing 😀 transfer mapping: trailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"helloline1\nline2","hello world"],"error":"Missing hello world transfer mapping: helloline1\nline2","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"﻿bomtrailing.","trailing.é"],"error":"Missing trailing.é transfer mapping: ﻿bomtrailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bom","./x/**/*.jsona😀b😀c"]]},"ünïcödé",".leading"],"error":"Missing .leading transfer mapping: ünïcödé","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a..b",".leading"],"error":"Missing .leading transfer mapping: a..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ab","😀"],["a:b:c","abİstanbul"],["  padded  ","hello world"]]},"a..b","{name} has {count} items"],"error":"Missing {name} has {count} items transfer mapping: a..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ünïcödé","﻿bom日本語のテキスト"]]},"src/a/b.ts",".leading"],"error":"Missing .leading transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ns:key.path😀","trailing."]]},"straße","a.b.c"],"error":"Missing a.b.c transfer mapping: straße","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["key_name-1","trailing."]]},"a:b:c",""],"error":"Missing  transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["","a:b:cline1\nline2"]]},"ΣΊΣΥΦΟΣ",":"],"error":"Missing : transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"hello world","a..ba..b"],"error":"Missing a..ba..b transfer mapping: hello world","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","a:b:c"],["İstanbul","a:b:c"],["a😀b😀c","./x/**/*.jsonİstanbul"]]},"hello","a:b:c"],"error":"Missing a:b:c transfer mapping: hello","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["hello","line1\nline2"],["key_name-1","a😀b😀c"]]},"",":a..b"],"ok":":","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"..","a..bstraße"],"error":"Missing a..bstraße transfer mapping: ..","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bom","HELLO"],["é","HELLO"]]},"trailing.","ing."],"error":"Missing ing. transfer mapping: trailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["key_name-1","hello worldns:key.path"],["src/a/b.tshello world","straßea"]]},"tab\tseparated","./x/**/*.jsonhello"],"error":"Missing ./x/**/*.jsonhello transfer mapping: tab\tseparated","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","a.b.c"],[".leading","a"]]},"ns:key.path","path"],"error":"Missing path transfer mapping: ns:key.path","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abcabc","src/a/b.tsa:b:c"],["./x/**/*.json","a:b:c"],["{name} has {count} items","HELLO"]]},"orl","hello world"],"error":"Missing hello world transfer mapping: orl","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","İstanbul"],["trailing.","ünïcödé"],["ab","a..b"]]},"a","tab\tseparated"],"error":"Missing tab\tseparated transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","ab"]]},"tab\tseparated","HELLO"],"error":"Missing HELLO transfer mapping: tab\tseparated","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ΣΊΣΥΦΟΣ","abc"],["./x/**/*.json","hello"],["İstanbul","İstanbul"]]},"ΣΊΣΥΦΟΣ","a.b.c"],"ok":"abc","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a.b.c","src/a/b.tshello"],["key_name-1","a"],["a😀b😀c",":trailing."]]},"a😀b😀c",".leading"],"ok":":trailing.","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abkey_name-1","line1\nline2"],["","line1\nline2"]]},"ΊΣ","ΣΊΣΥΦΟΣ"],"error":"Missing ΣΊΣΥΦΟΣ transfer mapping: ΊΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a:b:c","ΣΊΣΥΦΟΣ"],"error":"Missing ΣΊΣΥΦΟΣ transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["./x/**/*.json","ΣΊΣΥΦΟΣ"]]},"😀","hello"],"error":"Missing hello transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀","key_name-1"],["emoji 👍🏽 mix","a:b:c"],["HELLO","😀"]]},"  padded  ","a"],"error":"Missing a transfer mapping:   padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bom","a😀b😀c"],["日本語のテキスト","key_name-1"],["  padded  ","é"]]},"ns:key.path","A"],"error":"Missing A transfer mapping: ns:key.path","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"l","Hello World"],"error":"Missing Hello World transfer mapping: l","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","a.b.c"]]},"","a"],"error":"Missing a transfer mapping: ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2",":"],["﻿bom","trailing."]]},"abc","c"],"error":"Missing c transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["straße","ns:key.path"],["line1\nline2","straße"]]},"é",":"],"error":"Missing : transfer mapping: é","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["é","hello worldabc"]]},"hello","ns:key.path"],"error":"Missing ns:key.path transfer mapping: hello","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a😀b😀chello","tab\tseparatedİstanbul"],"error":"Missing tab\tseparatedİstanbul transfer mapping: a😀b😀chello","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["straße",""],["key_name-1ΣΊΣΥΦΟΣ","  padded  "],["HELLOns:key.path","Hello World"]]},"日本語のテキスト:","hello world"],"error":"Missing hello world transfer mapping: 日本語のテキスト:","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a","ünïcödé"]]},"src/a/b.ts","a:b:c"],"error":"Missing a:b:c transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","src/a/b.ts"]]},"a😀b😀c","{name} has {count} items"],"error":"Missing {name} has {count} items transfer mapping: a😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a..ba.b.c","hello world"]]},":",".leading"],"error":"Missing .leading transfer mapping: :","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["trailing.","HELLO"],["  padded  ","ab"]]},"İstanbul","é"],"error":"Missing é transfer mapping: İstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["Hello World","hello world"],["ns:key.path","trailing."],["key_name-1","{name} has {count} items"]]},"ΣΊΣΥΦΟΣ","abc"],"error":"Missing abc transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","﻿bom"],["emoji 👍🏽 mix","é"],["a","  padded  "]]},"ab","b"],"error":"Missing b transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abckey_name-1","😀"],["src/a/b.ts","é"],["key_name-1","a:b:c"]]},"ünïcödé","a😀b😀c"],"error":"Missing a😀b😀c transfer mapping: ünïcödé","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","İstanbul"],["日本語のテキスト","😀"],["ns:key.path","hello world"]]},"a:b:c","ns:key.path"],"error":"Missing ns:key.path transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["straßehello world",".leading"]]},"a","  padded  "],"error":"Missing   padded   transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["é","key_name-1"],["  padded  .leading","a"],["ΣΊΣΥΦΟΣ./x/**/*.json","İstanbul"]]},"{name} has {count} items",".leading"],"error":"Missing .leading transfer mapping: {name} has {count} items","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀","abcHello World"],["ΣΊΣΥΦΟΣab","HELLO"]]},"a😀b😀c","./x/**/*.jsonkey_name-1"],"error":"Missing ./x/**/*.jsonkey_name-1 transfer mapping: a😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello world.leading","HELLO"]]},"ünïcödé","{name} has {count} items"],"error":"Missing {name} has {count} items transfer mapping: ünïcödé","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbul","line1\nline2"],["ab","HELLO"]]},"abc","ab"],"error":"Missing ab transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","src/a/b.ts"]]},"helloab","src/a/b.tsünïcödé"],"error":"Missing src/a/b.tsünïcödé transfer mapping: helloab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["HELLO","{name} has {count} items"],["a..b","﻿bomstraße"],["İstanbul","ünïcödé"]]},"a","{name} has {count} items"],"error":"Missing {name} has {count} items transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} items",":"],["ΣΊΣΥΦΟΣ","ns:key.path"],["hello worldstraße","abc"]]},"ab","  padded  "],"error":"Missing   padded   transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a",":emoji 👍🏽 mix"],["ab","  padded  "],["a:b:c","😀"]]},"😀","😀"],"error":"Missing 😀 transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbul","src/a/b.ts"],["a.b.c","😀hello"]]},"emoji 👍🏽 mix","👍🏽 mix"],"error":"Missing 👍🏽 mix transfer mapping: emoji 👍🏽 mix","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["Hello World","line1\nline2"],["é","abc"],["日本語のテキスト","a.b.c"]]},"a😀b😀c","HELLOemoji 👍🏽 mix"],"error":"Missing HELLOemoji 👍🏽 mix transfer mapping: a😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["tab\tseparated","hello world"]]},"  padded  ","a:b:c"],"error":"Missing a:b:c transfer mapping:   padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"﻿bom","trailing."],"error":"Missing trailing. transfer mapping: ﻿bom","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a","é"],["key_name-1","src/a/b.ts"]]},"key_name-1日本語のテキスト","﻿bom"],"error":"Missing ﻿bom transfer mapping: key_name-1日本語のテキスト","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbul",":a😀b😀c"],["ns:key.path","﻿bomstraße"]]},"a.b.cünïcödé","abc"],"error":"Missing abc transfer mapping: a.b.cünïcödé","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbulstraße","trailing."],["İstanbul","line1\nline2"],["Hello World","abc"]]},"","abhello"],"error":"Missing abhello transfer mapping: ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c.leading","straße"]]},"a","日本語のテキスト"],"error":"Missing 日本語のテキスト transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a:b:csrc/a/b.ts","a:b:csrc/a/b.ts"],["a😀b😀c","hello worlda:b:c"],["HELLO","src/a/b.ts"]]},".leading","﻿bomkey_name-1"],"error":"Missing ﻿bomkey_name-1 transfer mapping: .leading","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["é","key_name-1"],["emoji 👍🏽 mix","😀"]]},"key_name-1src/a/b.ts","a..b"],"error":"Missing a..b transfer mapping: key_name-1src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"﻿bom","straße"],"error":"Missing straße transfer mapping: ﻿bom","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["tab\tseparated","ΣΊΣΥΦΟΣ"],["ΣΊΣΥΦΟΣ﻿bom","a"],["  padded  😀","line1\nline2"]]},"ns:key.pathabc","emoji 👍🏽 mixabc"],"error":"Missing emoji 👍🏽 mixabc transfer mapping: ns:key.pathabc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["HELLO","emoji 👍🏽 mix"],["{name} has {count} items","a:b:c"],["./x/**/*.json","a"]]},"helloline1\nline2","ΣΊΣΥΦΟΣ"],"error":"Missing ΣΊΣΥΦΟΣ transfer mapping: helloline1\nline2","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ünïcödé","{name} has {count} items"]]},"straße","SS"],"error":"Missing SS transfer mapping: straße","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["é","a:b:c"],["a:b:ca.b.c","emoji 👍🏽 mix😀"]]},"src/a/b.ts","Hello World"],"error":"Missing Hello World transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bom",""],["tab\tseparated","  padded  "],["日本語のテキスト","a😀b😀c"]]},"emoji 👍🏽 mixhello world","o"],"error":"Missing o transfer mapping: emoji 👍🏽 mixhello world","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"İstanbulab","key_name-1"],"error":"Missing key_name-1 transfer mapping: İstanbulab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["straße","emoji 👍🏽 mix"],["é",":"],["./x/**/*.json",".leadingns:key.path"]]},"ab","😀"],"error":"Missing 😀 transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c","日本語のテキスト"],["src/a/b.tsa.b.c","trailing.日本語のテキスト"]]},"  padded  ünïcödé","key_name-1"],"error":"Missing key_name-1 transfer mapping:   padded  ünïcödé","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["  padded  ","ΣΊΣΥΦΟΣ  padded  "]]},"İstanbul","tab\tseparated"],"error":"Missing tab\tseparated transfer mapping: İstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} items","  padded  "],["emoji 👍🏽 mix","hello world"],["hello","tab\tseparated"]]},"straße","a..b"],"error":"Missing a..b transfer mapping: straße","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"LO WORLD","hellohello world"],"error":"Missing hellohello world transfer mapping: LO WORLD","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"Hello World","a..b"],"error":"Missing a..b transfer mapping: Hello World","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"","a.b.c"],"error":"Missing a.b.c transfer mapping: ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello",":"],["a{name} has {count} items","trailing."]]},"日本語のテキストİstanbul","u"],"error":"Missing u transfer mapping: 日本語のテキストİstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["tab\tseparated","a..b"]]},"Hello World","a..b"],"error":"Missing a..b transfer mapping: Hello World","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a.b.c","C"],"error":"Missing C transfer mapping: a.b.c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","hello"],["trailing.","a:"],["emoji 👍🏽 mix","İstanbul"]]},"  padded  ",":"],"error":"Missing : transfer mapping:   padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"é","e"],"error":"Missing e transfer mapping: é","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"B\tSEPARAT","tab\tseparated"],"error":"Missing tab\tseparated transfer mapping: B\tSEPARAT","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"  padded  ","a..b"],"error":"Missing a..b transfer mapping:   padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"line1\nline2  padded  ","tab\tseparated﻿bom"],"error":"Missing tab\tseparated﻿bom transfer mapping: line1\nline2  padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} items",".leadinga"],["a..b{name} has {count} items","😀ünïcödé"]]},"a:b:c","a"],"error":"Missing a transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","😀"],[".leading","a😀b😀c"],["a😀b😀ctab\tseparated","hello world"]]},"emoji 👍🏽 mix","hello😀"],"error":"Missing hello😀 transfer mapping: emoji 👍🏽 mix","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"Hello World","ünïcödé"],"error":"Missing ünïcödé transfer mapping: Hello World","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["trailing.","./x/**/*.json"],["{name} has {count} items","abc"]]},"a:b:ca:b:c","a.b.c"],"error":"Missing a.b.c transfer mapping: a:b:ca:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]}," it","{name} has {count} items"],"error":"Missing {name} has {count} items transfer mapping:  it","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"é  padded  ","a.b.c"],"error":"Missing a.b.c transfer mapping: é  padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"ab","b"],"error":"Missing b transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"",".leading"],"error":"Missing .leading transfer mapping: ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["tab\tseparated",":"],["line1\nline2","﻿bom"]]},"  padded  ","a:b:c日本語のテキスト"],"error":"Missing a:b:c日本語のテキスト transfer mapping:   padded  ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[".leading","line1\nline2"]]},"ab","a😀b😀ckey_name-1"],"error":"Missing a😀b😀ckey_name-1 transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"ab","ab"],"error":"Missing ab transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello","﻿bom"],["abc","  padded  😀"]]},"hello world","a"],"error":"Missing a transfer mapping: hello world","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[".leading","trailing.tab\tseparated"],["{name} has {count} items","helloHello World"],["é","ns:key.path"]]},"{name} has {count} items","tab\tseparatedHello World"],"ok":"helloHello World","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} items","ab"],["a","😀"],["./x/**/*.json","{name} has {count} itemskey_name-1"]]},"😀","😀"],"error":"Missing 😀 transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀",".leading"],["a:b:c","straße日本語のテキスト"]]},"b😀","a😀b😀c"],"error":"Missing a😀b😀c transfer mapping: b😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["emoji 👍🏽 mix","İstanbul"],["a","hello"],[":","emoji 👍🏽 mix"]]},"a😀b😀c","ΣΊΣΥΦΟΣ"],"error":"Missing ΣΊΣΥΦΟΣ transfer mapping: a😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a:b:c","éİstanbul"],"error":"Missing éİstanbul transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ΣΊΣΥΦΟΣ","日本語のテキスト"],["key_name-1","é"],["HELLO.leading",""]]},"ns:key.path","trailing."],"error":"Missing trailing. transfer mapping: ns:key.path","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"HELLO","a.b.c"],"error":"Missing a.b.c transfer mapping: HELLO","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ns:key.path",".leading"],["trailing.","日本語のテキスト"],["İstanbul","ab"]]},"﻿boma..b",".leading"],"error":"Missing .leading transfer mapping: ﻿boma..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a..babc","trailing."],"error":"Missing trailing. transfer mapping: a..babc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ünïcödé","./x/**/*.json"]]},"abc","ab"],"error":"Missing ab transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀ckey_name-1","emoji 👍🏽 mix"]]},"jso","./x/**/*.jsona"],"error":"Missing ./x/**/*.jsona transfer mapping: jso","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ns:key.path","  padded  "],["a","aba.b.c"],["trailing.","a:b:c"]]},"a..b","Hello World"],"error":"Missing Hello World transfer mapping: a..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["key_name-1","key_name-1"],["a..bab","﻿bom"],["a😀b😀c","a.b.c"]]},"ΣΊΣΥΦΟΣ","ünïcödé"],"error":"Missing ünïcödé transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["tab\tseparated","HELLO"],["ünïcödé./x/**/*.json","ns:key.pathstraße"]]},"a.b.c","emoji 👍🏽 mix"],"error":"Missing emoji 👍🏽 mix transfer mapping: a.b.c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bomtab\tseparated","emoji 👍🏽 mix"],["{name} has {count} items","é"]]},"a.b.cns:key.path","ΣΊΣΥΦΟΣabc"],"error":"Missing ΣΊΣΥΦΟΣabc transfer mapping: a.b.cns:key.path","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a:b:c","./x/**/*.json"],"error":"Missing ./x/**/*.json transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bom","key_name-1"],["a😀b😀c","hello"],["emoji 👍🏽 mix","{name} has {count} itemsİstanbul"]]},"emoji 👍🏽 mix","trailing."],"ok":"{name} has {count} itemsİstanbul","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["emoji 👍🏽 mixünïcödé","./x/**/*.jsonabc"],["éa..b","a:b:c"],[":src/a/b.ts",""]]},".leading","a.b.c"],"error":"Missing a.b.c transfer mapping: .leading","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀","hello"]]},".leading","﻿bom"],"error":"Missing ﻿bom transfer mapping: .leading","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","😀"],["ünïcödé","😀./x/**/*.json"]]},"straße😀","Hello Worldünïcödé"],"error":"Missing Hello Worldünïcödé transfer mapping: straße😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},".leading","aHELLO"],"error":"Missing aHELLO transfer mapping: .leading","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a..b",""],["key_name-1",":"]]},"hello","./x/**/*.json"],"error":"Missing ./x/**/*.json transfer mapping: hello","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["./x/**/*.json","Hello World"]]},"","  padded  😀"],"error":"Missing   padded  😀 transfer mapping: ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"😀","😀"],"error":"Missing 😀 transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["trailing.straße",":"]]},"﻿bom.leading","😀"],"error":"Missing 😀 transfer mapping: ﻿bom.leading","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ns:key.path","ΣΊΣΥΦΟΣ"],["","a"]]},"İstanbul","日本語のテキスト"],"error":"Missing 日本語のテキスト transfer mapping: İstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"😀","emoji 👍🏽 mix"],"error":"Missing emoji 👍🏽 mix transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello world","a😀b😀c"],["ab","a.b.c"],["HELLO","a..b"]]},"key_name-1","trailing."],"error":"Missing trailing. transfer mapping: key_name-1","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbul","ΣΊΣΥΦΟΣabc"]]},"﻿bom","﻿b"],"error":"Missing ﻿b transfer mapping: ﻿bom","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"{name} has {count} itemstrailing.","日本語のテキスト"],"error":"Missing 日本語のテキスト transfer mapping: {name} has {count} itemstrailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["emoji 👍🏽 mix","line1\nline2a.b.c"],["key_name-1","﻿bomabc"]]},"﻿bom./x/**/*.json","trailing."],"error":"Missing trailing. transfer mapping: ﻿bom./x/**/*.json","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ahello world","straße"],["./x/**/*.json","line1\nline2"],["abc","日本語のテキスト"]]},"a","straße"],"error":"Missing straße transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"tab\tseparateda","é"],"error":"Missing é transfer mapping: tab\tseparateda","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["tab\tseparated","HELLO"],["","HELLOa.b.c"]]},"İstanbul","ünïcödé"],"error":"Missing ünïcödé transfer mapping: İstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["","日本語のテキスト"],["{name} has {count} items",""]]},":",":"],"error":"Missing : transfer mapping: :","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"ünïcödé","line1\nline2"],"error":"Missing line1\nline2 transfer mapping: ünïcödé","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ns:key.path","İstanbul"],["😀","abc"],["",":"]]},"./x/**/*.json",".leading"],"error":"Missing .leading transfer mapping: ./x/**/*.json","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a:b:c","C"],"error":"Missing C transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["﻿bomabc","a:b:cemoji 👍🏽 mix"],["日本語のテキストé","ΣΊΣΥΦΟΣ"]]},"abİstanbul","HELLOa😀b😀c"],"error":"Missing HELLOa😀b😀c transfer mapping: abİstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"p","abcns:key.path"],"error":"Missing abcns:key.path transfer mapping: p","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"abc","HELLO"],"error":"Missing HELLO transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbul","a:b:c"],["trailing.","emoji 👍🏽 mix"]]},"trailing.","ünïcödé"],"ok":"emoji 👍🏽 mix","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","ünïcödé"],["ΣΊΣΥΦΟΣ","key_name-1"],["﻿bom","{name} has {count} items"]]},"LLO","İstanbulHELLO"],"error":"Missing İstanbulHELLO transfer mapping: LLO","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a😀b😀c","straßetab\tseparated"],"error":"Missing straßetab\tseparated transfer mapping: a😀b😀c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ns:key.path","ns:key.path"],["./x/**/*.json",":"]]},"😀","  padded  "],"error":"Missing   padded   transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","src/a/b.tssrc/a/b.ts"],["日本語のテキスト{name} has {count} items","key_name-1"],["a.b.c﻿bom","{name} has {count} items"]]},"ded ","  padded  "],"error":"Missing   padded   transfer mapping: ded ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"lo","hello"],"error":"Missing hello transfer mapping: lo","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c",".leading"]]},"lin","a..btrailing."],"error":"Missing a..btrailing. transfer mapping: lin","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["src/a/b.ts","a.b.c"]]},"Hello World","a..b"],"error":"Missing a..b transfer mapping: Hello World","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"key_name-1","1"],"error":"Missing 1 transfer mapping: key_name-1","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a","a:b:c"],"error":"Missing a:b:c transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} items","HELLO"]]},"","src/a/b.ts😀"],"error":"Missing src/a/b.ts😀 transfer mapping: ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["  padded    padded  ","trailing."],["straße","ns:key.path"],["a:b:ca..b","./x/**/*.jsonhello"]]},"straße","aße"],"ok":"ns:key.path","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a..btab\tseparated","line1\nline2"],["emoji 👍🏽 mix","a😀b😀c"]]},"HELLO",""],"error":"Missing  transfer mapping: HELLO","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["İstanbul",":"],["hello","Hello World:"],["ΣΊΣΥΦΟΣ","hello"]]},"he","hello"],"error":"Missing hello transfer mapping: he","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["","Hello Worldtrailing."],["😀","İstanbulkey_name-1"],["ΣΊΣΥΦΟΣ","hello﻿bom"]]},"a","line1\nline2"],"error":"Missing line1\nline2 transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"a..b","ünïcödé"],"error":"Missing ünïcödé transfer mapping: a..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[[":","tab\tseparatedİstanbul"],["abca😀b😀c","a.b.c"]]},"./x/**/*.json","hello"],"error":"Missing hello transfer mapping: ./x/**/*.json","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c","src/a/b.ts"],["hello world","日本語のテキスト"],["a:b:c","src/a/b.ts./x/**/*.json"]]},"ns:key.patha","EY.PAT"],"error":"Missing EY.PAT transfer mapping: ns:key.patha","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","line1\nline2"],["a","a..ba.b.c"]]},"a:b:c",".leading"],"error":"Missing .leading transfer mapping: a:b:c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["key_name-1","ns:key.path"]]},"ED ","  padded  "],"error":"Missing   padded   transfer mapping: ED ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["trailing.key_name-1",":"]]},"{name} has {count} items","😀tab\tseparated"],"error":"Missing 😀tab\tseparated transfer mapping: {name} has {count} items","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["./x/**/*.jsona..b","a"]]},"abc","HELLOsrc/a/b.ts"],"error":"Missing HELLOsrc/a/b.ts transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"Hello World",":  padded  "],"error":"Missing :  padded   transfer mapping: Hello World","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ΣΊΣΥΦΟΣ","line1\nline2./x/**/*.json"]]},"a.b.c","é"],"error":"Missing é transfer mapping: a.b.c","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["HELLO","日本語のテキスト"],["ΣΊΣΥΦΟΣ","HELLO"],["ab","😀"]]},"Hello World","helloİstanbul"],"error":"Missing helloİstanbul transfer mapping: Hello World","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["abc","😀"],["é","a..bünïcödé"],["hello worldhello world",":"]]},"﻿bom日本語のテキスト","trailing."],"error":"Missing trailing. transfer mapping: ﻿bom日本語のテキスト","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"abc","abc"],"error":"Missing abc transfer mapping: abc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["😀","a..bstraße"]]},"a","Hello World"],"error":"Missing Hello World transfer mapping: a","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["key_name-1a.b.c",".leading"],["./x/**/*.json{name} has {count} items",":"]]},"trailing.",".leadingtrailing."],"error":"Missing .leadingtrailing. transfer mapping: trailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","a.b.c"],["日本語のテキスト","a..b"],["","İstanbulHELLO"]]},"HELLO","./x/**/*.json"],"error":"Missing ./x/**/*.json transfer mapping: HELLO","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} itemsé","hello"],["a:b:c",""],["a","İstanbulns:key.path"]]},"ΣΊΣΥΦΟΣ","a"],"error":"Missing a transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["a😀b😀c",""]]},"éemoji 👍🏽 mix","  padded  "],"error":"Missing   padded   transfer mapping: éemoji 👍🏽 mix","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["{name} has {count} items","hello"]]},"src/a/b.ts","."],"error":"Missing . transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["straße","a"],["ünïcödé","trailing."]]},"./x/**/*.json","ab"],"error":"Missing ab transfer mapping: ./x/**/*.json","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["line1\nline2","日本語のテキスト"]]},"aba..b","a..b"],"error":"Missing a..b transfer mapping: aba..b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["ünïcödé","a.b.ctrailing."],["日本語のテキスト","  padded  "],["éHello World","ΣΊΣΥΦΟΣ"]]},"trailing.","tab\tseparated日本語のテキスト"],"error":"Missing tab\tseparated日本語のテキスト transfer mapping: trailing.","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello world","{name} has {count} items"]]},"😀","İstanbul"],"error":"Missing İstanbul transfer mapping: 😀","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"İstanbul","😀"],"error":"Missing 😀 transfer mapping: İstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"ab","B"],"error":"Missing B transfer mapping: ab","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"テキ","日本語のテキスト"],"error":"Missing 日本語のテキスト transfer mapping: テキ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[]},"﻿bomns:key.path","é"],"error":"Missing é transfer mapping: ﻿bomns:key.path","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["./x/**/*.json","a.b.c"],["{name} has {count} items:","  padded  "]]},"ΣΊΣΥΦΟΣ","ns:key.path"],"error":"Missing ns:key.path transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["hello","ΣΊΣΥΦΟΣ"],["straße","a"]]},"{name} has {count} items","ems"],"error":"Missing ems transfer mapping: {name} has {count} items","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"héllo wörld","😀hello"],"error":"Missing 😀hello transfer mapping: héllo wörld","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"👍🏽 thumbs","😀hello"],"error":"Missing 😀hello transfer mapping: 👍🏽 thumbs","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"日本語","😀hello"],"error":"Missing 😀hello transfer mapping: 日本語","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"","😀hello"],"ok":":","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"é","😀hello"],"error":"Missing 😀hello transfer mapping: é","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"İstanbul","😀hello"],"error":"Missing 😀hello transfer mapping: İstanbul","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"straße","😀hello"],"error":"Missing 😀hello transfer mapping: straße","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"ılık ırmak","😀hello"],"error":"Missing 😀hello transfer mapping: ılık ırmak","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"👨‍👩‍👧 family","😀hello"],"error":"Missing 😀hello transfer mapping: 👨‍👩‍👧 family","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"a b","😀hello"],"error":"Missing 😀hello transfer mapping: a b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"ΣΊΣΥΦΟΣ","😀hello"],"error":"Missing 😀hello transfer mapping: ΣΊΣΥΦΟΣ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"a😀b","😀hello"],"error":"Missing 😀hello transfer mapping: a😀b","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"﻿bom","😀hello"],"error":"Missing 😀hello transfer mapping: ﻿bom","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"a²b x½ y①","😀hello"],"error":"Missing 😀hello transfer mapping: a²b x½ y①","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"aⅠb Ⅻ","😀hello"],"error":"Missing 😀hello transfer mapping: aⅠb Ⅻ","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"a𐐀b 𝐀bc","😀hello"],"error":"Missing 😀hello transfer mapping: a𐐀b 𝐀bc","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"कि ٣٤","😀hello"],"error":"Missing 😀hello transfer mapping: कि ٣٤","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","héllo wörld"],"error":"Missing héllo wörld transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","👍🏽 thumbs"],"error":"Missing 👍🏽 thumbs transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","日本語"],"error":"Missing 日本語 transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts",""],"error":"Missing  transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","é"],"error":"Missing é transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","İstanbul"],"error":"Missing İstanbul transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","straße"],"error":"Missing straße transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","ılık ırmak"],"error":"Missing ılık ırmak transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","👨‍👩‍👧 family"],"error":"Missing 👨‍👩‍👧 family transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","a b"],"error":"Missing a b transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","ΣΊΣΥΦΟΣ"],"error":"Missing ΣΊΣΥΦΟΣ transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","a😀b"],"error":"Missing a😀b transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","﻿bom"],"error":"Missing ﻿bom transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","a²b x½ y①"],"error":"Missing a²b x½ y① transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","aⅠb Ⅻ"],"error":"Missing aⅠb Ⅻ transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","a𐐀b 𝐀bc"],"error":"Missing a𐐀b 𝐀bc transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["",":"],["a:b:cünïcödé","straße"],["HELLOHELLO","a"]]},"src/a/b.ts","कि ٣٤"],"error":"Missing कि ٣٤ transfer mapping: src/a/b.ts","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["component","new-component"]]},"component","node"],"ok":"new-component","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["token","new-token"]]},"token","variable"],"ok":"new-token","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["set","new-set"]]},"set","collection"],"ok":"new-set","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["mode","new-mode"]]},"mode","mode"],"ok":"new-mode","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["style","new-style"]]},"style","style"],"ok":"new-style","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["swap","new-swap"],["text","new-text"]]},"swap","property"],"ok":"new-swap","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["swap","new-swap"],["text","new-text"]]},"text","property"],"ok":"new-text","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["component","new-component"]]},"missing","node"],"error":"Missing node transfer mapping: missing","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:18","8f75fbd1-143f-4081-8f58-326f03ed8f48:3"]]},"76752124:18","collection"],"ok":"8f75fbd1-143f-4081-8f58-326f03ed8f48:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:19","8f75fbd1-143f-4081-8f58-326f03ed8f48:4"]]},"76752124:19","mode"],"ok":"8f75fbd1-143f-4081-8f58-326f03ed8f48:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:20","8f75fbd1-143f-4081-8f58-326f03ed8f48:2"]]},"76752124:20","variable"],"ok":"8f75fbd1-143f-4081-8f58-326f03ed8f48:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["8f75fbd1-143f-4081-8f58-326f03ed8f48:3","8f75fbd1-143f-4081-8f58-326f03ed8f48:3"]]},"8f75fbd1-143f-4081-8f58-326f03ed8f48:3","collection"],"ok":"8f75fbd1-143f-4081-8f58-326f03ed8f48:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["8f75fbd1-143f-4081-8f58-326f03ed8f48:4","8f75fbd1-143f-4081-8f58-326f03ed8f48:4"]]},"8f75fbd1-143f-4081-8f58-326f03ed8f48:4","mode"],"ok":"8f75fbd1-143f-4081-8f58-326f03ed8f48:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["8f75fbd1-143f-4081-8f58-326f03ed8f48:2","8f75fbd1-143f-4081-8f58-326f03ed8f48:2"]]},"8f75fbd1-143f-4081-8f58-326f03ed8f48:2","variable"],"ok":"8f75fbd1-143f-4081-8f58-326f03ed8f48:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:27","4805661e-e762-4267-9111-b807ac40749f:3"]]},"76752124:27","collection"],"ok":"4805661e-e762-4267-9111-b807ac40749f:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:28","4805661e-e762-4267-9111-b807ac40749f:4"]]},"76752124:28","mode"],"ok":"4805661e-e762-4267-9111-b807ac40749f:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:29","4805661e-e762-4267-9111-b807ac40749f:2"]]},"76752124:29","variable"],"ok":"4805661e-e762-4267-9111-b807ac40749f:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["4805661e-e762-4267-9111-b807ac40749f:3","4805661e-e762-4267-9111-b807ac40749f:3"]]},"4805661e-e762-4267-9111-b807ac40749f:3","collection"],"ok":"4805661e-e762-4267-9111-b807ac40749f:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["4805661e-e762-4267-9111-b807ac40749f:4","4805661e-e762-4267-9111-b807ac40749f:4"]]},"4805661e-e762-4267-9111-b807ac40749f:4","mode"],"ok":"4805661e-e762-4267-9111-b807ac40749f:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["4805661e-e762-4267-9111-b807ac40749f:2","4805661e-e762-4267-9111-b807ac40749f:2"]]},"4805661e-e762-4267-9111-b807ac40749f:2","variable"],"ok":"4805661e-e762-4267-9111-b807ac40749f:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:36","d2450f56-6edf-47e7-911d-bb755f384841:3"]]},"76752124:36","collection"],"ok":"d2450f56-6edf-47e7-911d-bb755f384841:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:37","d2450f56-6edf-47e7-911d-bb755f384841:4"]]},"76752124:37","mode"],"ok":"d2450f56-6edf-47e7-911d-bb755f384841:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:38","d2450f56-6edf-47e7-911d-bb755f384841:2"]]},"76752124:38","variable"],"ok":"d2450f56-6edf-47e7-911d-bb755f384841:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:47","8b2b7f33-47d0-4590-9abe-15a1f7f458ff:3"]]},"76752124:47","collection"],"ok":"8b2b7f33-47d0-4590-9abe-15a1f7f458ff:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:48","8b2b7f33-47d0-4590-9abe-15a1f7f458ff:4"]]},"76752124:48","mode"],"ok":"8b2b7f33-47d0-4590-9abe-15a1f7f458ff:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:49","8b2b7f33-47d0-4590-9abe-15a1f7f458ff:2"]]},"76752124:49","variable"],"ok":"8b2b7f33-47d0-4590-9abe-15a1f7f458ff:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["8b2b7f33-47d0-4590-9abe-15a1f7f458ff:2","8b2b7f33-47d0-4590-9abe-15a1f7f458ff:2"]]},"missing","variable"],"error":"Missing variable transfer mapping: missing","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:56","0093a8ce-d451-48f3-bdf7-1125879ed16b:3"]]},"76752124:56","collection"],"ok":"0093a8ce-d451-48f3-bdf7-1125879ed16b:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:57","0093a8ce-d451-48f3-bdf7-1125879ed16b:4"]]},"76752124:57","mode"],"ok":"0093a8ce-d451-48f3-bdf7-1125879ed16b:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:58","0093a8ce-d451-48f3-bdf7-1125879ed16b:2"]]},"76752124:58","variable"],"ok":"0093a8ce-d451-48f3-bdf7-1125879ed16b:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["0093a8ce-d451-48f3-bdf7-1125879ed16b:0","0093a8ce-d451-48f3-bdf7-1125879ed16b:0"],["0093a8ce-d451-48f3-bdf7-1125879ed16b:1","0093a8ce-d451-48f3-bdf7-1125879ed16b:1"]]},"missing","node"],"error":"Missing node transfer mapping: missing","error_type":"Error","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:65","23ae1816-2a4b-4786-8a62-bc2f85d4f8c3:3"]]},"76752124:65","collection"],"ok":"23ae1816-2a4b-4786-8a62-bc2f85d4f8c3:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:66","23ae1816-2a4b-4786-8a62-bc2f85d4f8c3:4"]]},"76752124:66","mode"],"ok":"23ae1816-2a4b-4786-8a62-bc2f85d4f8c3:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:67","23ae1816-2a4b-4786-8a62-bc2f85d4f8c3:2"]]},"76752124:67","variable"],"ok":"23ae1816-2a4b-4786-8a62-bc2f85d4f8c3:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:74","fa082d6e-dab6-4ccc-aa01-954f3afc945b:3"]]},"76752124:74","collection"],"ok":"fa082d6e-dab6-4ccc-aa01-954f3afc945b:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:75","fa082d6e-dab6-4ccc-aa01-954f3afc945b:4"]]},"76752124:75","mode"],"ok":"fa082d6e-dab6-4ccc-aa01-954f3afc945b:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["76752124:76","fa082d6e-dab6-4ccc-aa01-954f3afc945b:2"]]},"76752124:76","variable"],"ok":"fa082d6e-dab6-4ccc-aa01-954f3afc945b:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["fa082d6e-dab6-4ccc-aa01-954f3afc945b:3","fa082d6e-dab6-4ccc-aa01-954f3afc945b:3"]]},"fa082d6e-dab6-4ccc-aa01-954f3afc945b:3","collection"],"ok":"fa082d6e-dab6-4ccc-aa01-954f3afc945b:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["fa082d6e-dab6-4ccc-aa01-954f3afc945b:4","fa082d6e-dab6-4ccc-aa01-954f3afc945b:4"]]},"fa082d6e-dab6-4ccc-aa01-954f3afc945b:4","mode"],"ok":"fa082d6e-dab6-4ccc-aa01-954f3afc945b:4","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["fa082d6e-dab6-4ccc-aa01-954f3afc945b:2","fa082d6e-dab6-4ccc-aa01-954f3afc945b:2"]]},"fa082d6e-dab6-4ccc-aa01-954f3afc945b:2","variable"],"ok":"fa082d6e-dab6-4ccc-aa01-954f3afc945b:2","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["1:42","011ec998-031e-4433-8b1e-640f06b85d1f:3"]]},"1:42","style"],"ok":"011ec998-031e-4433-8b1e-640f06b85d1f:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["011ec998-031e-4433-8b1e-640f06b85d1f:3","011ec998-031e-4433-8b1e-640f06b85d1f:3"]]},"011ec998-031e-4433-8b1e-640f06b85d1f:3","style"],"ok":"011ec998-031e-4433-8b1e-640f06b85d1f:3","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"]]},"color","variable"],"ok":"new-color","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"]]},"alias","variable"],"ok":"new-alias","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"]]},"color","variable alias"],"ok":"new-color","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"],["retired","new-retired"]]},"color","variable"],"ok":"new-color","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"],["retired","new-retired"]]},"alias","variable"],"ok":"new-alias","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"],["retired","new-retired"]]},"color","variable alias"],"ok":"new-color","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["color","new-color"],["alias","new-alias"],["retired","new-retired"]]},"retired","variable"],"ok":"new-retired","post":true}
+{"fn":"requireTransferReference","args":[{"$map":[["alias","new-alias"]]},"color","variable"],"error":"Missing variable transfer mapping: color","error_type":"Error","post":true}

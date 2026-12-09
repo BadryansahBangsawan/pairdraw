@@ -80,7 +80,10 @@ const config: KnipConfig = {
     // (`src/AGENTS.md`, UI).
     'src/components/ui/*/index.ts',
     // Fixtures are data read through test helpers by path, not modules something imports.
-    'tests/fixtures/**'
+    'tests/fixtures/**',
+    // The Rust rewrite workspace: recorded cases, fixture copies, and generated napi scaffolds
+    // that rust-anything loads by path (`rust/MAP.md`).
+    'rust/**'
   ],
   ignoreIssues: {
     // Vendored third-party skills ship byte-for-byte; their scripts, README code fences, and

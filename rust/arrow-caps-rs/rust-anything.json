@@ -1,0 +1,337 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/arrow-caps.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "arrow-caps-rs",
+  "exports": [
+    {
+      "name": "isArrowCap",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "cap",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "cap is (| 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "arrowCapOverflow",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "strokes",
+          "ts_type": "Stroke[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "fallbackCap",
+          "ts_type": "(| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED')",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "collectArrowEndpoints",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 113,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallbackCap",
+          "ts_type": "(| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ArrowEndpoint[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "equilateralArrowPoints",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 144,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "angle",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "arrowLinesSegments",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 162,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "angle",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[ArrowWing, ArrowWing]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "triangleCapPoints",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "angle",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector, Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "diamondCapPoints",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 206,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "angle",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector, Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "circleCapRadius",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 223,
+      "params": [
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasTrimmedShaft",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 232,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallbackCap",
+          "ts_type": "(| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "trimArrowShafts",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 242,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallbackCap",
+          "ts_type": "(| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "lineStrokeEnds",
+      "file": "packages/scene-graph/src/arrow-caps.ts",
+      "line": 345,
+      "params": [
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cap",
+          "ts_type": "(| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED') | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ start: Vector; end: Vector }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

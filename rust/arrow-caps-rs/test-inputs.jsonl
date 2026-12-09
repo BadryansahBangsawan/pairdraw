@@ -1,0 +1,9 @@
+{"fn":"arrowCapOverflow","args":[[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"weight":6,"align":"INSIDE"}],"NONE",null]}
+{"fn":"isArrowCap","args":["NONE"]}
+{"fn":"lineStrokeEnds","args":[300,0,6,"NONE"]}
+{"fn":"lineStrokeEnds","args":[300,0,6,"ROUND"]}
+{"fn":"lineStrokeEnds","args":[300,0,6,"SQUARE"]}
+{"fn":"lineStrokeEnds","args":[300,0,6,"ARROW_LINES"]}
+{"fn":"lineStrokeEnds","args":[300,0,6,"TRIANGLE_FILLED"]}
+{"fn":"lineStrokeEnds","args":[240,0,8,"ARROW_EQUILATERAL"]}
+{"fn":"lineStrokeEnds","args":[30,40,10,"ROUND"]}

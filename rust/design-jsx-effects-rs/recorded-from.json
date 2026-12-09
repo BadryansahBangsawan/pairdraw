@@ -1,0 +1,15 @@
+{
+  "unit": "packages/design-jsx/src/effects.ts",
+  "files": 2,
+  "fingerprint": "cffbf2052d15381f",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 469,
+  "cases_hash": "09fbc759eec2596d",
+  "generated": 469,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,14 @@
+{"fn":"texture","args":[{"noiseSize":6,"clipToShape":true,"seed":7}]}
+{"fn":"texture","args":[{"noiseSize":{"x":2,"y":3},"clipToShape":false,"seed":0,"radius":2,"visible":false}]}
+{"fn":"texture","args":[{"noiseSize":"ab","seed":null,"clipToShape":null}]}
+{"fn":"texture","args":[{"noiseSize":[1,2],"radius":null}]}
+{"fn":"texture","args":[{"noiseSize":null}]}
+{"fn":"texture","args":[{"noiseSize":true}]}
+{"fn":"texture","args":[{"noiseSize":{"2":1,"x":5,"1":0}}]}
+{"fn":"texture","args":[{"noiseSize":{"$num":"NaN"}}]}
+{"fn":"texture","args":[]}
+{"fn":"layerBlur","args":[{"radius":null,"visible":null}]}
+{"fn":"layerBlur","args":[{"$num":"NaN"}]}
+{"fn":"layerBlur","args":[]}
+{"fn":"backgroundBlur","args":[{"radius":12,"visible":false}]}
+{"fn":"foregroundBlur","args":["radius"]}

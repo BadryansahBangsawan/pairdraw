@@ -1,0 +1,105 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/effects.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-effects-rs",
+  "exports": [
+    {
+      "name": "layerBlur",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "radiusOrOptions",
+          "ts_type": "number | BlurEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "backgroundBlur",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 93,
+      "params": [
+        {
+          "name": "radiusOrOptions",
+          "ts_type": "number | BlurEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "foregroundBlur",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 97,
+      "params": [
+        {
+          "name": "radiusOrOptions",
+          "ts_type": "number | BlurEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "texture",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 154,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "TextureEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "dropShadow",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 81,
+      "reason": "calls parseColor from @pairdraw/scene-graph/color (culori parsing and gamut mapping), which has no Rust port yet; port after the scene-graph color unit"
+    },
+    {
+      "name": "innerShadow",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 85,
+      "reason": "calls parseColor from @pairdraw/scene-graph/color (culori parsing and gamut mapping), which has no Rust port yet; port after the scene-graph color unit"
+    },
+    {
+      "name": "noise",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 136,
+      "reason": "calls parseColor from @pairdraw/scene-graph/color (culori parsing and gamut mapping), which has no Rust port yet; port after the scene-graph color unit"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

@@ -1,0 +1,112 @@
+{"fn": "readOverrideKey", "args": [{"sessionID": 2, "localID": 1}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": 1, "localID": 4294967295}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": "1", "localID": 2}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": 1}]}
+{"fn": "readOverrideKey", "args": [{"localID": 1}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": 1, "localID": {"$num": "NaN"}}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": {"$num": "-0"}, "localID": 1.5, "extra": 1}]}
+{"fn": "readOverrideKey", "args": [[1, 2]]}
+{"fn": "readOverrideKey", "args": ["1:2"]}
+{"fn": "readOverrideKey", "args": [0]}
+{"fn": "readOverrideKey", "args": [null]}
+{"fn": "readOverrideKey", "args": [true]}
+{"fn": "readOverrideKey", "args": [{"$undefined": true}]}
+{"fn": "readOverrideKey", "args": [{"sessionID": null, "localID": null}]}
+{"fn": "readOverrideKey", "args": [{"localID": 3, "sessionID": 4}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 1}}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 1}}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 1}}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 2}, "overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 2}, "overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 2}, "overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 2}, "overrideKey": {"sessionID": 4294967295, "localID": 4294967295}}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 2}, "overrideKey": {"sessionID": 4294967295, "localID": 4294967295}}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 2}, "overrideKey": {"sessionID": 4294967295, "localID": 4294967295}}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{"overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{"guid": null, "overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": null, "overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": null, "overrideKey": {"sessionID": 0, "localID": 1}}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 1, "localID": 1}}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 1, "localID": 1}}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 1, "localID": 1}}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{}, {"sessionID": 0, "localID": 1}]}
+{"fn": "recordMatches", "args": [{}, {"sessionID": 1, "localID": 1}]}
+{"fn": "recordMatches", "args": [{}, {"sessionID": 4294967295, "localID": 4294967295}]}
+{"fn": "recordMatches", "args": [{"guid": {"sessionID": 0, "localID": 1}}, null]}
+{"fn": "recordMatches", "args": [{}, null]}
+{"fn": "recordMatches", "args": [null, {"sessionID": 0, "localID": 1}]}
+{"fn": "sameGuid", "args": [null, {"sessionID": 0, "localID": 1}]}
+{"fn": "sameGuid", "args": [{"sessionID": 0, "localID": 1}, {"sessionID": 0, "localID": 1}]}
+{"fn": "sameGuid", "args": [{"$undefined": true}, {"localID": 2}]}
+{"fn": "sameGuid", "args": [null, {}]}
+{"fn": "sameGuid", "args": [{"sessionID": 0, "localID": 1}, null]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "!"}}, {"parentIndex": {"position": "!"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "!"}}, {"parentIndex": {"position": "~"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "!"}}, {"parentIndex": {"position": 1}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "!"}}, {"parentIndex": {"position": null}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "!"}}, {"parentIndex": {"position": {"x": 1}}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "!"}}, {"parentIndex": {"position": "\uffff"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "a"}}, {"parentIndex": {"position": "a"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "a"}}, {"parentIndex": {"position": ""}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "a"}}, {"parentIndex": {"position": "10"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "a"}}, {"parentIndex": {"position": true}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "a"}}, {"parentIndex": {"position": "\u00e9"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "b"}}, {"parentIndex": {"position": "b"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "b"}}, {"parentIndex": {"position": "A"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "b"}}, {"parentIndex": {"position": 2}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "b"}}, {"parentIndex": {"position": [1]}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "b"}}, {"parentIndex": {"position": "\ud83d\ude00"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "~"}}, {"parentIndex": {"position": "~"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "~"}}, {"parentIndex": {"position": 1}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "~"}}, {"parentIndex": {"position": null}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "~"}}, {"parentIndex": {"position": {"x": 1}}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "~"}}, {"parentIndex": {"position": "\uffff"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": ""}}, {"parentIndex": {"position": ""}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": ""}}, {"parentIndex": {"position": "10"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": ""}}, {"parentIndex": {"position": true}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": ""}}, {"parentIndex": {"position": "\u00e9"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "A"}}, {"parentIndex": {"position": "A"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "A"}}, {"parentIndex": {"position": 2}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "A"}}, {"parentIndex": {"position": [1]}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "A"}}, {"parentIndex": {"position": "\ud83d\ude00"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 1}}, {"parentIndex": {"position": 1}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 1}}, {"parentIndex": {"position": null}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 1}}, {"parentIndex": {"position": {"x": 1}}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 1}}, {"parentIndex": {"position": "\uffff"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "10"}}, {"parentIndex": {"position": "10"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "10"}}, {"parentIndex": {"position": true}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "10"}}, {"parentIndex": {"position": "\u00e9"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 2}}, {"parentIndex": {"position": 2}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 2}}, {"parentIndex": {"position": [1]}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": 2}}, {"parentIndex": {"position": "\ud83d\ude00"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": null}}, {"parentIndex": {"position": null}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": null}}, {"parentIndex": {"position": {"x": 1}}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": null}}, {"parentIndex": {"position": "\uffff"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": true}}, {"parentIndex": {"position": true}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": true}}, {"parentIndex": {"position": "\u00e9"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": [1]}}, {"parentIndex": {"position": [1]}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": [1]}}, {"parentIndex": {"position": "\ud83d\ude00"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": {"x": 1}}}, {"parentIndex": {"position": {"x": 1}}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": {"x": 1}}}, {"parentIndex": {"position": "\uffff"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "\u00e9"}}, {"parentIndex": {"position": "\u00e9"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "\ud83d\ude00"}}, {"parentIndex": {"position": "\ud83d\ude00"}}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": {"guid": {"sessionID": 0, "localID": 0}, "position": "\uffff"}}, {"parentIndex": {"position": "\uffff"}}]}
+{"fn": "bySavedPosition", "args": [{}, {"parentIndex": null}]}
+{"fn": "bySavedPosition", "args": [{"parentIndex": 5}, {"parentIndex": "x"}]}
+{"fn": "indexRecords", "args": [[{"guid": {"sessionID": 0, "localID": 1}, "name": "a"}, {"guid": {"sessionID": 0, "localID": 2}}, {"guid": {"sessionID": 0, "localID": 1}, "name": "b"}, {"name": "none"}, {"guid": 0}, {"guid": "x"}]]}
+{"fn": "indexRecords", "args": ["ab"]}
+{"fn": "indexRecords", "args": [{"$set": [{"guid": {"sessionID": 0, "localID": 3}}]}]}
+{"fn": "indexRecords", "args": [[null]]}
+{"fn": "indexRecords", "args": [[]]}
+{"fn": "parentIdOf", "args": [{"parentIndex": {"guid": {"sessionID": 6, "localID": 5}, "position": "!"}}]}
+{"fn": "parentIdOf", "args": [{"parentIndex": {"guid": null}}]}
+{"fn": "parentIdOf", "args": [{"parentIndex": {}}]}
+{"fn": "parentIdOf", "args": [{"parentIndex": 0}]}
+{"fn": "idOf", "args": [{"guid": {"sessionID": 9, "localID": 3}}]}
+{"fn": "idOf", "args": [{"guid": {"sessionID": 1.5e+21, "localID": {"$num": "-0"}}}]}
+{"fn": "isActiveRecord", "args": [{"phase": "REMOVED"}]}
+{"fn": "isActiveRecord", "args": [{"phase": "CREATED"}]}
+{"fn": "isActiveRecord", "args": [{}]}

@@ -1,0 +1,200 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/instance-overrides/source-index.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-source-index-rs",
+  "exports": [
+    {
+      "name": "idOf",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parentIdOf",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "indexRecords",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "changes",
+          "ts_type": "readonly NodeChange[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, NodeChange>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "bySavedPosition",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isActiveRecord",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sameGuid",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "left",
+          "ts_type": "GUID | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "right",
+          "ts_type": "GUID",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readOverrideKey",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GUID | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "recordMatches",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "guid",
+          "ts_type": "GUID",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createSourceIndex",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 50,
+      "reason": "uses `SourceIndex`, which has function members"
+    },
+    {
+      "name": "findStaticSegment",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 106,
+      "reason": "uses `SourceIndex`, which has function members"
+    },
+    {
+      "name": "resolvesInSourceComponent",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 116,
+      "reason": "uses `SourceIndex`, which has function members"
+    },
+    {
+      "name": "terminalComponent",
+      "file": "packages/fig/src/instance-overrides/source-index.ts",
+      "line": 136,
+      "reason": "uses `SourceIndex`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

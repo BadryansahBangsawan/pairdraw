@@ -60,6 +60,45 @@ been written, and nothing is wired or enabled.
 | Crate | Unit | In Rust | Still TS | Evidence |
 |---|---|---|---|---|
 | `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (`ByteBuffer`, `decodeBinarySchema`, `compileSchemaRuntime`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
+| `order-keys-rs` | `scene-graph/src/order-keys.ts` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | `siblingOrderKeys` (function option) | 1757/1757; gate passed |
+| `font-style-rs` | `scene-graph/src/font-style.ts` | 9 exports (`parseFontStyle`, `styleToWeight`, ...) | `FONT_WEIGHT_NAMES` constant | 1825/1825; gate passed |
+| `variant-name-rs` | `scene-graph/src/variant-name.ts` | `parseVariantName`, `buildVariantName` | none | 411/411; gate passed |
+| `export-format-rs` | `scene-graph/src/export-format.ts` | `clampExportQuality` | `isExportFormatId` | 25/25; gate passed |
+| `export-scale-rs` | `scene-graph/src/export-scale.ts` | `clampExportScale`, `isValidExportScale` | none | 50/50; gate passed |
+| `asset-keys-rs` | `scene-graph/src/asset-keys.ts` | `derivedAssetKey`, `derivedAssetVersion` | none | 422/422; gate passed |
+| `ancestor-turn-rs` | `scene-graph/src/ancestor-turn.ts` | 8 exports (`rotatePoint`, `transformedLocalBounds`, ...) | `ancestorTurnOf` (takes a function) | 7525/7525; gate passed |
+| `shared-styles-rs` | `scene-graph/src/shared-styles.ts` | `sharedStyleTypeForKind` | `rangeFontStyle`, `styleDetachmentChanges`, `sharedStyleRefKey` | 149/149; gate passed; held-out tried nothing new; open difference below |
+| `arrow-caps-rs` | `scene-graph/src/arrow-caps.ts` | all 11 exports | none | 2928/2928; gate passed |
+| `vector-network-rs` | `scene-graph/src/vector-network.ts` | all 10 exports | none | 1934/1934; gate passed |
+| `placement-rs` | `pen/src/placement.ts` | `isPlain` | `placeLayers` (SceneGraph) | 384/384; gate passed |
+| `jsonc-rs` | `pen/src/jsonc.ts` | `stripJSONComments` | none | 440/440; gate passed |
+| `images-rs` | `pen/src/images.ts` | `penCropTransform` | `createImageStore`, `imagePaint` | 224/224; gate passed |
+| `plugin-data-rs` | `pen/src/plugin-data.ts` | `unresolvedRef` | `writeIconOrigin`, `readIconOrigin`, `applyPenPluginData` | 259/259; gate passed |
+| `variables-rs` | `pen/src/variables.ts` | `isVarRef` | `bindIfVar`, `resolve*`, `possibleValues` | 86/86; gate passed; held-out tried nothing new |
+| `geometry-rs` | `pen/src/geometry.ts` | `pathNetwork`, `lineNetwork`, `networkToSVGPath` | `ellipseArc` | 839/839; gate passed |
+| `layout-rs` | `pen/src/layout.ts` | `mapLayoutMode`, `mapJustifyContent`, `mapAlignItems` | `applyCornerRadius`, `applyPadding`, `parseSize` | 1513/1513; gate passed; open difference below |
+| `placeholders-rs` | `pen/src/placeholders.ts` | `isPlaceholder`, `placeholderLabel` | `applyPlaceholderLook` | 2090/2090; gate passed |
+| `paints-rs` | `pen/src/paints.ts` | `mapBlendMode`, `strokeFields` | `convertPaints`, `applyStroke` | 1466/1466; gate passed; open difference below |
+| `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
+| `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | `drawioRoot` (xmldom `Element`) | 231/231; gate passed |
+| `write-rs` | `drawio/src/write.ts` | all exports | none | 216/216; gate passed; only 12 success cases; MAP row 1.4 is reader only, owner to say whether to keep it |
+
+Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
+`SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
+
+Held for the owner, not committed (crates stay in the worktree):
+
+| Crate | State | Why |
+|---|---|---|
+| `fig-rs` (`kiwi/src/fig/`) | diff 4421/4421; gate fails only `runtime` | it `include_str!`s the shipped `fig.kiwi` schema, which holds recorded values; re-encoding it as Rust tables would dodge the check |
+| `inflate-rs` (`drawio/src/inflate.ts`) | diff 825/825; gate fails only `size` (718 lines for 46) | must match fflate 0.8.3's lax inflater and chunking; needs a `[[size]]` decision. `cases.jsonl` is 286 MB, too big for git |
+| `assets-rs` (`pen/src/assets.ts`) | diff 1313/1313; gate passed | it passes `literals` only because the lane removed the `Object.prototype` inputs (`iconName('constructor', ...)`) that made the check fail; the port reproduces them. Owner decides |
+| `ids-rs` (`scene-graph/src/ids.ts`) | not ported | session id from `crypto.getRandomValues` at module load, which `--pin-clock` does not pin |
+| `read-rs` (`drawio/src/read.ts`) | bridged, not ported | needs xmldom 0.9.12's error ordering, which no crate reproduces |
+
+Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
+`shared-styles-rs` returns `undefined`, and `layout-rs`/`paints-rs` keyword lookups return a
+string, where TS returns the prototype's value. No caller passes such keys.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable
   toolchain and `CARGO_TARGET_DIR=rust/target/ra` on the SSD. rust-anything's default build folder,
@@ -79,6 +118,15 @@ been written, and nothing is wired or enabled.
   result arrived in JS as a plain object. `refresh` overwrites the patch: re-apply it, or every
   `encodeBinarySchema` success case fails. Any unit returning bytes, maps or sets needs it.
 - `rust/audit.jsonl` is rust-anything's log of gate runs; keep it.
+- Bridge with `--kind napi`: the plan's default picked wasm for one unit. Write public results as
+  `Result<T, String>`; a type alias breaks the generated bindings.
+- JS `Math` trig: V8 uses fdlibm with fused multiply-add on arm64, and neither std nor `libm`
+  matches it in the last bit. `ferrigura-jsmath` 0.11 (crates.io, `forbid(unsafe_code)`, no build
+  script) matches V8 and is used by ancestor-turn, arrow-caps and vector-network; it assumes FMA,
+  so x86-64 without FMA is unchecked. `geometry-rs/src/port/trig.rs` is a separate hand port of
+  the same functions (libm fallback above |x| > 2^19*pi/2); move it to `ferrigura-jsmath` later.
+- `--pin-clock` pins `Date` and `Math.random`, not `crypto.getRandomValues`.
+- `inflate-rs` and `fig-rs` return `Uint8Array` and carry the `wire.rs` patch.
 
 ## Obligations
 
@@ -100,8 +148,8 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Environment notes
 
-- Run rust-anything as `RUSTUP_TOOLCHAIN=stable rust-anything ...` from the worktree root; the
-  workspace pins 1.99.1 in `rust/rust-toolchain.toml`. Global default stays 1.90.
+- Run rust-anything as `sh rust/ra.sh ...` from the worktree root; the workspace pins 1.99.1 in
+  `rust/rust-toolchain.toml`. Global default stays 1.90.
 - At most two Rust builds at once (16 GB Mac); skia-safe from git builds Skia from source.
 - The external SSD can unmount mid-session: commit and push to `mine` often.
 - Record the TS app only through `parity/ts-cli.sh`.

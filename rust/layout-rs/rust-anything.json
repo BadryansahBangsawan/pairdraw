@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/layout.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "layout-rs",
+  "exports": [
+    {
+      "name": "mapLayoutMode",
+      "file": "packages/pen/src/layout.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "PenNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('NONE' | 'HORIZONTAL' | 'VERTICAL' | 'GRID')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapJustifyContent",
+      "file": "packages/pen/src/layout.ts",
+      "line": 129,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN' | 'SPACE_AROUND')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapAlignItems",
+      "file": "packages/pen/src/layout.ts",
+      "line": 133,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'BASELINE')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applyCornerRadius",
+      "file": "packages/pen/src/layout.ts",
+      "line": 21,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyPadding",
+      "file": "packages/pen/src/layout.ts",
+      "line": 46,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "parseSize",
+      "file": "packages/pen/src/layout.ts",
+      "line": 92,
+      "reason": "uses `VarContext`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/pen/src/layout.ts",
+  "files": 2,
+  "fingerprint": "7f0a29eb69fd46b2",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1513,
+  "cases_hash": "b2a497cbc97e7590",
+  "generated": 1513,
+  "dropped": 0,
+  "inapplicable": 0
+}

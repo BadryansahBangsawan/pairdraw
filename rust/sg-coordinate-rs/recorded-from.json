@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/coordinate.ts",
+  "files": 8,
+  "fingerprint": "0884f9a650488321",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 214,
+  "cases_hash": "90a8b0e35b6cbab4",
+  "generated": 214,
+  "dropped": 0,
+  "inapplicable": 0
+}

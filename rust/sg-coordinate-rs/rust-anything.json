@@ -1,0 +1,116 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/coordinate.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-coordinate-rs",
+  "exports": [
+    {
+      "name": "isTranslationOnly",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "matrix",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "getWorldMatrix",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 7,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getAxisAlignedWorldBounds",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 50,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getAxisAlignedBoundsAt",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 58,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getParentWorldMatrix",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 63,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getAxisAlignedBoundsInParent",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 77,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getAbsolutePosition",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 90,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getAbsoluteRotation",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 99,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getAbsolutePositionFull",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 110,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getNodeRotationOrigin",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 169,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getNodeLocalMatrix",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 182,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getNodeWorldBounds",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 196,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getWorldHandles",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 207,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "localTransformFromWorld",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 262,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getParentToContainerMatrix",
+      "file": "packages/scene-graph/src/coordinate.ts",
+      "line": 290,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

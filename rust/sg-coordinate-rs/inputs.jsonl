@@ -1,0 +1,13 @@
+{"fn": "isTranslationOnly", "args": [[1, 0, 5, 0, 1, 7, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, {"$num": "-0"}, 0, {"$num": "-0"}, 1, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, 0, 0]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, 0, 0, 2, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 1e-17, 0, 0, 1, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1.0000000000000002, 0, 0, 0, 1, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, {"$num": "NaN"}, 0, 1, {"$num": "NaN"}, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, 0, 0, 1, 0, 0, 0, 0]]}
+{"fn": "isTranslationOnly", "args": [[-1, 0, 0, 0, 1, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, 0, 0, -1, 0, 0, 0, 1]]}
+{"fn": "isTranslationOnly", "args": [[1, 0, 1e+300, 0, 1, -1e+300]]}
+{"fn": "isTranslationOnly", "args": [[0, 0, 0, 0, 0, 0, 0, 0, 0]]}

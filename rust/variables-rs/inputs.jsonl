@@ -1,0 +1,17 @@
+{"fn": "isVarRef", "args": ["$"]}
+{"fn": "isVarRef", "args": ["$$"]}
+{"fn": "isVarRef", "args": ["$a"]}
+{"fn": "isVarRef", "args": ["$color.primary"]}
+{"fn": "isVarRef", "args": [" $a"]}
+{"fn": "isVarRef", "args": ["a$b"]}
+{"fn": "isVarRef", "args": [""]}
+{"fn": "isVarRef", "args": ["$\ud83d\ude00"]}
+{"fn": "isVarRef", "args": ["\ud83d\ude00"]}
+{"fn": "isVarRef", "args": [["$a"]]}
+{"fn": "isVarRef", "args": [{"a": "$b"}]}
+{"fn": "isVarRef", "args": [null]}
+{"fn": "isVarRef", "args": [true]}
+{"fn": "isVarRef", "args": [36]}
+{"fn": "isVarRef", "args": ["$\u0000"]}
+{"fn":"isVarRef","args":[{"$utf16":[36,55296]}]}
+{"fn":"isVarRef","args":[{"$utf16":[55296]}]}

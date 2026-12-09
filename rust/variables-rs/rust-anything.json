@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/variables.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "variables-rs",
+  "exports": [
+    {
+      "name": "isVarRef",
+      "file": "packages/pen/src/variables.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "val",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "val is `$${string}`",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "bindIfVar",
+      "file": "packages/pen/src/variables.ts",
+      "line": 50,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveNumber",
+      "file": "packages/pen/src/variables.ts",
+      "line": 57,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveOptionalNumber",
+      "file": "packages/pen/src/variables.ts",
+      "line": 66,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveBoolean",
+      "file": "packages/pen/src/variables.ts",
+      "line": 78,
+      "reason": "uses `VarContext`, which has function members"
+    },
+    {
+      "name": "resolveString",
+      "file": "packages/pen/src/variables.ts",
+      "line": 93,
+      "reason": "uses `VarContext`, which has function members"
+    },
+    {
+      "name": "possibleValues",
+      "file": "packages/pen/src/variables.ts",
+      "line": 102,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveColor",
+      "file": "packages/pen/src/variables.ts",
+      "line": 129,
+      "reason": "uses `VarContext`, which has function members"
+    },
+    {
+      "name": "buildVarContext",
+      "file": "packages/pen/src/variables.ts",
+      "line": 270,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

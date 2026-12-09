@@ -1,0 +1,78 @@
+<style>
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 720px;
+    padding: 48px 40px;
+    background: #ffffff;
+    font-family: Inter, system-ui, sans-serif;
+  }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+  .headline {
+    margin: 0;
+    font-size: 40px;
+    line-height: 48px;
+    font-weight: 700;
+    color: #111827;
+  }
+  .body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 26px;
+    color: #4b5563;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    background: #e5e7eb;
+  }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .feature {
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #f9fafb;
+  }
+  .cta {
+    align-self: flex-start;
+    padding: 12px 20px;
+    border-radius: 8px;
+    background: #111827;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+</style>
+<section class="wrap">
+  <p class="eyebrow">Changelog</p>
+  <h2 class="headline">Paste code, get layers</h2>
+  <p class="body">
+    Drop React, Tailwind, or plain HTML on the canvas. Every box stays editable, and text stays
+    text.
+  </p>
+  <div class="row">
+    <img class="avatar" src="https://example.com/avatar.png" alt="Author" />
+    <p class="body">By the Pairdraw team &middot; 3 min read</p>
+  </div>
+  <div class="features">
+    <div class="feature"><p class="body">Tailwind classes compile to real styles.</p></div>
+    <div class="feature"><p class="body">Unknown components become named frames.</p></div>
+  </div>
+  <a class="cta" href="https://pairdraw.dev/docs">Read the docs</a>
+</section>

@@ -1,0 +1,7 @@
+Meeting notes, 2026-11-25
+
+We agreed to ship the paste-code path only after the spec review. Rina will check the
+Tailwind subset list, and Ivo will look at how tokens should map when the document already
+has a color variable named "primary".
+
+Next steps: write the fixtures, then the parser. No code before the supervisor signs off.

@@ -1,0 +1,296 @@
+{"name": "help", "args": ["--help"]}
+{"name": "version", "args": ["--version"]}
+{"name": "no-args", "args": []}
+{"name": "unknown-command", "args": ["frobnicate"]}
+{"name": "analyze-help", "args": ["analyze", "--help"]}
+{"name": "check-help", "args": ["check", "--help"]}
+{"name": "convert-help", "args": ["convert", "--help"]}
+{"name": "design-memory-help", "args": ["design-memory", "--help"]}
+{"name": "diff-help", "args": ["diff", "--help"]}
+{"name": "export-help", "args": ["export", "--help"]}
+{"name": "find-help", "args": ["find", "--help"]}
+{"name": "formats-help", "args": ["formats", "--help"]}
+{"name": "fonts-help", "args": ["fonts", "--help"]}
+{"name": "import-help", "args": ["import", "--help"]}
+{"name": "info-help", "args": ["info", "--help"]}
+{"name": "lint-help", "args": ["lint", "--help"]}
+{"name": "libraries-help", "args": ["libraries", "--help"]}
+{"name": "query-help", "args": ["query", "--help"]}
+{"name": "node-help", "args": ["node", "--help"]}
+{"name": "pages-help", "args": ["pages", "--help"]}
+{"name": "shell-help", "args": ["shell", "--help"]}
+{"name": "tool-help", "args": ["tool", "--help"]}
+{"name": "tokens-help", "args": ["tokens", "--help"]}
+{"name": "tree-help", "args": ["tree", "--help"]}
+{"name": "variables-help", "args": ["variables", "--help"]}
+{"name": "documents-help", "args": ["documents", "--help"]}
+{"name": "selection-help", "args": ["selection", "--help"]}
+{"name": "settings-help", "args": ["settings", "--help"]}
+{"name": "undo-help", "args": ["undo", "--help"]}
+{"name": "redo-help", "args": ["redo", "--help"]}
+{"name": "formats", "args": ["formats"]}
+{"name": "formats-json", "args": ["formats", "--json"]}
+{"name": "info-slots", "args": ["info", "rust/parity/fixtures/slots.fig"]}
+{"name": "info-slots-json", "args": ["info", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "pages-slots", "args": ["pages", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "tree-slots", "args": ["tree", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "fonts-slots", "args": ["fonts", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "variables-slots", "args": ["variables", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "find-slots", "args": ["find", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "lint-slots", "args": ["lint", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "design-memory-slots", "args": ["design-memory", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "tokens-css-slots", "args": ["tokens", "rust/parity/fixtures/slots.fig"]}
+{"name": "analyze-colors-slots", "args": ["analyze", "colors", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "analyze-typography-slots", "args": ["analyze", "typography", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "analyze-spacing-slots", "args": ["analyze", "spacing", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "analyze-clusters-slots", "args": ["analyze", "clusters", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "analyze-overlaps-slots", "args": ["analyze", "overlaps", "rust/parity/fixtures/slots.fig", "--json"]}
+{"name": "info-varprec", "args": ["info", "rust/parity/fixtures/variable-override-precedence.fig"]}
+{"name": "info-varprec-json", "args": ["info", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "pages-varprec", "args": ["pages", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "tree-varprec", "args": ["tree", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "fonts-varprec", "args": ["fonts", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "variables-varprec", "args": ["variables", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "find-varprec", "args": ["find", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "lint-varprec", "args": ["lint", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "design-memory-varprec", "args": ["design-memory", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "tokens-css-varprec", "args": ["tokens", "rust/parity/fixtures/variable-override-precedence.fig"]}
+{"name": "analyze-colors-varprec", "args": ["analyze", "colors", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "analyze-typography-varprec", "args": ["analyze", "typography", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "analyze-spacing-varprec", "args": ["analyze", "spacing", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "analyze-clusters-varprec", "args": ["analyze", "clusters", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "analyze-overlaps-varprec", "args": ["analyze", "overlaps", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "info-circle", "args": ["info", "rust/parity/fixtures/circle-text.fig"]}
+{"name": "info-circle-json", "args": ["info", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "pages-circle", "args": ["pages", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "tree-circle", "args": ["tree", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "fonts-circle", "args": ["fonts", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "variables-circle", "args": ["variables", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "find-circle", "args": ["find", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "lint-circle", "args": ["lint", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "design-memory-circle", "args": ["design-memory", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "tokens-css-circle", "args": ["tokens", "rust/parity/fixtures/circle-text.fig"]}
+{"name": "analyze-colors-circle", "args": ["analyze", "colors", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "analyze-typography-circle", "args": ["analyze", "typography", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "analyze-spacing-circle", "args": ["analyze", "spacing", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "analyze-clusters-circle", "args": ["analyze", "clusters", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "analyze-overlaps-circle", "args": ["analyze", "overlaps", "rust/parity/fixtures/circle-text.fig", "--json"]}
+{"name": "info-gold", "args": ["info", "rust/parity/fixtures/gold-preview.fig"]}
+{"name": "info-gold-json", "args": ["info", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "pages-gold", "args": ["pages", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "tree-gold", "args": ["tree", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "fonts-gold", "args": ["fonts", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "variables-gold", "args": ["variables", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "find-gold", "args": ["find", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "lint-gold", "args": ["lint", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "design-memory-gold", "args": ["design-memory", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "tokens-css-gold", "args": ["tokens", "rust/parity/fixtures/gold-preview.fig"]}
+{"name": "analyze-colors-gold", "args": ["analyze", "colors", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "analyze-typography-gold", "args": ["analyze", "typography", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "analyze-spacing-gold", "args": ["analyze", "spacing", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "analyze-clusters-gold", "args": ["analyze", "clusters", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "analyze-overlaps-gold", "args": ["analyze", "overlaps", "rust/parity/fixtures/gold-preview.fig", "--json"]}
+{"name": "info-ds", "args": ["info", "rust/parity/fixtures/design-system.fig"]}
+{"name": "info-ds-json", "args": ["info", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "pages-ds", "args": ["pages", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "tree-ds", "args": ["tree", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "fonts-ds", "args": ["fonts", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "variables-ds", "args": ["variables", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "find-ds", "args": ["find", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "lint-ds", "args": ["lint", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "design-memory-ds", "args": ["design-memory", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "tokens-css-ds", "args": ["tokens", "rust/parity/fixtures/design-system.fig"]}
+{"name": "analyze-colors-ds", "args": ["analyze", "colors", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "analyze-typography-ds", "args": ["analyze", "typography", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "analyze-spacing-ds", "args": ["analyze", "spacing", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "analyze-clusters-ds", "args": ["analyze", "clusters", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "analyze-overlaps-ds", "args": ["analyze", "overlaps", "rust/parity/fixtures/design-system.fig", "--json"]}
+{"name": "info-pensimple", "args": ["info", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "info-pensimple-json", "args": ["info", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "pages-pensimple", "args": ["pages", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "tree-pensimple", "args": ["tree", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "fonts-pensimple", "args": ["fonts", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "variables-pensimple", "args": ["variables", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "find-pensimple", "args": ["find", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "lint-pensimple", "args": ["lint", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "design-memory-pensimple", "args": ["design-memory", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "tokens-css-pensimple", "args": ["tokens", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "analyze-colors-pensimple", "args": ["analyze", "colors", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "analyze-typography-pensimple", "args": ["analyze", "typography", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "analyze-spacing-pensimple", "args": ["analyze", "spacing", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "analyze-clusters-pensimple", "args": ["analyze", "clusters", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "analyze-overlaps-pensimple", "args": ["analyze", "overlaps", "rust/parity/fixtures/pencil_simple.pen", "--json"]}
+{"name": "info-penbutton", "args": ["info", "rust/parity/fixtures/pencil_button.pen"]}
+{"name": "info-penbutton-json", "args": ["info", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "pages-penbutton", "args": ["pages", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "tree-penbutton", "args": ["tree", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "fonts-penbutton", "args": ["fonts", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "variables-penbutton", "args": ["variables", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "find-penbutton", "args": ["find", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "lint-penbutton", "args": ["lint", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "design-memory-penbutton", "args": ["design-memory", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "tokens-css-penbutton", "args": ["tokens", "rust/parity/fixtures/pencil_button.pen"]}
+{"name": "analyze-colors-penbutton", "args": ["analyze", "colors", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "analyze-typography-penbutton", "args": ["analyze", "typography", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "analyze-spacing-penbutton", "args": ["analyze", "spacing", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "analyze-clusters-penbutton", "args": ["analyze", "clusters", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "analyze-overlaps-penbutton", "args": ["analyze", "overlaps", "rust/parity/fixtures/pencil_button.pen", "--json"]}
+{"name": "info-penvars", "args": ["info", "rust/parity/fixtures/pen-variables.pen"]}
+{"name": "info-penvars-json", "args": ["info", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "pages-penvars", "args": ["pages", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "tree-penvars", "args": ["tree", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "fonts-penvars", "args": ["fonts", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "variables-penvars", "args": ["variables", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "find-penvars", "args": ["find", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "lint-penvars", "args": ["lint", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "design-memory-penvars", "args": ["design-memory", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "tokens-css-penvars", "args": ["tokens", "rust/parity/fixtures/pen-variables.pen"]}
+{"name": "analyze-colors-penvars", "args": ["analyze", "colors", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "analyze-typography-penvars", "args": ["analyze", "typography", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "analyze-spacing-penvars", "args": ["analyze", "spacing", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "analyze-clusters-penvars", "args": ["analyze", "clusters", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "analyze-overlaps-penvars", "args": ["analyze", "overlaps", "rust/parity/fixtures/pen-variables.pen", "--json"]}
+{"name": "info-penlayout", "args": ["info", "rust/parity/fixtures/pen-layout-defaults.pen"]}
+{"name": "info-penlayout-json", "args": ["info", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "pages-penlayout", "args": ["pages", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "tree-penlayout", "args": ["tree", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "fonts-penlayout", "args": ["fonts", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "variables-penlayout", "args": ["variables", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "find-penlayout", "args": ["find", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "lint-penlayout", "args": ["lint", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "design-memory-penlayout", "args": ["design-memory", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "tokens-css-penlayout", "args": ["tokens", "rust/parity/fixtures/pen-layout-defaults.pen"]}
+{"name": "analyze-colors-penlayout", "args": ["analyze", "colors", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "analyze-typography-penlayout", "args": ["analyze", "typography", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "analyze-spacing-penlayout", "args": ["analyze", "spacing", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "analyze-clusters-penlayout", "args": ["analyze", "clusters", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "analyze-overlaps-penlayout", "args": ["analyze", "overlaps", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]}
+{"name": "info-penimports", "args": ["info", "rust/parity/fixtures/pen-imports.pen"]}
+{"name": "info-penimports-json", "args": ["info", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "pages-penimports", "args": ["pages", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "tree-penimports", "args": ["tree", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "fonts-penimports", "args": ["fonts", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "variables-penimports", "args": ["variables", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "find-penimports", "args": ["find", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "lint-penimports", "args": ["lint", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "design-memory-penimports", "args": ["design-memory", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "tokens-css-penimports", "args": ["tokens", "rust/parity/fixtures/pen-imports.pen"]}
+{"name": "analyze-colors-penimports", "args": ["analyze", "colors", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "analyze-typography-penimports", "args": ["analyze", "typography", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "analyze-spacing-penimports", "args": ["analyze", "spacing", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "analyze-clusters-penimports", "args": ["analyze", "clusters", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "analyze-overlaps-penimports", "args": ["analyze", "overlaps", "rust/parity/fixtures/pen-imports.pen", "--json"]}
+{"name": "pages-slots-text", "args": ["pages", "rust/parity/fixtures/slots.fig"]}
+{"name": "tree-slots-text", "args": ["tree", "rust/parity/fixtures/slots.fig"]}
+{"name": "fonts-slots-text", "args": ["fonts", "rust/parity/fixtures/slots.fig"]}
+{"name": "variables-slots-text", "args": ["variables", "rust/parity/fixtures/slots.fig"]}
+{"name": "find-slots-text", "args": ["find", "rust/parity/fixtures/slots.fig"]}
+{"name": "lint-slots-text", "args": ["lint", "rust/parity/fixtures/slots.fig"]}
+{"name": "design-memory-slots-text", "args": ["design-memory", "rust/parity/fixtures/slots.fig"]}
+{"name": "pages-pensimple-text", "args": ["pages", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "tree-pensimple-text", "args": ["tree", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "fonts-pensimple-text", "args": ["fonts", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "variables-pensimple-text", "args": ["variables", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "find-pensimple-text", "args": ["find", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "lint-pensimple-text", "args": ["lint", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "design-memory-pensimple-text", "args": ["design-memory", "rust/parity/fixtures/pencil_simple.pen"]}
+{"name": "pages-ds-text", "args": ["pages", "rust/parity/fixtures/design-system.fig"]}
+{"name": "tree-ds-text", "args": ["tree", "rust/parity/fixtures/design-system.fig"]}
+{"name": "fonts-ds-text", "args": ["fonts", "rust/parity/fixtures/design-system.fig"]}
+{"name": "variables-ds-text", "args": ["variables", "rust/parity/fixtures/design-system.fig"]}
+{"name": "find-ds-text", "args": ["find", "rust/parity/fixtures/design-system.fig"]}
+{"name": "lint-ds-text", "args": ["lint", "rust/parity/fixtures/design-system.fig"]}
+{"name": "design-memory-ds-text", "args": ["design-memory", "rust/parity/fixtures/design-system.fig"]}
+{"name": "tree-depth", "args": ["tree", "rust/parity/fixtures/design-system.fig", "--depth", "1"]}
+{"name": "tree-page-name", "args": ["tree", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "--json"]}
+{"name": "tree-page-id", "args": ["tree", "rust/parity/fixtures/design-system.fig", "--page-id", "1715122401:36", "--json"]}
+{"name": "tree-page-missing", "args": ["tree", "rust/parity/fixtures/design-system.fig", "--page", "Nope"]}
+{"name": "find-name", "args": ["find", "rust/parity/fixtures/slots.fig", "--name", "label", "--json"]}
+{"name": "find-type", "args": ["find", "rust/parity/fixtures/slots.fig", "--type", "INSTANCE", "--json"]}
+{"name": "find-limit", "args": ["find", "rust/parity/fixtures/pencil_simple.pen", "--limit", "2", "--json"]}
+{"name": "query-frame", "args": ["query", "rust/parity/fixtures/pencil_simple.pen", "//FRAME[@width > 300]", "--json"]}
+{"name": "query-text", "args": ["query", "rust/parity/fixtures/slots.fig", "//TEXT[contains(@name, \"Label\")]"]}
+{"name": "query-bad", "args": ["query", "rust/parity/fixtures/slots.fig", "//[["]}
+{"name": "node-fig", "args": ["node", "rust/parity/fixtures/slots.fig", "--id", "13:5", "--json"]}
+{"name": "node-fig-text", "args": ["node", "rust/parity/fixtures/slots.fig", "--id", "13:6"]}
+{"name": "node-pen", "args": ["node", "rust/parity/fixtures/pencil_simple.pen", "--id", "tMcTy", "--json"]}
+{"name": "node-missing", "args": ["node", "rust/parity/fixtures/slots.fig", "--id", "99:99"]}
+{"name": "node-no-id", "args": ["node", "rust/parity/fixtures/slots.fig"]}
+{"name": "lint-strict", "args": ["lint", "rust/parity/fixtures/design-system.fig", "--preset", "strict", "--json"]}
+{"name": "lint-a11y", "args": ["lint", "rust/parity/fixtures/design-system.fig", "--preset", "accessibility", "--json"]}
+{"name": "lint-list-rules", "args": ["lint", "--list-rules"]}
+{"name": "lint-fix", "args": ["lint", "rust/parity/fixtures/design-system.fig", "--fix", "-o", "out/fixed.fig", "--json"]}
+{"name": "variables-filter", "args": ["variables", "rust/parity/fixtures/variable-override-precedence.fig", "--type", "STRING", "--json"]}
+{"name": "tokens-tailwind", "args": ["tokens", "rust/parity/fixtures/variable-override-precedence.fig", "--format", "tailwind"]}
+{"name": "tokens-json", "args": ["tokens", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]}
+{"name": "tokens-dtcg", "args": ["tokens", "rust/parity/fixtures/variable-override-precedence.fig", "--format", "dtcg", "-o", "out/tokens"]}
+{"name": "tokens-check", "args": ["tokens", "rust/parity/fixtures/variable-override-precedence.fig", "--check", "rust/parity/fixtures/theme-shadcn-globals.css"]}
+{"name": "export-svg-slots", "args": ["export", "rust/parity/fixtures/slots.fig", "-f", "svg", "-o", "out/slots-svg.svg"]}
+{"name": "export-jsx-slots", "args": ["export", "rust/parity/fixtures/slots.fig", "-f", "jsx", "-o", "out/slots-jsx.jsx"]}
+{"name": "export-tailwind-jsx-slots", "args": ["export", "rust/parity/fixtures/slots.fig", "-f", "tailwind-jsx", "-o", "out/slots-tailwind-jsx.jsx"]}
+{"name": "export-html-slots", "args": ["export", "rust/parity/fixtures/slots.fig", "-f", "html", "-o", "out/slots-html.html"]}
+{"name": "export-svg-ds", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "svg", "-o", "out/ds-svg.svg"]}
+{"name": "export-jsx-ds", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "jsx", "-o", "out/ds-jsx.jsx"]}
+{"name": "export-tailwind-jsx-ds", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "tailwind-jsx", "-o", "out/ds-tailwind-jsx.jsx"]}
+{"name": "export-html-ds", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "html", "-o", "out/ds-html.html"]}
+{"name": "export-svg-pensimple", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "svg", "-o", "out/pensimple-svg.svg"]}
+{"name": "export-jsx-pensimple", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "jsx", "-o", "out/pensimple-jsx.jsx"]}
+{"name": "export-tailwind-jsx-pensimple", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "tailwind-jsx", "-o", "out/pensimple-tailwind-jsx.jsx"]}
+{"name": "export-html-pensimple", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "html", "-o", "out/pensimple-html.html"]}
+{"name": "export-svg-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "svg", "-o", "out/circle-svg.svg"]}
+{"name": "export-jsx-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "jsx", "-o", "out/circle-jsx.jsx"]}
+{"name": "export-tailwind-jsx-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "tailwind-jsx", "-o", "out/circle-tailwind-jsx.jsx"]}
+{"name": "export-html-circle", "args": ["export", "rust/parity/fixtures/circle-text.fig", "-f", "html", "-o", "out/circle-html.html"]}
+{"name": "export-fig-from-pen", "args": ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "fig", "-o", "out/simple.fig"]}
+{"name": "export-page", "args": ["export", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "-f", "svg", "-o", "out/examples.svg"]}
+{"name": "export-node-and-page", "args": ["export", "rust/parity/fixtures/slots.fig", "--node", "13:5", "--page", "x"]}
+{"name": "export-html-standalone", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "html", "--html", "standalone", "-o", "out/ds.html"]}
+{"name": "export-html-tailwind", "args": ["export", "rust/parity/fixtures/design-system.fig", "-f", "html", "--css", "tailwind", "-o", "out/ds-tw.html"]}
+{"name": "export-jsx-tailwind-style", "args": ["export", "rust/parity/fixtures/slots.fig", "-f", "jsx", "--style", "tailwind", "-o", "out/slots-tw.jsx"]}
+{"name": "export-bad-format", "args": ["export", "rust/parity/fixtures/slots.fig", "-f", "bmp"]}
+{"name": "convert-pen-to-fig", "args": ["convert", "rust/parity/fixtures/pencil_simple.pen", "-f", "fig", "-o", "out/c.fig"]}
+{"name": "convert-fig-to-pen", "args": ["convert", "rust/parity/fixtures/slots.fig", "-f", "pen", "-o", "out/c.pen"]}
+{"name": "convert-ds-to-pen", "args": ["convert", "rust/parity/fixtures/design-system.fig", "-f", "pen", "-o", "out/ds.pen"]}
+{"name": "convert-fig-to-fig", "args": ["convert", "rust/parity/fixtures/gold-preview.fig", "-f", "fig", "-o", "out/gold.fig"]}
+{"name": "convert-bad", "args": ["convert", "rust/parity/fixtures/slots.fig", "-f", "sketch"]}
+{"name": "import-html", "args": ["import", "rust/parity/fixtures/plain-changelog.html", "-o", "out/changelog.fig", "--json"]}
+{"name": "import-html-json", "args": ["import", "rust/parity/fixtures/plain-changelog.html", "-f", "json", "-o", "out/changelog.json"]}
+{"name": "import-tsx", "args": ["import", "rust/parity/fixtures/login-page.tsx", "-o", "out/login.fig", "--json"]}
+{"name": "import-tsx-tailwind", "args": ["import", "rust/parity/fixtures/paper-tailwind.tsx", "-o", "out/paper.fig", "--json"]}
+{"name": "import-css", "args": ["import", "rust/parity/fixtures/plain-changelog.html", "--css", "rust/parity/fixtures/theme-shadcn-globals.css", "-f", "json", "-o", "out/cl-css.json"]}
+{"name": "import-prose", "args": ["import", "rust/parity/fixtures/negative-prose.txt", "-o", "out/prose.fig"]}
+{"name": "diff-files", "args": ["diff", "files", "rust/parity/fixtures/slots.fig", "rust/parity/fixtures/variable-override-precedence.fig"]}
+{"name": "diff-files-same", "args": ["diff", "files", "rust/parity/fixtures/slots.fig", "rust/parity/fixtures/slots.fig"]}
+{"name": "diff-create-help", "args": ["diff", "create", "--help"]}
+{"name": "diff-jsx-help", "args": ["diff", "jsx", "--help"]}
+{"name": "diff-show-help", "args": ["diff", "show", "--help"]}
+{"name": "diff-apply-help", "args": ["diff", "apply", "--help"]}
+{"name": "diff-visual-help", "args": ["diff", "visual", "--help"]}
+{"name": "diff-files-help", "args": ["diff", "files", "--help"]}
+{"name": "tool-list", "args": ["tool", "list"]}
+{"name": "tool-list-json", "args": ["tool", "list", "--json"]}
+{"name": "tool-describe-export_image", "args": ["tool", "describe", "export_image"]}
+{"name": "tool-describe-render", "args": ["tool", "describe", "render"]}
+{"name": "tool-describe-set_reactions", "args": ["tool", "describe", "set_reactions"]}
+{"name": "tool-describe-set_image_fill", "args": ["tool", "describe", "set_image_fill"]}
+{"name": "tool-describe-find_nodes", "args": ["tool", "describe", "find_nodes"]}
+{"name": "tool-describe-update_node", "args": ["tool", "describe", "update_node"]}
+{"name": "tool-describe-get_page_tree", "args": ["tool", "describe", "get_page_tree"]}
+{"name": "tool-describe-get_node", "args": ["tool", "describe", "get_node"]}
+{"name": "tool-describe-missing", "args": ["tool", "describe", "nope_tool"]}
+{"name": "tool-call-find", "args": ["tool", "call", "find_nodes", "rust/parity/fixtures/slots.fig", "--args-file", "-"], "stdin": "{\"name\":\"Label\"}"}
+{"name": "tool-call-tree", "args": ["tool", "call", "get_page_tree", "rust/parity/fixtures/pencil_simple.pen", "--args-file", "-"], "stdin": "{}"}
+{"name": "tool-call-node", "args": ["tool", "call", "get_node", "rust/parity/fixtures/slots.fig", "--args-file", "-"], "stdin": "{\"id\":\"13:5\"}"}
+{"name": "tool-call-bad-json", "args": ["tool", "call", "get_node", "rust/parity/fixtures/slots.fig", "--args-file", "-"], "stdin": "{nope"}
+{"name": "tool-call-bad-args", "args": ["tool", "call", "get_node", "rust/parity/fixtures/slots.fig", "--args-file", "-"], "stdin": "{\"id\":5}"}
+{"name": "tool-call-render", "args": ["tool", "call", "render", "rust/parity/fixtures/pencil_simple.pen", "--args-file", "-"], "stdin": "{\"jsx\":\"<Frame name=\\\"Card\\\" w={240} h={120} bg=\\\"#FFFFFF\\\" rounded={12}><Text>Hello ✓ ünïcode 👋</Text></Frame>\"}"}
+{"name": "shell-script", "args": ["shell", "rust/parity/fixtures/slots.fig", "-o", "out/shell.fig"], "stdin": "find_nodes({\"name\":\"Label\"})\nexit()\n"}
+{"name": "missing-file", "args": ["info", "rust/parity/fixtures/does-not-exist.fig"]}
+{"name": "unsupported-ext", "args": ["info", "rust/parity/fixtures/negative-prose.txt"]}
+{"name": "unknown-option", "args": ["info", "rust/parity/fixtures/slots.fig", "--frobnicate"]}
+{"name": "app-mode-no-app", "args": ["info"]}
+{"name": "documents-list-no-app", "args": ["documents", "list"]}
+{"name": "selection-no-app", "args": ["selection"]}
+{"name": "settings-get-no-app", "args": ["settings", "get"]}
+{"name": "undo-no-app", "args": ["undo"]}
+{"name": "non-ascii-path", "args": ["info", "rust/parity/fixtures/ünïcode 👋.fig"]}

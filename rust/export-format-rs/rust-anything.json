@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/export-format.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "export-format-rs",
+  "exports": [
+    {
+      "name": "clampExportQuality",
+      "file": "packages/scene-graph/src/export-format.ts",
+      "line": 30,
+      "params": [
+        {
+          "name": "quality",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "isExportFormatId",
+      "file": "packages/scene-graph/src/export-format.ts",
+      "line": 19,
+      "reason": "uses `EXPORT_FORMAT_IDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

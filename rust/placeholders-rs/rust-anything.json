@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/placeholders.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "placeholders-rs",
+  "exports": [
+    {
+      "name": "isPlaceholder",
+      "file": "packages/pen/src/placeholders.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "PenNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placeholderLabel",
+      "file": "packages/pen/src/placeholders.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "PenNode",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nodeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PenNode | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applyPlaceholderLook",
+      "file": "packages/pen/src/placeholders.ts",
+      "line": 32,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

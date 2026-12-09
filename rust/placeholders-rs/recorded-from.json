@@ -1,0 +1,15 @@
+{
+  "unit": "packages/pen/src/placeholders.ts",
+  "files": 2,
+  "fingerprint": "a6ea1cfd023be271",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 2090,
+  "cases_hash": "dd0226e06038736a",
+  "generated": 2090,
+  "dropped": 0,
+  "inapplicable": 0
+}

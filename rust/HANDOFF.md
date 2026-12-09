@@ -101,8 +101,8 @@ been written, and nothing is wired or enabled.
 | `fig-component-rs` | `fig/src/document/component/` | bridged exports (wire patch) | per bridge | 408/408; gate passed; held-out tried nothing new |
 | `fig-fonts-rs` | `fig/src/fonts.ts` | bridged exports (wire patch) | per bridge | 614/614; gate passed |
 | `fig-vector-rs` | `fig/src/node-change/vector/` | bridged exports (wire patch) | `resolveVectorStyleOverrideFills`, `resolveGeometryPaths` (kept with `--keep`: call `convertFills`, `copyFills`) | 1977/1977; gate passed |
-| `fig-style-rs` | `fig/src/node-change/style/` | bridged exports | `resolveStyleOverrideFills` (`--keep`: calls `convertFills`) | 95/95; gate passed; held-out tried nothing new; needs `tools/raw.mjs` |
-| `fig-text-rs` | `fig/src/node-change/text/` | bridged exports | `importStyleRuns` (`--keep`: calls `convertFills`, text values, variable bindings) | 1199/1199; gate passed; needs `tools/raw.mjs` |
+| `fig-style-rs` | `fig/src/node-change/style/` | bridged exports | `resolveStyleOverrideFills` (`--keep`: calls `convertFills`) | 95/95; gate passed; held-out tried nothing new; needs the `?raw` loader |
+| `fig-text-rs` | `fig/src/node-change/text/` | bridged exports | `importStyleRuns` (`--keep`: calls `convertFills`, text values, variable bindings) | 1199/1199; gate passed; needs the `?raw` loader |
 | `sg-gradient-rs` | `scene-graph/src/gradient.ts` | bridged exports | `defaultMeshGrid`, `resampleMeshPoints` (`--keep`: generated grid sizes made an 80 MB recording) | 2476/2476; gate passed |
 | `sg-effects-rs` | `scene-graph/src/effects.ts` | bridged exports | per bridge | 623/623; gate passed |
 | `sg-clipping-rs` | `scene-graph/src/clipping.ts` | bridged exports | per bridge | 564/564; gate passed |
@@ -133,18 +133,18 @@ been written, and nothing is wired or enabled.
 | `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 1302/1302; gate passed |
 | `fig-plugin-data-rs` | `fig/src/node-change/plugin-data.ts` | bridged exports | 4 exports (`--keep`: call unported scene-graph plugin data and variables) | 1225/1225; gate passed |
 | `fig-archive-rs` | `fig/src/archive.ts` | bridged exports | `readFigArchiveMeta`, `renameFigArchive` (`--keep`: V8 JSON error text, fflate deflate bytes) | 201/201; gate passed |
-| `fig-generated-rs` | `fig/src/node-change/generated/` | bridged exports | per bridge | 676/676; gate passed; `tools/raw.mjs`; wire patch |
-| `fig-derived-text-rs` | `fig/src/node-change/derived-text/` | bridged exports | per bridge | 508/508; gate passed; `tools/raw.mjs`; wire patch |
-| `fig-fragment-rs` | `fig/src/document/fragment.ts` | bridged exports | per bridge | 233/233; gate passed; `tools/raw.mjs` |
-| `fig-document-variables-rs` | `fig/src/document/variables.ts` | bridged exports | per bridge | 34/34; gate passed; `tools/raw.mjs` |
-| `fig-source-index-rs` | `fig/src/instance-overrides/source-index.ts` | bridged exports | per bridge | 1524/1524; wire patch; gate passed; `tools/raw.mjs` |
-| `fig-binding-properties-rs` | `fig/src/instance-overrides/bindings/properties.ts` | bridged exports | per bridge | 441/441; gate passed; `tools/raw.mjs` |
-| `fig-export-slots-rs` | `fig/src/node-change/export/slots.ts` | bridged exports | per bridge | 212/212; gate passed; `tools/raw.mjs` |
-| `fig-export-context-rs` | `fig/src/node-change/export/context.ts` | bridged exports | per bridge | 255/255; gate passed; `tools/raw.mjs` |
-| `fig-override-claims-rs` | `fig/src/node-change/export/override-claims.ts` | bridged exports | per bridge | 221/221; gate passed; `tools/raw.mjs` |
-| `fig-slot-content-rs` | `fig/src/record-patch/slot-content.ts` | bridged exports | per bridge | 214/214; gate passed; `tools/raw.mjs` |
-| `fig-clipboard-import-rs` | `fig/src/clipboard/import.ts` | bridged exports | per bridge | 249/249; gate passed; `tools/raw.mjs` |
-| `fig-record-pages-rs` | `fig/src/record-patch/record-pages.ts` | bridged exports | `figArchiveRecordPages` (`--keep`: module cache, decodes through TS units; owner to confirm) | 682/682; gate passed; `tools/raw.mjs`; wire patch |
+| `fig-generated-rs` | `fig/src/node-change/generated/` | bridged exports | per bridge | 676/676; gate passed; `?raw` loader; wire patch |
+| `fig-derived-text-rs` | `fig/src/node-change/derived-text/` | bridged exports | per bridge | 508/508; gate passed; `?raw` loader; wire patch |
+| `fig-fragment-rs` | `fig/src/document/fragment.ts` | bridged exports | per bridge | 233/233; gate passed; `?raw` loader |
+| `fig-document-variables-rs` | `fig/src/document/variables.ts` | bridged exports | per bridge | 34/34; gate passed; `?raw` loader |
+| `fig-source-index-rs` | `fig/src/instance-overrides/source-index.ts` | bridged exports | per bridge | 1524/1524; wire patch; gate passed; `?raw` loader |
+| `fig-binding-properties-rs` | `fig/src/instance-overrides/bindings/properties.ts` | bridged exports | per bridge | 441/441; gate passed; `?raw` loader |
+| `fig-export-slots-rs` | `fig/src/node-change/export/slots.ts` | bridged exports | per bridge | 212/212; gate passed; `?raw` loader |
+| `fig-export-context-rs` | `fig/src/node-change/export/context.ts` | bridged exports | per bridge | 255/255; gate passed; `?raw` loader |
+| `fig-override-claims-rs` | `fig/src/node-change/export/override-claims.ts` | bridged exports | per bridge | 221/221; gate passed; `?raw` loader |
+| `fig-slot-content-rs` | `fig/src/record-patch/slot-content.ts` | bridged exports | per bridge | 214/214; gate passed; `?raw` loader |
+| `fig-clipboard-import-rs` | `fig/src/clipboard/import.ts` | bridged exports | per bridge | 249/249; gate passed; `?raw` loader |
+| `fig-record-pages-rs` | `fig/src/record-patch/record-pages.ts` | bridged exports | `figArchiveRecordPages` (`--keep`: module cache, decodes through TS units; owner to confirm) | 682/682; gate passed; `?raw` loader; wire patch |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -217,7 +217,7 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   with `--dyn`, the `Map`/`Set`/bytes guard.
 - `inflate-rs` and `fig-rs` return `Uint8Array`, and `dom-css-behaviours-rs` returns a `Map`: all carry the `wire.rs` patch.
 - Units that import `fig.kiwi?raw` record and gate with one more loader:
-  `--node-arg="--import=$PWD/rust/<crate>/tools/raw.mjs"` (copies in fig-style-rs, fig-text-rs, fig-font-rs).
+  `--node-arg="--import=$PWD/rust/parity/raw/load.mjs"` (Vite `?raw` imports under node).
 - For a `T | undefined` return, return `Value` with `js::undefined()`, not `Option<Value>`: the generated bridges turn `None` into `null` or an object.
 
 ## Obligations

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/derived-text/",
+  "files": 12,
+  "fingerprint": "b96a753a44153521",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 508,
+  "cases_hash": "6cb25bd94c341984",
+  "generated": 508,
+  "dropped": 0,
+  "inapplicable": 0
+}

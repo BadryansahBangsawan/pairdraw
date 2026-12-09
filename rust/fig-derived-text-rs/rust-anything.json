@@ -1,0 +1,74 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/derived-text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-derived-text-rs",
+  "exports": [
+    {
+      "name": "emojiGlyphFields",
+      "file": "packages/fig/src/node-change/derived-text/glyphs.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "glyph",
+          "ts_type": "{\n  emojiCodePoints?: readonly number[]\n  emojiImageSet?: string\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(Pick<DerivedTextGlyph, 'emojiCodePoints' | 'emojiImageSet'>)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertFigmaDerivedTextGlyphs",
+      "file": "packages/fig/src/node-change/derived-text/glyphs.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "derivedTextData",
+          "ts_type": "NodeChange['derivedTextData']",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blobs",
+          "ts_type": "Uint8Array[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "characters",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DerivedTextGlyph[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "buildNodeDerivedTextData",
+      "file": "packages/fig/src/node-change/derived-text/build.ts",
+      "line": 292,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "buildDerivedTextData",
+      "file": "packages/fig/src/node-change/derived-text/data.ts",
+      "line": 16,
+      "reason": "uses `DerivedTextDataOptions`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,508 @@
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"hello world"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100,1000000,2147483648],"emojiImageSet":"src/a/b.ts"}],"ok":{"emojiCodePoints":[100,1000000,2147483648]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"NaN"}],"emojiImageSet":"HELLO"}],"ok":{"emojiCodePoints":[{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"trailing."}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[true],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"a":{"b":"c"}}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":["x"],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"ns:key.path"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000,0,{"$num":"-0"}],"emojiImageSet":"😀"}],"ok":{"emojiCodePoints":[1000000,0,{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"hello"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"},3,10],"emojiImageSet":"a"}],"ok":{"emojiCodePoints":[{"$num":"-0"},3,10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"abc"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000,{"$num":"NaN"}],"emojiImageSet":"hello"}],"ok":{"emojiCodePoints":[1000,{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0]}],"ok":{"emojiCodePoints":[0]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"emoji 👍🏽 mix"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"Hello World"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[]}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"é"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42],"emojiImageSet":"a.b.chello"}],"ok":{"emojiCodePoints":[42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2,{"$num":"NaN"}],"emojiImageSet":""}],"ok":{"emojiCodePoints":[2,{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"},{"$num":"NaN"}]}],"ok":{"emojiCodePoints":[{"$num":"-0"},{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5,{"$num":"NaN"},0.5],"emojiImageSet":"straßehello"}],"ok":{"emojiCodePoints":[0.5,{"$num":"NaN"},0.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"HELLO"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2,3]}],"ok":{"emojiCodePoints":[2,3]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-Infinity"}],"emojiImageSet":"İstanbul"}],"ok":{"emojiCodePoints":[{"$num":"-Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"tab\tseparated"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"a:b:c"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"a":"b"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"emoji 👍🏽 mix"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,{"$num":"-Infinity"},0]}],"ok":{"emojiCodePoints":[1,{"$num":"-Infinity"},0]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,1000000,10]}],"ok":{"emojiCodePoints":[1,1000000,10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,1],"emojiImageSet":"straßea:b:c"}],"ok":{"emojiCodePoints":[1,1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":":"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-Infinity"},2],"emojiImageSet":"key_name-1"}],"ok":{"emojiCodePoints":[{"$num":"-Infinity"},2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"a.b.c"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,3,-1],"emojiImageSet":":"}],"ok":{"emojiCodePoints":[-1,3,-1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":".leading"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"a😀b😀c"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[10,1]}],"ok":{"emojiCodePoints":[10,1]},"post":true}
+{"fn":"emojiGlyphFields","args":[[]],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"a😀b😀cİstanbul"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"  padded  "}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[3,2,0.5]}],"ok":{"emojiCodePoints":[3,2,0.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2147483648,0]}],"ok":{"emojiCodePoints":[2147483648,0]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,42],"emojiImageSet":"ünïcödéa:b:c"}],"ok":{"emojiCodePoints":[0,42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100]}],"ok":{"emojiCodePoints":[100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"}],"emojiImageSet":"a.b.c"}],"ok":{"emojiCodePoints":[{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2],"emojiImageSet":"./x/**/*.jsona😀b😀c"}],"ok":{"emojiCodePoints":[2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5,{"$num":"NaN"}],"emojiImageSet":"a😀b😀c"}],"ok":{"emojiCodePoints":[-2.5,{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5]}],"ok":{"emojiCodePoints":[-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"ünïcödé"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[["a",1]],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,2],"emojiImageSet":"{name} has {count} items"}],"ok":{"emojiCodePoints":[-1,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-Infinity"},-1,1000]}],"ok":{"emojiCodePoints":[{"$num":"-Infinity"},-1,1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"NaN"},2147483648,-2.5]}],"ok":{"emojiCodePoints":[{"$num":"NaN"},2147483648,-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5,100,3]}],"ok":{"emojiCodePoints":[0.5,100,3]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"﻿bom"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"tab\tseparated"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2],"emojiImageSet":"İstanbulΣΊΣΥΦΟΣ"}],"ok":{"emojiCodePoints":[2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000,2147483648,{"$num":"-0"}]}],"ok":{"emojiCodePoints":[1000000,2147483648,{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"é"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[0],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"line1\nline2"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"},10],"emojiImageSet":"abcabc"}],"ok":{"emojiCodePoints":[{"$num":"-0"},10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-Infinity"}],"emojiImageSet":":İstanbul"}],"ok":{"emojiCodePoints":[{"$num":"-Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5,100]}],"ok":{"emojiCodePoints":[-2.5,100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100],"emojiImageSet":"line1\nline2"}],"ok":{"emojiCodePoints":[100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"}],"emojiImageSet":":"}],"ok":{"emojiCodePoints":[{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2,1000000,-2.5],"emojiImageSet":"a😀b😀c"}],"ok":{"emojiCodePoints":[2,1000000,-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"HELLO"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"{name} has {count} items"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"a😀b😀cabc"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"}],"emojiImageSet":"a.b.cline1\nline2"}],"ok":{"emojiCodePoints":[{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"ΣΊΣΥΦΟΣ"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"Infinity"},3],"emojiImageSet":"a..b"}],"ok":{"emojiCodePoints":[{"$num":"Infinity"},3]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"},{"$num":"NaN"}],"emojiImageSet":"HELLO"}],"ok":{"emojiCodePoints":[{"$num":"-0"},{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000,9007199254740992,2147483648],"emojiImageSet":"straße"}],"ok":{"emojiCodePoints":[1000000,9007199254740992,2147483648]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000,2147483648],"emojiImageSet":"  padded  "}],"ok":{"emojiCodePoints":[1000,2147483648]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"./x/**/*.json"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1],"emojiImageSet":"straße"}],"ok":{"emojiCodePoints":[-1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42],"emojiImageSet":"  padded  "}],"ok":{"emojiCodePoints":[42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"a"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5,{"$num":"NaN"},1000],"emojiImageSet":"ab"}],"ok":{"emojiCodePoints":[-2.5,{"$num":"NaN"},1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000,{"$num":"-Infinity"},1],"emojiImageSet":"日本語のテキスト"}],"ok":{"emojiCodePoints":[1000000,{"$num":"-Infinity"},1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100,{"$num":"NaN"}]}],"ok":{"emojiCodePoints":[100,{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,1000],"emojiImageSet":"line1\nline2İstanbul"}],"ok":{"emojiCodePoints":[-1,1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"Infinity"}]}],"ok":{"emojiCodePoints":[{"$num":"Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"ünïcödéΣΊΣΥΦΟΣ"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000]}],"ok":{"emojiCodePoints":[1000000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5]}],"ok":{"emojiCodePoints":[0.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5,1000,10],"emojiImageSet":"./x/**/*.json"}],"ok":{"emojiCodePoints":[0.5,1000,10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"ΣΊΣΥΦΟΣabc"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2147483648,-2.5],"emojiImageSet":":"}],"ok":{"emojiCodePoints":[2147483648,-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000],"emojiImageSet":"hello"}],"ok":{"emojiCodePoints":[1000000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5,9007199254740992,-2.5],"emojiImageSet":"./x/**/*.json"}],"ok":{"emojiCodePoints":[0.5,9007199254740992,-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,-1,-2.5],"emojiImageSet":".leading"}],"ok":{"emojiCodePoints":[1,-1,-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"ns:key.pathns:key.path"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"a.b.c"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-Infinity"},2147483648],"emojiImageSet":"a"}],"ok":{"emojiCodePoints":[{"$num":"-Infinity"},2147483648]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[9007199254740992],"emojiImageSet":"a.b.c"}],"ok":{"emojiCodePoints":[9007199254740992]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"😀key_name-1"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,3,100],"emojiImageSet":"HELLO"}],"ok":{"emojiCodePoints":[-1,3,100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"key_name-1😀"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[10]}],"ok":{"emojiCodePoints":[10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5,{"$num":"-Infinity"}],"emojiImageSet":"src/a/b.ts"}],"ok":{"emojiCodePoints":[-2.5,{"$num":"-Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[9007199254740992,1000]}],"ok":{"emojiCodePoints":[9007199254740992,1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5,1000000,100],"emojiImageSet":"hello world"}],"ok":{"emojiCodePoints":[-2.5,1000000,100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"hello"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"key_name-1"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5,0],"emojiImageSet":"﻿bom"}],"ok":{"emojiCodePoints":[-2.5,0]},"post":true}
+{"fn":"emojiGlyphFields","args":[null],"error":"Cannot read properties of null (reading 'emojiCodePoints')","error_type":"TypeError","post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":":"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[9007199254740992,{"$num":"-Infinity"}],"emojiImageSet":"key_name-1"}],"ok":{"emojiCodePoints":[9007199254740992,{"$num":"-Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2147483648,3,9007199254740992],"emojiImageSet":"src/a/b.ts"}],"ok":{"emojiCodePoints":[2147483648,3,9007199254740992]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000,{"$num":"Infinity"}],"emojiImageSet":"hello world"}],"ok":{"emojiCodePoints":[1000,{"$num":"Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"😀"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"😀"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100,1000000,{"$num":"Infinity"}],"emojiImageSet":"  padded  "}],"ok":{"emojiCodePoints":[100,1000000,{"$num":"Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100,3],"emojiImageSet":"ünïcödé"}],"ok":{"emojiCodePoints":[100,3]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,1000,0],"emojiImageSet":"ΣΊΣΥΦΟΣ"}],"ok":{"emojiCodePoints":[0,1000,0]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,{"$num":"-0"},1],"emojiImageSet":"abcİstanbul"}],"ok":{"emojiCodePoints":[-1,{"$num":"-0"},1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"straße﻿bom"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[10],"emojiImageSet":"日本語のテキスト"}],"ok":{"emojiCodePoints":[10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42,-2.5],"emojiImageSet":"abc"}],"ok":{"emojiCodePoints":[42,-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"Infinity"},42,1],"emojiImageSet":"emoji 👍🏽 mix"}],"ok":{"emojiCodePoints":[{"$num":"Infinity"},42,1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-Infinity"}]}],"ok":{"emojiCodePoints":[{"$num":"-Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42]}],"ok":{"emojiCodePoints":[42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"NaN"},100,10],"emojiImageSet":"line1\nline2"}],"ok":{"emojiCodePoints":[{"$num":"NaN"},100,10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000,2147483648,{"$num":"-0"}]}],"ok":{"emojiCodePoints":[1000,2147483648,{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,42,42],"emojiImageSet":"éa"}],"ok":{"emojiCodePoints":[0,42,42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2,{"$num":"-0"}],"emojiImageSet":"İstanbul"}],"ok":{"emojiCodePoints":[2,{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[10,{"$num":"-0"},{"$num":"Infinity"}],"emojiImageSet":"a.b.c"}],"ok":{"emojiCodePoints":[10,{"$num":"-0"},{"$num":"Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"a..b"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-2.5],"emojiImageSet":"ünïcödé"}],"ok":{"emojiCodePoints":[-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,10,2147483648],"emojiImageSet":"line1\nline2"}],"ok":{"emojiCodePoints":[1,10,2147483648]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1],"emojiImageSet":"ns:key.path"}],"ok":{"emojiCodePoints":[1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,{"$num":"-0"},10],"emojiImageSet":"trailing."}],"ok":{"emojiCodePoints":[-1,{"$num":"-0"},10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"NaN"},1000],"emojiImageSet":":"}],"ok":{"emojiCodePoints":[{"$num":"NaN"},1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1],"emojiImageSet":"a.b.c"}],"ok":{"emojiCodePoints":[1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1,2]}],"ok":{"emojiCodePoints":[-1,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[100,1000,2],"emojiImageSet":"emoji 👍🏽 mixhello world"}],"ok":{"emojiCodePoints":[100,1000,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2],"emojiImageSet":"😀"}],"ok":{"emojiCodePoints":[2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[10],"emojiImageSet":"abc"}],"ok":{"emojiCodePoints":[10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2147483648,2],"emojiImageSet":"a..b"}],"ok":{"emojiCodePoints":[2147483648,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,2],"emojiImageSet":"hello worldline1\nline2"}],"ok":{"emojiCodePoints":[1,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42],"emojiImageSet":"src/a/b.ts"}],"ok":{"emojiCodePoints":[42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[3,9007199254740992,10],"emojiImageSet":"a..b"}],"ok":{"emojiCodePoints":[3,9007199254740992,10]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"Infinity"}],"emojiImageSet":"a😀b😀c"}],"ok":{"emojiCodePoints":[{"$num":"Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2147483648,9007199254740992,1000000]}],"ok":{"emojiCodePoints":[2147483648,9007199254740992,1000000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,2147483648],"emojiImageSet":"ünïcödé"}],"ok":{"emojiCodePoints":[0,2147483648]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"NaN"},{"$num":"Infinity"}],"emojiImageSet":":"}],"ok":{"emojiCodePoints":[{"$num":"NaN"},{"$num":"Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[9007199254740992,3],"emojiImageSet":"src/a/b.ts"}],"ok":{"emojiCodePoints":[9007199254740992,3]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2,{"$num":"-0"}],"emojiImageSet":"abc"}],"ok":{"emojiCodePoints":[2,{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5,-2.5,1000],"emojiImageSet":"﻿bom"}],"ok":{"emojiCodePoints":[0.5,-2.5,1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[10,0,-1]}],"ok":{"emojiCodePoints":[10,0,-1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,100,-1],"emojiImageSet":"İstanbulé"}],"ok":{"emojiCodePoints":[0,100,-1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,100,1000],"emojiImageSet":"é"}],"ok":{"emojiCodePoints":[1,100,1000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"ns:key.pathab"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"Infinity"},{"$num":"-Infinity"},-2.5]}],"ok":{"emojiCodePoints":[{"$num":"Infinity"},{"$num":"-Infinity"},-2.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"a"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"ab"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42,1000000,1000000],"emojiImageSet":"a.b.c"}],"ok":{"emojiCodePoints":[42,1000000,1000000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0],"emojiImageSet":"ünïcödé"}],"ok":{"emojiCodePoints":[0]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"emoji 👍🏽 mix﻿bom"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42],"emojiImageSet":"a:b:c"}],"ok":{"emojiCodePoints":[42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"ab"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2147483648,{"$num":"-Infinity"},9007199254740992],"emojiImageSet":"a.b.c"}],"ok":{"emojiCodePoints":[2147483648,{"$num":"-Infinity"},9007199254740992]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,100],"emojiImageSet":"😀"}],"ok":{"emojiCodePoints":[0,100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[42,{"$num":"-0"}]}],"ok":{"emojiCodePoints":[42,{"$num":"-0"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000000,1],"emojiImageSet":"hello world"}],"ok":{"emojiCodePoints":[1000000,1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2,1000000],"emojiImageSet":"{name} has {count} items"}],"ok":{"emojiCodePoints":[2,1000000]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1],"emojiImageSet":"HELLO"}],"ok":{"emojiCodePoints":[1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[3,0.5],"emojiImageSet":"abc"}],"ok":{"emojiCodePoints":[3,0.5]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[3,100,{"$num":"NaN"}],"emojiImageSet":"日本語のテキスト"}],"ok":{"emojiCodePoints":[3,100,{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[9007199254740992,0.5,42],"emojiImageSet":"😀"}],"ok":{"emojiCodePoints":[9007199254740992,0.5,42]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,0],"emojiImageSet":"src/a/b.ts"}],"ok":{"emojiCodePoints":[1,0]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"ünïcödé"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[2],"emojiImageSet":"emoji 👍🏽 mix"}],"ok":{"emojiCodePoints":[2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1000,2],"emojiImageSet":"a.b.c😀"}],"ok":{"emojiCodePoints":[1000,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,100,9007199254740992]}],"ok":{"emojiCodePoints":[1,100,9007199254740992]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":""}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"src/a/b.ts"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"Hello World"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"Infinity"},2]}],"ok":{"emojiCodePoints":[{"$num":"Infinity"},2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"abc"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"},100],"emojiImageSet":"Hello World"}],"ok":{"emojiCodePoints":[{"$num":"-0"},100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"src/a/b.tsa.b.c"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"  padded  "}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"HELLOstraße"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[9007199254740992,2,2],"emojiImageSet":"a:b:c"}],"ok":{"emojiCodePoints":[9007199254740992,2,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[],"emojiImageSet":"﻿bom"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"NaN"}],"emojiImageSet":"😀"}],"ok":{"emojiCodePoints":[{"$num":"NaN"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"trailing."}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiImageSet":"hello world"}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[-1],"emojiImageSet":"İstanbul"}],"ok":{"emojiCodePoints":[-1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0.5,100,100]}],"ok":{"emojiCodePoints":[0.5,100,100]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[3,-1]}],"ok":{"emojiCodePoints":[3,-1]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[{"$num":"-0"},{"$num":"-Infinity"}],"emojiImageSet":"emoji 👍🏽 mixa.b.c"}],"ok":{"emojiCodePoints":[{"$num":"-0"},{"$num":"-Infinity"}]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[0,100,{"$num":"NaN"}]}],"ok":{"emojiCodePoints":[0,100,{"$num":"NaN"}]},"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[25]},{"$bytes":[31,167,183,142]}],"line1\nline2"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},["a",1],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[79,168,75,109]},{"$bytes":[81,46,236]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],"line1\nline2abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],"HELLO"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[173]},{"$bytes":[165,180,180,107]}],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[119,106,156,241]},{"$bytes":[49,239,23]},{"$bytes":[]}],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"straße"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[228]},{"$bytes":[69]},{"$bytes":[232,88,64,43]}],"line1\nline2key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[186]},{"$bytes":[68,66,65,72]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[55,94,143,132,54]},{"$bytes":[95]}],".leading"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[212,99]},{"$bytes":[254,207,137]}],"İstanbul"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[219,18,201,244,87]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[204,95,69,76,15]},{"$bytes":[155,197]}],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[138,174,203]},{"$bytes":[]}],"./x/**/*.json"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[145]},{"$bytes":[151,104,26]}],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[21,179,36]},{"$bytes":[126,142,18]},{"$bytes":[27,107,199,144]}],"  padded  "],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,["a",1],"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[112,127,27]},{"$bytes":[175,65]}],"./x/**/*.json"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[]}],"ünïcödé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[227,77]},{"$bytes":[]}],"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[83]},{"$bytes":[0,196,142,166]},{"$bytes":[90]}],"key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[],"ab  padded  "],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[146,31,226,62]}],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[236,252,227,101]},{"$bytes":[20,140,197,227,210]}],"straße"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[]},{"$bytes":[214,29]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[]},{"$bytes":[]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"a:b:c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[74,237,14]},{"$bytes":[31,143,211,25]}],"日本語のテキスト"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[0,46,189,46,243]}],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[59,69,143,132,157]}],"tab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[31,115]},{"$bytes":[0,213]},{"$bytes":[10]}],"日本語のテキスト"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[],"a"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},{"a":"b"},"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[86,177,185]}],"Hello World"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[149,225,36,71,21]}],"﻿bom"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[70,191]}],"a"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["o",[{"$bytes":[28,149,86]},{"$bytes":[220,191,154,181,187]}],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[211]},{"$bytes":[149,21,169,121]},{"$bytes":[]}],":ünïcödé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",0,".leading"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},0,"étrailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,true,"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[141,46,178,35]},{"$bytes":[127,103,129]}],"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[],"key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[13,49]},{"$bytes":[121]}],"emoji 👍🏽 mixtrailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[183,244]}],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[],"﻿bom"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[155,34,202,249,186]},{"$bytes":[146,142,228,173]},{"$bytes":[229,155,161]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[123,185,116,104,192]}],"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[116,138]},{"$bytes":[37,175,140]}],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[203,227,74,252,123]},{"$bytes":[216,47]}],"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[186,242,71,214]},{"$bytes":[243,101,177,76,180]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],true,"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[38,108]}],"a:b:c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[],"key_name-1Hello World"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[62,103,226,184]},{"$bytes":[160,154,165,33,167]},{"$bytes":[]}],"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],"ünïcödé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[105,41,29,141,193]}],"日本語のテキストabc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],["a",1],"İstanbul"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[],"é"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[223,150,230]},{"$bytes":[52,227,31,210,76]}],"﻿bom"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[79,197,121,58]},{"$bytes":[62,82,188,103]},{"$bytes":[209,175,149,122,169]}],"hello worldtab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[58,105,163]},{"$bytes":[]},{"$bytes":[166,10,124,50]}],"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",{"a":"b"},"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"HELLO"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},"x","emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[221,200,145,160]}],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"line1\nline2"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[203]}],"tab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[55,64,117]}],"a..b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[0,150,11,223,224]}],"./x/**/*.json  padded  "],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},{"a":"b"},"./x/**/*.json"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[],"x"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[101,183]}],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[40,50]},{"$bytes":[92,146]}],".leadingtab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,{"a":"b"},"ünïcödé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[176]}],"﻿bomkey_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],"a"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[166,6,151]},{"$bytes":[101,55,138,59]}],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[102,147,64]},{"$bytes":[45,114]},{"$bytes":[119,56]}],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"é"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],{"a":{"b":"c"}},"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[118,240,28,232]},{"$bytes":[182,207,255,219]},{"$bytes":[119]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"./x/**/*.json"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[],"line1\nline2"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},{"a":{"b":"c"}},"a..b日本語のテキスト"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[179,70]}],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[191,227]},{"$bytes":[252,223,40,139,141]}],"straßetab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[110,186]},{"$bytes":[223,111,83,73]},{"$bytes":[237]}],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[34,82,43,47]},{"$bytes":[216,136,50,220,19]},{"$bytes":[]}],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[33,42,78,153]}],"İstanbula😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[164,140,95]},{"$bytes":[109]}],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[],"a.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[]},{"$bytes":[207,174,71,138,122]},{"$bytes":[]}],"Hello Worldhello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[],"abcé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,{},"İstanbul"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[197,140]}],"key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["L",[{"$bytes":[39,217]},{"$bytes":[150,180,157,9]},{"$bytes":[]}],"Hello World"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[],"ünïcödé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[221,217,167,124]}],"﻿bom"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[]},{"$bytes":[30,218,11,147]},{"$bytes":[]}],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[]}],"a.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,{},"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"tab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[28,150,37,150]},{"$bytes":[28,35]}],"x"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[]},{"$bytes":[209,141,221]}],"a.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[232,102,159,110]},{"$bytes":[18]},{"$bytes":[215,102,216,207,245]}],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[],"a"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],{"a":"b"},"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[173,194]},{"$bytes":[109,3,176,85]},{"$bytes":[8,94,199]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[47]},{"$bytes":[127,119,59,88,108]},{"$bytes":[63,108]}],"İstanbul"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[217,91,56]},{"$bytes":[123,174]},{"$bytes":[37,43,0,229,158]}],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[]},{"$bytes":[161,95,65,152,190]},{"$bytes":[]}],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},{"a":{"b":"c"}},"key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[39,148,87,234]},{"$bytes":[133,44,227,23,116]},{"$bytes":[206,109,224,54,84]}],"straße"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[164,44,247]},{"$bytes":[2,72,179]},{"$bytes":[108,4]}],"  padded  "],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[]},{"$bytes":[24,78,139,110]}],"a.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},true,"line1\nline2é"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[128,77,30,59,241]},{"$bytes":[232,196,27]},{"$bytes":[117,56,37]}],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[213]},{"$bytes":[52]}],"a..b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[222,22,135]},{"$bytes":[13,152,157,217]},{"$bytes":[94,150]}],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[7,34,48]}],"日本語のテキストline1\nline2"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],true,"﻿bom"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[204]},{"$bytes":[253]}],"日本語のテキスト"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[46,121,97,232,155]},{"$bytes":[162,31,234]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[77,150,110]},{"$bytes":[62]},{"$bytes":[100]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[103]},{"$bytes":[44,254]},{"$bytes":[228]}],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[193,254,122]},{"$bytes":[83,84,111,137]}],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[]},{"$bytes":[]},{"$bytes":[12,228]}],"key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[]}],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[150,8,15,45]}],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[207,59,245,90,158]},{"$bytes":[26]},{"$bytes":[211,109,181,162]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[187,229,252]},{"$bytes":[243,213,27]},{"$bytes":[126,88]}],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[]},{"$bytes":[]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[],"./x/**/*.jsonkey_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],["a",1],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[167,141,161,223,78]},{"$bytes":[191]}],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[131]},{"$bytes":[103,13,228,185]},{"$bytes":[210,200,182]}],"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[84,69,26]}],"emoji 👍🏽 mix"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[105,46,202]},{"$bytes":[126,247,140]},{"$bytes":[190,240,69,239,208]}],"  padded  "],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[216,26,161,98]},{"$bytes":[140]},{"$bytes":[16,135,11,115,161]}],"tab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[]},{"$bytes":[]},{"$bytes":[78,125]}],"a..b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[46,100,163]},{"$bytes":[]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[207,37,0,122,139]},{"$bytes":[224,76,158,107]}],"a.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[],"ns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[221,26,236]}],":"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[20,24]},{"$bytes":[123,39,78,214,190]},{"$bytes":[171,163,207,193,244]}],".leading"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[]},{"$bytes":[]}],"HELLO"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],null,"./x/**/*.json"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[]},{"$bytes":[60,155,200]}],"a😀b😀c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[96,106,28,86]}],"./x/**/*.json"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],"日本語のテキスト"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,["a",1],"ünïcödé"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,"x","a.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[]}],"src/a/b.tsa..b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[["a",1],[{"$bytes":[]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[208]},{"$bytes":[]},{"$bytes":[79,188,41,135]}],"a:b:c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[126,1,247,41,108]}],"line1\nline2"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[]},{"$bytes":[20,130,140,220]},{"$bytes":[114]}],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"trailing.a..b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[60,222,155]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[119,207,161]},{"$bytes":[208,199]},{"$bytes":[7,179,247]}],"İstanbul  padded  "],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[]}],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,{},"😀"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[],"hello"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[],"😀"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[],"HELLO"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[]},{"$bytes":[108,42,8,51,246]},{"$bytes":[238,95,152,136]}],"﻿bomns:key.path"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[238,208,19]},{"$bytes":[]},{"$bytes":[76,217]}],"key_name-1"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[165,245]},{"$bytes":[99,128,174,145,90]}],"{name} has {count} items"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[],"hello world"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":["x",[{"$bytes":[214]},{"$bytes":[111,87,58]},{"$bytes":[56,138]}],"src/a/b.ts"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[0,[{"$bytes":[171,151,13]},{"$bytes":[64,84,250]},{"$bytes":[26]}],"日本語のテキスト"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,{"a":{"b":"c"}},"a:b:c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[]},{"$bytes":[17]}],"ΣΊΣΥΦΟΣ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},null,"trailing.tab\tseparated"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[16,42,68]},{"$bytes":[77,7,77,120]},{"$bytes":[174,176,154,153,154]}],".leading"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[],"ünïcödéa.b.c"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":"b"},[{"$bytes":[85,223,55,67,230]}],"trailing."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[[],[{"$bytes":[205]},{"$bytes":[66]},{"$bytes":[39,61,197,20,62]}],"é"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"a":{"b":"c"}},[{"$bytes":[]},{"$bytes":[165,69,197,212]},{"$bytes":[245,207]}],"ab"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"héllo wörld"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"👍🏽 thumbs"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"日本語"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"é"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"İstanbul"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"straße"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"ılık ırmak"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"👨‍👩‍👧 family"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"a b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"a😀b"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"﻿bom"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"a²b x½ y①"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"aⅠb Ⅻ"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"a𐐀b 𝐀bc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[true,[{"$bytes":[40]},{"$bytes":[121,205,29,5]}],"कि ٣٤"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0},{"commandsBlob":0,"position":{"x":5,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,1,2,3]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0},{"commandsBlob":0,"position":{"x":5,"y":12},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,1,2,3]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999},{"commandsBlob":{"$bytes":[1,2]},"x":5,"y":12,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0.5}],"logicalIndexToCharacterOffsetMap":[0,1,2,3]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0.5,"advance":7.199999999999999}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,1,2]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3},{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,1,2,3]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0},{"commandsBlob":1,"position":{"x":1,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0},{"commandsBlob":1,"position":{"x":2,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0,"emojiCodePoints":[128512,65039],"emojiImageSet":"NOTO"}],"truncationStartIndex":2},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999},{"commandsBlob":{"$bytes":[3]},"x":1,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0},{"commandsBlob":5,"position":{"x":1,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"rotation":0},{"commandsBlob":0,"position":{"x":1,"y":10},"fontSize":1e+308,"firstCharacter":0,"advance":10,"rotation":0}],"truncationStartIndex":-1},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":{"$undefined":true}},{"commandsBlob":{"$bytes":[1,2]},"x":1,"y":10,"fontSize":1e+308,"firstCharacter":0,"rotation":0,"advance":{"$undefined":true}}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}],"truncationStartIndex":0},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0,"emojiCodePoints":[9731],"emojiImageSet":"APPLE"}]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":{"$bytes":[1,2]},"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999,"emojiCodePoints":[9731]}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":"length","position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[{"commandsBlob":2,"x":0,"y":10,"fontSize":12,"firstCharacter":0,"rotation":0,"advance":7.199999999999999}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"position":{"x":0,"y":10},"firstCharacter":0,"endCharacter":3}],"glyphs":"xy","logicalIndexToCharacterOffsetMap":[0,1,2,3]},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"error":"(derivedTextData.glyphs ?? []).every is not a function","error_type":"TypeError","post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[null,[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{},[{"$bytes":[1,2]},{"$bytes":[3]}],"abc"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":10},"fontSize":12,"firstCharacter":0,"advance":0.6,"rotation":0}]},null,"abc"],"error":"Cannot read properties of null (reading '0')","error_type":"TypeError","post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":[1,2]}],"ok":{"emojiCodePoints":[1,2]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":"ab","emojiImageSet":"NOTO"}],"ok":{"emojiCodePoints":["a","b"],"emojiImageSet":"NOTO"},"post":true}
+{"fn":"emojiGlyphFields","args":[{"emojiCodePoints":{"length":1}}],"error":"glyph.emojiCodePoints is not iterable","error_type":"TypeError","post":true}
+{"fn":"emojiGlyphFields","args":[{}],"ok":{},"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"$undefined":true},[],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"layoutSize":{"x":110,"y":40},"baselines":[{"firstCharacter":0,"endCharacter":3,"position":{"x":0,"y":58},"width":100,"lineY":0,"lineHeight":77,"lineAscent":58},{"firstCharacter":0,"endCharacter":3,"position":{"x":0,"y":135},"width":100,"lineY":77,"lineHeight":77,"lineAscent":58}]},[],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"$undefined":true},[{"$bytes":[1,0,0,0,0,0,0,0,128,2,0,0,32,65,0,0,0,128,2,0,0,0,0,0,0,32,193,0]},{"$bytes":[3,0,0,0,3,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,32,65,0,0,0,0,0,0,0,0,0,0,0,0,0,0,32,65,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,3,0,0,0,0,0,0,0,1,0,0,0,2,0,0,0]}],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"$undefined":true},[{"$bytes":[2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,200,66,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0]}],""],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"firstCharacter":0,"endCharacter":9,"position":{"x":0,"y":16},"width":230,"lineHeight":16,"lineAscent":13.4}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":16},"fontSize":13,"firstCharacter":0,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":7,"y":16},"fontSize":13,"firstCharacter":1,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":14,"y":16},"fontSize":13,"firstCharacter":2,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":21,"y":16},"fontSize":13,"firstCharacter":3,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":{"$undefined":true},"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":4,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":35,"y":16},"fontSize":13,"firstCharacter":5,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":42,"y":16},"fontSize":13,"firstCharacter":6,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":49,"y":16},"fontSize":13,"firstCharacter":7,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":56,"y":16},"fontSize":13,"firstCharacter":8,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":63,"y":16},"fontSize":13,"firstCharacter":9,"advance":7,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,7,14,21,28,35,42,49,56,63],"truncationStartIndex":5},[{"$bytes":[0]}],"Long label"],"ok":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":16,"fontSize":13,"firstCharacter":0,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":7,"y":16,"fontSize":13,"firstCharacter":1,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":14,"y":16,"fontSize":13,"firstCharacter":2,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":21,"y":16,"fontSize":13,"firstCharacter":3,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":28,"y":16,"fontSize":13,"firstCharacter":{"$undefined":true},"rotation":0,"advance":91}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"firstCharacter":0,"endCharacter":9,"position":{"x":0,"y":16},"width":230,"lineHeight":16,"lineAscent":13.4}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":16},"fontSize":13,"firstCharacter":0,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":7,"y":16},"fontSize":13,"firstCharacter":1,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":14,"y":16},"fontSize":13,"firstCharacter":2,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":21,"y":16},"fontSize":13,"firstCharacter":3,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":4,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":35,"y":16},"fontSize":13,"firstCharacter":5,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":42,"y":16},"fontSize":13,"firstCharacter":6,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":49,"y":16},"fontSize":13,"firstCharacter":7,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":56,"y":16},"fontSize":13,"firstCharacter":8,"advance":0.5,"rotation":0},{"commandsBlob":0,"position":{"x":63,"y":16},"fontSize":13,"firstCharacter":9,"advance":0.5,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,7,14,21,28,35,42,49,56,63]},[{"$bytes":[0]}],"Table item"],"ok":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":16,"fontSize":13,"firstCharacter":0,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":7,"y":16,"fontSize":13,"firstCharacter":1,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":14,"y":16,"fontSize":13,"firstCharacter":2,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":21,"y":16,"fontSize":13,"firstCharacter":3,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":28,"y":16,"fontSize":13,"firstCharacter":4,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":35,"y":16,"fontSize":13,"firstCharacter":5,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":42,"y":16,"fontSize":13,"firstCharacter":6,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":49,"y":16,"fontSize":13,"firstCharacter":7,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":56,"y":16,"fontSize":13,"firstCharacter":8,"rotation":0,"advance":6.5},{"commandsBlob":{"$bytes":[0]},"x":63,"y":16,"fontSize":13,"firstCharacter":9,"rotation":0,"advance":6.5}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"firstCharacter":0,"endCharacter":61,"position":{"x":0,"y":16},"width":230,"lineHeight":16,"lineAscent":13.4}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":16},"fontSize":13,"firstCharacter":0,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":7,"y":16},"fontSize":13,"firstCharacter":1,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":14,"y":16},"fontSize":13,"firstCharacter":2,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":21,"y":16},"fontSize":13,"firstCharacter":3,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":4,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":35,"y":16},"fontSize":13,"firstCharacter":5,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":42,"y":16},"fontSize":13,"firstCharacter":6,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":49,"y":16},"fontSize":13,"firstCharacter":7,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":56,"y":16},"fontSize":13,"firstCharacter":8,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":63,"y":16},"fontSize":13,"firstCharacter":9,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":70,"y":16},"fontSize":13,"firstCharacter":10,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":77,"y":16},"fontSize":13,"firstCharacter":11,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":84,"y":16},"fontSize":13,"firstCharacter":12,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":91,"y":16},"fontSize":13,"firstCharacter":13,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":98,"y":16},"fontSize":13,"firstCharacter":14,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":105,"y":16},"fontSize":13,"firstCharacter":15,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":112,"y":16},"fontSize":13,"firstCharacter":16,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":119,"y":16},"fontSize":13,"firstCharacter":17,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":126,"y":16},"fontSize":13,"firstCharacter":18,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":133,"y":16},"fontSize":13,"firstCharacter":19,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":140,"y":16},"fontSize":13,"firstCharacter":20,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":147,"y":16},"fontSize":13,"firstCharacter":21,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":154,"y":16},"fontSize":13,"firstCharacter":22,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":161,"y":16},"fontSize":13,"firstCharacter":23,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":168,"y":16},"fontSize":13,"firstCharacter":24,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":175,"y":16},"fontSize":13,"firstCharacter":25,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":182,"y":16},"fontSize":13,"firstCharacter":26,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":189,"y":16},"fontSize":13,"firstCharacter":27,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":196,"y":16},"fontSize":13,"firstCharacter":28,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":203,"y":16},"fontSize":13,"firstCharacter":29,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":210,"y":16},"fontSize":13,"firstCharacter":30,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":217,"y":16},"fontSize":13,"firstCharacter":31,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":224,"y":16},"fontSize":13,"firstCharacter":32,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":231,"y":16},"fontSize":13,"firstCharacter":33,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":238,"y":16},"fontSize":13,"firstCharacter":34,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":245,"y":16},"fontSize":13,"firstCharacter":35,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":252,"y":16},"fontSize":13,"firstCharacter":36,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":259,"y":16},"fontSize":13,"firstCharacter":37,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":266,"y":16},"fontSize":13,"firstCharacter":38,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":273,"y":16},"fontSize":13,"firstCharacter":39,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":280,"y":16},"fontSize":13,"firstCharacter":40,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":287,"y":16},"fontSize":13,"firstCharacter":41,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":294,"y":16},"fontSize":13,"firstCharacter":42,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":301,"y":16},"fontSize":13,"firstCharacter":43,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":308,"y":16},"fontSize":13,"firstCharacter":44,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":315,"y":16},"fontSize":13,"firstCharacter":45,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":322,"y":16},"fontSize":13,"firstCharacter":46,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":329,"y":16},"fontSize":13,"firstCharacter":47,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":336,"y":16},"fontSize":13,"firstCharacter":48,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":343,"y":16},"fontSize":13,"firstCharacter":49,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":350,"y":16},"fontSize":13,"firstCharacter":50,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":357,"y":16},"fontSize":13,"firstCharacter":51,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":364,"y":16},"fontSize":13,"firstCharacter":52,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":371,"y":16},"fontSize":13,"firstCharacter":53,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":378,"y":16},"fontSize":13,"firstCharacter":54,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":385,"y":16},"fontSize":13,"firstCharacter":55,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":392,"y":16},"fontSize":13,"firstCharacter":56,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":399,"y":16},"fontSize":13,"firstCharacter":57,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":406,"y":16},"fontSize":13,"firstCharacter":58,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":413,"y":16},"fontSize":13,"firstCharacter":59,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":420,"y":16},"fontSize":13,"firstCharacter":60,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":427,"y":16},"fontSize":13,"firstCharacter":61,"advance":7,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,7,14,21,28,35,42,49,56,63,70,77,84,91,98,105,112,119,126,133,140,147,154,161,168,175,182,189,196,203,210,217,224,231,238,245,252,259,266,273,280,287,294,301,308,315,322,329,336,343,350,357,364,371,378,385,392,399,406,413,420,427,434]},[{"$bytes":[0]}],"A sentence long enough that it has to wrap onto a second line."],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"firstCharacter":0,"endCharacter":9,"position":{"x":0,"y":16},"width":230,"lineHeight":16,"lineAscent":13.4}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":16},"fontSize":13,"firstCharacter":0,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":7,"y":16},"fontSize":13,"firstCharacter":1,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":14,"y":16},"fontSize":13,"firstCharacter":2,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":21,"y":16},"fontSize":13,"firstCharacter":3,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":4,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":35,"y":16},"fontSize":13,"firstCharacter":5,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":42,"y":16},"fontSize":13,"firstCharacter":6,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":49,"y":16},"fontSize":13,"firstCharacter":7,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":56,"y":16},"fontSize":13,"firstCharacter":8,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":63,"y":16},"fontSize":13,"firstCharacter":9,"advance":7,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,7,14,21,28,35,42,49,56,63]},[{"$bytes":[0]}],"Table item"],"ok":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":16,"fontSize":13,"firstCharacter":0,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":7,"y":16,"fontSize":13,"firstCharacter":1,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":14,"y":16,"fontSize":13,"firstCharacter":2,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":21,"y":16,"fontSize":13,"firstCharacter":3,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":28,"y":16,"fontSize":13,"firstCharacter":4,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":35,"y":16,"fontSize":13,"firstCharacter":5,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":42,"y":16,"fontSize":13,"firstCharacter":6,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":49,"y":16,"fontSize":13,"firstCharacter":7,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":56,"y":16,"fontSize":13,"firstCharacter":8,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":63,"y":16,"fontSize":13,"firstCharacter":9,"rotation":0,"advance":91}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"baselines":[{"firstCharacter":0,"endCharacter":9,"position":{"x":0,"y":20},"width":230,"lineHeight":20,"lineAscent":17.4}],"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":15.09},"fontSize":13,"firstCharacter":0,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":7,"y":15.09},"fontSize":13,"firstCharacter":1,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":14,"y":15.09},"fontSize":13,"firstCharacter":2,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":21,"y":15.09},"fontSize":13,"firstCharacter":3,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":28,"y":15.09},"fontSize":13,"firstCharacter":4,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":35,"y":15.09},"fontSize":13,"firstCharacter":5,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":42,"y":15.09},"fontSize":13,"firstCharacter":6,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":49,"y":15.09},"fontSize":13,"firstCharacter":7,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":56,"y":15.09},"fontSize":13,"firstCharacter":8,"advance":7,"rotation":0},{"commandsBlob":0,"position":{"x":63,"y":15.09},"fontSize":13,"firstCharacter":9,"advance":7,"rotation":0}],"logicalIndexToCharacterOffsetMap":[0,7,14,21,28,35,42,49,56,63,70]},[{"$bytes":[0]}],"Table item"],"ok":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":15.09,"fontSize":13,"firstCharacter":0,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":7,"y":15.09,"fontSize":13,"firstCharacter":1,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":14,"y":15.09,"fontSize":13,"firstCharacter":2,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":21,"y":15.09,"fontSize":13,"firstCharacter":3,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":28,"y":15.09,"fontSize":13,"firstCharacter":4,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":35,"y":15.09,"fontSize":13,"firstCharacter":5,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":42,"y":15.09,"fontSize":13,"firstCharacter":6,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":49,"y":15.09,"fontSize":13,"firstCharacter":7,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":56,"y":15.09,"fontSize":13,"firstCharacter":8,"rotation":0,"advance":91},{"commandsBlob":{"$bytes":[0]},"x":63,"y":15.09,"fontSize":13,"firstCharacter":9,"rotation":0,"advance":91}],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":12},"fontSize":16,"firstCharacter":0,"advance":0.5},{"position":{"x":8,"y":12},"fontSize":16,"firstCharacter":1,"advance":0.5}],"logicalIndexToCharacterOffsetMap":[0,8]},[{"$bytes":[0]}],"Hi"],"ok":[],"post":true}
+{"fn":"convertFigmaDerivedTextGlyphs","args":[{"glyphs":[{"commandsBlob":0,"position":{"x":0,"y":97},"fontSize":100,"firstCharacter":0,"advance":0.74},{"commandsBlob":0,"position":{"x":74,"y":97},"fontSize":100,"firstCharacter":1,"advance":1,"emojiCodePoints":[128421,65039]},{"commandsBlob":0,"position":{"x":174,"y":97},"fontSize":100,"firstCharacter":4,"advance":1,"emojiCodePoints":[128077,127997],"emojiImageSet":"NOTO"}],"logicalIndexToCharacterOffsetMap":[0,74,74,74,174,174,174,174]},[{"$bytes":[0]}],"H🖥️👍🏽"],"ok":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":97,"fontSize":100,"firstCharacter":0,"rotation":{"$undefined":true},"advance":74},{"commandsBlob":{"$bytes":[0]},"x":74,"y":97,"fontSize":100,"firstCharacter":1,"rotation":{"$undefined":true},"advance":100,"emojiCodePoints":[128421,65039]},{"commandsBlob":{"$bytes":[0]},"x":174,"y":97,"fontSize":100,"firstCharacter":4,"rotation":{"$undefined":true},"advance":100,"emojiCodePoints":[128077,127997],"emojiImageSet":"NOTO"}],"post":true}
+{"fn":"emojiGlyphFields","args":[{"commands":[{"type":"M","x":0,"y":0},{"type":"L","x":8,"y":16},{"type":"Z"}],"x":0,"y":15,"fontSize":16,"firstCharacter":0,"advance":10}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commands":[{"type":"M","x":0,"y":0},{"type":"L","x":8,"y":0},{"type":"L","x":8,"y":-8},{"type":"Z"}],"x":0,"y":12,"fontSize":16,"firstCharacter":0,"advance":8}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commands":[{"type":"M","x":0,"y":0},{"type":"L","x":8,"y":0},{"type":"L","x":8,"y":-8},{"type":"Z"}],"x":8,"y":12,"fontSize":16,"firstCharacter":1,"advance":8}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commands":[],"x":16,"y":12,"fontSize":16,"firstCharacter":2,"advance":4}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commands":[{"type":"M","x":0,"y":0},{"type":"L","x":8,"y":0},{"type":"L","x":8,"y":-8},{"type":"Z"}],"x":0,"y":28,"fontSize":16,"firstCharacter":3,"advance":8}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":12,"fontSize":16,"firstCharacter":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":8,"y":12,"fontSize":16,"firstCharacter":1}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":2,"y":28,"fontSize":16,"firstCharacter":3}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":7.5,"y":12,"fontSize":16,"advance":9}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":24,"y":12,"fontSize":16,"firstCharacter":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":7.5,"y":28,"fontSize":16,"advance":9}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":7.5,"y":44,"fontSize":16,"advance":9}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":24,"y":44,"fontSize":16,"firstCharacter":3}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":0,"y":16},"fontSize":13,"firstCharacter":0,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":7,"y":16},"fontSize":13,"firstCharacter":1,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":14,"y":16},"fontSize":13,"firstCharacter":2,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":21,"y":16},"fontSize":13,"firstCharacter":3,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":{"$undefined":true},"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":0,"y":16},"fontSize":13,"firstCharacter":0,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":7,"y":16},"fontSize":13,"firstCharacter":1,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":14,"y":16},"fontSize":13,"firstCharacter":2,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":21,"y":16},"fontSize":13,"firstCharacter":3,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":4,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":35,"y":16},"fontSize":13,"firstCharacter":5,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":42,"y":16},"fontSize":13,"firstCharacter":6,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":49,"y":16},"fontSize":13,"firstCharacter":7,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":56,"y":16},"fontSize":13,"firstCharacter":8,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":63,"y":16},"fontSize":13,"firstCharacter":9,"advance":0.5,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":16,"fontSize":13,"firstCharacter":0,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":7,"y":16,"fontSize":13,"firstCharacter":1,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":14,"y":16,"fontSize":13,"firstCharacter":2,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":21,"y":16,"fontSize":13,"firstCharacter":3,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":28,"y":16,"fontSize":13,"firstCharacter":4,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":35,"y":16,"fontSize":13,"firstCharacter":5,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":42,"y":16,"fontSize":13,"firstCharacter":6,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":49,"y":16,"fontSize":13,"firstCharacter":7,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":56,"y":16,"fontSize":13,"firstCharacter":8,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":63,"y":16,"fontSize":13,"firstCharacter":9,"rotation":0,"advance":6.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":28,"y":16},"fontSize":13,"firstCharacter":4,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":35,"y":16},"fontSize":13,"firstCharacter":5,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":42,"y":16},"fontSize":13,"firstCharacter":6,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":49,"y":16},"fontSize":13,"firstCharacter":7,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":56,"y":16},"fontSize":13,"firstCharacter":8,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":63,"y":16},"fontSize":13,"firstCharacter":9,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":0,"y":15.09},"fontSize":13,"firstCharacter":0,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":7,"y":15.09},"fontSize":13,"firstCharacter":1,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":14,"y":15.09},"fontSize":13,"firstCharacter":2,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":21,"y":15.09},"fontSize":13,"firstCharacter":3,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":28,"y":15.09},"fontSize":13,"firstCharacter":4,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":35,"y":15.09},"fontSize":13,"firstCharacter":5,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":42,"y":15.09},"fontSize":13,"firstCharacter":6,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":49,"y":15.09},"fontSize":13,"firstCharacter":7,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":56,"y":15.09},"fontSize":13,"firstCharacter":8,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":63,"y":15.09},"fontSize":13,"firstCharacter":9,"advance":7,"rotation":0}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":0,"y":12},"fontSize":16,"firstCharacter":0,"advance":0.5}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":0,"y":97},"fontSize":100,"firstCharacter":0,"advance":0.74}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":74,"y":97},"fontSize":100,"firstCharacter":1,"advance":1,"emojiCodePoints":[128421,65039]}],"ok":{"emojiCodePoints":[128421,65039]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":0,"position":{"x":174,"y":97},"fontSize":100,"firstCharacter":4,"advance":1,"emojiCodePoints":[128077,127997],"emojiImageSet":"NOTO"}],"ok":{"emojiCodePoints":[128077,127997],"emojiImageSet":"NOTO"},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":0,"y":97,"fontSize":100,"firstCharacter":0,"rotation":{"$undefined":true},"advance":74}],"ok":{},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":74,"y":97,"fontSize":100,"firstCharacter":1,"rotation":{"$undefined":true},"advance":100,"emojiCodePoints":[128421,65039]}],"ok":{"emojiCodePoints":[128421,65039]},"post":true}
+{"fn":"emojiGlyphFields","args":[{"commandsBlob":{"$bytes":[0]},"x":174,"y":97,"fontSize":100,"firstCharacter":4,"rotation":{"$undefined":true},"advance":100,"emojiCodePoints":[128077,127997],"emojiImageSet":"NOTO"}],"ok":{"emojiCodePoints":[128077,127997],"emojiImageSet":"NOTO"},"post":true}

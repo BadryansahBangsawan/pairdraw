@@ -1,0 +1,15 @@
+{
+  "unit": "packages/dom-css/src/tokens/",
+  "files": 12,
+  "fingerprint": "e96ba64db6a84fd1",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 2698,
+  "cases_hash": "d7742fb5784ee37b",
+  "generated": 2698,
+  "dropped": 0,
+  "inapplicable": 0
+}

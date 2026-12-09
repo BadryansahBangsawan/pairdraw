@@ -1,0 +1,204 @@
+{"fn": "cssValueTokens", "args": ["clamp(1rem, 4vw, var(--space-md))"]}
+{"fn": "parseCSSName", "args": ["clamp(1rem, 4vw, var(--space-md))"]}
+{"fn": "cssValueTokens", "args": ["calc(100% - var(--a) * 2)"]}
+{"fn": "parseCSSName", "args": ["calc(100% - var(--a) * 2)"]}
+{"fn": "cssValueTokens", "args": ["calc(1px/2)"]}
+{"fn": "parseCSSName", "args": ["calc(1px/2)"]}
+{"fn": "cssValueTokens", "args": ["calc( 1px / 2 )"]}
+{"fn": "parseCSSName", "args": ["calc( 1px / 2 )"]}
+{"fn": "cssValueTokens", "args": ["calc(  1px  +  2px  )"]}
+{"fn": "parseCSSName", "args": ["calc(  1px  +  2px  )"]}
+{"fn": "cssValueTokens", "args": ["url( a b )"]}
+{"fn": "parseCSSName", "args": ["url( a b )"]}
+{"fn": "cssValueTokens", "args": ["url(foo"]}
+{"fn": "parseCSSName", "args": ["url(foo"]}
+{"fn": "cssValueTokens", "args": ["url( foo "]}
+{"fn": "parseCSSName", "args": ["url( foo "]}
+{"fn": "cssValueTokens", "args": ["url('x y')"]}
+{"fn": "parseCSSName", "args": ["url('x y')"]}
+{"fn": "cssValueTokens", "args": ["url(a\\)b)"]}
+{"fn": "parseCSSName", "args": ["url(a\\)b)"]}
+{"fn": "cssValueTokens", "args": ["var(--x"]}
+{"fn": "parseCSSName", "args": ["var(--x"]}
+{"fn": "cssValueTokens", "args": ["var(--x, red"]}
+{"fn": "parseCSSName", "args": ["var(--x, red"]}
+{"fn": "cssValueTokens", "args": ["'str"]}
+{"fn": "parseCSSName", "args": ["'str"]}
+{"fn": "cssValueTokens", "args": ["\"a\\\"b\" c"]}
+{"fn": "parseCSSName", "args": ["\"a\\\"b\" c"]}
+{"fn": "cssValueTokens", "args": ["rgba(0 0 0 / 50%)"]}
+{"fn": "parseCSSName", "args": ["rgba(0 0 0 / 50%)"]}
+{"fn": "cssValueTokens", "args": ["u+0025-00ff"]}
+{"fn": "parseCSSName", "args": ["u+0025-00ff"]}
+{"fn": "cssValueTokens", "args": ["U+4??"]}
+{"fn": "parseCSSName", "args": ["U+4??"]}
+{"fn": "cssValueTokens", "args": ["a:b,c"]}
+{"fn": "parseCSSName", "args": ["a:b,c"]}
+{"fn": "cssValueTokens", "args": ["a , b"]}
+{"fn": "parseCSSName", "args": ["a , b"]}
+{"fn": "cssValueTokens", "args": ["a / b"]}
+{"fn": "parseCSSName", "args": ["a / b"]}
+{"fn": "cssValueTokens", "args": ["/* c */ var(--a)"]}
+{"fn": "parseCSSName", "args": ["/* c */ var(--a)"]}
+{"fn": "cssValueTokens", "args": ["/* open"]}
+{"fn": "parseCSSName", "args": ["/* open"]}
+{"fn": "cssValueTokens", "args": ["/*/ x"]}
+{"fn": "parseCSSName", "args": ["/*/ x"]}
+{"fn": "cssValueTokens", "args": ["-var(--x)"]}
+{"fn": "parseCSSName", "args": ["-var(--x)"]}
+{"fn": "cssValueTokens", "args": ["var(--a, red)"]}
+{"fn": "parseCSSName", "args": ["var(--a, red)"]}
+{"fn": "cssValueTokens", "args": ["--brand"]}
+{"fn": "parseCSSName", "args": ["--brand"]}
+{"fn": "cssValueTokens", "args": ["--"]}
+{"fn": "parseCSSName", "args": ["--"]}
+{"fn": "cssValueTokens", "args": [" var( --a ) "]}
+{"fn": "parseCSSName", "args": [" var( --a ) "]}
+{"fn": "cssValueTokens", "args": ["fn(a, b) x"]}
+{"fn": "parseCSSName", "args": ["fn(a, b) x"]}
+{"fn": "cssValueTokens", "args": [") )"]}
+{"fn": "parseCSSName", "args": [") )"]}
+{"fn": "cssValueTokens", "args": ["a)b"]}
+{"fn": "parseCSSName", "args": ["a)b"]}
+{"fn": "cssValueTokens", "args": ["(a)"]}
+{"fn": "parseCSSName", "args": ["(a)"]}
+{"fn": "cssValueTokens", "args": ["((a)"]}
+{"fn": "parseCSSName", "args": ["((a)"]}
+{"fn": "cssValueTokens", "args": ["f(g(h("]}
+{"fn": "parseCSSName", "args": ["f(g(h("]}
+{"fn": "cssValueTokens", "args": ["1e3px"]}
+{"fn": "parseCSSName", "args": ["1e3px"]}
+{"fn": "cssValueTokens", "args": ["+.5em"]}
+{"fn": "parseCSSName", "args": ["+.5em"]}
+{"fn": "cssValueTokens", "args": [".5"]}
+{"fn": "parseCSSName", "args": [".5"]}
+{"fn": "cssValueTokens", "args": ["-1.2e-3%"]}
+{"fn": "parseCSSName", "args": ["-1.2e-3%"]}
+{"fn": "cssValueTokens", "args": ["--a--b"]}
+{"fn": "parseCSSName", "args": ["--a--b"]}
+{"fn": "cssValueTokens", "args": ["calc(var(--a)*var(--b))"]}
+{"fn": "parseCSSName", "args": ["calc(var(--a)*var(--b))"]}
+{"fn": "cssValueTokens", "args": ["min(1px,2px)"]}
+{"fn": "parseCSSName", "args": ["min(1px,2px)"]}
+{"fn": "cssValueTokens", "args": ["var(--a)var(--b)"]}
+{"fn": "parseCSSName", "args": ["var(--a)var(--b)"]}
+{"fn": "cssValueTokens", "args": ["a\\ b"]}
+{"fn": "parseCSSName", "args": ["a\\ b"]}
+{"fn": "cssValueTokens", "args": ["\\"]}
+{"fn": "parseCSSName", "args": ["\\"]}
+{"fn": "cssValueTokens", "args": ["1px\t2px\n3px"]}
+{"fn": "parseCSSName", "args": ["1px\t2px\n3px"]}
+{"fn": "cssValueTokens", "args": ["calc(1px + (2px * 3))"]}
+{"fn": "parseCSSName", "args": ["calc(1px + (2px * 3))"]}
+{"fn": "cssValueTokens", "args": ["attr(data-x)"]}
+{"fn": "parseCSSName", "args": ["attr(data-x)"]}
+{"fn": "cssValueTokens", "args": ["var(--\ud83d\ude00)"]}
+{"fn": "parseCSSName", "args": ["var(--\ud83d\ude00)"]}
+{"fn": "cssValueTokens", "args": ["x\u00a0y"]}
+{"fn": "parseCSSName", "args": ["x\u00a0y"]}
+{"fn": "cssValueTokens", "args": ["#fff"]}
+{"fn": "parseCSSName", "args": ["#fff"]}
+{"fn": "cssValueTokens", "args": ["!important"]}
+{"fn": "parseCSSName", "args": ["!important"]}
+{"fn": "cssValueTokens", "args": ["var(--a) !important"]}
+{"fn": "parseCSSName", "args": ["var(--a) !important"]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "var(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "--brand", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "var(--a, red)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "--", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "var( --b )", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "/* x */ --c", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": null, "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": "url(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "var(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "--brand", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "var(--a, red)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "--", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "var( --b )", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "/* x */ --c", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": null, "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property", "text": "url(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "var(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "--brand", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "var(--a, red)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "--", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "var( --b )", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "/* x */ --c", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": null, "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "function", "text": "url(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "var(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "--brand", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "var(--a, red)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "--", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "var( --b )", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "/* x */ --c", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": null, "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "keyword", "text": "url(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "var(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "--brand", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "var(--a, red)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "--", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "var( --b )", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "/* x */ --c", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": null, "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "number", "text": "url(--a)", "from": 0, "to": 3}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "reference", "text": 5}]}
+{"fn": "cssTokenProperty", "args": [{"kind": "property"}]}
+{"fn": "modeAttribute", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "Light", "modeId": "1:0"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "Light", "modeId": "1:0"}]}
+{"fn": "modeAttribute", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "Dark", "modeId": "1:1"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "Dark", "modeId": "1:1"}]}
+{"fn": "modeAttribute", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "dark!", "modeId": "1:2"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "dark!", "modeId": "1:2"}]}
+{"fn": "modeAttribute", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "???", "modeId": "1:3"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "???", "modeId": "1:3"}]}
+{"fn": "modeAttribute", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "", "modeId": ""}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "", "modeId": ""}]}
+{"fn": "defaultModeAttributeName", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}]}
+{"fn": "modeAttribute", "args": [{"name": "Theme", "modes": [{"name": "Light", "modeId": "1:0"}, {"name": "Dark", "modeId": "1:1"}, {"name": "dark!", "modeId": "1:2"}, {"name": "???", "modeId": "1:3"}, {"name": "", "modeId": ""}]}, {"name": "Other", "modeId": "nope"}]}
+{"fn": "modeAttribute", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Acme", "modeId": "a"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Acme", "modeId": "a"}]}
+{"fn": "modeAttribute", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Acme", "modeId": "b"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Acme", "modeId": "b"}]}
+{"fn": "modeAttribute", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Acme", "modeId": "c"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Acme", "modeId": "c"}]}
+{"fn": "defaultModeAttributeName", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}]}
+{"fn": "modeAttribute", "args": [{"name": "Brand Colors", "modeAttribute": "data-brand", "modes": [{"name": "Acme", "modeId": "a"}, {"name": "Acme", "modeId": "b"}, {"name": "Acme", "modeId": "c"}]}, {"name": "Other", "modeId": "nope"}]}
+{"fn": "modeAttribute", "args": [{"name": "!!!", "modes": [{"name": "\u00dcn\u00efcode Mode", "modeId": "x"}]}, {"name": "\u00dcn\u00efcode Mode", "modeId": "x"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "!!!", "modes": [{"name": "\u00dcn\u00efcode Mode", "modeId": "x"}]}, {"name": "\u00dcn\u00efcode Mode", "modeId": "x"}]}
+{"fn": "defaultModeAttributeName", "args": [{"name": "!!!", "modes": [{"name": "\u00dcn\u00efcode Mode", "modeId": "x"}]}]}
+{"fn": "modeAttribute", "args": [{"name": "!!!", "modes": [{"name": "\u00dcn\u00efcode Mode", "modeId": "x"}]}, {"name": "Other", "modeId": "nope"}]}
+{"fn": "modeAttribute", "args": [{"name": "Density", "modeAttribute": null, "modes": []}, {"name": "Compact", "modeId": "z"}]}
+{"fn": "defaultModeCondition", "args": [{"name": "Density", "modeAttribute": null, "modes": []}, {"name": "Compact", "modeId": "z"}]}
+{"fn": "defaultModeAttributeName", "args": [{"name": "Density", "modeAttribute": null, "modes": []}]}
+{"fn": "featureConditionCSS", "args": [{"rule": "media", "feature": "max-width", "value": {"type": "dimension", "value": 640, "unit": "px"}}]}
+{"fn": "featureConditionCSS", "args": [{"rule": "container", "feature": "min-width", "value": {"type": "dimension", "value": 37.5, "unit": "rem"}}]}
+{"fn": "featureConditionCSS", "args": [{"rule": "media", "feature": "prefers-color-scheme", "value": {"type": "keyword", "name": "dark"}}]}
+{"fn": "featureConditionCSS", "args": [{"rule": "media", "feature": "x", "value": {"type": "dimension", "value": 1e+21, "unit": "px"}}]}
+{"fn": "featureConditionCSS", "args": [{"rule": "media", "feature": "x", "value": {"type": "dimension", "value": 1e-07, "unit": "px"}}]}
+{"fn": "featureConditionCSS", "args": [{"rule": "media", "feature": "x", "value": {"type": "dimension", "value": -0.0, "unit": "px"}}]}
+{"fn": "featureConditionCSS", "args": [{"rule": ["a", ["b", null]], "feature": {"a": 1}, "value": {"type": "keyword", "name": null}}]}
+{"fn": "tokenSlug", "args": ["Text/2xl"]}
+{"fn": "tokenSlug", "args": ["Heading/H1"]}
+{"fn": "tokenSlug", "args": ["brandPrimary"]}
+{"fn": "tokenSlug", "args": ["\ufb01 ligature"]}
+{"fn": "tokenSlug", "args": ["\u03a3\u038a\u03a3\u03a5\u03a6\u039f\u03a3"]}
+{"fn": "tokenSlug", "args": ["\u0130stanbul"]}
+{"fn": "tokenSlug", "args": ["\uff21\uff42\uff43\uff11\uff12"]}
+{"fn": "tokenSlug", "args": ["a__b--c"]}
+{"fn": "tokenSlug", "args": ["XMLHttpRequest"]}
+{"fn": "tokenSlug", "args": ["aBcDeF"]}
+{"fn": "tokenSlug", "args": ["\u00bd cup"]}
+{"fn": "tokenSlug", "args": ["x\u00b2"]}
+{"fn": "tokenSlug", "args": ["\u01c5ungla"]}
+{"fn": "tokenSlug", "args": ["\u0391\u03a3 \u0391\u03a3."]}
+{"fn": "tokenSlug", "args": ["\u65e5\u672c\u8a9e\u306e\u30c6\u30ad\u30b9\u30c8"]}
+{"fn": "tokenSlug", "args": ["\u00e9moji\ud83d\ude00Done"]}
+{"fn": "cssNameVariableName", "args": ["color-gray-50"]}
+{"fn": "cssNameVariableName", "args": ["radius-md"]}
+{"fn": "cssNameVariableName", "args": ["font-weight-bold"]}
+{"fn": "cssNameVariableName", "args": ["font-sans"]}
+{"fn": "cssNameVariableName", "args": ["inset-shadow-sm"]}
+{"fn": "cssNameVariableName", "args": ["shadow"]}
+{"fn": "cssNameVariableName", "args": ["drop-shadow-"]}
+{"fn": "cssNameVariableName", "args": ["x-y"]}

@@ -1,0 +1,332 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/dom-css/src/tokens/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dom-css-tokens-rs",
+  "exports": [
+    {
+      "name": "featureConditionCSS",
+      "file": "packages/dom-css/src/tokens/conditions.ts",
+      "line": 63,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "FeatureCondition",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cssValueTokens",
+      "file": "packages/dom-css/src/tokens/expression.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CSSValueToken[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cssTokenProperty",
+      "file": "packages/dom-css/src/tokens/expression.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "token",
+          "ts_type": "CSSValueToken",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tokenSlug",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCSSName",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 78,
+      "params": [
+        {
+          "name": "snippet",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cssNameCodeSyntax",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 145,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cssNameVariableName",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 158,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultModeAttributeName",
+      "file": "packages/dom-css/src/tokens/stylesheet.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "collection",
+          "ts_type": "VariableCollection",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modeAttribute",
+      "file": "packages/dom-css/src/tokens/stylesheet.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "collection",
+          "ts_type": "VariableCollection",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "mode",
+          "ts_type": "VariableCollectionMode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ name: string; value: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultModeCondition",
+      "file": "packages/dom-css/src/tokens/stylesheet.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "collection",
+          "ts_type": "VariableCollection",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "mode",
+          "ts_type": "VariableCollectionMode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseWithBrowser",
+      "file": "packages/dom-css/src/tokens/validate.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "cssText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CSSStyleSheetLike",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseFeatureCondition",
+      "file": "packages/dom-css/src/tokens/conditions.ts",
+      "line": 44,
+      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
+    },
+    {
+      "name": "modeConditionName",
+      "file": "packages/dom-css/src/tokens/custom-properties.ts",
+      "line": 117,
+      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
+    },
+    {
+      "name": "readCustomProperties",
+      "file": "packages/dom-css/src/tokens/custom-properties.ts",
+      "line": 301,
+      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
+    },
+    {
+      "name": "modeConditionKey",
+      "file": "packages/dom-css/src/tokens/custom-properties.ts",
+      "line": 321,
+      "reason": "parses with css-tree 3.2.1 (tokenizer, parser, error recovery); no Rust crate parses the same way and a faithful port is about 3000 lines of css-tree"
+    },
+    {
+      "name": "cssExpressionProblem",
+      "file": "packages/dom-css/src/tokens/expression.ts",
+      "line": 106,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "formulaToCSS",
+      "file": "packages/dom-css/src/tokens/formula.ts",
+      "line": 35,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "collectionVariables",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 8,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variableNamespace",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 65,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "explicitCSSName",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 92,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "deriveCSSName",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 101,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "variableCSSNames",
+      "file": "packages/dom-css/src/tokens/names.ts",
+      "line": 123,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "DesignTokens",
+      "file": "packages/dom-css/src/tokens/references.ts",
+      "line": 93,
+      "reason": "class: public field `names`, public field `used`"
+    },
+    {
+      "name": "buildTokenStylesheet",
+      "file": "packages/dom-css/src/tokens/stylesheet.ts",
+      "line": 205,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "loadTokenValidator",
+      "file": "packages/dom-css/src/tokens/stylesheet.ts",
+      "line": 342,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "tokenStylesheet",
+      "file": "packages/dom-css/src/tokens/stylesheet.ts",
+      "line": 348,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createTokenValidator",
+      "file": "packages/dom-css/src/tokens/validate.ts",
+      "line": 26,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "variableUnit",
+      "file": "packages/dom-css/src/tokens/values.ts",
+      "line": 26,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "tokenNumberToCSS",
+      "file": "packages/dom-css/src/tokens/values.ts",
+      "line": 40,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

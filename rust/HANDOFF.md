@@ -103,6 +103,9 @@ been written, and nothing is wired or enabled.
 | `fig-vector-rs` | `fig/src/node-change/vector/` | bridged exports (wire patch) | `resolveVectorStyleOverrideFills`, `resolveGeometryPaths` (kept with `--keep`: call `convertFills`, `copyFills`) | 1977/1977; gate passed |
 | `fig-style-rs` | `fig/src/node-change/style/` | bridged exports | `resolveStyleOverrideFills` (`--keep`: calls `convertFills`) | 95/95; gate passed; held-out tried nothing new; needs `tools/raw.mjs` |
 | `fig-text-rs` | `fig/src/node-change/text/` | bridged exports | `importStyleRuns` (`--keep`: calls `convertFills`, text values, variable bindings) | 1199/1199; gate passed; needs `tools/raw.mjs` |
+| `sg-gradient-rs` | `scene-graph/src/gradient.ts` | bridged exports | `defaultMeshGrid`, `resampleMeshPoints` (`--keep`: generated grid sizes made an 80 MB recording) | 2476/2476; gate passed |
+| `sg-effects-rs` | `scene-graph/src/effects.ts` | bridged exports | per bridge | 623/623; gate passed |
+| `sg-clipping-rs` | `scene-graph/src/clipping.ts` | bridged exports | per bridge | 564/564; gate passed |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -119,6 +122,9 @@ Held for the owner, not committed (crates stay in the worktree):
 | `emit-jsx-rs` (`emit/src/jsx.ts`) | diff 2428/2428; gate passed | `cases.jsonl` is 161 MB (14 cases of about 16 MB from the package's large-input tests), over GitHub's 100 MB file limit; needs Git LFS or a smaller recording, owner decides |
 | `dom-css-react-rs` (`dom-css/src/export/components/react/`) | diff 1057/1057; gate fails only `literals` | the port spells five ESTree/JSX node type names that `@pairdraw/emit` builds; fix by allowing `recorded-literal` for them (owner) or by depending on emit's builders as a plain Rust library. `reactComponent`, `NUMBER_STATE`, `reactImport` kept in TS (acorn/esrap) |
 | `fig-font-rs` (`fig/src/node-change/font/`) | diff 1508/1508; gate fails only `literals` | the port spells `constructor`, `toString`, `__proto__` to reproduce the recorded TypeError for `Object.prototype` keys; owner allows `recorded-literal` or accepts the failure |
+| `sg-parse-path-rs` (`scene-graph/src/parse-path.ts`) | diff 1690/1690; gate fails only `size` (781 lines, limit 644) | line-for-line svgpath 2.6.0 (exact parser errors, arc conversion); needs a `[[size]]` decision |
+| `scene-graph/src/color/` | not started | wraps culori 4.0.2; no crate matches it, a faithful port is about 2,400 to 3,000 lines (size limit about 1,940); owner decides how to handle it. Blocks the culori-dependent exports of design JSX, pen and fig |
+| `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,

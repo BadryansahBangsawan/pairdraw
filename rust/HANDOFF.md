@@ -112,6 +112,14 @@ been written, and nothing is wired or enabled.
 | `sg-variables-rs` | `scene-graph/src/variables/` | 10 pure helpers | per bridge | 2258/2258; gate passed |
 | `sg-comments-rs` | `scene-graph/src/comments/` | 12 exports | `createCommentReply` (`--keep`: `crypto.getRandomValues` id; owner to confirm) | 2487/2487; gate passed; `icu_collator` for `localeCompare`; both wire patches |
 | `sg-icons-rs` | `scene-graph/src/icons/` | 2 exports | none | 445/445; gate passed |
+| `sg-shaders-rs` | `scene-graph/src/shaders/` | `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels` | per bridge | 662/662; gate passed |
+| `sg-instances-rs` | `scene-graph/src/instances/overrides.ts` | 16 exports | rest of `instances/` (SceneGraph, SceneNode, callbacks) | 3291/3291; gate passed; wire patch |
+| `sg-transfer-rs` | `scene-graph/src/transfer/` | `requireTransferReference` | per bridge | 284/284; gate passed; wire patch |
+| `sg-shape-with-text-rs` | `scene-graph/src/shape-with-text/` | `databaseCap`, `parallelogramSlant` | per bridge | 444/444; gate passed |
+| `sg-behaviours-rs` | `scene-graph/src/behaviours/` | `isNumberRange`, `guessOnOff` | per bridge | 410/410; gate passed |
+| `sg-generated-rs` | `scene-graph/src/generated/` | `stickyShadows`, `stickyWidth` | per bridge | 45/45; gate passed |
+| `sg-figjam-rs` | `scene-graph/src/figjam/` | `figJamFillMode` | per bridge | 201/201; gate passed |
+| `sg-plugin-data-rs` | `scene-graph/src/plugin-data/` | `isPluginDataEntry`, `hasPluginData`, `withoutPluginData` | `contentPluginData` (`--keep`: ICU sort over the whole table; owner to confirm) | 685/685; gate passed |
 | `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | `convertFills`, `convertStrokes` (`--keep`: read module-level `variableColorResolver`) | 1034/1034; gate passed; wire patch |
 | `fig-annotations-rs` | `fig/src/node-change/annotations.ts` | bridged exports | per bridge | 1048/1048; gate passed |
 | `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 1302/1302; gate passed |
@@ -139,8 +147,8 @@ Held for the owner, not committed (crates stay in the worktree):
 | `scene-graph/src/color/` | not started | wraps culori 4.0.2; no crate matches it, a faithful port is about 2,400 to 3,000 lines (size limit about 1,940); owner decides how to handle it; `sg-css-rs` already carries the culori parse, convert and gamut parts css/ uses, a starting point. Blocks the culori-dependent exports of design JSX, pen and fig |
 | `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
 | `sg-text-rs` (`scene-graph/src/text/`) | bridged, no recording | `record` refuses: 2 generated `formatListNumber` inputs crash the original (likely a giant roman/letter string, not confirmed); owner allows `--allow-dropped 2` or keeps `formatListNumber` in TS |
-| `sg-shaders-rs` (`scene-graph/src/shaders/`) | recorded (662 cases), not ported | time ran out; `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels` |
-| `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
+| `sg-components-rs` (`scene-graph/src/components/`) | bridged, not recorded | its only bridgeable export, `createComponentPropertyId`, uses `crypto.getRandomValues`, like `ids-rs` |
+| `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/`, `design-memory/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
 | `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (869 lines, limit 368) | inlines the shader Valibot schema, V8-exact `JSON.parse`/`stringify` and SHA-1 (`sha1` 0.11, re-add after `refresh`); `[[size]]` decision or keep `nameImagesForFigma`, `figImageEntries` in TS |
 | kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
 | `zip.ts`, scene graph `variations/`, `slots/`, `statuses/`, `hit-test/` | not bridgeable now | exports return fflate's `Unzipped` or take `SceneGraph`/`SceneNode` |
@@ -152,7 +160,7 @@ string, where TS returns the prototype's value, and `source-metadata-rs` `staleF
 In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
 In `sg-css-rs`, culori's 16 non-standard `color(--…)` profiles return an error where TS returns a color, `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
-In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only.
+In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
 In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argument `0`.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable

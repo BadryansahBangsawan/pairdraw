@@ -1,0 +1,50 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/source-metadata.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "source-metadata-rs",
+  "exports": [
+    {
+      "name": "staleFigmaRawFields",
+      "file": "packages/fig/src/source-metadata.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "editedFields",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlySet<string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "effectiveFigmaRawNodeFields",
+      "file": "packages/fig/src/source-metadata.ts",
+      "line": 112,
+      "reason": "uses `FigmaSourceCarrier`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "effectiveFigmaSourcePayload",
+      "file": "packages/fig/src/source-metadata.ts",
+      "line": 120,
+      "reason": "uses `FigmaSourceCarrier`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "readEffectiveFigmaRawField",
+      "file": "packages/fig/src/source-metadata.ts",
+      "line": 134,
+      "reason": "uses `FigmaSourceCarrier`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

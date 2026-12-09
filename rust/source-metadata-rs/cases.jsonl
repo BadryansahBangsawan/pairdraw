@@ -1,0 +1,302 @@
+{"fn":"staleFigmaRawFields","args":[["hello","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[{"$undefined":true}],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣkey_name-1","Hello World","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["abc./x/**/*.json",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ünïcödé","ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a","aba😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣ","hello world","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul","﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2","é  padded  ","ΣΊΣΥΦΟΣ"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","ünïcödésrc/a/b.ts","./x/**/*.jsona..b"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["{name} has {count} items","emoji 👍🏽 mix","straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2",".leading","src/a/b.ts﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello World","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","abc"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["","key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1",".leading","ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.ts"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","emoji 👍🏽 mix","{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣ","{name} has {count} items","a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated","{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","a..b","a..btrailing."]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello worlda"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.path","ns:key.path","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキスト","HELLO","hello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["","line1\nline2","Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.c","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","line1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello","trailing."]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","line1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["😀"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["HELLO","HELLO","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ab","é","Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.c","hello worldtab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["HELLO",":"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","hellotab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:cİstanbul","a😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated","é"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ab","a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello World","Hello World",":"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ab","src/a/b.tsünïcödé","straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","straße","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["{name} has {count} items","hello worldemoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["étrailing.","a:b:c","hello"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["éΣΊΣΥΦΟΣ","{name} has {count} itemsemoji 👍🏽 mix","ΣΊΣΥΦΟΣ"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:chello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["😀","hello"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a😀b😀c","a:b:c","ns:key.path"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","﻿bom","a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["  padded  straße",".leading","日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2","a😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a😀b😀c","{name} has {count} items","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a😀b😀c","a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul","emoji 👍🏽 mix","ab  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["😀","ns:key.path","key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["","Hello WorldΣΊΣΥΦΟΣ","src/a/b.tssrc/a/b.ts"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul","a..b","😀"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣa"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["  padded  line1\nline2","日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["  padded  ","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ab"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated./x/**/*.json"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","😀"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.straße","straße","line1\nline2{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.ts","line1\nline2./x/**/*.json","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["emoji 👍🏽 mix","  padded  ","line1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straße","straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a😀b😀c.leading","abc","src/a/b.ts"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["  padded  src/a/b.ts","line1\nline2","a:b:cline1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hellotrailing.","a:b:ckey_name-1","ΣΊΣΥΦΟΣ  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","a..b","é"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","tab\tseparated","hello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿boma😀b😀c","a..b","Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello","hello"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..bhello world","a:b:c","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","a😀b😀c","ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[":日本語のテキスト","a:b:ca.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキスト","{name} has {count} items","straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","a😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[":","Hello Worldline1\nline2","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["./x/**/*.json","trailing.key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","a:b:c{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.pathünïcödé","ünïcödé","trailing."]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","HELLO"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["HELLO","abc",""]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["abc"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","日本語のテキストünïcödé","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["éhello",".leading","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[":"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..btab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["emoji 👍🏽 mix","line1\nline2","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.ts","trailing.a😀b😀c","key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["./x/**/*.json","日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["emoji 👍🏽 mixa:b:c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["😀a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["é","src/a/b.ts","key_name-1İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated","line1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2","a.b.cabc"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["","﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキスト","a","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul","trailing."]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[":","trailing.","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1ΣΊΣΥΦΟΣ","key_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","a:b:c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","line1\nline2","日本語のテキストline1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.path","abc"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbul","ns:key.path"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ΣΊΣΥΦΟΣ"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","{name} has {count} items"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ab","İstanbul","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["😀{name} has {count} items",":﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","straßeHELLO"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.path","a..bhello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ab","ΣΊΣΥΦΟΣ",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated","﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキストa.b.c",":hello"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.c","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["akey_name-1"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["::","HELLO"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["{name} has {count} itemsemoji 👍🏽 mix","😀"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.path.leading","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["line1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","emoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["abc","trailing."]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["é","Hello Worldabc","HELLO"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","a.b.cHello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.HELLO"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.path"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["./x/**/*.jsonab"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["abc","a😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbulab","﻿bom",""]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.ca"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello world","ünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.c","日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a.b.c","ΣΊΣΥΦΟΣ日本語のテキスト"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello Worldns:key.path"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["é"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["HELLO","a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a","hello",".leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello World","a😀b😀c","line1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","😀","a:b:c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["日本語のテキスト","HELLOünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straße","ab  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1","{name} has {count} items","./x/**/*.json"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..bab","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["emoji 👍🏽 mix","src/a/b.ts"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[".leading","a.b.c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["Hello World","a:b:c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["﻿bom","a..b","  padded  "]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.tshello world","a","﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straße","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a","﻿bom:","a.b.c😀"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[".leading.leading"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["İstanbula😀b😀c","{name} has {count} items","Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hello","ab","Hello World"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[".leadingemoji 👍🏽 mix"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straße","abc","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straßetab\tseparated","  padded  ","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated","./x/**/*.json"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","Hello World","İstanbul"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.ts:","hello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["  padded  ","","./x/**/*.json"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["src/a/b.ts","a😀b😀c"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ünïcödé","İstanbulünïcödé"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["straße./x/**/*.json"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["ns:key.path","  padded  HELLO"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["trailing.","a.b.c","HELLOab"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["  padded  ","straße"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparatedtab\tseparated","ab"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","ns:key.path","😀"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["key_name-1","trailing.","hello world"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a:b:c","line1\nline2","﻿bom"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["a..b","İstanbulline1\nline2"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["tab\tseparated","tab\tseparated"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["./x/**/*.json"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["abc","a..b"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["b","a","B","é","10","9","a"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fillStyleId"]],"ok":{"$set":["styleIdForFill"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeStyleId"]],"ok":{"$set":["styleIdForStrokeFill"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textStyleId"]],"ok":{"$set":["styleIdForText"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["effectStyleId"]],"ok":{"$set":["styleIdForEffect"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["gridStyleId"]],"ok":{"$set":["styleIdForGrid"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fills"]],"ok":{"$set":["fillPaints","backgroundPaints","backgroundColor"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokes"]],"ok":{"$set":["strokePaints"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["effects"]],"ok":{"$set":["effects"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["blendMode"]],"ok":{"$set":["blendMode"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["layoutGrids"]],"ok":{"$set":["layoutGrids"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["guides"]],"ok":{"$set":["guides"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["exportSettings"]],"ok":{"$set":["exportSettings"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["status"]],"ok":{"$set":["sectionStatusInfo"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["cornerRadius"]],"ok":{"$set":["cornerRadius"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["independentCorners"]],"ok":{"$set":["rectangleCornerRadiiIndependent"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["topLeftRadius"]],"ok":{"$set":["rectangleTopLeftCornerRadius","rectangleCornerRadiiIndependent"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["topRightRadius"]],"ok":{"$set":["rectangleTopRightCornerRadius","rectangleCornerRadiiIndependent"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["bottomLeftRadius"]],"ok":{"$set":["rectangleBottomLeftCornerRadius","rectangleCornerRadiiIndependent"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["bottomRightRadius"]],"ok":{"$set":["rectangleBottomRightCornerRadius","rectangleCornerRadiiIndependent"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["cornerSmoothing"]],"ok":{"$set":["cornerSmoothing"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["borderTopWeight"]],"ok":{"$set":["borderTopWeight","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["borderRightWeight"]],"ok":{"$set":["borderRightWeight","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["borderBottomWeight"]],"ok":{"$set":["borderBottomWeight","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["borderLeftWeight"]],"ok":{"$set":["borderLeftWeight","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["independentStrokeWeights"]],"ok":{"$set":["borderStrokeWeightsIndependent","borderTopWeight","borderRightWeight","borderBottomWeight","borderLeftWeight","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeWeight"]],"ok":{"$set":["strokeWeight","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeAlign"]],"ok":{"$set":["strokeAlign","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeJoin"]],"ok":{"$set":["strokeJoin","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeMiterLimit"]],"ok":{"$set":["miterLimit","strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeCap"]],"ok":{"$set":["strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["dashPattern"]],"ok":{"$set":["strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["text"]],"ok":{"$set":["textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["styleRuns"]],"ok":{"$set":["textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontSize"]],"ok":{"$set":["fontSize","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontFamily"]],"ok":{"$set":["fontName","fontVersion","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontWeight"]],"ok":{"$set":["semanticWeight","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["italic"]],"ok":{"$set":["semanticItalic","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontStyle"]],"ok":{"$set":["fontName","fontVersion","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textAlignHorizontal"]],"ok":{"$set":["textAlignHorizontal","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textAlignVertical"]],"ok":{"$set":["textAlignVertical","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["lineHeight"]],"ok":{"$set":["lineHeight","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["letterSpacing"]],"ok":{"$set":["letterSpacing","textTracking","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textAutoResize"]],"ok":{"$set":["textAutoResize","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textDecorationStyle"]],"ok":{"$set":["textDecorationStyle","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textDecorationThickness"]],"ok":{"$set":["textDecorationThickness","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textDecorationFills"]],"ok":{"$set":["textDecorationFillPaints","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textUnderlineOffset"]],"ok":{"$set":["textUnderlineOffset","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["leadingTrim"]],"ok":{"$set":["leadingTrim","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["maxLines"]],"ok":{"$set":["maxLines","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textParagraphs"]],"ok":{"$set":["textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["listSpacing"]],"ok":{"$set":["listSpacing","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["paragraphSpacing"]],"ok":{"$set":["paragraphSpacing","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["paragraphIndent"]],"ok":{"$set":["paragraphIndent","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["hangingList"]],"ok":{"$set":["hangingList","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontVariations"]],"ok":{"$set":["fontVariations","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["opticalSizeFromFontSize"]],"ok":{"$set":["detachOpticalSizeFromFontSize","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontFeatures"]],"ok":{"$set":["fontVariantCommonLigatures","fontVariantContextualLigatures","toggledOnOTFeatures","toggledOffOTFeatures","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["minWidth"]],"ok":{"$set":["minSize"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["minHeight"]],"ok":{"$set":["minSize"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["maxWidth"]],"ok":{"$set":["maxSize"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["maxHeight"]],"ok":{"$set":["maxSize"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["vectorNetwork"]],"ok":{"$set":["vectorData","fillGeometry","strokeGeometry"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fillGeometry"]],"ok":{"$set":["fillGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeGeometry"]],"ok":{"$set":["strokeGeometry","vectorData"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["isMask"]],"ok":{"$set":["mask"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["maskType"]],"ok":{"$set":["maskType"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["maskIsOutline"]],"ok":{"$set":["maskIsOutline"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["componentPropertyDefinitions"]],"ok":{"$set":["componentPropDefs"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["componentPropertyReferences"]],"ok":{"$set":["componentPropRefs"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["componentPropertyAssignments"]],"ok":{"$set":["componentPropAssignments"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["variantPropSpecs"]],"ok":{"$set":["variantPropSpecs"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["prototypeReactions"]],"ok":{"$set":["prototypeInteractions"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["overflowDirection"]],"ok":{"$set":["scrollDirection"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fillStyleId","strokeStyleId","textStyleId","effectStyleId","gridStyleId","fills","strokes","effects","blendMode","layoutGrids","guides","exportSettings","status","cornerRadius","independentCorners","topLeftRadius","topRightRadius","bottomLeftRadius","bottomRightRadius","cornerSmoothing","borderTopWeight","borderRightWeight","borderBottomWeight","borderLeftWeight","independentStrokeWeights","strokeWeight","strokeAlign","strokeJoin","strokeMiterLimit","strokeCap","dashPattern","text","styleRuns","fontSize","fontFamily","fontWeight","italic","fontStyle","textAlignHorizontal","textAlignVertical","lineHeight","letterSpacing","textAutoResize","textDecorationStyle","textDecorationThickness","textDecorationFills","textUnderlineOffset","leadingTrim","maxLines","textParagraphs","listSpacing","paragraphSpacing","paragraphIndent","hangingList","fontVariations","opticalSizeFromFontSize","fontFeatures","minWidth","minHeight","maxWidth","maxHeight","vectorNetwork","fillGeometry","strokeGeometry","isMask","maskType","maskIsOutline","componentPropertyDefinitions","componentPropertyReferences","componentPropertyAssignments","variantPropSpecs","prototypeReactions","overflowDirection"]],"ok":{"$set":["styleIdForFill","styleIdForStrokeFill","styleIdForText","styleIdForEffect","styleIdForGrid","fillPaints","backgroundPaints","backgroundColor","strokePaints","effects","blendMode","layoutGrids","guides","exportSettings","sectionStatusInfo","cornerRadius","rectangleCornerRadiiIndependent","rectangleTopLeftCornerRadius","rectangleTopRightCornerRadius","rectangleBottomLeftCornerRadius","rectangleBottomRightCornerRadius","cornerSmoothing","borderTopWeight","strokeGeometry","vectorData","borderRightWeight","borderBottomWeight","borderLeftWeight","borderStrokeWeightsIndependent","strokeWeight","strokeAlign","strokeJoin","miterLimit","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion","fontSize","fontName","fontVersion","semanticWeight","semanticItalic","textAlignHorizontal","textAlignVertical","lineHeight","letterSpacing","textTracking","textAutoResize","textDecorationStyle","textDecorationThickness","textDecorationFillPaints","textUnderlineOffset","leadingTrim","maxLines","listSpacing","paragraphSpacing","paragraphIndent","hangingList","fontVariations","detachOpticalSizeFromFontSize","fontVariantCommonLigatures","fontVariantContextualLigatures","toggledOnOTFeatures","toggledOffOTFeatures","minSize","maxSize","fillGeometry","mask","maskType","maskIsOutline","componentPropDefs","componentPropRefs","componentPropAssignments","variantPropSpecs","prototypeInteractions","scrollDirection"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["overflowDirection","prototypeReactions","variantPropSpecs","componentPropertyAssignments","componentPropertyReferences","componentPropertyDefinitions","maskIsOutline","maskType","isMask","strokeGeometry","fillGeometry","vectorNetwork","maxHeight","maxWidth","minHeight","minWidth","fontFeatures","opticalSizeFromFontSize","fontVariations","hangingList","paragraphIndent","paragraphSpacing","listSpacing","textParagraphs","maxLines","leadingTrim","textUnderlineOffset","textDecorationFills","textDecorationThickness","textDecorationStyle","textAutoResize","letterSpacing","lineHeight","textAlignVertical","textAlignHorizontal","fontStyle","italic","fontWeight","fontFamily","fontSize","styleRuns","text","dashPattern","strokeCap","strokeMiterLimit","strokeJoin","strokeAlign","strokeWeight","independentStrokeWeights","borderLeftWeight","borderBottomWeight","borderRightWeight","borderTopWeight","cornerSmoothing","bottomRightRadius","bottomLeftRadius","topRightRadius","topLeftRadius","independentCorners","cornerRadius","status","exportSettings","guides","layoutGrids","blendMode","effects","strokes","fills","gridStyleId","effectStyleId","textStyleId","strokeStyleId","fillStyleId"]],"ok":{"$set":["scrollDirection","prototypeInteractions","variantPropSpecs","componentPropAssignments","componentPropRefs","componentPropDefs","maskIsOutline","maskType","mask","strokeGeometry","vectorData","fillGeometry","maxSize","minSize","fontVariantCommonLigatures","fontVariantContextualLigatures","toggledOnOTFeatures","toggledOffOTFeatures","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion","detachOpticalSizeFromFontSize","fontVariations","hangingList","paragraphIndent","paragraphSpacing","listSpacing","maxLines","leadingTrim","textUnderlineOffset","textDecorationFillPaints","textDecorationThickness","textDecorationStyle","textAutoResize","letterSpacing","textTracking","lineHeight","textAlignVertical","textAlignHorizontal","fontName","fontVersion","semanticItalic","semanticWeight","fontSize","miterLimit","strokeJoin","strokeAlign","strokeWeight","borderStrokeWeightsIndependent","borderTopWeight","borderRightWeight","borderBottomWeight","borderLeftWeight","cornerSmoothing","rectangleBottomRightCornerRadius","rectangleCornerRadiiIndependent","rectangleBottomLeftCornerRadius","rectangleTopRightCornerRadius","rectangleTopLeftCornerRadius","cornerRadius","sectionStatusInfo","exportSettings","guides","layoutGrids","blendMode","effects","strokePaints","fillPaints","backgroundPaints","backgroundColor","styleIdForGrid","styleIdForEffect","styleIdForText","styleIdForStrokeFill","styleIdForFill"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fills","x","width","fills","strokeWeight","borderTopWeight","text","fontSize"]],"ok":{"$set":["fillPaints","backgroundPaints","backgroundColor","strokeWeight","strokeGeometry","vectorData","borderTopWeight","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion","fontSize"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[[]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fills"]],"ok":{"$set":["fillPaints","backgroundPaints","backgroundColor"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["blendMode","textAlignHorizontal","textAlignVertical"]],"ok":{"$set":["blendMode","textAlignHorizontal","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion","textAlignVertical"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["width","x"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fillStyleId"]],"ok":{"$set":["styleIdForFill"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokeStyleId"]],"ok":{"$set":["styleIdForStrokeFill"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textStyleId"]],"ok":{"$set":["styleIdForText"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["effectStyleId"]],"ok":{"$set":["styleIdForEffect"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["gridStyleId"]],"ok":{"$set":["styleIdForGrid"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["strokes"]],"ok":{"$set":["strokePaints"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontFamily"]],"ok":{"$set":["fontName","fontVersion","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontWeight"]],"ok":{"$set":["semanticWeight","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["italic"]],"ok":{"$set":["semanticItalic","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontStyle"]],"ok":{"$set":["fontName","fontVersion","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontSize"]],"ok":{"$set":["fontSize","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["lineHeight"]],"ok":{"$set":["lineHeight","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["letterSpacing"]],"ok":{"$set":["letterSpacing","textTracking","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textDecoration"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["textCase"]],"ok":{"$set":[]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["fontFeatures"]],"ok":{"$set":["fontVariantCommonLigatures","fontVariantContextualLigatures","toggledOnOTFeatures","toggledOffOTFeatures","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["paragraphSpacing"]],"ok":{"$set":["paragraphSpacing","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["paragraphIndent"]],"ok":{"$set":["paragraphIndent","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["listSpacing"]],"ok":{"$set":["listSpacing","textData","derivedTextData","textUserLayoutVersion","textExplicitLayoutVersion"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["effects"]],"ok":{"$set":["effects"]},"post":true}
+{"fn":"staleFigmaRawFields","args":[["layoutGrids"]],"ok":{"$set":["layoutGrids"]},"post":true}

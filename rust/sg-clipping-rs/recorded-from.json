@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/clipping.ts",
+  "files": 13,
+  "fingerprint": "2d33b4671651c5f9",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 564,
+  "cases_hash": "9dd50700af7df137",
+  "generated": 564,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,61 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/clipping.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-clipping-rs",
+  "exports": [
+    {
+      "name": "clipPolygon",
+      "file": "packages/scene-graph/src/clipping.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "subject",
+          "ts_type": "Vector[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "clipCorners",
+          "ts_type": "Vector[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clipBoundsToPolygon",
+      "file": "packages/scene-graph/src/clipping.ts",
+      "line": 93,
+      "params": [
+        {
+          "name": "bounds",
+          "ts_type": "VisualBounds",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "clipCorners",
+          "ts_type": "Vector[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VisualBounds | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

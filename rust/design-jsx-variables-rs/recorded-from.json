@@ -1,0 +1,15 @@
+{
+  "unit": "packages/design-jsx/src/variables/",
+  "files": 4,
+  "fingerprint": "ece1132a213eb20c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 31,
+  "cases_hash": "e27f8848f2a098da",
+  "generated": 31,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,135 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/variables/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-variables-rs",
+  "exports": [
+    {
+      "name": "scalarProps",
+      "file": "packages/design-jsx/src/variables/props.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "BindingContext",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BoundProp[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "paintProps",
+      "file": "packages/design-jsx/src/variables/props.ts",
+      "line": 64,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "Pick<BindingContext, 'text'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BoundProp[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "collectionNamed",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 56,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyVariableDefinitions",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 136,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveVariableId",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 171,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "requireVariableId",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 190,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variableModes",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 203,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveForLayer",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 228,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindVariableProp",
+      "file": "packages/design-jsx/src/variables/graph.ts",
+      "line": 253,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isVariable",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 44,
+      "reason": "checks for its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    },
+    {
+      "name": "isMode",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 48,
+      "reason": "checks for its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    },
+    {
+      "name": "isVariableInput",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 53,
+      "reason": "accepts variables by their symbol key; its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    },
+    {
+      "name": "designVar",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 66,
+      "reason": "returns a frozen object keyed by a symbol; its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    },
+    {
+      "name": "defineVars",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 79,
+      "reason": "returns frozen handles keyed by a symbol; its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    },
+    {
+      "name": "defineMode",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 99,
+      "reason": "takes defineVars handles and mutates their shared collection definition; its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    },
+    {
+      "name": "designMode",
+      "file": "packages/design-jsx/src/variables/index.ts",
+      "line": 122,
+      "reason": "returns a frozen object keyed by a symbol; its values carry Symbol.for('pairdraw.variable'/'pairdraw.variable-mode') keys, which JSON cannot carry across the bridge"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

@@ -1,0 +1,5 @@
+{"fn":"paintProps","args":[{"text":false}]}
+{"fn":"paintProps","args":[{"text":true}]}
+{"fn":"scalarProps","args":[{"text":false,"grid":false,"wrap":false}]}
+{"fn":"scalarProps","args":[{"text":true,"grid":false,"wrap":false}]}
+{"fn":"scalarProps","args":[{"text":false,"grid":true,"wrap":false}]}

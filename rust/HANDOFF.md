@@ -106,6 +106,8 @@ been written, and nothing is wired or enabled.
 | `sg-gradient-rs` | `scene-graph/src/gradient.ts` | bridged exports | `defaultMeshGrid`, `resampleMeshPoints` (`--keep`: generated grid sizes made an 80 MB recording) | 2476/2476; gate passed |
 | `sg-effects-rs` | `scene-graph/src/effects.ts` | bridged exports | per bridge | 623/623; gate passed |
 | `sg-clipping-rs` | `scene-graph/src/clipping.ts` | bridged exports | per bridge | 564/564; gate passed |
+| `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3893/3893; gate passed; carries ports of postcss-value-parser, the culori parts it uses, and fdlibm `cbrt` |
+| `sg-layout-rs` | `scene-graph/src/layout/` | 9 pure helpers | per bridge | 1549/1549; gate passed |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -123,8 +125,11 @@ Held for the owner, not committed (crates stay in the worktree):
 | `dom-css-react-rs` (`dom-css/src/export/components/react/`) | diff 1057/1057; gate fails only `literals` | the port spells five ESTree/JSX node type names that `@pairdraw/emit` builds; fix by allowing `recorded-literal` for them (owner) or by depending on emit's builders as a plain Rust library. `reactComponent`, `NUMBER_STATE`, `reactImport` kept in TS (acorn/esrap) |
 | `fig-font-rs` (`fig/src/node-change/font/`) | diff 1508/1508; gate fails only `literals` | the port spells `constructor`, `toString`, `__proto__` to reproduce the recorded TypeError for `Object.prototype` keys; owner allows `recorded-literal` or accepts the failure |
 | `sg-parse-path-rs` (`scene-graph/src/parse-path.ts`) | diff 1690/1690; gate fails only `size` (781 lines, limit 644) | line-for-line svgpath 2.6.0 (exact parser errors, arc conversion); needs a `[[size]]` decision |
-| `scene-graph/src/color/` | not started | wraps culori 4.0.2; no crate matches it, a faithful port is about 2,400 to 3,000 lines (size limit about 1,940); owner decides how to handle it. Blocks the culori-dependent exports of design JSX, pen and fig |
+| `scene-graph/src/color/` | not started | wraps culori 4.0.2; no crate matches it, a faithful port is about 2,400 to 3,000 lines (size limit about 1,940); owner decides how to handle it; `sg-css-rs` already carries the culori parse, convert and gamut parts css/ uses, a starting point. Blocks the culori-dependent exports of design JSX, pen and fig |
 | `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
+| `sg-text-rs` (`scene-graph/src/text/`) | bridged, no recording | `record` refuses: 2 generated `formatListNumber` inputs crash the original (likely a giant roman/letter string, not confirmed); owner allows `--allow-dropped 2` or keeps `formatListNumber` in TS |
+| `sg-shaders-rs` (`scene-graph/src/shaders/`) | recorded (662 cases), not ported | time ran out; `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels` |
+| `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
@@ -132,6 +137,7 @@ Open differences no recorded case reaches: for `Object.prototype` keys such as `
 string, where TS returns the prototype's value, and `source-metadata-rs` `staleFigmaRawFields(["constructor"])` returns an empty set where TS holds `Object`. No caller passes such keys. `fig-fonts-rs` turns a lone surrogate in a family name into U+FFFD.
 In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
+In `sg-css-rs`, culori's 16 non-standard `color(--…)` profiles return an error where TS returns a color, `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
 In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argument `0`.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable
@@ -158,7 +164,7 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   matches it in the last bit. `ferrigura-jsmath` 0.11 (crates.io, `forbid(unsafe_code)`, no build
   script) matches V8 and is used by ancestor-turn, arrow-caps and vector-network; it assumes FMA,
   so x86-64 without FMA is unchecked. `geometry-rs/src/port/trig.rs` is a separate hand port of
-  the same functions (libm fallback above |x| > 2^19*pi/2); move it to `ferrigura-jsmath` later.
+  the same functions (libm fallback above |x| > 2^19*pi/2); move it to `ferrigura-jsmath` later. `Math.cbrt` also differs from `f64::cbrt` (23,131 of 200,000 samples); `sg-css-rs` carries fdlibm `cbrt`.
 - `--pin-clock` pins `Date` and `Math.random`, not `crypto.getRandomValues`.
 - `inflate-rs` and `fig-rs` return `Uint8Array`, and `dom-css-behaviours-rs` returns a `Map`: all carry the `wire.rs` patch.
 - Units that import `fig.kiwi?raw` record and gate with one more loader:

@@ -1,0 +1,662 @@
+{"fn":"parseShaderUniforms","args":["😀"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.pathünïcödé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mixkey_name-1"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["Hello World"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["./x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["HELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["  padded  "],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ab😀"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a.b.c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["İstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mix"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.pathstraße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a:b:cHello World"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[""],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing.hello"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abca.b.c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[".leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ab"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀ca😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["tab\tseparated"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀c./x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["éa:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..bab"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[":"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΊΣΥΦΟΣ./x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2hello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["é"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["HELLO  padded  "],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["src/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing.abc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing."],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ünïcödé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[":a:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["İstanbulHELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..bns:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["éabc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[":key_name-1"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2😀"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストtab\tseparated"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["./x/**/*.jsonhello"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straßea"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["{name} has {count} items"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["  padded  a"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["Hello World:"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["éstraße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿bom.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a.b.ca..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ünïcödé.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストa.b.c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello worldsrc/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.pathHELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ünïcödé日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a.b.csrc/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["İstanbulkey_name-1"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["HELLOHELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.pathtrailing."],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello worlda.b.c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abhello"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["./x/**/*.jsonHELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["atrailing."],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[".leadingsrc/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["😀日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straße😀"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["helloa:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1src/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abcns:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2ΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["😀HELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.pathkey_name-1"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["src/a/b.tsa😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["aİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hellokey_name-1"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello worldemoji 👍🏽 mix"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1./x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["tab\tseparated./x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストa:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing.straße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a.b.c.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["éİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿boma:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.patha:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["{name} has {count} itemsé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mix  padded  "],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abcΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ünïcödéΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀chello"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["tab\tseparated日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["src/a/b.tsHELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["étab\tseparated"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["  padded  abc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2a😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2line1\nline2"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["absrc/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mixabc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..ba:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΊΣΥΦΟΣünïcödé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mixa"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキスト:"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["aa..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキスト  padded  "],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["é﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1straße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["İstanbul日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.pathİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿bom  padded  "],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[".leadinga😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abcünïcödé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストa😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["HELLO日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..bline1\nline2"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello world😀"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straße./x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["Hello Worlda"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2Hello World"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..bé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.path﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["{name} has {count} itemsHello World"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["tab\tseparatedhello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello world日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing../x/**/*.json"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["Hello Worlda..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hellostraße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["tab\tseparatedİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a:b:csrc/a/b.ts"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[":İstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["HELLO﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["./x/**/*.jsoné"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΊΣΥΦΟΣ.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿bomabc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ünïcödéa😀b😀c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["İstanbul.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing.HELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストns:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mixns:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["{name} has {count} itemsa.b.c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["HELLOa..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abc{name} has {count} items"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[":straße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語のテキストstraße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["tab\tseparatedstraße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["éhello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[":a..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["trailing.line1\nline2"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abtab\tseparated"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀c﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..ba..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["Hello Worldİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["  padded  straße"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ns:key.path😀"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["éline1\nline2"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿bomns:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["./x/**/*.jsontab\tseparated"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[".leading  padded  "],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a..ba"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["src/a/b.ts﻿bom"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1:"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straße{name} has {count} items"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["line1\nline2trailing."],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abünïcödé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["  padded  hello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["hello worldhello"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abc.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["emoji 👍🏽 mixİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["abΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀ca..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b😀c{name} has {count} items"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["key_name-1a:b:c"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["helloé"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ans:key.path"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a:b:ca"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ünïcödé{name} has {count} items"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["﻿bomHELLO"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["src/a/b.tshello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straßea..b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["😀hello world"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":[".leading.leading"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["./x/**/*.json日本語のテキスト"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["src/a/b.tsİstanbul"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["straßeab"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["héllo wörld"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["👍🏽 thumbs"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["日本語"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ılık ırmak"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["👨‍👩‍👧 family"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a😀b"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a²b x½ y①"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["aⅠb Ⅻ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a𐐀b 𝐀bc"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["कि ٣٤"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["Iı İi"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["K K k"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ſ s S"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["x‍y 👨‍👩‍👧"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["a b c　d"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["١٢٣ ٤٥"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["𝟘𝟙 ²³"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["snake_case foo-bar o'neil"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ǅungla Ǆ"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["one\r\ntwo threefour"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["café café"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["ΣΑΣ σας ς"],"ok":{"uniforms":[],"error":null},"post":true}
+{"fn":"shaderSourceKey","args":["a..b"],"ok":"89cf32c3485db5a7ef8d53c8ad5b9b5fff9b466f","post":true}
+{"fn":"shaderSourceKey","args":["{name} has {count} itemsns:key.path"],"ok":"dcfe9cdd84d04dce21e71130b31a9b5f7f4a55b3","post":true}
+{"fn":"shaderSourceKey","args":["{name} has {count} items"],"ok":"94960b46864862c69aef22e6f6e8f79c679f23f1","post":true}
+{"fn":"shaderSourceKey","args":["abc"],"ok":"a9993e364706816aba3e25717850c26c9cd0d89d","post":true}
+{"fn":"shaderSourceKey","args":["tab\tseparatedsrc/a/b.ts"],"ok":"4a51185ba3009bef382b314719c2311e8e9e428c","post":true}
+{"fn":"shaderSourceKey","args":["ab"],"ok":"da23614e02469a0d7c7bd1bdab5c9c474b1904dc","post":true}
+{"fn":"shaderSourceKey","args":["İstanbul"],"ok":"da19ec0a30889dfc79dd54d72118e86a3cc78df7","post":true}
+{"fn":"shaderSourceKey","args":["a"],"ok":"86f7e437faa5a7fce15d1ddcb9eaeaea377667b8","post":true}
+{"fn":"shaderSourceKey","args":["a.b.c"],"ok":"62322b00c8c084c1c93c431e795e92e1f2216efa","post":true}
+{"fn":"shaderSourceKey","args":["Hello World"],"ok":"0a4d55a8d778e5022fab701977c5d840bbc486d0","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödé"],"ok":"bf5f8ac304f8a364c02e108151c3a18c4c6eb4ce","post":true}
+{"fn":"shaderSourceKey","args":["a😀b😀c"],"ok":"a70c53dd4598116f54bc999efeaa13adf16cdeb2","post":true}
+{"fn":"shaderSourceKey","args":["HELLO"],"ok":"c65f99f8c5376adadddc46d5cbcf5762f9e55eb7","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキスト"],"ok":"5978763927b179070813a25e91274880a2c16892","post":true}
+{"fn":"shaderSourceKey","args":["a:b:c"],"ok":"70bce09e827a98fe6acf7c3e9b0bcf136bc382ed","post":true}
+{"fn":"shaderSourceKey","args":["İstanbula..b"],"ok":"cdcc5166eed0f59e173598ae6206dfc86f3988ee","post":true}
+{"fn":"shaderSourceKey","args":[""],"ok":"da39a3ee5e6b4b0d3255bfef95601890afd80709","post":true}
+{"fn":"shaderSourceKey","args":["straße"],"ok":"62394a9f293949fe6b7e9fc5118337cb6311cd3f","post":true}
+{"fn":"shaderSourceKey","args":["tab\tseparated"],"ok":"c2840e712dfdf4f39d74403ee3bb493351d691fb","post":true}
+{"fn":"shaderSourceKey","args":["😀"],"ok":"9c533688a979a858cbd6a43c9f91aba624651f18","post":true}
+{"fn":"shaderSourceKey","args":["hello"],"ok":"aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d","post":true}
+{"fn":"shaderSourceKey","args":["ΣΊΣΥΦΟΣ"],"ok":"1865958b52abf9f3f600916141ea927226d383f4","post":true}
+{"fn":"shaderSourceKey","args":["trailing.a"],"ok":"a210af7beaa0fda4cb8cf84d52bf667476708af6","post":true}
+{"fn":"shaderSourceKey","args":["  padded  "],"ok":"4809cd5b61c206703caf5a9f0037d840772cdbb9","post":true}
+{"fn":"shaderSourceKey","args":["a😀b😀cé"],"ok":"f0488fb60c7c7cb290cb762038afc70cae870c2b","post":true}
+{"fn":"shaderSourceKey","args":["ns:key.path"],"ok":"b7cc91751a29391be7964712e98b8c5b72de3a12","post":true}
+{"fn":"shaderSourceKey","args":["HELLOünïcödé"],"ok":"280d24a126eb7daf87861e45e85d29814739b228","post":true}
+{"fn":"shaderSourceKey","args":["src/a/b.ts"],"ok":"fe6c19f8d4a8d6185c23698c6b7aad2799ea63ff","post":true}
+{"fn":"shaderSourceKey","args":["./x/**/*.json"],"ok":"a02d4882ff9ff381bdceefbadf6dd884755a7691","post":true}
+{"fn":"shaderSourceKey","args":["a:b:ca:b:c"],"ok":"0607ddf58affff48dd5fc36ecccd6e9320351cb7","post":true}
+{"fn":"shaderSourceKey","args":["aabc"],"ok":"84bb906a0633227fc09c15558cda30058d7fb41a","post":true}
+{"fn":"shaderSourceKey","args":["é"],"ok":"7e3fbcf1b6a69221cd8eef7442ef3b51a253bb49","post":true}
+{"fn":"shaderSourceKey","args":["😀İstanbul"],"ok":"3ed4666f4ea1fb29feccbfb25a9215550041ecd9","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2"],"ok":"05eed6236c8bda5ecf7af09bae911f9d5f90998b","post":true}
+{"fn":"shaderSourceKey","args":[":"],"ok":"05a79f06cf3f67f726dae68d18a2290f6c9a50c9","post":true}
+{"fn":"shaderSourceKey","args":["emoji 👍🏽 mix"],"ok":"924634b2a21c11ee8eb743e2b74b806e532e899d","post":true}
+{"fn":"shaderSourceKey","args":["ΣΊΣΥΦΟΣ日本語のテキスト"],"ok":"82787829a1384b2f2717eef075ba5da132c694eb","post":true}
+{"fn":"shaderSourceKey","args":["abİstanbul"],"ok":"25da3be3827d72ef44340724fa2e8d27fc0da684","post":true}
+{"fn":"shaderSourceKey","args":["./x/**/*.jsontrailing."],"ok":"650c97770e5ed4582468e8b5f0253646afc8c9e7","post":true}
+{"fn":"shaderSourceKey","args":["hello world"],"ok":"2aae6c35c94fcfb415dbe95f408b9ce91ee846ed","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキスト😀"],"ok":"425cc04cf9b8f6eacb0c9f2dc72ac77ace8a539a","post":true}
+{"fn":"shaderSourceKey","args":["a.b.csrc/a/b.ts"],"ok":"c67c8b9bc23ed320f2c41fefaed989f1ce637bf2","post":true}
+{"fn":"shaderSourceKey","args":["{name} has {count} itemsHELLO"],"ok":"1c7a1219cffe24dbfad8beb4f21a5c25426ad8ac","post":true}
+{"fn":"shaderSourceKey","args":["abcé"],"ok":"9751f31992227c3d3275a961c881b1234dfed82e","post":true}
+{"fn":"shaderSourceKey","args":["{name} has {count} itemsa..b"],"ok":"052c7bb369ffdef43fa3ad70d839a6f7b00f5a82","post":true}
+{"fn":"shaderSourceKey","args":["ns:key.pathns:key.path"],"ok":"3edab1608981b69c32d5f7f9faac5f9606269a58","post":true}
+{"fn":"shaderSourceKey","args":["trailing."],"ok":"07a86d5eb2ff0a0fe10db588102e40551ba06339","post":true}
+{"fn":"shaderSourceKey","args":["a..bns:key.path"],"ok":"b4b10f781a4d2823a71458d892a51b54d1cfd7f7","post":true}
+{"fn":"shaderSourceKey","args":["ns:key.pathhello"],"ok":"99511bd63eab0e0d3d0e0cf551dabfcdff5be885","post":true}
+{"fn":"shaderSourceKey","args":["trailing../x/**/*.json"],"ok":"73c95a68a9009beadbc1b6c0532c2b9b844efe59","post":true}
+{"fn":"shaderSourceKey","args":["{name} has {count} itemstrailing."],"ok":"ae801ecf025da28db716f1cb8f1064e4787c5be6","post":true}
+{"fn":"shaderSourceKey","args":["key_name-1"],"ok":"e400781675df5818ffe8fae4ecb426a5e96e7db8","post":true}
+{"fn":"shaderSourceKey","args":["HELLOhello world"],"ok":"be58203388845afd693e1da94dcf54723bb6aee6","post":true}
+{"fn":"shaderSourceKey","args":["﻿bom"],"ok":"8977a09340e2003f904fc36dccadad4d0e6e54a8","post":true}
+{"fn":"shaderSourceKey","args":["abca.b.c"],"ok":"f88c62e09f780602fc28464c700f92c05f2ce0ad","post":true}
+{"fn":"shaderSourceKey","args":["a😀b😀cünïcödé"],"ok":"1000c441214ee3dc24b52631f4071664976b0e42","post":true}
+{"fn":"shaderSourceKey","args":["./x/**/*.jsonemoji 👍🏽 mix"],"ok":"fc07a95f3e4bbe43d30437cfe94e6097d284425e","post":true}
+{"fn":"shaderSourceKey","args":["hellohello"],"ok":"0b156215b189103c3d268f61299a854cd0b31e70","post":true}
+{"fn":"shaderSourceKey","args":["a:b:c😀"],"ok":"a9c55c05a8231c60d1039e9ba9df1e5d2b224c3e","post":true}
+{"fn":"shaderSourceKey","args":[".leading"],"ok":"e44554b8953ec171598bdd204966bddc7c5176ff","post":true}
+{"fn":"shaderSourceKey","args":["abca😀b😀c"],"ok":"1865ffdd8048177f11b6057a6f802c22805558f6","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキストİstanbul"],"ok":"dc6c41514fd7984b3279fd7cea2e1153e1464b83","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキストa"],"ok":"a27f4ebf6078b77c537fda2d23b3739ca31a887a","post":true}
+{"fn":"shaderSourceKey","args":["emoji 👍🏽 mixns:key.path"],"ok":"536bb63f8d7dcf83315b7d924da9ff13d0220460","post":true}
+{"fn":"shaderSourceKey","args":["abca..b"],"ok":"22c20e8b3f6ee4466dd21d68ad79111484aef7d3","post":true}
+{"fn":"shaderSourceKey","args":["abcns:key.path"],"ok":"1f56e1967dc65b0bd879afdeee21ec4f213c48d2","post":true}
+{"fn":"shaderSourceKey","args":["trailing.é"],"ok":"d3c0ff60070c6e45856533e46860686ac92d0db4","post":true}
+{"fn":"shaderSourceKey","args":["src/a/b.tsİstanbul"],"ok":"6ddaee90e43be731bcacb7c9768e5f7d428e3a37","post":true}
+{"fn":"shaderSourceKey","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":"170f09b6b7ffff8aa51445a2403ea15f6542fbaf","post":true}
+{"fn":"shaderSourceKey","args":["ns:key.pathünïcödé"],"ok":"a9183af8f28028c7c020ac6210507f86e9884737","post":true}
+{"fn":"shaderSourceKey","args":["hello worldtab\tseparated"],"ok":"018399439ca48078a81bd7e7930334afbb3b68f7","post":true}
+{"fn":"shaderSourceKey","args":["straßeHELLO"],"ok":"9b66b3da3e48cd6bed9cd6257daea938a048aa06","post":true}
+{"fn":"shaderSourceKey","args":["a..bHELLO"],"ok":"b782fd32fd4d8130841fe70c6e48a43a1aa3898f","post":true}
+{"fn":"shaderSourceKey","args":["tab\tseparatedline1\nline2"],"ok":"13181de7588e963182b7a7f37b9d04fa893e1ddd","post":true}
+{"fn":"shaderSourceKey","args":[".leadingΣΊΣΥΦΟΣ"],"ok":"955db83bcdd3c6d1c1de2b13097d1c445f0d21f7","post":true}
+{"fn":"shaderSourceKey","args":["😀HELLO"],"ok":"c91d82ae1562d46bf7e11c3ae43e3e31af119d63","post":true}
+{"fn":"shaderSourceKey","args":["abcΣΊΣΥΦΟΣ"],"ok":"7177a9b3ee32830810ec6664f639c4cf785a9e93","post":true}
+{"fn":"shaderSourceKey","args":["ΣΊΣΥΦΟΣline1\nline2"],"ok":"d86be603f2b0d11554409dd72204bd84e98090dd","post":true}
+{"fn":"shaderSourceKey","args":["emoji 👍🏽 mix日本語のテキスト"],"ok":"8c007185a0eac0ffbac81278bb78bb0767ba333a","post":true}
+{"fn":"shaderSourceKey","args":["İstanbul日本語のテキスト"],"ok":"b4f62b710a69c019f04c2d6c00d14286d1be5be5","post":true}
+{"fn":"shaderSourceKey","args":["﻿bom😀"],"ok":"515743d1b68b588fc9a258b37119b21a2cb664af","post":true}
+{"fn":"shaderSourceKey","args":["key_name-1trailing."],"ok":"73a66fe8f9296f677bc4f68735195f4615111205","post":true}
+{"fn":"shaderSourceKey","args":["./x/**/*.json日本語のテキスト"],"ok":"ac63d26e531132202b4a2f15691e75f9bd6506df","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödé日本語のテキスト"],"ok":"a0976b343a066eb5ec6dbaeadbbd02d1ccb43f0b","post":true}
+{"fn":"shaderSourceKey","args":["Hello Worlda.b.c"],"ok":"b29f5a2632624b5d96ea9223c0d144c675e8229d","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2:"],"ok":"bf8f1d11834061acd002fe0b6445ac2e13ec9277","post":true}
+{"fn":"shaderSourceKey","args":["helloHELLO"],"ok":"8ece8542032cac9056af9adbbdfc0a71d18078cb","post":true}
+{"fn":"shaderSourceKey","args":["aHello World"],"ok":"87715b29afef04b06df98277c51597c975e55b5e","post":true}
+{"fn":"shaderSourceKey","args":["﻿bomtrailing."],"ok":"9deba9832b88fa6e4e85c82faaa1f286b569c7ee","post":true}
+{"fn":"shaderSourceKey","args":["trailing.HELLO"],"ok":"1eece09b0391a5f69477c8660eaef2f7af38642f","post":true}
+{"fn":"shaderSourceKey","args":["Hello World😀"],"ok":"a470d098570a19b14778b5d311695f92b68317cc","post":true}
+{"fn":"shaderSourceKey","args":["trailing.a😀b😀c"],"ok":"e415cd2a0101ddc6c41ec7d2a44b910330fd71d9","post":true}
+{"fn":"shaderSourceKey","args":["İstanbulab"],"ok":"569695845819975aea3252cb934f9381fdac61ec","post":true}
+{"fn":"shaderSourceKey","args":["  padded  hello world"],"ok":"311d8a7d853eee5c59ad6ef747216059800f925e","post":true}
+{"fn":"shaderSourceKey","args":["a:b:ctab\tseparated"],"ok":"eeb3542a153d4f77849ad5e71a57139e5e8dd316","post":true}
+{"fn":"shaderSourceKey","args":["a:b:c./x/**/*.json"],"ok":"cc4063b3b3051dd30dd90d4e12a897f672b61634","post":true}
+{"fn":"shaderSourceKey","args":["﻿bomHello World"],"ok":"2c61b5fb3162c20b6456e71557146e91b875e5ac","post":true}
+{"fn":"shaderSourceKey","args":["😀😀"],"ok":"2c447dbae3c8505083c3710455bd51a08473fd6b","post":true}
+{"fn":"shaderSourceKey","args":["tab\tseparatedΣΊΣΥΦΟΣ"],"ok":"4eb1ecafd170e81b8f10fe90f5fd160e6de9dc13","post":true}
+{"fn":"shaderSourceKey","args":["éa.b.c"],"ok":"e7ce56a19dbbc3d145d813134ddcf2e682a48a8e","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキスト.leading"],"ok":"ae567a05047edb8487be283f5c02a3ae439a2623","post":true}
+{"fn":"shaderSourceKey","args":["aünïcödé"],"ok":"bbc6886ba9851b8539d6609fc218ac3b5a84b9ed","post":true}
+{"fn":"shaderSourceKey","args":["  padded  emoji 👍🏽 mix"],"ok":"7f6f8eb290a215ddf29af68fc22e8f00af321701","post":true}
+{"fn":"shaderSourceKey","args":["İstanbula😀b😀c"],"ok":"5e818a6cddc0e2409447823116dacf9cc25d2abc","post":true}
+{"fn":"shaderSourceKey","args":["ns:key.path{name} has {count} items"],"ok":"4bacd88b133e168006763e9ff53abbab4173f3fc","post":true}
+{"fn":"shaderSourceKey","args":["a😀b😀ca"],"ok":"3c8479b9e9a2b8517229483f0400ca75fc8c7bc1","post":true}
+{"fn":"shaderSourceKey","args":[":hello"],"ok":"87399cdd78b4dddeec447f952b5b47b34f4d69e9","post":true}
+{"fn":"shaderSourceKey","args":["İstanbulHELLO"],"ok":"2837de7870ab2305bbeeaa8ac3b067efe2281700","post":true}
+{"fn":"shaderSourceKey","args":["src/a/b.tsa.b.c"],"ok":"5ca86ec7adbdd7ca50c621ff24d2440937bcd7d9","post":true}
+{"fn":"shaderSourceKey","args":["a.b.cab"],"ok":"59e6bdb61fd31a9ec85f949715149a64656a3462","post":true}
+{"fn":"shaderSourceKey","args":["﻿boma.b.c"],"ok":"97f533fff48cd152007fa608aa69eb64542f40e2","post":true}
+{"fn":"shaderSourceKey","args":["helloa😀b😀c"],"ok":"a522ee587a8bd21525aea4b70ba258f2d1381347","post":true}
+{"fn":"shaderSourceKey","args":["ab日本語のテキスト"],"ok":"6d2ea9ba298312998441f8d58cada4d6e50a9352","post":true}
+{"fn":"shaderSourceKey","args":[".leading{name} has {count} items"],"ok":"5a2835e4c6392a38c46ec881cc53956664458644","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキスト./x/**/*.json"],"ok":"ab1f84c278e7f0cc0459b7c3434fe771b51441c5","post":true}
+{"fn":"shaderSourceKey","args":["😀abc"],"ok":"b6707df0f31aaedb0424f11df21be73545752d75","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2ns:key.path"],"ok":"e9be236436c8f9c385ee3bedcca8d170ec39d5ec","post":true}
+{"fn":"shaderSourceKey","args":["a:b:ca😀b😀c"],"ok":"f5efdb3870a24a942ec5693e47035c37581219b1","post":true}
+{"fn":"shaderSourceKey","args":["abline1\nline2"],"ok":"33ec6efb635839165f1598083c98f3c06fbcbc52","post":true}
+{"fn":"shaderSourceKey","args":["a..b日本語のテキスト"],"ok":"0588168a3e615adb46ddf1e397e3bb5ae926fea4","post":true}
+{"fn":"shaderSourceKey","args":["éa"],"ok":"27c99c7707bd44ad4a7d65ad51a53301e275ecbf","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödé﻿bom"],"ok":"bd51e8e2b2746e45b1865bad3726a0133eab9ce8","post":true}
+{"fn":"shaderSourceKey","args":["étab\tseparated"],"ok":"d3f00d6fb3308f6de6c4abeb988de2632ec81dff","post":true}
+{"fn":"shaderSourceKey","args":["a:b:c日本語のテキスト"],"ok":"8e43e9aaa1c36855a527cfaf86b44d096988a543","post":true}
+{"fn":"shaderSourceKey","args":["﻿bomline1\nline2"],"ok":"5f7ea4c5754af8920e9dab10b75d3eb5fbca23dc","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2a"],"ok":"6931c76f437d201b98b107ceb70e8af88a5064aa","post":true}
+{"fn":"shaderSourceKey","args":["trailing.  padded  "],"ok":"4064d79b27dfe5129dd6c58a28a9ba6d35d31c91","post":true}
+{"fn":"shaderSourceKey","args":["helloab"],"ok":"f8c38d323268eca49cafaadab26dfcc8649e8dfc","post":true}
+{"fn":"shaderSourceKey","args":["İstanbultab\tseparated"],"ok":"1574fe32d5c05cb84a61e8c795c6965a60f9ddaf","post":true}
+{"fn":"shaderSourceKey","args":["key_name-1hello"],"ok":"8a3de7e1be71adca2d88a7c82b7f3167c20b6313","post":true}
+{"fn":"shaderSourceKey","args":["tab\tseparatedé"],"ok":"0e0bc783902ef680a92a284da9b70c3200de3e62","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödéİstanbul"],"ok":"acfc44b79114ffa7bfd137933ad8f909e977cb0d","post":true}
+{"fn":"shaderSourceKey","args":["  padded  key_name-1"],"ok":"352f0c0fc8776649f865c74d1138fa800277e1df","post":true}
+{"fn":"shaderSourceKey","args":["a..ba:b:c"],"ok":"399e58805312ec2a248c367b274f7658d315475d","post":true}
+{"fn":"shaderSourceKey","args":[".leading😀"],"ok":"dce7f6867d94c3e1bc06eb0e7b4b4bcd5a9dc691","post":true}
+{"fn":"shaderSourceKey","args":["abns:key.path"],"ok":"dfcaf847b701cac74cd575b26782da364b82357e","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキスト:"],"ok":"765406008764fa17481f61a01c0cfcfe5c9413fc","post":true}
+{"fn":"shaderSourceKey","args":["ΣΊΣΥΦΟΣab"],"ok":"9ccf08998e9322e9fd88dbb71188c5f49b7601b6","post":true}
+{"fn":"shaderSourceKey","args":["é{name} has {count} items"],"ok":"be4fbe4d1481da8b4193623a65d4b42e1c5f4708","post":true}
+{"fn":"shaderSourceKey","args":["helloa..b"],"ok":"b716a08819586de19c23bf8646e88e88a60acc0e","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2é"],"ok":"58f45f10fc00edc3ca2a2d7574581e14faf91ee8","post":true}
+{"fn":"shaderSourceKey","args":["éemoji 👍🏽 mix"],"ok":"9ad67b685f636d04d9b5e4a7fbe728ad59e7dec8","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödéstraße"],"ok":"8a795295ce45df3836d59f869474ee801ea212d5","post":true}
+{"fn":"shaderSourceKey","args":["hello.leading"],"ok":"5495254a533f1a93e96a5e166055b0905d1535f1","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2key_name-1"],"ok":"b0b4e0d6f7a06fee414a270d88353dc955cdccb4","post":true}
+{"fn":"shaderSourceKey","args":[".leadinga"],"ok":"3b628d3d30750d2c3aa8c4f2fc2c05e39e53b086","post":true}
+{"fn":"shaderSourceKey","args":["a..bline1\nline2"],"ok":"b2c67166ae862149df18699a679013ed9f599296","post":true}
+{"fn":"shaderSourceKey","args":["éns:key.path"],"ok":"89ec97073b6bb20d1cfda5ff6c41f4d402aae66d","post":true}
+{"fn":"shaderSourceKey","args":["Hello Worlda"],"ok":"c5160506f44b5bc2723502ffea7aac0154d9f988","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödéa😀b😀c"],"ok":"0bb048c8dfac66f2c0eded55ed798bc4576c965c","post":true}
+{"fn":"shaderSourceKey","args":["ab./x/**/*.json"],"ok":"3ea3f2e9d6d58f9183f82f2e73218302808520bc","post":true}
+{"fn":"shaderSourceKey","args":[".leadingHello World"],"ok":"3b22f6f39799e9d500238f9fb90e8d33d48f9646","post":true}
+{"fn":"shaderSourceKey","args":["hello worldtrailing."],"ok":"8c2bc89624cae313446c4400c3d1133e11ca3afa","post":true}
+{"fn":"shaderSourceKey","args":["a.b.cns:key.path"],"ok":"c294e0ec65b4ee1d552f000fdf409df187540a5f","post":true}
+{"fn":"shaderSourceKey","args":["日本語のテキストé"],"ok":"b32c04a43540990dca0c82c26843d1a915f1c2aa","post":true}
+{"fn":"shaderSourceKey","args":[".leading:"],"ok":"95789915c7bee0bb8650ad1ba86630db65d44bfe","post":true}
+{"fn":"shaderSourceKey","args":["./x/**/*.json{name} has {count} items"],"ok":"57a5fa13931cecd1304c7f5d97fd7420bdc1f62c","post":true}
+{"fn":"shaderSourceKey","args":["hello worlda"],"ok":"eccd9168f2d53c13d892a60195d3cbc169c3d2a4","post":true}
+{"fn":"shaderSourceKey","args":["src/a/b.ts日本語のテキスト"],"ok":"b79600236e7d602c3e956d4c15a27866b68ef741","post":true}
+{"fn":"shaderSourceKey","args":["hello world😀"],"ok":"ddb0d20091bd6775ddceacd5a8709d561a53ad8b","post":true}
+{"fn":"shaderSourceKey","args":["abcabc"],"ok":"f8c1d87006fbf7e5cc4b026c3138bc046883dc71","post":true}
+{"fn":"shaderSourceKey","args":[":Hello World"],"ok":"266d892d1eaa1d65d7ee7b79ccade62d1fb1f3c5","post":true}
+{"fn":"shaderSourceKey","args":["éabc"],"ok":"1da61ef8613456fe3f53123abab3c3369cf99df6","post":true}
+{"fn":"shaderSourceKey","args":["key_name-1a😀b😀c"],"ok":"6040803b307c67f17ac4e019bc97f8da3e98af20","post":true}
+{"fn":"shaderSourceKey","args":["a😀b😀ctrailing."],"ok":"82edfa381546826216b2e742e9dcf57756081221","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödéé"],"ok":"a787511654a342796eaf8e87560ef271d5fb5243","post":true}
+{"fn":"shaderSourceKey","args":["ans:key.path"],"ok":"3961ccd8b465693e641112bdb0248a6ef8e13116","post":true}
+{"fn":"shaderSourceKey","args":["src/a/b.tstrailing."],"ok":"0f390bfea52540f76d61ef432034710baff0bbc2","post":true}
+{"fn":"shaderSourceKey","args":["ab{name} has {count} items"],"ok":"d6647c847d8ab4b79ac08e4761d9eb7e1f4d21f4","post":true}
+{"fn":"shaderSourceKey","args":["İstanbula:b:c"],"ok":"7bfeb4a5003a95f4830273a8f16edd8ffbb5fcf6","post":true}
+{"fn":"shaderSourceKey","args":["./x/**/*.jsonΣΊΣΥΦΟΣ"],"ok":"649b8a15c2f1eb15424eb4212475eeb4418b4821","post":true}
+{"fn":"shaderSourceKey","args":["éünïcödé"],"ok":"3ff44b1a3b33259c5c8a23914318da6a47bcf835","post":true}
+{"fn":"shaderSourceKey","args":["trailing.abc"],"ok":"8fc2079881ff493f94af619dee54e48e795a7fcc","post":true}
+{"fn":"shaderSourceKey","args":["a😀b😀c.leading"],"ok":"e979cf4944a7f56e5fed7aa7e9b09f4c2ccebcb0","post":true}
+{"fn":"shaderSourceKey","args":["straßeΣΊΣΥΦΟΣ"],"ok":"cc51c6c5d6f9ee54d7bb9683c352b72af563b889","post":true}
+{"fn":"shaderSourceKey","args":[":ab"],"ok":"187a776ae082523076655cded67b28ddf784415b","post":true}
+{"fn":"shaderSourceKey","args":["aba😀b😀c"],"ok":"5d92cd393b800ebbdd25adae749a62634e7aa69a","post":true}
+{"fn":"shaderSourceKey","args":["aa😀b😀c"],"ok":"535df83a7639bba137c8cd03bd4025543ece767b","post":true}
+{"fn":"shaderSourceKey","args":[".leadingtrailing."],"ok":"d63d283d3d860f0c06a89e0f7837169b09eeba6a","post":true}
+{"fn":"shaderSourceKey","args":["﻿bom{name} has {count} items"],"ok":"253af0d703ecf69e4325455dc358cb53158bc19d","post":true}
+{"fn":"shaderSourceKey","args":["{name} has {count} itemsabc"],"ok":"a84284688c5618ca4d5505f8d7d8aedac3420b71","post":true}
+{"fn":"shaderSourceKey","args":["ns:key.pathİstanbul"],"ok":"ea72b874cfc7ed658ee4a785b2eb7e8af93bbf2d","post":true}
+{"fn":"shaderSourceKey","args":["emoji 👍🏽 mixline1\nline2"],"ok":"dd55dba5ea76ecce8f415ef880a1f5565aff9311","post":true}
+{"fn":"shaderSourceKey","args":["emoji 👍🏽 mix.leading"],"ok":"735ffa56dfec8a07eddb9d15b6811c0c4ee41a86","post":true}
+{"fn":"shaderSourceKey","args":["﻿bom.leading"],"ok":"9bd1fbbbdd6c6fc9979d68b7f042d4efb257445a","post":true}
+{"fn":"shaderSourceKey","args":["a.b.ckey_name-1"],"ok":"b36e86e5a94adad4251a65f6df835660d9fd2855","post":true}
+{"fn":"shaderSourceKey","args":[".leading日本語のテキスト"],"ok":"8639a946b767060a1d6316fb4f67e5437f67c580","post":true}
+{"fn":"shaderSourceKey","args":["straßeab"],"ok":"1051a5d3e092ce55a0406861278550ffc2a02b16","post":true}
+{"fn":"shaderSourceKey","args":["src/a/b.tsa"],"ok":"40c8b676e8af0ececd27a82c107d01af0d42a37c","post":true}
+{"fn":"shaderSourceKey","args":["a:b:c  padded  "],"ok":"6443b19a2c405d48c7a4fe6782dc603b7766f53f","post":true}
+{"fn":"shaderSourceKey","args":["a..bkey_name-1"],"ok":"c7e4787e3a050d318878bca48d48e78680e2f50e","post":true}
+{"fn":"shaderSourceKey","args":["a.b.cstraße"],"ok":"44e4b533b1afa847e08921268bd76bfec9a4eef7","post":true}
+{"fn":"shaderSourceKey","args":["hellotab\tseparated"],"ok":"5d1a89a02fec8c2fb956b74a67e0c16c40878132","post":true}
+{"fn":"shaderSourceKey","args":["Hello Worlda:b:c"],"ok":"9961ba0d5f97f265478d98dfff2e48287d295d15","post":true}
+{"fn":"shaderSourceKey","args":["ünïcödé{name} has {count} items"],"ok":"51b5425414adc56c9983b07b6a8ad84ee63e42b7","post":true}
+{"fn":"shaderSourceKey","args":[":{name} has {count} items"],"ok":"de45130375f6d4068782a1d3f067c68cce285e5e","post":true}
+{"fn":"shaderSourceKey","args":["tab\tseparateda😀b😀c"],"ok":"67b9c8d33d999499506687e6ea6916ff0e3e89d8","post":true}
+{"fn":"shaderSourceKey","args":[":src/a/b.ts"],"ok":"2a25110e368939c734d4fb72679ba9e460afd9ad","post":true}
+{"fn":"shaderSourceKey","args":["line1\nline2./x/**/*.json"],"ok":"6202f12ab0cb81e25f2601139c168bdbd1e11293","post":true}
+{"fn":"shaderSourceKey","args":["İstanbul  padded  "],"ok":"07ac674312d27163a21078f807434bbd04b3d9a1","post":true}
+{"fn":"shaderSourceKey","args":["héllo wörld"],"ok":"24e9f5c07847ff8a2a9fa77456655792f5bc7f9f","post":true}
+{"fn":"shaderSourceKey","args":["👍🏽 thumbs"],"ok":"726cbaa07a10c2a748b4c946582112e9cbd90029","post":true}
+{"fn":"shaderSourceKey","args":["日本語"],"ok":"c12140a0ffb4e56481b4fe0a7a25040c2eafa9ca","post":true}
+{"fn":"shaderSourceKey","args":["ılık ırmak"],"ok":"3258ead692824e51bfaab6d864a8a8685a3d80af","post":true}
+{"fn":"shaderSourceKey","args":["👨‍👩‍👧 family"],"ok":"e6c60f439826f2d75677da9d5b4859344e5b4c1a","post":true}
+{"fn":"shaderSourceKey","args":["a b"],"ok":"a3256d02eb06787d15078a7ed2a32962ab7721e2","post":true}
+{"fn":"shaderSourceKey","args":["a😀b"],"ok":"d8f2abf43e7fb847e1ea01b8422ea7e47baf2dbe","post":true}
+{"fn":"shaderSourceKey","args":["a²b x½ y①"],"ok":"204a6e44446dd114d7b26ae02913d045c2ca171b","post":true}
+{"fn":"shaderSourceKey","args":["aⅠb Ⅻ"],"ok":"35a75c15ac770100b4b14008e79193bc88304874","post":true}
+{"fn":"shaderSourceKey","args":["a𐐀b 𝐀bc"],"ok":"17d143913bd3185cd25cfed02962e91743ba4db9","post":true}
+{"fn":"shaderSourceKey","args":["कि ٣٤"],"ok":"155b33bb1834d6ecc7966387a324bc8e653aaf70","post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":42}],"ok":{"width":84,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":100}],"ok":{"width":4,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":{"$num":"-0"}}],"ok":{"width":6,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":42}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":10}],"ok":{"width":20,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":3}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":10}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":-2.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":["x"],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":100}],"ok":{"width":1,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":-2.5}],"ok":{"width":{"$num":"NaN"},"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":{"$num":"-Infinity"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":3}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[null],"error":"Cannot read properties of null (reading 'width')","error_type":"TypeError","post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":{"$num":"-Infinity"}}],"ok":{"width":84,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":0}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":1}],"ok":{"width":1,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[0],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":2147483648}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":-2.5}],"ok":{"width":20,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":{"$num":"-Infinity"}}],"ok":{"width":6,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":2}],"ok":{"width":{"$num":"NaN"},"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":10}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"a":{"b":"c"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":0}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":{"$num":"-0"}}],"ok":{"width":4,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":2147483648}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":0}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[[]],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":-2.5}],"ok":{"width":200,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":{"$num":"-Infinity"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":10}],"ok":{"width":6,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":{"$num":"-Infinity"}}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":42}],"ok":{"width":4,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":2147483648}],"ok":{"width":2048,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":10}],"ok":{"width":4,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":10}],"ok":{"width":1,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":42}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":100}],"ok":{"width":1,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":0.5}],"ok":{"width":2,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":42}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":0.5}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[true],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"a":"b"}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":10}],"ok":{"width":1,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":{"$num":"-0"}}],"ok":{"width":200,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":{"$num":"Infinity"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":0.5}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":0.5}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":100}],"ok":{"width":{"$num":"NaN"},"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":-1}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":1}],"ok":{"width":84,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":2}],"ok":{"width":200,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":-2.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":2147483648}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":-1}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":1000}],"ok":{"width":2,"height":2000},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[["a",1]],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":3}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":3}],"ok":{"width":2,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":{"$num":"-Infinity"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":100}],"ok":{"width":2000,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":9007199254740992}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":2147483648}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":0.5}],"ok":{"width":84,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":2}],"ok":{"width":1,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":0.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":2}],"ok":{"width":1,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":10}],"ok":{"width":1,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":2}],"ok":{"width":84,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":1}],"ok":{"width":200,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":3}],"ok":{"width":1,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":42}],"ok":{"width":1,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":2147483648}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":0.5}],"ok":{"width":2000,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":100}],"ok":{"width":1,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":{"$num":"-0"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":1}],"ok":{"width":6,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":0.5}],"ok":{"width":200,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":{"$num":"-0"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":10}],"ok":{"width":2,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":2}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":{"$num":"-Infinity"}}],"ok":{"width":4,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":2}],"ok":{"width":4,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":0.5}],"ok":{"width":{"$num":"NaN"},"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":42}],"ok":{"width":1,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":-1}],"ok":{"width":2,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":0}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":0.5}],"ok":{"width":20,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":42}],"ok":{"width":1,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":3}],"ok":{"width":1,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":{"$num":"-0"}}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":1000}],"ok":{"width":{"$num":"NaN"},"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":2147483648}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":3}],"ok":{"width":84,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":1}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":42}],"ok":{"width":1,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":-2.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":100}],"ok":{"width":2,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":-1}],"ok":{"width":200,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":-2.5}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":2}],"ok":{"width":2000,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":0.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":{"$num":"-0"}}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":-1}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":{"$num":"-Infinity"}}],"ok":{"width":20,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":-1}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":42}],"ok":{"width":200,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":-2.5}],"ok":{"width":2,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":1000}],"ok":{"width":20,"height":2000},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":1}],"ok":{"width":1,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":0}],"ok":{"width":200,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":1000}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":1000}],"ok":{"width":6,"height":2000},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":-2.5}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":0}],"ok":{"width":84,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":0.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":-2.5}],"ok":{"width":6,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":{"$num":"-0"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":1000}],"ok":{"width":4,"height":2000},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":-1}],"ok":{"width":20,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":100}],"ok":{"width":1,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":{"$num":"-0"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":-1}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":{"$num":"-0"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2147483648,"height":1000000}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":3}],"ok":{"width":20,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":3}],"ok":{"width":2000,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-2.5,"height":{"$num":"-Infinity"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":2}],"ok":{"width":1,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":2147483648}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":10}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":9007199254740992}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":100}],"ok":{"width":1,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":9007199254740992,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":1}],"ok":{"width":1,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":2}],"ok":{"width":6,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":3}],"ok":{"width":1,"height":6},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":1000000}],"ok":{"width":2,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":10}],"ok":{"width":2000,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":42}],"ok":{"width":2,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":-1,"height":{"$num":"Infinity"}}],"ok":{"width":1,"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":-1}],"ok":{"width":6,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":-1}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":42}],"ok":{"width":{"$num":"NaN"},"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":1}],"ok":{"width":2000,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":100,"height":10}],"ok":{"width":200,"height":20},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2,"height":1}],"ok":{"width":4,"height":2},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0.5,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":2147483648}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":10,"height":42}],"ok":{"width":20,"height":84},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":100}],"ok":{"width":2048,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"NaN"},"height":0}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":2}],"ok":{"width":1,"height":4},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":{"$num":"NaN"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000000,"height":1000000}],"ok":{"width":2048,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-0"},"height":{"$num":"-0"}}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":100}],"ok":{"width":6,"height":200},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":-1}],"ok":{"width":2000,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":0,"height":-2.5}],"ok":{"width":1,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1000,"height":0}],"ok":{"width":2000,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"Infinity"},"height":{"$num":"Infinity"}}],"ok":{"width":{"$num":"NaN"},"height":{"$num":"NaN"}},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":42,"height":-1}],"ok":{"width":84,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":3,"height":1000000}],"ok":{"width":1,"height":2048},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":1,"height":0}],"ok":{"width":2,"height":1},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":{"$num":"-Infinity"},"height":3}],"ok":{"width":1,"height":6},"post":true}
+{"fn":"parseShaderUniforms","args":["/**\n * @color\n * @label Accent\n * @default #ff8800\n */\nuniform vec3 u_accent;\n/**\n * @range 0, 10\n * @default 4\n * @label Strength\n */\nuniform float u_strength;\n/** @time */\nuniform float u_time;\n/** @resolution */\nuniform vec2 u_resolution;\n/** @sdf */\nuniform sampler2D u_sdf;"],"ok":{"uniforms":[{"name":"u_accent","type":"vec3","kind":"color","components":3,"label":"Accent","default":"#ff8800"},{"name":"u_strength","type":"float","kind":"number","components":1,"min":0,"max":10,"default":4,"label":"Strength"},{"name":"u_time","type":"float","kind":"number","components":1,"automatic":"time"},{"name":"u_resolution","type":"vec2","kind":"vector","components":2,"automatic":"resolution"},{"name":"u_sdf","type":"sampler2D","kind":"sampler","components":0,"automatic":"sdf"}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform vec2 u_grid;"],"ok":{"uniforms":[{"name":"u_grid","type":"vec2","kind":"vector","components":2}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @time */\nfloat scale = 1.0;\nuniform float u_time;"],"ok":{"uniforms":[{"name":"u_time","type":"float","kind":"number","components":1}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @time */\nuniform float u_time;\nuniform float u_speed;"],"ok":{"uniforms":[{"name":"u_time","type":"float","kind":"number","components":1,"automatic":"time"},{"name":"u_speed","type":"float","kind":"number","components":1}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/**\n * @mouse\n * @label Cursor\n * @default 0.5 0.5\n */\nuniform vec2 u_mouse;"],"ok":{"uniforms":[{"name":"u_mouse","type":"vec2","kind":"vector","components":2,"automatic":"mouse","label":"Cursor","default":[0.5,0.5]}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @min 0.25 */\nuniform float u_low;\n/** @min 4 @max 2 */\nuniform float u_span;"],"ok":{"uniforms":[{"name":"u_low","type":"float","kind":"number","components":1,"min":0.25},{"name":"u_span","type":"float","kind":"number","components":1,"min":2,"max":4}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @range 10, 0 */\nuniform int u_steps;"],"ok":{"uniforms":[{"name":"u_steps","type":"int","kind":"number","components":1,"min":0,"max":10}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @default true */\nuniform bool u_flag;"],"ok":{"uniforms":[{"name":"u_flag","type":"bool","kind":"boolean","components":1,"default":true}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @default yes */\nuniform bool u_flag;"],"ok":{"uniforms":[],"error":"A boolean default must be true or false"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @time */\nuniform vec2 u_time;"],"ok":{"uniforms":[],"error":"@time requires a float uniform, not vec2"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @sdf */\nuniform sampler2D u_sdf;\nuniform sampler2D u_map;"],"ok":{"uniforms":[{"name":"u_sdf","type":"sampler2D","kind":"sampler","components":0,"automatic":"sdf"}],"error":"Sampler uniform u_map needs @sdf or @object; other textures are not supported"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @resolution */\nuniform vec2 u_resolution;"],"ok":{"uniforms":[{"name":"u_resolution","type":"vec2","kind":"vector","components":2,"automatic":"resolution"}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float u_x;\nuniform float u_x;"],"ok":{"uniforms":[{"name":"u_x","type":"float","kind":"number","components":1}],"error":"Uniform u_x is declared more than once"},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform vec5 u_x;"],"ok":{"uniforms":[],"error":"Unsupported uniform type vec5"},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform vec3 u_x[2];"],"ok":{"uniforms":[],"error":"Array uniform u_x is not supported"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @object */\nuniform sampler2D a;\n/** @object */\nuniform sampler2D b;"],"ok":{"uniforms":[{"name":"a","type":"sampler2D","kind":"sampler","components":0,"automatic":"object"},{"name":"b","type":"sampler2D","kind":"sampler","components":0,"automatic":"object"}],"error":"A shader can have only one @object uniform"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @sdf */\nuniform sampler2D sdf;\n/** @object */\nuniform sampler2D layer;"],"ok":{"uniforms":[{"name":"sdf","type":"sampler2D","kind":"sampler","components":0,"automatic":"sdf"},{"name":"layer","type":"sampler2D","kind":"sampler","components":0,"automatic":"object"}],"error":"An @object uniform must be the first sampler a shader declares"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @object */\nuniform sampler2D layer;\n/** @sdf */\nuniform sampler2D sdf;"],"ok":{"uniforms":[{"name":"layer","type":"sampler2D","kind":"sampler","components":0,"automatic":"object"},{"name":"sdf","type":"sampler2D","kind":"sampler","components":0,"automatic":"sdf"}],"error":null},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @default strong */\nuniform float u_x;"],"ok":{"uniforms":[],"error":"A float default must be a number"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @default 1 2 */\nuniform vec3 u_x;"],"ok":{"uniforms":[],"error":"A vec3 default needs 3 numbers"},"post":true}
+{"fn":"parseShaderUniforms","args":["/**\n @color\n @default green */\nuniform vec4 u_x;"],"ok":{"uniforms":[],"error":"A color default must be a hex color"},"post":true}
+{"fn":"parseShaderUniforms","args":["/** @sdf @default #6ea8ff */\nuniform sampler2D u_sdf;"],"ok":{"uniforms":[],"error":"A sampler uniform cannot have a default"},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float u_0;\nuniform float u_1;\nuniform float u_2;\nuniform float u_3;\nuniform float u_4;\nuniform float u_5;\nuniform float u_6;\nuniform float u_7;\nuniform float u_8;\nuniform float u_9;\nuniform float u_10;\nuniform float u_11;\nuniform float u_12;\nuniform float u_13;\nuniform float u_14;\nuniform float u_15;\nuniform float u_16;"],"ok":{"uniforms":[{"name":"u_0","type":"float","kind":"number","components":1},{"name":"u_1","type":"float","kind":"number","components":1},{"name":"u_2","type":"float","kind":"number","components":1},{"name":"u_3","type":"float","kind":"number","components":1},{"name":"u_4","type":"float","kind":"number","components":1},{"name":"u_5","type":"float","kind":"number","components":1},{"name":"u_6","type":"float","kind":"number","components":1},{"name":"u_7","type":"float","kind":"number","components":1},{"name":"u_8","type":"float","kind":"number","components":1},{"name":"u_9","type":"float","kind":"number","components":1},{"name":"u_10","type":"float","kind":"number","components":1},{"name":"u_11","type":"float","kind":"number","components":1},{"name":"u_12","type":"float","kind":"number","components":1},{"name":"u_13","type":"float","kind":"number","components":1},{"name":"u_14","type":"float","kind":"number","components":1},{"name":"u_15","type":"float","kind":"number","components":1},{"name":"u_16","type":"float","kind":"number","components":1}],"error":"Shader declares 17 uniforms; the limit is 16"},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform mat3 u_0;\nuniform mat3 u_1;\nuniform mat3 u_2;\nuniform mat3 u_3;\nuniform mat3 u_4;\nuniform mat3 u_5;\nuniform mat3 u_6;\nuniform mat3 u_7;"],"ok":{"uniforms":[{"name":"u_0","type":"mat3","kind":"number","components":9},{"name":"u_1","type":"mat3","kind":"number","components":9},{"name":"u_2","type":"mat3","kind":"number","components":9},{"name":"u_3","type":"mat3","kind":"number","components":9},{"name":"u_4","type":"mat3","kind":"number","components":9},{"name":"u_5","type":"mat3","kind":"number","components":9},{"name":"u_6","type":"mat3","kind":"number","components":9},{"name":"u_7","type":"mat3","kind":"number","components":9}],"error":"Shader uniforms take 72 floats; the limit is 64"},"post":true}
+{"fn":"parseShaderUniforms","args":["                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 uniform float u_one;"],"ok":{"uniforms":[],"error":"Shader source is 16405 bytes; the limit is 16384"},"post":true}
+{"fn":"parseShaderUniforms","args":["uniform float u_ok;\n  uniform float u_bad\nuniform vec2 u_also;"],"ok":{"uniforms":[{"name":"u_ok","type":"float","kind":"number","components":1},{"name":"u_also","type":"vec2","kind":"vector","components":2}],"error":"Cannot read uniform declaration: uniform float u_bad"},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":320,"height":160}],"ok":{"width":640,"height":320},"post":true}
+{"fn":"shaderFramePixels","args":[{"width":2000,"height":1000}],"ok":{"width":2048,"height":1024},"post":true}

@@ -1,0 +1,146 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/shaders/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-shaders-rs",
+  "exports": [
+    {
+      "name": "parseShaderUniforms",
+      "file": "packages/scene-graph/src/shaders/directives.ts",
+      "line": 273,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ShaderUniforms",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shaderSourceKey",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 111,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shaderFramePixels",
+      "file": "packages/scene-graph/src/shaders/still.ts",
+      "line": 17,
+      "params": [
+        {
+          "name": "size",
+          "ts_type": "Size",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Size",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "presetAnimates",
+      "file": "packages/scene-graph/src/shaders/animation.ts",
+      "line": 37,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "readShaderPaints",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 15,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shaderOfPaint",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 24,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hasShaderPaint",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 33,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "withShaderPaints",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 41,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "createShaderPaint",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 62,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createShaderSourcePaint",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 85,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shaderPresetKey",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 106,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isShaderPresetPaint",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 116,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isShaderSourcePaint",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 121,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shaderFrameKey",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 126,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isShaderFrameCurrent",
+      "file": "packages/scene-graph/src/shaders/model.ts",
+      "line": 136,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shaderFrameEncoding",
+      "file": "packages/scene-graph/src/shaders/still.ts",
+      "line": 36,
+      "reason": "uses `ArrayLike`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -106,3 +106,6 @@ desktop/swift/*/.build/
 *.bak
 *.tmp
 .cache/
+
+# Rust rewrite build output (rust/)
+rust/target/

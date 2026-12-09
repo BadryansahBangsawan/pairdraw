@@ -1,0 +1,141 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/overrides/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-overrides-rs",
+  "exports": [
+    {
+      "name": "isColor",
+      "file": "packages/design-jsx/src/overrides/fills.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isFillValue",
+      "file": "packages/design-jsx/src/overrides/fills.ts",
+      "line": 30,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is string | Color | Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isStrokeValue",
+      "file": "packages/design-jsx/src/overrides/strokes.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is StrokeValue",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textLengthProp",
+      "file": "packages/design-jsx/src/overrides/text.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textLengthJSX",
+      "file": "packages/design-jsx/src/overrides/text.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "length",
+          "ts_type": "TextLength",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | `${number}%`",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applyEffectOverrides",
+      "file": "packages/design-jsx/src/overrides/effects.ts",
+      "line": 105,
+      "reason": "parses CSS shadows with parseCSSShadows, normalizes with normalizeEffects and validates with Valibot (colorSchema, shaderUniformValueSchema) through parseScriptInput; port after the scene-graph color, CSS, effects and shaders units"
+    },
+    {
+      "name": "fillFromValue",
+      "file": "packages/design-jsx/src/overrides/fills.ts",
+      "line": 48,
+      "reason": "converts colours with colorToFill (culori) and validates transforms with Valibot paintTransformSchema; port after the scene-graph color and paints units"
+    },
+    {
+      "name": "applyStateOverrides",
+      "file": "packages/design-jsx/src/overrides/state.ts",
+      "line": 35,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyStrokeOverrides",
+      "file": "packages/design-jsx/src/overrides/strokes.ts",
+      "line": 83,
+      "reason": "parses colours with parseColor from @pairdraw/scene-graph/color (culori), which has no Rust port yet"
+    },
+    {
+      "name": "applyTextDetailOverrides",
+      "file": "packages/design-jsx/src/overrides/text.ts",
+      "line": 76,
+      "reason": "validates the text props with Valibot through parseScriptInput, whose messages come from Valibot, and builds fills through fillFromValue (culori)"
+    },
+    {
+      "name": "placeVectorPaths",
+      "file": "packages/design-jsx/src/overrides/vector.ts",
+      "line": 105,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

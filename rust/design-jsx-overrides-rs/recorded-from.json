@@ -1,0 +1,15 @@
+{
+  "unit": "packages/design-jsx/src/overrides/",
+  "files": 24,
+  "fingerprint": "e24427f7d2ea3311",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 186,
+  "cases_hash": "c16020e9601d9079",
+  "generated": 186,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,70 @@
+{"fn": "textLengthProp", "args": ["150%"]}
+{"fn": "textLengthProp", "args": [" 150% "]}
+{"fn": "textLengthProp", "args": [" 1.5%﻿"]}
+{"fn": "textLengthProp", "args": ["\t-2.25%\n"]}
+{"fn": "textLengthProp", "args": ["-0%"]}
+{"fn": "textLengthProp", "args": ["0%"]}
+{"fn": "textLengthProp", "args": ["1.%"]}
+{"fn": "textLengthProp", "args": [".5%"]}
+{"fn": "textLengthProp", "args": ["1.5"]}
+{"fn": "textLengthProp", "args": ["%"]}
+{"fn": "textLengthProp", "args": ["-%"]}
+{"fn": "textLengthProp", "args": ["1e2%"]}
+{"fn": "textLengthProp", "args": ["٣%"]}
+{"fn": "textLengthProp", "args": ["5%"]}
+{"fn": "textLengthProp", "args": ["5 %"]}
+{"fn": "textLengthProp", "args": ["+5%"]}
+{"fn": "textLengthProp", "args": ["007.50%"]}
+{"fn": "textLengthProp", "args": ["123456789012345678901234567890%"]}
+{"fn": "textLengthProp", "args": [" 5%　"]}
+{"fn": "textLengthProp", "args": ["150%%"]}
+{"fn": "textLengthProp", "args": ["auto"]}
+{"fn": "textLengthProp", "args": [""]}
+{"fn": "textLengthProp", "args": ["  5%"]}
+{"fn": "textLengthProp", "args": [1.5]}
+{"fn": "textLengthProp", "args": [1e+21]}
+{"fn": "textLengthProp", "args": [5e-324]}
+{"fn": "textLengthProp", "args": [{"$num": "Infinity"}]}
+{"fn": "textLengthProp", "args": [{"$num": "-0"}]}
+{"fn": "textLengthJSX", "args": [{"value": [1, null, [2, "a"]], "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"x": 1}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": true, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": null, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": "abc", "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"$bigint": "12"}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"$map": []}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"$set": [1]}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"$bytes": [1, 2]}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"$undefined": true}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": 1e+21, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": 1.5e-07, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": {"$num": "-0"}, "unit": "PERCENT"}]}
+{"fn": "textLengthJSX", "args": [{"value": 3, "unit": "pixels"}]}
+{"fn": "textLengthJSX", "args": [{"value": 3, "unit": "PIXELS "}]}
+{"fn": "textLengthJSX", "args": [{"value": 3, "unit": null}]}
+{"fn": "textLengthJSX", "args": [{"value": 3, "unit": {"$undefined": true}}]}
+{"fn": "textLengthJSX", "args": [{"unit": "PIXELS"}]}
+{"fn": "textLengthJSX", "args": [{"$undefined": true}]}
+{"fn": "isColor", "args": [{"r": 0, "g": 0, "b": 0, "a": 1}]}
+{"fn": "isColor", "args": [{"r": 0, "g": 0, "b": 0}]}
+{"fn": "isColor", "args": [{"r": 0, "g": 0, "b": 0, "a": null}]}
+{"fn": "isColor", "args": [{"$map": []}]}
+{"fn": "isColor", "args": [{"$bytes": []}]}
+{"fn": "isColor", "args": ["#fff"]}
+{"fn": "isColor", "args": [["r", "g", "b", "a"]]}
+{"fn": "isFillValue", "args": ["#fff"]}
+{"fn": "isFillValue", "args": [""]}
+{"fn": "isFillValue", "args": [{"type": "SOLID", "color": {"r": 0, "g": 0, "b": 0, "a": 1}, "visible": true}]}
+{"fn": "isFillValue", "args": [{"type": "SOLID", "color": {}}]}
+{"fn": "isFillValue", "args": [{"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "isFillValue", "args": [1]}
+{"fn": "isFillValue", "args": [{"$undefined": true}]}
+{"fn": "isStrokeValue", "args": [{"color": "red"}]}
+{"fn": "isStrokeValue", "args": [{"color": {"r": 1, "a": 1}}]}
+{"fn": "isStrokeValue", "args": [{"color": {"r": 1, "g": 1}}]}
+{"fn": "isStrokeValue", "args": [{"color": null}]}
+{"fn": "isStrokeValue", "args": [{"color": 1}]}
+{"fn": "isStrokeValue", "args": [{"colour": "red"}]}
+{"fn": "isStrokeValue", "args": [["color"]]}
+{"fn": "isStrokeValue", "args": [{"color": {"$map": []}}]}
+{"fn": "isStrokeValue", "args": [{"color": ""}]}

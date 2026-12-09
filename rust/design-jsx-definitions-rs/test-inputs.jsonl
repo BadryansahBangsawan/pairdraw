@@ -1,0 +1,176 @@
+{"fn":"designJSXProp","args":[{"width":10},"w"]}
+{"fn":"designJSXProp","args":[{"w":20,"width":10},"w"]}
+{"fn":"designJSXProp","args":[{"fill":"#000","backgroundColor":"#FFF"},"bg"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8}},"bg"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8}},"color"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8}},"stroke"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8}},"strokeWidth"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8}},"rounded"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8},"size"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8},"weight"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8},"w"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8},"h"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"opacity"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"w"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"h"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"bg"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"stroke"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"justify"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"items"]}
+{"fn":"designJSXProp","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8},"rounded":8,"h":50},"p"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"w"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"h"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"bg"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"stroke"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"justify"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"items"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-between"},"p"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"w"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"h"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"bg"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"stroke"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"justify"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"items"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"between"},"p"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"w"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"h"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"bg"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"stroke"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"justify"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"items"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justify":"around"},"p"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"w"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"h"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"bg"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"stroke"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"justify"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"items"]}
+{"fn":"designJSXProp","args":[{"flex":"row","justifyContent":"space-around"},"p"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"w"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"h"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"bg"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"stroke"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"justify"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"items"]}
+{"fn":"designJSXProp","args":[{"flex":"row","alignItems":"flex-end"},"p"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"w"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"h"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"bg"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"stroke"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"justify"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"items"]}
+{"fn":"designJSXProp","args":[{"flex":"row","items":"baseline"},"p"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]},"w"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]},"h"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]},"stroke"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]},"justify"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]},"items"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]},"p"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]},"w"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]},"h"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]},"stroke"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]},"justify"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]},"items"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]},"p"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[1,0,0]]}]},"w"]}
+{"fn":"designJSXProp","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[1,0,0]]}]},"h"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"w"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"h"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"bg"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"stroke"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"justify"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"items"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"p"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"size"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"font"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"weight"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"textAlign"]}
+{"fn":"designJSXProp","args":[{"font":"Inter, sans-serif"},"textAlignVertical"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"w"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"h"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"bg"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"stroke"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"justify"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"items"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"p"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"size"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"font"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"weight"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"textAlign"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue', Arial, sans-serif"},"textAlignVertical"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"w"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"h"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"bg"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"stroke"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"justify"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"items"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"p"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"size"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"font"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"weight"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"textAlign"]}
+{"fn":"designJSXProp","args":[{"fontFamily":"\"Source Sans 3\", system-ui"},"textAlignVertical"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"w"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"h"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"bg"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"stroke"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"justify"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"items"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"p"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"size"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"font"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"weight"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"textAlign"]}
+{"fn":"designJSXProp","args":[{"font":"Source Sans 3"},"textAlignVertical"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"w"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"h"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"bg"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"stroke"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"justify"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"items"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"p"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"size"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"font"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"weight"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"textAlign"]}
+{"fn":"designJSXProp","args":[{"font":"'Helvetica Neue'"},"textAlignVertical"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"w"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"h"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"bg"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"stroke"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"justify"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"items"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"p"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"size"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"font"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"weight"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"textAlign"]}
+{"fn":"designJSXProp","args":[{"font":"\"Source Sans 3\""},"textAlignVertical"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"w"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"h"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"bg"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"stroke"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"justify"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"items"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"p"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"size"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"font"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"weight"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"textAlign"]}
+{"fn":"designJSXProp","args":[{"font":"Bob's Font"},"textAlignVertical"]}
+{"fn":"designJSXPropertyNames","args":["w"]}
+{"fn":"designJSXPropertyNames","args":["bg"]}
+{"fn":"designJSXPropertyNames","args":["color"]}
+{"fn":"designJSXPropertyNames","args":["stroke"]}
+{"fn":"designJSXPropertyNames","args":["strokeWidth"]}
+{"fn":"designJSXPropertyNames","args":["rounded"]}
+{"fn":"designJSXPropertyNames","args":["size"]}
+{"fn":"designJSXPropertyNames","args":["weight"]}
+{"fn":"designJSXPropertyNames","args":["h"]}
+{"fn":"designJSXPropertyNames","args":["opacity"]}
+{"fn":"designJSXPropertyNames","args":["justify"]}
+{"fn":"designJSXPropertyNames","args":["items"]}
+{"fn":"designJSXPropertyNames","args":["p"]}
+{"fn":"designJSXPropertyNames","args":["font"]}
+{"fn":"designJSXPropertyNames","args":["textAlign"]}
+{"fn":"designJSXPropertyNames","args":["textAlignVertical"]}

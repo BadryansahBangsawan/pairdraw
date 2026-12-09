@@ -1,0 +1,15 @@
+{
+  "unit": "packages/pen/src/geometry.ts",
+  "files": 2,
+  "fingerprint": "660ebde673859d87",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 839,
+  "cases_hash": "7c6343958920f84f",
+  "generated": 839,
+  "dropped": 0,
+  "inapplicable": 0
+}

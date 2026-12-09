@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/geometry.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "geometry-rs",
+  "exports": [
+    {
+      "name": "pathNetwork",
+      "file": "packages/pen/src/geometry.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "PenNode",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "lineNetwork",
+      "file": "packages/pen/src/geometry.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "networkToSVGPath",
+      "file": "packages/pen/src/geometry.ts",
+      "line": 106,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ellipseArc",
+      "file": "packages/pen/src/geometry.ts",
+      "line": 13,
+      "reason": "uses `VarContext`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

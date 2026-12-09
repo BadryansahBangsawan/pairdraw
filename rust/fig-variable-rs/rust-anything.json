@@ -1,0 +1,284 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/variable/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-variable-rs",
+  "exports": [
+    {
+      "name": "referencesVariable",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 78,
+      "params": [
+        {
+          "name": "dataType",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "variableConsumptionEntries",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "VariableConsumptionSource",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VariableConsumptionEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mergeVariableConsumptionMaps",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 100,
+      "params": [
+        {
+          "name": "base",
+          "ts_type": "VariableConsumptionSource",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "patch",
+          "ts_type": "VariableConsumptionSource",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveVariableConsumptionEntry",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 322,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "VariableConsumptionEntry",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ResolvedVariableConsumption | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "linearVariableExpression",
+      "file": "packages/fig/src/node-change/variable/expression.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "VariableDataEntry | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "depth",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "LinearValue | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unsupportedExpressionData",
+      "file": "packages/fig/src/node-change/variable/unsupported.ts",
+      "line": 93,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VariableDataEntry",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "variableBindingEntry",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 118,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textRunVariableEntries",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 152,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textRunVariableBindings",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 177,
+      "reason": "uses `CharacterStyleOverride`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "variableAlias",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 200,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "overrideVariableBindingEntry",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 274,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "exportedVariableConsumptionEntries",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 289,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "sourceVariableBindingScales",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 338,
+      "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
+    },
+    {
+      "name": "numericVariableAssignmentScales",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 353,
+      "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
+    },
+    {
+      "name": "numericVariableBindingScales",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 363,
+      "reason": "calls isNumericVariableBindingField from packages/scene-graph/src/variables/fields.ts, not ported"
+    },
+    {
+      "name": "resolvedNumericBindingUpdate",
+      "file": "packages/fig/src/node-change/variable/bindings.ts",
+      "line": 376,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "visitVariableReferences",
+      "file": "packages/fig/src/node-change/variable/expression.ts",
+      "line": 65,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "figmaFormulaFunction",
+      "file": "packages/fig/src/node-change/variable/formula.ts",
+      "line": 29,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaOperatorOfFigmaFunction",
+      "file": "packages/fig/src/node-change/variable/formula.ts",
+      "line": 34,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readVariableMetadata",
+      "file": "packages/fig/src/node-change/variable/metadata.ts",
+      "line": 47,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "variableMetadataNodeChange",
+      "file": "packages/fig/src/node-change/variable/metadata.ts",
+      "line": 63,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "collectionPluginDataNodeChange",
+      "file": "packages/fig/src/node-change/variable/metadata.ts",
+      "line": 87,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "pluginDataNodeChange",
+      "file": "packages/fig/src/node-change/variable/metadata.ts",
+      "line": 100,
+      "reason": "calls mergePluginData from packages/fig/src/node-change/plugin-data.ts, not ported yet"
+    },
+    {
+      "name": "withoutTokenPluginData",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 24,
+      "reason": "calls withoutPluginData from packages/scene-graph/src/plugin-data, not ported"
+    },
+    {
+      "name": "readVariableToken",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 42,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "readModeConditions",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 55,
+      "reason": "calls readNodeChangePluginData from packages/fig/src/node-change/plugin-data.ts, not ported yet"
+    },
+    {
+      "name": "readModeAttribute",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 59,
+      "reason": "calls readNodeChangePluginData from packages/fig/src/node-change/plugin-data.ts, not ported yet"
+    },
+    {
+      "name": "modeAttributePluginData",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 63,
+      "reason": "calls pluginDataEntry from packages/scene-graph/src/plugin-data, not ported"
+    },
+    {
+      "name": "tokenPluginData",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 72,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "modeConditionsPluginData",
+      "file": "packages/fig/src/node-change/variable/token.ts",
+      "line": 84,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "mapUnsupportedExpressionReferences",
+      "file": "packages/fig/src/node-change/variable/unsupported.ts",
+      "line": 65,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

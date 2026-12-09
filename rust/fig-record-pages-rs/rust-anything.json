@@ -1,0 +1,98 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/record-patch/record-pages.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-record-pages-rs",
+  "exports": [
+    {
+      "name": "nearestOfType",
+      "file": "packages/fig/src/record-patch/record-pages.ts",
+      "line": 95,
+      "params": [
+        {
+          "name": "byId",
+          "ts_type": "ReadonlyMap<string, NodeChange>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "recordsById",
+      "file": "packages/fig/src/record-patch/record-pages.ts",
+      "line": 112,
+      "params": [
+        {
+          "name": "records",
+          "ts_type": "readonly NodeChange[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, NodeChange>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "figRecordPages",
+      "file": "packages/fig/src/record-patch/record-pages.ts",
+      "line": 122,
+      "params": [
+        {
+          "name": "records",
+          "ts_type": "readonly NodeChange[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ids",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(string | undefined)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "scanRecord",
+      "file": "packages/fig/src/record-patch/record-pages.ts",
+      "line": 31,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "figArchiveRecordPages",
+      "file": "packages/fig/src/record-patch/record-pages.ts",
+      "line": 134,
+      "reason": "keeps a module-level WeakMap cache keyed by the ArrayBuffer, and decodes the archive through readFigArchiveParts, inflate and the Kiwi schema runtime, separate units"
+    }
+  ],
+  "end_state": "scaffold"
+}

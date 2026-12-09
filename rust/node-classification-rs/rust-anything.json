@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-classification.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "node-classification-rs",
+  "exports": [
+    {
+      "name": "isUnsupportedFigFragmentType",
+      "file": "packages/fig/src/node-classification.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isFigClipboardVisualType",
+      "file": "packages/fig/src/node-classification.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

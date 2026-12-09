@@ -1,0 +1,14 @@
+{"fn":"isAnnotation","args":[{"x":20,"y":30,"width":240,"height":100,"content":"Ship it","type":"note","id":"note"}]}
+{"fn":"isAnnotation","args":[{"width":120,"content":"Small","type":"note","id":"small"}]}
+{"fn":"isAnnotation","args":[{"width":416,"content":"Wide","type":"note","id":"wide"}]}
+{"fn":"isAnnotation","args":[{"width":150,"height":100,"content":"A note","type":"note","id":"note"}]}
+{"fn":"isAnnotation","args":[{"width":150,"height":100,"content":"Prompt","type":"prompt","id":"prompt"}]}
+{"fn":"isAnnotation","args":[{"width":150,"height":400,"content":"Context","type":"context","id":"tall"}]}
+{"fn":"isAnnotation","args":[{"width":240,"content":"Free","type":"note","id":"free"}]}
+{"fn":"isAnnotation","args":[{"width":240,"height":"fit_content(80)","content":"Fit","type":"note","id":"fit"}]}
+{"fn":"isAnnotation","args":[{"width":"fill_container","height":100,"type":"note","id":"wide"}]}
+{"fn":"isAnnotation","args":[{"content":"Make it pop","model":"claude-opus","type":"prompt","id":"prompt"}]}
+{"fn":"isAnnotation","args":[{"content":"Button opens the modal","type":"context","id":"context"}]}
+{"fn":"isAnnotation","args":[{"enabled":false,"content":"Hidden","type":"note","id":"hidden"}]}
+{"fn":"isAnnotation","args":[{"x":8,"y":9,"layoutPosition":"absolute","content":"Pin","type":"note","id":"pinned"}]}
+{"fn":"isAnnotation","args":[{"content":"Default hint","type":"note","id":"hint"}]}

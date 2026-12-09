@@ -1,0 +1,15 @@
+{
+  "unit": "packages/pen/src/annotations.ts",
+  "files": 4,
+  "fingerprint": "12b0f3cf4c64b5af",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 44,
+  "cases_hash": "86a6b3c71de2fbeb",
+  "generated": 44,
+  "dropped": 0,
+  "inapplicable": 0
+}

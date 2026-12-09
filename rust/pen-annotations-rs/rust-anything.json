@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/annotations.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "pen-annotations-rs",
+  "exports": [
+    {
+      "name": "isAnnotation",
+      "file": "packages/pen/src/annotations.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "Pick<PenNode, 'type'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createAnnotation",
+      "file": "packages/pen/src/annotations.ts",
+      "line": 88,
+      "reason": "uses `Build`, which has function members"
+    },
+    {
+      "name": "applyAnnotation",
+      "file": "packages/pen/src/annotations.ts",
+      "line": 105,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

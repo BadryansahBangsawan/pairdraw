@@ -1,0 +1,21 @@
+{"fn": "isAnnotation", "args": [{"type": "note", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "prompt", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "context", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "frame", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "text", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "Note", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "constructor", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "toString", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "__proto__", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "hasOwnProperty", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": 1, "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": 0, "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": true, "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": null, "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": ["note"], "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": {"a": 1}, "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "note ", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"type": "sticky", "id": "a"}]}
+{"fn": "isAnnotation", "args": [{"id": "a"}]}
+{"fn": "isAnnotation", "args": ["note"]}

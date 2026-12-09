@@ -1,0 +1,207 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/emit/src/vue.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "emit-vue-rs",
+  "exports": [
+    {
+      "name": "attribute",
+      "file": "packages/emit/src/vue.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { type: 'static'; name: string; value: string }\n  /** `:name=\"expression\"` */\n  | { type: 'bound'; name: string; expression: SyntaxNode }\n  /** `v-model=\"expression\"`, or `v-model:argument` */\n  | { type: 'model'; argument?: string; expression: SyntaxNode }\n  /** `v-if=\"expression\"`: the element renders only while the expression holds. */\n  | { type: 'if'; expression: SyntaxNode }\n  /**\n   * `v-bind=\"expression\"`: every attribute of an object, such as `$attrs`. Attributes after it\n   * override its own of the same name, as Vue merges them in order.\n   */\n  | { type: 'spread'; expression: SyntaxNode })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "bound",
+      "file": "packages/emit/src/vue.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { type: 'static'; name: string; value: string }\n  /** `:name=\"expression\"` */\n  | { type: 'bound'; name: string; expression: SyntaxNode }\n  /** `v-model=\"expression\"`, or `v-model:argument` */\n  | { type: 'model'; argument?: string; expression: SyntaxNode }\n  /** `v-if=\"expression\"`: the element renders only while the expression holds. */\n  | { type: 'if'; expression: SyntaxNode }\n  /**\n   * `v-bind=\"expression\"`: every attribute of an object, such as `$attrs`. Attributes after it\n   * override its own of the same name, as Vue merges them in order.\n   */\n  | { type: 'spread'; expression: SyntaxNode })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "model",
+      "file": "packages/emit/src/vue.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "argument",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(| { type: 'static'; name: string; value: string }\n  /** `:name=\"expression\"` */\n  | { type: 'bound'; name: string; expression: SyntaxNode }\n  /** `v-model=\"expression\"`, or `v-model:argument` */\n  | { type: 'model'; argument?: string; expression: SyntaxNode }\n  /** `v-if=\"expression\"`: the element renders only while the expression holds. */\n  | { type: 'if'; expression: SyntaxNode }\n  /**\n   * `v-bind=\"expression\"`: every attribute of an object, such as `$attrs`. Attributes after it\n   * override its own of the same name, as Vue merges them in order.\n   */\n  | { type: 'spread'; expression: SyntaxNode })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderIf",
+      "file": "packages/emit/src/vue.ts",
+      "line": 64,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { type: 'static'; name: string; value: string }\n  /** `:name=\"expression\"` */\n  | { type: 'bound'; name: string; expression: SyntaxNode }\n  /** `v-model=\"expression\"`, or `v-model:argument` */\n  | { type: 'model'; argument?: string; expression: SyntaxNode }\n  /** `v-if=\"expression\"`: the element renders only while the expression holds. */\n  | { type: 'if'; expression: SyntaxNode }\n  /**\n   * `v-bind=\"expression\"`: every attribute of an object, such as `$attrs`. Attributes after it\n   * override its own of the same name, as Vue merges them in order.\n   */\n  | { type: 'spread'; expression: SyntaxNode })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spread",
+      "file": "packages/emit/src/vue.ts",
+      "line": 66,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { type: 'static'; name: string; value: string }\n  /** `:name=\"expression\"` */\n  | { type: 'bound'; name: string; expression: SyntaxNode }\n  /** `v-model=\"expression\"`, or `v-model:argument` */\n  | { type: 'model'; argument?: string; expression: SyntaxNode }\n  /** `v-if=\"expression\"`: the element renders only while the expression holds. */\n  | { type: 'if'; expression: SyntaxNode }\n  /**\n   * `v-bind=\"expression\"`: every attribute of an object, such as `$attrs`. Attributes after it\n   * override its own of the same name, as Vue merges them in order.\n   */\n  | { type: 'spread'; expression: SyntaxNode })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "element",
+      "file": "packages/emit/src/vue.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "tag",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "attributes",
+          "ts_type": "(| { type: 'static'; name: string; value: string }\n  /** `:name=\"expression\"` */\n  | { type: 'bound'; name: string; expression: SyntaxNode }\n  /** `v-model=\"expression\"`, or `v-model:argument` */\n  | { type: 'model'; argument?: string; expression: SyntaxNode }\n  /** `v-if=\"expression\"`: the element renders only while the expression holds. */\n  | { type: 'if'; expression: SyntaxNode }\n  /**\n   * `v-bind=\"expression\"`: every attribute of an object, such as `$attrs`. Attributes after it\n   * override its own of the same name, as Vue merges them in order.\n   */\n  | { type: 'spread'; expression: SyntaxNode })[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "children",
+          "ts_type": "(VueElement | VueText | VueInterpolation)[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VueElement",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "text",
+      "file": "packages/emit/src/vue.ts",
+      "line": 74,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VueText",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "interpolation",
+      "file": "packages/emit/src/vue.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VueInterpolation",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "printTemplate",
+      "file": "packages/emit/src/vue.ts",
+      "line": 118,
+      "reason": "esrap prints the bound, model, if and spread attribute expressions and interpolations through printExpression, a printer beyond this unit's size limit"
+    },
+    {
+      "name": "componentElements",
+      "file": "packages/emit/src/vue.ts",
+      "line": 149,
+      "reason": "hasScript runs esrap's printModule on the script, beyond this unit's size limit"
+    },
+    {
+      "name": "printComponent",
+      "file": "packages/emit/src/vue.ts",
+      "line": 163,
+      "reason": "esrap's TS printer writes the script block through printModule, beyond this unit's size limit"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/pen/src/jsonc.ts",
+  "files": 1,
+  "fingerprint": "c761321b9507a859",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 440,
+  "cases_hash": "3e32885e58ce3990",
+  "generated": 440,
+  "dropped": 0,
+  "inapplicable": 0
+}

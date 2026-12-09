@@ -108,6 +108,17 @@ been written, and nothing is wired or enabled.
 | `sg-clipping-rs` | `scene-graph/src/clipping.ts` | bridged exports | per bridge | 564/564; gate passed |
 | `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3893/3893; gate passed; carries ports of postcss-value-parser, the culori parts it uses, and fdlibm `cbrt` |
 | `sg-layout-rs` | `scene-graph/src/layout/` | 9 pure helpers | per bridge | 1549/1549; gate passed |
+| `sg-connectors-rs` | `scene-graph/src/connectors/` | all 32 exports | none | 10910/10910; gate passed; object-marker wire patch |
+| `sg-variables-rs` | `scene-graph/src/variables/` | 10 pure helpers | per bridge | 2258/2258; gate passed |
+| `sg-comments-rs` | `scene-graph/src/comments/` | 12 exports | `createCommentReply` (`--keep`: `crypto.getRandomValues` id; owner to confirm) | 2487/2487; gate passed; `icu_collator` for `localeCompare`; both wire patches |
+| `sg-icons-rs` | `scene-graph/src/icons/` | 2 exports | none | 445/445; gate passed |
+| `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | `convertFills`, `convertStrokes` (`--keep`: read module-level `variableColorResolver`) | 1034/1034; gate passed; wire patch |
+| `fig-annotations-rs` | `fig/src/node-change/annotations.ts` | bridged exports | per bridge | 1048/1048; gate passed |
+| `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 1302/1302; gate passed |
+| `fig-plugin-data-rs` | `fig/src/node-change/plugin-data.ts` | bridged exports | 4 exports (`--keep`: call unported scene-graph plugin data and variables) | 1225/1225; gate passed |
+| `fig-archive-rs` | `fig/src/archive.ts` | bridged exports | `readFigArchiveMeta`, `renameFigArchive` (`--keep`: V8 JSON error text, fflate deflate bytes) | 201/201; gate passed |
+| `fig-generated-rs` | `fig/src/node-change/generated/` | bridged exports | per bridge | 676/676; gate passed; `tools/raw.mjs`; wire patch |
+| `fig-derived-text-rs` | `fig/src/node-change/derived-text/` | bridged exports | per bridge | 508/508; gate passed; `tools/raw.mjs`; wire patch |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -130,6 +141,9 @@ Held for the owner, not committed (crates stay in the worktree):
 | `sg-text-rs` (`scene-graph/src/text/`) | bridged, no recording | `record` refuses: 2 generated `formatListNumber` inputs crash the original (likely a giant roman/letter string, not confirmed); owner allows `--allow-dropped 2` or keeps `formatListNumber` in TS |
 | `sg-shaders-rs` (`scene-graph/src/shaders/`) | recorded (662 cases), not ported | time ran out; `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels` |
 | `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
+| `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (869 lines, limit 368) | inlines the shader Valibot schema, V8-exact `JSON.parse`/`stringify` and SHA-1 (`sha1` 0.11, re-add after `refresh`); `[[size]]` decision or keep `nameImagesForFigma`, `figImageEntries` in TS |
+| kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
+| `zip.ts`, scene graph `variations/`, `slots/`, `statuses/`, `hit-test/` | not bridgeable now | exports return fflate's `Unzipped` or take `SceneGraph`/`SceneNode` |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
@@ -138,6 +152,7 @@ string, where TS returns the prototype's value, and `source-metadata-rs` `staleF
 In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
 In `sg-css-rs`, culori's 16 non-standard `color(--…)` profiles return an error where TS returns a color, `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
+In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only.
 In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argument `0`.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable
@@ -166,6 +181,9 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   so x86-64 without FMA is unchecked. `geometry-rs/src/port/trig.rs` is a separate hand port of
   the same functions (libm fallback above |x| > 2^19*pi/2); move it to `ferrigura-jsmath` later. `Math.cbrt` also differs from `f64::cbrt` (23,131 of 200,000 samples); `sg-css-rs` carries fdlibm `cbrt`.
 - `--pin-clock` pins `Date` and `Math.random`, not `crypto.getRandomValues`.
+- `python3 rust/tools/wire-patch.py rust/<crate> [--dyn]` re-applies the local wire patches after
+  `refresh`: the object-marker guard (a `$undefined` result where the wire expects an object) and,
+  with `--dyn`, the `Map`/`Set`/bytes guard.
 - `inflate-rs` and `fig-rs` return `Uint8Array`, and `dom-css-behaviours-rs` returns a `Map`: all carry the `wire.rs` patch.
 - Units that import `fig.kiwi?raw` record and gate with one more loader:
   `--node-arg="--import=$PWD/rust/<crate>/tools/raw.mjs"` (copies in fig-style-rs, fig-text-rs, fig-font-rs).

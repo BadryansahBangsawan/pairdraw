@@ -1,0 +1,391 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/instances/overrides.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-instances-rs",
+  "exports": [
+    {
+      "name": "bindingOverrideField",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 16,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "overriddenBindingField",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "variableModeOverrideField",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "collectionId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "overriddenVariableModeCollection",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assignmentOverrideField",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 50,
+      "params": [
+        {
+          "name": "propertyId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "overriddenAssignmentId",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isLayerReferenceOverride",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "createInstanceOverrideState",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 75,
+      "params": [],
+      "returns": "InstanceOverrideState",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isEmptyInstanceOverrideState",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 110,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "serializeInstanceOverrideState",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 166,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SerializedInstanceOverrideState",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deserializeInstanceOverrideState",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 178,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "InstanceOverrideState",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cloneInstanceOverrideState",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 194,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "InstanceOverrideState",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getInstanceOverride",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 251,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "instanceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nodeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "copiedComponentLayerId",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 264,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "instanceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "node",
+          "ts_type": "{ id: string; componentId: string | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasInstanceOverride",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 273,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "instanceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nodeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deleteInstanceOverride",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 299,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "InstanceOverrideState",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "instanceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nodeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ownInstanceOverrides",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 119,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "remapInstanceOverrideState",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 214,
+      "reason": "uses `InstanceOverrideReferenceMapper`, which has function members"
+    },
+    {
+      "name": "setInstanceOverride",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 283,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "clearInstanceOverrides",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 311,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "forEachInstanceOverride",
+      "file": "packages/scene-graph/src/instances/overrides.ts",
+      "line": 316,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,914 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/connectors/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-connectors-rs",
+  "exports": [
+    {
+      "name": "controlledElbowRoute",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg2",
+          "ts_type": "[('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT'), ('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg3",
+          "ts_type": "[number, number]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "controls",
+          "ts_type": "ConnectorControlPoint[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorPiece[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "controlledCurveRoute",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 113,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg2",
+          "ts_type": "[('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT'), ('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg3",
+          "ts_type": "[number, number]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg4",
+          "ts_type": "[Vector, Vector]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorPiece[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elbowControlPoints",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 147,
+      "params": [
+        {
+          "name": "pieces",
+          "ts_type": "ConnectorPiece[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorControlPoint[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elbowJoints",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 164,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg2",
+          "ts_type": "[('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT'), ('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dragElbowSegment",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 178,
+      "params": [
+        {
+          "name": "pieces",
+          "ts_type": "ConnectorPiece[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "arg1",
+          "ts_type": "[Vector, Vector]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "index",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "offset",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorControlPoint[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "curveControlPoints",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 207,
+      "params": [
+        {
+          "name": "piece",
+          "ts_type": "ConnectorPiece",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "curveMidpoint",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 215,
+      "params": [
+        {
+          "name": "piece",
+          "ts_type": "ConnectorPiece",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dragCurve",
+      "file": "packages/scene-graph/src/connectors/controls.ts",
+      "line": 223,
+      "params": [
+        {
+          "name": "handles",
+          "ts_type": "[Vector, Vector]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "delta",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "simplify",
+      "file": "packages/scene-graph/src/connectors/elbow.ts",
+      "line": 193,
+      "params": [
+        {
+          "name": "points",
+          "ts_type": "Vector[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elbowRoute",
+      "file": "packages/scene-graph/src/connectors/elbow.ts",
+      "line": 218,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "sides",
+          "ts_type": "[('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT'), ('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "gaps",
+          "ts_type": "[number, number]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorPiece[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorEndGap",
+      "file": "packages/scene-graph/src/connectors/gaps.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "end",
+          "ts_type": "Pick<ConnectorRouteEnd, 'cap' | 'outline'>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "strokeWeight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "at",
+          "ts_type": "'start' | 'end'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorLabelPositionAt",
+      "file": "packages/scene-graph/src/connectors/label.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "pieces",
+          "ts_type": "ConnectorPiece[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "size",
+          "ts_type": "{ width: number; height: number }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorLabelPosition | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placeConnectorLabel",
+      "file": "packages/scene-graph/src/connectors/label.ts",
+      "line": 218,
+      "params": [
+        {
+          "name": "pieces",
+          "ts_type": "ConnectorPiece[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "plateSize",
+          "ts_type": "{ width: number; height: number }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "position",
+          "ts_type": "ConnectorLabelPosition | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorLabelLayout | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "along",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "direction",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "distance",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isStraight",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "piece",
+          "ts_type": "ConnectorPiece",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "straightPieces",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "points",
+          "ts_type": "Vector[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorPiece[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pieceLength",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "piece",
+          "ts_type": "ConnectorPiece",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pointAt",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "piece",
+          "ts_type": "ConnectorPiece",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "subPiece",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "piece",
+          "ts_type": "ConnectorPiece",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t0",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t1",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorPiece",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "exitPoint",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toward",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "piecesBounds",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 94,
+      "params": [
+        {
+          "name": "pieces",
+          "ts_type": "ConnectorPiece[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorNetwork",
+      "file": "packages/scene-graph/src/connectors/pieces.ts",
+      "line": 110,
+      "params": [
+        {
+          "name": "pieces",
+          "ts_type": "ConnectorPiece[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "origin",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "caps",
+          "ts_type": "{ start: (| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED'); end: (| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED') }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "routeConnector",
+      "file": "packages/scene-graph/src/connectors/route.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "lineType",
+          "ts_type": "('ELBOWED' | 'STRAIGHT' | 'CURVED')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "start",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "strokeWeight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "controls",
+          "ts_type": "ConnectorRouteControls",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorPiece[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sideMidpoint",
+      "file": "packages/scene-graph/src/connectors/sides.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "side",
+          "ts_type": "('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "opposite",
+      "file": "packages/scene-graph/src/connectors/sides.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "side",
+          "ts_type": "('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sidesFor",
+      "file": "packages/scene-graph/src/connectors/sides.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "magnet",
+          "ts_type": "(| 'NONE'\n  | 'AUTO'\n  | 'AUTO_HORIZONTAL'\n  | 'TOP'\n  | 'RIGHT'\n  | 'BOTTOM'\n  | 'LEFT'\n  | 'CENTER'\n  | 'EDGE'\n  | 'ABSOLUTE')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "readonly ('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "attachment",
+      "file": "packages/scene-graph/src/connectors/sides.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "side",
+          "ts_type": "('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorSides",
+      "file": "packages/scene-graph/src/connectors/sides.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "ConnectorRouteEnd",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT'), ('TOP' | 'RIGHT' | 'BOTTOM' | 'LEFT')]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorDash",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorStroke",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 67,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Stroke",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "freeEndpoint",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorEndpoint",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boundEndpoint",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 191,
+      "params": [
+        {
+          "name": "nodeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "magnet",
+          "ts_type": "ConnectorEndpoint['magnet']",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorEndpoint",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createConnector",
+      "file": "packages/scene-graph/src/connectors/create.ts",
+      "line": 24,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hitsConnectorLine",
+      "file": "packages/scene-graph/src/connectors/hit.ts",
+      "line": 29,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorRoute",
+      "file": "packages/scene-graph/src/connectors/layout.ts",
+      "line": 102,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layoutConnector",
+      "file": "packages/scene-graph/src/connectors/layout.ts",
+      "line": 196,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "attachedConnectors",
+      "file": "packages/scene-graph/src/connectors/layout.ts",
+      "line": 254,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorsAffectedBy",
+      "file": "packages/scene-graph/src/connectors/layout.ts",
+      "line": 269,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorLineStyle",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 33,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "connectorLineStyleFields",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 48,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "connectorSublayers",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 89,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "buildConnectorSublayers",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 118,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorRouteEnds",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 160,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorLineEnds",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 174,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "labelledConnector",
+      "file": "packages/scene-graph/src/connectors/sublayers.ts",
+      "line": 199,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

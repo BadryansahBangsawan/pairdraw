@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/connectors/",
+  "files": 24,
+  "fingerprint": "2b2cfdd4de1d79ef",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 10910,
+  "cases_hash": "9f7fb1b317705251",
+  "generated": 10910,
+  "dropped": 0,
+  "inapplicable": 0
+}

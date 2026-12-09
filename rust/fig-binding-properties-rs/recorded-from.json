@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/instance-overrides/bindings/properties.ts",
+  "files": 4,
+  "fingerprint": "8cf1f3d5e781d792",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 441,
+  "cases_hash": "0ab8aefb4d03189c",
+  "generated": 441,
+  "dropped": 0,
+  "inapplicable": 0
+}

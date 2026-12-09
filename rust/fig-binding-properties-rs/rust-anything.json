@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/instance-overrides/bindings/properties.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-binding-properties-rs",
+  "exports": [
+    {
+      "name": "instanceBindings",
+      "file": "packages/fig/src/instance-overrides/bindings/properties.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "defaults",
+          "ts_type": "readonly PropertyBinding[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "assignments",
+          "ts_type": "readonly ComponentPropAssignment[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rank",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "PropertyBinding[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "componentBindings",
+      "file": "packages/fig/src/instance-overrides/bindings/properties.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PropertyBinding[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "bindSourceProperties",
+      "file": "packages/fig/src/instance-overrides/bindings/properties.ts",
+      "line": 92,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

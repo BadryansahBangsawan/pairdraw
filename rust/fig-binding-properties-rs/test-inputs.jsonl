@@ -1,0 +1,9 @@
+{"fn":"componentBindings","args":[{"guid":{"sessionID":3,"localID":1},"type":"SYMBOL"}]}
+{"fn":"componentBindings","args":[{"guid":{"sessionID":2,"localID":1},"type":"SYMBOL","componentPropDefs":[{"id":{"sessionID":1,"localID":10},"initialValue":{"boolValue":false}}]}]}
+{"fn":"componentBindings","args":[{"componentPropDefs":[{"id":{"sessionID":1,"localID":10},"initialValue":{"boolValue":false}}]}]}
+{"fn":"instanceBindings","args":[[],[],1]}
+{"fn":"instanceBindings","args":[[],[],0]}
+{"fn":"instanceBindings","args":[[{"id":{"sessionID":1,"localID":10},"value":{"boolValue":false},"origin":"default"}],[],1]}
+{"fn":"instanceBindings","args":[[{"id":{"sessionID":1,"localID":10},"value":{"boolValue":false},"origin":"default"}],[],0]}
+{"fn":"instanceBindings","args":[[{"id":{"sessionID":1,"localID":10},"value":{"boolValue":false},"origin":"default"}],[{"defID":{"sessionID":1,"localID":10},"value":{"boolValue":false}}],0]}
+{"fn":"instanceBindings","args":[[{"id":{"sessionID":1,"localID":10},"value":{"boolValue":false},"origin":"default"}],[{"defID":{"sessionID":1,"localID":10},"value":{"boolValue":false}}]]}

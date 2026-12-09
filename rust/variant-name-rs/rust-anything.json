@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/variant-name.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "variant-name-rs",
+  "exports": [
+    {
+      "name": "parseVariantName",
+      "file": "packages/scene-graph/src/variant-name.ts",
+      "line": 1,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildVariantName",
+      "file": "packages/scene-graph/src/variant-name.ts",
+      "line": 11,
+      "params": [
+        {
+          "name": "values",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

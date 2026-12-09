@@ -61,8 +61,15 @@ been written, and nothing is wired or enabled.
 |---|---|---|---|---|
 | `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (`ByteBuffer`, `decodeBinarySchema`, `compileSchemaRuntime`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
 
+- Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable
+  toolchain and `CARGO_TARGET_DIR=rust/target/ra` on the SSD. rust-anything's default build folder,
+  `~/Library/Caches/rust-anything/target`, is on the Mac's internal disk, which has about 11 GB free.
 - Gate and record for TS units run the original under node with the tsx loader:
-  `rust-anything gate <crate> --node-arg="--import=$(sh rust/parity/node-tools.sh)"`.
+  `sh rust/ra.sh gate <crate> --node-arg="--import=$(sh rust/parity/node-tools.sh)"`.
+- Parallel lanes: six at once filled the internal disk (swap grew under 16 GB of RAM; likely, not
+  proven) and earlier hung every program launch while the SSD had linked at USB 1.1 speed. Check
+  `system_profiler SPUSBHostDataType | grep "Link Speed"` (10 Gb/s) and `df -h /` before starting
+  lanes, and run at most three.
 - `schema-runtime-rs/inputs.jsonl` holds real inputs (the Figma schema `fig.kiwi`, the test
   schema, one schema text per parser and verify error, malformed encoder inputs), built from the
   TS original. Record with it plus `test-inputs.jsonl`.

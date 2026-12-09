@@ -1,0 +1,194 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/plugin-data.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-plugin-data-rs",
+  "exports": [
+    {
+      "name": "remapEffectBindings",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "bindings",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "effects",
+          "ts_type": "readonly unknown[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "remapEffectBindingsToRaw",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 144,
+      "params": [
+        {
+          "name": "bindings",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "effects",
+          "ts_type": "readonly unknown[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractPluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 298,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginDataEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractPluginRelaunchData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 314,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginRelaunchDataEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mergePluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 323,
+      "params": [
+        {
+          "name": "pluginData",
+          "ts_type": "PluginDataEntry[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginData[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "serializePluginRelaunchData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 331,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "PluginRelaunchDataEntry[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginRelaunchData[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readNodeChangePluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 44,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "applyExportSettingsPluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 54,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyTextPathBoxPluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 76,
+      "reason": "calls withPluginData from packages/scene-graph/src/plugin-data, not ported"
+    },
+    {
+      "name": "extractTextPathBox",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 91,
+      "reason": "decodes with the textPathBox field schema of packages/scene-graph/src/plugin-data, not ported"
+    },
+    {
+      "name": "extractMeshFills",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 96,
+      "reason": "decodes with the meshFills field schema of packages/scene-graph/src/plugin-data, not ported"
+    },
+    {
+      "name": "hasUnmodeledEffects",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 160,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "extractBoundVariables",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 165,
+      "reason": "decodes with the boundVariables field schema and calls paintBindingTarget from packages/scene-graph, not ported"
+    },
+    {
+      "name": "extractExportSettings",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 281,
+      "reason": "uses `ExportSetting`, which mentions `EXPORT_FORMAT_IDS`, a class or library type"
+    },
+    {
+      "name": "extractLibrarySource",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 306,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyLibrarySourcePluginData",
+      "file": "packages/fig/src/node-change/plugin-data.ts",
+      "line": 310,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/plugin-data.ts",
+  "files": 7,
+  "fingerprint": "1d1f3459e4c22ee0",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1225,
+  "cases_hash": "f79a6c07aeecd202",
+  "generated": 1225,
+  "dropped": 0,
+  "inapplicable": 0
+}

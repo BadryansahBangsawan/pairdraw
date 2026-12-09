@@ -1,0 +1,73 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/effects.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-effects-rs",
+  "exports": [
+    {
+      "name": "isShadowEffect",
+      "file": "packages/scene-graph/src/effects.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "effect",
+          "ts_type": "{ type: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "effect is ShadowEffect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "effectSupportsBinding",
+      "file": "packages/scene-graph/src/effects.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "effect",
+          "ts_type": "{ type: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "'radius' | 'spread' | 'offsetX' | 'offsetY' | 'color'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeEffects",
+      "file": "packages/scene-graph/src/effects.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "effects",
+          "ts_type": "((ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect) | (Omit<ShadowEffect, 'offset'> & {\n  offset?: Partial<Vector> | null\n}))[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

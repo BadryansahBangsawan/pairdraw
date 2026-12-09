@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/effects.ts",
+  "files": 1,
+  "fingerprint": "39188b5bae53a503",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 623,
+  "cases_hash": "62747e9b6fa13e05",
+  "generated": 623,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,326 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/gradient.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-gradient-rs",
+  "exports": [
+    {
+      "name": "meshPointCount",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "columns",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rows",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isMeshFill",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "fill",
+          "ts_type": "Fill",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultMeshPoints",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MeshGradientPoint[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isGradientFill",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 112,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "Fill['type']",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "type is (Extract<\n  Fill['type'],\n  'GRADIENT_LINEAR' | 'GRADIENT_RADIAL' | 'GRADIENT_ANGULAR' | 'GRADIENT_DIAMOND'\n>)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gradientTransformRows",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 151,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[[number, number, number], [number, number, number]]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultGradientStops",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 162,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GradientStop[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isIdentityGradientTransform",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 177,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "invertGradientTransform",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 187,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Matrix",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "applyGradientTransform",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 205,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gradientPoint",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 213,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "linearGradientTransformFromAxes",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 221,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "across",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Matrix",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "linearGradientTransform",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 242,
+      "params": [
+        {
+          "name": "start",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "end",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "ratio",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Matrix",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "ellipticalGradientTransform",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 260,
+      "params": [
+        {
+          "name": "center",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "radiusX",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "radiusY",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Matrix",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "defaultMeshGrid",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 40,
+      "reason": "generated grid sizes such as 2^31 columns build billions of points; the recording passed 80 MB and ended runs"
+    },
+    {
+      "name": "resampleMeshPoints",
+      "file": "packages/scene-graph/src/gradient.ts",
+      "line": 86,
+      "reason": "same unbounded grid sizes as defaultMeshGrid"
+    }
+  ],
+  "end_state": "scaffold"
+}

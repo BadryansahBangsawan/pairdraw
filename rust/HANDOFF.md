@@ -82,6 +82,14 @@ been written, and nothing is wired or enabled.
 | `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
 | `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | `drawioRoot` (xmldom `Element`) | 231/231; gate passed |
 | `write-rs` | `drawio/src/write.ts` | all exports | none | 216/216; gate passed; only 12 success cases; MAP row 1.4 is reader only, owner to say whether to keep it |
+| `estree-rs` | `emit/src/estree.ts` | node builders | acorn parsers, esrap printers, `fill` (`OMIT` symbol) | 2547/2547; gate passed |
+| `emit-vue-rs` | `emit/src/vue.ts` | helpers | `printTemplate`, `componentElements`, `printComponent` (esrap) | 1755/1755; gate passed |
+| `design-jsx-definitions-rs` | `design-jsx/src/definitions.ts` | all exports | none | 604/604; gate passed |
+| `design-jsx-effects-rs` | `design-jsx/src/effects.ts` | helpers | shadows, `noise` (culori) | 469/469; gate passed |
+| `design-jsx-paints-rs` | `design-jsx/src/paints.ts` | `isShaderFill` | the rest (culori, Valibot, shaders) | 212/212; gate passed |
+| `design-jsx-tree-rs` | `design-jsx/src/tree.ts` | helpers | `resolveToTree`, `node` (call function components) | 497/497; gate passed; open differences below |
+| `design-jsx-variables-rs` | `design-jsx/src/variables/` | pure helpers | `graph.ts` (SceneGraph), symbol-keyed handles | 31/31; gate passed; held-out tried nothing new |
+| `design-jsx-overrides-rs` | `design-jsx/src/overrides/` | pure helpers | override builders (culori, Valibot, SceneNode, callbacks) | 186/186; gate passed; held-out tried nothing new |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -95,10 +103,15 @@ Held for the owner, not committed (crates stay in the worktree):
 | `assets-rs` (`pen/src/assets.ts`) | diff 1313/1313; gate passed | it passes `literals` only because the lane removed the `Object.prototype` inputs (`iconName('constructor', ...)`) that made the check fail; the port reproduces them. Owner decides |
 | `ids-rs` (`scene-graph/src/ids.ts`) | not ported | session id from `crypto.getRandomValues` at module load, which `--pin-clock` does not pin |
 | `read-rs` (`drawio/src/read.ts`) | bridged, not ported | needs xmldom 0.9.12's error ordering, which no crate reproduces |
+| `emit-jsx-rs` (`emit/src/jsx.ts`) | diff 2428/2428; gate passed | `cases.jsonl` is 161 MB (14 cases of about 16 MB from the package's large-input tests), over GitHub's 100 MB file limit; needs Git LFS or a smaller recording, owner decides |
+| `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
 `shared-styles-rs` returns `undefined`, and `layout-rs`/`paints-rs` keyword lookups return a
 string, where TS returns the prototype's value. No caller passes such keys.
+In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
+local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
+In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argument `0`.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable
   toolchain and `CARGO_TARGET_DIR=rust/target/ra` on the SSD. rust-anything's default build folder,

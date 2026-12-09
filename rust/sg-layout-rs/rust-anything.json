@@ -1,0 +1,290 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/layout/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-layout-rs",
+  "exports": [
+    {
+      "name": "lockedAspectRatioTarget",
+      "file": "packages/scene-graph/src/layout/aspect-ratio.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sizeKeepingAspectRatio",
+      "file": "packages/scene-graph/src/layout/aspect-ratio.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "ratio",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "axis",
+          "ts_type": "'width' | 'height'",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ width: number; height: number }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAutoGridCount",
+      "file": "packages/scene-graph/src/layout/guides.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "count",
+          "ts_type": "number | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "layoutGridCount",
+      "file": "packages/scene-graph/src/layout/guides.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "grid",
+          "ts_type": "LayoutGrid",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseAutoLayoutDirection",
+      "file": "packages/scene-graph/src/layout/keywords.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('HORIZONTAL' | 'VERTICAL') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parsePrimaryAxisAlign",
+      "file": "packages/scene-graph/src/layout/keywords.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN' | 'SPACE_AROUND') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseCounterAxisAlign",
+      "file": "packages/scene-graph/src/layout/keywords.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'BASELINE') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseLayoutAlignSelf",
+      "file": "packages/scene-graph/src/layout/keywords.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('AUTO' | 'MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'BASELINE') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textAutoResizeFor",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "hugsWidth",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hugsHeight",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('NONE' | 'HEIGHT' | 'WIDTH_AND_HEIGHT' | 'TRUNCATE')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "aspectRatioLockEditable",
+      "file": "packages/scene-graph/src/layout/aspect-ratio.ts",
+      "line": 13,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "enforcedAspectRatio",
+      "file": "packages/scene-graph/src/layout/aspect-ratio.ts",
+      "line": 21,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "recapturedAspectRatio",
+      "file": "packages/scene-graph/src/layout/aspect-ratio.ts",
+      "line": 32,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "drawnChildIds",
+      "file": "packages/scene-graph/src/layout/draw-order.ts",
+      "line": 8,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layoutGuideSections",
+      "file": "packages/scene-graph/src/layout/guides.ts",
+      "line": 82,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layoutGuideLines",
+      "file": "packages/scene-graph/src/layout/guides.ts",
+      "line": 100,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "paddingFromShorthand",
+      "file": "packages/scene-graph/src/layout/keywords.ts",
+      "line": 71,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layoutSizing",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 62,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layoutSizingInParent",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 71,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layoutSizingOptions",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 84,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layoutSizingError",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 91,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layoutSizingUpdates",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 141,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "fillSizingFields",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 177,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "autoLayoutSizingFields",
+      "file": "packages/scene-graph/src/layout/sizing.ts",
+      "line": 186,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "LayoutWrites",
+      "file": "packages/scene-graph/src/layout/writes.ts",
+      "line": 22,
+      "reason": "class: async or generator method `updates`"
+    }
+  ],
+  "end_state": "scaffold"
+}

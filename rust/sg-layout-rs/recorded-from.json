@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/layout/",
+  "files": 8,
+  "fingerprint": "2c3b1fb93c825934",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1549,
+  "cases_hash": "a9080187216e88e2",
+  "generated": 1549,
+  "dropped": 0,
+  "inapplicable": 0
+}

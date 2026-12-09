@@ -662,7 +662,25 @@ pub fn write_value(w: &mut Writer, v: &Value, schema: &Schema) -> Result<(), Str
             }
             _ => return Err(mismatch("a record", v)),
         },
+        // LOCAL PATCH (rust/HANDOFF.md): the wire has no tag for these markers, so the call
+        // goes through the JSON bridge, which revives them. Re-apply after `refresh`.
+        Schema::Dyn if carries_unwireable_marker(v) => {
+            return Err(mismatch("a value the binary wire carries", v));
+        }
         Schema::Dyn => write_dyn(w, v),
     }
     Ok(())
+}
+
+fn carries_unwireable_marker(v: &Value) -> bool {
+    match v {
+        Value::Array(items) => items.iter().any(carries_unwireable_marker),
+        Value::Object(o) => {
+            ["$bytes", "$buffer", "$map", "$set", "$bigint", "$date"]
+                .iter()
+                .any(|m| marker(v, m).is_some())
+                || o.values().any(carries_unwireable_marker)
+        }
+        _ => false,
+    }
 }

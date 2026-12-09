@@ -59,7 +59,7 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | open |
+| 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder and `packages/kiwi/src/fig/` open |
 | 1.2 `.fig` | `packages/fig` | 31 | 15,585 | open |
 | 1.3 `.pen` | `packages/pen` | 25 | 4,185 | open |
 | 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | open |

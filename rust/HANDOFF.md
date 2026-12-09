@@ -55,6 +55,24 @@ been written, and nothing is wired or enabled.
 - `order-keys-rs` coverage: 90 of 155 lines; `siblingOrderKeys` stays in TS (function-typed options).
 - Units with clocks or randomness: record with `--pin-clock`.
 
+## Ports
+
+| Crate | Unit | In Rust | Still TS | Evidence |
+|---|---|---|---|---|
+| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (`ByteBuffer`, `decodeBinarySchema`, `compileSchemaRuntime`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
+
+- Gate and record for TS units run the original under node with the tsx loader:
+  `rust-anything gate <crate> --node-arg="--import=$(sh rust/parity/node-tools.sh)"`.
+- `schema-runtime-rs/inputs.jsonl` holds real inputs (the Figma schema `fig.kiwi`, the test
+  schema, one schema text per parser and verify error, malformed encoder inputs), built from the
+  TS original. Record with it plus `test-inputs.jsonl`.
+- **Local patch in generated code:** `schema-runtime-rs/src/wire.rs` returns a wire mismatch for
+  `$bytes`, `$buffer`, `$map`, `$set`, `$bigint` and `$date` markers so the call falls back to
+  the JSON bridge. rust-anything 5.2.0's binary wire has no tag for them, so a `Uint8Array`
+  result arrived in JS as a plain object. `refresh` overwrites the patch: re-apply it, or every
+  `encodeBinarySchema` success case fails. Any unit returning bytes, maps or sets needs it.
+- `rust/audit.jsonl` is rust-anything's log of gate runs; keep it.
+
 ## Obligations
 
 `rust-anything obligations . --evidence`: 17,405 obligations, 9 matched (the two bridged units).

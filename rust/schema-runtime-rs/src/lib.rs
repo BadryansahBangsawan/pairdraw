@@ -40,24 +40,6 @@ pub fn encode_binary_schema(schema: String) -> napi::Result<String> {
     })
 }
 
-/// `parseSchema`.
-#[napi(js_name = "parseSchema")]
-pub fn parse_schema(text: String) -> napi::Result<String> {
-    run(move || {
-        let out = port::parse_schema(text)?;
-        crate::js::to_json(&out)
-    })
-}
-
-/// `quote`.
-#[napi(js_name = "quote")]
-pub fn quote(text: String) -> napi::Result<String> {
-    run(move || {
-        let out = port::quote(text)?;
-        Ok(out)
-    })
-}
-
 /// `findDefinition`.
 #[napi(js_name = "findDefinition")]
 pub fn find_definition(schema: String, name: String) -> napi::Result<String> {
@@ -78,6 +60,24 @@ pub fn find_field(
     run(move || {
         let schema = crate::js::from_json(&schema)?;
         let out = port::find_field(schema, definition_name, field_name)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `quote`.
+#[napi(js_name = "quote")]
+pub fn quote(text: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::quote(text)?;
+        Ok(out)
+    })
+}
+
+/// `parseSchema`.
+#[napi(js_name = "parseSchema")]
+pub fn parse_schema(text: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_schema(text)?;
         crate::js::to_json(&out)
     })
 }
@@ -201,42 +201,6 @@ pub fn encode_binary_schema_wire() -> napi::Result<f64> {
     })
 }
 
-static S_PARSE_SCHEMA_OUT: wire::Schema = wire::Schema::Obj(&[
-    ("package", wire::Schema::OptJs(&wire::Schema::Str16)),
-    (
-        "definitions",
-        wire::Schema::List(&wire::Schema::Obj(&[
-            ("name", wire::Schema::Str16),
-            ("line", wire::Schema::Num),
-            ("column", wire::Schema::Num),
-            ("kind", wire::Schema::Str16),
-            ("fields", wire::Schema::List(&wire::Schema::Dyn)),
-        ])),
-    ),
-]);
-
-/// `parseSchema` over the binary wire.
-#[napi(js_name = "parseSchemaWire")]
-pub fn parse_schema_wire() -> napi::Result<f64> {
-    wire_io(|r, w| {
-        let text: String = r.string16()?;
-        let out = &port::parse_schema(text)?;
-        wire::write_value(w, out, &S_PARSE_SCHEMA_OUT)?;
-        Ok(())
-    })
-}
-
-/// `quote` over the binary wire.
-#[napi(js_name = "quoteWire")]
-pub fn quote_wire() -> napi::Result<f64> {
-    wire_io(|r, w| {
-        let text: String = r.string16()?;
-        let out = &port::quote(text)?;
-        w.string16(out);
-        Ok(())
-    })
-}
-
 static S_FIND_DEFINITION_0: wire::Schema = wire::Schema::Dyn;
 static S_FIND_DEFINITION_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
     ("name", wire::Schema::Str16),
@@ -301,6 +265,42 @@ pub fn find_field_wire() -> napi::Result<f64> {
             }
             None => w.tag(2),
         }
+        Ok(())
+    })
+}
+
+/// `quote` over the binary wire.
+#[napi(js_name = "quoteWire")]
+pub fn quote_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let text: String = r.string16()?;
+        let out = &port::quote(text)?;
+        w.string16(out);
+        Ok(())
+    })
+}
+
+static S_PARSE_SCHEMA_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("package", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "definitions",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("name", wire::Schema::Str16),
+            ("line", wire::Schema::Num),
+            ("column", wire::Schema::Num),
+            ("kind", wire::Schema::Str16),
+            ("fields", wire::Schema::List(&wire::Schema::Dyn)),
+        ])),
+    ),
+]);
+
+/// `parseSchema` over the binary wire.
+#[napi(js_name = "parseSchemaWire")]
+pub fn parse_schema_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let text: String = r.string16()?;
+        let out = &port::parse_schema(text)?;
+        wire::write_value(w, out, &S_PARSE_SCHEMA_OUT)?;
         Ok(())
     })
 }

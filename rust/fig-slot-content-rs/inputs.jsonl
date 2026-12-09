@@ -1,0 +1,14 @@
+{"fn": "assignedSlotContentIds", "args": [{"componentPropAssignments": [{"varValue": {"value": {"slotContentIdValue": {"guid": {"sessionID": 1, "localID": 1}}}}}, {"value": {"slotContentIdValue": {"guid": {"sessionID": 1, "localID": 2}}}}, {"varValue": {"value": {"slotContentIdValue": {"guid": {"sessionID": 4294967295, "localID": 4294967295}}}}, "value": {"slotContentIdValue": {"guid": {"sessionID": 1, "localID": 3}}}}, {"value": {"slotContentIdValue": {"guid": {"sessionID": 4294967295, "localID": 4294967295}}}}, {"varValue": null}, {"value": {"boolValue": true}}, {}], "symbolData": {"symbolID": {"sessionID": 1, "localID": 9}, "symbolOverrides": [{"guidPath": {"guids": [{"sessionID": 1, "localID": 5}]}, "componentPropAssignments": [{"value": {"slotContentIdValue": {"guid": {"sessionID": 1, "localID": 4}}}}], "symbolData": {"symbolOverrides": [{"componentPropAssignments": [{"varValue": {"value": {"slotContentIdValue": {"guid": {"sessionID": 1, "localID": 6}}}}}]}]}}, {"guidPath": {"guids": [{"sessionID": 1, "localID": 7}]}}]}}]}
+{"fn": "assignedSlotContentIds", "args": [{}]}
+{"fn": "assignedSlotContentIds", "args": [{"componentPropAssignments": null}]}
+{"fn": "assignedSlotContentIds", "args": [{"componentPropAssignments": [null]}]}
+{"fn": "assignedSlotContentIds", "args": [{"componentPropAssignments": "ab"}]}
+{"fn": "assignedSlotContentIds", "args": [{"componentPropAssignments": 5}]}
+{"fn": "assignedSlotContentIds", "args": [{"symbolData": {"symbolOverrides": [null]}}]}
+{"fn": "assignedSlotContentIds", "args": [{"symbolData": {"symbolOverrides": 5}}]}
+{"fn": "assignedSlotContentIds", "args": [{"symbolData": null}]}
+{"fn": "assignedSlotContentIds", "args": [{"symbolData": {"symbolOverrides": "ab"}}]}
+{"fn": "assignedSlotContentIds", "args": [{"componentPropAssignments": [{"value": {"slotContentIdValue": {"guid": {"sessionID": 4294967295, "localID": 1}}}}, {"value": {"slotContentIdValue": {"guid": 5}}}, {"value": {"slotContentIdValue": {"guid": "x"}}}, {"value": {"slotContentIdValue": {"guid": {"sessionID": 1.5, "localID": null}}}}]}]}
+{"fn": "assignedSlotContentIds", "args": [null]}
+{"fn": "assignedSlotContentIds", "args": ["str"]}
+{"fn": "assignedSlotContentIds", "args": [5]}

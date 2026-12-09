@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/record-patch/slot-content.ts",
+  "files": 2,
+  "fingerprint": "797081a0aed8e7ba",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 214,
+  "cases_hash": "67048e41a31e142a",
+  "generated": 214,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -90,6 +90,10 @@ been written, and nothing is wired or enabled.
 | `design-jsx-tree-rs` | `design-jsx/src/tree.ts` | helpers | `resolveToTree`, `node` (call function components) | 497/497; gate passed; open differences below |
 | `design-jsx-variables-rs` | `design-jsx/src/variables/` | pure helpers | `graph.ts` (SceneGraph), symbol-keyed handles | 31/31; gate passed; held-out tried nothing new |
 | `design-jsx-overrides-rs` | `design-jsx/src/overrides/` | pure helpers | override builders (culori, Valibot, SceneNode, callbacks) | 186/186; gate passed; held-out tried nothing new |
+| `css-rs` | `dom-css/src/runtime/css/` | bridged exports | per bridge | 2041/2041; gate passed |
+| `dom-css-states-rs` | `dom-css/src/behaviours/states/` | bridged exports | per bridge | 783/783; gate passed |
+| `dom-css-behaviours-rs` | `dom-css/src/behaviours/` | bridged exports (`controlRoles` returns a `Map`: wire patch) | per bridge | 724/724; gate passed |
+| `dom-css-tokens-rs` | `dom-css/src/tokens/` | 11 exports | `parseFeatureCondition`, `modeConditionName`, `readCustomProperties`, `modeConditionKey` (css-tree 3.2.1; kept by the lane with `--keep`, owner to confirm) | 2698/2698; gate passed |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -104,6 +108,7 @@ Held for the owner, not committed (crates stay in the worktree):
 | `ids-rs` (`scene-graph/src/ids.ts`) | not ported | session id from `crypto.getRandomValues` at module load, which `--pin-clock` does not pin |
 | `read-rs` (`drawio/src/read.ts`) | bridged, not ported | needs xmldom 0.9.12's error ordering, which no crate reproduces |
 | `emit-jsx-rs` (`emit/src/jsx.ts`) | diff 2428/2428; gate passed | `cases.jsonl` is 161 MB (14 cases of about 16 MB from the package's large-input tests), over GitHub's 100 MB file limit; needs Git LFS or a smaller recording, owner decides |
+| `dom-css-react-rs` (`dom-css/src/export/components/react/`) | diff 1057/1057; gate fails only `literals` | the port spells five ESTree/JSX node type names that `@pairdraw/emit` builds; fix by allowing `recorded-literal` for them (owner) or by depending on emit's builders as a plain Rust library. `reactComponent`, `NUMBER_STATE`, `reactImport` kept in TS (acorn/esrap) |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
 Open differences no recorded case reaches: for `Object.prototype` keys such as `constructor`,
@@ -139,7 +144,8 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   so x86-64 without FMA is unchecked. `geometry-rs/src/port/trig.rs` is a separate hand port of
   the same functions (libm fallback above |x| > 2^19*pi/2); move it to `ferrigura-jsmath` later.
 - `--pin-clock` pins `Date` and `Math.random`, not `crypto.getRandomValues`.
-- `inflate-rs` and `fig-rs` return `Uint8Array` and carry the `wire.rs` patch.
+- `inflate-rs` and `fig-rs` return `Uint8Array`, and `dom-css-behaviours-rs` returns a `Map`: all carry the `wire.rs` patch.
+- For a `T | undefined` return, return `Value` with `js::undefined()`, not `Option<Value>`: the generated bridges turn `None` into `null` or an object.
 
 ## Obligations
 

@@ -65,7 +65,7 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 | 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded` gated (and `write`, outside this row); `inflate` waits on the owner (size); `read` open |
 | 1.5 emit | `packages/emit` | 4 | 373 | in progress: ESTree builders and Vue helpers gated; `emit-jsx-rs` passes but its 161 MB recording waits on the owner; printers stay TS (esrap) |
 | 1.6 scene graph | `packages/scene-graph` | 79 | 23,723 | in progress: 10 leaf units gated (order keys, font style, variant names, export format/scale, asset keys, ancestor turn, shared style kinds, arrow caps, vector network); `ids` blocked |
-| 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | open |
+| 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | in progress: runtime CSS, behaviour states, behaviours, tokens gated; React export waits on the owner (`literals`); css-tree parsing stays TS |
 | 1.8 design JSX | `packages/design-jsx` (render on QuickJS, ADR-019) | 39 | 7,905 | in progress: definitions, effects, paints, tree, variables, overrides helpers gated; color/CSS/SceneNode parts wait on scene-graph |
 
 ### Milestone 2: engine, CLI and MCP (checkpoint 2)

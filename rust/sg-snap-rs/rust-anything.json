@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/snap.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-snap-rs",
+  "exports": [
+    {
+      "name": "computeSpacingSnap",
+      "file": "packages/scene-graph/src/snap.ts",
+      "line": 301,
+      "params": [
+        {
+          "name": "targets",
+          "ts_type": "SpacingTargets",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "movingBounds",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "threshold",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "SpacingSnapResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "computeSpacingGuides",
+      "file": "packages/scene-graph/src/snap.ts",
+      "line": 354,
+      "params": [
+        {
+          "name": "targets",
+          "ts_type": "SpacingTargets",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "movingBounds",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SnapGuide[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "computeSnap",
+      "file": "packages/scene-graph/src/snap.ts",
+      "line": 43,
+      "reason": "uses `SceneNode`, which mentions `CanvasGuide`, a class or library type"
+    },
+    {
+      "name": "computeSelectionBounds",
+      "file": "packages/scene-graph/src/snap.ts",
+      "line": 133,
+      "reason": "uses `SceneNode`, which mentions `CanvasGuide`, a class or library type"
+    },
+    {
+      "name": "spacingTargets",
+      "file": "packages/scene-graph/src/snap.ts",
+      "line": 206,
+      "reason": "uses `SceneNode`, which mentions `CanvasGuide`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

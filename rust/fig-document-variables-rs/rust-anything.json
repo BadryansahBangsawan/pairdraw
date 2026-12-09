@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/document/variables.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-document-variables-rs",
+  "exports": [
+    {
+      "name": "isModeledVariableType",
+      "file": "packages/fig/src/document/variables.ts",
+      "line": 263,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "NodeChange['variableResolvedType']",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "type is ('COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "materializeVariableResources",
+      "file": "packages/fig/src/document/variables.ts",
+      "line": 217,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variableCollectionId",
+      "file": "packages/fig/src/document/variables.ts",
+      "line": 270,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

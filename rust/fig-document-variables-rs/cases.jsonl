@@ -1,0 +1,34 @@
+{"fn":"isModeledVariableType","args":[[]],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[{"a":"b"}],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[{}],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[0],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[null],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[["a",1]],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[{"a":{"b":"c"}}],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["x"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[true],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["COLOR"],"ok":true,"post":true}
+{"fn":"isModeledVariableType","args":["BOOLEAN"],"ok":true,"post":true}
+{"fn":"isModeledVariableType","args":["STRING"],"ok":true,"post":true}
+{"fn":"isModeledVariableType","args":["FLOAT"],"ok":true,"post":true}
+{"fn":"isModeledVariableType","args":["PAINT"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["MAP"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["TEXT_DATA"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["FONT_STYLE"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["IMAGE"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["LINK"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["color"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[" COLOR"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["COLOR "],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[""],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[null],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[0],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[1],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[true],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[false],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[["COLOR"]],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[{"type":"COLOR"}],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":[{"$undefined":true}],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["FLOAT\u0000"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["BOOLEAN2"],"ok":false,"post":true}
+{"fn":"isModeledVariableType","args":["ＣＯＬＯＲ"],"ok":false,"post":true}

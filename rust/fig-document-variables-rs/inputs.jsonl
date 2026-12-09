@@ -1,0 +1,25 @@
+{"fn": "isModeledVariableType", "args": ["COLOR"]}
+{"fn": "isModeledVariableType", "args": ["BOOLEAN"]}
+{"fn": "isModeledVariableType", "args": ["STRING"]}
+{"fn": "isModeledVariableType", "args": ["FLOAT"]}
+{"fn": "isModeledVariableType", "args": ["PAINT"]}
+{"fn": "isModeledVariableType", "args": ["MAP"]}
+{"fn": "isModeledVariableType", "args": ["TEXT_DATA"]}
+{"fn": "isModeledVariableType", "args": ["FONT_STYLE"]}
+{"fn": "isModeledVariableType", "args": ["IMAGE"]}
+{"fn": "isModeledVariableType", "args": ["LINK"]}
+{"fn": "isModeledVariableType", "args": ["color"]}
+{"fn": "isModeledVariableType", "args": [" COLOR"]}
+{"fn": "isModeledVariableType", "args": ["COLOR "]}
+{"fn": "isModeledVariableType", "args": [""]}
+{"fn": "isModeledVariableType", "args": [null]}
+{"fn": "isModeledVariableType", "args": [0]}
+{"fn": "isModeledVariableType", "args": [1]}
+{"fn": "isModeledVariableType", "args": [true]}
+{"fn": "isModeledVariableType", "args": [false]}
+{"fn": "isModeledVariableType", "args": [["COLOR"]]}
+{"fn": "isModeledVariableType", "args": [{"type": "COLOR"}]}
+{"fn": "isModeledVariableType", "args": [{"$undefined": true}]}
+{"fn": "isModeledVariableType", "args": ["FLOAT\u0000"]}
+{"fn": "isModeledVariableType", "args": ["BOOLEAN2"]}
+{"fn": "isModeledVariableType", "args": ["\uff23\uff2f\uff2c\uff2f\uff32"]}

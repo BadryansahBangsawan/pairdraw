@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/document/variables.ts",
+  "files": 20,
+  "fingerprint": "5d799bf5acc5bff0",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 34,
+  "cases_hash": "dd56e8d6e4982df4",
+  "generated": 34,
+  "dropped": 0,
+  "inapplicable": 0
+}

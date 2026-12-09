@@ -1,0 +1,79 @@
+{"fn": "conditionSelector", "args": [{"type": "state", "value": 1}]}
+{"fn": "conditionSelector", "args": [{"type": "state"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "a"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": 5, "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": ["a"], "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": 0}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": ""}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": "no"}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": []}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": {}}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": null}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": {"$num": "NaN"}}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": {"$num": "-0"}}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "focus", "within": {"$undefined": true}}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction", "state": "hover"}]}
+{"fn": "conditionSelector", "args": [{"type": "interaction"}]}
+{"fn": "conditionSelector", "args": [{}]}
+{"fn": "conditionSelector", "args": ["state"]}
+{"fn": "conditionSelector", "args": [3]}
+{"fn": "conditionSelector", "args": [[]]}
+{"fn": "conditionSelector", "args": [true]}
+{"fn": "conditionSelector", "args": [{"$undefined": true}]}
+{"fn": "conditionSelector", "args": [{"type": "STATE", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\\\u00e9g"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\\\\\u00e9g"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\u00e9 x"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\u00e9a"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\u00e9G"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\u00e9\u00e9"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\n\t\r\f\u000b\u007f"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": "\\'\"\\"}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": {"$utf16": [55296, 97]}}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": {"$utf16": [56320]}}]}
+{"fn": "conditionSelector", "args": [{"type": "state", "value": {"$utf16": [55296, 55357, 56832]}}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": {"$utf16": [97, 55296, 66]}, "value": "v"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "XMLHttpRequest2Go", "value": "\udbff\udfff1"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "\u01c5ungla \u01c8 \u2167 \u24d0", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "\u00c0B \u00c9\u00e9 \u03a3\u0391\u03a3 \ufb00", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "\u65e5\u672c\u8a9eabc \u0663\u0664 \u2074 \u00bd", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "\u263a \u263a\ufe0f \ud83c\uddee\ud83c\udde9 #\ufe0f\u20e3 \u00a9", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "--x", "value": "x"}]}
+{"fn": "conditionSelector", "args": [{"type": "prop", "name": "-9a", "value": "x"}]}
+{"fn": "cssName", "args": ["HTTPRequest", "layer"]}
+{"fn": "propAttribute", "args": ["HTTPRequest"]}
+{"fn": "cssName", "args": ["ABc", "layer"]}
+{"fn": "propAttribute", "args": ["ABc"]}
+{"fn": "cssName", "args": ["AB", "layer"]}
+{"fn": "propAttribute", "args": ["AB"]}
+{"fn": "cssName", "args": ["aB", "layer"]}
+{"fn": "propAttribute", "args": ["aB"]}
+{"fn": "cssName", "args": ["\u0130stanbul", "layer"]}
+{"fn": "propAttribute", "args": ["\u0130stanbul"]}
+{"fn": "cssName", "args": ["KELVIN K", "layer"]}
+{"fn": "propAttribute", "args": ["KELVIN K"]}
+{"fn": "cssName", "args": ["\u01c5x", "layer"]}
+{"fn": "propAttribute", "args": ["\u01c5x"]}
+{"fn": "cssName", "args": ["\u2177x", "layer"]}
+{"fn": "propAttribute", "args": ["\u2177x"]}
+{"fn": "cssName", "args": ["\u1e9eig", "layer"]}
+{"fn": "propAttribute", "args": ["\u1e9eig"]}
+{"fn": "cssName", "args": ["_a_b_", "layer"]}
+{"fn": "propAttribute", "args": ["_a_b_"]}
+{"fn": "cssName", "args": ["a--b", "layer"]}
+{"fn": "propAttribute", "args": ["a--b"]}
+{"fn": "cssName", "args": ["123abc", "layer"]}
+{"fn": "propAttribute", "args": ["123abc"]}
+{"fn": "cssName", "args": ["\uff21\uff42\uff43", "layer"]}
+{"fn": "propAttribute", "args": ["\uff21\uff42\uff43"]}
+{"fn": "cssName", "args": ["\u01c4", "layer"]}
+{"fn": "propAttribute", "args": ["\u01c4"]}
+{"fn": "cssName", "args": ["D\u017dx", "layer"]}
+{"fn": "propAttribute", "args": ["D\u017dx"]}
+{"fn": "cssName", "args": ["\ufb03", "layer"]}
+{"fn": "propAttribute", "args": ["\ufb03"]}
+{"fn": "cssName", "args": ["\u03a9mega", "layer"]}
+{"fn": "propAttribute", "args": ["\u03a9mega"]}
+{"fn": "cssName", "args": ["", ""]}
+{"fn": "cssName", "args": ["9", "9"]}

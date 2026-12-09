@@ -1,0 +1,164 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/dom-css/src/behaviours/states/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dom-css-states-rs",
+  "exports": [
+    {
+      "name": "conditionSelector",
+      "file": "packages/dom-css/src/behaviours/states/css.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "condition",
+          "ts_type": "(| { type: 'state'; value: string }\n  | { type: 'disabled' }\n  /** `within` when focus lands on a layer inside the control, such as a field's input. */\n  | { type: 'interaction'; state: 'hover' | 'pressed' | 'focus'; within?: boolean }\n  /** A field whose input holds text. */\n  | { type: 'filled' }\n  | { type: 'prop'; name: string; value: string })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cssName",
+      "file": "packages/dom-css/src/behaviours/states/names.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallback",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "propAttribute",
+      "file": "packages/dom-css/src/behaviours/states/names.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "variantConditions",
+      "file": "packages/dom-css/src/behaviours/states/conditions.ts",
+      "line": 77,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "stateStylesToCSS",
+      "file": "packages/dom-css/src/behaviours/states/css.ts",
+      "line": 56,
+      "reason": "uses `StateStyles`, which mentions `DesignStyleDeclaration`, a class or library type"
+    },
+    {
+      "name": "layerKind",
+      "file": "packages/dom-css/src/behaviours/states/layers.ts",
+      "line": 43,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "projectVariant",
+      "file": "packages/dom-css/src/behaviours/states/layers.ts",
+      "line": 111,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layersByKey",
+      "file": "packages/dom-css/src/behaviours/states/layers.ts",
+      "line": 140,
+      "reason": "uses `VariantLayer`, which mentions `DesignElement`, a class or library type"
+    },
+    {
+      "name": "stateElement",
+      "file": "packages/dom-css/src/behaviours/states/layers.ts",
+      "line": 150,
+      "reason": "uses `VariantLayer`, which mentions `DesignElement`, a class or library type"
+    },
+    {
+      "name": "mergeVariant",
+      "file": "packages/dom-css/src/behaviours/states/layers.ts",
+      "line": 176,
+      "reason": "uses `StateElement`, which mentions `DesignStyleDeclaration`, a class or library type"
+    },
+    {
+      "name": "allElements",
+      "file": "packages/dom-css/src/behaviours/states/layers.ts",
+      "line": 201,
+      "reason": "uses `StateElement`, which mentions `DesignStyleDeclaration`, a class or library type"
+    },
+    {
+      "name": "difference",
+      "file": "packages/dom-css/src/behaviours/states/model.ts",
+      "line": 20,
+      "reason": "uses `DesignStyleDeclaration`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "ownerVariants",
+      "file": "packages/dom-css/src/behaviours/states/model.ts",
+      "line": 116,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "stateStyles",
+      "file": "packages/dom-css/src/behaviours/states/model.ts",
+      "line": 128,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "restLayerOf",
+      "file": "packages/dom-css/src/behaviours/states/model.ts",
+      "line": 169,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layerClassNames",
+      "file": "packages/dom-css/src/behaviours/states/names.ts",
+      "line": 18,
+      "reason": "uses `StateStyles`, which mentions `DesignStyleDeclaration`, a class or library type"
+    },
+    {
+      "name": "stateTailwindClasses",
+      "file": "packages/dom-css/src/behaviours/states/tailwind.ts",
+      "line": 128,
+      "reason": "uses `StateStyles`, which mentions `DesignStyleDeclaration`, a class or library type"
+    },
+    {
+      "name": "stateStylesToTailwind",
+      "file": "packages/dom-css/src/behaviours/states/tailwind.ts",
+      "line": 145,
+      "reason": "uses `StateStyles`, which mentions `DesignStyleDeclaration`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

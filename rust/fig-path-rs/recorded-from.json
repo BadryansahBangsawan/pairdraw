@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/path/",
+  "files": 2,
+  "fingerprint": "3020263d8cb60903",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1163,
+  "cases_hash": "2cc5bae87354b39e",
+  "generated": 1163,
+  "dropped": 0,
+  "inapplicable": 0
+}

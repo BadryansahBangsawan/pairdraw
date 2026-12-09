@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/path/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-path-rs",
+  "exports": [
+    {
+      "name": "encodePathCommandsBlob",
+      "file": "packages/fig/src/node-change/path/commands.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "commands",
+          "ts_type": "OutlineCommand[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scale",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "bakeGlyphScale",
+      "file": "packages/fig/src/node-change/path/commands.ts",
+      "line": 109,
+      "params": [
+        {
+          "name": "blob",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scaleX",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scaleY",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rotation",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "expandPathTextLayoutBox",
+      "file": "packages/fig/src/node-change/path/text-layout.ts",
+      "line": 83,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

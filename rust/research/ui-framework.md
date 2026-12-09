@@ -8,6 +8,10 @@ If the owner picks a native Rust UI instead of keeping the Vue webview, which fr
 
 ## Verdict
 
+> **Superseded on 2026-12-09.** The owner decided that macOS, Windows and Linux are all built and tested from the start, and that an embedded webview stays. Under those decisions **Slint is now first and GPUI second**. The current verdict and evidence are in "Addendum: three platforms and webview (owner decisions 2026-12-09)" at the end of this file. The original macOS-first ranking below is kept for the record.
+
+Original ranking (macOS-first assumption):
+
 | Rank | Framework | Confidence | One-line reason |
 |---|---|---|---|
 | 1 | **GPUI** (Zed), consumed as `gpui-pre` 0.3.16 + **GPUI Kit** (`gpui-component`) 0.13.0 | Medium | The only candidate that composites a raw macOS `NSView` (our `CAMetalLayer`) into its scene with UI overlays drawn above it [G3][G4]. It also has native menus, AccessKit, IME, multi-window, a headless test harness, an in-process driver, and a 75+ component kit with dock, tree, table, color picker and code editor [G1][G6][K1][K2][K3]. Its weak points: pre-1.0 with frequent breaking changes [G2], and native-view hosting is **macOS-only** [G3]. |
@@ -155,5 +159,135 @@ Markers refer to Sources. "nv" = not verified.
 - [X1] crates.io `masonry` 0.5.0 (2026-12-03): https://crates.io/crates/masonry
 
 Not verified: VoiceOver quality in any framework; IME on Windows/Linux for GPUI and Slint; Slint `TextEdit` undo; egui viewports and IME details; Makepad external-texture hosting; Blitz IME; `gpui-fast` composition claims; whether GPUI Kit's WebView docs reflect upstream #67311.
+
+## Addendum: three platforms and webview (owner decisions 2026-12-09)
+
+The owner decided:
+1. macOS, Windows and Linux are all built and tested from the start.
+2. The built-in browser stays, as an embedded webview next to the canvas on all three OSes. Image AI, stock photos and vectorize stay as HTTP calls plus image UI.
+3. There is no embedded JS engine in v1. AI chat, Cloud and the web/PWA build are dropped.
+
+Dropping the web build removes GPUI's and Slint's WebAssembly targets as a factor. Image AI, stock photos and vectorize are ordinary image UI in every candidate and do not affect the ranking.
+
+**New fact found today.** GPUI moved out of the Zed monorepo into its own repository on 2026-12-09: Zed commit 2b464f8, "gpui: Use GPUI from the zed-industries/gpui repository (#68052)". Zed now pins `gpui` by git rev [A1]. The new repo's README calls GPUI pre-1.0 with breaking changes and lists Metal, DirectX 11 and wgpu as its backends [A2]. Below, GPUI source paths refer to github.com/zed-industries/gpui at 96e71a5 (2026-12-09).
+
+### Revised verdict
+
+| Rank | Framework | Confidence | Why, under the new decisions |
+|---|---|---|---|
+| 1 | **Slint** 1.19.1 (winit backend, wgpu renderer) | Medium | The only candidate with a **documented** zero-copy texture path on all three OSes: `slint::Image::try_from(wgpu::Texture)` on Metal, D3D12 and Vulkan, so Wayland and X11 both work [S2][S3][S4]. AccessKit and IME come through winit 0.30 and accesskit_winit 0.34 on Windows, X11 and Wayland [A9][A10]. A cross-platform headless test backend finds elements by accessible label [A12]. If the webview must also sit under overlays or run on Wayland without XWayland, the same texture import can show an offscreen CEF view (option B below). Costs carried over from above: the DSL, few editor widgets, the license, and the one-Skia lock. |
+| 2 | **GPUI** + GPUI Kit | Low-medium | Best component kit and best macOS story. But on **Windows and Linux there is no external-texture path at all**: `attach_native_view` returns `None` outside macOS [A3], and the D3D11 renderer's `draw_surfaces` is an empty function [A4]. The canvas would need a CPU round-trip per frame or a maintained patch to GPUI's D3D11 and wgpu renderers. The webview runs on Linux only under X11, and covers GPUI popovers on Windows and gpui-pre [K4]. Pixel tests have no Windows headless renderer [A13]. Only the experimental `gpui-fast` fork composites native content under overlays on all three OSes [A5]. |
+| 3 | **egui** 0.38.0 | Low | Same wgpu, winit and AccessKit plumbing as Slint, so the canvas and offscreen-webview paths match Slint's [E2][A11]. `egui_kittest` is a strong AccessKit-based harness [A14]. It stays third for the reasons above: immediate mode, non-native look, no menu bar. |
+
+Re-checked and still out:
+- **Iced 0.14**: its canvas path is as good as Slint's (raw wgpu in `shader::Primitive` [I3]) and it has `iced_test` [A15], but there is still no accessibility in any release [I2].
+- **Blitz**: beta [D1].
+- **Makepad**: no external-texture path is documented, and it renders on DX11 and OpenGL rather than wgpu [M2].
+
+None of these changes rank with the new decisions.
+
+### (a) Hosting the skia-safe canvas on Windows and Linux
+
+| Framework | Windows | Linux (Wayland and X11) | Evidence |
+|---|---|---|---|
+| Slint | Zero-copy. Use wgpu on D3D12, `texture.as_hal::<Dx12>()`, wrapped by skia-safe's `d3d` feature, the same code Slint's own renderer uses | Zero-copy. Use wgpu on Vulkan through `as_hal::<Vulkan>()`, which works under both Wayland and X11 | [S2][S3]; `internal/renderers/skia/wgpu_31_surface/{dx12,vulkan}.rs` [S4] |
+| egui / Iced | Zero-copy in principle, through the same `as_hal` route inside `CallbackTrait` or `shader::Primitive` | Same | [E2][I3]; Skia interop not verified |
+| GPUI | **No path.** The D3D11 `draw_surfaces` body is `Ok(())` [A4]. `surface()` is macOS/iOS-only [G8]. `NativeView` is macOS-only [A3]. skia-safe's GPU backend on Windows is D3D12 while GPUI renders with D3D11, so even a patch needs a D3D12→D3D11 shared handle (not verified) | **No path.** Linux renders through `gpui_wgpu` with no external-texture API (searched; none found [A4]) | [A3][A4] |
+| GPUI fallback cost | Per frame: GPU→CPU readback of the Skia surface, then upload into GPUI's image atlas | Same | estimate below |
+
+**Estimate (arithmetic, not measured).** One 4K BGRA frame is 3840 × 2160 × 4 B = 33.2 MB. At 60 fps that is about 2.0 GB/s of readback plus about 2.0 GB/s of upload. That is roughly 3 ms each way per frame at a sustained ~12 GB/s on a discrete GPU, plus a GPU→CPU sync stall that breaks pipelining. In total it is likely 5-10 ms of an 16.7 ms frame on mid-range hardware. Whether GPUI's atlas reuses a slot for a per-frame image or allocates a new one each frame was not verified.
+
+### (b) Embedding a webview on all three OSes
+
+**wry 0.58.2 facts [A6]:**
+- `build_as_child` makes a child HWND on Windows and an `NSView` subview on macOS. On Linux it makes a child window **on X11 only: "This method won't work on Wayland."**
+- On Linux it also requires `gtk::init` and pumping the GTK loop.
+- For Wayland it requires `build_gtk` inside a GTK container (`gtk::Fixed`).
+
+No candidate's window is a GTK widget, so **no candidate can host wry on native Wayland**. The choices are to run the whole app on XWayland, or to use an offscreen engine. GPUI Kit's docs state the same limit for GPUI [K4].
+
+Overlay behaviour: a native child webview sits above the GPU swapchain. Popovers, menus and tooltips drawn by the toolkit cannot appear over it. This is documented for GPUI on Windows and gpui-pre [K4] and applies the same way to Slint, egui and Iced child windows (not verified per toolkit). Exceptions:
+- upstream GPUI `NativeView` on macOS only [G3][A3];
+- `gpui-fast`'s opt-in composition (WebView2 composition on Windows, a subsurface on Wayland, a child window plus a blended overlay window on X11), self-described as "experimental" at v0.1.0 [A5].
+
+Focus and IME inside the webview: a child WebView2, WKWebView or WebKitGTK handles IME itself through the OS. Open wry issues to plan around:
+- #1908: Windows IME candidate window loses caret position when switching between windows of the same app [A7].
+- #1836: requests exposing WebView2 `AllowHostInputProcessing`, i.e. host shortcuts not reaching the app while WebView2 has focus [A7].
+- #1761: a host `WH_KEYBOARD_LL` hook gets no keys while WebView2 is focused [A7].
+- #1875: `set_bounds` parent-relative positioning is undocumented on Windows [A7].
+- #1197: the multiwebview example does not support Wayland [A7].
+- #1474: request to move from GTK3 to gtk4/webkit6 [A7].
+
+GPUI Kit's wry wrapper hands focus back with `focus_parent()` [A8].
+
+**Option A, wry child webview.**
+- Works on macOS, Windows and Linux under X11/XWayland with every candidate that exposes a raw window handle.
+- On Linux the app must force X11 for all its windows; for GPUI this is stated in [K4].
+- Popovers cannot overlap the browser pane.
+- Cheapest to build.
+
+**Option B, offscreen CEF.** `cef` crate 158.1.0, tauri-apps/cef-rs, 2026-12-06 [A16].
+- CEF's `OnAcceleratedPaint` hands over a shared GPU texture: a D3D11/D3D12-openable `HANDLE` on Windows, an `IOSurface` on macOS, dmabuf plane fds on Linux [A17].
+- That texture can be imported into wgpu and shown with `slint::Image::try_from` (or the egui/Iced hooks), so the browser becomes an ordinary element: overlays work and native Wayland works.
+- The cost: we forward input and IME ourselves (`OnImeCompositionRangeChanged` gives caret bounds [A17]), and we ship Chromium (about 100+ MB, not verified).
+- GPUI cannot take this path on Windows or Linux, for the same missing-texture reason as (a).
+- The Slint Servo example does the same with Servo but is "experimental and not ready for production use" [A18].
+
+### (c) IME and accessibility on Windows and Linux
+
+| Framework | Windows IME | Linux IME | AccessKit Windows / Linux | Quality |
+|---|---|---|---|---|
+| GPUI | IMM32 (`ImmSetCompositionWindow`, `ImmSetCandidateWindow`), not TSF [A19] | Wayland `zwp_text_input_v3` and X11 XIM via Zed's `xim-rs` fork [A19] | `accesskit_windows` (UIA) and `accesskit_unix` (AT-SPI) adapters wired into the Windows and Linux windows [A19] | Zed ships on all three, so the IME paths are used daily. Screen-reader coverage of Kit components: Kit has a11y tests [K3]; Narrator and Orca quality not verified |
+| Slint | winit 0.30.2 (Windows IME) [A9] | winit Wayland `text_input` and X11 `ime` modules [A9][A20] | accesskit_winit 0.34 with `accesskit_unix` enabled; `accessibility` is a default feature [S5][A9] | Not verified with Narrator or Orca |
+| egui | winit 0.30.13 [A11] | same winit modules [A20] | accesskit_winit 0.34.2 [A11] | README claims Windows and macOS for AccessKit [E1]; Linux not verified |
+| Iced | winit, "input method support" since 0.14 [I1] | same | none [I2] | n/a |
+
+### (d) Headless UI test harness on three OSes
+
+| Framework | Interaction tests (no display) | Pixel / screenshot tests | Evidence |
+|---|---|---|---|
+| GPUI + Kit | `#[gpui::test]` / `TestAppContext` on the in-process test platform. Kit runs its interaction and layout suite on macOS, Linux and Windows CI; find by role, label or `ElementId`, click, type, resize, scale. IME tests cover handler logic only: "platform candidate windows, focus routing and OS IME integration still need native tests" | `HeadlessAppContext::capture_screenshot` / `render_to_image` on **macOS (Metal) and Linux (wgpu, lavapipe OK) only**. "No Windows headless renderer", so Windows pixel checks are skipped. GPUI's `VisualTestPlatform` is macOS-only | [K3][A13][A21] |
+| Slint | `i-slint-backend-testing` 1.19.1: `init_no_event_loop` / `init_integration_test_with_mock_time` mock the windowing system; `ElementHandle::find_by_accessible_label` / `find_by_element_id`, `single_click`, `invoke_accessible_default_action`. Pure Rust, any OS | `SLINT_BACKEND=headless` with the software renderer plus the embedded MCP server's `take_screenshot` (marked unstable). The paid "Slint UI Testing" add-on drives real apps from Python | [A12][S10] |
+| egui | `egui_kittest::Harness`, queries over the AccessKit tree (`get_by_label`, `click`), any OS | Snapshot tests through wgpu (needs an adapter; WARP or lavapipe in CI not verified) | [A14] |
+| Iced | `iced_test` 0.14.0: headless emulator, `Selector`, `click` / `typewrite`, `Simulator::snapshot` | renderer for snapshots not stated | [A15] |
+
+### Revised semantic traps (in addition to the list above)
+
+- **The browser pane cannot sit under popovers** with option A on any toolkit. Dropdowns from the toolbar or the properties panel next to the browser must not overlap it, or must close when the pointer enters it.
+- **Linux session choice.** Option A forces XWayland for the whole app, which loses fractional scaling and Wayland-native IME (`text_input_v3` is replaced by XIM). Option B keeps Wayland but adds Chromium.
+- **WebView2 swallows host shortcuts** while it has focus (#1836, #1761 [A7]). Menu accelerators such as Cmd/Ctrl+W need an explicit route back to the app.
+- **One graphics API per OS.** With Slint, the UI, the canvas (Skia on wgpu's device) and an offscreen CEF texture must all share wgpu's device. That means D3D12 on Windows and Vulkan on Linux, and the Skia renderer stays off to avoid the `links = "skia"` lock: use Slint's FemtoVG-wgpu renderer for the chrome.
+
+### Revised open questions for the owner
+
+1. **Webview approach.** Is option A (wry child; XWayland on Linux; no popovers over the browser) acceptable, or is option B (offscreen CEF; overlays and native Wayland; ships Chromium, more input glue) worth it?
+2. **Slint license**, now that Slint is first. GPLv3 makes the shipped app GPLv3. Royalty-free 2.0 needs an About-screen `AboutSlint` widget or a "Made with Slint" badge on the download page [S9]. A paid tier removes both conditions [S13].
+3. **Spike, revised.** Before committing, may we run a 2-3 day spike on Windows, Linux (Wayland and X11) and macOS? It would cover a Slint window with a side panel, a skia-safe canvas imported as a wgpu texture, a wry child webview, an IME test (Japanese) in a `LineEdit` and in the webview, a Narrator/Orca/VoiceOver pass, and one `i-slint-backend-testing` test in CI on all three OSes.
+
+### Addendum sources
+
+- [A1] Zed commit 2b464f8 "gpui: Use GPUI from the zed-industries/gpui repository (#68052)", 2026-12-09; root `Cargo.toml` pins `gpui = { git = "https://github.com/zed-industries/gpui", rev = "72729192…" }`: https://github.com/zed-industries/zed/commit/2b464f8cac9596dbcd4179fdca4b08b61b1c5040
+- [A2] GPUI README ("pre-1.0 … breaking API changes"; Metal, DirectX 11, wgpu): https://github.com/zed-industries/gpui at 96e71a5 (2026-12-09)
+- [A3] `crates/gpui/src/platform.rs` default `attach_native_view` returns `None`; only `crates/gpui_macos/src/window.rs` implements it: gpui 96e71a5
+- [A4] `crates/gpui_d3d11/src/directx_renderer.rs` `fn draw_surfaces` returns `Ok(())` without drawing; no external-texture import found in `crates/gpui_wgpu/src`: gpui 96e71a5
+- [A5] gpui-fast README ("Opt-in composition supports macOS, Windows and Linux (Wayland and X11)"; "The project remains experimental"; v0.1.0): https://github.com/longbridge/gpui-fast
+- [A6] docs.rs `wry::WebViewBuilder` 0.58.2 (`build_as_child`, `build_gtk`, Linux notes): https://docs.rs/wry/0.58.2/wry/struct.WebViewBuilder.html ; wry README Linux/GTK notes: https://github.com/tauri-apps/wry
+- [A7] wry open issues #1908, #1836, #1761, #1875, #1197, #1474: https://github.com/tauri-apps/wry/issues (queried 2026-12-09 with `gh search issues`)
+- [A8] gpui-wry 0.5.0 source (`focus_parent()`): https://docs.rs/gpui-wry/0.5.0/src/gpui_wry/lib.rs.html
+- [A9] Slint `internal/backends/winit/Cargo.toml` (winit 0.30.2, accesskit 0.25, accesskit_winit 0.34 with `accesskit_unix`, muda 0.22): https://github.com/slint-ui/slint/blob/master/internal/backends/winit/Cargo.toml
+- [A10] Slint wgpu backends per OS (Metal, D3D12, Vulkan) per `internal/renderers/skia/Cargo.toml` comments and `wgpu_31_surface/{metal,dx12,vulkan}.rs` [S4]
+- [A11] egui workspace `Cargo.toml` (winit 0.30.13, wgpu 30, accesskit_winit 0.34.2) and `crates/egui-winit/Cargo.toml` (`accesskit = ["dep:accesskit_winit"]`): https://github.com/emilk/egui
+- [A12] docs.rs `i-slint-backend-testing` 1.19.1: https://docs.rs/i-slint-backend-testing/1.19.1/
+- [A13] GPUI Kit `website/docs/test.md` (headless renderers macOS Metal and Linux WGPU; "no Windows headless renderer"; CI matrix; IME test limits): https://github.com/longbridge/gpui-component/blob/main/website/docs/test.md
+- [A14] `egui_kittest` README: https://github.com/emilk/egui/tree/main/crates/egui_kittest
+- [A15] docs.rs `iced_test` 0.14.0: https://docs.rs/iced_test/0.14.0/iced_test/
+- [A16] crates.io `cef` 158.1.0+158.0.7 (2026-12-06), tauri-apps/cef-rs, Apache-2.0 OR MIT: https://crates.io/crates/cef
+- [A17] CEF `include/cef_render_handler.h` (`OnAcceleratedPaint` shared handle per OS, `OnPaint` CPU BGRA buffer, `OnImeCompositionRangeChanged`): https://github.com/chromiumembedded/cef/blob/master/include/cef_render_handler.h
+- [A18] Slint `examples/servo/README.md` ("Servo is still experimental and not ready for production use"): https://github.com/slint-ui/slint/tree/master/examples/servo
+- [A19] gpui `crates/gpui_windows/src/events.rs` (IMM32 calls, accesskit_windows), `crates/gpui_linux/src/linux/{wayland,x11}/` (`zwp_text_input_v3`, `xim`, `accesskit_unix::Adapter`), `crates/gpui_linux/Cargo.toml` (`xim` from zed-industries/xim-rs): gpui 96e71a5
+- [A20] winit IME modules: `winit-wayland/src/seat/text_input`, `winit-x11/src/ime` (master) and `src/platform_impl/linux/{wayland/seat/text_input,x11/ime}` (v0.30.x): https://github.com/rust-windowing/winit
+- [A21] gpui `crates/gpui/src/platform/visual_test.rs` ("real rendering (macOs-only for now)"): gpui 96e71a5
+
+Addendum not verified: Narrator and Orca quality in any toolkit; Skia↔wgpu interop inside egui or Iced; a D3D12→D3D11 shared-texture patch for GPUI; GPUI atlas behaviour for per-frame images; whether Slint popups render inside the main window (relevant to overlap with a child webview); CEF binary size and dmabuf→Vulkan import through wgpu on Linux; WARP or lavapipe for egui snapshot CI.
 
 DONE

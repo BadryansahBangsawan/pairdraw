@@ -1,0 +1,211 @@
+# Decisions for the Pairdraw Rust rewrite
+
+The owner's decisions, one ADR each, in the order they were made. A changed decision gets a new
+ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research/`.
+
+## ADR-001: The rewrite lives in its own worktree outside the main checkout
+
+- Status: Accepted, 2026-12-09
+- Context: the brief named `.worktrees/` inside the main checkout. That path contains `&`
+  (`Aplikasi & Tools`), which breaks tsdown/rolldown package builds, and `.worktrees/` is not
+  ignored on the main checkout's branch.
+- Decision: the worktree is `/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite`,
+  branch `rust/rewrite` from `mine/main` at `003ed1ce49`. It is pushed only to `mine`.
+- Consequences: the main checkout and the other worktrees are never touched by this work.
+
+## ADR-002: The in-app AI chat is not carried into the Rust app
+
+- Status: Accepted, 2026-12-09
+- Context: the chat with its 14 providers, ACP/Pi agents, external MCP client and usage UI is
+  45.8k lines. Real use: 235 tool calls in one session; external agents over MCP carried 6 of 7
+  sessions (343 calls) (`research/feature-audit.md`, Usage evidence).
+- Decision: drop it. Agents drive Pairdraw from outside over MCP.
+- Kept anyway: the tool glue the MCP bridge needs (`src/app/ai/tools/`, the undo grouping in
+  `src/app/ai/reply/run.ts`) and presence (agent cursors).
+- Consequences: settings sections Models, Chat/AI setup, Prompts, Skills, Usage and MCP
+  connections go too; the CLI loses `agent` and `models`.
+
+## ADR-003: Cloud, the web build and web-only surfaces are not carried
+
+- Status: Accepted, 2026-12-09
+- Decision: drop Cloud (server, portal, client, storage sync; 40.0k lines), the web/PWA build,
+  embed mode, WebMCP, the Chrome and VS Code extensions with web capture, and P2P rooms and
+  voice. The Rust app is a desktop app.
+- Consequences: the TS app stays the web version if one is still needed. The docs site is not
+  part of the rewrite.
+
+## ADR-004: No embedded JavaScript engine in v1
+
+- Status: Accepted, 2026-12-09
+- Context: `eval`, script layers, plugins and the code panel's live preview each need a JS
+  engine in a native app. Real use: 6 CLI `eval` calls in one session, 0 over MCP.
+- Decision: plugins are dropped; script layers come later; the code panel's live JS preview is
+  dropped; there is no `eval` in v1. Documents with script layers still open, save and render.
+- Consequences: the agent skill's `eval` sections must be rewritten to MCP and CLI tools before
+  the Rust app replaces the TS one. The Figma Plugin API stays as the tool runtime (every Core
+  tool runs against it, `packages/core/src/tools/schema.ts:73`), not as a scripting surface.
+
+## ADR-005: The MCP tools are consolidated during the rewrite, verified against the old tools
+
+- Status: Accepted, 2026-12-09
+- Context: agents used 38 of the 176 tools (578 calls, 7 sessions). Issue #16 already plans a
+  consolidation.
+- Decision: the Rust app ships a consolidated tool set, not the 176 tools 1:1. Each new tool is
+  defined as one or more calls to old TS tools, so the recorded TS behaviour stays the oracle.
+  A new tool that cannot be expressed that way needs cases the owner approves. The set is written
+  as a spec and approved by the owner before the MCP wave.
+- Consequences: MCP clients and the agent skill must learn the new names. The draft surface is in
+  `research/mcp-rust.md`.
+
+## ADR-006: The built-in browser and image AI stay; other small extras are dropped
+
+- Status: Accepted, 2026-12-09
+- Decision: keep the built-in browser with its `browser_*` tools, and image AI, stock photos and
+  vectorize. Drop PPTX and draw.io export, plugins, the experimental tiled renderer, the mobile
+  HUD and drawer, Goodies and the demo, S3/outbox sync, and the Storybook stories.
+- Consequences: the Rust app needs an embedded webview for the browser on every target OS
+  (weighs on the UI framework choice).
+
+## ADR-007: Some features wait until after v1
+
+- Status: Accepted, 2026-12-09
+- Decision: Mermaid import, Storybook code export, prototype video export, Slides/Present, the
+  GLSL shader editor, script layers and the statuses/variations UI are not in v1.
+- Consequences: documents that contain their data (shader fills, script nodes, statuses, slide
+  frames) must still open, save byte-compatibly and render in v1. The `letterbox` helper that
+  prototyping uses (`prototype/stage.ts:30`) stays.
+
+## ADR-008: Code panel, notes and the MCP installer
+
+- Status: Accepted, 2026-12-09
+- Decision: the code panel keeps its static HTML/CSS/Tailwind/JSX view. Comments and design memory
+  stay; statuses come later; agent notes go with the chat. The installer that writes the Pairdraw
+  MCP entry into Claude Code and Codex configs stays; agent discovery and the ACP launcher go.
+
+## ADR-009: macOS, Windows and Linux are all built and tested from the start
+
+- Status: Accepted, 2026-12-09
+- Decision: every target OS is built and tested fully from the first UI work, not only compiled
+  in CI.
+- Consequences: the canvas must be hosted well on Metal, D3D/Vulkan and Vulkan (Wayland and X11).
+  GPUI's zero-copy native view is macOS-only (`research/ui-framework.md`), so the framework choice
+  is re-weighed. Text parity runs FreeType on every OS (`research/text.md`).
+
+## ADR-010: Checkpoints at the big milestones
+
+- Status: Accepted, 2026-12-09
+- Decision: the lead stops, pushes and reports to the owner when one of these is done: the leaf
+  libraries, CLI and MCP, the renderer, and the UI. Work between checkpoints continues without
+  waiting, under the rules in `RULES.md` (no loosened verdicts; three failed fixes or a stalled
+  diff still stop the work and go to the owner).
+
+## ADR-011: The TypeScript reference is frozen at 003ed1ce49
+
+- Status: Accepted, 2026-12-09
+- Decision: recordings are made against `003ed1ce49`. Changes on main are merged into
+  `rust/rewrite` only at a checkpoint with the owner's yes, then the affected units are recorded
+  again (`rust-anything map`).
+
+## ADR-012: Layout uses taffy from the start, with Yoga defaults set explicitly
+
+- Status: Accepted, 2026-12-09
+- Context: Pairdraw lays out with a Yoga fork plus CSS Grid (`@open-pencil/yoga-layout@3.3.0-grid.3`,
+  commit `d96884e7`) configured with `setPointScaleFactor(0)` (`packages/core/src/layout/yoga-helpers.ts:14`).
+  taffy 0.16.1 covers flex, grid, measure functions, RTL and aspect ratio, but differs in at least
+  nine rules that change numbers (`research/layout.md`). A C++ binding to the same Yoga fork was
+  the parity option and was not chosen.
+- Decision: the layout unit maps onto taffy 0.16.1 and sets Yoga's semantics explicitly on every
+  node (flexShrink 0, relative position, no automatic min-content minimum, explicit direction
+  propagation, explicit grid alignment). Every remaining difference against the recorded TS
+  numbers is collected per unit, with the TS value, the Rust value and the cause, and the owner
+  approves or rejects the list; approved cases go into that unit's `known-diffs.jsonl`.
+- Consequences: layout cases are a weaker pass than byte-identical ones, and the report says so.
+  A rejected difference has to be fixed in the port.
+
+## ADR-013: Skia via skia-safe pinned to the commit with FreeType alongside native
+
+- Status: Accepted, 2026-12-09
+- Context: CanvasKit shapes and rasterizes text with FreeType and HarfBuzz on every OS. rust-skia
+  added `freetype-alongside-native` in PR #1388 (merged 2026-11-29, commit `c3c2677c`), after the
+  0.158.0 release (`research/text.md`, `research/renderer.md`).
+- Decision: skia-safe is pinned to git commit `c3c2677c` with the FreeType-alongside-native,
+  `textlayout`, `svg` and `webp` features, and the GPU backend per OS. Typefaces are made with
+  `FontMgr::custom_empty()` and a `TypefaceFontProvider`, as CanvasKit does. The pin moves to the
+  first crates.io release that contains the feature.
+- Consequences: Skia builds from source on macOS and Windows (no prebuilt binary for a git pin),
+  which is slow and memory-heavy on this 16 GB Mac; at most two Rust builds run at once.
+
+## ADR-014: File compatibility means identical content, not identical compressed bytes
+
+- Status: Accepted, 2026-12-09
+- Decision: byte-identical for the raw Kiwi message, the schema bytes, the container framing,
+  `.pen` text, and an opened file saved back unchanged. Compressed chunks and the ZIP must decode
+  to the same content. "Figma opens it" is a manual check at each checkpoint.
+- Consequences: crates per `research/fig-format.md`: an own runtime-schema Kiwi codec, `zstd`
+  0.13.3 `bulk::compress`, `flate2`, `zip`, and `serde_json` with a JS-compatible number formatter.
+
+## ADR-015: No migration of the TS app's recovery copies, drafts and settings
+
+- Status: Accepted, 2026-12-09
+- Decision: the Rust app starts with empty recovery, drafts and settings. Before switching, the
+  owner saves every open document. Credentials in the system keychain keep their service and
+  account names, so they carry over (one keychain prompt per item is expected on macOS because
+  builds are ad-hoc signed; not tested).
+- Consequences: no WebKit IndexedDB reader and no export release are built. Recovery and drafts in
+  the Rust app are plain files written atomically (`research/persistence.md`).
+
+## ADR-016: A native Rust app, built in stages; no hybrid Tauri phase
+
+- Status: Accepted, 2026-12-09
+- Context: the Vue UI reads the core's live JS objects synchronously (`packages/core/src/editor/create.ts:148`, `:183`;
+  888 UI files import core or scene-graph). A Rust core behind IPC or wasm would need a 15-30k-line
+  facade and mirror that the UI port throws away (`research/shape.md`; the size is an estimate).
+- Decision: headless libraries first, then the native CLI and MCP, then the renderer, then the
+  native UI. The TS app stays in use until the Rust app is at parity; the owner decides the cutover.
+- Consequences: bridges are `napi` and temporary (`bridge --end-state scaffold`), so units can be
+  recorded and diffed from the TS side; they are deleted at cutover.
+
+## ADR-017: The UI framework is Slint, under its royalty-free license
+
+- Status: Accepted, 2026-12-09
+- Context: with all three OSes tested fully (ADR-009), Slint 1.19.1 is the only candidate with a
+  documented zero-copy canvas path on Metal, D3D12 and Vulkan (wgpu texture import), and it has
+  AccessKit, IME through winit and a headless test backend on every OS. GPUI has no outside-texture
+  path on Windows or Linux (`research/ui-framework.md`, Addendum).
+- Decision: Slint 1.19.x on the winit backend with the FemtoVG-wgpu renderer for the chrome, and the
+  skia-safe canvas drawn into a shared wgpu texture. Slint's Skia renderer stays off, because
+  `skia-bindings` allows one linked Skia (`links = "skia"`) and Slint pins 0.157. License: Slint
+  Royalty-free 2.0, with the `AboutSlint` widget in the About dialog; the app stays MIT.
+- Consequences: Slint's wgpu interop is marked unstable; a spike proves the canvas path on all
+  three OSes before the renderer wave. Editor widgets (dock, layer tree, inspector) are written
+  in-house in `.slint`. Slint's paid UI-testing add-on is not used; parity runs in-process
+  (`research/ui-parity.md`).
+
+## ADR-018: The built-in browser is a wry child webview
+
+- Status: Accepted, 2026-12-09
+- Decision: the browser uses the OS webview through wry as a child window (WebKit, WebView2,
+  WebKitGTK). UI popovers cannot draw over the browser area. On Linux the app runs on XWayland,
+  because no candidate window can host wry on native Wayland.
+- Consequences: on Linux the app loses fractional scaling and Wayland-native IME (XIM instead).
+  Offscreen CEF was not chosen.
+
+## ADR-019: One internal, sandboxed JavaScript engine for render, Tailwind and ELK
+
+- Status: Accepted, 2026-12-09; narrows ADR-004
+- Context: the `render` tool (third most used, 55 calls) evaluates design JSX as JavaScript
+  (`packages/design-jsx/src/render.ts:235`, `new Function`), Tailwind import calls the Tailwind v4
+  compiler (`packages/dom-css/src/import/tailwind.ts:15`), and arrange uses elkjs. No Rust crate
+  gives the same results (`research/deps.md`, `research/layout.md`).
+- Decision: embed one sandboxed QuickJS (rquickjs) used only by these three. There is still no
+  `eval`, plugin, script layer or other user-facing scripting in v1. elkjs is pinned to exactly
+  0.12.0.
+- Consequences: render, Tailwind import and arrange can match the TS results case for case.
+
+## ADR-020: Render tolerance is set by the owner after a calibration run
+
+- Status: Accepted, 2026-12-09
+- Decision: before the renderer wave, measure the drift between Skia m149 (CanvasKit 0.41.1) and the
+  pinned m158 build on the render fixtures per class (shapes, effects, text, images). The owner then
+  sets the pixel tolerance per class. Until then no render tolerance exists. CLI and MCP output must
+  match byte for byte after the recorded normalizers (timestamps, UUIDs, temporary paths).

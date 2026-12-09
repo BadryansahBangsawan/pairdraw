@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/export-scale.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "export-scale-rs",
+  "exports": [
+    {
+      "name": "clampExportScale",
+      "file": "packages/scene-graph/src/export-scale.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "scale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isValidExportScale",
+      "file": "packages/scene-graph/src/export-scale.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "scale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

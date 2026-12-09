@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/export-scale.ts",
+  "files": 1,
+  "fingerprint": "add790645db69f38",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 50,
+  "cases_hash": "d4a031ae33fb3b6c",
+  "generated": 50,
+  "dropped": 0,
+  "inapplicable": 0
+}

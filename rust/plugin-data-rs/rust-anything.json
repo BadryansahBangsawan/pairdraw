@@ -1,0 +1,50 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/plugin-data.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "plugin-data-rs",
+  "exports": [
+    {
+      "name": "unresolvedRef",
+      "file": "packages/pen/src/plugin-data.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "pen",
+          "ts_type": "PenOverride",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "writeIconOrigin",
+      "file": "packages/pen/src/plugin-data.ts",
+      "line": 73,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "readIconOrigin",
+      "file": "packages/pen/src/plugin-data.ts",
+      "line": 84,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyPenPluginData",
+      "file": "packages/pen/src/plugin-data.ts",
+      "line": 121,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

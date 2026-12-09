@@ -1,0 +1,59 @@
+{"fn":"unresolvedRef","args":[{"reusable":true,"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"button","children":[{"width":10,"height":10,"fill":"#FFFFFF","type":"ellipse","id":"dot"},{"fill":"#FFFFFF","content":"Button","fontSize":14,"type":"text","id":"label"}]}]}
+{"fn":"unresolvedRef","args":[{"width":10,"height":10,"fill":"#FFFFFF","type":"ellipse","id":"dot"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#FFFFFF","content":"Button","fontSize":14,"type":"text","id":"label"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"plain","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"vertical","gap":6,"padding":12,"alignItems":"center","type":"frame","id":"tall","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"changed","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#FFFFFF","content":"Changed","fontSize":14,"type":"text","id":"label"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#119944","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"tinted","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","width":200,"id":"sized","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","stroke":{"thickness":2,"fill":"#111111"},"id":"outlined","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"same","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"kept","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#FFFFFF","content":"Kept","fontSize":14,"type":"text","id":"label"}]}
+{"fn":"unresolvedRef","args":[{"width":10,"height":10,"fill":"#FFFFFF","type":"ellipse","id":"dot","enabled":false}]}
+{"fn":"unresolvedRef","args":[{"reusable":true,"layout":"vertical","type":"frame","id":"card","children":[{"fill":"#111111","content":"Card title","type":"text","id":"title"},{"ref":"button","type":"ref","id":"cardButton"}]}]}
+{"fn":"unresolvedRef","args":[{"fill":"#111111","content":"Card title","type":"text","id":"title"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"cardButton","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"layout":"vertical","type":"frame","id":"nested","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#FFFFFF","content":"Deep","fontSize":14,"type":"text","id":"label"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#119944","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"cardButton","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"swapped","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":10,"height":10,"fill":"#FFFF00","type":"rectangle","id":"square"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"replacedLayer","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"layout":"vertical","type":"frame","id":"replacedChildren","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"layout":"vertical","type":"frame","id":"kept","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":10,"height":10,"type":"rectangle","id":"square"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"cardButton","theme":{"$undefined":true},"name":{"$undefined":true},"children":[{"content":"Note","type":"text","id":"note"}]}]}
+{"fn":"unresolvedRef","args":[{"content":"Note","type":"text","id":"note"}]}
+{"fn":"unresolvedRef","args":[{"width":200,"height":100,"reusable":true,"fill":"#EEEEEE","layout":"vertical","padding":16,"slot":[],"type":"frame","id":"slotCard"}]}
+{"fn":"unresolvedRef","args":[{"width":260,"height":100,"fill":"#EEEEEE","layout":"vertical","padding":16,"slot":[],"type":"frame","id":"filled","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":200,"height":100,"fill":"#EEEEEE","layout":"vertical","padding":16,"slot":[],"type":"frame","id":"empty","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":260,"height":100,"fill":"#EEEEEE","layout":"vertical","padding":16,"slot":[],"type":"frame","id":"filled","theme":{"$undefined":true},"name":{"$undefined":true},"children":[{"width":80,"height":40,"fill":"#FF0000","type":"frame","id":"box"}]}]}
+{"fn":"unresolvedRef","args":[{"width":80,"height":40,"fill":"#FF0000","type":"frame","id":"box"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"custom","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"custom","theme":{"$undefined":true},"name":{"$undefined":true},"children":[{"content":"Own","type":"text","id":"own"}]}]}
+{"fn":"unresolvedRef","args":[{"content":"Own","type":"text","id":"own"}]}
+{"fn":"unresolvedRef","args":[{"width":"fit_content(200)","height":"fit_content(100)","reusable":true,"layout":"vertical","slot":[],"type":"frame","id":"slot"}]}
+{"fn":"unresolvedRef","args":[{"width":"fit_content(200)","height":"fit_content(100)","layout":"vertical","slot":[],"type":"frame","id":"filled","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":"fit_content(200)","height":"fit_content(100)","layout":"vertical","slot":[],"type":"frame","id":"empty","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":"fit_content(200)","height":"fit_content(100)","layout":"vertical","slot":[],"type":"frame","id":"filled","theme":{"$undefined":true},"name":{"$undefined":true},"children":[{"width":80,"height":40,"type":"frame","id":"box"}]}]}
+{"fn":"unresolvedRef","args":[{"width":80,"height":40,"type":"frame","id":"box"}]}
+{"fn":"unresolvedRef","args":[{"reusable":true,"type":"frame","id":"badge","children":[{"content":"New","type":"text","id":"badgeLabel"}]}]}
+{"fn":"unresolvedRef","args":[{"content":"New","type":"text","id":"badgeLabel"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"withBadge","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"type":"frame","id":"swappedBadge","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"layout":"vertical","type":"frame","id":"withBadge","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"type":"frame","id":"1444585769:171","name":"Status"}]}
+{"fn":"unresolvedRef","args":[{"content":"Sale","type":"text","id":"badgeLabel"}]}
+{"fn":"unresolvedRef","args":[{"fill":"#2255CC","layout":"horizontal","gap":6,"padding":[8,14],"alignItems":"center","type":"frame","id":"hidden","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"width":20,"height":20,"reusable":true,"fill":"#FF0000","type":"rectangle","id":"swatch"}]}
+{"fn":"unresolvedRef","args":[{"width":20,"height":20,"fill":"#FF0000","type":"rectangle","x":40,"id":"use","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"context":"Settings screen; the save button submits the form","metadata":{"type":"screen","route":"/settings"},"placeholder":true,"type":"frame","id":"screen"}]}
+{"fn":"unresolvedRef","args":[{"metadata":"screen","type":"frame","id":"tagged"}]}
+{"fn":"unresolvedRef","args":[{"width":10,"height":10,"type":"rectangle","id":"plain"}]}
+{"fn":"unresolvedRef","args":[{"context":"A button","metadata":{"type":"control"},"reusable":true,"type":"frame","id":"button","children":[{"context":"The label","content":"Go","type":"text","id":"label"}]}]}
+{"fn":"unresolvedRef","args":[{"context":"The label","content":"Go","type":"text","id":"label"}]}
+{"fn":"unresolvedRef","args":[{"context":"A button","metadata":{"type":"control"},"type":"frame","id":"inherits","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"context":"The primary action","metadata":{"type":"control"},"type":"frame","id":"own","theme":{"$undefined":true},"name":{"$undefined":true}}]}
+{"fn":"unresolvedRef","args":[{"context":"Says what happens","content":"Go","type":"text","id":"label"}]}

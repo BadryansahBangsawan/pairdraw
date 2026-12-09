@@ -1,0 +1,15 @@
+{
+  "unit": "packages/emit/src/estree.ts",
+  "files": 1,
+  "fingerprint": "7941d5a3022fa4e8",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 2547,
+  "cases_hash": "93da6f971914b084",
+  "generated": 2547,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,327 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/emit/src/estree.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "estree-rs",
+  "exports": [
+    {
+      "name": "isNode",
+      "file": "packages/emit/src/estree.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "child",
+      "file": "packages/emit/src/estree.ts",
+      "line": 20,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "SyntaxNode | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "children",
+      "file": "packages/emit/src/estree.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "SyntaxNode | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "identifier",
+      "file": "packages/emit/src/estree.ts",
+      "line": 112,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "string",
+      "file": "packages/emit/src/estree.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "number",
+      "file": "packages/emit/src/estree.ts",
+      "line": 117,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isIdentifierName",
+      "file": "packages/emit/src/estree.ts",
+      "line": 126,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "object",
+      "file": "packages/emit/src/estree.ts",
+      "line": 130,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "(readonly [string, SyntaxNode])[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "array",
+      "file": "packages/emit/src/estree.ts",
+      "line": 145,
+      "params": [
+        {
+          "name": "elements",
+          "ts_type": "SyntaxNode[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "member",
+      "file": "packages/emit/src/estree.ts",
+      "line": 148,
+      "params": [
+        {
+          "name": "object",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "json",
+      "file": "packages/emit/src/estree.ts",
+      "line": 163,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "call",
+      "file": "packages/emit/src/estree.ts",
+      "line": 174,
+      "params": [
+        {
+          "name": "callee",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "args",
+          "ts_type": "SyntaxNode[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stringUnionType",
+      "file": "packages/emit/src/estree.ts",
+      "line": 181,
+      "params": [
+        {
+          "name": "values",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "objectType",
+      "file": "packages/emit/src/estree.ts",
+      "line": 189,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "[string, SyntaxNode, boolean?][]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseModule",
+      "file": "packages/emit/src/estree.ts",
+      "line": 30,
+      "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
+    },
+    {
+      "name": "parseExpression",
+      "file": "packages/emit/src/estree.ts",
+      "line": 36,
+      "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
+    },
+    {
+      "name": "parseType",
+      "file": "packages/emit/src/estree.ts",
+      "line": 42,
+      "reason": "acorn with @sveltejs/acorn-typescript builds the ESTree; no Rust parser reproduces its node shape and positions (port with the parser wave)"
+    },
+    {
+      "name": "fill",
+      "file": "packages/emit/src/estree.ts",
+      "line": 57,
+      "reason": "uses `OMIT`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "printModule",
+      "file": "packages/emit/src/estree.ts",
+      "line": 98,
+      "reason": "esrap's TS printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
+    },
+    {
+      "name": "printExpression",
+      "file": "packages/emit/src/estree.ts",
+      "line": 103,
+      "reason": "esrap's TS printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

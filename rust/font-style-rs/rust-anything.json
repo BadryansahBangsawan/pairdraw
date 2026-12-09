@@ -1,0 +1,187 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/font-style.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "font-style-rs",
+  "exports": [
+    {
+      "name": "parseFontStyle",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ParsedFontStyle",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "namesWidth",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 91,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "styleToWeight",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 95,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeFontFamily",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "faceLoadKey",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 103,
+      "params": [
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "italic",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "standardStyleName",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 113,
+      "params": [
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "italic",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "styleSpelling",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "namesWeight",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "faceStyleKey",
+      "file": "packages/scene-graph/src/font-style.ts",
+      "line": 149,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "NamedFace",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

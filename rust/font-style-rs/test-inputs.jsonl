@@ -1,0 +1,153 @@
+{"fn":"faceLoadKey","args":[100]}
+{"fn":"faceLoadKey","args":[200]}
+{"fn":"faceLoadKey","args":[300]}
+{"fn":"faceLoadKey","args":[400]}
+{"fn":"faceLoadKey","args":[500]}
+{"fn":"faceLoadKey","args":[600]}
+{"fn":"faceLoadKey","args":[700]}
+{"fn":"faceLoadKey","args":[800]}
+{"fn":"faceLoadKey","args":[900]}
+{"fn":"faceLoadKey","args":[400,true]}
+{"fn":"faceLoadKey","args":[700,true]}
+{"fn":"faceLoadKey","args":[600,false]}
+{"fn":"faceLoadKey","args":[700,false]}
+{"fn":"faceLoadKey","args":[350,false]}
+{"fn":"faceLoadKey","args":[400,false]}
+{"fn":"faceLoadKey","args":[800,false]}
+{"fn":"faceLoadKey","args":[450,false]}
+{"fn":"faceLoadKey","args":[800,true]}
+{"fn":"faceLoadKey","args":[900,false]}
+{"fn":"faceStyleKey","args":[{"fontWeight":600,"italic":false,"fontStyle":null}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":600,"italic":false,"fontStyle":"Semi Bold"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":400,"italic":true,"fontStyle":"Italic"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":700,"italic":false,"fontStyle":"bold"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":350,"italic":false,"fontStyle":"Book"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":400,"italic":false,"fontStyle":"Roman"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":800,"italic":false,"fontStyle":"Heavy"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":700,"italic":false,"fontStyle":"Condensed Bold"}]}
+{"fn":"faceStyleKey","args":[{"fontWeight":450,"italic":false,"fontStyle":"Retina"}]}
+{"fn":"namesWeight","args":["Regular"]}
+{"fn":"namesWeight","args":["Italic"]}
+{"fn":"namesWeight","args":["Regular Italic"]}
+{"fn":"namesWeight","args":["Semi Bold"]}
+{"fn":"namesWeight","args":["ExtraBold Italic"]}
+{"fn":"namesWeight","args":["Book"]}
+{"fn":"namesWeight","args":["Roman"]}
+{"fn":"namesWeight","args":["Heavy"]}
+{"fn":"namesWeight","args":["Oblique"]}
+{"fn":"namesWeight","args":["Condensed Bold"]}
+{"fn":"namesWeight","args":["Retina"]}
+{"fn":"namesWidth","args":["Compressed Medium"]}
+{"fn":"namesWidth","args":["SemiBold Semi Condensed"]}
+{"fn":"namesWidth","args":["Narrow"]}
+{"fn":"namesWidth","args":["Wide Italic"]}
+{"fn":"namesWidth","args":["Medium"]}
+{"fn":"namesWidth","args":["Book"]}
+{"fn":"namesWidth","args":["Display Bold"]}
+{"fn":"namesWidth","args":["Italic"]}
+{"fn":"normalizeFontFamily","args":["Inter Variable"]}
+{"fn":"normalizeFontFamily","args":["Roboto Flex Variable"]}
+{"fn":"normalizeFontFamily","args":["Inter VARIABLE"]}
+{"fn":"normalizeFontFamily","args":["Inter variable"]}
+{"fn":"normalizeFontFamily","args":["Inter  Variable"]}
+{"fn":"normalizeFontFamily","args":["Inter"]}
+{"fn":"normalizeFontFamily","args":["Roboto"]}
+{"fn":"normalizeFontFamily","args":[""]}
+{"fn":"normalizeFontFamily","args":["Variable Sans"]}
+{"fn":"normalizeFontFamily","args":["DM Sans 9pt"]}
+{"fn":"normalizeFontFamily","args":["DM Sans 14pt"]}
+{"fn":"normalizeFontFamily","args":["Noto Sans 12px"]}
+{"fn":"normalizeFontFamily","args":["Custom Font 1em"]}
+{"fn":"normalizeFontFamily","args":["12pt Serif"]}
+{"fn":"parseFontStyle","args":["Regular"]}
+{"fn":"parseFontStyle","args":["Bold"]}
+{"fn":"parseFontStyle","args":["Light"]}
+{"fn":"parseFontStyle","args":["Thin"]}
+{"fn":"parseFontStyle","args":["Medium"]}
+{"fn":"parseFontStyle","args":["SemiBold"]}
+{"fn":"parseFontStyle","args":["Semi Bold"]}
+{"fn":"parseFontStyle","args":["DemiBold"]}
+{"fn":"parseFontStyle","args":["ExtraBold"]}
+{"fn":"parseFontStyle","args":["Black"]}
+{"fn":"parseFontStyle","args":["Bold Italic"]}
+{"fn":"parseFontStyle","args":["Light Italic"]}
+{"fn":"parseFontStyle","args":["600 Italic"]}
+{"fn":"parseFontStyle","args":["bold"]}
+{"fn":"parseFontStyle","args":["THIN"]}
+{"fn":"parseFontStyle","args":["semibold"]}
+{"fn":"parseFontStyle","args":["Compressed Medium"]}
+{"fn":"parseFontStyle","args":["Condensed Bold Italic"]}
+{"fn":"parseFontStyle","args":["Extra Condensed Light"]}
+{"fn":"parseFontStyle","args":["SemiBold SemiCondensed"]}
+{"fn":"parseFontStyle","args":["Expanded"]}
+{"fn":"parseFontStyle","args":["Italic"]}
+{"fn":"parseFontStyle","args":["Regular Italic"]}
+{"fn":"parseFontStyle","args":["ExtraBold Italic"]}
+{"fn":"parseFontStyle","args":["Book"]}
+{"fn":"parseFontStyle","args":["Roman"]}
+{"fn":"parseFontStyle","args":["Heavy"]}
+{"fn":"parseFontStyle","args":["Oblique"]}
+{"fn":"parseFontStyle","args":["Condensed Bold"]}
+{"fn":"parseFontStyle","args":["Retina"]}
+{"fn":"standardStyleName","args":[200]}
+{"fn":"standardStyleName","args":[600]}
+{"fn":"standardStyleName","args":[600,true]}
+{"fn":"standardStyleName","args":[400,true]}
+{"fn":"standardStyleName","args":[450]}
+{"fn":"standardStyleName","args":[600,false]}
+{"fn":"standardStyleName","args":[700,false]}
+{"fn":"standardStyleName","args":[350,false]}
+{"fn":"standardStyleName","args":[400,false]}
+{"fn":"standardStyleName","args":[800,false]}
+{"fn":"standardStyleName","args":[450,false]}
+{"fn":"standardStyleName","args":[800,true]}
+{"fn":"standardStyleName","args":[900,false]}
+{"fn":"styleSpelling","args":["Semi Bold"]}
+{"fn":"styleSpelling","args":["SemiBold",0,["SemiBold","SemiBold"]]}
+{"fn":"styleSpelling","args":["SemiBold",1,["SemiBold","SemiBold"]]}
+{"fn":"styleSpelling","args":["Italic"]}
+{"fn":"styleSpelling","args":["Regular Italic",0,["Regular Italic","Italic"]]}
+{"fn":"styleSpelling","args":["Italic",1,["Regular Italic","Italic"]]}
+{"fn":"styleSpelling","args":["bold"]}
+{"fn":"styleSpelling","args":["Bold",0,["Bold","Bold"]]}
+{"fn":"styleSpelling","args":["Bold",1,["Bold","Bold"]]}
+{"fn":"styleSpelling","args":["Book"]}
+{"fn":"styleSpelling","args":["Regular",0,["Regular","Regular"]]}
+{"fn":"styleSpelling","args":["Regular",1,["Regular","Regular"]]}
+{"fn":"styleSpelling","args":["Roman"]}
+{"fn":"styleSpelling","args":["Heavy"]}
+{"fn":"styleSpelling","args":["ExtraBold",0,["ExtraBold","ExtraBold"]]}
+{"fn":"styleSpelling","args":["ExtraBold",1,["ExtraBold","ExtraBold"]]}
+{"fn":"styleSpelling","args":["Condensed Bold"]}
+{"fn":"styleSpelling","args":["Retina"]}
+{"fn":"styleSpelling","args":["Medium",0,["Medium","Medium"]]}
+{"fn":"styleSpelling","args":["Medium",1,["Medium","Medium"]]}
+{"fn":"styleSpelling","args":["Regular"]}
+{"fn":"styleSpelling","args":["Regular Italic"]}
+{"fn":"styleSpelling","args":["ExtraBold Italic"]}
+{"fn":"styleSpelling","args":["ExtraBold Italic",0,["ExtraBold Italic","ExtraBold Italic"]]}
+{"fn":"styleSpelling","args":["ExtraBold Italic",1,["ExtraBold Italic","ExtraBold Italic"]]}
+{"fn":"styleSpelling","args":["Black",0,["Black","Black"]]}
+{"fn":"styleSpelling","args":["Black",1,["Black","Black"]]}
+{"fn":"styleSpelling","args":["Oblique"]}
+{"fn":"styleToWeight","args":["Regular"]}
+{"fn":"styleToWeight","args":["Bold"]}
+{"fn":"styleToWeight","args":["Light"]}
+{"fn":"styleToWeight","args":["Thin"]}
+{"fn":"styleToWeight","args":["Medium"]}
+{"fn":"styleToWeight","args":["SemiBold"]}
+{"fn":"styleToWeight","args":["Semi Bold"]}
+{"fn":"styleToWeight","args":["DemiBold"]}
+{"fn":"styleToWeight","args":["ExtraBold"]}
+{"fn":"styleToWeight","args":["Black"]}
+{"fn":"styleToWeight","args":["Bold Italic"]}
+{"fn":"styleToWeight","args":["Light Italic"]}
+{"fn":"styleToWeight","args":["600 Italic"]}
+{"fn":"styleToWeight","args":["bold"]}
+{"fn":"styleToWeight","args":["THIN"]}
+{"fn":"styleToWeight","args":["semibold"]}
+{"fn":"styleToWeight","args":["Compressed Medium"]}
+{"fn":"styleToWeight","args":["Condensed Bold Italic"]}
+{"fn":"styleToWeight","args":["Extra Condensed Light"]}
+{"fn":"styleToWeight","args":["SemiBold SemiCondensed"]}
+{"fn":"styleToWeight","args":["Expanded"]}

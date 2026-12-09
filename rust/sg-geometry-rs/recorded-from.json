@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/geometry.ts",
+  "files": 12,
+  "fingerprint": "ab7c44856e6cda5c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 3751,
+  "cases_hash": "ee7dfa8f392364dd",
+  "generated": 3751,
+  "dropped": 0,
+  "inapplicable": 0
+}

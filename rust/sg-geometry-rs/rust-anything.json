@@ -1,0 +1,344 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/geometry.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-geometry-rs",
+  "exports": [
+    {
+      "name": "radToDeg",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "radians",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rotatedCorners",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "cx",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cy",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hw",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hh",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rotationDeg",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[Vector, Vector, Vector, Vector]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rotatedBBox",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "w",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "h",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rotationDeg",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ left: number; right: number; top: number; bottom: number; centerX: number; centerY: number }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "strokeOverflow",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 149,
+      "params": [
+        {
+          "name": "strokes",
+          "ts_type": "Stroke[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "fallbackCap",
+          "ts_type": "(| 'NONE'\n  | 'ROUND'\n  | 'SQUARE'\n  | 'ARROW_LINES'\n  | 'ARROW_EQUILATERAL'\n  | 'TRIANGLE_FILLED'\n  | 'DIAMOND_FILLED'\n  | 'CIRCLE_FILLED')",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork | null",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "shape",
+          "ts_type": "StrokeShape",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "blurSigma",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 223,
+      "params": [
+        {
+          "name": "radius",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "blurRadiusForSigma",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 228,
+      "params": [
+        {
+          "name": "sigma",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unionVisualBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 321,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "VisualBounds | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "VisualBounds | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VisualBounds | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "intersectVisualBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 335,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "VisualBounds",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "VisualBounds",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VisualBounds | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "geometryCommandCoordCount",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 348,
+      "params": [
+        {
+          "name": "command",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "geometryBlobBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 356,
+      "params": [
+        {
+          "name": "paths",
+          "ts_type": "Array<{ commandsBlob: Uint8Array }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "geometryBlobPolylines",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 474,
+      "params": [
+        {
+          "name": "paths",
+          "ts_type": "Array<{ commandsBlob: Uint8Array }>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "curveSteps",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Vector[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "computeBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 105,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "polygonVertices",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 111,
+      "reason": "generated point counts such as 2^31 make Array.from abort the Node process, so record cannot keep those inputs without --allow-dropped"
+    },
+    {
+      "name": "effectOverflow",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 232,
+      "reason": "uses `ShaderEffect`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "computeAbsoluteBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 258,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "computeVisualBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 267,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "nodeVisualBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 564,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "textDecorationOverflow",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 607,
+      "reason": "uses `VisualBoundsNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "computeDescendantVisualBounds",
+      "file": "packages/scene-graph/src/geometry.ts",
+      "line": 659,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

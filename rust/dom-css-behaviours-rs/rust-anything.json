@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/dom-css/src/behaviours/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dom-css-behaviours-rs",
+  "exports": [
+    {
+      "name": "booleanOf",
+      "file": "packages/dom-css/src/behaviours/controls.ts",
+      "line": 240,
+      "params": [
+        {
+          "name": "control",
+          "ts_type": "ControlModel",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "valueId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BooleanModel | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "controlRoles",
+      "file": "packages/dom-css/src/behaviours/roles.ts",
+      "line": 17,
+      "params": [
+        {
+          "name": "controls",
+          "ts_type": "ReadonlyMap<string, ControlModel>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, (| { type: 'root'; control: ControlModel }\n  | { type: 'part'; control: ControlModel; part: string }\n  | { type: 'item'; group: ControlModel; control: ControlModel; index: number }\n  | { type: 'trigger'; control: ControlModel; index: number }\n  | { type: 'panel'; control: ControlModel; index: number }\n  | { type: 'text'; control: ControlModel; valueId: string })>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "groupOf",
+      "file": "packages/dom-css/src/behaviours/roles.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "roles",
+          "ts_type": "ReadonlyMap<string, (| { type: 'root'; control: ControlModel }\n  | { type: 'part'; control: ControlModel; part: string }\n  | { type: 'item'; group: ControlModel; control: ControlModel; index: number }\n  | { type: 'trigger'; control: ControlModel; index: number }\n  | { type: 'panel'; control: ControlModel; index: number }\n  | { type: 'text'; control: ControlModel; valueId: string })>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "control",
+          "ts_type": "ControlModel",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ControlModel | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "behaviourArgs",
+      "file": "packages/dom-css/src/behaviours/args.ts",
+      "line": 60,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "behaviourControls",
+      "file": "packages/dom-css/src/behaviours/controls.ts",
+      "line": 225,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

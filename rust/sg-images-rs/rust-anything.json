@@ -1,0 +1,116 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/images.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-images-rs",
+  "exports": [
+    {
+      "name": "computeImageHash",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSVGFile",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 95,
+      "params": [
+        {
+          "name": "file",
+          "ts_type": "{ name: string; type: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "imageHeader",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 109,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ImageHeader | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "imageMimeType",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 153,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'image/avif')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "imageSize",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 158,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Size | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "makeImageFillLocalMatrix",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 23,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "coverImageTransform",
+      "file": "packages/scene-graph/src/images.ts",
+      "line": 167,
+      "reason": "uses `MatrixType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

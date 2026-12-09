@@ -127,6 +127,16 @@ been written, and nothing is wired or enabled.
 | `fig-archive-rs` | `fig/src/archive.ts` | bridged exports | `readFigArchiveMeta`, `renameFigArchive` (`--keep`: V8 JSON error text, fflate deflate bytes) | 201/201; gate passed |
 | `fig-generated-rs` | `fig/src/node-change/generated/` | bridged exports | per bridge | 676/676; gate passed; `tools/raw.mjs`; wire patch |
 | `fig-derived-text-rs` | `fig/src/node-change/derived-text/` | bridged exports | per bridge | 508/508; gate passed; `tools/raw.mjs`; wire patch |
+| `fig-fragment-rs` | `fig/src/document/fragment.ts` | bridged exports | per bridge | 233/233; gate passed; `tools/raw.mjs` |
+| `fig-document-variables-rs` | `fig/src/document/variables.ts` | bridged exports | per bridge | 34/34; gate passed; `tools/raw.mjs` |
+| `fig-source-index-rs` | `fig/src/instance-overrides/source-index.ts` | bridged exports | per bridge | 1524/1524; wire patch; gate passed; `tools/raw.mjs` |
+| `fig-binding-properties-rs` | `fig/src/instance-overrides/bindings/properties.ts` | bridged exports | per bridge | 441/441; gate passed; `tools/raw.mjs` |
+| `fig-export-slots-rs` | `fig/src/node-change/export/slots.ts` | bridged exports | per bridge | 212/212; gate passed; `tools/raw.mjs` |
+| `fig-export-context-rs` | `fig/src/node-change/export/context.ts` | bridged exports | per bridge | 255/255; gate passed; `tools/raw.mjs` |
+| `fig-override-claims-rs` | `fig/src/node-change/export/override-claims.ts` | bridged exports | per bridge | 221/221; gate passed; `tools/raw.mjs` |
+| `fig-slot-content-rs` | `fig/src/record-patch/slot-content.ts` | bridged exports | per bridge | 214/214; gate passed; `tools/raw.mjs` |
+| `fig-clipboard-import-rs` | `fig/src/clipboard/import.ts` | bridged exports | per bridge | 249/249; gate passed; `tools/raw.mjs` |
+| `fig-record-pages-rs` | `fig/src/record-patch/record-pages.ts` | bridged exports | `figArchiveRecordPages` (`--keep`: module cache, decodes through TS units; owner to confirm) | 682/682; gate passed; `tools/raw.mjs`; wire patch |
 
 Most units above move only their pure helpers: every export that takes a `SceneGraph`, a
 `SceneNode`, a function or a Valibot type stays in TS until the scene graph itself is in Rust.
@@ -151,6 +161,7 @@ Held for the owner, not committed (crates stay in the worktree):
 | `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/`, `design-memory/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
 | `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (869 lines, limit 368) | inlines the shader Valibot schema, V8-exact `JSON.parse`/`stringify` and SHA-1 (`sha1` 0.11, re-add after `refresh`); `[[size]]` decision or keep `nameImagesForFigma`, `figImageEntries` in TS |
 | kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
+| fig `document/dependency-closure`, `document/replaced-layers`, `document/bindings/references` (its export returns a function), `instance-overrides/source-children`, `fields`, `occurrence/claims`, `scale/layout`, `style/inherited-text`, `node-change/instance/geometry`, `instance/linkage`, `export/assignments/nested` | not bridgeable now | every export takes `SceneGraph`/`SceneNode`/functions |
 | `zip.ts`, scene graph `variations/`, `slots/`, `statuses/`, `hit-test/` | not bridgeable now | exports return fflate's `Unzipped` or take `SceneGraph`/`SceneNode` |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
 
@@ -161,6 +172,7 @@ In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
 In `sg-css-rs`, culori's 16 non-standard `color(--…)` profiles return an error where TS returns a color, `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
 In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
+`fig-override-claims-rs`/`fig-source-index-rs` `mergeOverrides` throws a TypeError for a `Map`, `Set` or `Uint8Array` path where TS fails later or builds a key; `bySavedPosition` with a bigint returns 1.
 In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argument `0`.
 
 - Run rust-anything through `sh rust/ra.sh <args>` from the worktree root: it sets the stable

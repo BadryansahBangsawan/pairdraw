@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/node-defaults.ts",
+  "files": 6,
+  "fingerprint": "dad5e43a06901649",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 471,
+  "cases_hash": "87c426fd59c72302",
+  "generated": 471,
+  "dropped": 0,
+  "inapplicable": 0
+}

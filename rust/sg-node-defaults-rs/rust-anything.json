@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/node-defaults.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-node-defaults-rs",
+  "exports": [
+    {
+      "name": "createDefaultSourceMetadata",
+      "file": "packages/scene-graph/src/node-defaults.ts",
+      "line": 13,
+      "params": [],
+      "returns": "SourceMetadata",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultNodeName",
+      "file": "packages/scene-graph/src/node-defaults.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(| 'CANVAS'\n  | 'FRAME'\n  | 'RECTANGLE'\n  | 'ROUNDED_RECTANGLE'\n  | 'ELLIPSE'\n  | 'TEXT'\n  | 'LINE'\n  | 'STAR'\n  | 'POLYGON'\n  | 'VECTOR'\n  | 'BOOLEAN_OPERATION'\n  | 'GROUP'\n  | 'SECTION'\n  | 'COMPONENT'\n  | 'COMPONENT_SET'\n  | 'INSTANCE'\n  | 'CONNECTOR'\n  | 'SHAPE_WITH_TEXT'\n  | 'STICKY'\n  | 'SLICE'\n  | 'SCRIPT')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textLayerName",
+      "file": "packages/scene-graph/src/node-defaults.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(| 'CANVAS'\n  | 'FRAME'\n  | 'RECTANGLE'\n  | 'ROUNDED_RECTANGLE'\n  | 'ELLIPSE'\n  | 'TEXT'\n  | 'LINE'\n  | 'STAR'\n  | 'POLYGON'\n  | 'VECTOR'\n  | 'BOOLEAN_OPERATION'\n  | 'GROUP'\n  | 'SECTION'\n  | 'COMPONENT'\n  | 'COMPONENT_SET'\n  | 'INSTANCE'\n  | 'CONNECTOR'\n  | 'SHAPE_WITH_TEXT'\n  | 'STICKY'\n  | 'SLICE'\n  | 'SCRIPT')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "defaultStrokeAlign",
+      "file": "packages/scene-graph/src/node-defaults.ts",
+      "line": 42,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "newStrokeGeometry",
+      "file": "packages/scene-graph/src/node-defaults.ts",
+      "line": 51,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "createDefaultNode",
+      "file": "packages/scene-graph/src/node-defaults.ts",
+      "line": 100,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

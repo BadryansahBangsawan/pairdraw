@@ -1,0 +1,24 @@
+{"fn": "defaultNodeName", "args": ["FRAME"]}
+{"fn": "defaultNodeName", "args": ["TEXT"]}
+{"fn": "defaultNodeName", "args": ["BOOLEAN_OPERATION"]}
+{"fn": "defaultNodeName", "args": ["SHAPE_WITH_TEXT"]}
+{"fn": "defaultNodeName", "args": ["\u0130STANBUL"]}
+{"fn": "defaultNodeName", "args": ["\u00dfTRASSE"]}
+{"fn": "defaultNodeName", "args": ["\u03a3\u0391\u03a3"]}
+{"fn": "defaultNodeName", "args": ["_X_"]}
+{"fn": "defaultNodeName", "args": [""]}
+{"fn": "defaultNodeName", "args": ["\u0149a"]}
+{"fn": "defaultNodeName", "args": ["\ud83d\ude00ABC"]}
+{"fn": "defaultNodeName", "args": ["\u01c5X"]}
+{"fn": "defaultNodeName", "args": ["STRA\u00dfE_\u03a3\u03a3"]}
+{"fn": "textLayerName", "args": ["FRAME", ""]}
+{"fn": "textLayerName", "args": ["TEXT", "  "]}
+{"fn": "textLayerName", "args": ["BOOLEAN_OPERATION", "Hello\nWorld"]}
+{"fn": "textLayerName", "args": ["SHAPE_WITH_TEXT", "a\r\nb\rc\n\nd"]}
+{"fn": "textLayerName", "args": ["\u0130STANBUL", " \u00a0x\ufeff "]}
+{"fn": "textLayerName", "args": ["\u00dfTRASSE", "\u0085y\u0085"]}
+{"fn": "textLayerName", "args": ["\u03a3\u0391\u03a3", "\u2028z\u2029"]}
+{"fn": "textLayerName", "args": ["_X_", "\t\u000b\f q \u3000"]}
+{"fn": "textLayerName", "args": ["", "line\u2028two"]}
+{"fn": "textLayerName", "args": ["\u0149a", "  \n  \r\n "]}
+{"fn": "textLayerName", "args": ["\ud83d\ude00ABC", "ok"]}

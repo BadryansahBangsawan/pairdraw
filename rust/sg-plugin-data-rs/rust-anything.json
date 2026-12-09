@@ -1,0 +1,146 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/plugin-data/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-plugin-data-rs",
+  "exports": [
+    {
+      "name": "isPluginDataEntry",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "PluginDataEntry",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "PluginDataKey",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasPluginData",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly PluginDataEntry[] | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "PluginDataKey",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutPluginData",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly PluginDataEntry[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fields",
+          "ts_type": "readonly PluginDataKey[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PluginDataEntry[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readWebCitation",
+      "file": "packages/scene-graph/src/plugin-data/citation.ts",
+      "line": 11,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "withWebCitation",
+      "file": "packages/scene-graph/src/plugin-data/citation.ts",
+      "line": 19,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "jsonPluginDataField",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 41,
+      "reason": "uses `GenericSchema`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textPluginDataField",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 59,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "readPluginData",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 90,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "readAllPluginData",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 98,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "pluginDataEntry",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 109,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "withPluginData",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 122,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "withAllPluginData",
+      "file": "packages/scene-graph/src/plugin-data/field.ts",
+      "line": 131,
+      "reason": "uses `PluginDataField`, which has function members"
+    },
+    {
+      "name": "contentPluginData",
+      "file": "packages/scene-graph/src/plugin-data/fields.ts",
+      "line": 304,
+      "reason": "sorts with ICU localeCompare and reads the whole PAIRDRAW_PLUGIN_DATA table built from every schema module"
+    }
+  ],
+  "end_state": "scaffold"
+}

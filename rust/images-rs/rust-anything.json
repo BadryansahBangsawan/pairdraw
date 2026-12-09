@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/images.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "images-rs",
+  "exports": [
+    {
+      "name": "penCropTransform",
+      "file": "packages/pen/src/images.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "crop",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[number, number, number, number, number, number] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createImageStore",
+      "file": "packages/pen/src/images.ts",
+      "line": 20,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "imagePaint",
+      "file": "packages/pen/src/images.ts",
+      "line": 107,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

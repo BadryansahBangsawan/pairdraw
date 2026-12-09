@@ -1,0 +1,24 @@
+{"fn": "penCropTransform", "args": [{"m00": 0.5, "m01": 0, "m02": 0.25, "m10": 0, "m11": 0.5, "m12": 0.25}]}
+{"fn": "penCropTransform", "args": [{"m00": 1, "m01": 0, "m02": 0, "m10": 0, "m11": 1, "m12": 0}]}
+{"fn": "penCropTransform", "args": [{"m00": 0.8, "m01": 0.1, "m02": 0.05, "m10": -0.1, "m11": 0.8, "m12": 0.1}]}
+{"fn": "penCropTransform", "args": [{"m00": 2, "m01": 0, "m02": -0.5, "m10": 0, "m11": 2, "m12": -0.5}]}
+{"fn": "penCropTransform", "args": [{"m00": 0, "m01": 0, "m02": 0, "m10": 0, "m11": 0, "m12": 0}]}
+{"fn": "penCropTransform", "args": [{"m00": 1e-07, "m01": 0, "m02": 0, "m10": 0, "m11": 1e-07, "m12": 0}]}
+{"fn": "penCropTransform", "args": [{"m00": -1, "m01": 0, "m02": 1, "m10": 0, "m11": 1, "m12": 0}]}
+{"fn": "penCropTransform", "args": [{"m00": 0.3333333333333333, "m01": 0, "m02": 0.3333333333333333, "m10": 0, "m11": 0.6666666666666666, "m12": 0.16666666666666666}]}
+{"fn": "penCropTransform", "args": [{"m00": "2", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": " 0x10 ", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "1e3", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "abc", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": null, "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": true, "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": [3], "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": ["4"], "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": [1, 2], "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "Infinity", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "-0b11", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": ".5", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "5.", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [{"m00": "+7e-1", "m01": 0, "m02": 1, "m10": 0.5, "m11": 2, "m12": 3}]}
+{"fn": "penCropTransform", "args": [null]}

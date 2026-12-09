@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/export/override-claims.ts",
+  "files": 15,
+  "fingerprint": "212392db1fdd4fa8",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 221,
+  "cases_hash": "8a3a517df223201b",
+  "generated": 221,
+  "dropped": 0,
+  "inapplicable": 0
+}

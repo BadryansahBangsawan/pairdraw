@@ -1,0 +1,47 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/export/override-claims.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-override-claims-rs",
+  "exports": [
+    {
+      "name": "mergeOverrides",
+      "file": "packages/fig/src/node-change/export/override-claims.ts",
+      "line": 295,
+      "params": [
+        {
+          "name": "symbolOverrides",
+          "ts_type": "KiwiSymbolOverridePayload[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "newOverrides",
+          "ts_type": "KiwiSymbolOverridePayload[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "symbolOverrides"
+      ]
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "serializeRuntimePropertyOverrides",
+      "file": "packages/fig/src/node-change/export/override-claims.ts",
+      "line": 232,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

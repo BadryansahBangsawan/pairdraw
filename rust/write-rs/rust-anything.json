@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/drawio/src/write.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "write-rs",
+  "exports": [
+    {
+      "name": "writeDrawIOFile",
+      "file": "packages/drawio/src/write.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "file",
+          "ts_type": "DrawIOFile",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

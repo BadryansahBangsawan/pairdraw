@@ -60,7 +60,7 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
 | 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder open; `fig-rs` waits on the owner (gate `runtime`) |
-| 1.2 `.fig` | `packages/fig` | 31 | 15,585 | open |
+| 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes wait on the owner (`literals`); paint, images, variables, archive and more in lane I |
 | 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 9 units' pure helpers gated; `assets-rs` waits on the owner; SceneGraph exports stay TS |
 | 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded` gated (and `write`, outside this row); `inflate` waits on the owner (size); `read` open |
 | 1.5 emit | `packages/emit` | 4 | 373 | in progress: ESTree builders and Vue helpers gated; `emit-jsx-rs` passes but its 161 MB recording waits on the owner; printers stay TS (esrap) |

@@ -1,0 +1,188 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/dom-css/src/runtime/css/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "css-rs",
+  "exports": [
+    {
+      "name": "closingParen",
+      "file": "packages/dom-css/src/runtime/css/scan.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "css",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodedCSS",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 12,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mentionsURL",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 20,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mentionsResource",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isLocalResource",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resourcesAreLocal",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "splitDeclarations",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutResourceDeclarations",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutResourceRules",
+      "file": "packages/dom-css/src/runtime/css/url.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "cssText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "scanCSS",
+      "file": "packages/dom-css/src/runtime/css/scan.ts",
+      "line": 14,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

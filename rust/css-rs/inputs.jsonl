@@ -1,0 +1,45 @@
+{"fn": "decodedCSS", "args": ["\\d800 x"]}
+{"fn": "decodedCSS", "args": ["\\d83d\\de00"]}
+{"fn": "decodedCSS", "args": ["\\0 a\\110000 b\\10FFFF\tc"]}
+{"fn": "decodedCSS", "args": ["u\\72 l/* c */(x) \\5c 72"]}
+{"fn": "decodedCSS", "args": ["\\41\u00a0B\\42\u3000C\\43\ufeffD\\44\u0085E"]}
+{"fn": "mentionsURL", "args": ["background: \\75 rl(x)"]}
+{"fn": "mentionsURL", "args": ["u/**/rl (a)"]}
+{"fn": "mentionsURL", "args": ["URL\u00a0(x)"]}
+{"fn": "mentionsURL", "args": ["url\u0085(x)"]}
+{"fn": "mentionsResource", "args": ["background: IMAGE-SET(\"a.png\" 1x)"]}
+{"fn": "mentionsResource", "args": ["@IMPORT 'x.css'"]}
+{"fn": "mentionsResource", "args": ["\u0131mage-set(x)"]}
+{"fn": "isLocalResource", "args": ["  DATA:image/png;base64,AA  "]}
+{"fn": "isLocalResource", "args": ["about:blank "]}
+{"fn": "isLocalResource", "args": ["about:blankx"]}
+{"fn": "isLocalResource", "args": ["\ufeff#frag"]}
+{"fn": "isLocalResource", "args": ["https://example.com/a.png"]}
+{"fn": "resourcesAreLocal", "args": ["background: url( \"data:x\" ) , url('#a'), url(about:blank)"]}
+{"fn": "resourcesAreLocal", "args": ["background: url(\"\") url(https://x)"]}
+{"fn": "resourcesAreLocal", "args": ["background: image-set(\"data:a\" 1x, 'https://b' 2x)"]}
+{"fn": "resourcesAreLocal", "args": ["background: image-set(\"data:a\" 1x, '#b' 2x)"]}
+{"fn": "resourcesAreLocal", "args": ["@import url(data:x)"]}
+{"fn": "resourcesAreLocal", "args": ["\\75 rl(https://evil)"]}
+{"fn": "splitDeclarations", "args": ["color: red; content: \"a;b\"; background: url(x;y); font: 'x\\'y;z'"]}
+{"fn": "splitDeclarations", "args": ["a: (b"]}
+{"fn": "splitDeclarations", "args": ["a: b)"]}
+{"fn": "splitDeclarations", "args": ["content: \"\\\ud83d\ude00\"; b: c"]}
+{"fn": "splitDeclarations", "args": [";;"]}
+{"fn": "withoutResourceDeclarations", "args": ["color: red; background: url(https://x/a.png); mask: url(#m); @import 'y'; width: 2px"]}
+{"fn": "withoutResourceDeclarations", "args": ["  color: red ;\u00a0; background-image: image-set('a.png' 1x)"]}
+{"fn": "withoutResourceDeclarations", "args": ["content: \"\\d800\"; color: blue"]}
+{"fn": "withoutResourceDeclarations", "args": ["content: \"unclosed; color: blue"]}
+{"fn": "withoutResourceDeclarations", "args": ["b\\61 ckground: \\5c 75 rl(https://x)"]}
+{"fn": "withoutResourceRules", "args": ["@import 'a.css';\n.a { color: red; background: url(https://x) }\n.b { background: url(https://y) }\n.c{fill:url(#g)}"]}
+{"fn": "withoutResourceRules", "args": ["@media (min-width: 1px) { .a { color: red } .b { background: url(https://x) } }"]}
+{"fn": "withoutResourceRules", "args": ["  .a  \u00a0{ content: \"\\d800\" }"]}
+{"fn": "withoutResourceRules", "args": [".a { color: red } url(https://stray)"]}
+{"fn": "withoutResourceRules", "args": ["/* x */ .a { color: re\\64  }"]}
+{"fn": "closingParen", "args": ["calc(1px + (2px * 3)) rest", 5]}
+{"fn": "closingParen", "args": ["a(\"x)\")b)", 0]}
+{"fn": "closingParen", "args": ["a('x\\')')b)", 2]}
+{"fn": "closingParen", "args": ["\ud83d\ude00(x))", 0]}
+{"fn": "closingParen", "args": ["x)", -3]}
+{"fn": "closingParen", "args": ["x)", 1.5]}
+{"fn": "closingParen", "args": ["x)", 10]}

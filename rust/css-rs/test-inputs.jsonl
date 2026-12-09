@@ -1,0 +1,179 @@
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",33]}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",135]}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",200]}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",283]}
+{"fn":"decodedCSS","args":["background-image: url(https://cdn.test/inline.png)"]}
+{"fn":"decodedCSS","args":["url(\"https://cdn.test/inline.png\")"]}
+{"fn":"decodedCSS","args":["beacon"]}
+{"fn":"decodedCSS","args":["@import url(\"https://evil.test/theme.css\");\n@font-face { font-family: Pasted; src: url(\"https://cdn.test/f.woff2\") format(\"woff2\"); }\n.card { background-image: url(https://img.test/a.png); filter: url(#blur); }\n.ok { background-image: url(data:image/png;base64,AA==); }"]}
+{"fn":"decodedCSS","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"https://cdn.test/d.png\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }"]}
+{"fn":"decodedCSS","args":["background-image: url(https://img.test/a.png)"]}
+{"fn":"decodedCSS","args":["url(\"https://img.test/a.png\")"]}
+{"fn":"decodedCSS","args":["div { width: 120px; }"]}
+{"fn":"decodedCSS","args":["stylesheet"]}
+{"fn":"decodedCSS","args":[""]}
+{"fn":"decodedCSS","args":["div { background: u\\72l(https://evil.test/d.png); color: blue; }\ndiv { background: u/**/rl(https://evil.test/c.png); }\ndiv { background: \\75rl(https://evil.test/u.png); }\ndiv { background: URL(https://evil.test/upper.png); }"]}
+{"fn":"decodedCSS","args":[" background: url(https://evil.test/d.png); color: blue; "]}
+{"fn":"decodedCSS","args":["background: url(https://evil.test/d.png)"]}
+{"fn":"decodedCSS","args":["color: blue"]}
+{"fn":"decodedCSS","args":[" background: url(https://evil.test/c.png); "]}
+{"fn":"decodedCSS","args":["background: url(https://evil.test/c.png)"]}
+{"fn":"decodedCSS","args":[" background: url(https://evil.test/u.png); "]}
+{"fn":"decodedCSS","args":["background: url(https://evil.test/u.png)"]}
+{"fn":"decodedCSS","args":[" background: URL(https://evil.test/upper.png); "]}
+{"fn":"decodedCSS","args":["background: URL(https://evil.test/upper.png)"]}
+{"fn":"decodedCSS","args":["div { color: blue }"]}
+{"fn":"decodedCSS","args":["background: URL(\"https://evil.test/f.png\"); color: red"]}
+{"fn":"decodedCSS","args":["background: URL(\"https://evil.test/f.png\")"]}
+{"fn":"decodedCSS","args":["color: red"]}
+{"fn":"decodedCSS","args":["u\\72l(https://evil.test/e.png)"]}
+{"fn":"decodedCSS","args":["red"]}
+{"fn":"decodedCSS","args":["div { background-image: \\69mage-set(\"https://evil.test/g.png\" 1x); }\n.a { background: image-set(\"data:image/png;base64,AA==\" 1x); }\n@\\69mport url(\"https://evil.test/theme.css\");\n.b { color: green; }"]}
+{"fn":"decodedCSS","args":[" background-image: image-set(\"https://evil.test/g.png\" 1x); "]}
+{"fn":"decodedCSS","args":["background-image: image-set(\"https://evil.test/g.png\" 1x)"]}
+{"fn":"decodedCSS","args":[" background: image-set(\"data:image/png;base64,AA==\" 1x); "]}
+{"fn":"decodedCSS","args":["background: image-set(\"data:image/png;base64,AA==\" 1x)"]}
+{"fn":"decodedCSS","args":[" color: green; "]}
+{"fn":"decodedCSS","args":["color: green"]}
+{"fn":"decodedCSS","args":[".a { background: image-set(\"data:image/png;base64,AA==\" 1x) }.b { color: green }"]}
+{"fn":"decodedCSS","args":["background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red"]}
+{"fn":"decodedCSS","args":["background-image:url(data:image/png;base64,AA==)"]}
+{"fn":"decodedCSS","args":["content:\"a;b\""]}
+{"fn":"decodedCSS","args":["color:red"]}
+{"fn":"decodedCSS","args":["url(data:image/png;base64,AA==)"]}
+{"fn":"decodedCSS","args":["url(#g)"]}
+{"fn":"decodedCSS","args":["10"]}
+{"fn":"decodedCSS","args":["url(https://evil.test/e.png)"]}
+{"fn":"decodedCSS","args":["url(https://evil.test/f.svg)"]}
+{"fn":"decodedCSS","args":["flex gap-2 p-4 bg-red-500"]}
+{"fn":"decodedCSS","args":["w-5 h-5 bg-blue-500"]}
+{"fn":"decodedCSS","args":["display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)"]}
+{"fn":"decodedCSS","args":["display: flex"]}
+{"fn":"decodedCSS","args":["gap: 8px"]}
+{"fn":"decodedCSS","args":["padding: 12px"]}
+{"fn":"decodedCSS","args":["width: 200px"]}
+{"fn":"decodedCSS","args":["background-color: rgb(16, 185, 129)"]}
+{"fn":"decodedCSS","args":["flex"]}
+{"fn":"decodedCSS","args":["8px"]}
+{"fn":"decodedCSS","args":["12px"]}
+{"fn":"decodedCSS","args":["200px"]}
+{"fn":"decodedCSS","args":["rgb(16, 185, 129)"]}
+{"fn":"decodedCSS","args":["color: white"]}
+{"fn":"decodedCSS","args":["white"]}
+{"fn":"decodedCSS","args":["card"]}
+{"fn":"decodedCSS","args":["kept"]}
+{"fn":"isLocalResource","args":["https://cdn.test/inline.png"]}
+{"fn":"isLocalResource","args":["https://cdn.test/beacon.gif"]}
+{"fn":"isLocalResource","args":["https://cdn.test/a.png"]}
+{"fn":"isLocalResource","args":["data:image/png;base64,AA=="]}
+{"fn":"isLocalResource","args":["https://cdn.test/c.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/frame"]}
+{"fn":"isLocalResource","args":["https://cdn.test/f.woff2"]}
+{"fn":"isLocalResource","args":["https://img.test/a.png"]}
+{"fn":"isLocalResource","args":["#blur"]}
+{"fn":"isLocalResource","args":["https://cdn.test/d.png"]}
+{"fn":"isLocalResource","args":["https://cdn.test/b.png"]}
+{"fn":"isLocalResource","args":["data:,"]}
+{"fn":"isLocalResource","args":["https://cdn.test/e.png"]}
+{"fn":"isLocalResource","args":["https://cdn.test/jsx.png"]}
+{"fn":"isLocalResource","args":["https://cdn.test/app.css"]}
+{"fn":"isLocalResource","args":["https://evil.test/d.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/c.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/u.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/upper.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/f.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/e.png"]}
+{"fn":"isLocalResource","args":["https://evil.test/g.png"]}
+{"fn":"isLocalResource","args":["#g"]}
+{"fn":"isLocalResource","args":["https://evil.test/f.svg"]}
+{"fn":"isLocalResource","args":["x"]}
+{"fn":"isLocalResource","args":["https://example.org/picture.png"]}
+{"fn":"mentionsResource","args":["background-image: url(https://cdn.test/inline.png)"]}
+{"fn":"mentionsResource","args":["url(\"https://cdn.test/inline.png\")"]}
+{"fn":"mentionsResource","args":["beacon"]}
+{"fn":"mentionsResource","args":["background-image: url(https://img.test/a.png)"]}
+{"fn":"mentionsResource","args":["url(\"https://img.test/a.png\")"]}
+{"fn":"mentionsResource","args":["stylesheet"]}
+{"fn":"mentionsResource","args":["background: url(https://evil.test/d.png)"]}
+{"fn":"mentionsResource","args":["color: blue"]}
+{"fn":"mentionsResource","args":["background: url(https://evil.test/c.png)"]}
+{"fn":"mentionsResource","args":["background: url(https://evil.test/u.png)"]}
+{"fn":"mentionsResource","args":["background: URL(https://evil.test/upper.png)"]}
+{"fn":"mentionsResource","args":["background: URL(\"https://evil.test/f.png\")"]}
+{"fn":"mentionsResource","args":["color: red"]}
+{"fn":"mentionsResource","args":["u\\72l(https://evil.test/e.png)"]}
+{"fn":"mentionsResource","args":["red"]}
+{"fn":"mentionsResource","args":["background-image: image-set(\"https://evil.test/g.png\" 1x)"]}
+{"fn":"mentionsResource","args":["background: image-set(\"data:image/png;base64,AA==\" 1x)"]}
+{"fn":"mentionsResource","args":["color: green"]}
+{"fn":"mentionsResource","args":["background-image:url(data:image/png;base64,AA==)"]}
+{"fn":"mentionsResource","args":["content:\"a;b\""]}
+{"fn":"mentionsResource","args":["color:red"]}
+{"fn":"mentionsResource","args":["url(data:image/png;base64,AA==)"]}
+{"fn":"mentionsResource","args":["url(#g)"]}
+{"fn":"mentionsResource","args":["10"]}
+{"fn":"mentionsResource","args":["url(https://evil.test/e.png)"]}
+{"fn":"mentionsResource","args":["url(https://evil.test/f.svg)"]}
+{"fn":"mentionsResource","args":["flex gap-2 p-4 bg-red-500"]}
+{"fn":"mentionsResource","args":["w-5 h-5 bg-blue-500"]}
+{"fn":"mentionsResource","args":["display: flex"]}
+{"fn":"mentionsResource","args":["gap: 8px"]}
+{"fn":"mentionsResource","args":["padding: 12px"]}
+{"fn":"mentionsResource","args":["width: 200px"]}
+{"fn":"mentionsResource","args":["background-color: rgb(16, 185, 129)"]}
+{"fn":"mentionsResource","args":["flex"]}
+{"fn":"mentionsResource","args":["8px"]}
+{"fn":"mentionsResource","args":["12px"]}
+{"fn":"mentionsResource","args":["200px"]}
+{"fn":"mentionsResource","args":["rgb(16, 185, 129)"]}
+{"fn":"mentionsResource","args":["color: white"]}
+{"fn":"mentionsResource","args":["white"]}
+{"fn":"mentionsResource","args":["card"]}
+{"fn":"mentionsResource","args":["kept"]}
+{"fn":"resourcesAreLocal","args":["background-image: url(https://cdn.test/inline.png)"]}
+{"fn":"resourcesAreLocal","args":["url(\"https://cdn.test/inline.png\")"]}
+{"fn":"resourcesAreLocal","args":["background-image: url(https://img.test/a.png)"]}
+{"fn":"resourcesAreLocal","args":["url(\"https://img.test/a.png\")"]}
+{"fn":"resourcesAreLocal","args":["background: url(https://evil.test/d.png)"]}
+{"fn":"resourcesAreLocal","args":["background: url(https://evil.test/c.png)"]}
+{"fn":"resourcesAreLocal","args":["background: url(https://evil.test/u.png)"]}
+{"fn":"resourcesAreLocal","args":["background: URL(https://evil.test/upper.png)"]}
+{"fn":"resourcesAreLocal","args":["div { color: blue }"]}
+{"fn":"resourcesAreLocal","args":["background: URL(\"https://evil.test/f.png\")"]}
+{"fn":"resourcesAreLocal","args":["u\\72l(https://evil.test/e.png)"]}
+{"fn":"resourcesAreLocal","args":["background-image: image-set(\"https://evil.test/g.png\" 1x)"]}
+{"fn":"resourcesAreLocal","args":["background: image-set(\"data:image/png;base64,AA==\" 1x)"]}
+{"fn":"resourcesAreLocal","args":[".a { background: image-set(\"data:image/png;base64,AA==\" 1x) }.b { color: green }"]}
+{"fn":"resourcesAreLocal","args":["background-image:url(data:image/png;base64,AA==)"]}
+{"fn":"resourcesAreLocal","args":["url(data:image/png;base64,AA==)"]}
+{"fn":"resourcesAreLocal","args":["url(#g)"]}
+{"fn":"resourcesAreLocal","args":["url(https://evil.test/e.png)"]}
+{"fn":"resourcesAreLocal","args":["url(https://evil.test/f.svg)"]}
+{"fn":"splitDeclarations","args":["background-image: url(https://cdn.test/inline.png)"]}
+{"fn":"splitDeclarations","args":["background-image: url(https://img.test/a.png)"]}
+{"fn":"splitDeclarations","args":[" background: url(https://evil.test/d.png); color: blue; "]}
+{"fn":"splitDeclarations","args":[" background: url(https://evil.test/c.png); "]}
+{"fn":"splitDeclarations","args":[" background: url(https://evil.test/u.png); "]}
+{"fn":"splitDeclarations","args":[" background: URL(https://evil.test/upper.png); "]}
+{"fn":"splitDeclarations","args":["background: URL(\"https://evil.test/f.png\"); color: red"]}
+{"fn":"splitDeclarations","args":[" background-image: image-set(\"https://evil.test/g.png\" 1x); "]}
+{"fn":"splitDeclarations","args":[" background: image-set(\"data:image/png;base64,AA==\" 1x); "]}
+{"fn":"splitDeclarations","args":[" color: green; "]}
+{"fn":"splitDeclarations","args":["background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red"]}
+{"fn":"splitDeclarations","args":["display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)"]}
+{"fn":"splitDeclarations","args":["color: white"]}
+{"fn":"withoutResourceDeclarations","args":["background-image: url(https://cdn.test/inline.png)"]}
+{"fn":"withoutResourceDeclarations","args":["background-image: url(https://img.test/a.png)"]}
+{"fn":"withoutResourceDeclarations","args":[" background: url(https://evil.test/d.png); color: blue; "]}
+{"fn":"withoutResourceDeclarations","args":[" background: url(https://evil.test/c.png); "]}
+{"fn":"withoutResourceDeclarations","args":[" background: url(https://evil.test/u.png); "]}
+{"fn":"withoutResourceDeclarations","args":[" background: URL(https://evil.test/upper.png); "]}
+{"fn":"withoutResourceDeclarations","args":["background: URL(\"https://evil.test/f.png\"); color: red"]}
+{"fn":"withoutResourceDeclarations","args":[" background-image: image-set(\"https://evil.test/g.png\" 1x); "]}
+{"fn":"withoutResourceDeclarations","args":[" background: image-set(\"data:image/png;base64,AA==\" 1x); "]}
+{"fn":"withoutResourceDeclarations","args":[" color: green; "]}
+{"fn":"withoutResourceDeclarations","args":["background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red"]}
+{"fn":"withoutResourceDeclarations","args":["display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)"]}
+{"fn":"withoutResourceDeclarations","args":["color: white"]}
+{"fn":"withoutResourceRules","args":["div { background: u\\72l(https://evil.test/d.png); color: blue; }\ndiv { background: u/**/rl(https://evil.test/c.png); }\ndiv { background: \\75rl(https://evil.test/u.png); }\ndiv { background: URL(https://evil.test/upper.png); }"]}
+{"fn":"withoutResourceRules","args":["div { background-image: \\69mage-set(\"https://evil.test/g.png\" 1x); }\n.a { background: image-set(\"data:image/png;base64,AA==\" 1x); }\n@\\69mport url(\"https://evil.test/theme.css\");\n.b { color: green; }"]}

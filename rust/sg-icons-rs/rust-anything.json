@@ -1,0 +1,110 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/icons/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-icons-rs",
+  "exports": [
+    {
+      "name": "iconLayerName",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isPlacedIconName",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "layerName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "iconGlyph",
+      "file": "packages/scene-graph/src/icons/glyph.ts",
+      "line": 103,
+      "reason": "uses `IconGraph`, which has function members"
+    },
+    {
+      "name": "isIconModified",
+      "file": "packages/scene-graph/src/icons/glyph.ts",
+      "line": 125,
+      "reason": "uses `IconGraph`, which has function members"
+    },
+    {
+      "name": "readIcon",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 8,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "acceptsContent",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 17,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "withIcon",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 22,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isNamedIcon",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 31,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "iconNames",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 49,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readIconTint",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 59,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "withIconTint",
+      "file": "packages/scene-graph/src/icons/model.ts",
+      "line": 64,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

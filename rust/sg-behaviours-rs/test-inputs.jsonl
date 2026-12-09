@@ -1,0 +1,8 @@
+{"fn":"guessOnOff","args":[["Off","On"],{}]}
+{"fn":"guessOnOff","args":[["Off","On"]]}
+{"fn":"guessOnOff","args":[["False","True"]]}
+{"fn":"guessOnOff","args":[["Small","Large"]]}
+{"fn":"guessOnOff","args":[["Off","On"],{"property":"State","on":"Enabled"}]}
+{"fn":"isNumberRange","args":[{"min":100,"max":0,"step":1,"default":50}]}
+{"fn":"isNumberRange","args":[{"min":0,"max":100,"step":0,"default":50}]}
+{"fn":"isNumberRange","args":[{"min":10,"max":5,"step":1,"default":50}]}

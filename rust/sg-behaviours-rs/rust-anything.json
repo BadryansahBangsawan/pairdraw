@@ -1,0 +1,170 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/behaviours/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-behaviours-rs",
+  "exports": [
+    {
+      "name": "isNumberRange",
+      "file": "packages/scene-graph/src/behaviours/schema.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "settings",
+          "ts_type": "{ min: number; max: number; step: number }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guessOnOff",
+      "file": "packages/scene-graph/src/behaviours/spec.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "explicit",
+          "ts_type": "{ on?: string; off?: string }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "{ on?: string; off?: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "behaviourContract",
+      "file": "packages/scene-graph/src/behaviours/kinds.ts",
+      "line": 183,
+      "reason": "uses `BEHAVIOUR_KINDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasBehaviour",
+      "file": "packages/scene-graph/src/behaviours/layers.ts",
+      "line": 6,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layerPath",
+      "file": "packages/scene-graph/src/behaviours/layers.ts",
+      "line": 21,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "findLayerByPath",
+      "file": "packages/scene-graph/src/behaviours/layers.ts",
+      "line": 37,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "booleanBinding",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 28,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "partBinding",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 36,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textBinding",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 41,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "numberSettings",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 46,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "emptyBehaviour",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 54,
+      "reason": "uses `BEHAVIOUR_KINDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "behaviourOwner",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 68,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readBehaviour",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 76,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "withBehaviour",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 81,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "behaviourProperties",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 89,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "missingBindings",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 109,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "guessInteractionStates",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 152,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renameBehaviourProperties",
+      "file": "packages/scene-graph/src/behaviours/model.ts",
+      "line": 168,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "behaviourFromSpec",
+      "file": "packages/scene-graph/src/behaviours/spec.ts",
+      "line": 119,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "validateChoiceValues",
+      "file": "packages/scene-graph/src/behaviours/spec.ts",
+      "line": 206,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "behaviourToSpec",
+      "file": "packages/scene-graph/src/behaviours/spec.ts",
+      "line": 233,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

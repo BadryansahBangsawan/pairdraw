@@ -1,0 +1,55 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/mutation-impact.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-mutation-impact-rs",
+  "exports": [
+    {
+      "name": "createSceneMutationImpact",
+      "file": "packages/scene-graph/src/mutation-impact.ts",
+      "line": 13,
+      "params": [],
+      "returns": "SceneMutationImpact",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mutationLayoutScopeIds",
+      "file": "packages/scene-graph/src/mutation-impact.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "impact",
+          "ts_type": "SceneMutationImpact",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "recordSceneMutations",
+      "file": "packages/scene-graph/src/mutation-impact.ts",
+      "line": 31,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "collectSceneMutation",
+      "file": "packages/scene-graph/src/mutation-impact.ts",
+      "line": 70,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

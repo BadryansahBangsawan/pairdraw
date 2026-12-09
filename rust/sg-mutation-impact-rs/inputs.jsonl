@@ -1,0 +1,12 @@
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": ["a", "b", "a"], "previousParentIds": {"$set": []}, "currentParentIds": {"$set": []}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": "ab\ud83d\ude00a", "previousParentIds": {"$set": []}, "currentParentIds": {"$set": []}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": []}, "previousParentIds": {"$map": [["k", "v"], ["k2", "v2"]]}, "currentParentIds": {"$set": []}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": []}, "previousParentIds": {"$set": []}, "currentParentIds": {"$set": [1, 1, {"$num": "NaN"}, {"$num": "NaN"}, {"$num": "-0"}, 0, null, true]}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": ["a", "b"]}, "previousParentIds": {"$set": ["b", "c"]}, "currentParentIds": {"$set": ["c", "a", "d"]}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": ["a"]}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": ["a"]}, "previousParentIds": {"$set": ["b"]}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": []}, "previousParentIds": {"$set": []}, "currentParentIds": 5}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": []}, "previousParentIds": {"$undefined": true}, "currentParentIds": {"$set": []}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$set": []}, "previousParentIds": {"$set": []}, "currentParentIds": null}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": [["x"], {"a": 1}], "previousParentIds": {"$set": []}, "currentParentIds": {"$set": []}}]}
+{"fn": "mutationLayoutScopeIds", "args": [{"changedNodeIds": {"$bytes": [1, 2, 1]}, "previousParentIds": {"$set": []}, "currentParentIds": {"$set": []}}]}

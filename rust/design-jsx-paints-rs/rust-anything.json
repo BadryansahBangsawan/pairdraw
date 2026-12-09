@@ -1,0 +1,81 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/paints.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-paints-rs",
+  "exports": [
+    {
+      "name": "isShaderFill",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 131,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "Fill",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is ShaderFill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "solid",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 96,
+      "reason": "parses colours with parseColor and colorToFill from @pairdraw/scene-graph/color (culori), which have no Rust port yet"
+    },
+    {
+      "name": "gradient",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 106,
+      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+    },
+    {
+      "name": "shaderSource",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 156,
+      "reason": "validates with Valibot through parseScriptInput and builds the paint with createShaderPaint/createShaderSourcePaint from the shaders library; port after the scene-graph shaders unit"
+    },
+    {
+      "name": "shader",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 197,
+      "reason": "validates with Valibot through parseScriptInput and builds the paint with createShaderPaint/createShaderSourcePaint from the shaders library; port after the scene-graph shaders unit"
+    },
+    {
+      "name": "linearGradient",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 216,
+      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+    },
+    {
+      "name": "radialGradient",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 220,
+      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+    },
+    {
+      "name": "angularGradient",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 224,
+      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+    },
+    {
+      "name": "diamondGradient",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 228,
+      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

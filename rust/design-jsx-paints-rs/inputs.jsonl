@@ -1,0 +1,12 @@
+{"fn":"isShaderFill","args":[{"type":"SHADER","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"shader":{"components":[{"type":"Aurora"}]}}]}
+{"fn":"isShaderFill","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true}]}
+{"fn":"isShaderFill","args":[{"shader":null}]}
+{"fn":"isShaderFill","args":["shader"]}
+{"fn":"isShaderFill","args":[5]}
+{"fn":"isShaderFill","args":[true]}
+{"fn":"isShaderFill","args":[null]}
+{"fn":"isShaderFill","args":[]}
+{"fn":"isShaderFill","args":[["shader"]]}
+{"fn":"isShaderFill","args":[{"$num":"NaN"}]}
+{"fn":"isShaderFill","args":[1.5]}
+{"fn":"isShaderFill","args":[""]}

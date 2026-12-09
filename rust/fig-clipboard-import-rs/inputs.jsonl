@@ -1,0 +1,23 @@
+{"fn": "figmaClipboardPayload", "args": ["<meta charset='utf-8'><span data-metadata=\"<!--(figmeta)eyJmaWxlS2V5IjoiYWJjIn0K(/figmeta)-->\"></span><span data-buffer=\"<!--(figma)ZmlnLWtpd2kAAAA=(/figma)-->\"></span>"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)a(/figmeta)(figma)b(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figma)b(/figma)(figmeta)a(/figmeta)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)a\nb(/figmeta)(figmeta)c(/figmeta)(figma)x\ny(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)a\rb(/figmeta)(figma)x(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)a\u2028b(/figmeta)(figma)x(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)(figmeta)x(/figmeta)(figma)(figma)y(/figma)(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)(/figmeta)(figma)x(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)x(/figmeta)(figma)(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)x(/figmeta)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figma)x(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)x(/figma)(figma)y(/figmeta)"]}
+{"fn": "figmaClipboardPayload", "args": [""]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)\u65e5\u672c\ud83d\ude00(/figmeta)(figma)\u00e9(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(FIGMETA)x(/FIGMETA)(figma)x(/figma)"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)x(/figmeta)(figma)x"]}
+{"fn": "figmaClipboardPayload", "args": ["(figmeta)x(/figmeta(figma)y(/figma)(/figmeta)"]}
+{"fn": "figmaClipboardPayload", "args": [null]}
+{"fn": "figmaClipboardPayload", "args": [5]}
+{"fn": "figmaClipboardPayload", "args": [["(figmeta)a(/figmeta)(figma)b(/figma)"]]}
+{"fn": "figmaClipboardPayload", "args": [{"a": 1}]}
+{"fn": "figmaClipboardPayload", "args": [true]}
+{"fn": "figmaClipboardPayload", "args": [{"$undefined": true}]}

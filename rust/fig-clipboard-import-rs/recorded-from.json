@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/clipboard/import.ts",
+  "files": 2,
+  "fingerprint": "b848f75bcaab7e53",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 249,
+  "cases_hash": "cfb20c55e076f3f9",
+  "generated": 249,
+  "dropped": 0,
+  "inapplicable": 0
+}

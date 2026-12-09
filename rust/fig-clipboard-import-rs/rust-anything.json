@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/clipboard/import.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-clipboard-import-rs",
+  "exports": [
+    {
+      "name": "figmaClipboardPayload",
+      "file": "packages/fig/src/clipboard/import.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ meta: string; buffer: string } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseFigmaClipboard",
+      "file": "packages/fig/src/clipboard/import.ts",
+      "line": 40,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "figmaNodesBounds",
+      "file": "packages/fig/src/clipboard/import.ts",
+      "line": 86,
+      "reason": "uses `KiwiNodeChange`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

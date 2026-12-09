@@ -1,0 +1,63 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/tree.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-tree-rs",
+  "exports": [
+    {
+      "name": "plainTextOf",
+      "file": "packages/design-jsx/src/tree.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "tree",
+          "ts_type": "TreeNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isTreeNode",
+      "file": "packages/design-jsx/src/tree.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "x is TreeNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "resolveToTree",
+      "file": "packages/design-jsx/src/tree.ts",
+      "line": 58,
+      "reason": "calls function components found as element.type (callbacks), which cannot cross the JSON bridge; a port would never reach that path"
+    },
+    {
+      "name": "node",
+      "file": "packages/design-jsx/src/tree.ts",
+      "line": 97,
+      "reason": "resolves children through resolveToTree, which calls function components found as element.type (callbacks), which cannot cross the JSON bridge; a port would never reach that path"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

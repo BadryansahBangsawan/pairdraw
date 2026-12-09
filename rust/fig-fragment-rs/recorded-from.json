@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/document/fragment.ts",
+  "files": 573,
+  "fingerprint": "2585e3fa637b1372",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 233,
+  "cases_hash": "75afde21e4d3a3d1",
+  "generated": 233,
+  "dropped": 0,
+  "inapplicable": 0
+}

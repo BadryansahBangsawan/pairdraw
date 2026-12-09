@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/document/fragment.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-fragment-rs",
+  "exports": [
+    {
+      "name": "normalizeFigFragment",
+      "file": "packages/fig/src/document/fragment.ts",
+      "line": 105,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "readonly NodeChange[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "FragmentOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "NodeChange[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "materializeFigFragment",
+      "file": "packages/fig/src/document/fragment.ts",
+      "line": 27,
+      "reason": "uses `FragmentMaterializationOptions`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

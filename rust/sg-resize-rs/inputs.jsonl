@@ -1,0 +1,53 @@
+{"fn": "resizedChildRect", "args": [{"x": 10, "y": 20.5, "width": 30, "height": 40}, {"width": 12, "height": 0.0}, "MIN", "MIN"]}
+{"fn": "resizedChildRect", "args": [{"x": 10, "y": 20.5, "width": 30, "height": 40}, {"width": 13, "height": 0.3}, "MIN", "MAX"]}
+{"fn": "resizedChildRect", "args": [{"x": 10, "y": 20.5, "width": 30, "height": 40}, {"width": 14, "height": 0.6}, "MIN", "CENTER"]}
+{"fn": "resizedChildRect", "args": [{"x": 10, "y": 20.5, "width": 30, "height": 40}, {"width": 15, "height": 0.8999999999999999}, "MIN", "STRETCH"]}
+{"fn": "resizedChildRect", "args": [{"x": 10, "y": 20.5, "width": 30, "height": 40}, {"width": 16, "height": 1.2}, "MIN", "SCALE"]}
+{"fn": "resizedChildRect", "args": [{"x": 11, "y": 20.5, "width": 30, "height": 40}, {"width": 12, "height": 0.0}, "MAX", "MIN"]}
+{"fn": "resizedChildRect", "args": [{"x": 11, "y": 20.5, "width": 30, "height": 40}, {"width": 13, "height": 0.3}, "MAX", "MAX"]}
+{"fn": "resizedChildRect", "args": [{"x": 11, "y": 20.5, "width": 30, "height": 40}, {"width": 14, "height": 0.6}, "MAX", "CENTER"]}
+{"fn": "resizedChildRect", "args": [{"x": 11, "y": 20.5, "width": 30, "height": 40}, {"width": 15, "height": 0.8999999999999999}, "MAX", "STRETCH"]}
+{"fn": "resizedChildRect", "args": [{"x": 11, "y": 20.5, "width": 30, "height": 40}, {"width": 16, "height": 1.2}, "MAX", "SCALE"]}
+{"fn": "resizedChildRect", "args": [{"x": 12, "y": 20.5, "width": 30, "height": 40}, {"width": 12, "height": 0.0}, "CENTER", "MIN"]}
+{"fn": "resizedChildRect", "args": [{"x": 12, "y": 20.5, "width": 30, "height": 40}, {"width": 13, "height": 0.3}, "CENTER", "MAX"]}
+{"fn": "resizedChildRect", "args": [{"x": 12, "y": 20.5, "width": 30, "height": 40}, {"width": 14, "height": 0.6}, "CENTER", "CENTER"]}
+{"fn": "resizedChildRect", "args": [{"x": 12, "y": 20.5, "width": 30, "height": 40}, {"width": 15, "height": 0.8999999999999999}, "CENTER", "STRETCH"]}
+{"fn": "resizedChildRect", "args": [{"x": 12, "y": 20.5, "width": 30, "height": 40}, {"width": 16, "height": 1.2}, "CENTER", "SCALE"]}
+{"fn": "resizedChildRect", "args": [{"x": 13, "y": 20.5, "width": 30, "height": 40}, {"width": 12, "height": 0.0}, "STRETCH", "MIN"]}
+{"fn": "resizedChildRect", "args": [{"x": 13, "y": 20.5, "width": 30, "height": 40}, {"width": 13, "height": 0.3}, "STRETCH", "MAX"]}
+{"fn": "resizedChildRect", "args": [{"x": 13, "y": 20.5, "width": 30, "height": 40}, {"width": 14, "height": 0.6}, "STRETCH", "CENTER"]}
+{"fn": "resizedChildRect", "args": [{"x": 13, "y": 20.5, "width": 30, "height": 40}, {"width": 15, "height": 0.8999999999999999}, "STRETCH", "STRETCH"]}
+{"fn": "resizedChildRect", "args": [{"x": 13, "y": 20.5, "width": 30, "height": 40}, {"width": 16, "height": 1.2}, "STRETCH", "SCALE"]}
+{"fn": "resizedChildRect", "args": [{"x": 14, "y": 20.5, "width": 30, "height": 40}, {"width": 12, "height": 0.0}, "SCALE", "MIN"]}
+{"fn": "resizedChildRect", "args": [{"x": 14, "y": 20.5, "width": 30, "height": 40}, {"width": 13, "height": 0.3}, "SCALE", "MAX"]}
+{"fn": "resizedChildRect", "args": [{"x": 14, "y": 20.5, "width": 30, "height": 40}, {"width": 14, "height": 0.6}, "SCALE", "CENTER"]}
+{"fn": "resizedChildRect", "args": [{"x": 14, "y": 20.5, "width": 30, "height": 40}, {"width": 15, "height": 0.8999999999999999}, "SCALE", "STRETCH"]}
+{"fn": "resizedChildRect", "args": [{"x": 14, "y": 20.5, "width": 30, "height": 40}, {"width": 16, "height": 1.2}, "SCALE", "SCALE"]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": 11, "height": 13}, {"width": 100, "height": 50}, {"width": 150, "height": 25}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": "11", "height": {"$num": "-0"}}, {"width": 100, "height": 50}, {"width": 150, "height": 25}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": 11, "height": 13}, {"width": 0, "height": 50}, {"width": 10, "height": 100}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": "11", "height": {"$num": "-0"}}, {"width": 0, "height": 50}, {"width": 10, "height": 100}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": 11, "height": 13}, {"width": "100", "height": [50]}, {"width": "200", "height": ["25"]}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": "11", "height": {"$num": "-0"}}, {"width": "100", "height": [50]}, {"width": "200", "height": ["25"]}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": 11, "height": 13}, {"width": -5, "height": 3}, {"width": 7, "height": 9}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": "11", "height": {"$num": "-0"}}, {"width": -5, "height": 3}, {"width": 7, "height": 9}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": 11, "height": 13}, {"width": 3, "height": 3}, {"width": {"$num": "NaN"}, "height": 0}]}
+{"fn": "scaledChildRect", "args": [{"x": 7, "y": -3.25, "width": "11", "height": {"$num": "-0"}}, {"width": 3, "height": 3}, {"width": {"$num": "NaN"}, "height": 0}]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": 0, "y": 0, "strokeCap": "NONE"}, {"x": 10, "y": 5, "handleMirroring": "ANGLE"}, {"y": 1}], "segments": [{"start": 0, "end": 1, "tangentStart": {"x": 1, "y": 2}, "tangentEnd": {"x": -3, "y": 0.5}}], "regions": [{"windingRule": "NONZERO", "loops": [[0]]}]}, 10, 5, 20, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": 0, "y": 0, "strokeCap": "NONE"}, {"x": 10, "y": 5, "handleMirroring": "ANGLE"}, {"y": 1}], "segments": [{"start": 0, "end": 1, "tangentStart": {"x": 1, "y": 2}, "tangentEnd": {"x": -3, "y": 0.5}}], "regions": [{"windingRule": "NONZERO", "loops": [[0]]}]}, 10, 5, 10, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": 0, "y": 0, "strokeCap": "NONE"}, {"x": 10, "y": 5, "handleMirroring": "ANGLE"}, {"y": 1}], "segments": [{"start": 0, "end": 1, "tangentStart": {"x": 1, "y": 2}, "tangentEnd": {"x": -3, "y": 0.5}}], "regions": [{"windingRule": "NONZERO", "loops": [[0]]}]}, 0, 5, 3, 10]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": 0, "y": 0, "strokeCap": "NONE"}, {"x": 10, "y": 5, "handleMirroring": "ANGLE"}, {"y": 1}], "segments": [{"start": 0, "end": 1, "tangentStart": {"x": 1, "y": 2}, "tangentEnd": {"x": -3, "y": 0.5}}], "regions": [{"windingRule": "NONZERO", "loops": [[0]]}]}, 10, 0, 30, 3]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": 0, "y": 0, "strokeCap": "NONE"}, {"x": 10, "y": 5, "handleMirroring": "ANGLE"}, {"y": 1}], "segments": [{"start": 0, "end": 1, "tangentStart": {"x": 1, "y": 2}, "tangentEnd": {"x": -3, "y": 0.5}}], "regions": [{"windingRule": "NONZERO", "loops": [[0]]}]}, 0, 0, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": 0, "y": 0, "strokeCap": "NONE"}, {"x": 10, "y": 5, "handleMirroring": "ANGLE"}, {"y": 1}], "segments": [{"start": 0, "end": 1, "tangentStart": {"x": 1, "y": 2}, "tangentEnd": {"x": -3, "y": 0.5}}], "regions": [{"windingRule": "NONZERO", "loops": [[0]]}]}, {"$num": "NaN"}, 5, 1, 2]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": ["ab", 3, [7]], "segments": [], "regions": null}, 10, 10, 5, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [null], "segments": []}, 10, 10, 5, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [], "segments": [{"tangentStart": null}]}, 10, 10, 5, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [], "segments": [{"tangentStart": {"x": 1, "y": 1}}]}, 10, 10, 5, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": {"a": 1}, "segments": []}, 10, 10, 5, 5]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": []}, 2, 2, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [], "segments": []}, 2, 2, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": ["", 2, 2, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": [0, 2, 2, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": [false, 2, 2, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": ["x", 2, 2, 1, 1]}
+{"fn": "scaleVectorNetworkForResize", "args": [{"vertices": [{"x": "3", "y": [2]}], "segments": [], "regions": []}, 2, 2, 1, 1]}

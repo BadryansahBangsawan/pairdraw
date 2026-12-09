@@ -1,0 +1,164 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/resize.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-resize-rs",
+  "exports": [
+    {
+      "name": "resizedChildRect",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 111,
+      "params": [
+        {
+          "name": "placed",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "size",
+          "ts_type": "Pick<Rect, 'width' | 'height'>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "horizontal",
+          "ts_type": "('MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'SCALE')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertical",
+          "ts_type": "('MIN' | 'CENTER' | 'MAX' | 'STRETCH' | 'SCALE')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scaledChildRect",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 232,
+      "params": [
+        {
+          "name": "child",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "parentBefore",
+          "ts_type": "Pick<Rect, 'width' | 'height'>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "parentAfter",
+          "ts_type": "Pick<Rect, 'width' | 'height'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scaleVectorNetworkForResize",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 240,
+      "params": [
+        {
+          "name": "vectorNetwork",
+          "ts_type": "VectorNetwork | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "originalWidth",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "originalHeight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createResizeSnapshot",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 276,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "scaledGeometryChanges",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 328,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeGeometryChanges",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 386,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "scaledPathTextChanges",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 411,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "collectResizeDescendants",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 434,
+      "reason": "uses `ResizeGraph`, which has function members"
+    },
+    {
+      "name": "flipChanges",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 461,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "computeConstrainedResizeChanges",
+      "file": "packages/scene-graph/src/resize.ts",
+      "line": 475,
+      "reason": "uses `ResizeGraph`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

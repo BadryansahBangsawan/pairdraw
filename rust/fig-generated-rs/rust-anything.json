@@ -1,0 +1,128 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/generated/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-generated-rs",
+  "exports": [
+    {
+      "name": "sublayerRecord",
+      "file": "packages/fig/src/node-change/generated/entries.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "entry",
+          "ts_type": "GeneratedEntry | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "derived",
+          "ts_type": "GeneratedEntry | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "NodeChange",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "generatedSlotPath",
+      "file": "packages/fig/src/node-change/generated/records.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "slot",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ guids: GUID[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "generationOverridesOf",
+      "file": "packages/fig/src/node-change/generated/records.ts",
+      "line": 39,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<number, GeneratedEntry>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "derivedFrameEntriesOf",
+      "file": "packages/fig/src/node-change/generated/records.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<number, GeneratedEntry>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "generatedFrameCodec",
+      "file": "packages/fig/src/node-change/generated/codecs.ts",
+      "line": 15,
+      "reason": "uses `GeneratedFrameCodec`, which has function members"
+    },
+    {
+      "name": "relinkConnectorEnds",
+      "file": "packages/fig/src/node-change/generated/connector.ts",
+      "line": 303,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "placement",
+      "file": "packages/fig/src/node-change/generated/entries.ts",
+      "line": 29,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textSublayer",
+      "file": "packages/fig/src/node-change/generated/entries.ts",
+      "line": 39,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    },
+    {
+      "name": "shaped",
+      "file": "packages/fig/src/node-change/generated/entries.ts",
+      "line": 59,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

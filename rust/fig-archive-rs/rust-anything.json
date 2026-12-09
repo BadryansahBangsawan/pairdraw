@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/archive.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-archive-rs",
+  "exports": [
+    {
+      "name": "figArchiveMetaJSON",
+      "file": "packages/fig/src/archive.ts",
+      "line": 231,
+      "params": [
+        {
+          "name": "meta",
+          "ts_type": "FigArchiveMeta",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseFigBuffer",
+      "file": "packages/fig/src/archive.ts",
+      "line": 98,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "readFigArchiveParts",
+      "file": "packages/fig/src/archive.ts",
+      "line": 169,
+      "reason": "uses `FigArchiveParts`, which mentions `FIG_FILE_HEADERS`, a class or library type"
+    },
+    {
+      "name": "readFigArchiveMeta",
+      "file": "packages/fig/src/archive.ts",
+      "line": 253,
+      "reason": "returns Valibot's safeParse result, whose failure issues carry V8's JSON.parse error text and Valibot issue objects"
+    },
+    {
+      "name": "renameFigArchive",
+      "file": "packages/fig/src/archive.ts",
+      "line": 265,
+      "reason": "reads through readVerifiedArchive (zip.ts, kept in TS) and writes meta.json with fflate's deflate, whose exact bytes no crate reproduces"
+    },
+    {
+      "name": "writeFigArchive",
+      "file": "packages/fig/src/archive.ts",
+      "line": 283,
+      "reason": "uses `WriteFigArchiveInput`, which has function members"
+    },
+    {
+      "name": "compressFigDataSync",
+      "file": "packages/fig/src/archive.ts",
+      "line": 304,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

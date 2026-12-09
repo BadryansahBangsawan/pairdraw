@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/shared-styles.ts",
+  "files": 16,
+  "fingerprint": "013ba44b6c14648c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 149,
+  "cases_hash": "4b9a7ef25d89fe96",
+  "generated": 149,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/shared-styles.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "shared-styles-rs",
+  "exports": [
+    {
+      "name": "sharedStyleTypeForKind",
+      "file": "packages/scene-graph/src/shared-styles.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "kind",
+          "ts_type": "('fill' | 'stroke' | 'text' | 'effect' | 'grid')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('FILL' | 'TEXT' | 'EFFECT' | 'GRID')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "rangeFontStyle",
+      "file": "packages/scene-graph/src/shared-styles.ts",
+      "line": 77,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "sharedStyleRefKey",
+      "file": "packages/scene-graph/src/shared-styles.ts",
+      "line": 85,
+      "reason": "uses `STYLE_REF_KEYS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sharedStyleLayers",
+      "file": "packages/scene-graph/src/shared-styles.ts",
+      "line": 94,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getSharedStyles",
+      "file": "packages/scene-graph/src/shared-styles.ts",
+      "line": 101,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "styleDetachmentChanges",
+      "file": "packages/scene-graph/src/shared-styles.ts",
+      "line": 124,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

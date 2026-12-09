@@ -1,0 +1,22 @@
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":3},"type":"CANVAS","name":"Design","parentIndex":{"guid":{"sessionID":1,"localID":1},"position":"a"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":6},"type":"INSTANCE","parentIndex":{"guid":{"sessionID":1,"localID":3},"position":"a"},"symbolData":{"symbolID":{"sessionID":1,"localID":4}}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":4},"type":"SYMBOL","parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"a"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":5},"type":"TEXT","parentIndex":{"guid":{"sessionID":1,"localID":4},"position":"a"},"textData":{"characters":"Label"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":2},"type":"CANVAS","name":"Components","parentIndex":{"guid":{"sessionID":1,"localID":1},"position":"b"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":2},"type":"CANVAS","parentIndex":{"guid":{"sessionID":1,"localID":1},"position":"!"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":6},"type":"INSTANCE","parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"b"},"symbolData":{"symbolID":{"sessionID":1,"localID":4}}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":4},"type":"SYMBOL","parentIndex":{"guid":{"sessionID":1,"localID":3},"position":"a"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":5},"type":"TEXT","parentIndex":{"guid":{"sessionID":1,"localID":4},"position":"a"},"textData":{"characters":"Nested"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":3},"type":"SYMBOL","parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"a"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":6},"type":"SYMBOL","parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"b"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":7},"type":"TEXT","parentIndex":{"guid":{"sessionID":1,"localID":6},"position":"a"},"textData":{"characters":"Nested instance"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":5},"type":"INSTANCE","parentIndex":{"guid":{"sessionID":1,"localID":4},"position":"a"},"symbolData":{"symbolID":{"sessionID":1,"localID":6}}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":8},"type":"INSTANCE","parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"c"},"symbolData":{"symbolID":{"sessionID":1,"localID":3},"symbolOverrides":[{"guidPath":{"guids":[{"sessionID":1,"localID":5},{"sessionID":1,"localID":7}]},"textData":{"characters":"Overridden"}}]}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":2},"parentIndex":{"guid":{"sessionID":1,"localID":1},"position":"!"},"type":"CANVAS"}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":6},"parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"b"},"type":"SYMBOL"}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":7},"parentIndex":{"guid":{"sessionID":1,"localID":6},"position":"a"},"type":"TEXT","textData":{"characters":"Nested instance"}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":3},"parentIndex":{"guid":{"sessionID":1,"localID":2},"position":"a"},"type":"SYMBOL"}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":4},"parentIndex":{"guid":{"sessionID":1,"localID":3},"position":"a"},"type":"SYMBOL"}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":5},"parentIndex":{"guid":{"sessionID":1,"localID":4},"position":"a"},"type":"INSTANCE","symbolData":{"symbolID":{"sessionID":1,"localID":6}}}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":8},"parentIndex":{"guid":{"sessionID":1,"localID":1},"position":"b"},"type":"CANVAS"}]}
+{"fn":"slotContentDependencies","args":[{"guid":{"sessionID":1,"localID":9},"parentIndex":{"guid":{"sessionID":1,"localID":8},"position":"a"},"type":"INSTANCE","symbolData":{"symbolID":{"sessionID":1,"localID":4}}}]}

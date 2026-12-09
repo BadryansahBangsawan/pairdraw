@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/document/component/",
+  "files": 3,
+  "fingerprint": "dd4e57c6b49b5b16",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 408,
+  "cases_hash": "f85239fbe378c319",
+  "generated": 408,
+  "dropped": 0,
+  "inapplicable": 0
+}

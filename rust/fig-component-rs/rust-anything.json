@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/document/component/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-component-rs",
+  "exports": [
+    {
+      "name": "slotContentDependencies",
+      "file": "packages/fig/src/document/component/dependencies.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlySet<string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "checkpointComponent",
+      "file": "packages/fig/src/document/component/checkpoint.ts",
+      "line": 12,
+      "reason": "uses `MaterializedComponentOccurrence`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "restoreComponentCheckpoint",
+      "file": "packages/fig/src/document/component/checkpoint.ts",
+      "line": 33,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "componentDependencies",
+      "file": "packages/fig/src/document/component/dependencies.ts",
+      "line": 20,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "linkComponentPropertyValues",
+      "file": "packages/fig/src/document/component/values.ts",
+      "line": 10,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveVariantPropertyValues",
+      "file": "packages/fig/src/document/component/values.ts",
+      "line": 53,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -3,6 +3,7 @@
 
 use napi_derive::napi;
 
+pub mod js;
 pub mod port;
 pub mod wire;
 
@@ -49,21 +50,22 @@ pub fn fractional_position(index: f64) -> napi::Result<String> {
 
 /// `orderKeyBetween`.
 #[napi(js_name = "orderKeyBetween")]
-pub fn order_key_between(
-    lo: Option<String>,
-    hi: Option<String>,
-    suffix: Option<String>,
-) -> napi::Result<String> {
+pub fn order_key_between(lo: String, hi: String, suffix: String) -> napi::Result<String> {
     run(move || {
+        let lo = crate::js::from_json(&lo)?;
+        let hi = crate::js::from_json(&hi)?;
+        let suffix = crate::js::from_json(&suffix)?;
         let out = port::order_key_between(lo, hi, suffix)?;
-        Ok(out)
+        crate::js::to_json(&out)
     })
 }
 
 /// `hasOrderKeyBetween`.
 #[napi(js_name = "hasOrderKeyBetween")]
-pub fn has_order_key_between(lo: Option<String>, hi: Option<String>) -> napi::Result<bool> {
+pub fn has_order_key_between(lo: String, hi: String) -> napi::Result<bool> {
     run(move || {
+        let lo = crate::js::from_json(&lo)?;
+        let hi = crate::js::from_json(&hi)?;
         let out = port::has_order_key_between(lo, hi)?;
         Ok(out)
     })
@@ -197,25 +199,33 @@ pub fn fractional_position_wire() -> napi::Result<f64> {
     })
 }
 
+static S_ORDER_KEY_BETWEEN_0: wire::Schema = wire::Schema::Dyn;
+static S_ORDER_KEY_BETWEEN_1: wire::Schema = wire::Schema::Dyn;
+static S_ORDER_KEY_BETWEEN_2: wire::Schema = wire::Schema::Dyn;
+static S_ORDER_KEY_BETWEEN_OUT: wire::Schema = wire::Schema::Str16;
+
 /// `orderKeyBetween` over the binary wire.
 #[napi(js_name = "orderKeyBetweenWire")]
 pub fn order_key_between_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let lo: Option<String> = r.opt_js(|r| r.string16())?;
-        let hi: Option<String> = r.opt_js(|r| r.string16())?;
-        let suffix: Option<String> = r.opt_js(|r| r.string16())?;
+        let lo: serde_json::Value = wire::read_value(r, &S_ORDER_KEY_BETWEEN_0)?;
+        let hi: serde_json::Value = wire::read_value(r, &S_ORDER_KEY_BETWEEN_1)?;
+        let suffix: serde_json::Value = wire::read_value(r, &S_ORDER_KEY_BETWEEN_2)?;
         let out = &port::order_key_between(lo, hi, suffix)?;
-        w.string16(out);
+        wire::write_value(w, out, &S_ORDER_KEY_BETWEEN_OUT)?;
         Ok(())
     })
 }
+
+static S_HAS_ORDER_KEY_BETWEEN_0: wire::Schema = wire::Schema::Dyn;
+static S_HAS_ORDER_KEY_BETWEEN_1: wire::Schema = wire::Schema::Dyn;
 
 /// `hasOrderKeyBetween` over the binary wire.
 #[napi(js_name = "hasOrderKeyBetweenWire")]
 pub fn has_order_key_between_wire() -> napi::Result<f64> {
     wire_io(|r, w| {
-        let lo: Option<String> = r.opt_js(|r| r.string16())?;
-        let hi: Option<String> = r.opt_js(|r| r.string16())?;
+        let lo: serde_json::Value = wire::read_value(r, &S_HAS_ORDER_KEY_BETWEEN_0)?;
+        let hi: serde_json::Value = wire::read_value(r, &S_HAS_ORDER_KEY_BETWEEN_1)?;
         let out = &port::has_order_key_between(lo, hi)?;
         w.bool(*out);
         Ok(())

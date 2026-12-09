@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/shape-with-text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-shape-with-text-rs",
+  "exports": [
+    {
+      "name": "databaseCap",
+      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "w",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "h",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parallelogramSlant",
+      "file": "packages/scene-graph/src/shape-with-text/geometry.ts",
+      "line": 142,
+      "params": [
+        {
+          "name": "w",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "h",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "shapeWithTextLabelBox",
+      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
+      "line": 92,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shapeWithTextGrows",
+      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
+      "line": 119,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "fitShapeWithTextHeight",
+      "file": "packages/scene-graph/src/shape-with-text/fit.ts",
+      "line": 128,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "shapeWithTextGeometry",
+      "file": "packages/scene-graph/src/shape-with-text/geometry.ts",
+      "line": 486,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isShapeWithTextType",
+      "file": "packages/scene-graph/src/shape-with-text/kinds.ts",
+      "line": 43,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

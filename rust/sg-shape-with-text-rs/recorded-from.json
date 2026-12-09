@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/shape-with-text/",
+  "files": 4,
+  "fingerprint": "48fce07e692b1311",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 444,
+  "cases_hash": "bd113154bc71dd2c",
+  "generated": 444,
+  "dropped": 0,
+  "inapplicable": 0
+}

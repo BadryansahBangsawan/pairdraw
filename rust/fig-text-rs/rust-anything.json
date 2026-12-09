@@ -1,0 +1,182 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-text-rs",
+  "exports": [
+    {
+      "name": "importParagraphStyles",
+      "file": "packages/fig/src/node-change/text/lines.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "lines",
+          "ts_type": "readonly TextLineData[] | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "overrides",
+          "ts_type": "readonly NodeChange[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "TextParagraphStyle[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mapTextDecoration",
+      "file": "packages/fig/src/node-change/text/values.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "d",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "('NONE' | 'UNDERLINE' | 'STRIKETHROUGH')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isFigmaAutoLineHeight",
+      "file": "packages/fig/src/node-change/text/values.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "lh",
+          "ts_type": "{ value: number; units: string }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertLineHeight",
+      "file": "packages/fig/src/node-change/text/values.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "lh",
+          "ts_type": "{ value: number; units: string }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertLetterSpacing",
+      "file": "packages/fig/src/node-change/text/values.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "ls",
+          "ts_type": "{ value: number; units: string }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "figmaLineHeight",
+      "file": "packages/fig/src/node-change/text/values.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "lineHeight",
+          "ts_type": "TextLength | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ value: number; units: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "figmaLetterSpacing",
+      "file": "packages/fig/src/node-change/text/values.ts",
+      "line": 49,
+      "params": [
+        {
+          "name": "letterSpacing",
+          "ts_type": "TextLength",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ value: number; units: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "fontVariationToKiwi",
+      "file": "packages/fig/src/node-change/text/data-export.ts",
+      "line": 11,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textStyleOverrides",
+      "file": "packages/fig/src/node-change/text/data-export.ts",
+      "line": 96,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "characterStyleIDs",
+      "file": "packages/fig/src/node-change/text/data-export.ts",
+      "line": 103,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "exportTextData",
+      "file": "packages/fig/src/node-change/text/data-export.ts",
+      "line": 107,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "exportTextLines",
+      "file": "packages/fig/src/node-change/text/lines.ts",
+      "line": 64,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyTextRunReferences",
+      "file": "packages/fig/src/node-change/text/run-references.ts",
+      "line": 45,
+      "reason": "uses `SceneNodeToKiwiContext`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,84 @@
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "styleId": 0, "indentationLevel": 0, "sourceDirectionality": "AUTO", "listStartOffset": 0, "isFirstLineOfList": false}], []]}
+{"fn": "convertLineHeight", "args": [{"value": 100, "units": "PERCENT"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 100, "units": "PERCENT"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 0, "units": "PERCENT"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 0.5, "units": "PERCENT"}]}
+{"fn": "convertLineHeight", "args": [{"value": 24, "units": "PIXELS"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 24, "units": "PIXELS"}]}
+{"fn": "convertLineHeight", "args": [{"value": 16, "units": "PIXELS"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 16, "units": "PIXELS"}]}
+{"fn": "convertLineHeight", "args": [{"value": 20, "units": "PIXELS"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 20, "units": "PIXELS"}]}
+{"fn": "convertLineHeight", "args": [{"value": 30, "units": "PIXELS"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 30, "units": "PIXELS"}]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "indentationLevel": 0}, {"lineType": "ORDERED_LIST", "indentationLevel": 7, "styleId": 3}, {"lineType": "UNORDERED_LIST", "indentationLevel": 2.5, "styleId": 4}, {"lineType": "UNORDERED_LIST"}, {"lineType": "BLOCKQUOTE", "indentationLevel": 3}, {"lineType": "PLAIN", "styleId": 5}, {"lineType": "PLAIN", "indentationLevel": "0"}, {"lineType": "ORDERED_LIST", "indentationLevel": -2}, {"lineType": "ORDERED_LIST", "indentationLevel": "x"}, {"lineType": "ORDERED_LIST", "indentationLevel": null}, {"lineType": "PLAIN", "indentationLevel": {"$num": "-0"}}, {"lineType": "PLAIN", "indentationLevel": 0}], [{"styleID": 3, "listSpacing": 4, "paragraphIndent": null}, {"styleID": 4, "paragraphSpacing": 12, "listSpacing": {"$undefined": true}}, {"styleID": 5, "paragraphIndent": 0}, {"styleID": 3, "listSpacing": 9}]]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "indentationLevel": 0}, {"lineType": "ORDERED_LIST", "indentationLevel": 7, "styleId": 3}, {"lineType": "UNORDERED_LIST", "indentationLevel": 2.5, "styleId": 4}, {"lineType": "UNORDERED_LIST"}, {"lineType": "BLOCKQUOTE", "indentationLevel": 3}, {"lineType": "PLAIN", "styleId": 5}, {"lineType": "PLAIN", "indentationLevel": "0"}, {"lineType": "ORDERED_LIST", "indentationLevel": -2}, {"lineType": "ORDERED_LIST", "indentationLevel": "x"}, {"lineType": "ORDERED_LIST", "indentationLevel": null}, {"lineType": "PLAIN", "indentationLevel": {"$num": "-0"}}, {"lineType": "PLAIN", "indentationLevel": 0}]]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "indentationLevel": 0}, {"lineType": "ORDERED_LIST", "indentationLevel": 7, "styleId": 3}, {"lineType": "UNORDERED_LIST", "indentationLevel": 2.5, "styleId": 4}, {"lineType": "UNORDERED_LIST"}, {"lineType": "BLOCKQUOTE", "indentationLevel": 3}, {"lineType": "PLAIN", "styleId": 5}, {"lineType": "PLAIN", "indentationLevel": "0"}, {"lineType": "ORDERED_LIST", "indentationLevel": -2}, {"lineType": "ORDERED_LIST", "indentationLevel": "x"}, {"lineType": "ORDERED_LIST", "indentationLevel": null}, {"lineType": "PLAIN", "indentationLevel": {"$num": "-0"}}, {"lineType": "PLAIN", "indentationLevel": 0}], null]}
+{"fn": "importParagraphStyles", "args": [[], [{"styleID": 3, "listSpacing": 4, "paragraphIndent": null}, {"styleID": 4, "paragraphSpacing": 12, "listSpacing": {"$undefined": true}}, {"styleID": 5, "paragraphIndent": 0}, {"styleID": 3, "listSpacing": 9}]]}
+{"fn": "importParagraphStyles", "args": [null, [{"styleID": 3, "listSpacing": 4, "paragraphIndent": null}, {"styleID": 4, "paragraphSpacing": 12, "listSpacing": {"$undefined": true}}, {"styleID": 5, "paragraphIndent": 0}, {"styleID": 3, "listSpacing": 9}]]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "styleId": "a"}], [{"styleID": "a", "paragraphSpacing": 2}]]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "styleId": {"$num": "NaN"}}], [{"styleID": {"$num": "NaN"}, "paragraphSpacing": 2}]]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN", "styleId": true}], [{"styleID": true, "listSpacing": "s"}]]}
+{"fn": "importParagraphStyles", "args": [[null], []]}
+{"fn": "importParagraphStyles", "args": ["ab", []]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN"}], [null]]}
+{"fn": "importParagraphStyles", "args": [[{"lineType": "PLAIN"}], "x"]}
+{"fn": "mapTextDecoration", "args": ["UNDERLINE"]}
+{"fn": "mapTextDecoration", "args": ["STRIKETHROUGH"]}
+{"fn": "mapTextDecoration", "args": ["NONE"]}
+{"fn": "mapTextDecoration", "args": [""]}
+{"fn": "mapTextDecoration", "args": [null]}
+{"fn": "convertLetterSpacing", "args": [{"value": 100, "units": "PERCENT"}]}
+{"fn": "convertLineHeight", "args": [{"value": 100, "units": "RAW"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 100, "units": "RAW"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 100, "units": "RAW"}]}
+{"fn": "convertLineHeight", "args": [{"value": 1.2, "units": "RAW"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 1.2, "units": "RAW"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 1.2, "units": "RAW"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 20, "units": "PIXELS"}]}
+{"fn": "convertLineHeight", "args": [{"value": 150, "units": "PERCENT"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 150, "units": "PERCENT"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 150, "units": "PERCENT"}]}
+{"fn": "convertLineHeight", "args": [{"value": "3", "units": "RAW"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": "3", "units": "RAW"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": "3", "units": "RAW"}]}
+{"fn": "convertLineHeight", "args": [{"units": "PIXELS"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"units": "PIXELS"}]}
+{"fn": "convertLetterSpacing", "args": [{"units": "PIXELS"}]}
+{"fn": "convertLineHeight", "args": [{"value": 1, "units": "EM"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": 1, "units": "EM"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": 1, "units": "EM"}]}
+{"fn": "convertLineHeight", "args": [null]}
+{"fn": "isFigmaAutoLineHeight", "args": [null]}
+{"fn": "convertLetterSpacing", "args": [null]}
+{"fn": "convertLineHeight", "args": [{}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{}]}
+{"fn": "convertLetterSpacing", "args": [{}]}
+{"fn": "convertLineHeight", "args": [5]}
+{"fn": "isFigmaAutoLineHeight", "args": [5]}
+{"fn": "convertLetterSpacing", "args": [5]}
+{"fn": "convertLineHeight", "args": ["PIXELS"]}
+{"fn": "isFigmaAutoLineHeight", "args": ["PIXELS"]}
+{"fn": "convertLetterSpacing", "args": ["PIXELS"]}
+{"fn": "convertLineHeight", "args": [{"value": {"$num": "NaN"}, "units": "RAW"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": {"$num": "NaN"}, "units": "RAW"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": {"$num": "NaN"}, "units": "RAW"}]}
+{"fn": "convertLineHeight", "args": [{"value": [2], "units": "RAW"}]}
+{"fn": "isFigmaAutoLineHeight", "args": [{"value": [2], "units": "RAW"}]}
+{"fn": "convertLetterSpacing", "args": [{"value": [2], "units": "RAW"}]}
+{"fn": "figmaLineHeight", "args": [null]}
+{"fn": "figmaLetterSpacing", "args": [null]}
+{"fn": "figmaLineHeight", "args": [{"value": 20, "unit": "PIXELS"}]}
+{"fn": "figmaLetterSpacing", "args": [{"value": 20, "unit": "PIXELS"}]}
+{"fn": "figmaLineHeight", "args": [{"value": 150, "unit": "PERCENT"}]}
+{"fn": "figmaLetterSpacing", "args": [{"value": 150, "unit": "PERCENT"}]}
+{"fn": "figmaLineHeight", "args": [{"value": "150", "unit": "PERCENT"}]}
+{"fn": "figmaLetterSpacing", "args": [{"value": "150", "unit": "PERCENT"}]}
+{"fn": "figmaLineHeight", "args": [{"unit": "PIXELS"}]}
+{"fn": "figmaLetterSpacing", "args": [{"unit": "PIXELS"}]}
+{"fn": "figmaLineHeight", "args": [{"value": 1}]}
+{"fn": "figmaLetterSpacing", "args": [{"value": 1}]}
+{"fn": "figmaLineHeight", "args": [{}]}
+{"fn": "figmaLetterSpacing", "args": [{}]}
+{"fn": "figmaLineHeight", "args": [0]}
+{"fn": "figmaLetterSpacing", "args": [0]}

@@ -1,0 +1,175 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/generated/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-generated-rs",
+  "exports": [
+    {
+      "name": "stickyShadows",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 57,
+      "params": [],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stickyWidth",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "scale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "wide",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "generatedFrameKind",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 31,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isGeneratedFrame",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 35,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "generatedFrameOwner",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 42,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "generatedFrameText",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 47,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "withGeneratedFrameSize",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 55,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layerRotates",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 65,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layerResizes",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 70,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "layerStrokesAndEffects",
+      "file": "packages/scene-graph/src/generated/index.ts",
+      "line": 75,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeWithTextFrameFields",
+      "file": "packages/scene-graph/src/generated/shape-with-text.ts",
+      "line": 34,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shapeWithTextKindFields",
+      "file": "packages/scene-graph/src/generated/shape-with-text.ts",
+      "line": 62,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeWithTextLabelFields",
+      "file": "packages/scene-graph/src/generated/shape-with-text.ts",
+      "line": 76,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeWithTextLabel",
+      "file": "packages/scene-graph/src/generated/shape-with-text.ts",
+      "line": 90,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "buildShapeWithTextLabel",
+      "file": "packages/scene-graph/src/generated/shape-with-text.ts",
+      "line": 118,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createShapeWithText",
+      "file": "packages/scene-graph/src/generated/shape-with-text.ts",
+      "line": 137,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "stickyFrameFields",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 66,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "stickyTextFields",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 94,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "stickyScale",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 115,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isWideSticky",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 125,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "stickySublayers",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 136,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "buildStickySublayers",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 164,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createSticky",
+      "file": "packages/scene-graph/src/generated/sticky.ts",
+      "line": 195,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/style/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-style-rs",
+  "exports": [
+    {
+      "name": "styleRefId",
+      "file": "packages/fig/src/node-change/style/refs.ts",
+      "line": 67,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "importHyperlink",
+      "file": "packages/fig/src/node-change/style/runs.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "HyperlinkTarget | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "referencedStyle",
+      "file": "packages/fig/src/node-change/style/lookup.ts",
+      "line": 33,
+      "reason": "uses `TEXT_STYLE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assetIdsByKey",
+      "file": "packages/fig/src/node-change/style/lookup.ts",
+      "line": 45,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createTextStyleLookup",
+      "file": "packages/fig/src/node-change/style/lookup.ts",
+      "line": 61,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "textStyleValues",
+      "file": "packages/fig/src/node-change/style/lookup.ts",
+      "line": 72,
+      "reason": "uses `TEXT_STYLE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyFillStyleRef",
+      "file": "packages/fig/src/node-change/style/refs.ts",
+      "line": 9,
+      "reason": "uses `TEXT_STYLE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyStyleRefsToFields",
+      "file": "packages/fig/src/node-change/style/refs.ts",
+      "line": 55,
+      "reason": "uses `TEXT_STYLE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "importStyleRuns",
+      "file": "packages/fig/src/node-change/style/runs.ts",
+      "line": 155,
+      "reason": "calls convertFills (packages/fig/src/node-change/paint.ts), text/values and variable/bindings, separate units not ported yet"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,69 @@
+{"fn":"styleRefId","args":[{"guid":{"sessionID":1,"localID":2}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":4294967295,"localID":4294967295}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":4294967295,"localID":1}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":"4294967295","localID":4294967295}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":{"$num":"-0"},"localID":1e21}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":[1,null,3],"localID":{"a":1}}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":null}}]}
+{"fn":"styleRefId","args":[{"guid":{}}]}
+{"fn":"styleRefId","args":[{"guid":[]}]}
+{"fn":"styleRefId","args":[{"guid":"1:2"}]}
+{"fn":"styleRefId","args":[{"guid":0}]}
+{"fn":"styleRefId","args":[{"guid":null}]}
+{"fn":"styleRefId","args":[{"guid":{"$undefined":true}}]}
+{"fn":"styleRefId","args":[{"assetRef":{"key":"k"}}]}
+{"fn":"styleRefId","args":[[]]}
+{"fn":"styleRefId","args":["guid"]}
+{"fn":"styleRefId","args":[5]}
+{"fn":"styleRefId","args":[null]}
+{"fn":"styleRefId","args":[{"guid":{"$bytes":[1]}}]}
+{"fn":"styleRefId","args":[{"guid":{"$map":[["sessionID",1]]}}]}
+{"fn":"styleRefId","args":[{"guid":{"sessionID":true,"localID":false}}]}
+{"fn":"importHyperlink","args":[{"url":"https://example.com"}]}
+{"fn":"importHyperlink","args":[{"url":"","guid":{"sessionID":3,"localID":4}}]}
+{"fn":"importHyperlink","args":[{"url":5,"guid":{"sessionID":4294967295,"localID":4294967295}}]}
+{"fn":"importHyperlink","args":[{"url":"x","guid":{"sessionID":3,"localID":4}}]}
+{"fn":"importHyperlink","args":[{"guid":"abc"}]}
+{"fn":"importHyperlink","args":[{"guid":7}]}
+{"fn":"importHyperlink","args":[{"guid":0}]}
+{"fn":"importHyperlink","args":[{"guid":{"sessionID":1.5,"localID":{"$num":"NaN"}}}]}
+{"fn":"importHyperlink","args":[{}]}
+{"fn":"importHyperlink","args":[[]]}
+{"fn":"importHyperlink","args":[null]}
+{"fn":"importHyperlink","args":["https://x"]}
+{"fn":"importHyperlink","args":[{"url":{"$undefined":true}}]}
+{"fn":"importHyperlink","args":[{"$map":[["url","x"]]}]}
+{"fn": "styleRefId", "args": [{"guid": {"sessionID": 4294967295, "localID": 4294967295}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "1810b2493c70ca13c58e9b46d16bd506ac4f30e3", "version": "219555:6"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "6e998cd09812db4e4bf5b527828884d86e9849ec", "version": "4169:13"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "a039cb101bdba5ebe3ceca940648d68bde0d0ff7", "version": "48694:2"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "f3bcdd8acd4e6198baeda8e7d6fab563e4405883", "version": "4364:0"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "507a34f3478e1f4d210d94fa68290c0eda24835c", "version": "4169:21"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "fa98736e71b09e062a1507237a49481fc6f3eab2", "version": "4169:18"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "fb562905e70ffbfd2605094eb06b71337a4b1876", "version": "4169:26"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "51cbfc6e2c8a77e08dbc53c1e3f55214000be7a3", "version": "4169:17"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "02b1440d26947fa34fd514273134df7850f5ba2c", "version": "290805:445"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "5cec823b5bf48032eb8df947f5d4cab1cdef8a06", "version": "290805:449"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "c2d77473f8ec3238e8f6fea56554c9f074a09a8d", "version": "11760:463"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "5cd9233665db356750ad6122df01e27a85b8c37d", "version": "219555:11"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "89c47f9c8fd427472761c05b36e0053bafc600ee", "version": "4151:28"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "5180ae66e0c827e82dc150960ad6a9246470b9b1", "version": "11760:373"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "aece1285209f01ccc849695eae49d258205c0e59", "version": "219555:15"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "5119671f51ab150d0fcb839fa820580f51b77661", "version": "292782:11333"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "5884896f949d41fef82d9fe06617bda276a7b729", "version": "11760:417"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "dd23b37795a9ccb7b5af314bc9626d6e6577d9e6", "version": "292453:77"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "3f6b34d76da1fcee8e8a17a210d00ef9b6644e40", "version": "11760:258"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "89a7bc80af1a955c78770172abe2ad999a072dfc", "version": "11760:374"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "a346cf67d6b8842bb04770755ae8658886fa994b", "version": "11760:425"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "1ec9465f003470f1ff80a25cb264e80cd9479ddb", "version": "290805:447"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "4525274757e3cb86ae7ac9437b3de06ac2db4456", "version": "290805:446"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "bea575d9852876705f127805c9bbe7da9186f126", "version": "290805:448"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "33df3ca299b9a49ce4637fdbe6d10e4e57f98142", "version": "4246:1"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "a8147c56e3662212da675bed02efc0349497c6aa", "version": "219562:325"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "c98daa82b461e528cb10b464bdcfa4ea80bda89c", "version": "4169:25"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "97a5e03bdd643280b1973ca39da0ff0c1c5999f7", "version": "4169:16"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "fe296b2f8a7b649554c5349ecbdaf401c5e696fa", "version": "3984:135"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "1d4c0fcfbeb64ae9d2327a0977e265a04aa1edde", "version": "3984:472"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "167736c215a6d0773f0a06ebaa18779ef611d224", "version": "11760:422"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "86592cd33e1cc92c5415ed2314b85c1128e3f8d3", "version": "4169:29"}}]}
+{"fn": "styleRefId", "args": [{"assetRef": {"key": "7a558bd39299c6c50973a64f7e8f810bf3e1af04", "version": "4169:41"}}]}

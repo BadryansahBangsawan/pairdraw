@@ -1,0 +1,231 @@
+{"fn":"isDrawIOExportFileName","args":["日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["emoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a..b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["key_name-1"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["helloHELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["{name} has {count} items"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödéa:b:c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[":"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbul"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["﻿bom"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["Hello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a:b:cHELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["helloünïcödé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLOemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leading"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["é.leading"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["key_name-1./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["aa:b:c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello worlda"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a😀b😀c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.a:b:c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded  "],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキスト  padded  "],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abHello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["é"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2.leading"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀HELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[""],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a:b:c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ns:key.path:"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abca"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparatedemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[":ab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["﻿boma"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキストtab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.ts"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded  ./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello world:"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abca..b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.ctrailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a..ba.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbulé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abcHELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadingé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello worldns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.tsé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbul日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀a.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2ünïcödé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.cHello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.cΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["key_name-1straße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["{name} has {count} itemsab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.HELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.tsΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a😀b😀ca.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadingabc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["éa😀b😀c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["{name} has {count} itemsstraße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödéstraße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["éstraße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a..bhello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ΣΊΣΥΦΟΣa..b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a..b{name} has {count} items"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀ns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキスト﻿bom"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["emoji 👍🏽 mix:"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["Hello WorldHELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abc{name} has {count} items"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["Hello Worldabc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a..bΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbula"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["emoji 👍🏽 mixstraße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadinghello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leading😀"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.tsabc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀😀"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ΣΊΣΥΦΟΣab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLOa"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキストünïcödé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.hello"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ΣΊΣΥΦΟΣtab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparatedsrc/a/b.ts"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ns:key.pathhello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["./x/**/*.jsonline1\nline2"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a:b:cab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["./x/**/*.jsona😀b😀c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLOab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straßeİstanbul"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["key_name-1a.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLOünïcödé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparatedab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded    padded  "],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["é:"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.Hello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadingline1\nline2"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straßeemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödé日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキスト.leading"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.hello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[":trailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.c./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLOstraße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straßea..b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödé﻿bom"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straßeline1\nline2"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキスト日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödé./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.tab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["emoji 👍🏽 mixé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["éhello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödéa.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straße日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbultab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparatedhello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straßeHello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadingab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2Hello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["./x/**/*.json{name} has {count} items"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["trailing.ns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.tsns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello worldHELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded  line1\nline2"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキストemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödéa"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["{name} has {count} itemsns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbul.leading"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello worldtrailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.c日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.b.chello"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadingİstanbul"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abca.b.c"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded  src/a/b.ts"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["aHello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["./x/**/*.jsonns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["helloabc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.tstrailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a😀b😀ctrailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leadingΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbulns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["﻿bomabc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["Hello Worldemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded  straße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["éa..b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["İstanbultrailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["src/a/b.tstab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLO﻿bom"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ünïcödéé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".leading./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hellotrailing."],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello worldhello"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abHELLO"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abc日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abhello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["😀abc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["HELLO{name} has {count} items"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparated:"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a..b日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["﻿bomstraße"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["tab\tseparated😀"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ns:key.pathünïcödé"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ns:key.pathkey_name-1"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["﻿bomab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["hello worldemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["aa..b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abcns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["emoji 👍🏽 mix  padded  "],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a😀b😀ckey_name-1"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["  padded  日本語のテキスト"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["{name} has {count} itemskey_name-1"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straßehello world"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語のテキストab"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["éa"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["abc:"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[":./x/**/*.json"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2ns:key.path"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a😀b😀ca"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["line1\nline2tab\tseparated"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["helloHello World"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["héllo wörld"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["👍🏽 thumbs"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ılık ırmak"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["👨‍👩‍👧 family"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a😀b"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a²b x½ y①"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["aⅠb Ⅻ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a𐐀b 𝐀bc"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["कि ٣٤"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["flow.drawio.png"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["Flow.DrawIO.PNG"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["diagram.drawio.svg"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["DIAGRAM.DRAWIO.SVG"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["order-flow.drawio"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["x.dio"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["x.png"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["x.svg"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[".drawio.png"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["drawio.png"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.drawio.png.bak"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["FLOW.DRAWİO.PNG"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["flow.DRAWIO.ＰＮＧ"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["ΣΑΣ.drawio.svg"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["straße.drawio.png"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["flow.drawio.png "],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":["日本語.drawio.svg"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.drawio.pnG"],"ok":true,"post":true}
+{"fn":"isDrawIOExportFileName","args":["a.drawio.KPNG"],"ok":false,"post":true}
+{"fn":"isDrawIOExportFileName","args":[""],"ok":false,"post":true}

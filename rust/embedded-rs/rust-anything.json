@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/drawio/src/embedded.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "embedded-rs",
+  "exports": [
+    {
+      "name": "isDrawIOExportFileName",
+      "file": "packages/drawio/src/embedded.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "fileName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "drawioRoot",
+      "file": "packages/drawio/src/embedded.ts",
+      "line": 87,
+      "reason": "uses `Element`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

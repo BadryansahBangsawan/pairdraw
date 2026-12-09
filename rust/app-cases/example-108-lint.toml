@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["lint", "design.fig", "--fix", "-o", "fixed.fig"]
+status.code = 1
+fs.sandbox = true

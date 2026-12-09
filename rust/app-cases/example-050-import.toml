@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "card.html", "--tailwind", "flex flex-col gap-3 w-80 p-6 rounded-xl bg-white", "-o", "card.fig"]
+status.code = 1
+fs.sandbox = true

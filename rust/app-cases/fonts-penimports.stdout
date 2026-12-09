@@ -1,0 +1,25 @@
+{
+  "faithful": true,
+  "faces": [
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "available",
+      "source": "bundled",
+      "substituteFamily": null,
+      "reason": null,
+      "nodeIds": [
+        "cta#label",
+        "chart#label",
+        "site#label"
+      ],
+      "nodeNames": [
+        "ui:button",
+        "./scripts/chart.js",
+        "https://example.com"
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,5 @@
+✗ XPath error: 1: //[[
+    ^
+
+Error: XPST0003: Failed to parse script. Expected end of input
+  at <>:1:2 - 1:3

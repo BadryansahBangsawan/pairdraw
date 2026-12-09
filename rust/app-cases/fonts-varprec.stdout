@@ -1,0 +1,27 @@
+{
+  "faithful": true,
+  "faces": [
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "available",
+      "source": "bundled",
+      "substituteFamily": null,
+      "reason": null,
+      "nodeIds": [
+        "9:1462",
+        "0:4",
+        "0:7",
+        "0:9",
+        "0:5",
+        "0:11",
+        "0:13"
+      ],
+      "nodeNames": [
+        "Button-sm"
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,48 @@
+@@ /Page 1/O added to #0:1 at 0
++<Frame name="O" w={500} h={500} bg="#FFFFFF">
++  <Frame name="N" x={50} y={50} w={300} h={300} bg="#FFFFFF">
++    <Rectangle name="r" x={50} y={50} w={60} h={60} bg="#CCCCCC" />
++    <Frame name="N2" x={150} y={150} w={120} h={120} bg="#FFFFFF">
++      <Rectangle name="r2" x={20} y={20} w={40} h={40} bg="#CCCCCC" />
++    </Frame>
++  </Frame>
++  <Rectangle name="L" x={400} y={400} w={60} h={60} bg="#CCCCCC" />
++  <Group name="G" x={400} y={50} w={80} h={110}>
++    <Rectangle name="g1" w={40} h={40} bg="#CCCCCC" />
++    <Rectangle name="g2" x={40} y={70} w={40} h={40} bg="#CCCCCC" />
++  </Group>
++</Frame>
+@@ /Page 1/E added to #0:1 at 1
++<Frame name="E" x={600} w={100} h={100} bg="#FFFFFF" />
+@@ /Page 1/T added to #0:1 at 2
++<Rectangle name="T" x={600} y={200} w={60} h={60} bg="#CCCCCC" />
+@@ /Page 1/S added to #0:1 at 3
++<Section name="S" y={600} w={500} h={300} bg="#FFFFFF" strokes={[
++  {
++    color: "#FFFFFF",
++    opacity: 0.10000000149011612,
++    cap: "none",
++    join: "miter"
++  }
++]} rounded={2}>
++  <Frame name="SF" x={50} y={50} w={200} h={200} bg="#FFFFFF">
++    <Rectangle name="sl" x={20} y={20} w={60} h={60} bg="#CCCCCC" />
++    <Frame name="SN" x={100} y={100} w={80} h={80} bg="#FFFFFF">
++      <Rectangle name="sr" x={10} y={10} w={30} h={30} bg="#CCCCCC" />
++    </Frame>
++  </Frame>
++  <Rectangle name="sx" x={350} y={50} w={60} h={60} bg="#CCCCCC" />
++</Section>
+@@ /Page 1/Rotated frame added to #0:1 at 4
++<Frame name="Rotated frame" x={916} y={298.9999695185595} w={200} h={200} bg="#FFFFFF" stroke="#BFBFC7" strokeAlign="center" rotate={45}>
++  <Rectangle name="Drag me D" x={84.14213563095848} y={55.85786437988281} w={60} h={60} bg="#3B82F5" rotate={-45} />
++  <Rectangle name="T" x={-49.50102614272316} y={-49.50102424621582} w={60} h={60} bg="#CCCCCC" rotate={-45} />
++</Frame>
+@@ /Page 1/_button-small added to #0:1 at 5
++<Component name="_button-small" w={160} h={40} bg="#FFFFFF" overflow="hidden">
++  <Text name="Button-sm" color="#000000" size={12} fontFeatures={{ liga: true, calt: true }} bind={{ text: designVar("label") }}>Button-sm</Text>
++</Component>
+@@ /Page 1/C #13:5 removed
+@@ /Page 1/W #13:8 removed
+@@ /Page 1/direct #13:9 removed
+@@ /Page 1/placed #13:11 removed

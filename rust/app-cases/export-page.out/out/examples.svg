@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="788" height="418" viewBox="0 0 788 418">
+  <defs>
+    <clipPath id="clip0">
+      <rect width="368" height="418"/>
+    </clipPath>
+    <clipPath id="clip1">
+      <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z"/>
+    </clipPath>
+    <clipPath id="clip2">
+      <rect width="272" height="34"/>
+    </clipPath>
+    <clipPath id="clip3">
+      <rect width="272" height="37"/>
+    </clipPath>
+    <clipPath id="clip4">
+      <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z"/>
+    </clipPath>
+    <clipPath id="clip5">
+      <rect width="272" height="34"/>
+    </clipPath>
+    <clipPath id="clip6">
+      <rect width="272" height="37"/>
+    </clipPath>
+    <clipPath id="clip7">
+      <rect width="368" height="418"/>
+    </clipPath>
+    <clipPath id="clip8">
+      <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z"/>
+    </clipPath>
+    <clipPath id="clip9">
+      <rect width="272" height="34"/>
+    </clipPath>
+    <clipPath id="clip10">
+      <rect width="272" height="37"/>
+    </clipPath>
+    <clipPath id="clip11">
+      <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z"/>
+    </clipPath>
+    <clipPath id="clip12">
+      <rect width="272" height="34"/>
+    </clipPath>
+    <clipPath id="clip13">
+      <rect width="272" height="37"/>
+    </clipPath>
+  </defs>
+  <g>
+    <rect width="368" height="418" fill="#F4F5F7"/>
+    <g clip-path="url(#clip0)">
+      <g transform="translate(24, 24)">
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="#FFFFFF"/>
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="none" stroke="#E1E4EA" stroke-width="2" clip-path="url(#clip1)"/>
+        <g transform="translate(24, 24)">
+          <text font-family="Inter" font-size="18" font-weight="600" fill="#191C21" xml:space="preserve"><tspan x="0" y="17.66">Welcome back</tspan></text>
+        </g>
+        <g transform="translate(24, 62)">
+          <g clip-path="url(#clip2)">
+            <g>
+              <text font-family="Inter" font-size="14" fill="#5A616E" xml:space="preserve"><tspan x="0" y="13.62">Slots hold content that each card </tspan><tspan x="0" y="30.62">chooses for itself.</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(24, 112)">
+          <g clip-path="url(#clip3)">
+            <g>
+              <path d="M8 0L68 0A8 8 0 0 1 76 8L76 29A8 8 0 0 1 68 37L8 37A8 8 0 0 1 0 29L0 8A8 8 0 0 1 8 0Z" fill="#3451D1"/>
+              <g transform="translate(16, 10)">
+                <text font-family="Inter" font-size="14" font-weight="500" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Button</tspan></text>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(24, 221)">
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="#FFFFFF"/>
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="none" stroke="#E1E4EA" stroke-width="2" clip-path="url(#clip4)"/>
+        <g transform="translate(24, 24)">
+          <text font-family="Inter" font-size="18" font-weight="600" fill="#191C21" xml:space="preserve"><tspan x="0" y="17.66">Pro plan</tspan></text>
+        </g>
+        <g transform="translate(24, 62)">
+          <g clip-path="url(#clip5)">
+            <g>
+              <text font-family="Inter" font-size="14" fill="#5A616E" xml:space="preserve"><tspan x="0" y="13.62">Unlimited files, version history, and </tspan><tspan x="0" y="30.62">shared libraries.</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(24, 112)">
+          <g clip-path="url(#clip6)">
+            <g>
+              <path d="M8 0L80 0A8 8 0 0 1 88 8L88 29A8 8 0 0 1 80 37L8 37A8 8 0 0 1 0 29L0 8A8 8 0 0 1 8 0Z" fill="#E9ECF2"/>
+              <g transform="translate(16, 10)">
+                <text font-family="Inter" font-size="14" font-weight="500" fill="#191C21" xml:space="preserve"><tspan x="0" y="13.62">Not now</tspan></text>
+              </g>
+            </g>
+            <g transform="translate(96, 0)">
+              <path d="M8 0L82 0A8 8 0 0 1 90 8L90 29A8 8 0 0 1 82 37L8 37A8 8 0 0 1 0 29L0 8A8 8 0 0 1 8 0Z" fill="#3451D1"/>
+              <g transform="translate(16, 10)">
+                <text font-family="Inter" font-size="14" font-weight="500" fill="#FFFFFF" xml:space="preserve"><tspan x="0" y="13.62">Upgrade</tspan></text>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(420, 0)">
+    <rect width="368" height="418" fill="#0F1115"/>
+    <g clip-path="url(#clip7)">
+      <g transform="translate(24, 24)">
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="#1A1D23"/>
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="none" stroke="#2D323B" stroke-width="2" clip-path="url(#clip8)"/>
+        <g transform="translate(24, 24)">
+          <text font-family="Inter" font-size="18" font-weight="600" fill="#F1F3F6" xml:space="preserve"><tspan x="0" y="17.66">Welcome back</tspan></text>
+        </g>
+        <g transform="translate(24, 62)">
+          <g clip-path="url(#clip9)">
+            <g>
+              <text font-family="Inter" font-size="14" fill="#A2A9B5" xml:space="preserve"><tspan x="0" y="13.62">Slots hold content that each card </tspan><tspan x="0" y="30.62">chooses for itself.</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(24, 112)">
+          <g clip-path="url(#clip10)">
+            <g>
+              <path d="M8 0L68 0A8 8 0 0 1 76 8L76 29A8 8 0 0 1 68 37L8 37A8 8 0 0 1 0 29L0 8A8 8 0 0 1 8 0Z" fill="#8098F7"/>
+              <g transform="translate(16, 10)">
+                <text font-family="Inter" font-size="14" font-weight="500" fill="#0D1222" xml:space="preserve"><tspan x="0" y="13.62">Button</tspan></text>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g transform="translate(24, 221)">
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="#1A1D23"/>
+        <path d="M12 0L308 0A12 12 0 0 1 320 12L320 161A12 12 0 0 1 308 173L12 173A12 12 0 0 1 0 161L0 12A12 12 0 0 1 12 0Z" fill="none" stroke="#2D323B" stroke-width="2" clip-path="url(#clip11)"/>
+        <g transform="translate(24, 24)">
+          <text font-family="Inter" font-size="18" font-weight="600" fill="#F1F3F6" xml:space="preserve"><tspan x="0" y="17.66">Pro plan</tspan></text>
+        </g>
+        <g transform="translate(24, 62)">
+          <g clip-path="url(#clip12)">
+            <g>
+              <text font-family="Inter" font-size="14" fill="#A2A9B5" xml:space="preserve"><tspan x="0" y="13.62">Unlimited files, version history, and </tspan><tspan x="0" y="30.62">shared libraries.</tspan></text>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(24, 112)">
+          <g clip-path="url(#clip13)">
+            <g>
+              <path d="M8 0L80 0A8 8 0 0 1 88 8L88 29A8 8 0 0 1 80 37L8 37A8 8 0 0 1 0 29L0 8A8 8 0 0 1 8 0Z" fill="#272B33"/>
+              <g transform="translate(16, 10)">
+                <text font-family="Inter" font-size="14" font-weight="500" fill="#F1F3F6" xml:space="preserve"><tspan x="0" y="13.62">Not now</tspan></text>
+              </g>
+            </g>
+            <g transform="translate(96, 0)">
+              <path d="M8 0L82 0A8 8 0 0 1 90 8L90 29A8 8 0 0 1 82 37L8 37A8 8 0 0 1 0 29L0 8A8 8 0 0 1 8 0Z" fill="#8098F7"/>
+              <g transform="translate(16, 10)">
+                <text font-family="Inter" font-size="14" font-weight="500" fill="#0D1222" xml:space="preserve"><tspan x="0" y="13.62">Upgrade</tspan></text>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

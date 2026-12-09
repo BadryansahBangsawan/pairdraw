@@ -1,0 +1,26 @@
+{
+  "styles": [
+    {
+      "family": "Inter",
+      "size": 14,
+      "weight": 500,
+      "lineHeight": "auto",
+      "count": 9
+    },
+    {
+      "family": "Inter",
+      "size": 18,
+      "weight": 600,
+      "lineHeight": "auto",
+      "count": 5
+    },
+    {
+      "family": "Inter",
+      "size": 14,
+      "weight": 400,
+      "lineHeight": "auto",
+      "count": 5
+    }
+  ],
+  "totalTextNodes": 19
+}

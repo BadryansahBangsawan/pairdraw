@@ -1,0 +1,12 @@
+{
+  "styles": [
+    {
+      "family": "Galada",
+      "size": 80,
+      "weight": 400,
+      "lineHeight": "auto",
+      "count": 1
+    }
+  ],
+  "totalTextNodes": 1
+}

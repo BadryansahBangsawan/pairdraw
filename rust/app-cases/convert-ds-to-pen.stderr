@@ -1,0 +1,5 @@
+⚠ Pencil.dev files hold one page; 2 pages were merged into “Components”.
+⚠ OpenType font features were left out (8); Pencil.dev files have no form for them.
+⚠ Instance overrides a Pencil.dev file cannot name were left out (2); the instance still links to its component.
+⚠ Instance swaps a Pencil.dev file cannot name were written as the layers they show (2); they reopen detached from their components.
+✗ ENOENT: no such file or directory, open '[CWD]/out/.ds.pen.[..].tmp'

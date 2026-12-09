@@ -1,0 +1,100 @@
+{
+  "collections": [
+    {
+      "id": "[..]:5",
+      "name": "Mode",
+      "modes": [
+        "Light",
+        "Dark"
+      ],
+      "variables": [
+        {
+          "id": "[..]:6",
+          "name": "--background",
+          "type": "COLOR",
+          "value": "#f2f3f0"
+        },
+        {
+          "id": "[..]:7",
+          "name": "--border",
+          "type": "COLOR",
+          "value": "#cbccc9"
+        },
+        {
+          "id": "[..]:8",
+          "name": "--radius-none",
+          "type": "FLOAT",
+          "value": "0"
+        },
+        {
+          "id": "[..]:9",
+          "name": "--muted-foreground",
+          "type": "COLOR",
+          "value": "#666666"
+        },
+        {
+          "id": "[..]:10",
+          "name": "--font-primary",
+          "type": "STRING",
+          "value": "JetBrains Mono"
+        },
+        {
+          "id": "[..]:11",
+          "name": "--color-success",
+          "type": "COLOR",
+          "value": "#dfe6e1"
+        },
+        {
+          "id": "[..]:12",
+          "name": "--radius-pill",
+          "type": "FLOAT",
+          "value": "999"
+        },
+        {
+          "id": "[..]:13",
+          "name": "--color-success-foreground",
+          "type": "COLOR",
+          "value": "#004d1a"
+        },
+        {
+          "id": "[..]:14",
+          "name": "--foreground",
+          "type": "COLOR",
+          "value": "#111111"
+        },
+        {
+          "id": "[..]:15",
+          "name": "--font-secondary",
+          "type": "STRING",
+          "value": "Geist"
+        },
+        {
+          "id": "[..]:16",
+          "name": "--color-warning",
+          "type": "COLOR",
+          "value": "#e9e3d8"
+        },
+        {
+          "id": "[..]:17",
+          "name": "--color-warning-foreground",
+          "type": "COLOR",
+          "value": "#804200"
+        },
+        {
+          "id": "[..]:18",
+          "name": "--secondary",
+          "type": "COLOR",
+          "value": "#e7e8e5"
+        },
+        {
+          "id": "[..]:19",
+          "name": "--secondary-foreground",
+          "type": "COLOR",
+          "value": "#111111"
+        }
+      ]
+    }
+  ],
+  "totalVariables": 14,
+  "totalCollections": 1
+}

@@ -1,0 +1,18 @@
+{
+  "input": "rust/parity/fixtures/paper-tailwind.tsx",
+  "output": "[CWD]/out/paper.fig",
+  "format": "fig",
+  "pages": 1,
+  "rootElements": 1,
+  "report": {
+    "placeholders": 0,
+    "componentsAsFrames": 0,
+    "droppedProps": 0,
+    "approximations": 0,
+    "imagesAsPlaceholders": 0,
+    "layers": 14,
+    "variantsStripped": 0,
+    "tokensBound": 0,
+    "tokensAmbiguous": 0
+  }
+}

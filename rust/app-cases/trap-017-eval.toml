@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "héllo wörld", "-c", "figma.currentPage.selection.forEach(n => n.opacity = 0.5)", "-w"]
+status.code = 1
+fs.sandbox = true

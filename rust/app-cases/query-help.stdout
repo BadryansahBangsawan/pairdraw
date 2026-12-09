@@ -1,0 +1,18 @@
+Query nodes using XPath selectors (pairdraw query v0.22.5)
+
+USAGE pairdraw query [OPTIONS] [FILE] <SELECTOR>
+
+ARGUMENTS
+
+      FILE    Document file path (omit to connect to running app)                                                        
+  SELECTOR    XPath selector whose tag is a node type (e.g., //FRAME[@width < 300], //TEXT[contains(@name, "Label")])    
+
+OPTIONS
+
+  --limit="1000"    Max results (default: 1000)                                      
+   --document-id    Target Pairdraw document/tab ID when connected to the running app
+       --page-id    Page ID, as pairdraw pages lists it (default: all pages)       
+          --page    Page name (default: all pages)                                   
+          --json    Output as JSON                                                   
+
+

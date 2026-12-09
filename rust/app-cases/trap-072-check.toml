@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["check", "héllo wörld", "--base", ".pairdraw-base", "--fail-on", "error"]
+status.code = 2
+fs.sandbox = true

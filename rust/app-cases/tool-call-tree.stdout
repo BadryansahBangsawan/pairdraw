@@ -1,0 +1,508 @@
+{
+  "page": "Step 2 Frame",
+  "children": [
+    {
+      "id": "tMcTy",
+      "type": "FRAME",
+      "name": "Step 2 Frame",
+      "w": 1440,
+      "h": 284,
+      "children": [
+        {
+          "id": "8vM6Y",
+          "type": "FRAME",
+          "name": "table",
+          "w": 1440,
+          "h": 284,
+          "children": [
+            {
+              "id": "yenJQ",
+              "type": "FRAME",
+              "name": "headerRow",
+              "w": 1440,
+              "h": 44,
+              "children": [
+                {
+                  "id": "sqVKX",
+                  "type": "FRAME",
+                  "name": "statusHeader",
+                  "w": 160,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "lmf6z",
+                      "type": "TEXT",
+                      "name": "Label",
+                      "w": 136,
+                      "h": 20,
+                      "text": "Status"
+                    }
+                  ]
+                },
+                {
+                  "id": "ezfCh",
+                  "type": "FRAME",
+                  "name": "nameHeader",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "MyCud",
+                      "type": "TEXT",
+                      "name": "Label",
+                      "w": 216,
+                      "h": 20,
+                      "text": "Name"
+                    }
+                  ]
+                },
+                {
+                  "id": "0ldrD",
+                  "type": "FRAME",
+                  "name": "descHeader",
+                  "w": 800,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "TcZUY",
+                      "type": "TEXT",
+                      "name": "Label",
+                      "w": 776,
+                      "h": 20,
+                      "text": "Description"
+                    }
+                  ]
+                },
+                {
+                  "id": "xZ35W",
+                  "type": "FRAME",
+                  "name": "dateHeader",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "fn6Yp",
+                      "type": "TEXT",
+                      "name": "Label",
+                      "w": 216,
+                      "h": 20,
+                      "text": "Return date"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "xQYgw",
+              "type": "FRAME",
+              "name": "row1",
+              "w": 1440,
+              "h": 60,
+              "children": [
+                {
+                  "id": "xyh1A",
+                  "type": "FRAME",
+                  "name": "cell1_1",
+                  "w": 160,
+                  "h": 60,
+                  "children": [
+                    {
+                      "id": "7sf3L",
+                      "type": "FRAME",
+                      "name": "label1",
+                      "w": 16,
+                      "h": 36,
+                      "children": [
+                        {
+                          "id": "hQfg7",
+                          "type": "FRAME",
+                          "name": "icon-Star-2",
+                          "w": 16,
+                          "h": 16,
+                          "children": [
+                            {
+                              "id": "bfsaA",
+                              "type": "VECTOR",
+                              "name": "Vector 2134",
+                              "w": 12.25,
+                              "h": 12.250665664672852
+                            }
+                          ]
+                        },
+                        {
+                          "id": "vyafU",
+                          "type": "TEXT",
+                          "name": "Text",
+                          "w": 0,
+                          "h": 20,
+                          "text": "New"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "KcWns",
+                  "type": "FRAME",
+                  "name": "cell1_2",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "dmRQr",
+                      "type": "TEXT",
+                      "name": "text1_2",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Aurora Scout"
+                    }
+                  ]
+                },
+                {
+                  "id": "gfjMN",
+                  "type": "FRAME",
+                  "name": "cell1_3",
+                  "w": 800,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "C5Srv",
+                      "type": "TEXT",
+                      "name": "text1_3",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Lightweight rover ideal for high-speed reconnaissance."
+                    }
+                  ]
+                },
+                {
+                  "id": "eQLRn",
+                  "type": "FRAME",
+                  "name": "cell1_4",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "8V0iw",
+                      "type": "TEXT",
+                      "name": "text1_4",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Sol 543"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "fBU8e",
+              "type": "FRAME",
+              "name": "row2",
+              "w": 1440,
+              "h": 60,
+              "children": [
+                {
+                  "id": "IXh0q",
+                  "type": "FRAME",
+                  "name": "cell2_1",
+                  "w": 160,
+                  "h": 60,
+                  "children": [
+                    {
+                      "id": "bBwqn",
+                      "type": "FRAME",
+                      "name": "label2",
+                      "w": 16,
+                      "h": 36,
+                      "children": [
+                        {
+                          "id": "kuVAj",
+                          "type": "FRAME",
+                          "name": "icon-Star-2",
+                          "w": 16,
+                          "h": 16,
+                          "children": [
+                            {
+                              "id": "xpHWn",
+                              "type": "VECTOR",
+                              "name": "Vector 2134",
+                              "w": 12.25,
+                              "h": 12.250665664672852
+                            }
+                          ]
+                        },
+                        {
+                          "id": "f8lmB",
+                          "type": "TEXT",
+                          "name": "Text",
+                          "w": 0,
+                          "h": 20,
+                          "text": "Active"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "Aq6nR",
+                  "type": "FRAME",
+                  "name": "cell2_2",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "QcQDZ",
+                      "type": "TEXT",
+                      "name": "text2_2",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Curiosity-X"
+                    }
+                  ]
+                },
+                {
+                  "id": "op4VX",
+                  "type": "FRAME",
+                  "name": "cell2_3",
+                  "w": 800,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "GAr4U",
+                      "type": "TEXT",
+                      "name": "text2_3",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Reliable all-rounder for exploration and sample collection."
+                    }
+                  ]
+                },
+                {
+                  "id": "8hHaO",
+                  "type": "FRAME",
+                  "name": "cell2_4",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "2yr9Q",
+                      "type": "TEXT",
+                      "name": "text2_4",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Sol 527"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "lCEOB",
+              "type": "FRAME",
+              "name": "row3",
+              "w": 1440,
+              "h": 60,
+              "children": [
+                {
+                  "id": "0V1hD",
+                  "type": "FRAME",
+                  "name": "cell3_1",
+                  "w": 160,
+                  "h": 60,
+                  "children": [
+                    {
+                      "id": "m4d8M",
+                      "type": "FRAME",
+                      "name": "label3",
+                      "w": 16,
+                      "h": 36,
+                      "children": [
+                        {
+                          "id": "xtD4B",
+                          "type": "FRAME",
+                          "name": "icon-Star-2",
+                          "w": 16,
+                          "h": 16,
+                          "children": [
+                            {
+                              "id": "RUy24",
+                              "type": "VECTOR",
+                              "name": "Vector 2134",
+                              "w": 12.25,
+                              "h": 12.250665664672852
+                            }
+                          ]
+                        },
+                        {
+                          "id": "4CH4H",
+                          "type": "TEXT",
+                          "name": "Text",
+                          "w": 0,
+                          "h": 20,
+                          "text": "Active"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "ISiZP",
+                  "type": "FRAME",
+                  "name": "cell3_2",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "89Sn8",
+                      "type": "TEXT",
+                      "name": "text3_2",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Pathfinder Neo"
+                    }
+                  ]
+                },
+                {
+                  "id": "byVdB",
+                  "type": "FRAME",
+                  "name": "cell3_3",
+                  "w": 800,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "OlqlE",
+                      "type": "TEXT",
+                      "name": "text3_3",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Compact model for short-range geological missions."
+                    }
+                  ]
+                },
+                {
+                  "id": "i5v93",
+                  "type": "FRAME",
+                  "name": "cell3_4",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "XvQPg",
+                      "type": "TEXT",
+                      "name": "text3_4",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Sol 519"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "vs7w0",
+              "type": "FRAME",
+              "name": "row4",
+              "w": 1440,
+              "h": 60,
+              "children": [
+                {
+                  "id": "DuO65",
+                  "type": "FRAME",
+                  "name": "cell4_1",
+                  "w": 160,
+                  "h": 60,
+                  "children": [
+                    {
+                      "id": "zPJ49",
+                      "type": "FRAME",
+                      "name": "label4",
+                      "w": 16,
+                      "h": 36,
+                      "children": [
+                        {
+                          "id": "HGqBt",
+                          "type": "FRAME",
+                          "name": "icon-Star-2",
+                          "w": 16,
+                          "h": 16,
+                          "children": [
+                            {
+                              "id": "Y9iKG",
+                              "type": "VECTOR",
+                              "name": "Vector 2134",
+                              "w": 12.25,
+                              "h": 12.250665664672852
+                            }
+                          ]
+                        },
+                        {
+                          "id": "VpMV3",
+                          "type": "TEXT",
+                          "name": "Text",
+                          "w": 0,
+                          "h": 20,
+                          "text": "Maintenance"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "KBNRC",
+                  "type": "FRAME",
+                  "name": "cell4_2",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "UP7Sw",
+                      "type": "TEXT",
+                      "name": "text4_2",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Spirit-9"
+                    }
+                  ]
+                },
+                {
+                  "id": "aXh0R",
+                  "type": "FRAME",
+                  "name": "cell4_3",
+                  "w": 800,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "iU8Zz",
+                      "type": "TEXT",
+                      "name": "text4_3",
+                      "w": 0,
+                      "h": 20,
+                      "text": "Completed mapping of Sector D-12 successfully."
+                    }
+                  ]
+                },
+                {
+                  "id": "xboou",
+                  "type": "FRAME",
+                  "name": "cell4_4",
+                  "w": 240,
+                  "h": 44,
+                  "children": [
+                    {
+                      "id": "WWEhL",
+                      "type": "TEXT",
+                      "name": "text4_4",
+                      "w": 0,
+                      "h": 20,
+                      "text": "—"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

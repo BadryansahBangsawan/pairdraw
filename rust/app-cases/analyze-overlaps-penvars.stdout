@@ -1,0 +1,19 @@
+{
+  "overlaps": [],
+  "summary": {
+    "totalNodes": 6,
+    "analyzedNodes": 6,
+    "overlapCount": 0,
+    "byCategory": {
+      "sibling-overlap": 0,
+      "parent-overflow": 0,
+      "overlay": 0
+    },
+    "bySeverity": {
+      "critical": 0,
+      "major": 0,
+      "minor": 0,
+      "info": 0
+    }
+  }
+}

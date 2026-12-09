@@ -1,0 +1,16 @@
+Structural diff of two documents, page by page (diff files)
+
+USAGE diff files [OPTIONS] <BEFORE> <AFTER>
+
+ARGUMENTS
+
+  BEFORE    Original document path    
+   AFTER    Changed document path     
+
+OPTIONS
+
+   --page    Compare only the page with this name               
+  --depth    Max tree depth below each page (default: unlimited)
+   --json    Output as JSON                                     
+
+

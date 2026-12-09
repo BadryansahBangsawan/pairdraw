@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "describe", "get_node"]
+status.code = 0
+fs.sandbox = true

@@ -110,7 +110,7 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 | `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
 | Layout differences list | owner | row 2.1 (layout unit) |
 | Render tolerance per fixture class | owner | row 3.1 |
-| Noise cases (`order`, `lines`) from the CLI recording | owner | before row 2.2 |
+| The 6 CLI cases the TS original itself does not repeat (`.fig` clock and ids, SVG font runs; `HANDOFF.md`) and the 39 recorded cases of dropped or later features | owner | before row 2.2 |
 
 ## Out of scope
 

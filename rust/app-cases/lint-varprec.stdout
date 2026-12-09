@@ -1,0 +1,148 @@
+{
+  "messages": [
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 3 children doesn't use auto layout",
+      "nodeId": "8:1437",
+      "nodeName": "O",
+      "nodePath": [
+        "Page 1",
+        "O"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 3
+      }
+    },
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 2 children doesn't use auto layout",
+      "nodeId": "8:1438",
+      "nodeName": "N",
+      "nodePath": [
+        "Page 1",
+        "O",
+        "N"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 2
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "8:1445",
+      "nodeName": "G",
+      "nodePath": [
+        "Page 1",
+        "O",
+        "G"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 2 children doesn't use auto layout",
+      "nodeId": "8:1449",
+      "nodeName": "SF",
+      "nodePath": [
+        "Page 1",
+        "S",
+        "SF"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 2
+      }
+    },
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 2 children doesn't use auto layout",
+      "nodeId": "9:1454",
+      "nodeName": "Rotated frame",
+      "nodePath": [
+        "Page 1",
+        "Rotated frame"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 2
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 84.14213563095848, y: 55.85786437988281",
+      "nodeId": "9:1455",
+      "nodeName": "Drag me D",
+      "nodePath": [
+        "Page 1",
+        "Rotated frame",
+        "Drag me D"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 84.14213563095848,
+        "y": 55.85786437988281
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 84,
+          "y": 56
+        }
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -49.50102614272316, y: -49.50102424621582",
+      "nodeId": "9:1457",
+      "nodeName": "T",
+      "nodePath": [
+        "Page 1",
+        "Rotated frame",
+        "T"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -49.50102614272316,
+        "y": -49.50102424621582
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -50,
+          "y": -50
+        }
+      }
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "9:1462",
+      "nodeName": "Button-sm",
+      "nodePath": [
+        "Page 1",
+        "_button-small",
+        "Button-sm"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 8
+}

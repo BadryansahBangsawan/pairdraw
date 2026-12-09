@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tree", "straße", "--json"]
+status.code = 1
+fs.sandbox = true

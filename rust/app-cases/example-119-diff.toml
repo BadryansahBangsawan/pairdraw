@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["diff", "jsx", "design.fig", "--from", "1:23", "--to", "1:87"]
+status.code = 1
+fs.sandbox = true

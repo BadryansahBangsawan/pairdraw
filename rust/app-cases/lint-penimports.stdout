@@ -1,0 +1,98 @@
+{
+  "messages": [
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 3 children doesn't use auto layout",
+      "nodeId": "screen",
+      "nodeName": "Screen",
+      "nodePath": [
+        "Screen",
+        "Screen"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 3
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"frame\" is not descriptive",
+      "nodeId": "cta",
+      "nodeName": "frame",
+      "nodePath": [
+        "Screen",
+        "Screen",
+        "frame"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "frame"
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 4.34:1 is below WCAG AA",
+      "nodeId": "cta#label",
+      "nodeName": "ui:button",
+      "nodePath": [
+        "Screen",
+        "Screen",
+        "frame",
+        "ui:button"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 4.34,
+        "minRatio": 4.5,
+        "foreground": "#737373",
+        "background": "#F5F5F5"
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 4.34:1 is below WCAG AA",
+      "nodeId": "chart#label",
+      "nodeName": "./scripts/chart.js",
+      "nodePath": [
+        "Screen",
+        "Screen",
+        "script",
+        "./scripts/chart.js"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 4.34,
+        "minRatio": 4.5,
+        "foreground": "#737373",
+        "background": "#F5F5F5"
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 4.34:1 is below WCAG AA",
+      "nodeId": "site#label",
+      "nodeName": "https://example.com",
+      "nodePath": [
+        "Screen",
+        "Screen",
+        "browser",
+        "https://example.com"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 4.34,
+        "minRatio": 4.5,
+        "foreground": "#737373",
+        "background": "#F5F5F5"
+      }
+    }
+  ],
+  "errorCount": 3,
+  "warningCount": 0,
+  "infoCount": 2
+}

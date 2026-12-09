@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["convert", "rust/parity/fixtures/gold-preview.fig", "-f", "fig", "-o", "out/gold.fig"]
+status.code = 1
+fs.sandbox = true

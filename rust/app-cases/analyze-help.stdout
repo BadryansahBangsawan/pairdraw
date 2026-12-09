@@ -1,0 +1,14 @@
+Analyze design tokens and patterns (pairdraw analyze v0.22.5)
+
+USAGE pairdraw analyze colors|typography|spacing|clusters|overlaps
+
+COMMANDS
+
+      colors    Analyze color palette usage                         
+  typography    Analyze typography usage                            
+     spacing    Analyze spacing values (gap, padding)               
+    clusters    Find repeated design patterns (potential components)
+    overlaps    Detect visual overlaps and layout overflows         
+
+Use pairdraw analyze <command> --help for more information about a command.
+

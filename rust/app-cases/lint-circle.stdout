@@ -1,0 +1,137 @@
+{
+  "messages": [
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 2 children doesn't use auto layout",
+      "nodeId": "0:3",
+      "nodeName": "DomeSticker",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 2
+      }
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "0:4",
+      "nodeName": "back",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker",
+        "back"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states"
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Group 2\" is not descriptive",
+      "nodeId": "0:5",
+      "nodeName": "Group 2",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker",
+        "Group 2"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Group 2"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 19.629871368408203, y: -5.3563079833984375, width: 581.2128295898438, height: 589.8736572265625",
+      "nodeId": "0:5",
+      "nodeName": "Group 2",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker",
+        "Group 2"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 19.629871368408203,
+        "y": -5.3563079833984375,
+        "width": 581.2128295898438,
+        "height": 589.8736572265625
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 20,
+          "y": -5,
+          "width": 581,
+          "height": 590
+        }
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "0:5",
+      "nodeName": "Group 2",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker",
+        "Group 2"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 83.25767517089844, y: 82.29707336425781, width: 408.9222106933594, height: 465.69024658203125",
+      "nodeId": "0:6",
+      "nodeName": "ArnoIcon",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker",
+        "Group 2",
+        "ArnoIcon"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 83.25767517089844,
+        "y": 82.29707336425781,
+        "width": 408.9222106933594,
+        "height": 465.69024658203125
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -2.850421905517578, y: 47.65895080566406, width: 536.4045562744141, height: 553.1383056640625",
+      "nodeId": "0:7",
+      "nodeName": "ArnoCoenen.art",
+      "nodePath": [
+        "Page 1",
+        "DomeSticker",
+        "Group 2",
+        "ArnoCoenen.art"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -2.850421905517578,
+        "y": 47.65895080566406,
+        "width": 536.4045562744141,
+        "height": 553.1383056640625
+      }
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 7
+}

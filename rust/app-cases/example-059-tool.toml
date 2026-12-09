@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "list", "[--json]"]
+status.code = 1
+fs.sandbox = true

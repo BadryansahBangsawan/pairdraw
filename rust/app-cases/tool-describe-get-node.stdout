@@ -1,0 +1,40 @@
+
+[0] [tool] "get_node"
+    effect: read
+    about: Get detailed properties of a node by ID. Use depth to limit child recursion (0 = node only, 1 = direct children, etc). Default: unlimited.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Node ID"
+    },
+    "depth": {
+      "anyOf": [
+        {
+          "type": "number",
+          "description": "Max depth of children to include (0 = no children). Default: unlimited",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Max depth of children to include (0 = no children). Default: unlimited"
+        }
+      ]
+    },
+    "include_text_runs": {
+      "type": "boolean",
+      "description": "Include character style runs and paragraph styles, so mixed text can be read"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

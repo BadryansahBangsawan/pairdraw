@@ -1,0 +1,15 @@
+Convert a document to another writable format (pairdraw convert v0.22.5)
+
+USAGE pairdraw convert [OPTIONS] <FILE>
+
+ARGUMENTS
+
+  FILE    Input document file path    
+
+OPTIONS
+
+          -o, --output    Output file path (default: <name>.<format>)                                                          
+    -f, --format="fig"    Output format: fig, pen, drawio (default: fig)                                                       
+  --font-policy="warn"    When a font of the document is missing: warn, strict (fail without writing), or allow (default: warn)
+
+

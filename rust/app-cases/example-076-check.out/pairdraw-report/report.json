@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "exitCode": 2,
+  "files": [
+    {
+      "path": "designs/home.pen",
+      "status": "error",
+      "error": "ENOENT: no such file or directory, open 'designs/home.pen'",
+      "designMemory": null,
+      "tokens": {
+        "checked": false,
+        "skipped": null,
+        "check": null
+      },
+      "responsive": [],
+      "skippedFrames": 0
+    }
+  ],
+  "totals": {
+    "files": 1,
+    "checked": 0,
+    "errors": 0,
+    "warnings": 0,
+    "newViolations": 0,
+    "drift": 0
+  }
+}

@@ -1,0 +1,15 @@
+
+[0] [page] "Components" (1715122401:5)
+  [0] [component-set] "Button" (1715122401:28)
+    [0] [component] "Variant=Primary" (1715122401:24)
+      [0] [text] "Label" (1715122401:25)
+    [1] [component] "Variant=Secondary" (1715122401:26)
+      [0] [text] "Label" (1715122401:27)
+  [1] [component] "Card" (1715122401:29)
+    [0] [text] "Title" (1715122401:30)
+    [1] [frame] "Content" (1715122401:31)
+      [0] [text] "Body" (1715122401:32)
+    [2] [frame] "Actions" (1715122401:33)
+      [0] [instance] "Variant=Primary" (1715122401:34)
+        [0] [text] "Label" (0:3)
+

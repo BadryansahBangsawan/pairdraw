@@ -1,0 +1,787 @@
+[
+  {
+    "name": "get_selection",
+    "effect": "read",
+    "description": "Get the selected nodes: the place to start when the user points at layers. Returns each selected node with its direct children by default; children past the depth are counted as childCount. Use get_node or describe for deeper branches."
+  },
+  {
+    "name": "get_node",
+    "effect": "read",
+    "description": "Get detailed properties of a node by ID. Use depth to limit child recursion (0 = node only, 1 = direct children, etc). Default: unlimited."
+  },
+  {
+    "name": "find_nodes",
+    "effect": "read",
+    "description": "Find nodes by name pattern and/or type."
+  },
+  {
+    "name": "get_jsx",
+    "effect": "read",
+    "description": "Get JSX representation of a node and its children. Compact round-trip format — same syntax as the render tool."
+  },
+  {
+    "name": "get_css",
+    "effect": "read",
+    "description": "Read a node subtree as compact CSS-like lines: `Name#id W×H {flex:row;gap:12px;padding:16px 24px;bg:var(--color/brand, #4F46E5);radius:8px}`. Lengths are px; short names: flex (implies display:flex), gap, padding, justify, items, wrap, hug, stretch, grow, bg, border, radius, min/max-w/h, shadow, blur, opacity, clip; text: `font:600 14px/20px Inter`, color, text-align, max-lines. Colours follow the document's profile, as get_jsx writes them: `#RRGGBB` in an sRGB document, `color(display-p3 r g b)` in a Display P3 one, and either inside the `var()` fallback. Use it for geometry and style; describe gives roles and design issues. The setters accept the same shorthand (padding/gap/radius strings, `var(--token)` colours)."
+  },
+  {
+    "name": "render",
+    "effect": "write",
+    "description": "Render JSX to design nodes. Draw a shape of your own as one layer with <Vector d=\"M2 12 L22 12\" stroke=\"#000\" />, styled like any layer; inline <svg> is for artwork copied from elsewhere and draws its shapes, without its text. Use replace_id to replace a placeholder while preserving its position."
+  },
+  {
+    "name": "update_node",
+    "effect": "write",
+    "description": "Update properties of an existing node: position, size, opacity, corner radius, visibility, text, font, overflow scrolling."
+  },
+  {
+    "name": "set_layout",
+    "effect": "write",
+    "description": "Set auto-layout (flexbox) on a frame. Direction, alignment, spacing, padding, which also take CSS shorthand: padding=\"16px 24px\", gap=\"12px 4px\"."
+  },
+  {
+    "name": "set_layout_child",
+    "effect": "write",
+    "description": "Configure auto-layout child: sizing (FIXED/HUG/FILL), grow, alignment, absolute positioning."
+  },
+  {
+    "name": "set_radius",
+    "effect": "write",
+    "description": "Set corner radius. Use individual corners for independent values, or radius as CSS shorthand: \"12px\", \"12px 0 12px 0\"."
+  },
+  {
+    "name": "set_fill",
+    "effect": "write",
+    "description": "Set fill on a node. Solid: color=\"#ff0000\" (rgba() and color(display-p3 … / a) keep their alpha). A token by name: color=\"var(--color/brand)\" paints its colour and binds the fill. Direction gradient: gradient=\"top-bottom\" or \"left-right\" with color (start) and color_end (end). A CSS gradient string from get_css, such as gradient=\"linear-gradient(180deg, #FF0000 0%, #0000FF 100%)\" or gradient=\"diamond-gradient(#FF0000, #0000FF)\", carries its own colours; gradient stops take colours, not tokens."
+  },
+  {
+    "name": "set_stroke",
+    "effect": "write",
+    "description": "Set the stroke (border) of a node."
+  },
+  {
+    "name": "set_text",
+    "effect": "write",
+    "description": "Set text content of a text node."
+  },
+  {
+    "name": "set_text_properties",
+    "effect": "write",
+    "description": "Set text layout properties: alignment, auto-resize, text case, decoration, truncation, OpenType features, and a link for the whole text."
+  },
+  {
+    "name": "delete_node",
+    "effect": "write",
+    "description": "Delete a node by ID."
+  },
+  {
+    "name": "reparent_node",
+    "effect": "write",
+    "description": "Move a node into a different parent."
+  },
+  {
+    "name": "node_resize",
+    "effect": "write",
+    "description": "Resize a node."
+  },
+  {
+    "name": "batch_update",
+    "effect": "write",
+    "description": "Execute multiple modifications in one call, all or nothing: if any operation names a missing node or an invalid prop, nothing changes. Each operation is {id, props} where props can include: spacing, padding, padding_horizontal, padding_vertical, align, counter_align, sizing_horizontal, sizing_vertical, grow, name, visible, corner_radius, opacity, auto_resize, direction, overflow_direction, scroll_behavior. Runs all updates with one layout recompute."
+  },
+  {
+    "name": "stock_photo",
+    "effect": "write",
+    "description": "Search stock photos and apply to leaf image placeholders or closed area geometry. Pass a JSON array; each item is {id, query, index?, orientation?}. Containers with content, text, lines, and structural nodes are rejected."
+  },
+  {
+    "name": "describe",
+    "effect": "read",
+    "description": "Semantic description of one or more nodes. Pass `id` for a single node, or `ids` for multiple nodes in one call. Omit depth for auto — adapts to subtree size (small block → deeper, large page → shallower)."
+  },
+  {
+    "name": "diff_changes",
+    "effect": "read",
+    "description": "Patch of what changed: a node, or the whole current page, compared with its page before an AI chat run first edited it or, elsewhere, when diff_changes was last called with mark: true. Call it with mark: true first to record the page as it is now, then later to see what you or the designer changed since. Same format as diff_create, matching nodes by ID, so diff_apply can replay it on the starting state. Use it before reporting to confirm that only the intended layers changed."
+  },
+  {
+    "name": "diff_create",
+    "effect": "read",
+    "description": "Patch that turns one node tree into another, as JSX attribute changes per node plus moved, added, and removed children. Children are matched by name. Apply it to the first tree with diff_apply."
+  },
+  {
+    "name": "diff_jsx",
+    "effect": "read",
+    "description": "Structural diff between two nodes in JSX format. Shows added/removed children, changed props."
+  },
+  {
+    "name": "diff_visual",
+    "effect": "read",
+    "description": "Pixel diff between two rendered nodes. Returns a PNG with changed pixels in red over a faded copy of the source, the changed pixel ratio, and the changed region in source-node coordinates. Use it to confirm an edit only touched the intended area."
+  },
+  {
+    "name": "check_responsive",
+    "effect": "read",
+    "description": "Lay out and render a copy of a frame at several viewport widths without changing the document, and report text overflow, layers outside the frame, and overlapping siblings at each width. Auto-layout children reflow; children placed by free x/y keep their position, as constraints are not applied."
+  },
+  {
+    "name": "calc",
+    "effect": "read",
+    "description": "Arithmetic calculator. ALWAYS use instead of mental math. Pass one expression or a JSON array of expressions — all evaluated in one call. Supports: + - * / % ** ( ) min max floor ceil round abs sqrt pow. Examples: \"844 - 56 - 96 - 82\", '[\"1440 * 8 / 12\", \"(952 - 16) / 2\", \"floor(390 * 0.6)\"]'"
+  },
+  {
+    "name": "eval",
+    "effect": "write",
+    "description": "Execute JavaScript with full Figma Plugin API access. Use for operations not covered by other tools. The `figma` global is the Figma Plugin API; as in Figma, `await figma.loadFontAsync(fontName)` every font a text uses, and any new font, before editing its characters, size, font, or layout; the `pairdraw` global adds what Figma has no API for, such as component behaviours (`pairdraw.setBehaviour`, `pairdraw.getBehaviour`, `pairdraw.behaviourKinds`), slots (`pairdraw.createSlot`), comments (`pairdraw.getComments`, `pairdraw.getComment`, `pairdraw.addComment`, and each comment’s `reply` and `resolve`), statuses (`pairdraw.statuses`, `pairdraw.getStatus`, `pairdraw.setStatus`), variable bindings as the layer panel makes them (`pairdraw.bindVariable(node, field, variable)`, `pairdraw.unbindVariable(node, field)`), layout and text direction (`pairdraw.getLayoutDirection`, `setLayoutDirection`, `getTextDirection`, `setTextDirection`), OkHCL paint colors (`pairdraw.getFillOkHCL`, `setFillOkHCL`, `getStrokeOkHCL`, `setStrokeOkHCL`), `pairdraw.exposeInstanceSwap(instances, candidates, name)`, and `pairdraw.getFontStatus()`."
+  },
+  {
+    "name": "viewport_zoom_to_fit",
+    "effect": "read",
+    "description": "Zoom viewport to fit specified nodes."
+  },
+  {
+    "name": "get_page_tree",
+    "effect": "read",
+    "description": "Get the node tree of the current page. Returns lightweight hierarchy: id, type, name, size, and text for TEXT nodes. Use depth, root_id, or node_types to keep large pages small. Use get_node for full properties of a specific node."
+  },
+  {
+    "name": "get_reactions",
+    "effect": "read",
+    "description": "Get the prototype connections on a layer, in Figma's plugin shape: each trigger and its actions, with a NODE action naming the destination frame or variant. A Change to authored by variant properties reads back as the destination variant id. Empty when the layer connects to nothing."
+  },
+  {
+    "name": "get_current_page",
+    "effect": "read",
+    "description": "Get the current page name and ID."
+  },
+  {
+    "name": "list_pages",
+    "effect": "read",
+    "description": "List all pages in the document."
+  },
+  {
+    "name": "select_nodes",
+    "effect": "read",
+    "description": "Select one or more nodes by ID."
+  },
+  {
+    "name": "query_nodes",
+    "effect": "read",
+    "description": "Query nodes using XPath selectors. Returns id, name, and type, plus text for TEXT nodes. Node types are element names (FRAME, TEXT, RECTANGLE, ELLIPSE, etc.). Attributes: id, name, width, height, x, y, visible, opacity, cornerRadius, fontSize, fontFamily, fontWeight, layoutMode, itemSpacing, paddingTop/Right/Bottom/Left, strokeWeight, rotation, locked, blendMode, text, lineHeight, letterSpacing.\n\nExamples:\n//FRAME — all frames\n//FRAME[@width < 300] — frames narrower than 300px\n//COMPONENT[starts-with(@name, 'Button')] — components starting with \"Button\"\n//SECTION/FRAME — direct frame children of sections\n//SECTION//TEXT — all text nodes inside sections\n//*[@cornerRadius > 0] — any node with corner radius\n//TEXT[contains(@text, 'Hello')] — text nodes containing \"Hello\"\n//*[@id='1:2']//TEXT[not(ancestor-or-self::*[@visible='false'])] — visible text inside a frame, in layer order"
+  },
+  {
+    "name": "get_components",
+    "effect": "read",
+    "description": "List reusable components from the document and enabled component libraries, optionally filtered by name. A document component with slots lists each slot with the components suggested for it (preferred) and whether it takes only those; fill a slot with instances of its preferred components."
+  },
+  {
+    "name": "list_libraries",
+    "effect": "read",
+    "description": "List available published component libraries and each component asset key, name, and type. Pass a key to insert_library_component. A library does not have to be enabled to be listed."
+  },
+  {
+    "name": "insert_library_component",
+    "effect": "write",
+    "description": "Insert a reusable component from an enabled library by stable library and asset identity."
+  },
+  {
+    "name": "switch_page",
+    "effect": "read",
+    "description": "Switch to a different page by name or ID."
+  },
+  {
+    "name": "page_bounds",
+    "effect": "read",
+    "description": "Get bounding box of all objects on the current page."
+  },
+  {
+    "name": "find_empty_space",
+    "effect": "read",
+    "description": "Find a free region of the canvas for new content of a given size, so it overlaps nothing. Without near_id it looks beside everything the parent holds; with near_id it looks next to that layer. direction \"any\" (default) takes the nearest free spot to the right, below, left, or above. Returns x and y in the parent’s coordinates, ready for render or create tools."
+  },
+  {
+    "name": "get_comments",
+    "effect": "read",
+    "description": "Read the comments people left on the canvas, oldest first: each thread with its text, author, page, the layer it is pinned to, its position, the marked area it was drawn around when it has one, replies, and whether it is resolved. Open threads only unless includeResolved is set. Use it to find review feedback to act on, then reply_to_comment and resolve_comment."
+  },
+  {
+    "name": "add_comment",
+    "effect": "write",
+    "description": "Leave a comment on the canvas, as a person does with the Comment tool: pinned on a layer by ID, which it then follows, or at x, y on a page. A comment may carry a stroke the person drew around the area to change. Text may use Markdown: **bold**, *italic*, ~~strikethrough~~, [links](https://…), and - or 1. lists."
+  },
+  {
+    "name": "reply_to_comment",
+    "effect": "write",
+    "description": "Answer a comment thread by ID from get_comments, for example to say what you changed. A reply reopens a resolved thread. Text may use Markdown, as in add_comment."
+  },
+  {
+    "name": "resolve_comment",
+    "effect": "write",
+    "description": "Mark a comment thread by ID as resolved once its feedback is addressed, which hides it from the canvas and the open list; pass resolved: false to reopen it."
+  },
+  {
+    "name": "get_statuses",
+    "effect": "read",
+    "description": "Read the document’s statuses, such as Draft, In review or Ready for dev, and the layers that show one: sections, frames, components and instances, with their page. Use it to find what is ready to build or still in review, and set_status to change one."
+  },
+  {
+    "name": "set_status",
+    "effect": "write",
+    "description": "Give a section, frame, component or instance one of the document’s statuses by name, as get_statuses lists them, or clear its status with null. Only layers directly on a page or in a section take one."
+  },
+  {
+    "name": "get_design_memory",
+    "effect": "read",
+    "description": "Read the document’s design memory before you design in it: the colors, fonts, font sizes, spacing and corner radii it allows (its variables and styles plus values the person added), whether an edit with another value is refused or warned about, the decisions written down, and frames pinned as examples to follow (read them with get_jsx or export_image). Returns null when the document has none."
+  },
+  {
+    "name": "check_design_values",
+    "effect": "read",
+    "description": "Check values against the document’s design memory before you use them: each comes back ok, warn (allowed with a warning), refuse (an edit using it is undone) or invalid, with the nearest allowed value and the variable that holds it."
+  },
+  {
+    "name": "record_design_decision",
+    "effect": "write",
+    "description": "Write a design decision down in the document’s design memory, such as “Cards use 16 px padding and the Surface/Raised color”, so later work follows it; optionally pin a frame that shows it as an example. It cannot change which values the memory allows: only the person can."
+  },
+  {
+    "name": "get_font_status",
+    "effect": "read",
+    "description": "Report whether fonts used on the current page are faithfully available. Returns requested faces, their loaded source, active substitutions, why an installed face could not be loaded, and affected nodes."
+  },
+  {
+    "name": "list_fonts",
+    "effect": "read",
+    "description": "List fonts used in the current page as families with their weights. Pass scope \"document\" for every face used anywhere in the document, with whether the host has it and how many text layers use it, missing faces first; use replace_fonts to swap one for an available face."
+  },
+  {
+    "name": "list_available_fonts",
+    "effect": "read",
+    "description": "List font families the host can render: installed, bundled, and online families. Use this to discover what fonts are available to set on a text node — distinct from list_fonts which only reports families currently used in the page."
+  },
+  {
+    "name": "get_style",
+    "effect": "read",
+    "description": "Curated visual directions (style archetypes) to design in: palette by role, font pairing, type scale, radii, spacing, borders, elevation, and written guidance on layout, imagery, components, and what to avoid. Call it before designing something new without an existing look, or when the user asks for a style, mood, or restyle. Without an id it lists the directions, best match first when a query describes the request (e.g. \"calm health app\", \"dark crypto dashboard\"); with an id it returns that direction in full with how to apply it."
+  },
+  {
+    "name": "create_shape",
+    "effect": "write",
+    "description": "Create a shape on the canvas. Use FRAME for containers/cards, RECTANGLE for solid blocks, ELLIPSE for circles, TEXT for labels, LINE for rules and dividers, STAR for starbursts and badges, POLYGON for triangles and regular polygons, and SECTION for page sections. Use create_vector with an SVG path for arbitrary shapes."
+  },
+  {
+    "name": "search_icons",
+    "effect": "read",
+    "description": "Search Iconify for icons by keyword. Accepts multiple queries — all searched in parallel. Returns results keyed by query."
+  },
+  {
+    "name": "insert_icon",
+    "effect": "write",
+    "description": "Insert one or more vector icons onto the canvas. Pass a single name or multiple names to batch-insert into the same parent. If already cached by fetch_icons — instant, no network request. Material Symbols icons (material-symbols-outlined, -rounded, -sharp) take weight, fill, grade, and optical_size; the icon keeps them when swapped."
+  },
+  {
+    "name": "fetch_icons",
+    "effect": "read",
+    "description": "Pre-fetch icons from Iconify into cache. Batches by prefix (one HTTP request per set). Call this once with all needed icons, then use insert_icon to place them instantly. Popular sets: lucide (outline), mdi (filled), heroicons, tabler, solar, mingcute, ri (remix)."
+  },
+  {
+    "name": "combine_as_variants",
+    "effect": "write",
+    "description": "Combine components sharing a parent into a component set (variant set). Components named as Figma names variants, \"State=On, Size=Large\", get those variant properties; names like \"Button/Primary\" derive a Variant property from the segments after the first slash."
+  },
+  {
+    "name": "create_component",
+    "effect": "write",
+    "description": "Convert a frame/group into a component."
+  },
+  {
+    "name": "create_instance",
+    "effect": "write",
+    "description": "Create an instance of a component."
+  },
+  {
+    "name": "detach_instance",
+    "effect": "write",
+    "description": "Detach instances into plain frames, keeping their children, overrides, and position."
+  },
+  {
+    "name": "reset_override_fields",
+    "effect": "write",
+    "description": "Reset overridden properties of a layer inside an instance to its component values. Fields use the property marker names: \"fills\", \"strokes\", \"effects\", \"text\", \"layoutGrids\", \"opacity\", \"visible\", and the other marker rows. Only the named fields reset; the rest of the instance keeps its changes. Slot content is content, not an override, and is refused."
+  },
+  {
+    "name": "expose_instance_swap",
+    "effect": "write",
+    "description": "Expose nested instances as an instance-swap slot on their component."
+  },
+  {
+    "name": "create_slot",
+    "effect": "write",
+    "description": "Make a frame inside a main component a slot, as Create slot does: instances can then hold their own content in it, and a behaviour can bind it as a part. preferred_ids suggests the components that belong in it (a table slot takes table rows), which get_components lists and the Add instances menu offers first; preferred_only allows nothing else. Returns the slot name. On a frame that is already a slot, sets its preferred components and limits; null clears a limit."
+  },
+  {
+    "name": "get_behaviour",
+    "effect": "read",
+    "description": "Read the behaviour of a main component, component set, or variant by property and slot names, with the required values and parts still missing. Without an ID, list every behaviour kind with the values and parts it binds."
+  },
+  {
+    "name": "set_behaviour",
+    "effect": "write",
+    "description": "Make a main component or component set behave as a Reka UI control in preview and code, naming its own properties and slots: e.g. { kind: \"switch\", values: { value: \"State\" }, parts: { thumb: \"Thumb\" }, states: \"Interaction\" }. Variant on/off values are guessed from names like On and Off unless given as { property, on, off }. Pass null to remove it. Returns the behaviour and the required values and parts still missing; get_behaviour lists every kind with its values and parts."
+  },
+  {
+    "name": "create_page",
+    "effect": "write",
+    "description": "Create a new page."
+  },
+  {
+    "name": "create_vector",
+    "effect": "write",
+    "description": "Create a vector node from SVG path data or a VectorNetwork."
+  },
+  {
+    "name": "create_slice",
+    "effect": "write",
+    "description": "Create a slice layer (export region) on the canvas."
+  },
+  {
+    "name": "create_connector",
+    "effect": "write",
+    "description": "Create a FigJam-style connector between two layers, or from or to a point on the page. A connector follows the layers it joins as they move and is deleted with them. Give each end a node id (and optionally a magnet side), or x/y for a free end."
+  },
+  {
+    "name": "import_svg",
+    "effect": "write",
+    "description": "Import raw SVG markup onto the canvas as editable layers, as pasting it into Figma does: a frame (a group when the SVG has no width, height, or viewBox) with a group per <g>, a vector per shape, and a text layer per <text>, named by their ids, and a mask group around clipped content. Supports common SVG shapes, text with <tspan> styles, inherited presentation attributes, opacity, transforms, gradients, clip paths, and internal <use> references."
+  },
+  {
+    "name": "import_mermaid",
+    "effect": "write",
+    "description": "Import a Mermaid flowchart (`flowchart` or `graph`) as editable FigJam layers, laid out automatically so nothing overlaps: each node a shape with text in its Mermaid shape, each subgraph a section, and each edge an elbowed connector joined to the layers it links, with its arrowheads, dotted or thick line, and label. classDef, class, and style fills, strokes, and text colours carry over. Without x and y the diagram goes to the right of what the parent already holds. Returns the layer id of every node and subgraph and the connector id of every edge, by Mermaid id."
+  },
+  {
+    "name": "import_code",
+    "effect": "write",
+    "description": "Import React or JSX source with Tailwind classes or inline styles, or HTML with CSS, as editable layers. Nothing in the pasted code runs: components it does not define become named frames and expressions it cannot know become placeholder text. css adds a stylesheet (a project globals.css); without x and y the layers go to the right of what the parent already holds. Returns the ids of the top-level layers and what the import could not keep."
+  },
+  {
+    "name": "import_html",
+    "effect": "write",
+    "description": "Import HTML and CSS as editable layers in the open document, styled as a browser styles them: flex and grid become auto layout, and text, fills, borders, radii, shadows, and images carry over. <style> blocks in the HTML apply; css adds a stylesheet; tailwind compiles the Tailwind classes the markup uses. Without x and y the layers go to the right of what the parent already holds. Returns the ids of the top-level layers."
+  },
+  {
+    "name": "generate_image",
+    "effect": "write",
+    "description": "Generate an image from a text prompt with the image service the user set up in Settings → Image services (BYOK). With id, the image fills that layer: it replaces the image the layer shows, or goes on top of its fills. Without id, it becomes a new rectangle layer at the image’s size (or the given width), beside the parent’s content unless x and y are given. It sends the prompt to that service with the user’s own key, costs them money, and takes a while, so call it only when the user asks for a generated image; prefer stock_photo for ordinary photography."
+  },
+  {
+    "name": "generate_svg",
+    "effect": "write",
+    "description": "Generate an illustration, icon, or logo mark from a text prompt as SVG with the vectorize service the user set up in Settings → Image services, and import it as editable vector layers, as import_svg does. The new frame goes beside the parent’s content unless x and y are given. It uses the user’s own key and takes a while, so call it only when the user asks for generated vector art; use insert_icon for standard icons."
+  },
+  {
+    "name": "remove_background",
+    "effect": "write",
+    "description": "Remove the background of the image a layer shows (its topmost visible image fill), leaving the subject on transparency, with the background service the user set up in Settings → Image services (BYOK). The layer keeps its size and how the image is framed. It sends the image to that service with the user’s own key, so call it only when the user asks."
+  },
+  {
+    "name": "replace_background",
+    "effect": "write",
+    "description": "Replace the background of the image a layer shows (its topmost visible image fill) with one described by a prompt, keeping the subject, with the image service the user set up in Settings → Image services (BYOK). The layer keeps its size and how the image is framed. It sends the image to that service with the user’s own key, so call it only when the user asks."
+  },
+  {
+    "name": "set_effects",
+    "effect": "write",
+    "description": "Set effects on a node (drop shadow, inner shadow, blur). Pass an array or a single effect."
+  },
+  {
+    "name": "set_reactions",
+    "effect": "write",
+    "description": "Replace the prototype connections on a layer. Use get_reactions to read them back. Refuses a trigger, action, transition, navigation or destination the prototype play cannot run. Set overflow scrolling with update_node overflow_direction."
+  },
+  {
+    "name": "set_opacity",
+    "effect": "write",
+    "description": "Set opacity of a node (0-1)."
+  },
+  {
+    "name": "set_font",
+    "effect": "write",
+    "description": "Set font properties of a text node."
+  },
+  {
+    "name": "set_visible",
+    "effect": "write",
+    "description": "Set visibility of a node."
+  },
+  {
+    "name": "set_constraints",
+    "effect": "write",
+    "description": "Set resize constraints for a node within its parent."
+  },
+  {
+    "name": "set_rotation",
+    "effect": "write",
+    "description": "Set rotation angle of a node in degrees."
+  },
+  {
+    "name": "set_minmax",
+    "effect": "write",
+    "description": "Set min/max width and height constraints on a node. Pass null to remove one."
+  },
+  {
+    "name": "set_font_range",
+    "effect": "write",
+    "description": "Set font properties, OpenType features, color, or a link for a text range."
+  },
+  {
+    "name": "set_text_range_style",
+    "effect": "write",
+    "description": "Set line height, letter spacing, text case, or decoration for a character range. Indices are UTF-16 code units, as the editor's text ranges are."
+  },
+  {
+    "name": "set_text_resize",
+    "effect": "write",
+    "description": "Set text auto-resize mode."
+  },
+  {
+    "name": "replace_fonts",
+    "effect": "write",
+    "description": "Replace font faces everywhere in the document: text layers, character runs, and text styles. Other faces keep their runs. One undoable step. Run list_fonts with scope \"document\" first to see the faces in use and which are missing."
+  },
+  {
+    "name": "set_blend",
+    "effect": "write",
+    "description": "Set blend mode of a node."
+  },
+  {
+    "name": "set_locked",
+    "effect": "write",
+    "description": "Set locked state of a node."
+  },
+  {
+    "name": "set_stroke_align",
+    "effect": "write",
+    "description": "Set stroke alignment of a node."
+  },
+  {
+    "name": "set_image_fill",
+    "effect": "write",
+    "description": "Set an image fill on a node from base64-encoded image data or an image URL (http, https, or data). A URL is fetched as figma.createImageAsync fetches it, up to 64 MB."
+  },
+  {
+    "name": "replace_matching_properties",
+    "effect": "write",
+    "description": "Swap one value for another on every layer that uses it, across the current page (default), the selection, or the given layers with their descendants: fill, text, and stroke colors, stroke weights, corner radii, font families, font styles, and font sizes. Each property takes a list of { from, to } pairs; colors match by hex, ignoring opacity unless from has alpha, and colors bound to variables are left alone. Layers of read-only library components are not changed and come back in read_only. Returns how many values changed per property and the layers changed."
+  },
+  {
+    "name": "rescale",
+    "effect": "write",
+    "description": "Scale layers as Figma’s Scale tool (K) does: their size together with text sizes, stroke weights, corner radii, effects, padding, and gaps, and their children with them, unlike node_resize, which changes only the box. Several layers scale together around one anchor of their joint bounds. Locked layers, layers inside instances, and connectors, sections, and sticky shapes are left as they are and listed in skipped."
+  },
+  {
+    "name": "clone_node",
+    "effect": "write",
+    "description": "Clone (duplicate) a node."
+  },
+  {
+    "name": "node_move",
+    "effect": "write",
+    "description": "Move a node to new coordinates."
+  },
+  {
+    "name": "rename_node",
+    "effect": "write",
+    "description": "Rename a node in the layers panel."
+  },
+  {
+    "name": "group_nodes",
+    "effect": "write",
+    "description": "Group selected nodes."
+  },
+  {
+    "name": "ungroup_node",
+    "effect": "write",
+    "description": "Ungroup a group node."
+  },
+  {
+    "name": "flatten_nodes",
+    "effect": "write",
+    "description": "Flatten nodes into a single vector."
+  },
+  {
+    "name": "node_to_component",
+    "effect": "write",
+    "description": "Convert one or more frames/groups into components."
+  },
+  {
+    "name": "node_bounds",
+    "effect": "read",
+    "description": "Get absolute bounding box of a node."
+  },
+  {
+    "name": "node_ancestors",
+    "effect": "read",
+    "description": "Get the ancestor chain from a node to the page root."
+  },
+  {
+    "name": "node_children",
+    "effect": "read",
+    "description": "Get direct children of a node."
+  },
+  {
+    "name": "node_tree",
+    "effect": "read",
+    "description": "Get a node tree with types and hierarchy."
+  },
+  {
+    "name": "node_bindings",
+    "effect": "read",
+    "description": "Get variable bindings for a node."
+  },
+  {
+    "name": "node_replace_with",
+    "effect": "write",
+    "description": "Replace a node with JSX content."
+  },
+  {
+    "name": "arrange",
+    "effect": "write",
+    "description": "Arrange layers so they stop overlapping or follow a structure. Modes:\n- spread (default): push overlapping layers apart, keeping each near where it was. Use it after creating layers that landed on each other.\n- compact: spread, then close the gaps, keeping the layers' relative places.\n- pack: pack the layers into rows in their order, as tidy as a page of screens or components.\n- grid, row, column: place them in a grid (cols), a row, or a column, in order, from the first layer.\n- flow: rank them along the connectors joining them, rerouting elbowed connectors with right-angled bends; for flowcharts, pipelines, and state machines.\n- tree: a tidy tree from its roots along the connectors; for sitemaps, org charts, and hierarchies.\n- radial: a tree in rings around its root; for mind maps.\n- network: joined layers near each other with no direction; for relationship maps.\nConnectors between the layers are found automatically. Include a section and all its children to lay them out inside it; a section given alone moves as one box. Layers outside chosen sections must share a parent. The arrangement keeps its top-left corner."
+  },
+  {
+    "name": "create_variations",
+    "effect": "write",
+    "description": "Copy a layer 1 to 8 times as versions side by side in a section beside it, so the person can compare them and keep one. Label each version with the one idea it tries (\"Calmer palette\", \"Denser list\"). Then change the layers inside each version with batch_update, set_* or render (parent_id = the version, or replace_id = a layer inside it); keep each version's own root layer, since a version whose root becomes another kind of layer (a frame for an instance) cannot replace the original. Check them all at once with export_image of the set id. The original does not change. On a version, it copies that version into the same set. Leave picking to the person (pick_variation)."
+  },
+  {
+    "name": "list_variations",
+    "effect": "read",
+    "description": "List sets of variations: the set holding a layer (its section, a version, or a layer inside one), or every set on the current page, each with its original and versions."
+  },
+  {
+    "name": "pick_variation",
+    "effect": "write",
+    "description": "Only when the person asked to pick or discard: keep one version of a set of variations in place of its original, which keeps its id, name, and place, and remove the rest; or discard them all with keep: null."
+  },
+  {
+    "name": "list_variables",
+    "effect": "read",
+    "description": "List all design variables (colors, numbers, strings, booleans)."
+  },
+  {
+    "name": "list_collections",
+    "effect": "read",
+    "description": "List all variable collections."
+  },
+  {
+    "name": "get_variable",
+    "effect": "read",
+    "description": "Get a variable by ID."
+  },
+  {
+    "name": "find_variables",
+    "effect": "read",
+    "description": "Find variables by name pattern."
+  },
+  {
+    "name": "create_variable",
+    "effect": "write",
+    "description": "Create a new variable in a collection."
+  },
+  {
+    "name": "set_variable",
+    "effect": "write",
+    "description": "Set the value of a variable for a specific mode."
+  },
+  {
+    "name": "delete_variable",
+    "effect": "write",
+    "description": "Delete a variable."
+  },
+  {
+    "name": "bind_variable",
+    "effect": "write",
+    "description": "Bind a variable to a node property. For fills/strokes color bindings use indexed format like \"fills/0/color\". Effects: \"effects/<i>/radius\", \"effects/<i>/spread\", \"effects/<i>/x\", \"effects/<i>/y\", \"effects/<i>/color\". Layout grids: \"layoutGrids/<i>/numSections\", \"layoutGrids/<i>/offset\", \"layoutGrids/<i>/sectionSize\", \"layoutGrids/<i>/gutterSize\"."
+  },
+  {
+    "name": "unbind_variable",
+    "effect": "write",
+    "description": "Remove a variable binding from a node property."
+  },
+  {
+    "name": "get_collection",
+    "effect": "read",
+    "description": "Get a variable collection by ID."
+  },
+  {
+    "name": "create_collection",
+    "effect": "write",
+    "description": "Create a new variable collection."
+  },
+  {
+    "name": "delete_collection",
+    "effect": "write",
+    "description": "Delete a variable collection and all its variables."
+  },
+  {
+    "name": "boolean_union",
+    "effect": "write",
+    "description": "Union (combine) multiple nodes."
+  },
+  {
+    "name": "boolean_subtract",
+    "effect": "write",
+    "description": "Subtract the second node from the first."
+  },
+  {
+    "name": "boolean_intersect",
+    "effect": "write",
+    "description": "Intersect multiple nodes."
+  },
+  {
+    "name": "boolean_exclude",
+    "effect": "write",
+    "description": "Exclude (XOR) multiple nodes."
+  },
+  {
+    "name": "path_get",
+    "effect": "read",
+    "description": "Get vector path data of a node."
+  },
+  {
+    "name": "path_set",
+    "effect": "write",
+    "description": "Set vector path data on a node. Provide a VectorNetwork JSON."
+  },
+  {
+    "name": "path_scale",
+    "effect": "write",
+    "description": "Scale vector path from center."
+  },
+  {
+    "name": "path_flip",
+    "effect": "write",
+    "description": "Flip vector path horizontally or vertically."
+  },
+  {
+    "name": "path_move",
+    "effect": "write",
+    "description": "Move all path points by an offset."
+  },
+  {
+    "name": "vectorize_image",
+    "effect": "write",
+    "description": "Convert the image a layer shows (its topmost visible image fill, on a layer of any kind) into editable vector paths with the vectorize service the user set up in Settings. The original layer stays; the paths go in a new frame beside it, whose id is returned. It sends the image to that service with the user’s own key and can take a few minutes, so call it only when the user asks for vectors from an image."
+  },
+  {
+    "name": "viewport_get",
+    "effect": "read",
+    "description": "Get current viewport position and zoom level."
+  },
+  {
+    "name": "viewport_set",
+    "effect": "read",
+    "description": "Set viewport position and zoom."
+  },
+  {
+    "name": "export_svg",
+    "effect": "read",
+    "description": "Export nodes as SVG markup. Returns the SVG string."
+  },
+  {
+    "name": "export_pdf",
+    "effect": "read",
+    "description": "Export nodes as a vector PDF document. Text remains selectable and keeps its line breaks, paths stay sharp at any zoom. Returns base64-encoded PDF data and the size of each PDF page. mode \"single\" (default) puts all ids on one PDF page; \"frames\" makes one PDF page per id (or per top-level frame of the current page); \"pages\" makes one PDF page per design page (all pages, or page_ids). embed_fonts embeds the TrueType file of each font face the text uses, and of a variable font a static file of each instance the text draws (its weight, optical size, and other axes), and reports which faces were embedded and which fell back to a standard PDF font."
+  },
+  {
+    "name": "export_image",
+    "effect": "read",
+    "description": "Export nodes as a raster image (PNG, JPG, or WEBP). Returns base64-encoded image data. Use to visually verify designs. quality sets JPG and WEBP compression."
+  },
+  {
+    "name": "export_video",
+    "effect": "read",
+    "description": "Record a prototype as a video, as Play shows it: start at a top-level frame, follow its After delay interactions (and optional scripted clicks) with their Dissolve and Smart animate transitions on a virtual clock, and return the file as base64 with the steps it recorded. The clip ends when play returns to the start frame (loops: true), when nothing else happens (the last frame is held `tail` seconds), or at maxDuration (truncated: true). Pass path to write the file instead of returning it."
+  },
+  {
+    "name": "export_html",
+    "effect": "read",
+    "description": "Export nodes as HTML code. style \"css\" (default) writes plain CSS: style attributes in a fragment, a stylesheet in a standalone document; \"tailwind\" writes Tailwind utility classes. html \"fragment\" (default) returns markup to paste into a page; \"standalone\" returns a whole document. assets \"inline\" (default) embeds images as data URLs; \"external\", for a standalone document, returns its stylesheet, images, and web fonts as separate files, listed in assets. layer_names writes each layer name as data-name; layer_ids writes each layer ID as data-pairdraw-node-id."
+  },
+  {
+    "name": "analyze_colors",
+    "effect": "read",
+    "description": "Analyze color palette usage across the current page. Shows frequency, variable bindings, and optionally clusters similar colors."
+  },
+  {
+    "name": "analyze_typography",
+    "effect": "read",
+    "description": "Analyze typography usage across the current page. Shows font families, sizes, weights, and their frequencies."
+  },
+  {
+    "name": "lint",
+    "effect": "read",
+    "description": "Check the design for accessibility and consistency issues: low text contrast, small touch targets and text, off-scale spacing and radius, colors that match a variable but are not bound, and structure hygiene. Findings are sorted by severity. A `fix` is safe to apply with lint_fix; `suggestions` change values and need judgment."
+  },
+  {
+    "name": "lint_fix",
+    "effect": "write",
+    "description": "Apply lint fixes: bind colors to the variable they match and round geometry to whole pixels. With suggestions: true, also apply each finding’s first suggestion (snap radius and spacing to the scale, raise text to the minimum size, convert groups to frames, delete hidden layers). Returns what was applied and what remains."
+  },
+  {
+    "name": "analyze_spacing",
+    "effect": "read",
+    "description": "Analyze spacing values (gap, padding) across the current page. Checks grid compliance."
+  },
+  {
+    "name": "analyze_clusters",
+    "effect": "read",
+    "description": "Find repeated design patterns (potential components). Groups nodes by structural signature — type, size, and child structure."
+  },
+  {
+    "name": "analyze_overlaps",
+    "effect": "read",
+    "description": "Detect visual overlaps and layout overflows across the current page. Useful for finding content that covers footers, text that bleeds outside frames, and accidental sibling overlaps. Returns the most severe findings first, up to `limit` and 64 KB; the summary counts them all."
+  },
+  {
+    "name": "diff_show",
+    "effect": "read",
+    "description": "Preview setting JSX attributes on a node, without changing it. Returns the patch, which diff_apply applies."
+  },
+  {
+    "name": "diff_apply",
+    "effect": "write",
+    "description": "Apply a patch from diff_create, diff_show, or diff_changes. Each node must still have the patch's old values unless force is set, and nothing changes unless every hunk applies. Use dryRun to check first."
+  },
+  {
+    "name": "script",
+    "effect": "write",
+    "description": "Create, edit, or run a code layer: a SCRIPT node whose program draws its own layers in the sandbox and runs again when it is resized or an input changes. Its source lives in the document. Declare controls with a leading @schema comment. Examples: a bar chart, or a grid of swatches driven by an @input color. Output is limited to 1000 layers per run and 2 seconds, has no components, and Math.random is seeded from the node, so a run is repeatable."
+  },
+  {
+    "name": "design_to_tokens",
+    "effect": "read",
+    "description": "Write the document variables as a stylesheet of CSS custom properties: defaults in :root, every other mode under its condition (a selector such as [data-theme=\"dark\"] or an @media query), aliases as var() references. The tailwind format puts tokens with a Tailwind v4 namespace (--color-*, --spacing-*, --radius-*, --text-*, …) in @theme and adds a @custom-variant per mode. The dtcg format returns W3C design token files instead: one per collection mode, text and effect styles as typography and shadow tokens, and a resolver document; collection and type filters do not apply to it. Issues lists tokens or modes that could not be written."
+  },
+  {
+    "name": "import_design_tokens",
+    "effect": "write",
+    "description": "Import W3C design token (DTCG) files into the document as variables, and typography and shadow tokens as text and effect styles. Pass each file with its path: a file per mode grouped by folder (as Figma exports modes), a .resolver.json with the files it refers to, or a Tokens Studio file with $themes. Collections and modes with the same names as existing ones are updated, variables are matched by name, and nothing is deleted. Returns what was added, updated, and skipped and why."
+  },
+  {
+    "name": "token_drift",
+    "effect": "read",
+    "description": "Compare design tokens in code with the document variables, without changing anything. Pass the stylesheets (CSS custom properties, Tailwind v4 @theme, shadcn/ui :root/.dark) or W3C design token files. Each finding names the collection, variable, and mode, the value in code and on the canvas, and its kind: code (changed in code since the last sync), canvas (changed on the canvas), conflict (changed on both, or never synced), added (new in code), missing (gone from code), or deleted (deleted on the canvas while the code still has it). With include_layers it also lists layers on the current page that use a raw color, radius, spacing, or font size a token holds without being bound to it."
+  },
+  {
+    "name": "sync_tokens",
+    "effect": "write",
+    "description": "Bring design tokens from code into the document variables and remember the link, so later syncs and token_drift know which side changed. Pass the same files as token_drift. Values changed only in code and tokens new in code always come in. A token changed on the canvas or on both sides follows conflicts: skip (default) leaves it as it is for a person to review, code takes the value in code, canvas keeps the canvas value. Tokens gone from code keep their variables. Returns how many tokens came in and what was left."
+  },
+  {
+    "name": "design_to_component_map",
+    "effect": "read",
+    "description": "Analyze the document and return a structured component decomposition: components (with variants, props, instance counts), screens, and a dependency overview."
+  }
+]

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["find", "héllo wörld", "--type", "TEXT", "--page", "Home"]
+status.code = 1
+fs.sandbox = true

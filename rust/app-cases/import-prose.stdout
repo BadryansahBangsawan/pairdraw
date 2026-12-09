@@ -1,0 +1,7 @@
+✓ Converted rust/parity/fixtures/negative-prose.txt → [CWD]/out/prose.fig
+[0] HTML/CSS import
+    input: rust/parity/fixtures/negative-prose.txt
+    output: [CWD]/out/prose.fig
+    format: fig
+    pages: 1
+    rootElements: 1

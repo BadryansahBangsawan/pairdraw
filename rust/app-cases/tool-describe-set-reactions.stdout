@@ -1,0 +1,463 @@
+
+[0] [tool] "set_reactions"
+    effect: write
+    about: Replace the prototype connections on a layer. Use get_reactions to read them back. Refuses a trigger, action, transition, navigation or destination the prototype play cannot run. Set overflow scrolling with update_node overflow_direction.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Node ID"
+    },
+    "reactions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "ON_CLICK",
+                      "ON_HOVER",
+                      "ON_PRESS"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "AFTER_TIMEOUT"
+                  },
+                  "timeout": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "timeout"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "MOUSE_ENTER",
+                      "MOUSE_LEAVE"
+                    ],
+                    "type": "string"
+                  },
+                  "delay": {
+                    "type": "number",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "deprecatedVersion": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "NODE"
+                    },
+                    "destinationId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "NAVIGATE/OVERLAY: a top-level frame on the page; CHANGE_TO: a variant of the set the layer is a variant of, an instance of, or inside; SCROLL_TO: a layer in the layer's top-level frame. Omit only for CHANGE_TO, and name the variant with variantProperties."
+                    },
+                    "variantProperties": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "minProperties": 1,
+                      "description": "CHANGE_TO: the values of the variant to change to, in the layer's nearest component set, such as { State: \"Hover\" }. Name every property of a set whose variants share values, as a partial match is refused. Resolved to the variant, so get_reactions reads it back as a destinationId."
+                    },
+                    "navigation": {
+                      "enum": [
+                        "NAVIGATE",
+                        "OVERLAY",
+                        "CHANGE_TO",
+                        "SCROLL_TO"
+                      ],
+                      "type": "string"
+                    },
+                    "transition": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "INSTANT",
+                            "DISSOLVE",
+                            "SMART_ANIMATE"
+                          ],
+                          "type": "string"
+                        },
+                        "duration": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "easing": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "EASE_OUT",
+                                "EASE_IN",
+                                "EASE_IN_AND_OUT",
+                                "LINEAR",
+                                "EASE_IN_BACK",
+                                "EASE_OUT_BACK",
+                                "EASE_IN_AND_OUT_BACK",
+                                "GENTLE",
+                                "QUICK",
+                                "BOUNCY",
+                                "SLOW",
+                                "CUSTOM_CUBIC_BEZIER",
+                                "CUSTOM_SPRING"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "duration"
+                      ],
+                      "additionalProperties": false,
+                      "default": {
+                        "type": "INSTANT",
+                        "duration": 0
+                      }
+                    },
+                    "overlayRelativePosition": {
+                      "enum": [
+                        "CENTER",
+                        "TOP_LEFT",
+                        "TOP_CENTER",
+                        "TOP_RIGHT",
+                        "BOTTOM_LEFT",
+                        "BOTTOM_CENTER",
+                        "BOTTOM_RIGHT"
+                      ],
+                      "type": "string",
+                      "default": "CENTER"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "navigation"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "BACK"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "CLOSE"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "SET_VARIABLE"
+                    },
+                    "variableId": {
+                      "type": "string"
+                    },
+                    "variableValue": {
+                      "$ref": "#/$defs/0"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "variableValue"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "SET_VARIABLE_MODE"
+                    },
+                    "variableCollectionId": {
+                      "type": "string"
+                    },
+                    "variableModeId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "CONDITIONAL"
+                    },
+                    "conditionalBlocks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "condition": {
+                            "$ref": "#/$defs/0"
+                          },
+                          "actions": {
+                            "type": "array",
+                            "items": {}
+                          }
+                        },
+                        "required": [
+                          "actions"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "conditionalBlocks"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "trigger",
+          "actions"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Prototype connections in Figma's plugin shape: [{ trigger: { type: 'ON_CLICK' | 'ON_HOVER' | 'ON_PRESS' } | { type: 'MOUSE_ENTER' | 'MOUSE_LEAVE', delay?: seconds } | { type: 'AFTER_TIMEOUT', timeout: seconds }, actions: [{ type: 'NODE', destinationId, navigation: 'NAVIGATE' | 'OVERLAY' | 'CHANGE_TO' | 'SCROLL_TO', transition: { type: 'INSTANT' | 'DISSOLVE' | 'SMART_ANIMATE', duration: seconds, easing?: { type: 'EASE_OUT' | 'EASE_IN' | 'EASE_IN_AND_OUT' | 'LINEAR' } }, overlayRelativePosition?: 'CENTER' | ... } | { type: 'BACK' } | { type: 'CLOSE' }] }]. NAVIGATE and OVERLAY point at a top-level frame on the same page; CHANGE_TO at another variant of the set the layer is a variant of, an instance of, or inside (set it once on the main component variant and every instance gets it), named by destinationId or by variantProperties such as { State: \"Hover\" }; SCROLL_TO at a layer in the layer's top-level frame. ON_HOVER and ON_PRESS undo their action when the pointer leaves or lifts. SMART_ANIMATE moves the layers two frames or variants share by name and place, and fades the rest; easing defaults to EASE_OUT."
+    }
+  },
+  "required": [
+    "id",
+    "reactions"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$defs": {
+    "0": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "color"
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "r": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "g": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "b": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "a": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "r",
+                "g",
+                "b"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "alias"
+            },
+            "variableId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "variableId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "expression"
+            },
+            "fn": {
+              "enum": [
+                "ADDITION",
+                "SUBTRACTION",
+                "RESOLVE_VARIANT",
+                "MULTIPLY",
+                "DIVIDE",
+                "EQUALS",
+                "NOT_EQUAL",
+                "LESS_THAN",
+                "LESS_THAN_OR_EQUAL",
+                "GREATER_THAN",
+                "GREATER_THAN_OR_EQUAL",
+                "AND",
+                "OR",
+                "NOT",
+                "STRINGIFY",
+                "TERNARY",
+                "VAR_MODE_LOOKUP",
+                "NEGATE",
+                "IS_TRUTHY",
+                "KEYFRAME",
+                "COMPOSE_COLOR"
+              ],
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/0"
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "fn",
+            "args"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}
+

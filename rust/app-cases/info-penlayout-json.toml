@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["info", "rust/parity/fixtures/pen-layout-defaults.pen", "--json"]
+status.code = 0
+fs.sandbox = true

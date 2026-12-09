@@ -1,0 +1,22 @@
+Pixel diff between two rendered nodes, written as a PNG (diff visual)
+
+USAGE diff visual [OPTIONS] [FILE] --from --to -o, --output
+
+ARGUMENTS
+
+  FILE    Document file path (omit to connect to running app)    
+
+OPTIONS
+
+        --from (required)    Source node ID                                                   
+          --to (required)    Target node ID                                                   
+            --document-id    Target Pairdraw document/tab ID when connected to the running app
+                --page-id    Page ID, as pairdraw pages lists it (default: current page)    
+                   --page    Page name (default: current page)                                
+                   --json    Output as JSON                                                   
+  -o, --output (required)    Diff PNG path                                                    
+                  --scale    Render scale before the max-edge limit (default: 1)              
+               --max-edge    Maximum image width or height (default: 1280)                    
+              --threshold    Color tolerance 0–1; smaller is stricter (default: 0.1)          
+
+

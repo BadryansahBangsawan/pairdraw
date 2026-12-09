@@ -1,0 +1,48 @@
+
+[Mode] "Light, Dark"
+
+[0]  --background
+     value: #f2f3f0
+     type: color
+[1]  --border
+     value: #cbccc9
+     type: color
+[2]  --radius-none
+     value: 0
+     type: float
+[3]  --muted-foreground
+     value: #666666
+     type: color
+[4]  --font-primary
+     value: JetBrains Mono
+     type: string
+[5]  --color-success
+     value: #dfe6e1
+     type: color
+[6]  --radius-pill
+     value: 999
+     type: float
+[7]  --color-success-foreground
+     value: #004d1a
+     type: color
+[8]  --foreground
+     value: #111111
+     type: color
+[9]  --font-secondary
+     value: Geist
+     type: string
+[10] --color-warning
+     value: #e9e3d8
+     type: color
+[11] --color-warning-foreground
+     value: #804200
+     type: color
+[12] --secondary
+     value: #e7e8e5
+     type: color
+[13] --secondary-foreground
+     value: #111111
+     type: color
+
+14 variables, 1 collections
+

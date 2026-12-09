@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tokens", "İstanbul"]
+status.code = 1
+fs.sandbox = true

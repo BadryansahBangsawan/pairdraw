@@ -1,0 +1,103 @@
+{
+  "collections": [
+    {
+      "id": "1715122401:6",
+      "name": "Theme",
+      "modes": [
+        "Light",
+        "Dark"
+      ],
+      "variables": [
+        {
+          "id": "1715122401:9",
+          "name": "color/background",
+          "type": "COLOR",
+          "value": "#f4f5f7"
+        },
+        {
+          "id": "1715122401:10",
+          "name": "color/surface",
+          "type": "COLOR",
+          "value": "#ffffff"
+        },
+        {
+          "id": "1715122401:11",
+          "name": "color/border",
+          "type": "COLOR",
+          "value": "#e1e4ea"
+        },
+        {
+          "id": "1715122401:12",
+          "name": "color/text",
+          "type": "COLOR",
+          "value": "#191c21"
+        },
+        {
+          "id": "1715122401:13",
+          "name": "color/text-muted",
+          "type": "COLOR",
+          "value": "#5a616e"
+        },
+        {
+          "id": "1715122401:14",
+          "name": "color/primary",
+          "type": "COLOR",
+          "value": "#3451d1"
+        },
+        {
+          "id": "1715122401:15",
+          "name": "color/on-primary",
+          "type": "COLOR",
+          "value": "#ffffff"
+        },
+        {
+          "id": "1715122401:16",
+          "name": "color/secondary",
+          "type": "COLOR",
+          "value": "#e9ecf2"
+        }
+      ]
+    },
+    {
+      "id": "1715122401:17",
+      "name": "Size",
+      "modes": [
+        "Mode 1"
+      ],
+      "variables": [
+        {
+          "id": "1715122401:19",
+          "name": "radius/control",
+          "type": "FLOAT",
+          "value": "8"
+        },
+        {
+          "id": "1715122401:20",
+          "name": "radius/card",
+          "type": "FLOAT",
+          "value": "12"
+        },
+        {
+          "id": "1715122401:21",
+          "name": "space/sm",
+          "type": "FLOAT",
+          "value": "8"
+        },
+        {
+          "id": "1715122401:22",
+          "name": "space/md",
+          "type": "FLOAT",
+          "value": "16"
+        },
+        {
+          "id": "1715122401:23",
+          "name": "space/lg",
+          "type": "FLOAT",
+          "value": "24"
+        }
+      ]
+    }
+  ],
+  "totalVariables": 13,
+  "totalCollections": 2
+}

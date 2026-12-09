@@ -1,0 +1,30 @@
+[
+  {
+    "id": "T3Um0",
+    "name": "Button/Large/Default",
+    "type": "COMPONENT",
+    "width": 78,
+    "height": 48
+  },
+  {
+    "id": "fd4qq",
+    "name": "plus",
+    "type": "FRAME",
+    "width": 24,
+    "height": 24
+  },
+  {
+    "id": "NWqkO",
+    "name": "Vector",
+    "type": "VECTOR",
+    "width": 12,
+    "height": 12
+  },
+  {
+    "id": "8RtfK",
+    "name": "Button",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  }
+]

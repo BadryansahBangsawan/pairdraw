@@ -1,0 +1,20 @@
+Import HTML/CSS/Tailwind into a Pairdraw document (pairdraw import v0.22.5)
+
+USAGE pairdraw import [OPTIONS] <FILE>
+
+ARGUMENTS
+
+  FILE    Input file path: HTML, or JSX/TSX code    
+
+OPTIONS
+
+          -o, --output    Output file path (default: <name>.<format>)     
+    -f, --format="fig"    Output format: fig or json (default: fig)       
+                 --css    CSS file to apply before conversion             
+             --cssText    Inline CSS text to apply before conversion      
+            --tailwind    Tailwind utility candidates to compile and apply
+        --tailwindFile    File containing Tailwind utility candidates     
+  --pageName="DOM/CSS"    Scene graph page name (default: DOM/CSS)        
+                --json    Print a machine-readable summary to stdout      
+
+

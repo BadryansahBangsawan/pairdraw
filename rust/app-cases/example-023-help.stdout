@@ -1,0 +1,38 @@
+Pairdraw CLI — inspect, export, and lint design documents, and drive the running app (pairdraw v0.22.5)
+
+USAGE pairdraw agent|analyze|check|convert|design-memory|diff|documents|eval|export|import|find|formats|fonts|info|lint|libraries|models|query|node|pages|redo|selection|settings|shell|tool|tokens|tree|undo|variables
+
+COMMANDS
+
+          agent    Drive a document from a model: run, and see which tools it may call                                                                                                                     
+        analyze    Analyze design tokens and patterns                                                                                                                                                      
+          check    Check design files for CI: render each frame at several widths, compare variables with the stylesheet they come from, and list the design-memory findings the base revision did not have
+        convert    Convert a document to another writable format                                                                                                                                           
+  design-memory    Show the document's design memory: the colors, fonts, sizes, spacing and radii agents may use, its decisions, and its examples                                                          
+           diff    Compare nodes and documents, and apply property patches                                                                                                                                 
+      documents    List, open, create, save, close, and switch documents in the running app                                                                                                                
+           eval    Execute JavaScript with Figma plugin API                                                                                                                                                
+         export    Export a document to fig, drawio, png, jpg, webp, svg, pdf, pptx, jsx, tailwind-jsx, html, or storybook                                                                                 
+         import    Import HTML/CSS/Tailwind into a Pairdraw document                                                                                                                                       
+           find    Find nodes by name or type                                                                                                                                                              
+        formats    List supported document and export formats                                                                                                                                              
+          fonts    Report fonts used by a document                                                                                                                                                         
+           info    Show document info (pages, node counts, fonts, reader diagnostics)                                                                                                                      
+           lint    Lint design documents for consistency, structure, and accessibility issues                                                                                                              
+      libraries    Manage component library catalogs                                                                                                                                                       
+         models    List the AI providers and models the chat can use                                                                                                                                       
+          query    Query nodes using XPath selectors                                                                                                                                                       
+           node    Show detailed node properties by ID                                                                                                                                                     
+          pages    List pages in a document                                                                                                                                                                
+           redo    Redo the last change made through automation in a document open in the running app                                                                                                      
+      selection    Get current selection from the running app                                                                                                                                              
+       settings    Read and change editor settings in the running app                                                                                                                                      
+          shell    Open a document once and run tools on it line by line, with save() and exit(); reads commands from stdin when it is not a terminal                                                      
+           tool    List, describe, and call editor tools (the same set MCP exposes)                                                                                                                        
+         tokens    Print design variables as a stylesheet of CSS custom properties or a Tailwind v4 theme, or write them as W3C design token files                                                         
+           tree    Print the node tree                                                                                                                                                                     
+           undo    Undo the last change made through automation in a document open in the running app                                                                                                      
+      variables    List design variables and collections                                                                                                                                                   
+
+Use pairdraw <command> --help for more information about a command.
+

@@ -1,0 +1,257 @@
+[
+  {
+    "id": "fig",
+    "label": "Pairdraw Document",
+    "role": "native-document",
+    "category": "document",
+    "extensions": [
+      "fig",
+      "jam"
+    ],
+    "mimeTypes": [
+      "application/octet-stream"
+    ],
+    "support": [
+      "read",
+      "write",
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "pen",
+    "label": "Pencil Document",
+    "role": "interchange-document",
+    "category": "document",
+    "extensions": [
+      "pen"
+    ],
+    "mimeTypes": [
+      "application/json",
+      "text/plain"
+    ],
+    "support": [
+      "read",
+      "write"
+    ]
+  },
+  {
+    "id": "drawio",
+    "label": "draw.io Diagram",
+    "role": "interchange-document",
+    "category": "document",
+    "extensions": [
+      "drawio",
+      "dio"
+    ],
+    "mimeTypes": [
+      "application/vnd.jgraph.mxfile"
+    ],
+    "support": [
+      "read",
+      "write",
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "mermaid",
+    "label": "Mermaid Diagram",
+    "role": "interchange-document",
+    "category": "document",
+    "extensions": [
+      "mmd",
+      "mermaid"
+    ],
+    "mimeTypes": [
+      "text/vnd.mermaid"
+    ],
+    "support": [
+      "read"
+    ]
+  },
+  {
+    "id": "png",
+    "label": "PNG",
+    "role": "derived-export",
+    "category": "raster",
+    "extensions": [
+      "png"
+    ],
+    "mimeTypes": [
+      "image/png"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "jpg",
+    "label": "JPG",
+    "role": "derived-export",
+    "category": "raster",
+    "extensions": [
+      "jpg"
+    ],
+    "mimeTypes": [
+      "image/jpeg"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "webp",
+    "label": "WEBP",
+    "role": "derived-export",
+    "category": "raster",
+    "extensions": [
+      "webp"
+    ],
+    "mimeTypes": [
+      "image/webp"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "svg",
+    "label": "SVG",
+    "role": "derived-export",
+    "category": "vector",
+    "extensions": [
+      "svg"
+    ],
+    "mimeTypes": [
+      "image/svg+xml"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "pdf",
+    "label": "PDF",
+    "role": "derived-export",
+    "category": "vector",
+    "extensions": [
+      "pdf"
+    ],
+    "mimeTypes": [
+      "application/pdf"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "pptx",
+    "label": "PowerPoint",
+    "role": "derived-export",
+    "category": "print",
+    "extensions": [
+      "pptx"
+    ],
+    "mimeTypes": [
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "jsx",
+    "label": "JSX",
+    "role": "derived-export",
+    "category": "code",
+    "extensions": [
+      "jsx"
+    ],
+    "mimeTypes": [
+      "text/plain",
+      "text/jsx"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "tailwind-jsx",
+    "label": "Tailwind JSX",
+    "role": "derived-export",
+    "category": "code",
+    "extensions": [
+      "jsx"
+    ],
+    "mimeTypes": [
+      "text/plain",
+      "text/jsx"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "html",
+    "label": "HTML",
+    "role": "derived-export",
+    "category": "code",
+    "extensions": [
+      "html"
+    ],
+    "mimeTypes": [
+      "text/html"
+    ],
+    "support": [
+      "export-document",
+      "export-page",
+      "export-selection",
+      "export-node"
+    ]
+  },
+  {
+    "id": "html",
+    "label": "HTML",
+    "role": "interchange-document",
+    "category": "document",
+    "extensions": [
+      "html",
+      "htm"
+    ],
+    "mimeTypes": [
+      "text/html"
+    ],
+    "support": [
+      "read"
+    ]
+  }
+]

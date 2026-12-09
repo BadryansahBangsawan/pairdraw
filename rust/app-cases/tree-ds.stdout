@@ -1,0 +1,124 @@
+[
+  {
+    "id": "1715122401:28",
+    "name": "Button",
+    "type": "COMPONENT_SET",
+    "x": 0,
+    "y": 0,
+    "width": 208,
+    "height": 77,
+    "children": [
+      {
+        "id": "1715122401:24",
+        "name": "Variant=Primary",
+        "type": "COMPONENT",
+        "x": 20,
+        "y": 20,
+        "width": 76,
+        "height": 37,
+        "children": [
+          {
+            "id": "1715122401:25",
+            "name": "Label",
+            "type": "TEXT",
+            "x": 16,
+            "y": 10,
+            "width": 44,
+            "height": 17
+          }
+        ]
+      },
+      {
+        "id": "1715122401:26",
+        "name": "Variant=Secondary",
+        "type": "COMPONENT",
+        "x": 112,
+        "y": 20,
+        "width": 76,
+        "height": 37,
+        "children": [
+          {
+            "id": "1715122401:27",
+            "name": "Label",
+            "type": "TEXT",
+            "x": 16,
+            "y": 10,
+            "width": 44,
+            "height": 17
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "1715122401:29",
+    "name": "Card",
+    "type": "COMPONENT",
+    "x": 0,
+    "y": 160,
+    "width": 320,
+    "height": 173,
+    "children": [
+      {
+        "id": "1715122401:30",
+        "name": "Title",
+        "type": "TEXT",
+        "x": 24,
+        "y": 24,
+        "width": 272,
+        "height": 22
+      },
+      {
+        "id": "1715122401:31",
+        "name": "Content",
+        "type": "FRAME",
+        "x": 24,
+        "y": 62,
+        "width": 272,
+        "height": 34,
+        "children": [
+          {
+            "id": "1715122401:32",
+            "name": "Body",
+            "type": "TEXT",
+            "x": 0,
+            "y": 0,
+            "width": 272,
+            "height": 34
+          }
+        ]
+      },
+      {
+        "id": "1715122401:33",
+        "name": "Actions",
+        "type": "FRAME",
+        "x": 24,
+        "y": 112,
+        "width": 272,
+        "height": 37,
+        "children": [
+          {
+            "id": "1715122401:34",
+            "name": "Variant=Primary",
+            "type": "INSTANCE",
+            "x": 0,
+            "y": 0,
+            "width": 76,
+            "height": 37,
+            "children": [
+              {
+                "id": "0:3",
+                "name": "Label",
+                "type": "TEXT",
+                "x": 16,
+                "y": 10,
+                "width": 44,
+                "height": 17
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

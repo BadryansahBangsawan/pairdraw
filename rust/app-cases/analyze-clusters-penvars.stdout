@@ -1,0 +1,34 @@
+{
+  "clusters": [
+    {
+      "signature": "FRAME:220x160|TEXT:1",
+      "nodes": [
+        {
+          "id": "literal",
+          "name": "Literal values",
+          "type": "FRAME",
+          "width": 220,
+          "height": 160,
+          "childCount": 1
+        },
+        {
+          "id": "plain",
+          "name": "$name references",
+          "type": "FRAME",
+          "width": 220,
+          "height": 160,
+          "childCount": 1
+        },
+        {
+          "id": "dashed",
+          "name": "$--name references",
+          "type": "FRAME",
+          "width": 220,
+          "height": 160,
+          "childCount": 1
+        }
+      ]
+    }
+  ],
+  "totalNodes": 7
+}

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tokens", "héllo wörld", "--project", "./app", "--write"]
+status.code = 1
+fs.sandbox = true

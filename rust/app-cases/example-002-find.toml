@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["find", "design.pen", "--type", "TEXT"]
+status.code = 1
+fs.sandbox = true

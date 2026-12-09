@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tokens", "héllo wörld", "--sync", "src/app.css", "--write"]
+status.code = 1
+fs.sandbox = true
+fs.base = "trap-070-tokens.in"

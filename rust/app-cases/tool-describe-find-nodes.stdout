@@ -1,0 +1,38 @@
+
+[0] [tool] "find_nodes"
+    effect: read
+    about: Find nodes by name pattern and/or type.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name substring to match (case-insensitive)"
+    },
+    "type": {
+      "enum": [
+        "FRAME",
+        "RECTANGLE",
+        "ROUNDED_RECTANGLE",
+        "ELLIPSE",
+        "TEXT",
+        "LINE",
+        "STAR",
+        "POLYGON",
+        "SECTION",
+        "GROUP",
+        "COMPONENT",
+        "INSTANCE",
+        "VECTOR"
+      ],
+      "type": "string",
+      "description": "Node type filter; RECTANGLE also finds rectangles read from .fig files"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

@@ -1,0 +1,12 @@
+Manage component library catalogs (pairdraw libraries v0.22.5)
+
+USAGE pairdraw libraries list|publish|seed
+
+COMMANDS
+
+     list    List component libraries in a filesystem catalog                
+  publish    Publish a document as a component library revision              
+     seed    Publish the built-in Pairdraw Basics set to a filesystem catalog
+
+Use pairdraw libraries <command> --help for more information about a command.
+

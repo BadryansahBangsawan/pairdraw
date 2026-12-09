@@ -1,0 +1,603 @@
+[
+  {
+    "id": "tMcTy",
+    "name": "Step 2 Frame",
+    "type": "FRAME",
+    "x": -342,
+    "y": 300,
+    "width": 1440,
+    "height": 284,
+    "children": [
+      {
+        "id": "8vM6Y",
+        "name": "table",
+        "type": "FRAME",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 284,
+        "children": [
+          {
+            "id": "yenJQ",
+            "name": "headerRow",
+            "type": "FRAME",
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 44,
+            "children": [
+              {
+                "id": "sqVKX",
+                "name": "statusHeader",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "lmf6z",
+                    "name": "Label",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 136,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "ezfCh",
+                "name": "nameHeader",
+                "type": "FRAME",
+                "x": 160,
+                "y": 0,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "MyCud",
+                    "name": "Label",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 216,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "0ldrD",
+                "name": "descHeader",
+                "type": "FRAME",
+                "x": 400,
+                "y": 0,
+                "width": 800,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "TcZUY",
+                    "name": "Label",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 776,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "xZ35W",
+                "name": "dateHeader",
+                "type": "FRAME",
+                "x": 1200,
+                "y": 0,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "fn6Yp",
+                    "name": "Label",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 216,
+                    "height": 20
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "xQYgw",
+            "name": "row1",
+            "type": "FRAME",
+            "x": 0,
+            "y": 44,
+            "width": 1440,
+            "height": 60,
+            "children": [
+              {
+                "id": "xyh1A",
+                "name": "cell1_1",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 60,
+                "children": [
+                  {
+                    "id": "7sf3L",
+                    "name": "label1",
+                    "type": "FRAME",
+                    "x": 12,
+                    "y": 12,
+                    "width": 16,
+                    "height": 36,
+                    "children": [
+                      {
+                        "id": "hQfg7",
+                        "name": "icon-Star-2",
+                        "type": "FRAME",
+                        "x": 0,
+                        "y": 0,
+                        "width": 16,
+                        "height": 16,
+                        "children": [
+                          {
+                            "id": "bfsaA",
+                            "name": "Vector 2134",
+                            "type": "VECTOR",
+                            "x": 2,
+                            "y": 2,
+                            "width": 12,
+                            "height": 12
+                          }
+                        ]
+                      },
+                      {
+                        "id": "vyafU",
+                        "name": "Text",
+                        "type": "TEXT",
+                        "x": 8,
+                        "y": 8,
+                        "width": 0,
+                        "height": 20
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "KcWns",
+                "name": "cell1_2",
+                "type": "FRAME",
+                "x": 160,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "dmRQr",
+                    "name": "text1_2",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "gfjMN",
+                "name": "cell1_3",
+                "type": "FRAME",
+                "x": 400,
+                "y": 8,
+                "width": 800,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "C5Srv",
+                    "name": "text1_3",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "eQLRn",
+                "name": "cell1_4",
+                "type": "FRAME",
+                "x": 1200,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "8V0iw",
+                    "name": "text1_4",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fBU8e",
+            "name": "row2",
+            "type": "FRAME",
+            "x": 0,
+            "y": 104,
+            "width": 1440,
+            "height": 60,
+            "children": [
+              {
+                "id": "IXh0q",
+                "name": "cell2_1",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 60,
+                "children": [
+                  {
+                    "id": "bBwqn",
+                    "name": "label2",
+                    "type": "FRAME",
+                    "x": 12,
+                    "y": 12,
+                    "width": 16,
+                    "height": 36,
+                    "children": [
+                      {
+                        "id": "kuVAj",
+                        "name": "icon-Star-2",
+                        "type": "FRAME",
+                        "x": 0,
+                        "y": 0,
+                        "width": 16,
+                        "height": 16,
+                        "children": [
+                          {
+                            "id": "xpHWn",
+                            "name": "Vector 2134",
+                            "type": "VECTOR",
+                            "x": 2,
+                            "y": 2,
+                            "width": 12,
+                            "height": 12
+                          }
+                        ]
+                      },
+                      {
+                        "id": "f8lmB",
+                        "name": "Text",
+                        "type": "TEXT",
+                        "x": 8,
+                        "y": 8,
+                        "width": 0,
+                        "height": 20
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "Aq6nR",
+                "name": "cell2_2",
+                "type": "FRAME",
+                "x": 160,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "QcQDZ",
+                    "name": "text2_2",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "op4VX",
+                "name": "cell2_3",
+                "type": "FRAME",
+                "x": 400,
+                "y": 8,
+                "width": 800,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "GAr4U",
+                    "name": "text2_3",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "8hHaO",
+                "name": "cell2_4",
+                "type": "FRAME",
+                "x": 1200,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "2yr9Q",
+                    "name": "text2_4",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "lCEOB",
+            "name": "row3",
+            "type": "FRAME",
+            "x": 0,
+            "y": 164,
+            "width": 1440,
+            "height": 60,
+            "children": [
+              {
+                "id": "0V1hD",
+                "name": "cell3_1",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 60,
+                "children": [
+                  {
+                    "id": "m4d8M",
+                    "name": "label3",
+                    "type": "FRAME",
+                    "x": 12,
+                    "y": 12,
+                    "width": 16,
+                    "height": 36,
+                    "children": [
+                      {
+                        "id": "xtD4B",
+                        "name": "icon-Star-2",
+                        "type": "FRAME",
+                        "x": 0,
+                        "y": 0,
+                        "width": 16,
+                        "height": 16,
+                        "children": [
+                          {
+                            "id": "RUy24",
+                            "name": "Vector 2134",
+                            "type": "VECTOR",
+                            "x": 2,
+                            "y": 2,
+                            "width": 12,
+                            "height": 12
+                          }
+                        ]
+                      },
+                      {
+                        "id": "4CH4H",
+                        "name": "Text",
+                        "type": "TEXT",
+                        "x": 8,
+                        "y": 8,
+                        "width": 0,
+                        "height": 20
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "ISiZP",
+                "name": "cell3_2",
+                "type": "FRAME",
+                "x": 160,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "89Sn8",
+                    "name": "text3_2",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "byVdB",
+                "name": "cell3_3",
+                "type": "FRAME",
+                "x": 400,
+                "y": 8,
+                "width": 800,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "OlqlE",
+                    "name": "text3_3",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "i5v93",
+                "name": "cell3_4",
+                "type": "FRAME",
+                "x": 1200,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "XvQPg",
+                    "name": "text3_4",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "vs7w0",
+            "name": "row4",
+            "type": "FRAME",
+            "x": 0,
+            "y": 224,
+            "width": 1440,
+            "height": 60,
+            "children": [
+              {
+                "id": "DuO65",
+                "name": "cell4_1",
+                "type": "FRAME",
+                "x": 0,
+                "y": 0,
+                "width": 160,
+                "height": 60,
+                "children": [
+                  {
+                    "id": "zPJ49",
+                    "name": "label4",
+                    "type": "FRAME",
+                    "x": 12,
+                    "y": 12,
+                    "width": 16,
+                    "height": 36,
+                    "children": [
+                      {
+                        "id": "HGqBt",
+                        "name": "icon-Star-2",
+                        "type": "FRAME",
+                        "x": 0,
+                        "y": 0,
+                        "width": 16,
+                        "height": 16,
+                        "children": [
+                          {
+                            "id": "Y9iKG",
+                            "name": "Vector 2134",
+                            "type": "VECTOR",
+                            "x": 2,
+                            "y": 2,
+                            "width": 12,
+                            "height": 12
+                          }
+                        ]
+                      },
+                      {
+                        "id": "VpMV3",
+                        "name": "Text",
+                        "type": "TEXT",
+                        "x": 8,
+                        "y": 8,
+                        "width": 0,
+                        "height": 20
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "KBNRC",
+                "name": "cell4_2",
+                "type": "FRAME",
+                "x": 160,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "UP7Sw",
+                    "name": "text4_2",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "aXh0R",
+                "name": "cell4_3",
+                "type": "FRAME",
+                "x": 400,
+                "y": 8,
+                "width": 800,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "iU8Zz",
+                    "name": "text4_3",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              },
+              {
+                "id": "xboou",
+                "name": "cell4_4",
+                "type": "FRAME",
+                "x": 1200,
+                "y": 8,
+                "width": 240,
+                "height": 44,
+                "children": [
+                  {
+                    "id": "WWEhL",
+                    "name": "text4_4",
+                    "type": "TEXT",
+                    "x": 12,
+                    "y": 12,
+                    "width": 0,
+                    "height": 20
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

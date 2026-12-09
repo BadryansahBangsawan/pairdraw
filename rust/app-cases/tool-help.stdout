@@ -1,0 +1,12 @@
+List, describe, and call editor tools (the same set MCP exposes) (pairdraw tool v0.22.5)
+
+USAGE pairdraw tool list|describe|call
+
+COMMANDS
+
+      list    List the tools available to tool call                                    
+  describe    Show a tool's description and JSON Schema for its arguments                
+      call    Run one tool against the running app, or headlessly against a document file
+
+Use pairdraw tool <command> --help for more information about a command.
+

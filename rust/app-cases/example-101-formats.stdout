@@ -1,0 +1,91 @@
+
+  14 formats
+
+[0]  Pairdraw Document (fig)
+     role: native-document
+     category: document
+     ext: .fig, .jam
+     support: read, write, export-document, export-page, export-selection, export-node
+     mime: application/octet-stream
+[1]  Pencil Document (pen)
+     role: interchange-document
+     category: document
+     ext: .pen
+     support: read, write
+     mime: application/json, text/plain
+[2]  draw.io Diagram (drawio)
+     role: interchange-document
+     category: document
+     ext: .drawio, .dio
+     support: read, write, export-document, export-page, export-selection, export-node
+     mime: application/vnd.jgraph.mxfile
+[3]  Mermaid Diagram (mermaid)
+     role: interchange-document
+     category: document
+     ext: .mmd, .mermaid
+     support: read
+     mime: text/vnd.mermaid
+[4]  PNG (png)
+     role: derived-export
+     category: raster
+     ext: .png
+     support: export-document, export-page, export-selection, export-node
+     mime: image/png
+[5]  JPG (jpg)
+     role: derived-export
+     category: raster
+     ext: .jpg
+     support: export-document, export-page, export-selection, export-node
+     mime: image/jpeg
+[6]  WEBP (webp)
+     role: derived-export
+     category: raster
+     ext: .webp
+     support: export-document, export-page, export-selection, export-node
+     mime: image/webp
+[7]  SVG (svg)
+     role: derived-export
+     category: vector
+     ext: .svg
+     support: export-document, export-page, export-selection, export-node
+     mime: image/svg+xml
+[8]  PDF (pdf)
+     role: derived-export
+     category: vector
+     ext: .pdf
+     support: export-document, export-page, export-selection, export-node
+     mime: application/pdf
+[9]  PowerPoint (pptx)
+     role: derived-export
+     category: print
+     ext: .pptx
+     support: export-document, export-page, export-selection, export-node
+     mime: application/vnd.openxmlformats-officedocument.presentationml.presentation
+[10] JSX (jsx)
+     role: derived-export
+     category: code
+     ext: .jsx
+     support: export-document, export-page, export-selection, export-node
+     mime: text/plain, text/jsx
+[11] Tailwind JSX (tailwind-jsx)
+     role: derived-export
+     category: code
+     ext: .jsx
+     support: export-document, export-page, export-selection, export-node
+     mime: text/plain, text/jsx
+[12] HTML (html)
+     role: derived-export
+     category: code
+     ext: .html
+     support: export-document, export-page, export-selection, export-node
+     mime: text/html
+[13] HTML (html)
+     role: interchange-document
+     category: document
+     ext: .html, .htm
+     support: read
+     mime: text/html
+
+Readable: fig, pen, drawio, mermaid, html
+Writable: fig, pen, drawio
+

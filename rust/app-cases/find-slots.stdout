@@ -1,0 +1,674 @@
+[
+  {
+    "id": "13:5",
+    "name": "C",
+    "type": "COMPONENT",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "13:4",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 24,
+    "height": 15
+  },
+  {
+    "id": "13:8",
+    "name": "W",
+    "type": "COMPONENT",
+    "width": 220,
+    "height": 60
+  },
+  {
+    "id": "13:6",
+    "name": "C",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "0:4",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 37,
+    "height": 15
+  },
+  {
+    "id": "13:9",
+    "name": "direct",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "0:5",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 37,
+    "height": 15
+  },
+  {
+    "id": "13:11",
+    "name": "placed",
+    "type": "INSTANCE",
+    "width": 220,
+    "height": 60
+  },
+  {
+    "id": "0:6",
+    "name": "C",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "0:7",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 41,
+    "height": 15
+  },
+  {
+    "id": "14:15",
+    "name": "Card empty slot",
+    "type": "COMPONENT",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "14:16",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "14:17",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 208,
+    "height": 100
+  },
+  {
+    "id": "14:18",
+    "name": "Card default content",
+    "type": "COMPONENT",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "14:19",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "14:20",
+    "name": "Body",
+    "type": "FRAME",
+    "width": 208,
+    "height": 59
+  },
+  {
+    "id": "14:21",
+    "name": "Default body",
+    "type": "TEXT",
+    "width": 73,
+    "height": 15
+  },
+  {
+    "id": "14:22",
+    "name": "Default image",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 208,
+    "height": 40
+  },
+  {
+    "id": "14:23",
+    "name": "Item",
+    "type": "COMPONENT",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "14:24",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "14:25",
+    "name": "List",
+    "type": "COMPONENT",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "14:26",
+    "name": "List",
+    "type": "TEXT",
+    "width": 21,
+    "height": 15
+  },
+  {
+    "id": "14:27",
+    "name": "Items",
+    "type": "FRAME",
+    "width": 208,
+    "height": 100
+  },
+  {
+    "id": "14:34",
+    "name": "Panel",
+    "type": "COMPONENT_SET",
+    "width": 320,
+    "height": 315
+  },
+  {
+    "id": "14:28",
+    "name": "Size=Small",
+    "type": "COMPONENT",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "14:29",
+    "name": "Small panel",
+    "type": "TEXT",
+    "width": 65,
+    "height": 15
+  },
+  {
+    "id": "14:30",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 208,
+    "height": 100
+  },
+  {
+    "id": "14:31",
+    "name": "Size=Large",
+    "type": "COMPONENT",
+    "width": 320,
+    "height": 155
+  },
+  {
+    "id": "14:32",
+    "name": "Large panel",
+    "type": "TEXT",
+    "width": 67,
+    "height": 15
+  },
+  {
+    "id": "14:33",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 288,
+    "height": 100
+  },
+  {
+    "id": "14:35",
+    "name": "A untouched",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "0:8",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:9",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 208,
+    "height": 100
+  },
+  {
+    "id": "14:38",
+    "name": "A filled",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 98
+  },
+  {
+    "id": "0:10",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:11",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 208,
+    "height": 43
+  },
+  {
+    "id": "0:12",
+    "name": "Added text",
+    "type": "TEXT",
+    "width": 63,
+    "height": 15
+  },
+  {
+    "id": "0:13",
+    "name": "Added rectangle",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 120,
+    "height": 24
+  },
+  {
+    "id": "14:46",
+    "name": "B untouched",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "0:14",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:15",
+    "name": "Body",
+    "type": "FRAME",
+    "width": 208,
+    "height": 59
+  },
+  {
+    "id": "0:16",
+    "name": "Default body",
+    "type": "TEXT",
+    "width": 73,
+    "height": 15
+  },
+  {
+    "id": "0:17",
+    "name": "Default image",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 208,
+    "height": 40
+  },
+  {
+    "id": "14:51",
+    "name": "B modified",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 134
+  },
+  {
+    "id": "0:18",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:19",
+    "name": "Body",
+    "type": "FRAME",
+    "width": 208,
+    "height": 79
+  },
+  {
+    "id": "0:20",
+    "name": "Inserted first",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 100,
+    "height": 16
+  },
+  {
+    "id": "0:21",
+    "name": "Default image",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 208,
+    "height": 40
+  },
+  {
+    "id": "0:22",
+    "name": "Added after default",
+    "type": "TEXT",
+    "width": 111,
+    "height": 15
+  },
+  {
+    "id": "14:62",
+    "name": "B cleared",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "0:23",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:24",
+    "name": "Body",
+    "type": "FRAME",
+    "width": 208,
+    "height": 59
+  },
+  {
+    "id": "14:69",
+    "name": "B reset",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "0:25",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:26",
+    "name": "Body",
+    "type": "FRAME",
+    "width": 208,
+    "height": 59
+  },
+  {
+    "id": "0:27",
+    "name": "Default body",
+    "type": "TEXT",
+    "width": 73,
+    "height": 15
+  },
+  {
+    "id": "0:28",
+    "name": "Default image",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 208,
+    "height": 40
+  },
+  {
+    "id": "14:79",
+    "name": "D untouched",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "0:29",
+    "name": "List",
+    "type": "TEXT",
+    "width": 21,
+    "height": 15
+  },
+  {
+    "id": "0:30",
+    "name": "Items",
+    "type": "FRAME",
+    "width": 208,
+    "height": 100
+  },
+  {
+    "id": "14:82",
+    "name": "D two items",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 123
+  },
+  {
+    "id": "0:31",
+    "name": "List",
+    "type": "TEXT",
+    "width": 21,
+    "height": 15
+  },
+  {
+    "id": "0:32",
+    "name": "Items",
+    "type": "FRAME",
+    "width": 208,
+    "height": 68
+  },
+  {
+    "id": "0:33",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:34",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "0:35",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:36",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "14:92",
+    "name": "D violations",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 215
+  },
+  {
+    "id": "0:37",
+    "name": "List",
+    "type": "TEXT",
+    "width": 21,
+    "height": 15
+  },
+  {
+    "id": "0:38",
+    "name": "Items",
+    "type": "FRAME",
+    "width": 208,
+    "height": 160
+  },
+  {
+    "id": "0:39",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:40",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "0:41",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:42",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "0:43",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:44",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "0:45",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:46",
+    "name": "Item",
+    "type": "TEXT",
+    "width": 25,
+    "height": 15
+  },
+  {
+    "id": "0:47",
+    "name": "Not preferred",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 208,
+    "height": 16
+  },
+  {
+    "id": "14:110",
+    "name": "Panel small filled",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 70
+  },
+  {
+    "id": "0:48",
+    "name": "Small panel",
+    "type": "TEXT",
+    "width": 65,
+    "height": 15
+  },
+  {
+    "id": "0:49",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 208,
+    "height": 15
+  },
+  {
+    "id": "0:50",
+    "name": "Slot content",
+    "type": "TEXT",
+    "width": 69,
+    "height": 15
+  },
+  {
+    "id": "14:116",
+    "name": "Panel switched to large",
+    "type": "INSTANCE",
+    "width": 320,
+    "height": 70
+  },
+  {
+    "id": "0:51",
+    "name": "Large panel",
+    "type": "TEXT",
+    "width": 67,
+    "height": 15
+  },
+  {
+    "id": "0:52",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 288,
+    "height": 15
+  },
+  {
+    "id": "0:53",
+    "name": "Survives variant switch?",
+    "type": "TEXT",
+    "width": 137,
+    "height": 15
+  },
+  {
+    "id": "14:125",
+    "name": "A nested",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 188
+  },
+  {
+    "id": "0:54",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:55",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 208,
+    "height": 133
+  },
+  {
+    "id": "0:56",
+    "name": "Card default content",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 133
+  },
+  {
+    "id": "0:57",
+    "name": "Card title",
+    "type": "TEXT",
+    "width": 53,
+    "height": 15
+  },
+  {
+    "id": "0:58",
+    "name": "Body",
+    "type": "FRAME",
+    "width": 208,
+    "height": 78
+  },
+  {
+    "id": "0:59",
+    "name": "Default body",
+    "type": "TEXT",
+    "width": 73,
+    "height": 15
+  },
+  {
+    "id": "0:60",
+    "name": "Default image",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 208,
+    "height": 40
+  },
+  {
+    "id": "0:61",
+    "name": "Inner added",
+    "type": "TEXT",
+    "width": 69,
+    "height": 15
+  }
+]

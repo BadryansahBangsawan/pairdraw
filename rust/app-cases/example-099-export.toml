@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "--page", "Components", "-o", "components.png"]
+status.code = 1
+fs.sandbox = true

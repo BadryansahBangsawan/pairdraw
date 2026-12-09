@@ -1,0 +1,28 @@
+{
+  "colors": [
+    {
+      "hex": "#4094d0",
+      "color": {
+        "r": 0.25098039215686274,
+        "g": 0.5803921568627451,
+        "b": 0.8156862745098039,
+        "a": 1
+      },
+      "count": 3,
+      "variableName": "--merk-blauw"
+    },
+    {
+      "hex": "#ffffff",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "count": 3,
+      "variableName": null
+    }
+  ],
+  "totalNodes": 7,
+  "clusters": []
+}

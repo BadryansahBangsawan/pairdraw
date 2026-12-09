@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "rust/parity/fixtures/paper-tailwind.tsx", "-o", "out/paper.fig", "--json"]
+status.code = 0
+fs.sandbox = true

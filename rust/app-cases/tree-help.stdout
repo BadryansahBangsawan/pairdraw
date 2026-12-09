@@ -1,0 +1,17 @@
+Print the node tree (pairdraw tree v0.22.5)
+
+USAGE pairdraw tree [OPTIONS] [FILE]
+
+ARGUMENTS
+
+  FILE    Document file path (omit to connect to running app)    
+
+OPTIONS
+
+        --depth    Max depth (default: unlimited)                                   
+  --document-id    Target Pairdraw document/tab ID when connected to the running app
+      --page-id    Page ID, as pairdraw pages lists it (default: first page)      
+         --page    Page name (default: first page)                                  
+         --json    Output as JSON                                                   
+
+

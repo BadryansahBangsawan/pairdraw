@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "describe", "export_image"]
+status.code = 0
+fs.sandbox = true

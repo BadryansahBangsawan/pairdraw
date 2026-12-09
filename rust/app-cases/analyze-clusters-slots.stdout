@@ -1,0 +1,216 @@
+{
+  "clusters": [
+    {
+      "signature": "INSTANCE:210x30|TEXT:1",
+      "nodes": [
+        {
+          "id": "0:33",
+          "name": "Item",
+          "type": "INSTANCE",
+          "width": 208,
+          "height": 32,
+          "childCount": 1
+        },
+        {
+          "id": "0:35",
+          "name": "Item",
+          "type": "INSTANCE",
+          "width": 208,
+          "height": 32,
+          "childCount": 1
+        },
+        {
+          "id": "0:39",
+          "name": "Item",
+          "type": "INSTANCE",
+          "width": 208,
+          "height": 32,
+          "childCount": 1
+        },
+        {
+          "id": "0:41",
+          "name": "Item",
+          "type": "INSTANCE",
+          "width": 208,
+          "height": 32,
+          "childCount": 1
+        },
+        {
+          "id": "0:43",
+          "name": "Item",
+          "type": "INSTANCE",
+          "width": 208,
+          "height": 32,
+          "childCount": 1
+        },
+        {
+          "id": "0:45",
+          "name": "Item",
+          "type": "INSTANCE",
+          "width": 208,
+          "height": 32,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:200x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "13:6",
+          "name": "C",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "13:9",
+          "name": "direct",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "0:6",
+          "name": "C",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 40,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "COMPONENT:240x160|FRAME:1,TEXT:1",
+      "nodes": [
+        {
+          "id": "14:15",
+          "name": "Card empty slot",
+          "type": "COMPONENT",
+          "width": 240,
+          "height": 155,
+          "childCount": 2
+        },
+        {
+          "id": "14:25",
+          "name": "List",
+          "type": "COMPONENT",
+          "width": 240,
+          "height": 155,
+          "childCount": 2
+        },
+        {
+          "id": "14:28",
+          "name": "Size=Small",
+          "type": "COMPONENT",
+          "width": 240,
+          "height": 155,
+          "childCount": 2
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:210x60|ROUNDED_RECTANGLE:1,TEXT:1",
+      "nodes": [
+        {
+          "id": "14:20",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "height": 59,
+          "childCount": 2
+        },
+        {
+          "id": "0:15",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "height": 59,
+          "childCount": 2
+        },
+        {
+          "id": "0:26",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "height": 59,
+          "childCount": 2
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:240x110|FRAME:1,TEXT:1",
+      "nodes": [
+        {
+          "id": "14:46",
+          "name": "B untouched",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 114,
+          "childCount": 2
+        },
+        {
+          "id": "14:62",
+          "name": "B cleared",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 114,
+          "childCount": 2
+        },
+        {
+          "id": "14:69",
+          "name": "B reset",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 114,
+          "childCount": 2
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:240x160|FRAME:1,TEXT:1",
+      "nodes": [
+        {
+          "id": "14:35",
+          "name": "A untouched",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 155,
+          "childCount": 2
+        },
+        {
+          "id": "14:79",
+          "name": "D untouched",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 155,
+          "childCount": 2
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:240x130|FRAME:1,TEXT:1",
+      "nodes": [
+        {
+          "id": "14:51",
+          "name": "B modified",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 134,
+          "childCount": 2
+        },
+        {
+          "id": "0:56",
+          "name": "Card default content",
+          "type": "INSTANCE",
+          "width": 240,
+          "height": 133,
+          "childCount": 2
+        }
+      ]
+    }
+  ],
+  "totalNodes": 97
+}

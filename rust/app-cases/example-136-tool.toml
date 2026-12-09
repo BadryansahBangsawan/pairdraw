@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "set_fill", "--document-id", "tab-123", "--args", '{"id":"0:5","color":"#2563eb"}']
+status.code = 1
+fs.sandbox = true

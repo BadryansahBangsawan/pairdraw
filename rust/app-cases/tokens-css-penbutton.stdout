@@ -1,0 +1,6 @@
+:root {
+  --color-primary: #FF8400;
+  --radius-pill: 999px;
+  --color-primary-foreground: #111111;
+  --font-primary: "JetBrains Mono";
+}

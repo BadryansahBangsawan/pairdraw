@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["info", "rust/parity/fixtures/ünïcode 👋.fig"]
+status.code = 1
+fs.sandbox = true

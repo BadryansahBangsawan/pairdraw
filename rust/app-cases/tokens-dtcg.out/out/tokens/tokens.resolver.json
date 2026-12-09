@@ -1,0 +1,17 @@
+{
+  "version": "2025-11-01",
+  "sets": {
+    "798": {
+      "sources": [
+        {
+          "$ref": "798/Mode 1.tokens.json"
+        }
+      ]
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/798"
+    }
+  ]
+}

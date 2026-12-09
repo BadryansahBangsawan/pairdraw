@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["lint", "a b", "--json"]
+status.code = 1
+fs.sandbox = true

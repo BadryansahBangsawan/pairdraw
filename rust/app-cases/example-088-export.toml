@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "design.fig", "--node", "1:23", "-s", "2", "-o", "button@2x.png"]
+status.code = 1
+fs.sandbox = true

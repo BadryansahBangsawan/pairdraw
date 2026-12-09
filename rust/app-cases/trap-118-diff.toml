@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["diff", "héllo wörld", "before.fig", "after.fig"]
+status.code = 1
+fs.sandbox = true

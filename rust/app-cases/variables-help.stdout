@@ -1,0 +1,17 @@
+List design variables and collections (pairdraw variables v0.22.5)
+
+USAGE pairdraw variables [OPTIONS] [FILE]
+
+ARGUMENTS
+
+  FILE    Document file path (omit to connect to running app)    
+
+OPTIONS
+
+   --collection    Filter by collection name                                        
+         --type    Filter by type: COLOR, FLOAT, STRING, BOOLEAN                    
+  --document-id    Target Pairdraw document/tab ID when connected to the running app
+      --page-id    Target page ID when connected to the running app                 
+         --json    Output as JSON                                                   
+
+

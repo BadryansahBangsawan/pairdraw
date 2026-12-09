@@ -1,0 +1,18 @@
+{
+  "input": "rust/parity/fixtures/login-page.tsx",
+  "output": "[CWD]/out/login.fig",
+  "format": "fig",
+  "pages": 1,
+  "rootElements": 1,
+  "report": {
+    "placeholders": 0,
+    "componentsAsFrames": 2,
+    "droppedProps": 1,
+    "approximations": 0,
+    "imagesAsPlaceholders": 0,
+    "layers": 7,
+    "variantsStripped": 1,
+    "tokensBound": 0,
+    "tokensAmbiguous": 0
+  }
+}

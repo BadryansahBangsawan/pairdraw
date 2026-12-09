@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "héllo wörld", "create_page", "design.fig", "--args", '{"name":"Icons"}', "--write"]
+status.code = 1
+fs.sandbox = true

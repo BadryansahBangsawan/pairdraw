@@ -1,0 +1,163 @@
+[
+  {
+    "id": "13:6",
+    "name": "C",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "13:9",
+    "name": "direct",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "13:11",
+    "name": "placed",
+    "type": "INSTANCE",
+    "width": 220,
+    "height": 60
+  },
+  {
+    "id": "0:6",
+    "name": "C",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 40
+  },
+  {
+    "id": "14:35",
+    "name": "A untouched",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "14:38",
+    "name": "A filled",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 98
+  },
+  {
+    "id": "14:46",
+    "name": "B untouched",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "14:51",
+    "name": "B modified",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 134
+  },
+  {
+    "id": "14:62",
+    "name": "B cleared",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "14:69",
+    "name": "B reset",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 114
+  },
+  {
+    "id": "14:79",
+    "name": "D untouched",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 155
+  },
+  {
+    "id": "14:82",
+    "name": "D two items",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 123
+  },
+  {
+    "id": "0:33",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:35",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "14:92",
+    "name": "D violations",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 215
+  },
+  {
+    "id": "0:39",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:41",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:43",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "0:45",
+    "name": "Item",
+    "type": "INSTANCE",
+    "width": 208,
+    "height": 32
+  },
+  {
+    "id": "14:110",
+    "name": "Panel small filled",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 70
+  },
+  {
+    "id": "14:116",
+    "name": "Panel switched to large",
+    "type": "INSTANCE",
+    "width": 320,
+    "height": 70
+  },
+  {
+    "id": "14:125",
+    "name": "A nested",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 188
+  },
+  {
+    "id": "0:56",
+    "name": "Card default content",
+    "type": "INSTANCE",
+    "width": 240,
+    "height": 133
+  }
+]

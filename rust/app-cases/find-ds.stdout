@@ -1,0 +1,324 @@
+[
+  {
+    "id": "1715122401:28",
+    "name": "Button",
+    "type": "COMPONENT_SET",
+    "width": 208,
+    "height": 77
+  },
+  {
+    "id": "1715122401:24",
+    "name": "Variant=Primary",
+    "type": "COMPONENT",
+    "width": 76,
+    "height": 37
+  },
+  {
+    "id": "1715122401:25",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 44,
+    "height": 17
+  },
+  {
+    "id": "1715122401:26",
+    "name": "Variant=Secondary",
+    "type": "COMPONENT",
+    "width": 76,
+    "height": 37
+  },
+  {
+    "id": "1715122401:27",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 44,
+    "height": 17
+  },
+  {
+    "id": "1715122401:29",
+    "name": "Card",
+    "type": "COMPONENT",
+    "width": 320,
+    "height": 173
+  },
+  {
+    "id": "1715122401:30",
+    "name": "Title",
+    "type": "TEXT",
+    "width": 272,
+    "height": 22
+  },
+  {
+    "id": "1715122401:31",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "1715122401:32",
+    "name": "Body",
+    "type": "TEXT",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "1715122401:33",
+    "name": "Actions",
+    "type": "FRAME",
+    "width": 272,
+    "height": 37
+  },
+  {
+    "id": "1715122401:34",
+    "name": "Variant=Primary",
+    "type": "INSTANCE",
+    "width": 76,
+    "height": 37
+  },
+  {
+    "id": "0:3",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 44,
+    "height": 17
+  },
+  {
+    "id": "1715122401:37",
+    "name": "Light",
+    "type": "FRAME",
+    "width": 368,
+    "height": 418
+  },
+  {
+    "id": "1715122401:38",
+    "name": "Card",
+    "type": "INSTANCE",
+    "width": 320,
+    "height": 173
+  },
+  {
+    "id": "0:4",
+    "name": "Title",
+    "type": "TEXT",
+    "width": 272,
+    "height": 22
+  },
+  {
+    "id": "0:5",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:6",
+    "name": "Body",
+    "type": "TEXT",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:7",
+    "name": "Actions",
+    "type": "FRAME",
+    "width": 272,
+    "height": 37
+  },
+  {
+    "id": "0:8",
+    "name": "Variant=Primary",
+    "type": "INSTANCE",
+    "width": 76,
+    "height": 37
+  },
+  {
+    "id": "0:9",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 44,
+    "height": 17
+  },
+  {
+    "id": "1715122401:45",
+    "name": "Card",
+    "type": "INSTANCE",
+    "width": 320,
+    "height": 173
+  },
+  {
+    "id": "0:10",
+    "name": "Title",
+    "type": "TEXT",
+    "width": 272,
+    "height": 22
+  },
+  {
+    "id": "0:11",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:12",
+    "name": "Body",
+    "type": "TEXT",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:13",
+    "name": "Actions",
+    "type": "FRAME",
+    "width": 272,
+    "height": 37
+  },
+  {
+    "id": "0:14",
+    "name": "Variant=Secondary",
+    "type": "INSTANCE",
+    "width": 88,
+    "height": 37
+  },
+  {
+    "id": "0:15",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 56,
+    "height": 17
+  },
+  {
+    "id": "0:16",
+    "name": "Variant=Primary",
+    "type": "INSTANCE",
+    "width": 90,
+    "height": 37
+  },
+  {
+    "id": "0:17",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 58,
+    "height": 17
+  },
+  {
+    "id": "1715122401:56",
+    "name": "Dark",
+    "type": "FRAME",
+    "width": 368,
+    "height": 418
+  },
+  {
+    "id": "1715122401:57",
+    "name": "Card",
+    "type": "INSTANCE",
+    "width": 320,
+    "height": 173
+  },
+  {
+    "id": "0:18",
+    "name": "Title",
+    "type": "TEXT",
+    "width": 272,
+    "height": 22
+  },
+  {
+    "id": "0:19",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:20",
+    "name": "Body",
+    "type": "TEXT",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:21",
+    "name": "Actions",
+    "type": "FRAME",
+    "width": 272,
+    "height": 37
+  },
+  {
+    "id": "0:22",
+    "name": "Variant=Primary",
+    "type": "INSTANCE",
+    "width": 76,
+    "height": 37
+  },
+  {
+    "id": "0:23",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 44,
+    "height": 17
+  },
+  {
+    "id": "1715122401:64",
+    "name": "Card",
+    "type": "INSTANCE",
+    "width": 320,
+    "height": 173
+  },
+  {
+    "id": "0:24",
+    "name": "Title",
+    "type": "TEXT",
+    "width": 272,
+    "height": 22
+  },
+  {
+    "id": "0:25",
+    "name": "Content",
+    "type": "FRAME",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:26",
+    "name": "Body",
+    "type": "TEXT",
+    "width": 272,
+    "height": 34
+  },
+  {
+    "id": "0:27",
+    "name": "Actions",
+    "type": "FRAME",
+    "width": 272,
+    "height": 37
+  },
+  {
+    "id": "0:28",
+    "name": "Variant=Secondary",
+    "type": "INSTANCE",
+    "width": 88,
+    "height": 37
+  },
+  {
+    "id": "0:29",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 56,
+    "height": 17
+  },
+  {
+    "id": "0:30",
+    "name": "Variant=Primary",
+    "type": "INSTANCE",
+    "width": 90,
+    "height": 37
+  },
+  {
+    "id": "0:31",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 58,
+    "height": 17
+  }
+]

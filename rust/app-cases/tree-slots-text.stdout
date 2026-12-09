@@ -1,0 +1,13 @@
+
+[0] [page] "Page 1" (0:1)
+  [0] [component] "C" (13:5)
+    [0] [text] "Label" (13:4)
+  [1] [component] "W" (13:8)
+    [0] [instance] "C" (13:6)
+      [0] [text] "Label" (0:4)
+  [2] [instance] "direct" (13:9)
+    [0] [text] "Label" (0:5)
+  [3] [instance] "placed" (13:11)
+    [0] [instance] "C" (0:6)
+      [0] [text] "Label" (0:7)
+

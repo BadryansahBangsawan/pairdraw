@@ -1,0 +1,42 @@
+
+[0] [tool] "set_image_fill"
+    effect: write
+    about: Set an image fill on a node from base64-encoded image data or an image URL (http, https, or data). A URL is fetched as figma.createImageAsync fetches it, up to 64 MB.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Node ID"
+    },
+    "image_data": {
+      "type": "string",
+      "description": "Base64-encoded image bytes (PNG, JPEG, or WEBP)"
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Image URL to fetch (http, https, or data), instead of image_data"
+    },
+    "scale_mode": {
+      "enum": [
+        "FILL",
+        "FIT",
+        "CROP",
+        "TILE",
+        "STRETCH"
+      ],
+      "type": "string",
+      "description": "Image scale mode. STRETCH stretches the whole image to the layer, ignoring its aspect ratio, as the Stretch mode of the image fill panel does.",
+      "default": "FILL"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

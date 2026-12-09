@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["variables", "--collection", "Colors", "--type", "COLOR"]
+status.code = 1
+fs.sandbox = true

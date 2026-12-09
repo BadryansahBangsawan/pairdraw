@@ -1,0 +1,51 @@
+[
+  {
+    "id": "screen",
+    "name": "Screen",
+    "type": "FRAME",
+    "width": 800,
+    "height": 300
+  },
+  {
+    "id": "cta",
+    "name": "frame",
+    "type": "FRAME",
+    "width": 66,
+    "height": 31
+  },
+  {
+    "id": "cta#label",
+    "name": "ui:button",
+    "type": "TEXT",
+    "width": 50,
+    "height": 15
+  },
+  {
+    "id": "chart",
+    "name": "script",
+    "type": "FRAME",
+    "width": 240,
+    "height": 160
+  },
+  {
+    "id": "chart#label",
+    "name": "./scripts/chart.js",
+    "type": "TEXT",
+    "width": 93,
+    "height": 15
+  },
+  {
+    "id": "site",
+    "name": "browser",
+    "type": "FRAME",
+    "width": 240,
+    "height": 240
+  },
+  {
+    "id": "site#label",
+    "name": "https://example.com",
+    "type": "TEXT",
+    "width": 117,
+    "height": 15
+  }
+]

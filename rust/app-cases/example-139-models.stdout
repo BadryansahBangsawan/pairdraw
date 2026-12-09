@@ -1,0 +1,865 @@
+{
+  "providers": [
+    {
+      "id": "harness:pi",
+      "name": "Pi",
+      "defaultModel": "",
+      "customModels": true,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": []
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "defaultModel": "anthropic/claude-sonnet-5.5",
+      "customModels": true,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "anthropic/claude-sonnet-5.5",
+          "name": "Claude Sonnet 5.5",
+          "tag": "Best for design",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "anthropic/claude-opus-5.5",
+          "name": "Claude Opus 5.5",
+          "tag": "Deep reasoning",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "anthropic/claude-fable-5.1",
+          "name": "Claude Fable 5.1",
+          "tag": "Most capable",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "openai/gpt-6.1-sol",
+          "name": "GPT-6.1 Sol",
+          "tag": "Latest OpenAI",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "google/gemini-3.8-flash",
+          "name": "Gemini 3.8 Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "z-ai/glm-5.3",
+          "name": "GLM-5.3",
+          "capabilities": [
+            "tools"
+          ]
+        },
+        {
+          "id": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "tag": "Reasoning",
+          "capabilities": [
+            "tools"
+          ]
+        },
+        {
+          "id": "moonshotai/kimi-k3",
+          "name": "Kimi K3",
+          "tag": "Vision + code",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "minimax/minimax-m3.1-flash:free",
+          "name": "MiniMax-M3.1-Flash",
+          "tag": "Free",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "google/gemma-4-31b-it:free",
+          "name": "Gemma 4 31B",
+          "tag": "Free",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "defaultModel": "claude-sonnet-5-5",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "claude-sonnet-5-5",
+          "name": "Claude Sonnet 5.5",
+          "tag": "Best for design",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "tag": "Deep reasoning",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "claude-fable-5-1",
+          "name": "Claude Fable 5.1",
+          "tag": "Most capable",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "name": "Claude Haiku 5.5",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "defaultModel": "gpt-6.1-sol",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "gpt-6.1-sol",
+          "name": "GPT-6.1 Sol",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "gpt-6-astra",
+          "name": "GPT-6 Astra",
+          "tag": "Smartest",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "defaultModel": "gpt-6.1-sol",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": true,
+      "models": [
+        {
+          "id": "gpt-6.1-sol",
+          "name": "GPT-6.1 Sol",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "gpt-6-astra",
+          "name": "GPT-6 Astra",
+          "tag": "Smartest",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google AI",
+      "defaultModel": "gemini-3.8-flash",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "gemini-3.8-flash",
+          "name": "Gemini 3.8 Flash",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "gemini-4-argon",
+          "name": "Gemini 4 Argon",
+          "tag": "Most capable",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "gemini-flash-latest",
+          "name": "Gemini Flash Latest",
+          "tag": "Alias",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "gemini-3.1-pro-preview",
+          "name": "Gemini 3.1 Pro",
+          "tag": "Pro",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "defaultModel": "deepseek-flash",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "deepseek-flash",
+          "name": "DeepSeek Flash",
+          "tag": "Fast"
+        },
+        {
+          "id": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "tag": "Reasoning"
+        }
+      ]
+    },
+    {
+      "id": "zai",
+      "name": "Z.ai",
+      "defaultModel": "glm-5.3",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "glm-5.3",
+          "name": "GLM-5.3",
+          "tag": "Best",
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "glm-5.3-flash",
+          "name": "GLM-5.3-Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "glm-5.3-flashx",
+          "name": "GLM-5.3-FlashX",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "glm-5v-turbo",
+          "name": "GLM-5V-Turbo",
+          "tag": "Vision",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "glm-5.2",
+          "name": "GLM-5.2"
+        },
+        {
+          "id": "glm-4.7-flash",
+          "name": "GLM-4.7-Flash",
+          "tag": "Free"
+        }
+      ]
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "defaultModel": "MiniMax-M3.1-Flash",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "MiniMax-M3.1-Flash",
+          "name": "MiniMax-M3.1-Flash",
+          "tag": "Best",
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "MiniMax-M3",
+          "name": "MiniMax-M3"
+        }
+      ]
+    },
+    {
+      "id": "xai",
+      "name": "xAI",
+      "defaultModel": "grok-4.7",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "grok-4.7",
+          "name": "Grok 4.7",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "grok-4.6",
+          "name": "Grok 4.6",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "grok-build-0.1",
+          "name": "Grok Build 0.1",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "defaultModel": "muse-spark-1.3",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "muse-spark-1.3",
+          "name": "Muse Spark 1.3",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "minimal"
+        },
+        {
+          "id": "muse-wonder-1.0",
+          "name": "Muse Wonder",
+          "tag": "Most capable",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "minimal"
+        }
+      ]
+    },
+    {
+      "id": "kimi-for-coding",
+      "name": "Kimi For Coding",
+      "defaultModel": "k3.1-pro",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "k3.1-pro-highspeed",
+          "name": "Kimi K3.1 Pro Highspeed",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "kimi-for-coding",
+          "name": "Kimi For Coding",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moonshot",
+      "name": "Moonshot AI",
+      "defaultModel": "kimi-k3.1-pro",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "kimi-k3.1-pro-highspeed",
+          "name": "Kimi K3.1 Pro Highspeed",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "kimi-k3",
+          "name": "Kimi K3",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        }
+      ]
+    },
+    {
+      "id": "together",
+      "name": "Together AI",
+      "defaultModel": "moonshotai/Kimi-K3",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+          "name": "DeepSeek V4.1 Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "zai-org/GLM-5.3",
+          "name": "GLM-5.3",
+          "capabilities": [
+            "tools"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "meta-models/Muse-Spark-Open-816B-A42B",
+          "name": "Muse Spark Open",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks AI",
+      "defaultModel": "accounts/fireworks/models/kimi-k3",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "accounts/fireworks/models/kimi-k3",
+          "name": "Kimi K3",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "accounts/fireworks/models/deepseek-v4p1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "accounts/fireworks/models/glm-5p3",
+          "name": "GLM 5.3",
+          "capabilities": [
+            "tools"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "accounts/fireworks/models/minimax-m3p1-flash",
+          "name": "MiniMax-M3.1-Flash",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        }
+      ]
+    },
+    {
+      "id": "opencode-zen",
+      "name": "OpenCode Zen",
+      "defaultModel": "kimi-k3",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "kimi-k3",
+          "name": "Kimi K3",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "glm-5.3",
+          "name": "GLM-5.3",
+          "capabilities": [
+            "tools"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "big-pickle",
+          "name": "Big Pickle",
+          "tag": "Free",
+          "capabilities": [
+            "tools"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opencode-go",
+      "name": "OpenCode Go",
+      "defaultModel": "kimi-k3.1-pro",
+      "customModels": false,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "tag": "Best",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "minimax-m3.1-flash",
+          "name": "MiniMax M3.1 Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "glm-5.3",
+          "name": "GLM-5.3",
+          "capabilities": [
+            "tools"
+          ],
+          "minReasoningEffort": "low"
+        },
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        }
+      ]
+    },
+    {
+      "id": "openai-compatible",
+      "name": "OpenAI-compatible",
+      "defaultModel": "",
+      "customModels": true,
+      "customBaseURL": true,
+      "signInOnly": false,
+      "models": []
+    },
+    {
+      "id": "anthropic-compatible",
+      "name": "Anthropic-compatible",
+      "defaultModel": "",
+      "customModels": true,
+      "customBaseURL": true,
+      "signInOnly": false,
+      "models": []
+    },
+    {
+      "id": "amazon-bedrock",
+      "name": "Amazon Bedrock",
+      "defaultModel": "anthropic.claude-sonnet-5-5",
+      "customModels": true,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "anthropic.claude-sonnet-5-5",
+          "name": "Claude Sonnet 5.5",
+          "tag": "Best for design",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "anthropic.claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "tag": "Deep reasoning",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "anthropic.claude-fable-5-1",
+          "name": "Claude Fable 5.1",
+          "tag": "Most capable",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "anthropic.claude-haiku-5-5",
+          "name": "Claude Haiku 5.5",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google-vertex",
+      "name": "Google Vertex AI",
+      "defaultModel": "claude-sonnet-5-5",
+      "customModels": true,
+      "customBaseURL": false,
+      "signInOnly": false,
+      "models": [
+        {
+          "id": "claude-sonnet-5-5",
+          "name": "Claude Sonnet 5.5",
+          "tag": "Best for design",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "tag": "Deep reasoning",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "claude-fable-5-1",
+          "name": "Claude Fable 5.1",
+          "tag": "Most capable",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "claude-haiku-5-5",
+          "name": "Claude Haiku 5.5",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "gemini-3.8-flash",
+          "name": "Gemini 3.8 Flash",
+          "tag": "Fast",
+          "capabilities": [
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "id": "gemini-4-argon",
+          "name": "Gemini 4 Argon",
+          "capabilities": [
+            "tools",
+            "vision"
+          ],
+          "minReasoningEffort": "low"
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "id": "acp:claude-code",
+      "name": "Claude Code",
+      "command": "claude-agent-acp"
+    },
+    {
+      "id": "acp:codex",
+      "name": "Codex",
+      "command": "codex-acp"
+    },
+    {
+      "id": "acp:gemini-cli",
+      "name": "Gemini CLI",
+      "command": "gemini"
+    },
+    {
+      "id": "acp:agy",
+      "name": "agy",
+      "command": "agy"
+    },
+    {
+      "id": "acp:omp",
+      "name": "omp",
+      "command": "omp"
+    }
+  ]
+}

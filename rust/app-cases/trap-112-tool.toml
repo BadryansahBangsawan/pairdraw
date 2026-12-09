@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "héllo wörld", "record_design_decision", "design.fig", "--args", '{"text": "Cards use 16 px padding."}', "--write"]
+status.code = 1
+fs.sandbox = true

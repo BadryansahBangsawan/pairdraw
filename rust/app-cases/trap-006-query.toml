@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["query", "héllo wörld", "//SECTION//TEXT"]
+status.code = 1
+fs.sandbox = true

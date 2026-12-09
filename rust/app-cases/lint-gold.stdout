@@ -1,0 +1,1456 @@
+{
+  "messages": [
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 9 children doesn't use auto layout",
+      "nodeId": "1:3461",
+      "nodeName": "Preview Thumbnail",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 9
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Group\" is not descriptive",
+      "nodeId": "1:3462",
+      "nodeName": "Group",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Group"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Group"
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "1:3462",
+      "nodeName": "Group",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Group"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "effect-style-required",
+      "severity": "info",
+      "message": "Effect without shared style: FOREGROUND_BLUR 200px",
+      "nodeId": "1:3462",
+      "nodeName": "Group",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Group"
+      ],
+      "suggest": "Extract reusable shadows and blurs into shared presets or variables",
+      "data": {
+        "effect": "FOREGROUND_BLUR",
+        "count": 1
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Rectangle 1234\" is not descriptive",
+      "nodeId": "1:3463",
+      "nodeName": "Rectangle 1234",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Group",
+        "Rectangle 1234"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Rectangle 1234"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Rectangle 1233\" is not descriptive",
+      "nodeId": "1:3464",
+      "nodeName": "Rectangle 1233",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Group",
+        "Rectangle 1233"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Rectangle 1233"
+      }
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 25px is not in spacing scale",
+      "nodeId": "1:3465",
+      "nodeName": "Title + Description",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 25,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 24
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 30px is not in spacing scale",
+      "nodeId": "1:3466",
+      "nodeName": "Logo",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 30,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 32
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 392.6400146484375, width: 92.72000122070312",
+      "nodeId": "1:3466",
+      "nodeName": "Logo",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 392.6400146484375,
+        "width": 92.72000122070312
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 30.720003128051758",
+      "nodeId": "1:3467",
+      "nodeName": "logo-short-6",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 30.720003128051758
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "width": 31
+        }
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "1:3467",
+      "nodeName": "logo-short-6",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Ellipse 135\" is not descriptive",
+      "nodeId": "1:3468",
+      "nodeName": "Ellipse 135",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 135"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Ellipse 135"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 30.720003128051758",
+      "nodeId": "1:3468",
+      "nodeName": "Ellipse 135",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 135"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 30.720003128051758
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Ellipse 136\" is not descriptive",
+      "nodeId": "1:3469",
+      "nodeName": "Ellipse 136",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 136"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Ellipse 136"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 5.1199774742126465, y: 5.1200127601623535, width: 20.479999542236328, height: 26.880001068115234",
+      "nodeId": "1:3469",
+      "nodeName": "Ellipse 136",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 136"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 5.1199774742126465,
+        "y": 5.1200127601623535,
+        "width": 20.479999542236328,
+        "height": 26.880001068115234
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 8.959821701049805, y: 8.987409591674805, width: 12.79999828338623, height: 12.79999828338623",
+      "nodeId": "1:3470",
+      "nodeName": "Ellipse 138",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 138"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 8.959821701049805,
+        "y": 8.987409591674805,
+        "width": 12.79999828338623,
+        "height": 12.79999828338623
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 60.720001220703125",
+      "nodeId": "1:3471",
+      "nodeName": "figma",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Logo",
+        "figma"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 60.720001220703125
+      }
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 5px is not in spacing scale",
+      "nodeId": "1:3472",
+      "nodeName": "Subtitle + Title",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 5,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 4
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 94.5",
+      "nodeId": "1:3473",
+      "nodeName": "Preline UI Figma - crafted with Tailwind CSS styles",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Preline UI Figma - crafted with Tailwind CSS styles"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 94.5
+      }
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 10px is not in spacing scale",
+      "nodeId": "1:3474",
+      "nodeName": "Title",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 10,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 12
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 3 children doesn't use auto layout",
+      "nodeId": "1:3477",
+      "nodeName": "wrapper",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 3
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "1:3478",
+      "nodeName": "pen-drawing",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "1:3478",
+      "nodeName": "pen-drawing",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector 2184\" is not descriptive",
+      "nodeId": "1:3479",
+      "nodeName": "Vector 2184",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing",
+        "Vector 2184"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector 2184"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 106.2821044921875, y: 7.449274063110352, width: 20.086408615112305, height: 19.971012115478516",
+      "nodeId": "1:3480",
+      "nodeName": "Ellipse 149",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing",
+        "Ellipse 149"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 106.2821044921875,
+        "y": 7.449274063110352,
+        "width": 20.086408615112305,
+        "height": 19.971012115478516
+      }
+    },
+    {
+      "ruleId": "effect-style-required",
+      "severity": "info",
+      "message": "Effect without shared style: DROP_SHADOW 6px",
+      "nodeId": "1:3480",
+      "nodeName": "Ellipse 149",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing",
+        "Ellipse 149"
+      ],
+      "suggest": "Extract reusable shadows and blurs into shared presets or variables",
+      "data": {
+        "effect": "DROP_SHADOW",
+        "count": 1
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector 2191\" is not descriptive",
+      "nodeId": "1:3481",
+      "nodeName": "Vector 2191",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing",
+        "Vector 2191"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector 2191"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 116.32528686523438, y: 17.43478775024414, width: 31.674720764160156, height: 34.565216064453125",
+      "nodeId": "1:3481",
+      "nodeName": "Vector 2191",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing",
+        "Vector 2191"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 116.32528686523438,
+        "y": 17.43478775024414,
+        "width": 31.674720764160156,
+        "height": 34.565216064453125
+      }
+    },
+    {
+      "ruleId": "effect-style-required",
+      "severity": "info",
+      "message": "Effect without shared style: DROP_SHADOW 10px",
+      "nodeId": "1:3481",
+      "nodeName": "Vector 2191",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "pen-drawing",
+        "Vector 2191"
+      ],
+      "suggest": "Extract reusable shadows and blurs into shared presets or variables",
+      "data": {
+        "effect": "DROP_SHADOW",
+        "count": 1
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "1:3482",
+      "nodeName": "free",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "free"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "1:3483",
+      "nodeName": "surprised-emoji",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "1:3483",
+      "nodeName": "surprised-emoji",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded fill color #292524 matches variable \"Colors/Stone/800\"",
+      "nodeId": "1:3485",
+      "nodeName": "left-eye",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji",
+        "left-eye"
+      ],
+      "suggest": "Bind fill to \"Colors/Stone/800\"",
+      "data": {
+        "paint": "fill",
+        "index": 0,
+        "color": "#292524",
+        "variableId": "1:7",
+        "variableName": "Colors/Stone/800"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "fills/0/color",
+        "variableId": "1:7",
+        "variableName": "Colors/Stone/800"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 8.77392578125",
+      "nodeId": "1:3485",
+      "nodeName": "left-eye",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji",
+        "left-eye"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 8.77392578125
+      }
+    },
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded fill color #292524 matches variable \"Colors/Stone/800\"",
+      "nodeId": "1:3486",
+      "nodeName": "right-eye",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji",
+        "right-eye"
+      ],
+      "suggest": "Bind fill to \"Colors/Stone/800\"",
+      "data": {
+        "paint": "fill",
+        "index": 0,
+        "color": "#292524",
+        "variableId": "1:7",
+        "variableName": "Colors/Stone/800"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "fills/0/color",
+        "variableId": "1:7",
+        "variableName": "Colors/Stone/800"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 8.77392578125",
+      "nodeId": "1:3486",
+      "nodeName": "right-eye",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji",
+        "right-eye"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 8.77392578125
+      }
+    },
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded fill color #292524 matches variable \"Colors/Stone/800\"",
+      "nodeId": "1:3487",
+      "nodeName": "mouse",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji",
+        "mouse"
+      ],
+      "suggest": "Bind fill to \"Colors/Stone/800\"",
+      "data": {
+        "paint": "fill",
+        "index": 0,
+        "color": "#292524",
+        "variableId": "1:7",
+        "variableName": "Colors/Stone/800"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "fills/0/color",
+        "variableId": "1:7",
+        "variableName": "Colors/Stone/800"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 11.77834701538086, y: 15.407855033874512, width: 8.461538314819336, height: 13.076923370361328",
+      "nodeId": "1:3487",
+      "nodeName": "mouse",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Subtitle + Title",
+        "Title",
+        "Inline",
+        "wrapper",
+        "surprised-emoji",
+        "mouse"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 11.77834701538086,
+        "y": 15.407855033874512,
+        "width": 8.461538314819336,
+        "height": 13.076923370361328
+      }
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "1:3489",
+      "nodeName": "Preline UI Figma is the largest free design system for Figma, crafted with Tailwind CSS styles and Preline UI components with extra top-notch additions.",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Preline UI Figma is the largest free design system for Figma, crafted with Tailwind CSS styles and Preline UI components with extra top-notch additions."
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 15px is not in spacing scale",
+      "nodeId": "1:3490",
+      "nodeName": "Checked List",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Checked List"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 15,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 16
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 282.6666564941406",
+      "nodeId": "1:3491",
+      "nodeName": "Lists",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Checked List",
+        "Lists"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 282.6666564941406
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 297.6666564941406, width: 282.6666564941406",
+      "nodeId": "1:3492",
+      "nodeName": "Lists",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Checked List",
+        "Lists"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 297.6666564941406,
+        "width": 282.6666564941406
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 595.3333129882812, width: 282.6666564941406",
+      "nodeId": "1:3493",
+      "nodeName": "Lists",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Title + Description",
+        "Checked List",
+        "Lists"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 595.3333129882812,
+        "width": 282.6666564941406
+      }
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 17.816883087158203px is not in spacing scale",
+      "nodeId": "1:3494",
+      "nodeName": "Logo",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 17.816883087158203,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 16
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 11.462890625, y: 674.5072631835938, height: 56.1231803894043",
+      "nodeId": "1:3494",
+      "nodeName": "Logo",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 11.462890625,
+        "y": 674.5072631835938,
+        "height": 56.1231803894043
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 11,
+          "y": 675
+        }
+      }
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "1:3495",
+      "nodeName": "logo-short-6",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: y: 0.22270965576171875, width: 53.450645446777344, height: 55.677757263183594",
+      "nodeId": "1:3495",
+      "nodeName": "logo-short-6",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "y": 0.22270965576171875,
+        "width": 53.450645446777344,
+        "height": 55.677757263183594
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "width": 53,
+          "height": 56
+        }
+      }
+    },
+    {
+      "ruleId": "no-groups",
+      "severity": "info",
+      "message": "Group should be converted to Frame",
+      "nodeId": "1:3495",
+      "nodeName": "logo-short-6",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6"
+      ],
+      "suggest": "Groups cannot use auto layout. Convert to Frame for better control.",
+      "suggestions": [
+        {
+          "kind": "convert-to-frame"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded stroke color #2563EB matches variable \"Colors/Blue/600\"",
+      "nodeId": "1:3496",
+      "nodeName": "Ellipse 135",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 135"
+      ],
+      "suggest": "Bind stroke to \"Colors/Blue/600\"",
+      "data": {
+        "paint": "stroke",
+        "index": 0,
+        "color": "#2563EB",
+        "variableId": "1:11",
+        "variableName": "Colors/Blue/600"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "strokes/0/color",
+        "variableId": "1:11",
+        "variableName": "Colors/Blue/600"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Ellipse 135\" is not descriptive",
+      "nodeId": "1:3496",
+      "nodeName": "Ellipse 135",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 135"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Ellipse 135"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 53.450645446777344, height: 55.677757263183594",
+      "nodeId": "1:3496",
+      "nodeName": "Ellipse 135",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 135"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 53.450645446777344,
+        "height": 55.677757263183594
+      }
+    },
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded stroke color #2563EB matches variable \"Colors/Blue/600\"",
+      "nodeId": "1:3497",
+      "nodeName": "Ellipse 136",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 136"
+      ],
+      "suggest": "Bind stroke to \"Colors/Blue/600\"",
+      "data": {
+        "paint": "stroke",
+        "index": 0,
+        "color": "#2563EB",
+        "variableId": "1:11",
+        "variableName": "Colors/Blue/600"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "strokes/0/color",
+        "variableId": "1:11",
+        "variableName": "Colors/Blue/600"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Ellipse 136\" is not descriptive",
+      "nodeId": "1:3497",
+      "nodeName": "Ellipse 136",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 136"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Ellipse 136"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 8.9083251953125, y: 8.908454895019531, width: 35.633766174316406, height: 46.76931381225586",
+      "nodeId": "1:3497",
+      "nodeName": "Ellipse 136",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 136"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 8.9083251953125,
+        "y": 8.908454895019531,
+        "width": 35.633766174316406,
+        "height": 46.76931381225586
+      }
+    },
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded fill color #2563EB matches variable \"Colors/Blue/600\"",
+      "nodeId": "1:3498",
+      "nodeName": "Ellipse 138",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 138"
+      ],
+      "suggest": "Bind fill to \"Colors/Blue/600\"",
+      "data": {
+        "paint": "fill",
+        "index": 0,
+        "color": "#2563EB",
+        "variableId": "1:11",
+        "variableName": "Colors/Blue/600"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "fills/0/color",
+        "variableId": "1:11",
+        "variableName": "Colors/Blue/600"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 15.58984375, y: 15.637466430664062, width: 22.271100997924805, height: 22.271100997924805",
+      "nodeId": "1:3498",
+      "nodeName": "Ellipse 138",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "logo-short-6",
+        "Ellipse 138"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 15.58984375,
+        "y": 15.637466430664062,
+        "width": 22.271100997924805,
+        "height": 22.271100997924805
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Frame 2\" is not descriptive",
+      "nodeId": "1:3499",
+      "nodeName": "Frame 2",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "Frame 2"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Frame 2"
+      }
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 8.908441543579102px is not in spacing scale",
+      "nodeId": "1:3499",
+      "nodeName": "Frame 2",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "Frame 2"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 8.908441543579102,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 8
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 46.17967987060547, width: 190.64064025878906, height: 56.1231803894043",
+      "nodeId": "1:3499",
+      "nodeName": "Frame 2",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "Frame 2"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 46.17967987060547,
+        "width": 190.64064025878906,
+        "height": 56.1231803894043
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 190.64064025878906, height: 56.1231803894043",
+      "nodeId": "1:3500",
+      "nodeName": "preline",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Logo",
+        "Frame 2",
+        "preline"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 190.64064025878906,
+        "height": 56.1231803894043
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: height: 208.75408935546875",
+      "nodeId": "1:3501",
+      "nodeName": "Drag’ n’ Drop File Uploads",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Drag’ n’ Drop File Uploads"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "height": 208.75408935546875
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: width: 393.56671142578125, height: 39.3802604675293",
+      "nodeId": "1:3503",
+      "nodeName": "Input",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Input"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "width": 393.56671142578125,
+        "height": 39.3802604675293
+      }
+    },
+    {
+      "ruleId": "prefer-auto-layout",
+      "severity": "info",
+      "message": "Frame with 3 children doesn't use auto layout",
+      "nodeId": "1:3505",
+      "nodeName": "Bubble Charts",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Charts",
+        "Bubble Charts"
+      ],
+      "suggest": "Add horizontal or vertical auto layout",
+      "data": {
+        "children": 3
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 35.5",
+      "nodeId": "1:3505",
+      "nodeName": "Bubble Charts",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Charts",
+        "Bubble Charts"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 35.5
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 2.55:1 is below WCAG AA",
+      "nodeId": "1:3507",
+      "nodeName": "65",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Charts",
+        "Bubble Charts",
+        "Bubble Chart",
+        "65"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 2.55,
+        "minRatio": 4.5,
+        "foreground": "#FFFFFF",
+        "background": "#FA812D"
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 24.5",
+      "nodeId": "1:3507",
+      "nodeName": "65",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "Charts",
+        "Bubble Charts",
+        "Bubble Chart",
+        "65"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 24.5
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 765.2427978515625",
+      "nodeId": "1:3516",
+      "nodeName": "_datepicker",
+      "nodePath": [
+        "Page 1",
+        "Preview Thumbnail",
+        "_datepicker"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 765.2427978515625
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 765
+        }
+      }
+    }
+  ],
+  "errorCount": 1,
+  "warningCount": 0,
+  "infoCount": 66
+}

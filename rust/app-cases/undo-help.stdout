@@ -1,0 +1,11 @@
+Undo the last change made through automation in a document open in the running app (pairdraw undo v0.22.5)
+
+USAGE pairdraw undo [OPTIONS] 
+
+OPTIONS
+
+  --document-id    Target Pairdraw document/tab ID when connected to the running app
+      --page-id    Target page ID when connected to the running app                 
+         --json    Output as JSON                                                   
+
+

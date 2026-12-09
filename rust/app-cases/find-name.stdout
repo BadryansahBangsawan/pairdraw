@@ -1,0 +1,30 @@
+[
+  {
+    "id": "13:4",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 24,
+    "height": 15
+  },
+  {
+    "id": "0:4",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 37,
+    "height": 15
+  },
+  {
+    "id": "0:5",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 37,
+    "height": 15
+  },
+  {
+    "id": "0:7",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 41,
+    "height": 15
+  }
+]

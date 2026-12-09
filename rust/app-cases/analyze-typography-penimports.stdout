@@ -1,0 +1,12 @@
+{
+  "styles": [
+    {
+      "family": "Inter",
+      "size": 12,
+      "weight": 400,
+      "lineHeight": "auto",
+      "count": 3
+    }
+  ],
+  "totalTextNodes": 3
+}

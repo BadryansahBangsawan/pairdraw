@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["design-memory", "rust/parity/fixtures/gold-preview.fig", "--json"]
+status.code = 0
+fs.sandbox = true

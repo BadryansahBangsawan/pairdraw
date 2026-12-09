@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "design.fig", "--thumbnail", "--width", "1920", "--height", "1080"]
+status.code = 1
+fs.sandbox = true

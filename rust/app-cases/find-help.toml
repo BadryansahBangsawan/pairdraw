@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["find", "--help"]
+status.code = 0
+fs.sandbox = true

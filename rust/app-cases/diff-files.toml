@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["diff", "files", "rust/parity/fixtures/slots.fig", "rust/parity/fixtures/variable-override-precedence.fig"]
+status.code = 1
+fs.sandbox = true

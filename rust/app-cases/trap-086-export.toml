@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "héllo wörld", "-f", "svg", "--node", "1:23", "-o", "icon.svg"]
+status.code = 1
+fs.sandbox = true

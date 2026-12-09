@@ -1,0 +1,218 @@
+[
+  {
+    "id": "8:1437",
+    "name": "O",
+    "type": "FRAME",
+    "x": 0,
+    "y": 0,
+    "width": 500,
+    "height": 500,
+    "children": [
+      {
+        "id": "8:1438",
+        "name": "N",
+        "type": "FRAME",
+        "x": 50,
+        "y": 50,
+        "width": 300,
+        "height": 300,
+        "children": [
+          {
+            "id": "8:1439",
+            "name": "r",
+            "type": "ROUNDED_RECTANGLE",
+            "x": 50,
+            "y": 50,
+            "width": 60,
+            "height": 60
+          },
+          {
+            "id": "8:1440",
+            "name": "N2",
+            "type": "FRAME",
+            "x": 150,
+            "y": 150,
+            "width": 120,
+            "height": 120,
+            "children": [
+              {
+                "id": "8:1441",
+                "name": "r2",
+                "type": "ROUNDED_RECTANGLE",
+                "x": 20,
+                "y": 20,
+                "width": 40,
+                "height": 40
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "8:1442",
+        "name": "L",
+        "type": "ROUNDED_RECTANGLE",
+        "x": 400,
+        "y": 400,
+        "width": 60,
+        "height": 60
+      },
+      {
+        "id": "8:1445",
+        "name": "G",
+        "type": "GROUP",
+        "x": 400,
+        "y": 50,
+        "width": 80,
+        "height": 110,
+        "children": [
+          {
+            "id": "8:1443",
+            "name": "g1",
+            "type": "ROUNDED_RECTANGLE",
+            "x": 0,
+            "y": 0,
+            "width": 40,
+            "height": 40
+          },
+          {
+            "id": "8:1444",
+            "name": "g2",
+            "type": "ROUNDED_RECTANGLE",
+            "x": 40,
+            "y": 70,
+            "width": 40,
+            "height": 40
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "8:1446",
+    "name": "E",
+    "type": "FRAME",
+    "x": 600,
+    "y": 0,
+    "width": 100,
+    "height": 100
+  },
+  {
+    "id": "8:1447",
+    "name": "T",
+    "type": "ROUNDED_RECTANGLE",
+    "x": 600,
+    "y": 200,
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "8:1448",
+    "name": "S",
+    "type": "SECTION",
+    "x": 0,
+    "y": 600,
+    "width": 500,
+    "height": 300,
+    "children": [
+      {
+        "id": "8:1449",
+        "name": "SF",
+        "type": "FRAME",
+        "x": 50,
+        "y": 50,
+        "width": 200,
+        "height": 200,
+        "children": [
+          {
+            "id": "8:1450",
+            "name": "sl",
+            "type": "ROUNDED_RECTANGLE",
+            "x": 20,
+            "y": 20,
+            "width": 60,
+            "height": 60
+          },
+          {
+            "id": "8:1451",
+            "name": "SN",
+            "type": "FRAME",
+            "x": 100,
+            "y": 100,
+            "width": 80,
+            "height": 80,
+            "children": [
+              {
+                "id": "8:1452",
+                "name": "sr",
+                "type": "ROUNDED_RECTANGLE",
+                "x": 10,
+                "y": 10,
+                "width": 30,
+                "height": 30
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "8:1453",
+        "name": "sx",
+        "type": "ROUNDED_RECTANGLE",
+        "x": 350,
+        "y": 50,
+        "width": 60,
+        "height": 60
+      }
+    ]
+  },
+  {
+    "id": "9:1454",
+    "name": "Rotated frame",
+    "type": "FRAME",
+    "x": 916,
+    "y": 299,
+    "width": 200,
+    "height": 200,
+    "children": [
+      {
+        "id": "9:1455",
+        "name": "Drag me D",
+        "type": "RECTANGLE",
+        "x": 84,
+        "y": 56,
+        "width": 60,
+        "height": 60
+      },
+      {
+        "id": "9:1457",
+        "name": "T",
+        "type": "ROUNDED_RECTANGLE",
+        "x": -50,
+        "y": -50,
+        "width": 60,
+        "height": 60
+      }
+    ]
+  },
+  {
+    "id": "9:1464",
+    "name": "_button-small",
+    "type": "COMPONENT",
+    "x": 0,
+    "y": 0,
+    "width": 160,
+    "height": 40,
+    "children": [
+      {
+        "id": "9:1462",
+        "name": "Button-sm",
+        "type": "TEXT",
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 15
+      }
+    ]
+  }
+]

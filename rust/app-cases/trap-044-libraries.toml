@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["libraries", "héllo wörld", "components.fig", "--root", "./catalog", "--id", "my-lib", "--name", "My Library"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "screen",
+    "name": "Screen",
+    "type": "FRAME",
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 564,
+    "children": [
+      {
+        "id": "section",
+        "name": "Omitted horizontal layout",
+        "type": "FRAME",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 564,
+        "children": [
+          {
+            "id": "fixed-child",
+            "name": "Fixed child",
+            "type": "FRAME",
+            "x": 80,
+            "y": 72,
+            "width": 620,
+            "height": 420
+          },
+          {
+            "id": "fill-child",
+            "name": "Fill child",
+            "type": "FRAME",
+            "x": 756,
+            "y": 72,
+            "width": 604,
+            "height": 420
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/kiwi/src/schema-runtime/",
+  "files": 8,
+  "fingerprint": "6584118c7dde9dc9",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1101,
+  "cases_hash": "6c68eb20388b85c0",
+  "generated": 1101,
+  "dropped": 0,
+  "inapplicable": 0
+}

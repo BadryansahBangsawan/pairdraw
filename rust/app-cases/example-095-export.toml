@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "design.pen", "-f", "storybook", "-o", "src/stories", "--watch"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/design-system.fig", "-f", "html", "--css", "tailwind", "-o", "out/ds-tw.html"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,164 @@
+{
+  "messages": [
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "13:4",
+      "nodeName": "Label",
+      "nodePath": [
+        "Page 1",
+        "C",
+        "Label"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:16",
+      "nodeName": "Card title",
+      "nodePath": [
+        "Slots fixture",
+        "Card empty slot",
+        "Card title"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:19",
+      "nodeName": "Card title",
+      "nodePath": [
+        "Slots fixture",
+        "Card default content",
+        "Card title"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:21",
+      "nodeName": "Default body",
+      "nodePath": [
+        "Slots fixture",
+        "Card default content",
+        "Body",
+        "Default body"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingTop 6px is not in spacing scale",
+      "nodeId": "14:23",
+      "nodeName": "Item",
+      "nodePath": [
+        "Slots fixture",
+        "Item"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "paddingTop",
+        "value": 6,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingTop": 8
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingBottom 6px is not in spacing scale",
+      "nodeId": "14:23",
+      "nodeName": "Item",
+      "nodePath": [
+        "Slots fixture",
+        "Item"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "paddingBottom",
+        "value": 6,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingBottom": 8
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:24",
+      "nodeName": "Item",
+      "nodePath": [
+        "Slots fixture",
+        "Item",
+        "Item"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:26",
+      "nodeName": "List",
+      "nodePath": [
+        "Slots fixture",
+        "List",
+        "List"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:29",
+      "nodeName": "Small panel",
+      "nodePath": [
+        "Slots fixture",
+        "Panel",
+        "Size=Small",
+        "Small panel"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "14:32",
+      "nodeName": "Large panel",
+      "nodePath": [
+        "Slots fixture",
+        "Panel",
+        "Size=Large",
+        "Large panel"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 10
+}

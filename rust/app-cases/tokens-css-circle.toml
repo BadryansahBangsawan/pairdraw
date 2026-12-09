@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tokens", "rust/parity/fixtures/circle-text.fig"]
+status.code = 0
+fs.sandbox = true

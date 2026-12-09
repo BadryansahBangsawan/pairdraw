@@ -1,0 +1,22 @@
+{
+  "pages": 1,
+  "totalNodes": 887,
+  "types": {
+    "FRAME": 196,
+    "GROUP": 11,
+    "ROUNDED_RECTANGLE": 59,
+    "VECTOR": 173,
+    "ELLIPSE": 9,
+    "INSTANCE": 256,
+    "TEXT": 178,
+    "POLYGON": 5
+  },
+  "fonts": [
+    "Inter"
+  ],
+  "pageCounts": {
+    "Page 1": 887
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["find", "design.fig", "--name", "Card", "--type", "COMPONENT", "--limit", "50"]
+status.code = 1
+fs.sandbox = true

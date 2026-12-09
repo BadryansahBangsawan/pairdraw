@@ -1,0 +1,82 @@
+# Handoff
+
+Read `MAP.md` first. This file says where the last session stopped.
+
+## State on 2026-12-09 (end of Phase 0)
+
+Phase 0 is done and waits for the owner's approval. No port code exists yet: no `src/port.rs` has
+been written, and nothing is wired or enabled.
+
+| Item | State | Evidence |
+|---|---|---|
+| Plan | `plan.md` from `rust-anything analyze --whole-app` | 1,213 units, 401,848 lines; 447 ready, 345 caution, 413 keep, 8 blocked |
+| Decisions | ADR-001 to ADR-020 in `DECISIONS.md` | owner's answers in three grilling rounds |
+| Research | 11 files in `research/` | primary sources; key claims re-checked by the lead |
+| TS baseline | `bun run test:unit` at `003ed1ce49` in this worktree | 16,129 pass, 0 fail, exit 0 |
+| CLI recording | `app-cases/`: 731 cases | `app replay`: 725/731 against the TS original; see "CLI recording" |
+| Unit recordings | `order-keys-rs` 1,757 cases, `schema-runtime-rs` 1,101 cases (napi scaffolds) | `record --from-tests`; see "Unit recordings" |
+| Render references | `parity/render/`: 22 PNGs (11 targets × scale 1 and 2) + `manifest.tsv` | byte-identical over two runs |
+| Obligations | 17,405 listed, 9 matched | see "Obligations" |
+| Flows | `parity/flows.md`: 25 core flows, 131 shortcuts | no YAML flow files yet |
+
+## CLI recording
+
+- Command: `rust-anything app record . --name pairdraw --inputs rust/parity/cli-inputs.jsonl --fresh rust/parity/fixtures --timeout 120 --normalize timestamps --normalize uuids -- sh rust/parity/ts-cli.sh`.
+- 731 cases: 140 from documented examples, 291 from `parity/cli-inputs.jsonl`, 300 semantic traps.
+- Raster and PDF exports are not CLI cases on purpose: they go through render parity (ADR-020).
+- Noise, `values` (became `[..]`): `.pen` page and variable listings, several conversion stderr
+  lines, `tool-call-render` stdout, one `libraries` catalog file name.
+- **Replay against the original: 725/731.** The six that fail are the original's own run-to-run
+  differences, so they are owner decisions (MAP open questions), not port bugs:
+  - five cases write a `.fig` (`export-fig-from-pen`, `import-html`, `import-tsx`,
+    `import-tsx-tailwind`, `import-prose`). Measured on `import-html`: `meta.json` carries
+    `exported_at` (wall clock), the ZIP entries carry the local time, and the compressed data chunk
+    of `canvas.fig` differs (likely fresh node ids; not proven);
+  - `export-svg-pensimple`: the text "Aurora Scout" is sometimes written as one `tspan`, sometimes
+    split per glyph run with `font-family="Geist"`. Likely a race in font loading under parallel
+    load; not proven.
+- **Weak spot:** `app record` wildcarded the whole written `.fig` of those five cases, so they do
+  not check the file's content at all. Row 1.2's unit recordings must cover the decoded message.
+- **Out of scope but recorded:** 39 cases from documented examples and traps exercise dropped or
+  later features (`eval`, `agent`, `models`, `export -f storybook|gif|mp4`). They stay until the
+  owner says how to retire them at the CLI milestone (ADR-002, ADR-004, ADR-007); do not delete
+  them on your own.
+
+## Unit recordings
+
+- Bridges are napi and temporary (ADR-016).
+- `schema-runtime-rs` bridges only `encodeBinarySchema`, `parseSchema`, `quote`, `findDefinition`
+  and `findField`. The decoder (`ByteBuffer`, `decodeBinarySchema`, `decodeWhole`,
+  `compileSchemaRuntime`) stays in TS because it uses classes, `instanceof` and returned functions.
+  Row 1.1 needs a data-only seam (bytes in, JSON out) to record and port the decoder.
+- The recorder runs originals under node; files that import types without `import type` need the
+  tsx loader: `--node-arg="--import=$(sh rust/parity/node-tools.sh)"` (installs tsx 4.23.15 into the
+  ignored `rust/target/node-tools`).
+- `order-keys-rs` coverage: 90 of 155 lines; `siblingOrderKeys` stays in TS (function-typed options).
+- Units with clocks or randomness: record with `--pin-clock`.
+
+## Obligations
+
+`rust-anything obligations . --evidence`: 17,405 obligations, 9 matched (the two bridged units).
+Uncovered by family: exports 14,935, error paths 2,241, routes 114, environment variables 54,
+flags 52. By a path filter of the dropped areas (rough, not exact): about 4,650 exports, 750 error
+paths, 109 routes and all 52 flags (they are `tools/` scripts) are out of scope. The detectors do
+not enumerate citty commands, so the CLI's commands and flags are not listed: write them into
+`rust/obligations-source.toml` (`commands`, `flags`) before the CLI milestone. In-scope exports and
+error paths are covered unit by unit as milestone rows are ported.
+
+## Next steps (after the owner approves Phase 0)
+
+1. Claim row 1.1 in `MAP.md`. `rust-anything rules .`, then port `schema-runtime-rs`.
+2. Continue milestone 1 in `plan.md` wave order; one crate per unit, gate before the next.
+3. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
+4. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
+5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+
+## Environment notes
+
+- Run rust-anything as `RUSTUP_TOOLCHAIN=stable rust-anything ...` from the worktree root; the
+  workspace pins 1.99.1 in `rust/rust-toolchain.toml`. Global default stays 1.90.
+- At most two Rust builds at once (16 GB Mac); skia-safe from git builds Skia from source.
+- The external SSD can unmount mid-session: commit and push to `mine` often.
+- Record the TS app only through `parity/ts-cli.sh`.

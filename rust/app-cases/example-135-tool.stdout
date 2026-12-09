@@ -1,0 +1,47 @@
+
+[0] [tool] "set_fill"
+    effect: write
+    about: Set fill on a node. Solid: color="#ff0000" (rgba() and color(display-p3 … / a) keep their alpha). A token by name: color="var(--color/brand)" paints its colour and binds the fill. Direction gradient: gradient="top-bottom" or "left-right" with color (start) and color_end (end). A CSS gradient string from get_css, such as gradient="linear-gradient(180deg, #FF0000 0%, #0000FF 100%)" or gradient="diamond-gradient(#FF0000, #0000FF)", carries its own colours; gradient stops take colours, not tokens.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Node ID"
+    },
+    "color": {
+      "type": "string",
+      "description": "Color (hex, rgba(), or color(display-p3 …))."
+    },
+    "color_end": {
+      "type": "string",
+      "description": "End color for a direction gradient"
+    },
+    "gradient": {
+      "anyOf": [
+        {
+          "enum": [
+            "top-bottom",
+            "bottom-top",
+            "left-right",
+            "right-left"
+          ],
+          "type": "string",
+          "description": "Gradient direction"
+        },
+        {
+          "type": "string",
+          "description": "A CSS gradient string from get_css, e.g. linear-gradient(180deg, …)"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["settings", "héllo wörld", "[key]", "[--json]"]
+status.code = 1
+fs.sandbox = true

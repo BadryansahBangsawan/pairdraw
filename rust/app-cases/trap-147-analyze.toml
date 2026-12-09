@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "spacing", "héllo wörld", "--json"]
+status.code = 1
+fs.sandbox = true

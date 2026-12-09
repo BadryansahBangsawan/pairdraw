@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "svg", "-o", "out/pensimple-svg.svg"]
+status.code = 0
+fs.sandbox = true

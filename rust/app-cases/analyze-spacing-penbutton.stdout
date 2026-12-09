@@ -1,0 +1,19 @@
+{
+  "gaps": [
+    {
+      "value": 6,
+      "count": 1
+    }
+  ],
+  "paddings": [
+    {
+      "value": 12,
+      "count": 2
+    },
+    {
+      "value": 24,
+      "count": 2
+    }
+  ],
+  "totalNodes": 1
+}

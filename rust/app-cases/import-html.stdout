@@ -1,0 +1,7 @@
+{
+  "input": "rust/parity/fixtures/plain-changelog.html",
+  "output": "[CWD]/out/changelog.fig",
+  "format": "fig",
+  "pages": 1,
+  "rootElements": 1
+}

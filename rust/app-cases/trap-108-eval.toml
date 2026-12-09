@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "héllo wörld", "-c", "pairdraw.statuses.map(s => s.name)"]
+status.code = 1
+fs.sandbox = true

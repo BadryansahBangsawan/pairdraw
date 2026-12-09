@@ -1,0 +1,37 @@
+{
+  "faithful": false,
+  "faces": [
+    {
+      "family": "JetBrains Mono",
+      "style": "Medium",
+      "name": "Medium",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "8RtfK"
+      ],
+      "nodeNames": [
+        "Button"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "family": "JetBrains Mono",
+      "style": "Medium",
+      "name": "Medium",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "8RtfK"
+      ],
+      "nodeNames": [
+        "Button"
+      ]
+    }
+  ]
+}

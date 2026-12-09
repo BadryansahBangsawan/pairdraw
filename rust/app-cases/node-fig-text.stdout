@@ -1,0 +1,7 @@
+
+[instance] "C" (13:6)
+  box: 200×40 at (0, 0)
+  parent: W (13:8)
+  font: 14px Inter
+  children: 1
+

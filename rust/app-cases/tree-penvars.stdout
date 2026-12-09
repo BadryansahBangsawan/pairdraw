@@ -1,0 +1,62 @@
+[
+  {
+    "id": "literal",
+    "name": "Literal values",
+    "type": "FRAME",
+    "x": 60,
+    "y": 80,
+    "width": 220,
+    "height": 160,
+    "children": [
+      {
+        "id": "literal-text",
+        "name": "text",
+        "type": "TEXT",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "id": "plain",
+    "name": "$name references",
+    "type": "FRAME",
+    "x": 320,
+    "y": 80,
+    "width": 220,
+    "height": 160,
+    "children": [
+      {
+        "id": "plain-text",
+        "name": "text",
+        "type": "TEXT",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "id": "dashed",
+    "name": "$--name references",
+    "type": "FRAME",
+    "x": 580,
+    "y": 80,
+    "width": 220,
+    "height": 160,
+    "children": [
+      {
+        "id": "dashed-text",
+        "name": "text",
+        "type": "TEXT",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 20
+      }
+    ]
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "messages": [
+    {
+      "ruleId": "touch-target-size",
+      "severity": "error",
+      "message": "Touch target too small: 272×37px",
+      "nodeId": "1715122401:33",
+      "nodeName": "Actions",
+      "nodePath": [
+        "Components",
+        "Card",
+        "Actions"
+      ],
+      "suggest": "Resize to at least 44×44px or add padding",
+      "data": {
+        "width": 272,
+        "height": 37,
+        "minSize": 44
+      }
+    }
+  ],
+  "errorCount": 1,
+  "warningCount": 0,
+  "infoCount": 0
+}

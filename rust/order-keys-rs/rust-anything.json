@@ -1,0 +1,116 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/order-keys.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "order-keys-rs",
+  "exports": [
+    {
+      "name": "compareOrderKeys",
+      "file": "packages/scene-graph/src/order-keys.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fractionalPosition",
+      "file": "packages/scene-graph/src/order-keys.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "index",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "orderKeyBetween",
+      "file": "packages/scene-graph/src/order-keys.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "lo",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hi",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "suffix",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasOrderKeyBetween",
+      "file": "packages/scene-graph/src/order-keys.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "lo",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hi",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "siblingOrderKeys",
+      "file": "packages/scene-graph/src/order-keys.ts",
+      "line": 122,
+      "reason": "uses `SiblingOrderKeyOptions`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

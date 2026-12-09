@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/slots.fig", "-f", "tailwind-jsx", "-o", "out/slots-tailwind-jsx.jsx"]
+status.code = 0
+fs.sandbox = true

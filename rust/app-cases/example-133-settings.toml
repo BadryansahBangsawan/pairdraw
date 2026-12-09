@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["settings", "set", "editing.snapping.pixelGrid", "false"]
+status.code = 1
+fs.sandbox = true

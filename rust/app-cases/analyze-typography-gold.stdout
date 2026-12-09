@@ -1,0 +1,117 @@
+{
+  "styles": [
+    {
+      "family": "Inter",
+      "size": 14,
+      "weight": 500,
+      "lineHeight": "20px",
+      "count": 285
+    },
+    {
+      "family": "Inter",
+      "size": 12,
+      "weight": 500,
+      "lineHeight": "16px",
+      "count": 53
+    },
+    {
+      "family": "Inter",
+      "size": 16,
+      "weight": 600,
+      "lineHeight": "24px",
+      "count": 25
+    },
+    {
+      "family": "Inter",
+      "size": 16,
+      "weight": 500,
+      "lineHeight": "24px",
+      "count": 14
+    },
+    {
+      "family": "Inter",
+      "size": 14,
+      "weight": 400,
+      "lineHeight": "20px",
+      "count": 7
+    },
+    {
+      "family": "Inter",
+      "size": 18,
+      "weight": 500,
+      "lineHeight": "auto",
+      "count": 6
+    },
+    {
+      "family": "Inter",
+      "size": 60,
+      "weight": 700,
+      "lineHeight": "auto",
+      "count": 4
+    },
+    {
+      "family": "Inter",
+      "size": 12.471817970275879,
+      "weight": 500,
+      "lineHeight": "17.816883087158203px",
+      "count": 4
+    },
+    {
+      "family": "Inter",
+      "size": 14,
+      "weight": 600,
+      "lineHeight": "20px",
+      "count": 3
+    },
+    {
+      "family": "Inter",
+      "size": 13,
+      "weight": 500,
+      "lineHeight": "auto",
+      "count": 3
+    },
+    {
+      "family": "Inter",
+      "size": 12.471818327903748,
+      "weight": 500,
+      "lineHeight": "17.816883325576782px",
+      "count": 3
+    },
+    {
+      "family": "Inter",
+      "size": 20,
+      "weight": 500,
+      "lineHeight": "auto",
+      "count": 2
+    },
+    {
+      "family": "Inter",
+      "size": 36,
+      "weight": 500,
+      "lineHeight": "auto",
+      "count": 2
+    },
+    {
+      "family": "Inter",
+      "size": 20,
+      "weight": 500,
+      "lineHeight": "30px",
+      "count": 1
+    },
+    {
+      "family": "Inter",
+      "size": 12.471818327903748,
+      "weight": 600,
+      "lineHeight": "17.816883325576782px",
+      "count": 1
+    },
+    {
+      "family": "Inter",
+      "size": 11.580974578857422,
+      "weight": 500,
+      "lineHeight": "auto",
+      "count": 1
+    }
+  ],
+  "totalTextNodes": 414
+}

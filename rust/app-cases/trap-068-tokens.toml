@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tokens", "héllo wörld", "--format", "dtcg", "--out", "tokens"]
+status.code = 1
+fs.sandbox = true

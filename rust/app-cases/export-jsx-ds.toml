@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/design-system.fig", "-f", "jsx", "-o", "out/ds-jsx.jsx"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'vue-stream-markdown/index.css' layer(components);
+@import './theme/markdown/markdown.css';
+
+@import './theme/tokens.css';
+
+/* The UI face, served from the app itself: no runtime font request. OFL beside the file. */
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/InstrumentSans-Variable.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  /* Preloaded in index.html, so waiting for it costs no first paint; swap would flash the fallback. */
+  font-display: block;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* A sideways two-finger swipe on a Mac trackpad would go back in the browser's history. */
+html,
+body {
+  overscroll-behavior-x: none;
+}
+
+body {
+  font-family: var(--font-ui, 'Instrument Sans', Inter, system-ui, -apple-system, sans-serif);
+  font-size: 12px;
+  letter-spacing: -0.003em;
+  color: var(--color-surface);
+  background: var(--color-canvas);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/*
+ * Where text breaks into lines. Headings and captions balance their lines; paragraphs and list
+ * items avoid a lone word on the last line; centered text, such as an empty state or a notice,
+ * balances whatever it holds, so a short message does not end on a stray word or split a phrase.
+ * Every rule has no specificity, so a component's own `text-*` wrap class still wins, and each
+ * sets only the style, never whether text wraps (`pre`, `truncate`). Browsers without these values
+ * wrap as before.
+ */
+@layer base {
+  :where(h1, h2, h3, h4, h5, h6, caption, figcaption, legend) {
+    text-wrap-style: balance;
+  }
+
+  :where(p, li, dd, blockquote) {
+    text-wrap-style: pretty;
+  }
+
+  :where(.text-center, .text-center *) {
+    text-wrap-style: balance;
+  }
+}
+
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  display: none;
+}

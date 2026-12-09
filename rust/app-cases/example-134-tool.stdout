@@ -1,0 +1,318 @@
+
+  157 tools
+
+[0]   get_selection [read]
+      about: Get the selected nodes: the place to start when the user points at layers.
+[1]   get_node [read]
+      about: Get detailed properties of a node by ID.
+[2]   find_nodes [read]
+      about: Find nodes by name pattern and/or type.
+[3]   get_jsx [read]
+      about: Get JSX representation of a node and its children.
+[4]   get_css [read]
+      about: Read a node subtree as compact CSS-like lines: `Name#id W×H {flex:row;gap:12px;padding:16px 24px;bg:var(--color/brand, #4F46E5);radius:8px}`.
+[5]   render [write]
+      about: Render JSX to design nodes.
+[6]   update_node [write]
+      about: Update properties of an existing node: position, size, opacity, corner radius, visibility, text, font, overflow scrolling.
+[7]   set_layout [write]
+      about: Set auto-layout (flexbox) on a frame.
+[8]   set_layout_child [write]
+      about: Configure auto-layout child: sizing (FIXED/HUG/FILL), grow, alignment, absolute positioning.
+[9]   set_radius [write]
+      about: Set corner radius.
+[10]  set_fill [write]
+      about: Set fill on a node.
+[11]  set_stroke [write]
+      about: Set the stroke (border) of a node.
+[12]  set_text [write]
+      about: Set text content of a text node.
+[13]  set_text_properties [write]
+      about: Set text layout properties: alignment, auto-resize, text case, decoration, truncation, OpenType features, and a link for the whole text.
+[14]  delete_node [write]
+      about: Delete a node by ID.
+[15]  reparent_node [write]
+      about: Move a node into a different parent.
+[16]  node_resize [write]
+      about: Resize a node.
+[17]  batch_update [write]
+      about: Execute multiple modifications in one call, all or nothing: if any operation names a missing node or an invalid prop, nothing changes.
+[18]  stock_photo [write]
+      about: Search stock photos and apply to leaf image placeholders or closed area geometry.
+[19]  describe [read]
+      about: Semantic description of one or more nodes.
+[20]  diff_changes [read]
+      about: Patch of what changed: a node, or the whole current page, compared with its page before an AI chat run first edited it or, elsewhere, when diff_changes was last called with mark: true.
+[21]  diff_create [read]
+      about: Patch that turns one node tree into another, as JSX attribute changes per node plus moved, added, and removed children.
+[22]  diff_jsx [read]
+      about: Structural diff between two nodes in JSX format.
+[23]  diff_visual [read]
+      about: Pixel diff between two rendered nodes.
+[24]  check_responsive [read]
+      about: Lay out and render a copy of a frame at several viewport widths without changing the document, and report text overflow, layers outside the frame, and overlapping siblings at each width.
+[25]  calc [read]
+      about: Arithmetic calculator.
+[26]  eval [write]
+      about: Execute JavaScript with full Figma Plugin API access.
+[27]  viewport_zoom_to_fit [read]
+      about: Zoom viewport to fit specified nodes.
+[28]  get_page_tree [read]
+      about: Get the node tree of the current page.
+[29]  get_reactions [read]
+      about: Get the prototype connections on a layer, in Figma's plugin shape: each trigger and its actions, with a NODE action naming the destination frame or variant.
+[30]  get_current_page [read]
+      about: Get the current page name and ID.
+[31]  list_pages [read]
+      about: List all pages in the document.
+[32]  select_nodes [read]
+      about: Select one or more nodes by ID.
+[33]  query_nodes [read]
+      about: Query nodes using XPath selectors.
+[34]  get_components [read]
+      about: List reusable components from the document and enabled component libraries, optionally filtered by name.
+[35]  list_libraries [read]
+      about: List available published component libraries and each component asset key, name, and type.
+[36]  insert_library_component [write]
+      about: Insert a reusable component from an enabled library by stable library and asset identity.
+[37]  switch_page [read]
+      about: Switch to a different page by name or ID.
+[38]  page_bounds [read]
+      about: Get bounding box of all objects on the current page.
+[39]  find_empty_space [read]
+      about: Find a free region of the canvas for new content of a given size, so it overlaps nothing.
+[40]  get_comments [read]
+      about: Read the comments people left on the canvas, oldest first: each thread with its text, author, page, the layer it is pinned to, its position, the marked area it was drawn around when it has one, replies, and whether it is resolved.
+[41]  add_comment [write]
+      about: Leave a comment on the canvas, as a person does with the Comment tool: pinned on a layer by ID, which it then follows, or at x, y on a page.
+[42]  reply_to_comment [write]
+      about: Answer a comment thread by ID from get_comments, for example to say what you changed.
+[43]  resolve_comment [write]
+      about: Mark a comment thread by ID as resolved once its feedback is addressed, which hides it from the canvas and the open list; pass resolved: false to reopen it.
+[44]  get_statuses [read]
+      about: Read the document’s statuses, such as Draft, In review or Ready for dev, and the layers that show one: sections, frames, components and instances, with their page.
+[45]  set_status [write]
+      about: Give a section, frame, component or instance one of the document’s statuses by name, as get_statuses lists them, or clear its status with null.
+[46]  get_design_memory [read]
+      about: Read the document’s design memory before you design in it: the colors, fonts, font sizes, spacing and corner radii it allows (its variables and styles plus values the person added), whether an edit with another value is refused or warned about, the decisions written down, and frames pinned as examples to follow (read them with get_jsx or export_image).
+[47]  check_design_values [read]
+      about: Check values against the document’s design memory before you use them: each comes back ok, warn (allowed with a warning), refuse (an edit using it is undone) or invalid, with the nearest allowed value and the variable that holds it.
+[48]  record_design_decision [write]
+      about: Write a design decision down in the document’s design memory, such as “Cards use 16 px padding and the Surface/Raised color”, so later work follows it; optionally pin a frame that shows it as an example.
+[49]  get_font_status [read]
+      about: Report whether fonts used on the current page are faithfully available.
+[50]  list_fonts [read]
+      about: List fonts used in the current page as families with their weights.
+[51]  list_available_fonts [read]
+      about: List font families the host can render: installed, bundled, and online families.
+[52]  get_style [read]
+      about: Curated visual directions (style archetypes) to design in: palette by role, font pairing, type scale, radii, spacing, borders, elevation, and written guidance on layout, imagery, components, and what to avoid.
+[53]  create_shape [write]
+      about: Create a shape on the canvas.
+[54]  search_icons [read]
+      about: Search Iconify for icons by keyword.
+[55]  insert_icon [write]
+      about: Insert one or more vector icons onto the canvas.
+[56]  fetch_icons [read]
+      about: Pre-fetch icons from Iconify into cache.
+[57]  combine_as_variants [write]
+      about: Combine components sharing a parent into a component set (variant set).
+[58]  create_component [write]
+      about: Convert a frame/group into a component.
+[59]  create_instance [write]
+      about: Create an instance of a component.
+[60]  detach_instance [write]
+      about: Detach instances into plain frames, keeping their children, overrides, and position.
+[61]  reset_override_fields [write]
+      about: Reset overridden properties of a layer inside an instance to its component values.
+[62]  expose_instance_swap [write]
+      about: Expose nested instances as an instance-swap slot on their component.
+[63]  create_slot [write]
+      about: Make a frame inside a main component a slot, as Create slot does: instances can then hold their own content in it, and a behaviour can bind it as a part.
+[64]  get_behaviour [read]
+      about: Read the behaviour of a main component, component set, or variant by property and slot names, with the required values and parts still missing.
+[65]  set_behaviour [write]
+      about: Make a main component or component set behave as a Reka UI control in preview and code, naming its own properties and slots: e.g.
+[66]  create_page [write]
+      about: Create a new page.
+[67]  create_vector [write]
+      about: Create a vector node from SVG path data or a VectorNetwork.
+[68]  create_slice [write]
+      about: Create a slice layer (export region) on the canvas.
+[69]  create_connector [write]
+      about: Create a FigJam-style connector between two layers, or from or to a point on the page.
+[70]  import_svg [write]
+      about: Import raw SVG markup onto the canvas as editable layers, as pasting it into Figma does: a frame (a group when the SVG has no width, height, or viewBox) with a group per <g>, a vector per shape, and a text layer per <text>, named by their ids, and a mask group around clipped content.
+[71]  import_mermaid [write]
+      about: Import a Mermaid flowchart (`flowchart` or `graph`) as editable FigJam layers, laid out automatically so nothing overlaps: each node a shape with text in its Mermaid shape, each subgraph a section, and each edge an elbowed connector joined to the layers it links, with its arrowheads, dotted or thick line, and label.
+[72]  import_code [write]
+      about: Import React or JSX source with Tailwind classes or inline styles, or HTML with CSS, as editable layers.
+[73]  import_html [write]
+      about: Import HTML and CSS as editable layers in the open document, styled as a browser styles them: flex and grid become auto layout, and text, fills, borders, radii, shadows, and images carry over.
+[74]  generate_image [write]
+      about: Generate an image from a text prompt with the image service the user set up in Settings → Image services (BYOK).
+[75]  generate_svg [write]
+      about: Generate an illustration, icon, or logo mark from a text prompt as SVG with the vectorize service the user set up in Settings → Image services, and import it as editable vector layers, as import_svg does.
+[76]  remove_background [write]
+      about: Remove the background of the image a layer shows (its topmost visible image fill), leaving the subject on transparency, with the background service the user set up in Settings → Image services (BYOK).
+[77]  replace_background [write]
+      about: Replace the background of the image a layer shows (its topmost visible image fill) with one described by a prompt, keeping the subject, with the image service the user set up in Settings → Image services (BYOK).
+[78]  set_effects [write]
+      about: Set effects on a node (drop shadow, inner shadow, blur).
+[79]  set_reactions [write]
+      about: Replace the prototype connections on a layer.
+[80]  set_opacity [write]
+      about: Set opacity of a node (0-1).
+[81]  set_font [write]
+      about: Set font properties of a text node.
+[82]  set_visible [write]
+      about: Set visibility of a node.
+[83]  set_constraints [write]
+      about: Set resize constraints for a node within its parent.
+[84]  set_rotation [write]
+      about: Set rotation angle of a node in degrees.
+[85]  set_minmax [write]
+      about: Set min/max width and height constraints on a node.
+[86]  set_font_range [write]
+      about: Set font properties, OpenType features, color, or a link for a text range.
+[87]  set_text_range_style [write]
+      about: Set line height, letter spacing, text case, or decoration for a character range.
+[88]  set_text_resize [write]
+      about: Set text auto-resize mode.
+[89]  replace_fonts [write]
+      about: Replace font faces everywhere in the document: text layers, character runs, and text styles.
+[90]  set_blend [write]
+      about: Set blend mode of a node.
+[91]  set_locked [write]
+      about: Set locked state of a node.
+[92]  set_stroke_align [write]
+      about: Set stroke alignment of a node.
+[93]  set_image_fill [write]
+      about: Set an image fill on a node from base64-encoded image data or an image URL (http, https, or data).
+[94]  replace_matching_properties [write]
+      about: Swap one value for another on every layer that uses it, across the current page (default), the selection, or the given layers with their descendants: fill, text, and stroke colors, stroke weights, corner radii, font families, font styles, and font sizes.
+[95]  rescale [write]
+      about: Scale layers as Figma’s Scale tool (K) does: their size together with text sizes, stroke weights, corner radii, effects, padding, and gaps, and their children with them, unlike node_resize, which changes only the box.
+[96]  clone_node [write]
+      about: Clone (duplicate) a node.
+[97]  node_move [write]
+      about: Move a node to new coordinates.
+[98]  rename_node [write]
+      about: Rename a node in the layers panel.
+[99]  group_nodes [write]
+      about: Group selected nodes.
+[100] ungroup_node [write]
+      about: Ungroup a group node.
+[101] flatten_nodes [write]
+      about: Flatten nodes into a single vector.
+[102] node_to_component [write]
+      about: Convert one or more frames/groups into components.
+[103] node_bounds [read]
+      about: Get absolute bounding box of a node.
+[104] node_ancestors [read]
+      about: Get the ancestor chain from a node to the page root.
+[105] node_children [read]
+      about: Get direct children of a node.
+[106] node_tree [read]
+      about: Get a node tree with types and hierarchy.
+[107] node_bindings [read]
+      about: Get variable bindings for a node.
+[108] node_replace_with [write]
+      about: Replace a node with JSX content.
+[109] arrange [write]
+      about: Arrange layers so they stop overlapping or follow a structure.
+[110] create_variations [write]
+      about: Copy a layer 1 to 8 times as versions side by side in a section beside it, so the person can compare them and keep one.
+[111] list_variations [read]
+      about: List sets of variations: the set holding a layer (its section, a version, or a layer inside one), or every set on the current page, each with its original and versions.
+[112] pick_variation [write]
+      about: Only when the person asked to pick or discard: keep one version of a set of variations in place of its original, which keeps its id, name, and place, and remove the rest; or discard them all with keep: null.
+[113] list_variables [read]
+      about: List all design variables (colors, numbers, strings, booleans).
+[114] list_collections [read]
+      about: List all variable collections.
+[115] get_variable [read]
+      about: Get a variable by ID.
+[116] find_variables [read]
+      about: Find variables by name pattern.
+[117] create_variable [write]
+      about: Create a new variable in a collection.
+[118] set_variable [write]
+      about: Set the value of a variable for a specific mode.
+[119] delete_variable [write]
+      about: Delete a variable.
+[120] bind_variable [write]
+      about: Bind a variable to a node property.
+[121] unbind_variable [write]
+      about: Remove a variable binding from a node property.
+[122] get_collection [read]
+      about: Get a variable collection by ID.
+[123] create_collection [write]
+      about: Create a new variable collection.
+[124] delete_collection [write]
+      about: Delete a variable collection and all its variables.
+[125] boolean_union [write]
+      about: Union (combine) multiple nodes.
+[126] boolean_subtract [write]
+      about: Subtract the second node from the first.
+[127] boolean_intersect [write]
+      about: Intersect multiple nodes.
+[128] boolean_exclude [write]
+      about: Exclude (XOR) multiple nodes.
+[129] path_get [read]
+      about: Get vector path data of a node.
+[130] path_set [write]
+      about: Set vector path data on a node.
+[131] path_scale [write]
+      about: Scale vector path from center.
+[132] path_flip [write]
+      about: Flip vector path horizontally or vertically.
+[133] path_move [write]
+      about: Move all path points by an offset.
+[134] vectorize_image [write]
+      about: Convert the image a layer shows (its topmost visible image fill, on a layer of any kind) into editable vector paths with the vectorize service the user set up in Settings.
+[135] viewport_get [read]
+      about: Get current viewport position and zoom level.
+[136] viewport_set [read]
+      about: Set viewport position and zoom.
+[137] export_svg [read]
+      about: Export nodes as SVG markup.
+[138] export_pdf [read]
+      about: Export nodes as a vector PDF document.
+[139] export_image [read]
+      about: Export nodes as a raster image (PNG, JPG, or WEBP).
+[140] export_video [read]
+      about: Record a prototype as a video, as Play shows it: start at a top-level frame, follow its After delay interactions (and optional scripted clicks) with their Dissolve and Smart animate transitions on a virtual clock, and return the file as base64 with the steps it recorded.
+[141] export_html [read]
+      about: Export nodes as HTML code.
+[142] analyze_colors [read]
+      about: Analyze color palette usage across the current page.
+[143] analyze_typography [read]
+      about: Analyze typography usage across the current page.
+[144] lint [read]
+      about: Check the design for accessibility and consistency issues: low text contrast, small touch targets and text, off-scale spacing and radius, colors that match a variable but are not bound, and structure hygiene.
+[145] lint_fix [write]
+      about: Apply lint fixes: bind colors to the variable they match and round geometry to whole pixels.
+[146] analyze_spacing [read]
+      about: Analyze spacing values (gap, padding) across the current page.
+[147] analyze_clusters [read]
+      about: Find repeated design patterns (potential components).
+[148] analyze_overlaps [read]
+      about: Detect visual overlaps and layout overflows across the current page.
+[149] diff_show [read]
+      about: Preview setting JSX attributes on a node, without changing it.
+[150] diff_apply [write]
+      about: Apply a patch from diff_create, diff_show, or diff_changes.
+[151] script [write]
+      about: Create, edit, or run a code layer: a SCRIPT node whose program draws its own layers in the sandbox and runs again when it is resized or an input changes.
+[152] design_to_tokens [read]
+      about: Write the document variables as a stylesheet of CSS custom properties: defaults in :root, every other mode under its condition (a selector such as [data-theme="dark"] or an @media query), aliases as var() references.
+[153] import_design_tokens [write]
+      about: Import W3C design token (DTCG) files into the document as variables, and typography and shadow tokens as text and effect styles.
+[154] token_drift [read]
+      about: Compare design tokens in code with the document variables, without changing anything.
+[155] sync_tokens [write]
+      about: Bring design tokens from code into the document variables and remember the link, so later syncs and token_drift know which side changed.
+[156] design_to_component_map [read]
+      about: Analyze the document and return a structured component decomposition: components (with variants, props, instance counts), screens, and a dependency overview.
+

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "clusters", "design.fig", "--min-count", "3"]
+status.code = 1
+fs.sandbox = true

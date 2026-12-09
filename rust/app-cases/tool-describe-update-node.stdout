@@ -1,0 +1,200 @@
+
+[0] [tool] "update_node"
+    effect: write
+    about: Update properties of an existing node: position, size, opacity, corner radius, visibility, text, font, overflow scrolling.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Node ID"
+    },
+    "x": {
+      "anyOf": [
+        {
+          "type": "number",
+          "description": "X position",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "X position"
+        }
+      ]
+    },
+    "y": {
+      "anyOf": [
+        {
+          "type": "number",
+          "description": "Y position",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Y position"
+        }
+      ]
+    },
+    "width": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "description": "Width",
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Width"
+        }
+      ]
+    },
+    "height": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "description": "Height",
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Height"
+        }
+      ]
+    },
+    "opacity": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Opacity (0-1)"
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Opacity (0-1)"
+        }
+      ]
+    },
+    "corner_radius": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "description": "Corner radius",
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Corner radius"
+        }
+      ]
+    },
+    "visible": {
+      "type": "boolean",
+      "description": "Visibility"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text content (TEXT nodes)"
+    },
+    "text_direction": {
+      "enum": [
+        "AUTO",
+        "LTR",
+        "RTL"
+      ],
+      "type": "string",
+      "description": "Text direction for TEXT nodes"
+    },
+    "flow_direction": {
+      "enum": [
+        "AUTO",
+        "LTR",
+        "RTL"
+      ],
+      "type": "string",
+      "description": "Auto-layout flow direction for FRAME nodes"
+    },
+    "font_size": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "description": "Font size",
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Font size"
+        }
+      ]
+    },
+    "font_weight": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Font weight (100-900)"
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Font weight (100-900)"
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "Layer name"
+    },
+    "overflow_direction": {
+      "enum": [
+        "NONE",
+        "HORIZONTAL",
+        "VERTICAL",
+        "BOTH"
+      ],
+      "type": "string",
+      "description": "Overflow scrolling in prototype play (FRAME, COMPONENT, INSTANCE). A nested frame scrolls only while it clips its content."
+    },
+    "scroll_behavior": {
+      "enum": [
+        "SCROLLS",
+        "FIXED",
+        "STICKY_SCROLLS"
+      ],
+      "type": "string",
+      "description": "Scroll behavior in prototype play: SCROLLS moves with the content, FIXED stays in the frame, STICKY_SCROLLS scrolls until it reaches the frame's top or left edge."
+    },
+    "boolean_operation": {
+      "enum": [
+        "UNION",
+        "SUBTRACT",
+        "INTERSECT",
+        "EXCLUDE"
+      ],
+      "type": "string",
+      "description": "How a BOOLEAN_OPERATION combines its children"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

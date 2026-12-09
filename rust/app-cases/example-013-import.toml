@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "hero.tsx"]
+status.code = 1
+fs.sandbox = true

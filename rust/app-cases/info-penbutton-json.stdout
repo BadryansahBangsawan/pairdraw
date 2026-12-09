@@ -1,0 +1,19 @@
+{
+  "pages": 1,
+  "totalNodes": 4,
+  "types": {
+    "COMPONENT": 1,
+    "FRAME": 1,
+    "VECTOR": 1,
+    "TEXT": 1
+  },
+  "fonts": [
+    "Inter",
+    "JetBrains Mono"
+  ],
+  "pageCounts": {
+    "Button/Large/Default": 4
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

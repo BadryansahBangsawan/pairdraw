@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["convert", "héllo wörld", "-o", "design.pen"]
+status.code = 1
+fs.sandbox = true

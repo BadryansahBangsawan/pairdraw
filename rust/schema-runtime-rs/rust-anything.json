@@ -1,0 +1,176 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/kiwi/src/schema-runtime/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "schema-runtime-rs",
+  "exports": [
+    {
+      "name": "encodeBinarySchema",
+      "file": "packages/kiwi/src/schema-runtime/binary.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Schema",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseSchema",
+      "file": "packages/kiwi/src/schema-runtime/parser.ts",
+      "line": 283,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Schema",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "quote",
+      "file": "packages/kiwi/src/schema-runtime/util.ts",
+      "line": 1,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findDefinition",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Schema",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Definition | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findField",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Schema",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "definitionName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fieldName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Field | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ByteBuffer",
+      "file": "packages/kiwi/src/schema-runtime/bb.ts",
+      "line": 14,
+      "reason": "class: public field `length`, accessor `offset`, accessor `offset`, accessor `bytes`"
+    },
+    {
+      "name": "decodeBinarySchema",
+      "file": "packages/kiwi/src/schema-runtime/binary.ts",
+      "line": 7,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "decodeWhole",
+      "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
+      "line": 136,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "compileSchemaTables",
+      "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
+      "line": 241,
+      "reason": "uses `CompiledSchema`, which has function members"
+    },
+    {
+      "name": "compileSchemaRuntime",
+      "file": "packages/kiwi/src/schema-runtime/interpreter.ts",
+      "line": 456,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "error",
+      "file": "packages/kiwi/src/schema-runtime/util.ts",
+      "line": 5,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "expectFieldNumber",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 14,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "expectEnumValue",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 31,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "validateSchema",
+      "file": "packages/kiwi/src/schema-runtime/validate.ts",
+      "line": 55,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    }
+  ],
+  "end_state": "scaffold"
+}

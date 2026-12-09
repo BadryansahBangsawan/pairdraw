@@ -1,0 +1,40 @@
+{
+  "collections": [
+    {
+      "id": "[..]:5",
+      "name": "Mode",
+      "modes": [
+        "Light",
+        "Dark"
+      ],
+      "variables": [
+        {
+          "id": "[..]:6",
+          "name": "--primary",
+          "type": "COLOR",
+          "value": "#ff8400"
+        },
+        {
+          "id": "[..]:7",
+          "name": "--radius-pill",
+          "type": "FLOAT",
+          "value": "999"
+        },
+        {
+          "id": "[..]:8",
+          "name": "--primary-foreground",
+          "type": "COLOR",
+          "value": "#111111"
+        },
+        {
+          "id": "[..]:9",
+          "name": "--font-primary",
+          "type": "STRING",
+          "value": "JetBrains Mono"
+        }
+      ]
+    }
+  ],
+  "totalVariables": 4,
+  "totalCollections": 1
+}

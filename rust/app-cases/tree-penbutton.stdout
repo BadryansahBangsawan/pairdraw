@@ -1,0 +1,42 @@
+[
+  {
+    "id": "T3Um0",
+    "name": "Button/Large/Default",
+    "type": "COMPONENT",
+    "x": 463,
+    "y": 258,
+    "width": 78,
+    "height": 48,
+    "children": [
+      {
+        "id": "fd4qq",
+        "name": "plus",
+        "type": "FRAME",
+        "x": 24,
+        "y": 12,
+        "width": 24,
+        "height": 24,
+        "children": [
+          {
+            "id": "NWqkO",
+            "name": "Vector",
+            "type": "VECTOR",
+            "x": 6,
+            "y": 6,
+            "width": 12,
+            "height": 12
+          }
+        ]
+      },
+      {
+        "id": "8RtfK",
+        "name": "Button",
+        "type": "TEXT",
+        "x": 54,
+        "y": 14,
+        "width": 0,
+        "height": 20
+      }
+    ]
+  }
+]

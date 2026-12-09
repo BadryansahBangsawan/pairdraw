@@ -1,0 +1,18 @@
+Lint design documents for consistency, structure, and accessibility issues (pairdraw lint v0.22.5)
+
+USAGE pairdraw lint [OPTIONS] <FILE>
+
+ARGUMENTS
+
+  FILE    Design document to lint (.fig, .pen)    
+
+OPTIONS
+
+  --preset="recommended"    Preset: recommended, strict, accessibility                             
+                  --rule    Run specific rule(s) only (repeatable)                                 
+                   --fix    Apply safe fixes (bind matching color variables, round to whole pixels)
+            -o, --output    Where --fix writes the fixed document (.fig)                           
+                  --json    Output as JSON                                                         
+            --list-rules    List rules and exit                                                    
+
+

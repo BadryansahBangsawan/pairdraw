@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "spacing", "design.fig", "--grid", "8"]
+status.code = 1
+fs.sandbox = true

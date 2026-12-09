@@ -1,0 +1,48 @@
+
+[Theme] "Light, Dark"
+
+[0] color/background
+    value: #f4f5f7
+    type: color
+[1] color/surface
+    value: #ffffff
+    type: color
+[2] color/border
+    value: #e1e4ea
+    type: color
+[3] color/text
+    value: #191c21
+    type: color
+[4] color/text-muted
+    value: #5a616e
+    type: color
+[5] color/primary
+    value: #3451d1
+    type: color
+[6] color/on-primary
+    value: #ffffff
+    type: color
+[7] color/secondary
+    value: #e9ecf2
+    type: color
+
+[Size] "Mode 1"
+
+[0] radius/control
+    value: 8
+    type: float
+[1] radius/card
+    value: 12
+    type: float
+[2] space/sm
+    value: 8
+    type: float
+[3] space/md
+    value: 16
+    type: float
+[4] space/lg
+    value: 24
+    type: float
+
+13 variables, 2 collections
+

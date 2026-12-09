@@ -1,0 +1,6 @@
+:root {
+  --color-merk-blauw: #4094D0;
+  --font-tekst: "Noto Naskh Arabic";
+  --color-merk-blauw-2: #4094D0;
+  --font-tekst-2: "Noto Naskh Arabic";
+}

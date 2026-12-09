@@ -1,0 +1,159 @@
+{
+  "gaps": [
+    {
+      "value": 4,
+      "count": 65
+    },
+    {
+      "value": 10,
+      "count": 41
+    },
+    {
+      "value": 8,
+      "count": 33
+    },
+    {
+      "value": 1,
+      "count": 23
+    },
+    {
+      "value": 6,
+      "count": 23
+    },
+    {
+      "value": 5,
+      "count": 14
+    },
+    {
+      "value": 2,
+      "count": 11
+    },
+    {
+      "value": 20,
+      "count": 6
+    },
+    {
+      "value": 30,
+      "count": 5
+    },
+    {
+      "value": 3,
+      "count": 4
+    },
+    {
+      "value": 7,
+      "count": 4
+    },
+    {
+      "value": 8.908441662788391,
+      "count": 4
+    },
+    {
+      "value": 0.8908441662788391,
+      "count": 3
+    },
+    {
+      "value": 5.345064997673035,
+      "count": 3
+    },
+    {
+      "value": 48,
+      "count": 2
+    },
+    {
+      "value": 32,
+      "count": 2
+    },
+    {
+      "value": 25,
+      "count": 1
+    },
+    {
+      "value": 15,
+      "count": 1
+    },
+    {
+      "value": 17.816883087158203,
+      "count": 1
+    },
+    {
+      "value": 8.908441543579102,
+      "count": 1
+    },
+    {
+      "value": 3.5633766651153564,
+      "count": 1
+    }
+  ],
+  "paddings": [
+    {
+      "value": 6,
+      "count": 78
+    },
+    {
+      "value": 4,
+      "count": 66
+    },
+    {
+      "value": 8,
+      "count": 61
+    },
+    {
+      "value": 3,
+      "count": 56
+    },
+    {
+      "value": 16,
+      "count": 56
+    },
+    {
+      "value": 10,
+      "count": 55
+    },
+    {
+      "value": 12,
+      "count": 39
+    },
+    {
+      "value": 1,
+      "count": 30
+    },
+    {
+      "value": 20,
+      "count": 16
+    },
+    {
+      "value": 5.345064997673035,
+      "count": 14
+    },
+    {
+      "value": 48,
+      "count": 12
+    },
+    {
+      "value": 10.69012999534607,
+      "count": 6
+    },
+    {
+      "value": 14.253506660461426,
+      "count": 6
+    },
+    {
+      "value": 3.5633766651153564,
+      "count": 6
+    },
+    {
+      "value": 24,
+      "count": 4
+    },
+    {
+      "value": 8.908441543579102,
+      "count": 2
+    },
+    {
+      "value": 7.126753330230713,
+      "count": 2
+    }
+  ],
+  "totalNodes": 842
+}

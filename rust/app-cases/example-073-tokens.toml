@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tokens", "design.fig", "--check", "src/app.css"]
+status.code = 1
+fs.sandbox = true
+fs.base = "example-073-tokens.in"

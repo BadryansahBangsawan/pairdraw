@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "👍🏽 thumbs", "rust/parity/fixtures/pencil_simple.pen", "--json"]
+status.code = 1
+fs.sandbox = true

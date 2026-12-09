@@ -1,0 +1,127 @@
+{
+  "faithful": false,
+  "faces": [
+    {
+      "family": "Geist",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "dmRQr",
+        "C5Srv",
+        "8V0iw"
+      ],
+      "nodeNames": [
+        "text1_2",
+        "text1_3",
+        "text1_4"
+      ]
+    },
+    {
+      "family": "JetBrains Mono",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "lmf6z",
+        "MyCud",
+        "TcZUY",
+        "fn6Yp",
+        "vyafU",
+        "f8lmB",
+        "QcQDZ",
+        "GAr4U",
+        "2yr9Q",
+        "4CH4H",
+        "89Sn8",
+        "OlqlE",
+        "XvQPg",
+        "VpMV3",
+        "UP7Sw",
+        "iU8Zz",
+        "WWEhL"
+      ],
+      "nodeNames": [
+        "Label",
+        "Text",
+        "text2_2",
+        "text2_3",
+        "text2_4",
+        "text3_2",
+        "text3_3",
+        "text3_4",
+        "text4_2",
+        "text4_3",
+        "text4_4"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "family": "Geist",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "dmRQr",
+        "C5Srv",
+        "8V0iw"
+      ],
+      "nodeNames": [
+        "text1_2",
+        "text1_3",
+        "text1_4"
+      ]
+    },
+    {
+      "family": "JetBrains Mono",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "lmf6z",
+        "MyCud",
+        "TcZUY",
+        "fn6Yp",
+        "vyafU",
+        "f8lmB",
+        "QcQDZ",
+        "GAr4U",
+        "2yr9Q",
+        "4CH4H",
+        "89Sn8",
+        "OlqlE",
+        "XvQPg",
+        "VpMV3",
+        "UP7Sw",
+        "iU8Zz",
+        "WWEhL"
+      ],
+      "nodeNames": [
+        "Label",
+        "Text",
+        "text2_2",
+        "text2_3",
+        "text2_4",
+        "text3_2",
+        "text3_3",
+        "text3_4",
+        "text4_2",
+        "text4_3",
+        "text4_4"
+      ]
+    }
+  ]
+}

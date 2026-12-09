@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/pencil_simple.pen", "-f", "tailwind-jsx", "-o", "out/pensimple-tailwind-jsx.jsx"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tokens", "rust/parity/fixtures/pen-variables.pen"]
+status.code = 0
+fs.sandbox = true

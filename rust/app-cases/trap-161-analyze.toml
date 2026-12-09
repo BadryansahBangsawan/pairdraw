@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "👍🏽 thumbs", "rust/parity/fixtures/variable-override-precedence.fig", "--json"]
+status.code = 1
+fs.sandbox = true

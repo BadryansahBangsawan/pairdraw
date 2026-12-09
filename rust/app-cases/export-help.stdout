@@ -1,0 +1,42 @@
+Export a document to fig, drawio, png, jpg, webp, svg, pdf, pptx, jsx, tailwind-jsx, html, or storybook (pairdraw export v0.22.5)
+
+USAGE pairdraw export [OPTIONS] [FILE]
+
+ARGUMENTS
+
+  FILE    Document file path (omit to connect to running app); for storybook, several files or a quoted glob    
+
+OPTIONS
+
+          -o, --output    Output file path (default: <name>.<format>); for storybook, a directory (default: <name>-stories)                                               
+    -f, --format="png"    Export format: fig, drawio, png, jpg, webp, svg, pdf, pptx, jsx, tailwind-jsx, html, storybook; a prototype video: mp4, gif, webm (default: png)
+       -s, --scale="1"    Export scale (default: 1)                                                                                                                       
+         -q, --quality    Quality 0-100 for JPG/WEBP (default: 90)                                                                                                        
+         --document-id    Target Pairdraw document/tab ID when connected to the running app                                                                               
+             --page-id    Page ID, as pairdraw pages lists it (default: first page; FIG, PPTX, and Storybook export the whole document)                                 
+                --page    Page name (default: first page; FIG, PPTX, and Storybook export the whole document)                                                             
+                --node    Export a specific node by ID (cannot be combined with --page or --page-id)                                                                      
+    --style="pairdraw"    JSX style: pairdraw or tailwind (default: pairdraw)                                                                                             
+     --html="fragment"    HTML output mode: fragment or standalone (default: fragment)                                                                                    
+        --css="inline"    CSS output: inline or tailwind; for Storybook, how Vue and React components are styled (default: inline)                                        
+     --assets="inline"    HTML asset output: inline or external (default: inline)                                                                                         
+               --fonts    HTML and Storybook font files: assets or none (default: none for HTML, assets for Storybook)                                                    
+      --no-layer-names    HTML: write each layer name as a data-name attribute (default: true)                                                                            
+           --layer-ids    HTML: write each layer ID as a data-pairdraw-node-id attribute (default: false)                                                                 
+   --framework="react"    Storybook framework: react, vue, or html (default: react)                                                                                       
+    --no-design-images    Storybook: render each variant to PNG for the Design panel (default: true)                                                                      
+               --watch    Storybook: re-export whenever the document changes                                                                                              
+              --beside    Storybook: write each document's stories into the document's own folder                                                                         
+               --rules    Storybook: rules file for which stories each component gets and its title (default: pairdraw.stories.json when present)                         
+  --font-policy="warn"    Raster/PDF font policy: warn, strict, or allow (default: warn)                                                                                  
+           --thumbnail    Export page thumbnail instead of full render                                                                                                    
+               --start    Video: top-level frame name or ID to play from (default: the selected or first frame)                                                           
+                 --fps    Video: frames per second (default: 30, or 15 for GIF)                                                                                           
+            --max-edge    Video: longest width or height in pixels (default: 1920, or 960 for GIF)                                                                        
+        --max-duration    Video: seconds the clip may last at most (default: 30)                                                                                          
+                --tail    Video: seconds the last frame stays when the flow ends (default: 1)                                                                             
+               --click    Video: a click to run, <seconds>:<layer name or ID>; repeat for more                                                                            
+        --width="1920"    Thumbnail width (default: 1920)                                                                                                                 
+       --height="1080"    Thumbnail height (default: 1080)                                                                                                                
+
+

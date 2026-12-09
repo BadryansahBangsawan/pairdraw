@@ -1,0 +1,18 @@
+
+  3 font faces
+
+[0] [Inter] "Medium"
+    status: available
+    source: bundled
+    nodes: 9
+[1] [Inter] "Regular"
+    status: available
+    source: bundled
+    nodes: 5
+[2] [Inter] "SemiBold"
+    status: available
+    source: bundled
+    nodes: 5
+
+Faithful: yes
+

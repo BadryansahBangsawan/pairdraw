@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/circle-text.fig", "-f", "svg", "-o", "out/circle-svg.svg"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["documents", "activate", "tab-123", "--page-id", "0:4"]
+status.code = 1
+fs.sandbox = true

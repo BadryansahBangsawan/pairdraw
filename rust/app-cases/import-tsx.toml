@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "rust/parity/fixtures/login-page.tsx", "-o", "out/login.fig", "--json"]
+status.code = 0
+fs.sandbox = true

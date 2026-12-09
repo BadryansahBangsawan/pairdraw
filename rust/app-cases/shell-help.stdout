@@ -1,0 +1,17 @@
+Open a document once and run tools on it line by line, with save() and exit(); reads commands from stdin when it is not a terminal (pairdraw shell v0.22.5)
+
+USAGE pairdraw shell [OPTIONS] [FILE]
+
+ARGUMENTS
+
+  FILE    Document file path (omit to connect to running app)    
+
+OPTIONS
+
+         -o, --output    Where save() writes without a path (default: the input file)                                   
+     --preview-output    Write a PNG of the current page to this path after each change                                 
+  --preview-scale="1"    Scale of the preview PNG, from 0.1 to 4 (default: 1); the longest edge stays within 1280 pixels
+        --document-id    Target Pairdraw document/tab ID when connected to the running app                              
+            --page-id    Target page ID when connected to the running app                                               
+
+

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "literal",
+    "name": "Literal values",
+    "type": "FRAME",
+    "width": 220,
+    "height": 160
+  },
+  {
+    "id": "literal-text",
+    "name": "text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "plain",
+    "name": "$name references",
+    "type": "FRAME",
+    "width": 220,
+    "height": 160
+  },
+  {
+    "id": "plain-text",
+    "name": "text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "dashed",
+    "name": "$--name references",
+    "type": "FRAME",
+    "width": 220,
+    "height": 160
+  },
+  {
+    "id": "dashed-text",
+    "name": "text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  }
+]

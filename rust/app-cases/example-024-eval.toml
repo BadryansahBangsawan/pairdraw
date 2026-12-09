@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "design.fig", "-c", "return figma.currentPage.children.length"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,2 @@
+⚠ rust/parity/fixtures/pen-imports.pen: could not open the libraries it imports (./library/ui.lib.pen); their components read as placeholders.
+⚠ rust/parity/fixtures/pen-imports.pen: uses node types it does not know (script, browser); they read as placeholder frames.

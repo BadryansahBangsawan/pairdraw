@@ -1,0 +1,11 @@
+Read and change editor settings in the running app (pairdraw settings v0.22.5)
+
+USAGE pairdraw settings get|set
+
+COMMANDS
+
+  get    Show editor settings, or one setting by dotted key
+  set    Change one editor setting by dotted key           
+
+Use pairdraw settings <command> --help for more information about a command.
+

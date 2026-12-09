@@ -1,0 +1,209 @@
+{
+  "clusters": [
+    {
+      "signature": "FRAME:240x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "ezfCh",
+          "name": "nameHeader",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "xZ35W",
+          "name": "dateHeader",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "KcWns",
+          "name": "cell1_2",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "eQLRn",
+          "name": "cell1_4",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "Aq6nR",
+          "name": "cell2_2",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "8hHaO",
+          "name": "cell2_4",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "ISiZP",
+          "name": "cell3_2",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "i5v93",
+          "name": "cell3_4",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "KBNRC",
+          "name": "cell4_2",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "xboou",
+          "name": "cell4_4",
+          "type": "FRAME",
+          "width": 240,
+          "height": 44,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:800x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "0ldrD",
+          "name": "descHeader",
+          "type": "FRAME",
+          "width": 800,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "gfjMN",
+          "name": "cell1_3",
+          "type": "FRAME",
+          "width": 800,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "op4VX",
+          "name": "cell2_3",
+          "type": "FRAME",
+          "width": 800,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "byVdB",
+          "name": "cell3_3",
+          "type": "FRAME",
+          "width": 800,
+          "height": 44,
+          "childCount": 1
+        },
+        {
+          "id": "aXh0R",
+          "name": "cell4_3",
+          "type": "FRAME",
+          "width": 800,
+          "height": 44,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:1440x60|FRAME:4",
+      "nodes": [
+        {
+          "id": "xQYgw",
+          "name": "row1",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 60,
+          "childCount": 4
+        },
+        {
+          "id": "fBU8e",
+          "name": "row2",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 60,
+          "childCount": 4
+        },
+        {
+          "id": "lCEOB",
+          "name": "row3",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 60,
+          "childCount": 4
+        },
+        {
+          "id": "vs7w0",
+          "name": "row4",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 60,
+          "childCount": 4
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:160x60|FRAME:1",
+      "nodes": [
+        {
+          "id": "xyh1A",
+          "name": "cell1_1",
+          "type": "FRAME",
+          "width": 160,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "IXh0q",
+          "name": "cell2_1",
+          "type": "FRAME",
+          "width": 160,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "0V1hD",
+          "name": "cell3_1",
+          "type": "FRAME",
+          "width": 160,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "DuO65",
+          "name": "cell4_1",
+          "type": "FRAME",
+          "width": 160,
+          "height": 60,
+          "childCount": 1
+        }
+      ]
+    }
+  ],
+  "totalNodes": 60
+}

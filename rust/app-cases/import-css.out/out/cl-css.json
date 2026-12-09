@@ -1,0 +1,302 @@
+{
+  "type": "document",
+  "children": [
+    {
+      "type": "element",
+      "tagName": "section",
+      "attrs": {
+        "class": "wrap"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tagName": "p",
+          "attrs": {
+            "class": "eyebrow"
+          },
+          "children": [
+            {
+              "type": "text",
+              "text": "Changelog"
+            }
+          ],
+          "computedStyle": {
+            "font-family": "Inter, system-ui, sans-serif",
+            "font-size": "12px",
+            "letter-spacing": "0.08em",
+            "text-transform": "uppercase",
+            "color": "#6b7280"
+          }
+        },
+        {
+          "type": "element",
+          "tagName": "h2",
+          "attrs": {
+            "class": "headline"
+          },
+          "children": [
+            {
+              "type": "text",
+              "text": "Paste code, get layers"
+            }
+          ],
+          "computedStyle": {
+            "font-family": "Inter, system-ui, sans-serif",
+            "margin": "0",
+            "margin-top": "0",
+            "margin-right": "0",
+            "margin-bottom": "0",
+            "margin-left": "0",
+            "font-size": "40px",
+            "line-height": "48px",
+            "font-weight": "700",
+            "color": "#111827"
+          }
+        },
+        {
+          "type": "element",
+          "tagName": "p",
+          "attrs": {
+            "class": "body"
+          },
+          "children": [
+            {
+              "type": "text",
+              "text": "\n    Drop React, Tailwind, or plain HTML on the canvas. Every box stays editable, and text stays\n    text.\n  "
+            }
+          ],
+          "computedStyle": {
+            "font-family": "Inter, system-ui, sans-serif",
+            "margin": "0",
+            "margin-top": "0",
+            "margin-right": "0",
+            "margin-bottom": "0",
+            "margin-left": "0",
+            "font-size": "16px",
+            "line-height": "26px",
+            "color": "#4b5563"
+          }
+        },
+        {
+          "type": "element",
+          "tagName": "div",
+          "attrs": {
+            "class": "row"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tagName": "img",
+              "attrs": {
+                "class": "avatar",
+                "src": "https://example.com/avatar.png",
+                "alt": "Author"
+              },
+              "children": [],
+              "computedStyle": {
+                "font-family": "Inter, system-ui, sans-serif",
+                "width": "40px",
+                "height": "40px",
+                "border-radius": "9999px",
+                "background": "#e5e7eb",
+                "background-color": "#e5e7eb"
+              }
+            },
+            {
+              "type": "element",
+              "tagName": "p",
+              "attrs": {
+                "class": "body"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "text": "By the Pairdraw team · 3 min read"
+                }
+              ],
+              "computedStyle": {
+                "font-family": "Inter, system-ui, sans-serif",
+                "margin": "0",
+                "margin-top": "0",
+                "margin-right": "0",
+                "margin-bottom": "0",
+                "margin-left": "0",
+                "font-size": "16px",
+                "line-height": "26px",
+                "color": "#4b5563"
+              }
+            }
+          ],
+          "computedStyle": {
+            "font-family": "Inter, system-ui, sans-serif",
+            "display": "flex",
+            "align-items": "center",
+            "gap": "12px"
+          }
+        },
+        {
+          "type": "element",
+          "tagName": "div",
+          "attrs": {
+            "class": "features"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tagName": "div",
+              "attrs": {
+                "class": "feature"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "attrs": {
+                    "class": "body"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Tailwind classes compile to real styles."
+                    }
+                  ],
+                  "computedStyle": {
+                    "font-family": "Inter, system-ui, sans-serif",
+                    "margin": "0",
+                    "margin-top": "0",
+                    "margin-right": "0",
+                    "margin-bottom": "0",
+                    "margin-left": "0",
+                    "font-size": "16px",
+                    "line-height": "26px",
+                    "color": "#4b5563"
+                  }
+                }
+              ],
+              "computedStyle": {
+                "font-family": "Inter, system-ui, sans-serif",
+                "padding": "16px",
+                "padding-top": "16px",
+                "padding-right": "16px",
+                "padding-bottom": "16px",
+                "padding-left": "16px",
+                "border": "1px solid #e5e7eb",
+                "border-color": "#e5e7eb",
+                "border-width": "1px",
+                "border-style": "solid",
+                "border-radius": "12px",
+                "background": "#f9fafb",
+                "background-color": "#f9fafb"
+              }
+            },
+            {
+              "type": "element",
+              "tagName": "div",
+              "attrs": {
+                "class": "feature"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tagName": "p",
+                  "attrs": {
+                    "class": "body"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Unknown components become named frames."
+                    }
+                  ],
+                  "computedStyle": {
+                    "font-family": "Inter, system-ui, sans-serif",
+                    "margin": "0",
+                    "margin-top": "0",
+                    "margin-right": "0",
+                    "margin-bottom": "0",
+                    "margin-left": "0",
+                    "font-size": "16px",
+                    "line-height": "26px",
+                    "color": "#4b5563"
+                  }
+                }
+              ],
+              "computedStyle": {
+                "font-family": "Inter, system-ui, sans-serif",
+                "padding": "16px",
+                "padding-top": "16px",
+                "padding-right": "16px",
+                "padding-bottom": "16px",
+                "padding-left": "16px",
+                "border": "1px solid #e5e7eb",
+                "border-color": "#e5e7eb",
+                "border-width": "1px",
+                "border-style": "solid",
+                "border-radius": "12px",
+                "background": "#f9fafb",
+                "background-color": "#f9fafb"
+              }
+            }
+          ],
+          "computedStyle": {
+            "font-family": "Inter, system-ui, sans-serif",
+            "display": "grid",
+            "grid-template-columns": "repeat(2, minmax(0, 1fr))",
+            "gap": "16px"
+          }
+        },
+        {
+          "type": "text",
+          "text": "\n  "
+        },
+        {
+          "type": "element",
+          "tagName": "a",
+          "attrs": {
+            "class": "cta",
+            "href": "https://pairdraw.dev/docs"
+          },
+          "children": [
+            {
+              "type": "text",
+              "text": "Read the docs"
+            }
+          ],
+          "computedStyle": {
+            "font-family": "Inter, system-ui, sans-serif",
+            "align-self": "flex-start",
+            "padding": "12px 20px",
+            "padding-top": "12px",
+            "padding-right": "20px",
+            "padding-bottom": "12px",
+            "padding-left": "20px",
+            "border-radius": "8px",
+            "background": "#111827",
+            "background-color": "#111827",
+            "color": "#ffffff",
+            "font-size": "15px",
+            "font-weight": "600"
+          }
+        },
+        {
+          "type": "text",
+          "text": "\n"
+        }
+      ],
+      "computedStyle": {
+        "display": "flex",
+        "flex-direction": "column",
+        "gap": "24px",
+        "width": "720px",
+        "padding": "48px 40px",
+        "padding-top": "48px",
+        "padding-right": "40px",
+        "padding-bottom": "48px",
+        "padding-left": "40px",
+        "background": "#ffffff",
+        "background-color": "#ffffff",
+        "font-family": "Inter, system-ui, sans-serif"
+      }
+    }
+  ]
+}

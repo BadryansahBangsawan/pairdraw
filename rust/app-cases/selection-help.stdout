@@ -1,0 +1,11 @@
+Get current selection from the running app (pairdraw selection v0.22.5)
+
+USAGE pairdraw selection [OPTIONS] 
+
+OPTIONS
+
+  --document-id    Target Pairdraw document/tab ID when connected to the running app
+      --page-id    Target page ID when connected to the running app                 
+         --json    Output as JSON                                                   
+
+

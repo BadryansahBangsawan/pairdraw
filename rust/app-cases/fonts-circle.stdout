@@ -1,0 +1,37 @@
+{
+  "faithful": false,
+  "faces": [
+    {
+      "family": "Galada",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "0:7"
+      ],
+      "nodeNames": [
+        "ArnoCoenen.art"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "family": "Galada",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "substituted",
+      "source": null,
+      "substituteFamily": "Inter",
+      "reason": null,
+      "nodeIds": [
+        "0:7"
+      ],
+      "nodeNames": [
+        "ArnoCoenen.art"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "unit": "packages/scene-graph/src/order-keys.ts",
+  "files": 1,
+  "fingerprint": "c28f3a914eba2c67",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1757,
+  "cases_hash": "5e0b8c587eaccb43",
+  "coverage": {
+    "lines": 155,
+    "reached": 90,
+    "files": [
+      {
+        "file": "packages/scene-graph/src/order-keys.ts",
+        "lines": 155,
+        "reached": 90,
+        "missed": "85-106, 123-128, 130-138, 140-150, 152-168"
+      }
+    ]
+  },
+  "generated": 1758,
+  "dropped": 0,
+  "inapplicable": 0
+}

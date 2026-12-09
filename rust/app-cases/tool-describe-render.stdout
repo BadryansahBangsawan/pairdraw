@@ -1,0 +1,74 @@
+
+[0] [tool] "render"
+    effect: write
+    about: Render JSX to design nodes. Draw a shape of your own as one layer with <Vector d="M2 12 L22 12" stroke="#000" />, styled like any layer; inline <svg> is for artwork copied from elsewhere and draws its shapes, without its text. Use replace_id to replace a placeholder while preserving its position.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "replace_id": {
+      "type": "string",
+      "description": "Node ID to replace — new node takes its position in parent, old node is deleted"
+    },
+    "parent_id": {
+      "type": "string",
+      "description": "Parent node ID to render into"
+    },
+    "insert_index": {
+      "anyOf": [
+        {
+          "type": "number",
+          "description": "Position among siblings (0 = first child). Omit to append at end.",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Position among siblings (0 = first child). Omit to append at end."
+        }
+      ]
+    },
+    "x": {
+      "anyOf": [
+        {
+          "type": "number",
+          "description": "X position of the root node",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "X position of the root node"
+        }
+      ]
+    },
+    "y": {
+      "anyOf": [
+        {
+          "type": "number",
+          "description": "Y position of the root node",
+          "minimum": -1.7976931348623157e+308,
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Y position of the root node"
+        }
+      ]
+    },
+    "jsx": {
+      "type": "string",
+      "description": "JSX string to render"
+    }
+  },
+  "required": [
+    "jsx"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

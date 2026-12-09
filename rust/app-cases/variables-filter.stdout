@@ -1,0 +1,21 @@
+{
+  "collections": [
+    {
+      "id": "9:1460",
+      "name": "798",
+      "modes": [
+        "Mode 1"
+      ],
+      "variables": [
+        {
+          "id": "9:1461",
+          "name": "label",
+          "type": "STRING",
+          "value": "Button-sm"
+        }
+      ]
+    }
+  ],
+  "totalVariables": 1,
+  "totalCollections": 1
+}

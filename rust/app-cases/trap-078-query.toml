@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["query", "héllo wörld", "//TEXT[contains(@name, 'Button')]"]
+status.code = 1
+fs.sandbox = true

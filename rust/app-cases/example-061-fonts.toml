@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["fonts", "[file]", "[options]"]
+status.code = 1
+fs.sandbox = true

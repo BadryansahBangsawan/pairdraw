@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["settings", "héllo wörld", "appearance.theme", "light"]
+status.code = 1
+fs.sandbox = true

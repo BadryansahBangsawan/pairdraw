@@ -1,0 +1,12 @@
+{
+  "styles": [
+    {
+      "family": "Noto Naskh Arabic",
+      "size": 22,
+      "weight": 400,
+      "lineHeight": "auto",
+      "count": 3
+    }
+  ],
+  "totalTextNodes": 3
+}

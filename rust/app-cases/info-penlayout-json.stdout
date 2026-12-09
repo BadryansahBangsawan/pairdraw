@@ -1,0 +1,15 @@
+{
+  "pages": 1,
+  "totalNodes": 4,
+  "types": {
+    "FRAME": 4
+  },
+  "fonts": [
+    "Inter"
+  ],
+  "pageCounts": {
+    "Screen": 4
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

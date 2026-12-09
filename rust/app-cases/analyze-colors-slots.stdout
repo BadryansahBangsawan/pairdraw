@@ -1,0 +1,50 @@
+{
+  "colors": [
+    {
+      "hex": "#000000",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "count": 38,
+      "variableName": null
+    },
+    {
+      "hex": "#ffffff",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "count": 36,
+      "variableName": null
+    },
+    {
+      "hex": "#d9d9d9",
+      "color": {
+        "r": 0.8509804010391235,
+        "g": 0.8509804010391235,
+        "b": 0.8509804010391235,
+        "a": 1
+      },
+      "count": 11,
+      "variableName": null
+    },
+    {
+      "hex": "#99b2e5",
+      "color": {
+        "r": 0.6000000238418579,
+        "g": 0.699999988079071,
+        "b": 0.8999999761581421,
+        "a": 1
+      },
+      "count": 4,
+      "variableName": null
+    }
+  ],
+  "totalNodes": 97,
+  "clusters": []
+}

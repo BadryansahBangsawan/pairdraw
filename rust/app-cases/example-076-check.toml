@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["check", "designs/home.pen", "--base", ".pairdraw-base", "--fail-on", "error"]
+status.code = 2
+fs.sandbox = true

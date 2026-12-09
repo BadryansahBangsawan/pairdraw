@@ -1,0 +1,106 @@
+{
+  "overlaps": [
+    {
+      "category": "sibling-overlap",
+      "severity": "major",
+      "message": "\"ArnoCoenen.art\" overlaps \"ArnoIcon\"",
+      "suggestion": "Review stacking and spacing — this overlap is likely unintended.",
+      "area": 192801,
+      "ratio": 1,
+      "nodeA": {
+        "id": "0:7",
+        "name": "ArnoCoenen.art",
+        "type": "TEXT",
+        "parentId": "0:5",
+        "x": -3,
+        "y": 48,
+        "width": 536,
+        "height": 553,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "nodeB": {
+        "id": "0:6",
+        "name": "ArnoIcon",
+        "type": "VECTOR",
+        "parentId": "0:5",
+        "x": 83,
+        "y": 82,
+        "width": 409,
+        "height": 466,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "intersection": {
+        "x": 101.44861960411072,
+        "y": 75.85297954082489,
+        "width": 413.0454638004303,
+        "height": 466.77803242206573,
+        "area": 192801
+      }
+    },
+    {
+      "category": "parent-overflow",
+      "severity": "minor",
+      "message": "Text \"ArnoCoenen.art\" extends 15px outside parent \"Group 2\"",
+      "suggestion": "Set the parent to clip content or constrain text sizing (textAutoResize, maxLines).",
+      "area": 11866,
+      "ratio": 0.039,
+      "nodeA": {
+        "id": "0:7",
+        "name": "ArnoCoenen.art",
+        "type": "TEXT",
+        "parentId": "0:5",
+        "x": -3,
+        "y": 48,
+        "width": 536,
+        "height": 553,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "nodeB": {
+        "id": "0:5",
+        "name": "Group 2",
+        "type": "GROUP",
+        "parentId": "0:3",
+        "x": 20,
+        "y": -5,
+        "width": 581,
+        "height": 590,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "intersection": {
+        "x": 19.629871368408203,
+        "y": 38.302642822265625,
+        "width": 537.5541343688965,
+        "height": 546.2147064208984,
+        "area": 293620
+      }
+    }
+  ],
+  "summary": {
+    "totalNodes": 5,
+    "analyzedNodes": 4,
+    "overlapCount": 2,
+    "byCategory": {
+      "sibling-overlap": 1,
+      "parent-overflow": 1,
+      "overlay": 0
+    },
+    "bySeverity": {
+      "critical": 0,
+      "major": 1,
+      "minor": 1,
+      "info": 0
+    }
+  }
+}

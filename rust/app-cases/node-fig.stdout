@@ -1,0 +1,44 @@
+{
+  "id": "13:5",
+  "name": "C",
+  "type": "COMPONENT",
+  "x": 0,
+  "y": 0,
+  "width": 200,
+  "height": 40,
+  "visible": true,
+  "locked": false,
+  "opacity": 1,
+  "rotation": 0,
+  "fills": [
+    {
+      "type": "SOLID",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "opacity": 1,
+      "visible": false,
+      "blendMode": "NORMAL"
+    }
+  ],
+  "strokes": [],
+  "effects": [],
+  "blendMode": "PASS_THROUGH",
+  "layoutMode": "NONE",
+  "layoutDirection": "AUTO",
+  "fontFamily": "Inter",
+  "fontSize": 14,
+  "fontWeight": 400,
+  "textDirection": "AUTO",
+  "text": null,
+  "parent": {
+    "id": "0:1",
+    "name": "Page 1",
+    "type": "CANVAS"
+  },
+  "children": 1,
+  "boundVariables": {}
+}

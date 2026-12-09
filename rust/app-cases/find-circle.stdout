@@ -1,0 +1,37 @@
+[
+  {
+    "id": "0:3",
+    "name": "DomeSticker",
+    "type": "FRAME",
+    "width": 607,
+    "height": 607
+  },
+  {
+    "id": "0:4",
+    "name": "back",
+    "type": "ELLIPSE",
+    "width": 607,
+    "height": 607
+  },
+  {
+    "id": "0:5",
+    "name": "Group 2",
+    "type": "GROUP",
+    "width": 581,
+    "height": 590
+  },
+  {
+    "id": "0:6",
+    "name": "ArnoIcon",
+    "type": "VECTOR",
+    "width": 409,
+    "height": 466
+  },
+  {
+    "id": "0:7",
+    "name": "ArnoCoenen.art",
+    "type": "TEXT",
+    "width": 536,
+    "height": 553
+  }
+]

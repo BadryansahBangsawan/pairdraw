@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "overlaps", "rust/parity/fixtures/pencil_button.pen", "--json"]
+status.code = 0
+fs.sandbox = true

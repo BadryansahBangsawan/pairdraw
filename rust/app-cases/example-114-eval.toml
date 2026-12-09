@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "design.fig", "-w", "-c", 'pairdraw.setStatus(figma.currentPage.findOne(n => n.name === "Checkout"), "In review")']
+status.code = 1
+fs.sandbox = true

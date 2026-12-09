@@ -1,0 +1,23 @@
+{
+  "pages": 2,
+  "totalNodes": 40,
+  "types": {
+    "FRAME": 7,
+    "ROUNDED_RECTANGLE": 10,
+    "GROUP": 1,
+    "SECTION": 1,
+    "RECTANGLE": 1,
+    "COMPONENT": 3,
+    "TEXT": 7,
+    "INSTANCE": 10
+  },
+  "fonts": [
+    "Inter"
+  ],
+  "pageCounts": {
+    "Page 1": 22,
+    "798 override precedence": 18
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

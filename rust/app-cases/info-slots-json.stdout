@@ -1,0 +1,21 @@
+{
+  "pages": 2,
+  "totalNodes": 96,
+  "types": {
+    "COMPONENT": 8,
+    "TEXT": 38,
+    "INSTANCE": 23,
+    "FRAME": 18,
+    "ROUNDED_RECTANGLE": 8,
+    "COMPONENT_SET": 1
+  },
+  "fonts": [
+    "Inter"
+  ],
+  "pageCounts": {
+    "Page 1": 10,
+    "Slots fixture": 86
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

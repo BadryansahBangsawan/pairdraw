@@ -1,0 +1,116 @@
+{
+  "clusters": [
+    {
+      "signature": "INSTANCE:160x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "9:1466",
+          "name": "_button-small",
+          "type": "INSTANCE",
+          "width": 160,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "9:1476",
+          "name": "_button-small",
+          "type": "INSTANCE",
+          "width": 160,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "0:6",
+          "name": "_button-small",
+          "type": "INSTANCE",
+          "width": 160,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "0:8",
+          "name": "_button-small",
+          "type": "INSTANCE",
+          "width": 160,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "0:10",
+          "name": "_button-small",
+          "type": "INSTANCE",
+          "width": 160,
+          "height": 40,
+          "childCount": 1
+        },
+        {
+          "id": "0:12",
+          "name": "_button-small",
+          "type": "INSTANCE",
+          "width": 160,
+          "height": 40,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:200x60|INSTANCE:1",
+      "nodes": [
+        {
+          "id": "9:1469",
+          "name": "same-literal",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "9:1472",
+          "name": "different-literal",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "9:1479",
+          "name": "staged",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "9:1482",
+          "name": "return-to-inherited",
+          "type": "INSTANCE",
+          "width": 200,
+          "height": 60,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "COMPONENT:200x60|INSTANCE:1",
+      "nodes": [
+        {
+          "id": "9:1468",
+          "name": "_alert",
+          "type": "COMPONENT",
+          "width": 200,
+          "height": 60,
+          "childCount": 1
+        },
+        {
+          "id": "9:1478",
+          "name": "_alert-staged",
+          "type": "COMPONENT",
+          "width": 200,
+          "height": 60,
+          "childCount": 1
+        }
+      ]
+    }
+  ],
+  "totalNodes": 41
+}

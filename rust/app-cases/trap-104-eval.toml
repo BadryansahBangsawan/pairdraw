@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "héllo wörld", "-c", 'figma.currentPage.findAll(n => n.type === "TEXT").length']
+status.code = 1
+fs.sandbox = true

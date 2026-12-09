@@ -1,0 +1,572 @@
+{
+  "messages": [
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: -342.4820139771605",
+      "nodeId": "tMcTy",
+      "nodeName": "Step 2 Frame",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": -342.4820139771605
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": -342
+        }
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 999px is not in scale",
+      "nodeId": "7sf3L",
+      "nodeName": "label1",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row1",
+        "cell1_1",
+        "label1"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 999
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 9999
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "hQfg7",
+      "nodeName": "icon-Star-2",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row1",
+        "cell1_1",
+        "label1",
+        "icon-Star-2"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector 2134\" is not descriptive",
+      "nodeId": "bfsaA",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row1",
+        "cell1_1",
+        "label1",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector 2134"
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "bfsaA",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row1",
+        "cell1_1",
+        "label1",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852",
+      "nodeId": "bfsaA",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row1",
+        "cell1_1",
+        "label1",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 1.8756510019302368,
+        "y": 1.89599609375,
+        "width": 12.25,
+        "height": 12.250665664672852
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "vyafU",
+      "nodeName": "Text",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row1",
+        "cell1_1",
+        "label1",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 999px is not in scale",
+      "nodeId": "bBwqn",
+      "nodeName": "label2",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row2",
+        "cell2_1",
+        "label2"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 999
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 9999
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "kuVAj",
+      "nodeName": "icon-Star-2",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row2",
+        "cell2_1",
+        "label2",
+        "icon-Star-2"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector 2134\" is not descriptive",
+      "nodeId": "xpHWn",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row2",
+        "cell2_1",
+        "label2",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector 2134"
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "xpHWn",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row2",
+        "cell2_1",
+        "label2",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852",
+      "nodeId": "xpHWn",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row2",
+        "cell2_1",
+        "label2",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 1.8756510019302368,
+        "y": 1.89599609375,
+        "width": 12.25,
+        "height": 12.250665664672852
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "f8lmB",
+      "nodeName": "Text",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row2",
+        "cell2_1",
+        "label2",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 999px is not in scale",
+      "nodeId": "m4d8M",
+      "nodeName": "label3",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row3",
+        "cell3_1",
+        "label3"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 999
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 9999
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "xtD4B",
+      "nodeName": "icon-Star-2",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row3",
+        "cell3_1",
+        "label3",
+        "icon-Star-2"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector 2134\" is not descriptive",
+      "nodeId": "RUy24",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row3",
+        "cell3_1",
+        "label3",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector 2134"
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "RUy24",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row3",
+        "cell3_1",
+        "label3",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852",
+      "nodeId": "RUy24",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row3",
+        "cell3_1",
+        "label3",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 1.8756510019302368,
+        "y": 1.89599609375,
+        "width": 12.25,
+        "height": 12.250665664672852
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "4CH4H",
+      "nodeName": "Text",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row3",
+        "cell3_1",
+        "label3",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 999px is not in scale",
+      "nodeId": "zPJ49",
+      "nodeName": "label4",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row4",
+        "cell4_1",
+        "label4"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 999
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 9999
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "no-hidden-layers",
+      "severity": "info",
+      "message": "Hidden layer detected",
+      "nodeId": "HGqBt",
+      "nodeName": "icon-Star-2",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row4",
+        "cell4_1",
+        "label4",
+        "icon-Star-2"
+      ],
+      "suggest": "Delete if unused or keep only if required for component states",
+      "suggestions": [
+        {
+          "kind": "delete"
+        }
+      ]
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector 2134\" is not descriptive",
+      "nodeId": "Y9iKG",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row4",
+        "cell4_1",
+        "label4",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector 2134"
+      }
+    },
+    {
+      "ruleId": "no-deeply-nested",
+      "severity": "info",
+      "message": "Layer nested 7 levels deep (max 6)",
+      "nodeId": "Y9iKG",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row4",
+        "cell4_1",
+        "label4",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Flatten structure or extract a component",
+      "data": {
+        "depth": 7,
+        "maxDepth": 6
+      }
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852",
+      "nodeId": "Y9iKG",
+      "nodeName": "Vector 2134",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row4",
+        "cell4_1",
+        "label4",
+        "icon-Star-2",
+        "Vector 2134"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 1.8756510019302368,
+        "y": 1.89599609375,
+        "width": 12.25,
+        "height": 12.250665664672852
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Text\" is not descriptive",
+      "nodeId": "VpMV3",
+      "nodeName": "Text",
+      "nodePath": [
+        "Step 2 Frame",
+        "Step 2 Frame",
+        "table",
+        "row4",
+        "cell4_1",
+        "label4",
+        "Text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Text"
+      }
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 25
+}

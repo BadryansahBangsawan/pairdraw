@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/design-system.fig", "--page", "Examples", "-f", "svg", "-o", "out/examples.svg"]
+status.code = 0
+fs.sandbox = true

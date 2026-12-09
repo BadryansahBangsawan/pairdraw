@@ -1,0 +1,5 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "create_shape", "--args", '{"type":"RECTANGLE","x":0,"y":0,"width":40,"height":40}']
+env.add.PAIRDRAW_SESSION = "agent-a"
+status.code = 1
+fs.sandbox = true

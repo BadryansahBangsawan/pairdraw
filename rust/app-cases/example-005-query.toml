@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["query", "design.fig", "//FRAME[@width < 300]"]
+status.code = 1
+fs.sandbox = true

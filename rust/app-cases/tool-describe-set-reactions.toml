@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "describe", "set_reactions"]
+status.code = 0
+fs.sandbox = true

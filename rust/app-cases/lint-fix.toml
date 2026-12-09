@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["lint", "rust/parity/fixtures/design-system.fig", "--fix", "-o", "out/fixed.fig", "--json"]
+status.code = 1
+fs.sandbox = true

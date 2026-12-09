@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["analyze", "héllo wörld", "rust/parity/fixtures/circle-text.fig", "--json"]
+status.code = 1
+fs.sandbox = true

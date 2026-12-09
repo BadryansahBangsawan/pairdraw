@@ -1,0 +1,43 @@
+
+Lint issues: 0 errors, 0 warnings, 8 info
+
+[0] ✓ info consistent-spacing Components / Button / Variant=Primary
+    message: paddingTop 10px is not in spacing scale
+    node: Variant=Primary (1715122401:24)
+    suggest: Use a spacing token or a multiple of 4px
+
+[1] ✓ info consistent-spacing Components / Button / Variant=Primary
+    message: paddingBottom 10px is not in spacing scale
+    node: Variant=Primary (1715122401:24)
+    suggest: Use a spacing token or a multiple of 4px
+
+[2] ✓ info text-style-required Components / Button / Variant=Primary / Label
+    message: Text layer without typography variable bindings
+    node: Label (1715122401:25)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[3] ✓ info consistent-spacing Components / Button / Variant=Secondary
+    message: paddingTop 10px is not in spacing scale
+    node: Variant=Secondary (1715122401:26)
+    suggest: Use a spacing token or a multiple of 4px
+
+[4] ✓ info consistent-spacing Components / Button / Variant=Secondary
+    message: paddingBottom 10px is not in spacing scale
+    node: Variant=Secondary (1715122401:26)
+    suggest: Use a spacing token or a multiple of 4px
+
+[5] ✓ info text-style-required Components / Button / Variant=Secondary / Label
+    message: Text layer without typography variable bindings
+    node: Label (1715122401:27)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[6] ✓ info text-style-required Components / Card / Title
+    message: Text layer without typography variable bindings
+    node: Title (1715122401:30)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[7] ✓ info text-style-required Components / Card / Content / Body
+    message: Text layer without typography variable bindings
+    node: Body (1715122401:32)
+    suggest: Bind font size or font family to a shared text token when possible
+

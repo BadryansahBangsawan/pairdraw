@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "héllo wörld", "-o", "hero.png"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["query", "rust/parity/fixtures/pencil_simple.pen", "//FRAME[@width > 300]", "--json"]
+status.code = 0
+fs.sandbox = true

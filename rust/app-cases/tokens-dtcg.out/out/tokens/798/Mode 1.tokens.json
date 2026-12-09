@@ -1,0 +1,13 @@
+{
+  "label": {
+    "$type": "string",
+    "$value": "Button-sm"
+  },
+  "$extensions": {
+    "dev.pairdraw": {
+      "collection": "798",
+      "mode": "Mode 1",
+      "default": true
+    }
+  }
+}

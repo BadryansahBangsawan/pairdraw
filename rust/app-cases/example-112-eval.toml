@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "design.fig", "-w", "-c", 'pairdraw.getComment("c_…").reply("Title is 24px now", { author: "Claude" }).resolve()']
+status.code = 1
+fs.sandbox = true

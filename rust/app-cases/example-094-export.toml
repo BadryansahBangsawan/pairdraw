@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "design.fig", "-f", "jsx", "--style", "tailwind", "-o", "component.tsx"]
+status.code = 1
+fs.sandbox = true

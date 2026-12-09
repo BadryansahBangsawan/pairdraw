@@ -1,0 +1,39 @@
+{
+  "collections": [
+    {
+      "id": "[..]:4",
+      "name": "Variables",
+      "modes": [
+        "Default"
+      ],
+      "variables": [
+        {
+          "id": "[..]:5",
+          "name": "merk-blauw",
+          "type": "COLOR",
+          "value": "#4094d0"
+        },
+        {
+          "id": "[..]:6",
+          "name": "font-tekst",
+          "type": "STRING",
+          "value": "Noto Naskh Arabic"
+        },
+        {
+          "id": "[..]:7",
+          "name": "--merk-blauw",
+          "type": "COLOR",
+          "value": "#4094d0"
+        },
+        {
+          "id": "[..]:8",
+          "name": "--font-tekst",
+          "type": "STRING",
+          "value": "Noto Naskh Arabic"
+        }
+      ]
+    }
+  ],
+  "totalVariables": 4,
+  "totalCollections": 1
+}

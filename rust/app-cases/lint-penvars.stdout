@@ -1,0 +1,150 @@
+{
+  "messages": [
+    {
+      "ruleId": "no-hardcoded-colors",
+      "severity": "info",
+      "message": "Hardcoded fill color #4094D0 matches variable \"merk-blauw\"",
+      "nodeId": "literal",
+      "nodeName": "Literal values",
+      "nodePath": [
+        "Literal values",
+        "Literal values"
+      ],
+      "suggest": "Bind fill to \"merk-blauw\"",
+      "data": {
+        "paint": "fill",
+        "index": 0,
+        "color": "#4094D0",
+        "variableId": "[..]:5",
+        "variableName": "merk-blauw"
+      },
+      "fix": {
+        "kind": "bind-variable",
+        "path": "fills/0/color",
+        "variableId": "[..]:5",
+        "variableName": "merk-blauw"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"text\" is not descriptive",
+      "nodeId": "literal-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "Literal values",
+        "text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "text"
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 3.30:1 is below WCAG AA",
+      "nodeId": "literal-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "Literal values",
+        "text"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 3.29,
+        "minRatio": 4.5,
+        "foreground": "#FFFFFF",
+        "background": "#4094D0"
+      }
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "literal-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "Literal values",
+        "text"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"text\" is not descriptive",
+      "nodeId": "plain-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "$name references",
+        "text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "text"
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 3.30:1 is below WCAG AA",
+      "nodeId": "plain-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "$name references",
+        "text"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 3.29,
+        "minRatio": 4.5,
+        "foreground": "#FFFFFF",
+        "background": "#4094D0"
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"text\" is not descriptive",
+      "nodeId": "dashed-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "$--name references",
+        "text"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "text"
+      }
+    },
+    {
+      "ruleId": "color-contrast",
+      "severity": "error",
+      "message": "Contrast ratio 3.30:1 is below WCAG AA",
+      "nodeId": "dashed-text",
+      "nodeName": "text",
+      "nodePath": [
+        "Literal values",
+        "$--name references",
+        "text"
+      ],
+      "suggest": "Increase contrast between text and background",
+      "data": {
+        "ratio": 3.29,
+        "minRatio": 4.5,
+        "foreground": "#FFFFFF",
+        "background": "#4094D0"
+      }
+    }
+  ],
+  "errorCount": 3,
+  "warningCount": 0,
+  "infoCount": 5
+}

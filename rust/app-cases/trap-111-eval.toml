@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "héllo wörld", "-c", 'pairdraw.checkDesignValues({ colors: ["#FF00AA"], spacing: [13] })']
+status.code = 1
+fs.sandbox = true

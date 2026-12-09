@@ -1,0 +1,53 @@
+
+Lint issues: 0 errors, 0 warnings, 10 info
+
+[0] ✓ info text-style-required Page 1 / C / Label
+    message: Text layer without typography variable bindings
+    node: Label (13:4)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[1] ✓ info text-style-required Slots fixture / Card empty slot / Card title
+    message: Text layer without typography variable bindings
+    node: Card title (14:16)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[2] ✓ info text-style-required Slots fixture / Card default content / Card title
+    message: Text layer without typography variable bindings
+    node: Card title (14:19)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[3] ✓ info text-style-required Slots fixture / Card default content / Body / Default body
+    message: Text layer without typography variable bindings
+    node: Default body (14:21)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[4] ✓ info consistent-spacing Slots fixture / Item
+    message: paddingTop 6px is not in spacing scale
+    node: Item (14:23)
+    suggest: Use a spacing token or a multiple of 4px
+
+[5] ✓ info consistent-spacing Slots fixture / Item
+    message: paddingBottom 6px is not in spacing scale
+    node: Item (14:23)
+    suggest: Use a spacing token or a multiple of 4px
+
+[6] ✓ info text-style-required Slots fixture / Item / Item
+    message: Text layer without typography variable bindings
+    node: Item (14:24)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[7] ✓ info text-style-required Slots fixture / List / List
+    message: Text layer without typography variable bindings
+    node: List (14:26)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[8] ✓ info text-style-required Slots fixture / Panel / Size=Small / Small panel
+    message: Text layer without typography variable bindings
+    node: Small panel (14:29)
+    suggest: Bind font size or font family to a shared text token when possible
+
+[9] ✓ info text-style-required Slots fixture / Panel / Size=Large / Large panel
+    message: Text layer without typography variable bindings
+    node: Large panel (14:32)
+    suggest: Bind font size or font family to a shared text token when possible
+

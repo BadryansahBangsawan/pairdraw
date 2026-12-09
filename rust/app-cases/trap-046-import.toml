@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "héllo wörld", "--css", "card.css", "-o", "card.fig"]
+status.code = 1
+fs.sandbox = true

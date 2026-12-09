@@ -1,0 +1,415 @@
+[
+  {
+    "id": "tMcTy",
+    "name": "Step 2 Frame",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 284
+  },
+  {
+    "id": "8vM6Y",
+    "name": "table",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 284
+  },
+  {
+    "id": "yenJQ",
+    "name": "headerRow",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 44
+  },
+  {
+    "id": "sqVKX",
+    "name": "statusHeader",
+    "type": "FRAME",
+    "width": 160,
+    "height": 44
+  },
+  {
+    "id": "lmf6z",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 136,
+    "height": 20
+  },
+  {
+    "id": "ezfCh",
+    "name": "nameHeader",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "MyCud",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 216,
+    "height": 20
+  },
+  {
+    "id": "0ldrD",
+    "name": "descHeader",
+    "type": "FRAME",
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "TcZUY",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 776,
+    "height": 20
+  },
+  {
+    "id": "xZ35W",
+    "name": "dateHeader",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "fn6Yp",
+    "name": "Label",
+    "type": "TEXT",
+    "width": 216,
+    "height": 20
+  },
+  {
+    "id": "xQYgw",
+    "name": "row1",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "xyh1A",
+    "name": "cell1_1",
+    "type": "FRAME",
+    "width": 160,
+    "height": 60
+  },
+  {
+    "id": "7sf3L",
+    "name": "label1",
+    "type": "FRAME",
+    "width": 16,
+    "height": 36
+  },
+  {
+    "id": "hQfg7",
+    "name": "icon-Star-2",
+    "type": "FRAME",
+    "width": 16,
+    "height": 16
+  },
+  {
+    "id": "bfsaA",
+    "name": "Vector 2134",
+    "type": "VECTOR",
+    "width": 12,
+    "height": 12
+  },
+  {
+    "id": "vyafU",
+    "name": "Text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "KcWns",
+    "name": "cell1_2",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "dmRQr",
+    "name": "text1_2",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "gfjMN",
+    "name": "cell1_3",
+    "type": "FRAME",
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "C5Srv",
+    "name": "text1_3",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "eQLRn",
+    "name": "cell1_4",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "8V0iw",
+    "name": "text1_4",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "fBU8e",
+    "name": "row2",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "IXh0q",
+    "name": "cell2_1",
+    "type": "FRAME",
+    "width": 160,
+    "height": 60
+  },
+  {
+    "id": "bBwqn",
+    "name": "label2",
+    "type": "FRAME",
+    "width": 16,
+    "height": 36
+  },
+  {
+    "id": "kuVAj",
+    "name": "icon-Star-2",
+    "type": "FRAME",
+    "width": 16,
+    "height": 16
+  },
+  {
+    "id": "xpHWn",
+    "name": "Vector 2134",
+    "type": "VECTOR",
+    "width": 12,
+    "height": 12
+  },
+  {
+    "id": "f8lmB",
+    "name": "Text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "Aq6nR",
+    "name": "cell2_2",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "QcQDZ",
+    "name": "text2_2",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "op4VX",
+    "name": "cell2_3",
+    "type": "FRAME",
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "GAr4U",
+    "name": "text2_3",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "8hHaO",
+    "name": "cell2_4",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "2yr9Q",
+    "name": "text2_4",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "lCEOB",
+    "name": "row3",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "0V1hD",
+    "name": "cell3_1",
+    "type": "FRAME",
+    "width": 160,
+    "height": 60
+  },
+  {
+    "id": "m4d8M",
+    "name": "label3",
+    "type": "FRAME",
+    "width": 16,
+    "height": 36
+  },
+  {
+    "id": "xtD4B",
+    "name": "icon-Star-2",
+    "type": "FRAME",
+    "width": 16,
+    "height": 16
+  },
+  {
+    "id": "RUy24",
+    "name": "Vector 2134",
+    "type": "VECTOR",
+    "width": 12,
+    "height": 12
+  },
+  {
+    "id": "4CH4H",
+    "name": "Text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "ISiZP",
+    "name": "cell3_2",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "89Sn8",
+    "name": "text3_2",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "byVdB",
+    "name": "cell3_3",
+    "type": "FRAME",
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "OlqlE",
+    "name": "text3_3",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "i5v93",
+    "name": "cell3_4",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "XvQPg",
+    "name": "text3_4",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "vs7w0",
+    "name": "row4",
+    "type": "FRAME",
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "DuO65",
+    "name": "cell4_1",
+    "type": "FRAME",
+    "width": 160,
+    "height": 60
+  },
+  {
+    "id": "zPJ49",
+    "name": "label4",
+    "type": "FRAME",
+    "width": 16,
+    "height": 36
+  },
+  {
+    "id": "HGqBt",
+    "name": "icon-Star-2",
+    "type": "FRAME",
+    "width": 16,
+    "height": 16
+  },
+  {
+    "id": "Y9iKG",
+    "name": "Vector 2134",
+    "type": "VECTOR",
+    "width": 12,
+    "height": 12
+  },
+  {
+    "id": "VpMV3",
+    "name": "Text",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "KBNRC",
+    "name": "cell4_2",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "UP7Sw",
+    "name": "text4_2",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "aXh0R",
+    "name": "cell4_3",
+    "type": "FRAME",
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "iU8Zz",
+    "name": "text4_3",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  },
+  {
+    "id": "xboou",
+    "name": "cell4_4",
+    "type": "FRAME",
+    "width": 240,
+    "height": 44
+  },
+  {
+    "id": "WWEhL",
+    "name": "text4_4",
+    "type": "TEXT",
+    "width": 0,
+    "height": 20
+  }
+]

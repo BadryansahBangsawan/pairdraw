@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "rust/parity/fixtures/circle-text.fig", "-f", "tailwind-jsx", "-o", "out/circle-tailwind-jsx.jsx"]
+status.code = 0
+fs.sandbox = true

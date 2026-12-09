@@ -1,0 +1,4 @@
+# One shared build folder for every crate under rust/ (ignored in git), so a 16 GB Mac does not
+# rebuild skia-safe per crate.
+[build]
+target-dir = "target"

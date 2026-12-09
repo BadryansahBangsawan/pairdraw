@@ -1,0 +1,9 @@
+List supported document and export formats (pairdraw formats v0.22.5)
+
+USAGE pairdraw formats [OPTIONS] 
+
+OPTIONS
+
+  --json    Output as JSON
+
+

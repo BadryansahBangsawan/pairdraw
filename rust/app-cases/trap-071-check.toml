@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["check", "héllo wörld", "designs/settings.fig", "--out", "pairdraw-report"]
+status.code = 2
+fs.sandbox = true

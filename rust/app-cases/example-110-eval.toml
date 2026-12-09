@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["eval", "design.fig", "-o", "modified.fig", "-c", "..."]
+status.code = 1
+fs.sandbox = true

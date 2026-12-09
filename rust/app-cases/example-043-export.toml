@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "hero.fig", "-f", "gif", "--start", "Hero 1", "-o", "hero.gif"]
+status.code = 1
+fs.sandbox = true

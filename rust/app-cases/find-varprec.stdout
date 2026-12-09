@@ -1,0 +1,282 @@
+[
+  {
+    "id": "8:1437",
+    "name": "O",
+    "type": "FRAME",
+    "width": 500,
+    "height": 500
+  },
+  {
+    "id": "8:1438",
+    "name": "N",
+    "type": "FRAME",
+    "width": 300,
+    "height": 300
+  },
+  {
+    "id": "8:1439",
+    "name": "r",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "8:1440",
+    "name": "N2",
+    "type": "FRAME",
+    "width": 120,
+    "height": 120
+  },
+  {
+    "id": "8:1441",
+    "name": "r2",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 40,
+    "height": 40
+  },
+  {
+    "id": "8:1442",
+    "name": "L",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "8:1445",
+    "name": "G",
+    "type": "GROUP",
+    "width": 80,
+    "height": 110
+  },
+  {
+    "id": "8:1443",
+    "name": "g1",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 40,
+    "height": 40
+  },
+  {
+    "id": "8:1444",
+    "name": "g2",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 40,
+    "height": 40
+  },
+  {
+    "id": "8:1446",
+    "name": "E",
+    "type": "FRAME",
+    "width": 100,
+    "height": 100
+  },
+  {
+    "id": "8:1447",
+    "name": "T",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "8:1448",
+    "name": "S",
+    "type": "SECTION",
+    "width": 500,
+    "height": 300
+  },
+  {
+    "id": "8:1449",
+    "name": "SF",
+    "type": "FRAME",
+    "width": 200,
+    "height": 200
+  },
+  {
+    "id": "8:1450",
+    "name": "sl",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "8:1451",
+    "name": "SN",
+    "type": "FRAME",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "id": "8:1452",
+    "name": "sr",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 30,
+    "height": 30
+  },
+  {
+    "id": "8:1453",
+    "name": "sx",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "9:1454",
+    "name": "Rotated frame",
+    "type": "FRAME",
+    "width": 200,
+    "height": 200
+  },
+  {
+    "id": "9:1455",
+    "name": "Drag me D",
+    "type": "RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "9:1457",
+    "name": "T",
+    "type": "ROUNDED_RECTANGLE",
+    "width": 60,
+    "height": 60
+  },
+  {
+    "id": "9:1464",
+    "name": "_button-small",
+    "type": "COMPONENT",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "9:1462",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 60,
+    "height": 15
+  },
+  {
+    "id": "9:1468",
+    "name": "_alert",
+    "type": "COMPONENT",
+    "width": 200,
+    "height": 60
+  },
+  {
+    "id": "9:1466",
+    "name": "_button-small",
+    "type": "INSTANCE",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "0:4",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 60,
+    "height": 15
+  },
+  {
+    "id": "9:1469",
+    "name": "same-literal",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 60
+  },
+  {
+    "id": "0:6",
+    "name": "_button-small",
+    "type": "INSTANCE",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "0:7",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 60,
+    "height": 15
+  },
+  {
+    "id": "9:1472",
+    "name": "different-literal",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 60
+  },
+  {
+    "id": "0:8",
+    "name": "_button-small",
+    "type": "INSTANCE",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "0:9",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 60,
+    "height": 15
+  },
+  {
+    "id": "9:1478",
+    "name": "_alert-staged",
+    "type": "COMPONENT",
+    "width": 200,
+    "height": 60
+  },
+  {
+    "id": "9:1476",
+    "name": "_button-small",
+    "type": "INSTANCE",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "0:5",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 65,
+    "height": 15
+  },
+  {
+    "id": "9:1479",
+    "name": "staged",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 60
+  },
+  {
+    "id": "0:10",
+    "name": "_button-small",
+    "type": "INSTANCE",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "0:11",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 65,
+    "height": 15
+  },
+  {
+    "id": "9:1482",
+    "name": "return-to-inherited",
+    "type": "INSTANCE",
+    "width": 200,
+    "height": 60
+  },
+  {
+    "id": "0:12",
+    "name": "_button-small",
+    "type": "INSTANCE",
+    "width": 160,
+    "height": 40
+  },
+  {
+    "id": "0:13",
+    "name": "Button-sm",
+    "type": "TEXT",
+    "width": 60,
+    "height": 15
+  }
+]

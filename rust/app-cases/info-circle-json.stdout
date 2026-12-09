@@ -1,0 +1,20 @@
+{
+  "pages": 1,
+  "totalNodes": 5,
+  "types": {
+    "FRAME": 1,
+    "ELLIPSE": 1,
+    "GROUP": 1,
+    "VECTOR": 1,
+    "TEXT": 1
+  },
+  "fonts": [
+    "Galada",
+    "Inter"
+  ],
+  "pageCounts": {
+    "Page 1": 5
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

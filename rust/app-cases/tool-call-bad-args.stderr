@@ -1,0 +1,3 @@
+✗ Invalid arguments for get_node:
+× Invalid type: Expected string but received 5
+  → at id

@@ -1,0 +1,33 @@
+{
+  "styles": [
+    {
+      "family": "JetBrains Mono",
+      "size": 14,
+      "weight": 400,
+      "lineHeight": "auto",
+      "count": 9
+    },
+    {
+      "family": "JetBrains Mono",
+      "size": 14,
+      "weight": 400,
+      "lineHeight": "142.85714285714286%",
+      "count": 4
+    },
+    {
+      "family": "JetBrains Mono",
+      "size": 14,
+      "weight": 400,
+      "lineHeight": "114.28571428571428%",
+      "count": 4
+    },
+    {
+      "family": "Geist",
+      "size": 14,
+      "weight": 400,
+      "lineHeight": "auto",
+      "count": 3
+    }
+  ],
+  "totalTextNodes": 20
+}

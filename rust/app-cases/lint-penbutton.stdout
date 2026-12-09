@@ -1,0 +1,95 @@
+{
+  "messages": [
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "gap 6px is not in spacing scale",
+      "nodeId": "T3Um0",
+      "nodeName": "Button/Large/Default",
+      "nodePath": [
+        "Button/Large/Default",
+        "Button/Large/Default"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "itemSpacing",
+        "value": 6,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "itemSpacing": 8
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "consistent-radius",
+      "severity": "info",
+      "message": "Corner radius 999px is not in scale",
+      "nodeId": "T3Um0",
+      "nodeName": "Button/Large/Default",
+      "nodePath": [
+        "Button/Large/Default",
+        "Button/Large/Default"
+      ],
+      "suggest": "Use a radius token or a scale value",
+      "data": {
+        "radius": 999
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "cornerRadius": 9999
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "pixel-perfect",
+      "severity": "info",
+      "message": "Subpixel values: x: 462.7680165404179, y: 258.2749319076538",
+      "nodeId": "T3Um0",
+      "nodeName": "Button/Large/Default",
+      "nodePath": [
+        "Button/Large/Default",
+        "Button/Large/Default"
+      ],
+      "suggest": "Round to whole pixels for crisp rendering",
+      "data": {
+        "x": 462.7680165404179,
+        "y": 258.2749319076538
+      },
+      "fix": {
+        "kind": "set",
+        "changes": {
+          "x": 463,
+          "y": 258
+        }
+      }
+    },
+    {
+      "ruleId": "no-default-names",
+      "severity": "info",
+      "message": "Default layer name \"Vector\" is not descriptive",
+      "nodeId": "NWqkO",
+      "nodeName": "Vector",
+      "nodePath": [
+        "Button/Large/Default",
+        "Button/Large/Default",
+        "plus",
+        "Vector"
+      ],
+      "suggest": "Rename to describe the layer purpose",
+      "data": {
+        "name": "Vector"
+      }
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 4
+}

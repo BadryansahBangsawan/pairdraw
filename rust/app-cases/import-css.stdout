@@ -1,0 +1,7 @@
+✓ Converted rust/parity/fixtures/plain-changelog.html → [CWD]/out/cl-css.json
+[0] HTML/CSS import
+    input: rust/parity/fixtures/plain-changelog.html
+    output: [CWD]/out/cl-css.json
+    format: json
+    pages: 1
+    rootElements: 1

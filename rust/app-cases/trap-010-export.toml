@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "héllo wörld", "-f", "storybook"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,15 @@
+List, open, create, save, close, and switch documents in the running app (pairdraw documents v0.22.5)
+
+USAGE pairdraw documents list|open|new|save|close|activate
+
+COMMANDS
+
+      list    List open documents (tabs) in the running app                                                     
+      open    Open a .fig or .pen file in a new tab of the running app                                          
+       new    Create an empty document in a new tab of the running app                                          
+      save    Save a document open in the running app                                                           
+     close    Close a document tab; with unsaved changes, pass --save or --discard (it never prompts in the app)
+  activate    Bring a document tab to the front, optionally on a given page                                     
+
+Use pairdraw documents <command> --help for more information about a command.
+

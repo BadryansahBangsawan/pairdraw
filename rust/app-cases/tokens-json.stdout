@@ -1,0 +1,5 @@
+{
+  "css": ":root {\n  --label: \"Button-sm\";\n}\n",
+  "tokenCount": 1,
+  "issues": []
+}

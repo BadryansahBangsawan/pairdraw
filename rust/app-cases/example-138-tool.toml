@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tool", "call", "create_shape", "design.fig", "--args", '{"type":"FRAME","x":0,"y":0,"width":320,"height":200}', "-w", "--preview-output", "preview.png"]
+status.code = 1
+fs.sandbox = true

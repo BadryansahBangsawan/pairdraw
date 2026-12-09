@@ -1,0 +1,30 @@
+:root {
+  --color-background: #F2F3F0;
+  --color-border: #CBCCC9;
+  --radius-none: 0;
+  --color-muted-foreground: #666666;
+  --font-primary: "JetBrains Mono";
+  --color-success: #DFE6E1;
+  --radius-pill: 999px;
+  --color-success-foreground: #004D1A;
+  --color-foreground: #111111;
+  --font-secondary: "Geist";
+  --color-warning: #E9E3D8;
+  --color-warning-foreground: #804200;
+  --color-secondary: #E7E8E5;
+  --color-secondary-foreground: #111111;
+}
+
+/* Mode: Dark */
+[data-mode="dark"] {
+  --color-background: #111111;
+  --color-border: #2E2E2E;
+  --color-muted-foreground: #B8B9B6;
+  --color-success: #222924;
+  --color-success-foreground: #B6FFCE;
+  --color-foreground: #FFFFFF;
+  --color-warning: #291C0F;
+  --color-warning-foreground: #FF8400;
+  --color-secondary: #2E2E2E;
+  --color-secondary-foreground: #FFFFFF;
+}

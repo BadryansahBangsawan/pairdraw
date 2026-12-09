@@ -1,0 +1,15 @@
+Compare nodes and documents, and apply property patches (pairdraw diff v0.22.5)
+
+USAGE pairdraw diff create|jsx|show|apply|visual|files
+
+COMMANDS
+
+  create    Property diff between two node trees as a unified patch              
+     jsx    Structural diff between two nodes as design JSX                      
+    show    Preview the patch that setting JSX attributes on a node would produce
+   apply    Apply a patch from diff create or diff show                          
+  visual    Pixel diff between two rendered nodes, written as a PNG              
+   files    Structural diff of two documents, page by page                       
+
+Use pairdraw diff <command> --help for more information about a command.
+

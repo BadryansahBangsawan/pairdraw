@@ -1,0 +1,12 @@
+[
+  {
+    "id": "0:1",
+    "name": "Page 1",
+    "nodes": 10
+  },
+  {
+    "id": "13:14",
+    "name": "Slots fixture",
+    "nodes": 86
+  }
+]

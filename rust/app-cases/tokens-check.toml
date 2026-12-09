@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tokens", "rust/parity/fixtures/variable-override-precedence.fig", "--check", "rust/parity/fixtures/theme-shadcn-globals.css"]
+status.code = 1
+fs.sandbox = true

@@ -1,0 +1,64 @@
+{
+  "id": "13:5",
+  "type": "COMPONENT",
+  "name": "C",
+  "x": 0,
+  "y": 0,
+  "width": 200,
+  "height": 40,
+  "fills": [
+    {
+      "type": "SOLID",
+      "visible": false,
+      "opacity": 1,
+      "blendMode": "NORMAL",
+      "color": {
+        "r": 1,
+        "g": 1,
+        "b": 1
+      },
+      "boundVariables": {}
+    }
+  ],
+  "children": [
+    {
+      "id": "13:4",
+      "type": "TEXT",
+      "name": "Label",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 15,
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 1,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0
+          },
+          "boundVariables": {}
+        }
+      ],
+      "characters": "VAR",
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "italic": false,
+      "textAlignHorizontal": "LEFT",
+      "textAlignVertical": "TOP",
+      "textAutoResize": "WIDTH_AND_HEIGHT",
+      "textDirection": "AUTO",
+      "boundVariables": {
+        "text": {
+          "variableId": "13:3",
+          "variableName": "Label",
+          "resolvedValue": "VAR"
+        }
+      }
+    }
+  ]
+}

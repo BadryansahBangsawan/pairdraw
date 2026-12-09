@@ -1,0 +1,15 @@
+List pages in a document (pairdraw pages v0.22.5)
+
+USAGE pairdraw pages [OPTIONS] [FILE]
+
+ARGUMENTS
+
+  FILE    Document file path (omit to connect to running app)    
+
+OPTIONS
+
+  --document-id    Target Pairdraw document/tab ID when connected to the running app
+      --page-id    Target page ID when connected to the running app                 
+         --json    Output as JSON                                                   
+
+

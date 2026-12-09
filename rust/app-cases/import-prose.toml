@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "rust/parity/fixtures/negative-prose.txt", "-o", "out/prose.fig"]
+status.code = 0
+fs.sandbox = true

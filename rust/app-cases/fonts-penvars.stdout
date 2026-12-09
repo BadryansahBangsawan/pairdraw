@@ -1,0 +1,23 @@
+{
+  "faithful": true,
+  "faces": [
+    {
+      "family": "Noto Naskh Arabic",
+      "style": "Regular",
+      "name": "Regular",
+      "status": "available",
+      "source": "bundled",
+      "substituteFamily": null,
+      "reason": null,
+      "nodeIds": [
+        "literal-text",
+        "plain-text",
+        "dashed-text"
+      ],
+      "nodeNames": [
+        "text"
+      ]
+    }
+  ],
+  "issues": []
+}

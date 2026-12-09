@@ -1,0 +1,166 @@
+{
+  "messages": [
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingTop 10px is not in spacing scale",
+      "nodeId": "1715122401:24",
+      "nodeName": "Variant=Primary",
+      "nodePath": [
+        "Components",
+        "Button",
+        "Variant=Primary"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "paddingTop",
+        "value": 10,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingTop": 12
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingBottom 10px is not in spacing scale",
+      "nodeId": "1715122401:24",
+      "nodeName": "Variant=Primary",
+      "nodePath": [
+        "Components",
+        "Button",
+        "Variant=Primary"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "paddingBottom",
+        "value": 10,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingBottom": 12
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "1715122401:25",
+      "nodeName": "Label",
+      "nodePath": [
+        "Components",
+        "Button",
+        "Variant=Primary",
+        "Label"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingTop 10px is not in spacing scale",
+      "nodeId": "1715122401:26",
+      "nodeName": "Variant=Secondary",
+      "nodePath": [
+        "Components",
+        "Button",
+        "Variant=Secondary"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "paddingTop",
+        "value": 10,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingTop": 12
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "consistent-spacing",
+      "severity": "info",
+      "message": "paddingBottom 10px is not in spacing scale",
+      "nodeId": "1715122401:26",
+      "nodeName": "Variant=Secondary",
+      "nodePath": [
+        "Components",
+        "Button",
+        "Variant=Secondary"
+      ],
+      "suggest": "Use a spacing token or a multiple of 4px",
+      "data": {
+        "property": "paddingBottom",
+        "value": 10,
+        "base": 4
+      },
+      "suggestions": [
+        {
+          "kind": "set",
+          "changes": {
+            "paddingBottom": 12
+          }
+        }
+      ]
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "1715122401:27",
+      "nodeName": "Label",
+      "nodePath": [
+        "Components",
+        "Button",
+        "Variant=Secondary",
+        "Label"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "1715122401:30",
+      "nodeName": "Title",
+      "nodePath": [
+        "Components",
+        "Card",
+        "Title"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    },
+    {
+      "ruleId": "text-style-required",
+      "severity": "info",
+      "message": "Text layer without typography variable bindings",
+      "nodeId": "1715122401:32",
+      "nodeName": "Body",
+      "nodePath": [
+        "Components",
+        "Card",
+        "Content",
+        "Body"
+      ],
+      "suggest": "Bind font size or font family to a shared text token when possible"
+    }
+  ],
+  "errorCount": 0,
+  "warningCount": 0,
+  "infoCount": 8
+}

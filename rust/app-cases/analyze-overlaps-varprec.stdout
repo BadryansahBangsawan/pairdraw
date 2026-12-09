@@ -1,0 +1,149 @@
+{
+  "overlaps": [
+    {
+      "category": "parent-overflow",
+      "severity": "critical",
+      "message": "Node \"T\" extends 57px outside parent \"Rotated frame\"",
+      "suggestion": "Reposition inside \"Rotated frame\" or enable clip content on the parent.",
+      "area": 3412,
+      "ratio": 0.948,
+      "nodeA": {
+        "id": "9:1457",
+        "name": "T",
+        "type": "ROUNDED_RECTANGLE",
+        "parentId": "9:1454",
+        "x": -50,
+        "y": -50,
+        "width": 60,
+        "height": 60,
+        "rotation": -45,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "nodeB": {
+        "id": "9:1454",
+        "name": "Rotated frame",
+        "type": "FRAME",
+        "parentId": "0:1",
+        "x": 916,
+        "y": 299,
+        "width": 200,
+        "height": 200,
+        "rotation": 45,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "intersection": {
+        "x": 985.9999986589668,
+        "y": 256.87150650006345,
+        "width": 60.000000000000114,
+        "height": 3.1284924709883626,
+        "area": 188
+      }
+    },
+    {
+      "category": "sibling-overlap",
+      "severity": "major",
+      "message": "\"O\" overlaps \"_button-small\"",
+      "suggestion": "Review stacking and spacing — this overlap is likely unintended.",
+      "area": 6400,
+      "ratio": 1,
+      "nodeA": {
+        "id": "8:1437",
+        "name": "O",
+        "type": "FRAME",
+        "parentId": "0:1",
+        "x": 0,
+        "y": 0,
+        "width": 500,
+        "height": 500,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "nodeB": {
+        "id": "9:1464",
+        "name": "_button-small",
+        "type": "COMPONENT",
+        "parentId": "0:1",
+        "x": 0,
+        "y": 0,
+        "width": 160,
+        "height": 40,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "intersection": {
+        "x": 0,
+        "y": 0,
+        "width": 160,
+        "height": 40,
+        "area": 6400
+      }
+    },
+    {
+      "category": "sibling-overlap",
+      "severity": "major",
+      "message": "\"O\" overlaps \"Button-sm\"",
+      "suggestion": "Review stacking and spacing — this overlap is likely unintended.",
+      "area": 900,
+      "ratio": 1,
+      "nodeA": {
+        "id": "8:1437",
+        "name": "O",
+        "type": "FRAME",
+        "parentId": "0:1",
+        "x": 0,
+        "y": 0,
+        "width": 500,
+        "height": 500,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "nodeB": {
+        "id": "9:1462",
+        "name": "Button-sm",
+        "type": "TEXT",
+        "parentId": "9:1464",
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 15,
+        "rotation": 0,
+        "opacity": 1,
+        "visible": true,
+        "locked": false
+      },
+      "intersection": {
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 15,
+        "area": 900
+      }
+    }
+  ],
+  "summary": {
+    "totalNodes": 22,
+    "analyzedNodes": 22,
+    "overlapCount": 3,
+    "byCategory": {
+      "sibling-overlap": 2,
+      "parent-overflow": 1,
+      "overlay": 0
+    },
+    "bySeverity": {
+      "critical": 1,
+      "major": 2,
+      "minor": 0,
+      "info": 0
+    }
+  }
+}

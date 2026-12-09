@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["diff", "apply", "fix.diff", "design.fig", "--dry-run"]
+status.code = 1
+fs.sandbox = true

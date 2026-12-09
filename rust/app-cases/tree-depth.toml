@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["tree", "rust/parity/fixtures/design-system.fig", "--depth", "1"]
+status.code = 0
+fs.sandbox = true

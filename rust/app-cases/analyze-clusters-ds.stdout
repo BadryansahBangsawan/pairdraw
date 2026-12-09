@@ -1,0 +1,245 @@
+{
+  "clusters": [
+    {
+      "signature": "FRAME:270x30|TEXT:1",
+      "nodes": [
+        {
+          "id": "1715122401:31",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 272,
+          "height": 34,
+          "childCount": 1
+        },
+        {
+          "id": "0:5",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 272,
+          "height": 34,
+          "childCount": 1
+        },
+        {
+          "id": "0:11",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 272,
+          "height": 34,
+          "childCount": 1
+        },
+        {
+          "id": "0:19",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 272,
+          "height": 34,
+          "childCount": 1
+        },
+        {
+          "id": "0:25",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 272,
+          "height": 34,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:320x170|FRAME:2,TEXT:1",
+      "nodes": [
+        {
+          "id": "1715122401:38",
+          "name": "Card",
+          "type": "INSTANCE",
+          "width": 320,
+          "height": 173,
+          "childCount": 3
+        },
+        {
+          "id": "1715122401:45",
+          "name": "Card",
+          "type": "INSTANCE",
+          "width": 320,
+          "height": 173,
+          "childCount": 3
+        },
+        {
+          "id": "1715122401:57",
+          "name": "Card",
+          "type": "INSTANCE",
+          "width": 320,
+          "height": 173,
+          "childCount": 3
+        },
+        {
+          "id": "1715122401:64",
+          "name": "Card",
+          "type": "INSTANCE",
+          "width": 320,
+          "height": 173,
+          "childCount": 3
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:90x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "0:14",
+          "name": "Variant=Secondary",
+          "type": "INSTANCE",
+          "width": 88,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:16",
+          "name": "Variant=Primary",
+          "type": "INSTANCE",
+          "width": 90,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:28",
+          "name": "Variant=Secondary",
+          "type": "INSTANCE",
+          "width": 88,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:30",
+          "name": "Variant=Primary",
+          "type": "INSTANCE",
+          "width": 90,
+          "height": 37,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:270x40|INSTANCE:1",
+      "nodes": [
+        {
+          "id": "1715122401:33",
+          "name": "Actions",
+          "type": "FRAME",
+          "width": 272,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:7",
+          "name": "Actions",
+          "type": "FRAME",
+          "width": 272,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:21",
+          "name": "Actions",
+          "type": "FRAME",
+          "width": 272,
+          "height": 37,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "INSTANCE:80x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "1715122401:34",
+          "name": "Variant=Primary",
+          "type": "INSTANCE",
+          "width": 76,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:8",
+          "name": "Variant=Primary",
+          "type": "INSTANCE",
+          "width": 76,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "0:22",
+          "name": "Variant=Primary",
+          "type": "INSTANCE",
+          "width": 76,
+          "height": 37,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "COMPONENT:80x40|TEXT:1",
+      "nodes": [
+        {
+          "id": "1715122401:24",
+          "name": "Variant=Primary",
+          "type": "COMPONENT",
+          "width": 76,
+          "height": 37,
+          "childCount": 1
+        },
+        {
+          "id": "1715122401:26",
+          "name": "Variant=Secondary",
+          "type": "COMPONENT",
+          "width": 76,
+          "height": 37,
+          "childCount": 1
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:370x420|INSTANCE:2",
+      "nodes": [
+        {
+          "id": "1715122401:37",
+          "name": "Light",
+          "type": "FRAME",
+          "width": 368,
+          "height": 418,
+          "childCount": 2
+        },
+        {
+          "id": "1715122401:56",
+          "name": "Dark",
+          "type": "FRAME",
+          "width": 368,
+          "height": 418,
+          "childCount": 2
+        }
+      ]
+    },
+    {
+      "signature": "FRAME:270x40|INSTANCE:2",
+      "nodes": [
+        {
+          "id": "0:13",
+          "name": "Actions",
+          "type": "FRAME",
+          "width": 272,
+          "height": 37,
+          "childCount": 2
+        },
+        {
+          "id": "0:27",
+          "name": "Actions",
+          "type": "FRAME",
+          "width": 272,
+          "height": 37,
+          "childCount": 2
+        }
+      ]
+    }
+  ],
+  "totalNodes": 47
+}

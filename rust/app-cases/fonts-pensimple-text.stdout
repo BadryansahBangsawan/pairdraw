@@ -1,0 +1,14 @@
+
+  2 font faces
+
+[0] [Geist] "Regular"
+    status: substituted
+    substitute: Inter
+    nodes: 3
+[1] [JetBrains Mono] "Regular"
+    status: substituted
+    substitute: Inter
+    nodes: 17
+
+Faithful: no
+

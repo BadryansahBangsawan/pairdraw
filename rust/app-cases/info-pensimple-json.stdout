@@ -1,0 +1,19 @@
+{
+  "pages": 1,
+  "totalNodes": 59,
+  "types": {
+    "FRAME": 35,
+    "TEXT": 20,
+    "VECTOR": 4
+  },
+  "fonts": [
+    "Geist",
+    "Inter",
+    "JetBrains Mono"
+  ],
+  "pageCounts": {
+    "Step 2 Frame": 59
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

@@ -1,0 +1,21 @@
+{
+  "collections": [
+    {
+      "id": "13:2",
+      "name": "Exp",
+      "modes": [
+        "Mode 1"
+      ],
+      "variables": [
+        {
+          "id": "13:3",
+          "name": "Label",
+          "type": "STRING",
+          "value": "VAR"
+        }
+      ]
+    }
+  ],
+  "totalVariables": 1,
+  "totalCollections": 1
+}

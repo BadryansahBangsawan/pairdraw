@@ -1,0 +1,31 @@
+{
+  "id": "tMcTy",
+  "name": "Step 2 Frame",
+  "type": "FRAME",
+  "x": -342,
+  "y": 300,
+  "width": 1440,
+  "height": 284,
+  "visible": true,
+  "locked": false,
+  "opacity": 1,
+  "rotation": 0,
+  "fills": [],
+  "strokes": [],
+  "effects": [],
+  "blendMode": "PASS_THROUGH",
+  "layoutMode": "VERTICAL",
+  "layoutDirection": "AUTO",
+  "fontFamily": "Inter",
+  "fontSize": 14,
+  "fontWeight": 400,
+  "textDirection": "AUTO",
+  "text": null,
+  "parent": {
+    "id": "[..]:20",
+    "name": "Step 2 Frame",
+    "type": "CANVAS"
+  },
+  "children": 1,
+  "boundVariables": {}
+}

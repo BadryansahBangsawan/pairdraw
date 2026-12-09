@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["export", "app.fig", "-f", "gif", "--click", "1.5:Buy button", "--click", "3:Close"]
+status.code = 1
+fs.sandbox = true

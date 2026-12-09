@@ -1,0 +1,17 @@
+{
+  "pages": 1,
+  "totalNodes": 6,
+  "types": {
+    "FRAME": 3,
+    "TEXT": 3
+  },
+  "fonts": [
+    "Inter",
+    "Noto Naskh Arabic"
+  ],
+  "pageCounts": {
+    "Literal values": 6
+  },
+  "diagnostics": [],
+  "diagnosticComponents": []
+}

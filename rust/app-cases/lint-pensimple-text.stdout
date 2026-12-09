@@ -1,0 +1,128 @@
+
+Lint issues: 0 errors, 0 warnings, 25 info
+
+[0]  ✓ info pixel-perfect Step 2 Frame / Step 2 Frame
+     message: Subpixel values: x: -342.4820139771605
+     node: Step 2 Frame (tMcTy)
+     suggest: Round to whole pixels for crisp rendering
+
+[1]  ✓ info consistent-radius Step 2 Frame / Step 2 Frame / table / row1 / cell1_1 / label1
+     message: Corner radius 999px is not in scale
+     node: label1 (7sf3L)
+     suggest: Use a radius token or a scale value
+
+[2]  ✓ info no-hidden-layers Step 2 Frame / Step 2 Frame / table / row1 / cell1_1 / label1 / icon-Star-2
+     message: Hidden layer detected
+     node: icon-Star-2 (hQfg7)
+     suggest: Delete if unused or keep only if required for component states
+
+[3]  ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row1 / cell1_1 / label1 / icon-Star-2 / Vector 2134
+     message: Default layer name "Vector 2134" is not descriptive
+     node: Vector 2134 (bfsaA)
+     suggest: Rename to describe the layer purpose
+
+[4]  ✓ info no-deeply-nested Step 2 Frame / Step 2 Frame / table / row1 / cell1_1 / label1 / icon-Star-2 / Vector 2134
+     message: Layer nested 7 levels deep (max 6)
+     node: Vector 2134 (bfsaA)
+     suggest: Flatten structure or extract a component
+
+[5]  ✓ info pixel-perfect Step 2 Frame / Step 2 Frame / table / row1 / cell1_1 / label1 / icon-Star-2 / Vector 2134
+     message: Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852
+     node: Vector 2134 (bfsaA)
+     suggest: Round to whole pixels for crisp rendering
+
+[6]  ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row1 / cell1_1 / label1 / Text
+     message: Default layer name "Text" is not descriptive
+     node: Text (vyafU)
+     suggest: Rename to describe the layer purpose
+
+[7]  ✓ info consistent-radius Step 2 Frame / Step 2 Frame / table / row2 / cell2_1 / label2
+     message: Corner radius 999px is not in scale
+     node: label2 (bBwqn)
+     suggest: Use a radius token or a scale value
+
+[8]  ✓ info no-hidden-layers Step 2 Frame / Step 2 Frame / table / row2 / cell2_1 / label2 / icon-Star-2
+     message: Hidden layer detected
+     node: icon-Star-2 (kuVAj)
+     suggest: Delete if unused or keep only if required for component states
+
+[9]  ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row2 / cell2_1 / label2 / icon-Star-2 / Vector 2134
+     message: Default layer name "Vector 2134" is not descriptive
+     node: Vector 2134 (xpHWn)
+     suggest: Rename to describe the layer purpose
+
+[10] ✓ info no-deeply-nested Step 2 Frame / Step 2 Frame / table / row2 / cell2_1 / label2 / icon-Star-2 / Vector 2134
+     message: Layer nested 7 levels deep (max 6)
+     node: Vector 2134 (xpHWn)
+     suggest: Flatten structure or extract a component
+
+[11] ✓ info pixel-perfect Step 2 Frame / Step 2 Frame / table / row2 / cell2_1 / label2 / icon-Star-2 / Vector 2134
+     message: Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852
+     node: Vector 2134 (xpHWn)
+     suggest: Round to whole pixels for crisp rendering
+
+[12] ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row2 / cell2_1 / label2 / Text
+     message: Default layer name "Text" is not descriptive
+     node: Text (f8lmB)
+     suggest: Rename to describe the layer purpose
+
+[13] ✓ info consistent-radius Step 2 Frame / Step 2 Frame / table / row3 / cell3_1 / label3
+     message: Corner radius 999px is not in scale
+     node: label3 (m4d8M)
+     suggest: Use a radius token or a scale value
+
+[14] ✓ info no-hidden-layers Step 2 Frame / Step 2 Frame / table / row3 / cell3_1 / label3 / icon-Star-2
+     message: Hidden layer detected
+     node: icon-Star-2 (xtD4B)
+     suggest: Delete if unused or keep only if required for component states
+
+[15] ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row3 / cell3_1 / label3 / icon-Star-2 / Vector 2134
+     message: Default layer name "Vector 2134" is not descriptive
+     node: Vector 2134 (RUy24)
+     suggest: Rename to describe the layer purpose
+
+[16] ✓ info no-deeply-nested Step 2 Frame / Step 2 Frame / table / row3 / cell3_1 / label3 / icon-Star-2 / Vector 2134
+     message: Layer nested 7 levels deep (max 6)
+     node: Vector 2134 (RUy24)
+     suggest: Flatten structure or extract a component
+
+[17] ✓ info pixel-perfect Step 2 Frame / Step 2 Frame / table / row3 / cell3_1 / label3 / icon-Star-2 / Vector 2134
+     message: Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852
+     node: Vector 2134 (RUy24)
+     suggest: Round to whole pixels for crisp rendering
+
+[18] ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row3 / cell3_1 / label3 / Text
+     message: Default layer name "Text" is not descriptive
+     node: Text (4CH4H)
+     suggest: Rename to describe the layer purpose
+
+[19] ✓ info consistent-radius Step 2 Frame / Step 2 Frame / table / row4 / cell4_1 / label4
+     message: Corner radius 999px is not in scale
+     node: label4 (zPJ49)
+     suggest: Use a radius token or a scale value
+
+[20] ✓ info no-hidden-layers Step 2 Frame / Step 2 Frame / table / row4 / cell4_1 / label4 / icon-Star-2
+     message: Hidden layer detected
+     node: icon-Star-2 (HGqBt)
+     suggest: Delete if unused or keep only if required for component states
+
+[21] ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row4 / cell4_1 / label4 / icon-Star-2 / Vector 2134
+     message: Default layer name "Vector 2134" is not descriptive
+     node: Vector 2134 (Y9iKG)
+     suggest: Rename to describe the layer purpose
+
+[22] ✓ info no-deeply-nested Step 2 Frame / Step 2 Frame / table / row4 / cell4_1 / label4 / icon-Star-2 / Vector 2134
+     message: Layer nested 7 levels deep (max 6)
+     node: Vector 2134 (Y9iKG)
+     suggest: Flatten structure or extract a component
+
+[23] ✓ info pixel-perfect Step 2 Frame / Step 2 Frame / table / row4 / cell4_1 / label4 / icon-Star-2 / Vector 2134
+     message: Subpixel values: x: 1.8756510019302368, y: 1.89599609375, width: 12.25, height: 12.250665664672852
+     node: Vector 2134 (Y9iKG)
+     suggest: Round to whole pixels for crisp rendering
+
+[24] ✓ info no-default-names Step 2 Frame / Step 2 Frame / table / row4 / cell4_1 / label4 / Text
+     message: Default layer name "Text" is not descriptive
+     node: Text (VpMV3)
+     suggest: Rename to describe the layer purpose
+

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "tMcTy",
+    "name": "Step 2 Frame",
+    "type": "FRAME",
+    "x": -342,
+    "y": 300,
+    "width": 1440,
+    "height": 284
+  },
+  {
+    "id": "8vM6Y",
+    "name": "table",
+    "type": "FRAME",
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 284
+  },
+  {
+    "id": "yenJQ",
+    "name": "headerRow",
+    "type": "FRAME",
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 44
+  },
+  {
+    "id": "0ldrD",
+    "name": "descHeader",
+    "type": "FRAME",
+    "x": 400,
+    "y": 0,
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "xQYgw",
+    "name": "row1",
+    "type": "FRAME",
+    "x": 0,
+    "y": 44,
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "gfjMN",
+    "name": "cell1_3",
+    "type": "FRAME",
+    "x": 400,
+    "y": 8,
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "fBU8e",
+    "name": "row2",
+    "type": "FRAME",
+    "x": 0,
+    "y": 104,
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "op4VX",
+    "name": "cell2_3",
+    "type": "FRAME",
+    "x": 400,
+    "y": 8,
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "lCEOB",
+    "name": "row3",
+    "type": "FRAME",
+    "x": 0,
+    "y": 164,
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "byVdB",
+    "name": "cell3_3",
+    "type": "FRAME",
+    "x": 400,
+    "y": 8,
+    "width": 800,
+    "height": 44
+  },
+  {
+    "id": "vs7w0",
+    "name": "row4",
+    "type": "FRAME",
+    "x": 0,
+    "y": 224,
+    "width": 1440,
+    "height": 60
+  },
+  {
+    "id": "aXh0R",
+    "name": "cell4_3",
+    "type": "FRAME",
+    "x": 400,
+    "y": 8,
+    "width": 800,
+    "height": 44
+  }
+]

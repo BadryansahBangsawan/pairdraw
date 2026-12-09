@@ -1,0 +1,42 @@
+
+[0] [tool] "get_page_tree"
+    effect: read
+    about: Get the node tree of the current page. Returns lightweight hierarchy: id, type, name, size, and text for TEXT nodes. Use depth, root_id, or node_types to keep large pages small. Use get_node for full properties of a specific node.
+
+  Arguments (JSON Schema)
+{
+  "type": "object",
+  "properties": {
+    "depth": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "description": "Max nesting depth to return (1 = returned root nodes only). Default: unlimited",
+          "maximum": 1.7976931348623157e+308
+        },
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Max nesting depth to return (1 = returned root nodes only). Default: unlimited"
+        }
+      ]
+    },
+    "root_id": {
+      "type": "string",
+      "description": "Return only this node subtree instead of the whole current page"
+    },
+    "node_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "description": "Keep only these node types and their ancestors, for example FRAME or TEXT"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+

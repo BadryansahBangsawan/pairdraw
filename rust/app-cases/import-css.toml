@@ -1,0 +1,4 @@
+bin.name = "pairdraw"
+args = ["import", "rust/parity/fixtures/plain-changelog.html", "--css", "rust/parity/fixtures/theme-shadcn-globals.css", "-f", "json", "-o", "out/cl-css.json"]
+status.code = 0
+fs.sandbox = true

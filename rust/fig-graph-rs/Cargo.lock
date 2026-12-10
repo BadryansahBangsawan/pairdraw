@@ -88,6 +88,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "emit"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -115,6 +122,13 @@ dependencies = [
  "sg-instance-ops",
  "sg-script",
  "sg-variable-ops",
+]
+
+[[package]]
+name = "fig-image-walk"
+version = "0.1.0"
+dependencies = [
+ "js-value",
 ]
 
 [[package]]
@@ -522,10 +536,17 @@ checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
 name = "pairdraw-fig-graph"
 version = "0.1.0"
 dependencies = [
+ "emit",
+ "fig-image-walk",
  "indexmap",
  "js-json",
  "js-value",
  "pairdraw-scene-graph",
+ "serde_json",
+ "sg-font-style",
+ "sg-images",
+ "sg-order-keys",
+ "valibot",
 ]
 
 [[package]]
@@ -648,6 +669,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sg-font-style"
+version = "0.1.0"
+
+[[package]]
+name = "sg-images"
+version = "0.1.0"
+dependencies = [
+ "sha1",
+]
+
+[[package]]
 name = "sg-instance-ops"
 version = "0.1.0"
 dependencies = [
@@ -655,6 +687,14 @@ dependencies = [
  "js-value",
  "pairdraw-scene-graph",
  "sg-script",
+]
+
+[[package]]
+name = "sg-order-keys"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "serde_json",
 ]
 
 [[package]]

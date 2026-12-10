@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use js_value::JsObject;
-use scene_graph::types::{JsString, SceneNode};
+use js_value::{JsObject, JsValue};
+use scene_graph::types::{JsString, Matrix, SceneNode, Vector};
 
 const TEXT_DERIVED_RAW_FIELDS: &[&str] = &[
     "textData",
@@ -232,4 +232,56 @@ pub fn effective_figma_raw_node_fields(node: &SceneNode) -> JsObject {
         }
     }
     out
+}
+
+pub struct EffectiveFigmaSourcePayload {
+    pub raw_node_fields: JsObject,
+    pub raw_size: Option<Vector>,
+    pub raw_transform: Option<Matrix>,
+}
+
+pub fn effective_figma_source_payload(node: &SceneNode) -> EffectiveFigmaSourcePayload {
+    let Some(source) = node.source.value() else {
+        return EffectiveFigmaSourcePayload {
+            raw_node_fields: JsObject::new(),
+            raw_size: None,
+            raw_transform: None,
+        };
+    };
+    let edited = &source.edited_fields;
+    let size_edited = edited.iter().any(|k| {
+        let s = k.to_string();
+        s == "width" || s == "height"
+    });
+    let transform_edited = edited.iter().any(|k| {
+        let s = k.to_string();
+        matches!(s.as_str(), "x" | "y" | "rotation" | "flipX" | "flipY")
+    });
+    EffectiveFigmaSourcePayload {
+        raw_node_fields: effective_figma_raw_node_fields(node),
+        raw_size: if size_edited {
+            None
+        } else {
+            source.fig.raw_size.clone()
+        },
+        raw_transform: if transform_edited {
+            None
+        } else {
+            source.fig.raw_transform.clone()
+        },
+    }
+}
+
+pub fn read_effective_figma_raw_field(node: &SceneNode, field: &str) -> Option<JsValue> {
+    let source = node.source.value()?;
+    if stale_figma_raw_fields(&source.edited_fields).contains(field) {
+        return None;
+    }
+    source
+        .fig
+        .raw_node_fields
+        .0
+        .iter()
+        .find(|(k, _)| k == field)
+        .map(|(_, v)| v.clone())
 }

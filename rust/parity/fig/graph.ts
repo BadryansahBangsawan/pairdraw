@@ -8,6 +8,7 @@ import { applyDocumentLayoutBindings } from '../../../packages/fig/src/document/
 import { applyDocumentPaintBindings } from '../../../packages/fig/src/document/bindings/paint.ts'
 import { applyDocumentValueBindings } from '../../../packages/fig/src/document/bindings/values.ts'
 import { applyDocumentMetadata } from '../../../packages/fig/src/document/metadata.ts'
+import { materializeVariableResources } from '../../../packages/fig/src/document/variables.ts'
 import {
   linkComponentPropertyValues,
   resolveVariantPropertyValues
@@ -17,6 +18,16 @@ import {
   reconcileLiveComponentEdits,
   syncSourceLayers
 } from '../../../packages/fig/src/instance-overrides/live-component-edits.ts'
+import {
+  checkpointComponent,
+  restoreComponentCheckpoint,
+  type ComponentCheckpoint
+} from '../../../packages/fig/src/document/component/checkpoint.ts'
+import type { InstanceOccurrence } from '../../../packages/fig/src/instance-overrides/occurrence/types.ts'
+import {
+  reconcileOccurrenceStructure,
+  type MaterializedComponentOccurrence
+} from '../../../packages/fig/src/instance-overrides/source-children.ts'
 import type { MaterializedInstance } from '../../../packages/fig/src/instance-overrides/materialize-instance.ts'
 import type { DerivedSymbolOverride } from '../../../packages/fig/src/instance-overrides/types.ts'
 import type { KiwiNodeChange } from '../../../packages/fig/src/node-change/export/context.ts'
@@ -43,6 +54,7 @@ import {
   variableAlias,
   variableBindingEntry
 } from '../../../packages/fig/src/node-change/variable/bindings.ts'
+import { sceneNodeToKiwi } from '../../../packages/fig/src/node-change/serialize.ts'
 import type { NodeChange } from '../../../packages/kiwi/src/fig/codec.ts'
 import { stringToGuid } from '../../../packages/kiwi/src/fig/guid.ts'
 import type { GUID } from '../../../packages/kiwi/src/fig/types.ts'
@@ -172,6 +184,31 @@ function makeGeometry(
   })
 }
 
+/**
+ * The Rust variable model holds numbers, strings, booleans and colours of four numeric channels;
+ * a resource that puts anything else where one of those goes is refused by the op on both sides
+ * (the real function would store the stray value as it is).
+ */
+function holdsOnlyModelableValues(value: unknown): boolean {
+  if (Array.isArray(value)) return value.every(holdsOnlyModelableValues)
+  if (!isRecord(value)) return true
+  const kind = (key: string, type: string) => value[key] === undefined || typeof value[key] === type
+  if (!kind('boolValue', 'boolean') || !kind('floatValue', 'number') || !kind('textValue', 'string'))
+    return false
+  const color = value.colorValue
+  if (color) {
+    if (!isRecord(color)) return false
+    for (const channel of ['r', 'g', 'b', 'a']) if (typeof color[channel] !== 'number') return false
+  }
+  if (Array.isArray(value.variableSetModes)) {
+    for (const mode of value.variableSetModes) {
+      if (!isRecord(mode) || typeof mode.name !== 'string') return false
+      if (mode.sortPosition && typeof mode.sortPosition !== 'string') return false
+    }
+  }
+  return Object.values(value).every(holdsOnlyModelableValues)
+}
+
 function objectArray<T>(op: Op, key: string, required: boolean): T[] {
   const raw = op[key]
   if (raw === undefined) {
@@ -199,6 +236,74 @@ function optionalPlainObject<T>(op: Op, key: string): T | undefined {
   const decoded = decode(raw)
   if (!isRecord(decoded)) throw new InvalidOpError(`"${key}" must be an object`)
   return decoded as T
+}
+
+
+/** An occurrence tree as a script gives it: only the fields the checkpoint and reconcile read. */
+interface TreeSpec {
+  sourceId: string
+  mainComponentId: string | null
+  slotContentId?: string
+  children: TreeSpec[]
+}
+
+interface BuiltTree {
+  root: InstanceOccurrence
+  /** Pre-order position of each occurrence, which scripts and results name them by. */
+  list: InstanceOccurrence[]
+  index: Map<InstanceOccurrence, number>
+}
+
+function readTree(raw: unknown, label: string): BuiltTree {
+  const list: InstanceOccurrence[] = []
+  const build = (value: unknown): InstanceOccurrence => {
+    if (!isRecord(value)) throw new InvalidOpError(`${label} must be an occurrence object`)
+    if (typeof value.sourceId !== 'string') throw new InvalidOpError(`${label}.sourceId must be a string`)
+    const main = value.mainComponentId
+    if (main !== null && typeof main !== 'string') {
+      throw new InvalidOpError(`${label}.mainComponentId must be a string or null`)
+    }
+    if (!Array.isArray(value.children)) throw new InvalidOpError(`${label}.children must be an array`)
+    const occurrence = {
+      sourceId: value.sourceId,
+      mainComponentId: main,
+      children: [] as InstanceOccurrence[],
+      ...(typeof value.slotContentId === 'string' ? { slotContentId: value.slotContentId } : {})
+    } as InstanceOccurrence
+    list.push(occurrence)
+    occurrence.children = value.children.map(build)
+    return occurrence
+  }
+  const root = build(raw)
+  return { root, list, index: new Map(list.map((o, i) => [o, i])) }
+}
+
+function readTreeNodes(
+  graph: Parameters<ExtraOps>[2]['graph'],
+  built: BuiltTree,
+  raw: unknown,
+  label: string
+): Map<InstanceOccurrence, SceneNode> {
+  if (!Array.isArray(raw)) throw new InvalidOpError(`${label} must be an array`)
+  const nodes = new Map<InstanceOccurrence, SceneNode>()
+  for (const pair of raw) {
+    if (!Array.isArray(pair) || typeof pair[0] !== 'number' || typeof pair[1] !== 'string') {
+      throw new InvalidOpError(`${label} entries must be [index, nodeId]`)
+    }
+    const occurrence = built.list[pair[0]]
+    const node = graph.getNode(pair[1])
+    if (!occurrence || !node) throw new InvalidOpError(`${label} names a missing occurrence or node`)
+    nodes.set(occurrence, node)
+  }
+  return nodes
+}
+
+function writeTree(built: BuiltTree, current: InstanceOccurrence): unknown {
+  return {
+    index: built.index.get(current),
+    sourceId: current.sourceId,
+    children: current.children.map((child) => writeTree(built, child))
+  }
 }
 
 const figOps: ExtraOps = (name, op, run) => {
@@ -343,6 +448,114 @@ const figOps: ExtraOps = (name, op, run) => {
     case 'syncInstancesOfReplacingComponents': {
       const nodes = nodeList(run.graph, op, 'nodeIds')
       return encode(syncInstancesOfReplacingComponents(run.graph, nodes))
+    }
+
+    // Wave 4: Kiwi serializer
+    case 'sceneNodeToKiwi': {
+      const node = nodeOf(run.graph, op, 'id')
+      const parentGuid =
+        op.parentGuid !== undefined
+          ? readGuid(decode(op.parentGuid), '"parentGuid"')
+          : { sessionID: 0, localID: 1 }
+      const childIndex = optionalNum(op, 'childIndex') ?? 0
+      const counter = { value: optionalNum(op, 'localIdStart') ?? 100 }
+      const blobs: Uint8Array[] = []
+      const nodeIdToGuid = optionalGuidMap(op, 'nodeIdToGuid')
+      const varIdToGuid = optionalGuidMap(op, 'varIdToGuid')
+      const modeIdToGuid = optionalGuidMap(op, 'modeIdToGuid')
+      const propertyIdToGuid = optionalGuidMap(op, 'propertyIdToGuid')
+      const recordOwners = stringMap(op, 'recordOwners', false)
+      const orderKeys = stringMap(op, 'orderKeys', false)
+      const writeChildren = optionalBool(op, 'writeChildren')
+      const collectSlotContent = optionalBool(op, 'collectSlotContent') ?? false
+      const slotContentRecords: KiwiNodeChange[] | undefined = collectSlotContent ? [] : undefined
+      let fontDigestMap: Map<string, Uint8Array> | undefined
+      if (op.fontDigestMap !== undefined) {
+        const raw = decode(op.fontDigestMap)
+        if (!isRecord(raw)) throw new InvalidOpError('"fontDigestMap" must be an object')
+        fontDigestMap = new Map()
+        for (const [k, v] of Object.entries(raw)) {
+          if (!(v instanceof Uint8Array)) {
+            throw new InvalidOpError(`"fontDigestMap.${k}" must be Uint8Array`)
+          }
+          fontDigestMap.set(k, v)
+        }
+      }
+      const records = sceneNodeToKiwi(node, parentGuid, childIndex, counter, run.graph, blobs, {
+        nodeIdToGuid,
+        varIdToGuid,
+        modeIdToGuid,
+        propertyIdToGuid,
+        recordOwners,
+        orderKeys,
+        writeChildren,
+        slotContentRecords,
+        fontDigestMap
+      })
+      return encode({
+        records,
+        nextLocalId: counter.value,
+        blobs,
+        ...(slotContentRecords ? { slotContentRecords } : {})
+      })
+    }
+
+    // Wave 5: materializers
+    case 'materializeVariableResources': {
+      const resources = objectArray<NodeChange>(op, 'resources', true)
+      if (!holdsOnlyModelableValues(resources))
+        throw new InvalidOpError('"resources" hold a value the typed variable model cannot hold')
+      const unsupported: NodeChange[] = []
+      const expressions: unknown[] = []
+      const types: NodeChange[] = []
+      materializeVariableResources(run.graph, resources, {
+        onUnsupported: optionalBool(op, 'onUnsupported') ? (r) => unsupported.push(r) : undefined,
+        onUnsupportedExpression: optionalBool(op, 'onUnsupportedExpression')
+          ? (d) => expressions.push(d)
+          : undefined,
+        onUnsupportedType: optionalBool(op, 'onUnsupportedType') ? (r) => types.push(r) : undefined
+      })
+      return encode({ unsupported, expressions, types })
+    }
+
+    case 'reconcileOccurrenceStructure': {
+      const target = readTree(decode(op.target), '"target"')
+      const raw = decode(op.components)
+      if (!isRecord(raw)) throw new InvalidOpError('"components" must be an object')
+      const components = new Map<string, MaterializedComponentOccurrence>()
+      for (const [id, entry] of Object.entries(raw)) {
+        if (!isRecord(entry)) throw new InvalidOpError(`"components.${id}" must be an object`)
+        const built = readTree(entry.tree, `"components.${id}.tree"`)
+        const nodes = readTreeNodes(run.graph, built, entry.nodes, `"components.${id}.nodes"`)
+        components.set(id, {
+          occurrence: built.root,
+          materialized: { root: nodes.get(built.root) as SceneNode, nodes }
+        })
+      }
+      reconcileOccurrenceStructure(target.root, run.graph, components)
+      return encode(writeTree(target, target.root))
+    }
+    case 'checkpointComponent': {
+      const built = readTree(decode(op.tree), '"tree"')
+      const nodes = readTreeNodes(run.graph, built, decode(op.nodes), '"nodes"')
+      const rootNode = nodes.get(built.root)
+      const checkpoint = checkpointComponent({
+        occurrence: built.root,
+        materialized: { root: rootNode as SceneNode, nodes }
+      })
+      return encode(checkpoint)
+    }
+    case 'restoreComponentCheckpoint': {
+      const built = readTree(decode(op.tree), '"tree"')
+      const checkpoint = plainObject<ComponentCheckpoint>(op, 'checkpoint')
+      const restored = restoreComponentCheckpoint(run.graph, built.root, checkpoint)
+      return encode({
+        rootId: restored.materialized.root.id,
+        nodes: [...restored.materialized.nodes].map(([occurrence, node]) => [
+          built.index.get(occurrence),
+          node.id
+        ])
+      })
     }
 
     default:

@@ -10,10 +10,17 @@ description = "SceneGraph-taking operations of packages/fig"
 name = "fig_graph"
 
 [dependencies]
+emit = { path = "../emit" }
+fig-image-walk = { path = "../fig-image-walk" }
 indexmap = "2"
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
+sg-font-style = { path = "../sg-font-style" }
+sg-images = { path = "../sg-images" }
+sg-order-keys = { path = "../sg-order-keys" }
+valibot = { path = "../valibot" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

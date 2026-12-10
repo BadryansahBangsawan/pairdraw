@@ -3,12 +3,16 @@
 
 #![forbid(unsafe_code)]
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
+use fig_graph::checkpoint::{
+    ComponentCheckpoint, RawCheckpoint, checkpoint_component, restore_component_checkpoint,
+};
 use fig_graph::component_values::{
     link_component_property_values, resolve_variant_property_values,
 };
 use fig_graph::connector::relink_connector_ends;
+use fig_graph::export::{SceneNodeToKiwiOptions, scene_node_to_kiwi};
 use fig_graph::export_index::build_component_prop_index;
 use fig_graph::fill_sizing::{OwnSizingField, fills_own_sizing_axis};
 use fig_graph::geometry::{definition_source, instance_export_address, snapshot_instance_geometry};
@@ -16,15 +20,21 @@ use fig_graph::guid::{Guid, string_to_guid};
 use fig_graph::linkage::link_imported_instance_children;
 use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
 use fig_graph::metadata::apply_document_metadata;
+use fig_graph::occurrence::{ComponentOccurrence, Occurrence};
 use fig_graph::paint_bindings::apply_document_paint_bindings;
 use fig_graph::replaced_layers::sync_instances_of_replacing_components;
 use fig_graph::resolved_bindings::{
     apply_document_layout_bindings, apply_document_value_bindings, exported_node,
 };
+use fig_graph::source_children::reconcile_occurrence_structure;
 use fig_graph::variable_bindings::{
     build_asset_ref_to_var_guid_map, exported_variable_consumption_entries,
     override_variable_binding_entry, text_run_variable_entries, variable_alias,
     variable_binding_entry,
+};
+use fig_graph::variable_resources::{
+    VariableResourceReporters, VariableResourceReports, holds_only_modelable_values,
+    materialize_variable_resources,
 };
 use indexmap::IndexMap;
 use js_json::Json;
@@ -286,6 +296,175 @@ fn optional_plain_object(op: Op<'_>, key: &str) -> R<Option<JsObject>> {
     }
 }
 
+/// An occurrence tree as a script gives it (`readTree` of `graph.ts`), numbered in pre-order.
+fn read_tree(value: &JsValue, label: &str) -> R<Occurrence> {
+    fn build(value: &JsValue, label: &str, next: &mut usize) -> R<Occurrence> {
+        let JsValue::Object(obj) = value else {
+            return Err(read::invalid(format!(
+                "{label} must be an occurrence object"
+            )));
+        };
+        let Some(JsValue::String(source_id)) = obj.get("sourceId") else {
+            return Err(read::invalid(format!("{label}.sourceId must be a string")));
+        };
+        let main_component_id = match obj.get("mainComponentId") {
+            Some(JsValue::Null) => None,
+            Some(JsValue::String(id)) => Some(JsString(id.clone())),
+            _ => {
+                return Err(read::invalid(format!(
+                    "{label}.mainComponentId must be a string or null"
+                )));
+            }
+        };
+        let Some(JsValue::Array(children)) = obj.get("children") else {
+            return Err(read::invalid(format!("{label}.children must be an array")));
+        };
+        let slot_content_id = match obj.get("slotContentId") {
+            Some(JsValue::String(id)) => Some(JsString(id.clone())),
+            _ => None,
+        };
+        let index = *next;
+        *next += 1;
+        let children = children
+            .iter()
+            .map(|child| build(child, label, next))
+            .collect::<R<Vec<_>>>()?;
+        Ok(Occurrence {
+            index,
+            source_id: JsString(source_id.clone()),
+            main_component_id,
+            slot_content_id,
+            children,
+        })
+    }
+    build(value, label, &mut 0)
+}
+
+/// The `[index, nodeId]` pairs of a tree's layers (`readTreeNodes`).
+fn read_tree_nodes(
+    g: &Graph,
+    tree: &Occurrence,
+    value: Option<&JsValue>,
+    label: &str,
+) -> R<HashMap<usize, JsString>> {
+    let Some(JsValue::Array(pairs)) = value else {
+        return Err(read::invalid(format!("{label} must be an array")));
+    };
+    let mut count = 0usize;
+    fn size(o: &Occurrence, count: &mut usize) {
+        *count += 1;
+        for child in &o.children {
+            size(child, count);
+        }
+    }
+    size(tree, &mut count);
+    let mut nodes = HashMap::new();
+    for pair in pairs {
+        let (Some(JsValue::Number(index)), Some(JsValue::String(id))) = (
+            match pair {
+                JsValue::Array(p) => p.first(),
+                _ => None,
+            },
+            match pair {
+                JsValue::Array(p) => p.get(1),
+                _ => None,
+            },
+        ) else {
+            return Err(read::invalid(format!(
+                "{label} entries must be [index, nodeId]"
+            )));
+        };
+        let id = JsString(id.clone());
+        let at = *index as usize;
+        if index.fract() != 0.0 || *index < 0.0 || at >= count || g.node(&id).is_none() {
+            return Err(read::invalid(format!(
+                "{label} names a missing occurrence or node"
+            )));
+        }
+        nodes.insert(at, id);
+    }
+    Ok(nodes)
+}
+
+fn write_tree(o: &Occurrence) -> JsValue {
+    let mut out = JsObject::new();
+    out.insert("index", JsValue::Number(o.index as f64));
+    out.insert("sourceId", JsValue::String(o.source_id.0.clone()));
+    out.insert(
+        "children",
+        JsValue::Array(o.children.iter().map(write_tree).collect()),
+    );
+    JsValue::Object(out)
+}
+
+/// The value of an op key, decoded.
+fn op_value(op: Op<'_>, key: &str) -> R<Option<JsValue>> {
+    read::field(op, key).map(js_value::from_json).transpose()
+}
+
+fn js_text_array(items: &[JsString]) -> JsValue {
+    JsValue::Array(items.iter().map(|s| JsValue::String(s.0.clone())).collect())
+}
+
+fn component_of(g: &Graph, entry: &JsValue, prefix: &str) -> R<ComponentOccurrence> {
+    let name = |field: &str| {
+        if prefix.is_empty() {
+            format!("\"{field}\"")
+        } else {
+            format!("\"{prefix}.{field}\"")
+        }
+    };
+    let JsValue::Object(obj) = entry else {
+        return Err(read::invalid(format!("\"{prefix}\" must be an object")));
+    };
+    let tree = read_tree(
+        obj.get("tree").unwrap_or(&JsValue::Undefined),
+        &name("tree"),
+    )?;
+    let nodes = read_tree_nodes(g, &tree, obj.get("nodes"), &name("nodes"))?;
+    Ok(ComponentOccurrence {
+        root_id: nodes.get(&tree.index).cloned(),
+        occurrence: tree,
+        nodes,
+    })
+}
+
+fn read_checkpoint(value: &JsValue) -> RawCheckpoint {
+    let field = |name: &str| match value {
+        JsValue::Object(obj) => obj.get(name).cloned().unwrap_or(JsValue::Undefined),
+        _ => JsValue::Undefined,
+    };
+    RawCheckpoint {
+        root_id: field("rootId"),
+        nodes: field("nodes"),
+    }
+}
+
+fn checkpoint_js(checkpoint: &ComponentCheckpoint) -> JsValue {
+    let mut out = JsObject::new();
+    out.insert("rootId", JsValue::String(checkpoint.root_id.0.clone()));
+    let nodes = checkpoint
+        .nodes
+        .iter()
+        .map(|node| {
+            let mut n = JsObject::new();
+            n.insert("path", js_text_array(&node.path));
+            n.insert("nodeId", JsValue::String(node.node_id.0.clone()));
+            n.insert(
+                "mainComponentId",
+                match &node.main_component_id {
+                    Some(Some(id)) => JsValue::String(id.0.clone()),
+                    Some(None) => JsValue::Null,
+                    None => JsValue::Undefined,
+                },
+            );
+            JsValue::Object(n)
+        })
+        .collect();
+    out.insert("nodes", JsValue::Array(nodes));
+    JsValue::Object(out)
+}
+
 fn enc_js_map(map: &IndexMap<JsString, JsValue>) -> String {
     let entries: Vec<String> = map
         .iter()
@@ -520,6 +699,180 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             } else {
                 "false".to_owned()
             })
+        })()),
+
+        // Wave 4: Kiwi serializer
+        "reconcileOccurrenceStructure" => Some((|| {
+            let target = op_value(op, "target")?.unwrap_or(JsValue::Undefined);
+            let mut target = read_tree(&target, "\"target\"")?;
+            let Some(JsValue::Object(raw)) = op_value(op, "components")? else {
+                return Err(read::invalid("\"components\" must be an object"));
+            };
+            let mut components: IndexMap<JsString, ComponentOccurrence> = IndexMap::new();
+            for (id, entry) in raw.iter() {
+                let label = format!("components.{}", String::from_utf16_lossy(id));
+                components.insert(JsString(id.to_vec()), component_of(g, entry, &label)?);
+            }
+            reconcile_occurrence_structure(&mut target, g, &components)?;
+            Ok(js_value::to_marker_json(&write_tree(&target)))
+        })()),
+        "checkpointComponent" => Some((|| {
+            let entry = {
+                let mut obj = JsObject::new();
+                obj.insert("tree", op_value(op, "tree")?.unwrap_or(JsValue::Undefined));
+                obj.insert(
+                    "nodes",
+                    op_value(op, "nodes")?.unwrap_or(JsValue::Undefined),
+                );
+                JsValue::Object(obj)
+            };
+            let component = component_of(g, &entry, "")?;
+            let checkpoint = checkpoint_component(&component)?;
+            Ok(js_value::to_marker_json(&checkpoint_js(&checkpoint)))
+        })()),
+        "restoreComponentCheckpoint" => Some((|| {
+            let tree = op_value(op, "tree")?.unwrap_or(JsValue::Undefined);
+            let tree = read_tree(&tree, "\"tree\"")?;
+            let checkpoint = plain_object(op, "checkpoint")?;
+            let checkpoint = read_checkpoint(&JsValue::Object(checkpoint));
+            let restored = restore_component_checkpoint(g, &tree, &checkpoint)?;
+            let mut out = JsObject::new();
+            out.insert("rootId", JsValue::String(restored.root_id.0.clone()));
+            let nodes = restored
+                .nodes
+                .iter()
+                .map(|(index, id)| {
+                    JsValue::Array(vec![
+                        JsValue::Number(*index as f64),
+                        JsValue::String(id.0.clone()),
+                    ])
+                })
+                .collect();
+            out.insert("nodes", JsValue::Array(nodes));
+            Ok(js_value::to_marker_json(&JsValue::Object(out)))
+        })()),
+        "materializeVariableResources" => Some((|| {
+            let resources = object_array(op, "resources", true)?;
+            if !resources
+                .iter()
+                .all(|r| holds_only_modelable_values(&JsValue::Object(r.clone())))
+            {
+                return Err(read::invalid(
+                    "\"resources\" hold a value the typed variable model cannot hold",
+                ));
+            }
+            let flag = |key: &str| read::optional_bool(op, key).map(|b| b.unwrap_or(false));
+            let reporters = VariableResourceReporters {
+                on_unsupported: flag("onUnsupported")?,
+                on_unsupported_expression: flag("onUnsupportedExpression")?,
+                on_unsupported_type: flag("onUnsupportedType")?,
+            };
+            let mut reports = VariableResourceReports::default();
+            materialize_variable_resources(g, &resources, reporters, &mut reports)?;
+            let list = |items: Vec<JsObject>| {
+                JsValue::Array(items.into_iter().map(JsValue::Object).collect())
+            };
+            let mut out = JsObject::new();
+            out.insert("unsupported", list(reports.unsupported));
+            out.insert("expressions", list(reports.expressions));
+            out.insert("types", list(reports.types));
+            Ok(js_value::to_marker_json(&JsValue::Object(out)))
+        })()),
+        "sceneNodeToKiwi" => Some((|| {
+            let node = node_ref(g, op, "id")?.clone();
+            let parent_guid = match read::field(op, "parentGuid") {
+                None => Guid {
+                    session_id: 0.0,
+                    local_id: 1.0,
+                },
+                Some(raw) => {
+                    let v = js_value::from_json(raw)?;
+                    read_guid(&v, "\"parentGuid\"")?
+                }
+            };
+            #[expect(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "childIndex"
+            )]
+            let child_index = optional_num(op, "childIndex")?.unwrap_or(0.0).max(0.0) as usize;
+            let local_id_start = optional_num(op, "localIdStart")?.unwrap_or(100.0);
+            let node_id_to_guid = optional_guid_map(op, "nodeIdToGuid")?;
+            let var_id_to_guid = optional_guid_map(op, "varIdToGuid")?;
+            let mode_id_to_guid = optional_guid_map(op, "modeIdToGuid")?;
+            let property_id_to_guid = optional_guid_map(op, "propertyIdToGuid")?;
+            let record_owners = string_map(op, "recordOwners", false)?;
+            let order_keys = string_map(op, "orderKeys", false)?;
+            let write_children = read::optional_bool(op, "writeChildren")?;
+            let collect_slot_content =
+                read::optional_bool(op, "collectSlotContent")?.unwrap_or(false);
+            let font_digest_map = match read::field(op, "fontDigestMap") {
+                None => None,
+                Some(raw) => match js_value::from_json(raw)? {
+                    JsValue::Object(obj) => {
+                        let mut map = IndexMap::new();
+                        for (k, v) in obj.iter() {
+                            match v {
+                                JsValue::Bytes(b) => {
+                                    map.insert(JsString(k.to_vec()), b.clone());
+                                }
+                                _ => {
+                                    return Err(read::invalid(format!(
+                                        "\"fontDigestMap.{}\" must be Uint8Array",
+                                        String::from_utf16_lossy(k)
+                                    )));
+                                }
+                            }
+                        }
+                        Some(map)
+                    }
+                    _ => return Err(read::invalid("\"fontDigestMap\" must be an object")),
+                },
+            };
+            let opts = SceneNodeToKiwiOptions {
+                node_id_to_guid,
+                font_digest_map,
+                var_id_to_guid,
+                mode_id_to_guid,
+                property_id_to_guid,
+                collect_slot_content_records: collect_slot_content,
+                record_owners,
+                order_keys,
+                write_children,
+                ..SceneNodeToKiwiOptions::default()
+            };
+            let res = scene_node_to_kiwi(
+                &node,
+                parent_guid,
+                child_index,
+                local_id_start,
+                g,
+                Vec::new(),
+                opts,
+            )?;
+            for (id, entries) in res.live_plugin_data {
+                g.assign_in_place(
+                    &id,
+                    &NodePatch(vec![NodeField::Plugindata(Slot::Value(entries))]),
+                )?;
+            }
+            let mut out = JsObject::new();
+            out.insert(
+                "records",
+                JsValue::Array(res.records.into_iter().map(JsValue::Object).collect()),
+            );
+            out.insert("nextLocalId", JsValue::Number(res.next_local_id));
+            out.insert(
+                "blobs",
+                JsValue::Array(res.blobs.into_iter().map(JsValue::Bytes).collect()),
+            );
+            if let Some(slot_recs) = res.slot_content_records {
+                out.insert(
+                    "slotContentRecords",
+                    JsValue::Array(slot_recs.into_iter().map(JsValue::Object).collect()),
+                );
+            }
+            Ok(js_value::to_marker_json(&JsValue::Object(out)))
         })()),
 
         _ => sg_instance_ops::instance_ops(script, g, name, op)

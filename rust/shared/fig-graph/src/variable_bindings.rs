@@ -109,6 +109,51 @@ fn var_type_str(t: &VarType) -> &'static str {
     }
 }
 
+pub fn merge_variable_consumption_maps(base: &JsObject, incoming: &JsObject) -> JsObject {
+    let mut out = JsObject::new();
+    for field in ["variableConsumptionMap", "parameterConsumptionMap"] {
+        let base_entries = match base.get(field) {
+            Some(JsValue::Object(o)) => match o.get("entries") {
+                Some(JsValue::Array(a)) => a.as_slice(),
+                _ => &[],
+            },
+            _ => &[],
+        };
+        let inc_entries = match incoming.get(field) {
+            Some(JsValue::Object(o)) => match o.get("entries") {
+                Some(JsValue::Array(a)) => a.as_slice(),
+                _ => &[],
+            },
+            _ => &[],
+        };
+        if base_entries.is_empty() && inc_entries.is_empty() {
+            continue;
+        }
+        let mut by_field: IndexMap<Option<Vec<u16>>, JsValue> = IndexMap::new();
+        let mut unkeyed: Vec<JsValue> = Vec::new();
+        for e in base_entries.iter().chain(inc_entries.iter()) {
+            let vf = match e {
+                JsValue::Object(eo) => match eo.get("variableField") {
+                    Some(JsValue::String(u)) => Some(u.clone()),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if vf.is_some() {
+                by_field.insert(vf, e.clone());
+            } else {
+                unkeyed.push(e.clone());
+            }
+        }
+        let mut merged: Vec<JsValue> = by_field.into_values().collect();
+        merged.extend(unkeyed);
+        let mut map = JsObject::new();
+        map.insert("entries", JsValue::Array(merged));
+        out.insert(field, JsValue::Object(map));
+    }
+    out
+}
+
 /// `buildAssetRefToVarGuidMap(graph, varIdToGuid)` (`node.ts:120`).
 pub fn build_asset_ref_to_var_guid_map(
     graph: &Graph,

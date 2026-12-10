@@ -2,11 +2,11 @@
 //!
 //! The arguments arrive as JavaScript values, so property reads, `ToNumber`, `+` and the values
 //! passed through untouched behave as the original's do on any input, malformed ones included.
+//! The turns on the numbers read are the shared `scene_graph::scene::geometry::ancestor_turn`.
 
 #![forbid(unsafe_code)]
 
-use std::f64::consts::PI;
-
+use scene_graph::scene::geometry::ancestor_turn::{self as shared, TurnedBox, max4, min4};
 use serde_json::{Value, json};
 
 use crate::js;
@@ -201,16 +201,6 @@ fn point(x: f64, y: f64) -> Value {
     json!({ "x": js::number(x), "y": js::number(y) })
 }
 
-fn rotate(px: f64, py: f64, cx: f64, cy: f64, rad: f64) -> (f64, f64) {
-    // V8's fdlibm sine and cosine, bit for bit; the platform's differ in the last bits.
-    let cos = ferrigura_jsmath::node::cos(rad);
-    let sin = ferrigura_jsmath::node::sin(rad);
-    (
-        cx + (px - cx) * cos - (py - cy) * sin,
-        cy + (px - cx) * sin + (py - cy) * cos,
-    )
-}
-
 /// `isTurned`.
 fn turned(node: &Value) -> Result<bool, String> {
     let rotation = get(node, "rotation")?;
@@ -220,34 +210,34 @@ fn turned(node: &Value) -> Result<bool, String> {
 
 /// `transformLocalPoint` after `point` is destructured: unturned coordinates pass through as given.
 fn transform(node: &Value, x: Value, y: Value) -> Result<(Value, Value), String> {
-    let (mut x, mut y) = (x, y);
     let rotation = get(node, "rotation")?;
-    let rotation = if nullish(&rotation) {
-        js::number(0.0)
-    } else {
-        rotation
+    let rotated = !(nullish(&rotation) || matches!(view(&rotation), Js::Num(n) if n == 0.0));
+    let line = rotated
+        && matches!(view(&get(node, "type")?), Js::Str(t) if t == "LINE".encode_utf16().collect::<Vec<_>>());
+    let flip_x = truthy(&get(node, "flipX")?);
+    let flip_y = truthy(&get(node, "flipY")?);
+    let size = |key| -> Result<f64, String> {
+        Ok(
+            if rotated || (key == "width" && flip_x) || (key == "height" && flip_y) {
+                num(&get(node, key)?)
+            } else {
+                f64::NAN
+            },
+        )
     };
-    if !matches!(view(&rotation), Js::Num(n) if n == 0.0) {
-        let is_line = matches!(view(&get(node, "type")?), Js::Str(t) if t == "LINE".encode_utf16().collect::<Vec<_>>());
-        let (cx, cy) = if is_line {
-            (0.0, 0.0)
-        } else {
-            (
-                num(&get(node, "width")?) / 2.0,
-                num(&get(node, "height")?) / 2.0,
-            )
-        };
-        let (rx, ry) = rotate(num(&x), num(&y), cx, cy, num(&rotation) * PI / 180.0);
-        x = js::number(rx);
-        y = js::number(ry);
-    }
-    if truthy(&get(node, "flipX")?) {
-        x = js::number(num(&get(node, "width")?) - num(&x));
-    }
-    if truthy(&get(node, "flipY")?) {
-        y = js::number(num(&get(node, "height")?) - num(&y));
-    }
-    Ok((x, y))
+    let turned = TurnedBox {
+        line,
+        width: size("width")?,
+        height: size("height")?,
+        rotation: rotated.then(|| num(&rotation)),
+        flip_x,
+        flip_y,
+    };
+    let (tx, ty) = turned.transform_local_point(num(&x), num(&y));
+    Ok((
+        if rotated || flip_x { js::number(tx) } else { x },
+        if rotated || flip_y { js::number(ty) } else { y },
+    ))
 }
 
 /// The local point `(x, y)` turned, as numbers.
@@ -258,9 +248,8 @@ fn transform_num(node: &Value, x: f64, y: f64) -> Result<(f64, f64), String> {
 
 fn apply_turn(turn: &Value, x: f64, y: f64) -> Result<(f64, f64), String> {
     let t = |i: &str| get(turn, i).map(|v| num(&v));
-    let (a, b) = (t("0")?, t("1")?);
-    let (c, d) = (t("2")?, t("3")?);
-    Ok((a * x + b * y, c * x + d * y))
+    let turn = [t("0")?, t("1")?, t("2")?, t("3")?];
+    Ok(shared::apply_turn(&turn, x, y))
 }
 
 /// `turnedLocalPoint`; `unturned` is `ancestors === UNTURNED`.
@@ -280,35 +269,14 @@ fn turned_point(
     Ok((js::number(ox + mx), js::number(oy + my)))
 }
 
-/// `Math.min` (`max` false) or `Math.max` of the coordinates.
-fn extreme(values: &[f64], max: bool) -> f64 {
-    values.iter().fold(
-        if max {
-            f64::NEG_INFINITY
-        } else {
-            f64::INFINITY
-        },
-        |r, &v| {
-            let zero_pick = v == 0.0 && r == 0.0 && (v.is_sign_negative() != max);
-            if r.is_nan() || v.is_nan() {
-                f64::NAN
-            } else if (if max { v > r } else { v < r }) || zero_pick {
-                v
-            } else {
-                r
-            }
-        },
-    )
-}
-
 /// Port of `degToRad` (`packages/scene-graph/src/ancestor-turn.ts:29`).
 pub fn deg_to_rad(degrees: f64) -> Result<f64, String> {
-    Ok(degrees * PI / 180.0)
+    Ok(shared::deg_to_rad(degrees))
 }
 
 /// Port of `rotatePoint` (`packages/scene-graph/src/ancestor-turn.ts:33`).
 pub fn rotate_point(px: f64, py: f64, cx: f64, cy: f64, rad: f64) -> Result<Value, String> {
-    let (x, y) = rotate(px, py, cx, cy, rad);
+    let (x, y) = shared::rotate_point(px, py, cx, cy, rad);
     Ok(point(x, y))
 }
 
@@ -383,19 +351,23 @@ pub fn transformed_local_bounds(
         xs.push(num(&px));
         ys.push(num(&py));
     }
-    let side = |axis: &str, values: &[f64], max: bool| -> Result<Value, String> {
-        Ok(add(&get(&abs, axis)?, &js::number(extreme(values, max))))
+    let (xs, ys) = ([xs[0], xs[1], xs[2], xs[3]], [ys[0], ys[1], ys[2], ys[3]]);
+    let side = |axis: &str, values: [f64; 4], max: bool| -> Result<Value, String> {
+        let extreme = if max { max4(values) } else { min4(values) };
+        Ok(add(&get(&abs, axis)?, &js::number(extreme)))
     };
     Ok(json!({
-        "minX": side("x", &xs, false)?,
-        "minY": side("y", &ys, false)?,
-        "maxX": side("x", &xs, true)?,
-        "maxY": side("y", &ys, true)?,
+        "minX": side("x", xs, false)?,
+        "minY": side("y", ys, false)?,
+        "maxX": side("x", xs, true)?,
+        "maxY": side("y", ys, true)?,
     }))
 }
 
 #[cfg(test)]
 mod tests {
+    use std::f64::consts::PI;
+
     use super::*;
 
     #[test]
@@ -428,6 +400,6 @@ mod tests {
         assert_eq!(n("0x1f"), 31.0);
         assert!(n("1px").is_nan());
         assert!(n("inf").is_nan());
-        assert_eq!(extreme(&[0.0, -0.0], false).to_bits(), (-0.0f64).to_bits());
+        assert_eq!(min4([0.0, -0.0, 0.0, 0.0]).to_bits(), (-0.0f64).to_bits());
     }
 }

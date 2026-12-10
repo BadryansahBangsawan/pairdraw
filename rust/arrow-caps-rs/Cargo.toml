@@ -10,6 +10,7 @@ description = "Rust port of `packages/scene-graph/src/arrow-caps.ts`, generated 
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+pairdraw-scene-graph = { path = "../shared/scene-graph" }
 napi = "3"
 napi-derive = "3"
 ferrigura-jsmath = "0.11"

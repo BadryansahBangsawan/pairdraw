@@ -2,38 +2,19 @@
 //!
 //! Networks and strokes arrive as JavaScript values, so property reads, `ToNumber` and the array
 //! indexing of `degrees` behave as the original's do on malformed input too. Sine, cosine,
-//! `atan2` and `hypot` are V8's own (`ferrigura-jsmath`), bit for bit.
+//! `atan2` and `hypot` are V8's own (`ferrigura-jsmath`), bit for bit. The head geometry on plain
+//! numbers is the shared `scene_graph::scene::geometry::arrow_caps`.
 
 #![forbid(unsafe_code)]
 
-use std::f64::consts::PI;
-
 use ferrigura_jsmath::{hypot, node};
+use scene_graph::scene::coordinate::js_max;
+use scene_graph::scene::geometry::arrow_caps::{
+    self as caps, ARROW_CAPS, SHAFT_TRIM, cubic_at, cubic_head, head_reach,
+};
 use serde_json::{Map, Value, json};
 
 use crate::js;
-
-const ARROW_CAPS: [&str; 5] = [
-    "ARROW_LINES",
-    "ARROW_EQUILATERAL",
-    "TRIANGLE_FILLED",
-    "DIAMOND_FILLED",
-    "CIRCLE_FILLED",
-];
-const TRIANGLE_HEAD_DEPTH: f64 = 5.0;
-const CIRCLE_HEAD_RADIUS: f64 = 8.0 / 3.0;
-const WING_LENGTH: f64 = 4.5;
-const WING_SWEEP: f64 = PI / 4.0;
-const SHAFT_TRIM: f64 = TRIANGLE_HEAD_DEPTH - 0.5;
-
-fn half_width() -> f64 {
-    5.0 / 3f64.sqrt()
-}
-
-fn head_reach() -> f64 {
-    let reach = hypot(TRIANGLE_HEAD_DEPTH, half_width());
-    js_max(js_max(WING_LENGTH + 0.5, reach), CIRCLE_HEAD_RADIUS)
-}
 
 fn nullish(value: &Value) -> bool {
     value.is_null() || js::is_undefined(value)
@@ -120,26 +101,6 @@ fn truthy(value: &Value) -> bool {
     }
 }
 
-fn js_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else if a == b {
-        if a.is_sign_positive() { a } else { b }
-    } else {
-        a.max(b)
-    }
-}
-
-fn js_min(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else if a == b {
-        if a.is_sign_negative() { a } else { b }
-    } else {
-        a.min(b)
-    }
-}
-
 fn is_cap(cap: &Value) -> bool {
     cap.as_str().is_some_and(|c| ARROW_CAPS.contains(&c))
 }
@@ -182,11 +143,6 @@ fn some_vertex(
 
 fn point(x: f64, y: f64) -> Value {
     json!({ "x": js::number(x), "y": js::number(y) })
-}
-
-fn axes(angle: f64) -> ((f64, f64), (f64, f64)) {
-    let dir = (node::cos(angle), node::sin(angle));
-    (dir, (-dir.1, dir.0))
 }
 
 /// An open end that carries a head: segment index, whether it is the `end` side, and its cap.
@@ -343,26 +299,6 @@ fn set(root: &mut Value, path: &[&str], value: Value) {
     }
 }
 
-type Cubic = [(f64, f64); 4];
-
-fn cubic_at([a, b, c, d]: &Cubic, t: f64) -> (f64, f64) {
-    let u = 1.0 - t;
-    let at = |a: f64, b: f64, c: f64, d: f64| {
-        u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
-    };
-    (at(a.0, b.0, c.0, d.0), at(a.1, b.1, c.1, d.1))
-}
-
-fn lerp(a: (f64, f64), b: (f64, f64), t: f64) -> (f64, f64) {
-    (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
-}
-
-fn cubic_head(&[a, b, c, d]: &Cubic, t: f64) -> Cubic {
-    let (ab, bc, cd) = (lerp(a, b, t), lerp(b, c, t), lerp(c, d, t));
-    let (abc, bcd) = (lerp(ab, bc, t), lerp(bc, cd, t));
-    [a, ab, abc, lerp(abc, bcd, t)]
-}
-
 /// Port of `isArrowCap` (`packages/scene-graph/src/arrow-caps.ts:56`).
 pub fn is_arrow_cap(cap: Option<String>) -> Result<bool, String> {
     Ok(cap.is_some_and(|c| ARROW_CAPS.contains(&c.as_str())))
@@ -427,65 +363,32 @@ pub fn collect_arrow_endpoints(network: Value, fallback_cap: String) -> Result<V
 
 /// Port of `equilateralArrowPoints` (`packages/scene-graph/src/arrow-caps.ts:146`).
 pub fn equilateral_arrow_points(x: f64, y: f64, angle: f64, weight: f64) -> Result<Value, String> {
-    let (dir, perp) = axes(angle);
-    let half = half_width() * weight;
-    let base_x = x - TRIANGLE_HEAD_DEPTH * weight * dir.0;
-    let base_y = y - TRIANGLE_HEAD_DEPTH * weight * dir.1;
-    Ok(json!([
-        point(x, y),
-        point(base_x - half * perp.0, base_y - half * perp.1),
-        point(base_x + half * perp.0, base_y + half * perp.1)
-    ]))
+    let points = caps::equilateral_arrow_points(x, y, angle, weight).map(|(x, y)| point(x, y));
+    Ok(Value::Array(points.to_vec()))
 }
 
 /// Port of `arrowLinesSegments` (`packages/scene-graph/src/arrow-caps.ts:164`).
 pub fn arrow_lines_segments(x: f64, y: f64, angle: f64, weight: f64) -> Result<Value, String> {
-    let wing_length = WING_LENGTH * weight;
-    let wing = |a: f64| {
-        let to = point(
-            x + wing_length * node::cos(a),
-            y + wing_length * node::sin(a),
-        );
-        json!({ "from": point(x, y), "to": to })
-    };
-    Ok(json!([
-        wing(angle + PI - WING_SWEEP),
-        wing(angle + PI + WING_SWEEP)
-    ]))
+    let wings = caps::arrow_lines_wings(x, y, angle, weight)
+        .map(|(tx, ty)| json!({ "from": point(x, y), "to": point(tx, ty) }));
+    Ok(Value::Array(wings.to_vec()))
 }
 
 /// Port of `triangleCapPoints` (`packages/scene-graph/src/arrow-caps.ts:188`).
 pub fn triangle_cap_points(x: f64, y: f64, angle: f64, weight: f64) -> Result<Value, String> {
-    let (dir, perp) = axes(angle);
-    let back = (
-        x - TRIANGLE_HEAD_DEPTH * weight * dir.0,
-        y - TRIANGLE_HEAD_DEPTH * weight * dir.1,
-    );
-    let at = |p: (f64, f64), side: f64| point(p.0 + side * perp.0, p.1 + side * perp.1);
-    let half = half_width() * weight;
-    Ok(json!([
-        at(back, weight / 2.0),
-        at((x, y), half),
-        at((x, y), -half),
-        at(back, -weight / 2.0)
-    ]))
+    let points = caps::triangle_cap_points(x, y, angle, weight).map(|(x, y)| point(x, y));
+    Ok(Value::Array(points.to_vec()))
 }
 
 /// Port of `diamondCapPoints` (`packages/scene-graph/src/arrow-caps.ts:209`).
 pub fn diamond_cap_points(x: f64, y: f64, angle: f64, weight: f64) -> Result<Value, String> {
-    let (dir, perp) = axes(angle);
-    let reach = half_width() * weight;
-    Ok(json!([
-        point(x + reach * dir.0, y + reach * dir.1),
-        point(x + reach * perp.0, y + reach * perp.1),
-        point(x - reach * dir.0, y - reach * dir.1),
-        point(x - reach * perp.0, y - reach * perp.1)
-    ]))
+    let points = caps::diamond_cap_points(x, y, angle, weight).map(|(x, y)| point(x, y));
+    Ok(Value::Array(points.to_vec()))
 }
 
 /// Port of `circleCapRadius` (`packages/scene-graph/src/arrow-caps.ts:225`).
 pub fn circle_cap_radius(weight: f64) -> Result<f64, String> {
-    Ok(CIRCLE_HEAD_RADIUS * weight)
+    Ok(caps::circle_cap_radius(weight))
 }
 
 /// Port of `hasTrimmedShaft` (`packages/scene-graph/src/arrow-caps.ts:232`).
@@ -513,23 +416,10 @@ pub fn trim_arrow_shafts(
 
 /// Port of `lineStrokeEnds` (`packages/scene-graph/src/arrow-caps.ts:340`).
 pub fn line_stroke_ends(width: f64, height: f64, weight: f64, cap: Value) -> Result<Value, String> {
-    let length = hypot(width, height);
-    if length == 0.0 {
-        return Ok(json!({ "start": point(0.0, 0.0), "end": point(0.0, 0.0) }));
-    }
-    let (ux, uy) = (width / length, height / length);
     let plain =
         js::is_undefined(&cap) || matches!(cap.as_str(), Some("NONE" | "ARROW_EQUILATERAL"));
-    let inset = if plain {
-        0.0
-    } else {
-        js_min(weight, length) / 2.0
-    };
-    let offset = ((uy * weight) / 2.0, (-ux * weight) / 2.0);
-    Ok(json!({
-        "start": point(ux * inset + offset.0, uy * inset + offset.1),
-        "end": point(width - ux * inset + offset.0, height - uy * inset + offset.1),
-    }))
+    let (start, end) = caps::line_stroke_ends(width, height, weight, plain);
+    Ok(json!({ "start": point(start.0, start.1), "end": point(end.0, end.1) }))
 }
 
 #[cfg(test)]

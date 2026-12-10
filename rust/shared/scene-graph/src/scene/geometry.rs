@@ -1,6 +1,11 @@
 //! The graph-reading parts of `geometry.ts` (slice S2): boxes around layers, polygon vertices and
 //! the outlines of geometry blobs. The plain-value exports are gated in `sg-geometry-rs`.
 
+pub mod ancestor_turn;
+pub mod arrow_caps;
+pub mod text_overflow;
+pub mod visual;
+
 use ferrigura_jsmath::node::{cos, sin};
 
 use super::Graph;

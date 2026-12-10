@@ -1,12 +1,15 @@
 //! The Rust port of `packages/scene-graph/src/geometry.ts`: its pure helpers. Arguments that
 //! cross as JSON are read with JS semantics (`port/value.rs`), so malformed input fails or
-//! converts where the original does.
+//! converts where the original does; the arithmetic on the numbers read is the shared
+//! `scene_graph::scene::geometry` (corners, boxes, unions, intersections, arrow-head reach).
 
 #![forbid(unsafe_code)]
 
 mod value;
 
 use ferrigura_jsmath::node;
+use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
+use scene_graph::scene::geometry::{arrow_caps, visual};
 use serde_json::{Value, json};
 
 use crate::js;
@@ -21,17 +24,6 @@ pub fn rad_to_deg(radians: f64) -> Result<f64, String> {
     Ok((radians * 180.0) / std::f64::consts::PI)
 }
 
-fn corners(cx: f64, cy: f64, hw: f64, hh: f64, rotation_deg: f64) -> [(f64, f64); 4] {
-    let rad = (rotation_deg * std::f64::consts::PI) / 180.0;
-    let (cos, sin) = (node::cos(rad), node::sin(rad));
-    [
-        (cx + -hw * cos - -hh * sin, cy + -hw * sin + -hh * cos),
-        (cx + hw * cos - -hh * sin, cy + hw * sin + -hh * cos),
-        (cx + hw * cos - hh * sin, cy + hw * sin + hh * cos),
-        (cx + -hw * cos - hh * sin, cy + -hw * sin + hh * cos),
-    ]
-}
-
 /// Port of `rotatedCorners` (`packages/scene-graph/src/geometry.ts:27`).
 pub fn rotated_corners(
     cx: f64,
@@ -40,7 +32,7 @@ pub fn rotated_corners(
     hh: f64,
     rotation_deg: f64,
 ) -> Result<serde_json::Value, String> {
-    let points = corners(cx, cy, hw, hh, rotation_deg).map(|(x, y)| point(x, y));
+    let points = visual::rotated_corners(cx, cy, hw, hh, rotation_deg).map(|(x, y)| point(x, y));
     Ok(Value::Array(points.to_vec()))
 }
 
@@ -52,19 +44,11 @@ pub fn rotated_b_box(
     h: f64,
     rotation_deg: f64,
 ) -> Result<serde_json::Value, String> {
-    let (left, right, top, bottom, center_x, center_y) = if rotation_deg == 0.0 {
-        (x, x + w, y, y + h, x + w / 2.0, y + h / 2.0)
+    let [left, right, top, bottom] = visual::rotated_b_box(x, y, w, h, rotation_deg);
+    let (center_x, center_y) = if rotation_deg == 0.0 {
+        (x + w / 2.0, y + h / 2.0)
     } else {
-        let mut b = (
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-        );
-        for (cx, cy) in corners(x + w / 2.0, y + h / 2.0, w / 2.0, h / 2.0, rotation_deg) {
-            b = (min(b.0, cx), max(b.1, cx), min(b.2, cy), max(b.3, cy));
-        }
-        (b.0, b.1, b.2, b.3, (b.0 + b.1) / 2.0, (b.2 + b.3) / 2.0)
+        ((left + right) / 2.0, (top + bottom) / 2.0)
     };
     Ok(json!({
         "left": js::number(left),
@@ -90,8 +74,7 @@ fn is_arrow_cap(cap: &Value) -> bool {
 
 /// `HEAD_REACH` from `arrow-caps.ts`: the farthest an arrow head reaches, per stroke weight.
 fn head_reach() -> f64 {
-    let triangle = node::hypot(5.0, 5.0 / 3f64.sqrt());
-    max(max(4.5 + 0.5, triangle), 8.0 / 3.0)
+    arrow_caps::head_reach()
 }
 
 /// `a ?? b`.
@@ -308,6 +291,17 @@ pub fn blur_radius_for_sigma(sigma: f64) -> Result<f64, String> {
     Ok(max(0.0, sigma) / BLUR_SIGMA_PER_RADIUS)
 }
 
+/// A box's `minX`, `minY`, `maxX` and `maxY`, each read with `ToNumber`.
+fn read_bounds(v: &Value) -> Result<VisualBounds, String> {
+    let field = |key| get(v, key).map(|v| num(&v));
+    Ok(VisualBounds {
+        min_x: field("minX")?,
+        min_y: field("minY")?,
+        max_x: field("maxX")?,
+        max_y: field("maxY")?,
+    })
+}
+
 fn bounds_value(min_x: f64, min_y: f64, max_x: f64, max_y: f64) -> Value {
     json!({
         "minX": js::number(min_x),
@@ -328,13 +322,8 @@ pub fn union_visual_bounds(
     if !truthy(&b) {
         return Ok(a);
     }
-    let field = |v: &Value, key| get(v, key).map(|v| num(&v));
-    Ok(bounds_value(
-        min(field(&a, "minX")?, field(&b, "minX")?),
-        min(field(&a, "minY")?, field(&b, "minY")?),
-        max(field(&a, "maxX")?, field(&b, "maxX")?),
-        max(field(&a, "maxY")?, field(&b, "maxY")?),
-    ))
+    let u = visual::union_visual_bounds(read_bounds(&a)?, read_bounds(&b)?);
+    Ok(bounds_value(u.min_x, u.min_y, u.max_x, u.max_y))
 }
 
 /// Port of `intersectVisualBounds` (`packages/scene-graph/src/geometry.ts:325`).
@@ -342,12 +331,9 @@ pub fn intersect_visual_bounds(
     a: serde_json::Value,
     b: serde_json::Value,
 ) -> Result<Option<serde_json::Value>, String> {
-    let field = |v: &Value, key| get(v, key).map(|v| num(&v));
-    let min_x = max(field(&a, "minX")?, field(&b, "minX")?);
-    let min_y = max(field(&a, "minY")?, field(&b, "minY")?);
-    let max_x = min(field(&a, "maxX")?, field(&b, "maxX")?);
-    let max_y = min(field(&a, "maxY")?, field(&b, "maxY")?);
-    Ok((min_x < max_x && min_y < max_y).then(|| bounds_value(min_x, min_y, max_x, max_y)))
+    let (a, b) = (read_bounds(&a)?, read_bounds(&b)?);
+    Ok(visual::intersect_visual_bounds(a, b)
+        .map(|i| bounds_value(i.min_x, i.min_y, i.max_x, i.max_y)))
 }
 
 /// Port of `geometryCommandCoordCount` (`packages/scene-graph/src/geometry.ts:338`).

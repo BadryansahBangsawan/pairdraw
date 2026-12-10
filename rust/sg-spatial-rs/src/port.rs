@@ -1,5 +1,6 @@
 //! The Rust port of `spatial.ts`: the S1 interpreter of `rust/shared/sg-script` with the S2
-//! operations, each a call into the hit-test and spatial readers of `rust/shared/scene-graph`.
+//! operations, each a call into the hit-test, spatial, visual-bounds and comment readers of
+//! `rust/shared/scene-graph`.
 
 #![forbid(unsafe_code)]
 
@@ -7,29 +8,40 @@ use std::cell::Cell;
 
 use indexmap::IndexSet;
 use js_json::Json;
+use js_value::JsValue;
 use scene_graph::matrix::Mat3;
-use scene_graph::scene::Graph;
+use scene_graph::scene::comments::NewCommentThread;
 use scene_graph::scene::coordinate::{
     Bounds, axis_aligned_bounds_at, local_transform_from_world, node_rotation_origin,
     node_world_bounds,
 };
 use scene_graph::scene::draw_order::drawn_child_ids;
+use scene_graph::scene::geometry::ancestor_turn::{AncestorTurn, UNTURNED, VisualBounds};
+use scene_graph::scene::geometry::visual::{
+    effect_overflow, stroke_overflow, text_decoration_overflow,
+};
 use scene_graph::scene::geometry::{compute_bounds, polygon_vertices};
 use scene_graph::scene::group_bounds::GroupFit;
+use scene_graph::scene::guides::{GuideOwners, guide_event_check};
 use scene_graph::scene::hit_test::shows_paint;
+use scene_graph::scene::plugin_data::schema::plain;
 use scene_graph::scene::snap::{
     DEFAULT_SNAP_THRESHOLD, SpacingSpan, compute_selection_bounds, compute_snap, spacing_targets,
 };
+use scene_graph::scene::{Graph, NodeEvent};
 use scene_graph::types::{JsString, SceneNode, encode_node, encode_node_patch};
-use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_str};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_str, enc_units};
 use sg_script::read::{
-    field, invalid, num, optional_bool, optional_num, optional_text, text, text_list,
+    field, invalid, num, optional_bool, optional_num, optional_text, text, text_list, text_or_null,
 };
 use sg_script::{Op, Script};
 
 type R<T> = Result<T, String>;
 
-/// `MAX_POINTS` (spatial.ts:46).
+/// `COMMENT_ID` (spatial.ts:130): what `createCommentThread` reports in place of its random id.
+const COMMENT_ID: &str = "c_random";
+
+/// `MAX_POINTS` (spatial.ts:73).
 const MAX_POINTS: f64 = 10_000.0;
 
 thread_local! {
@@ -49,7 +61,7 @@ fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
         .collect())
 }
 
-/// `nodes(graph, op, key)` (spatial.ts:54): the ids, each one checked.
+/// `nodes(graph, op, key)` (spatial.ts:81): the ids, each one checked.
 fn node_ids(g: &Graph, op: Op<'_>, key: &str) -> R<Vec<JsString>> {
     let ids = id_list(op, key)?;
     for id in &ids {
@@ -154,7 +166,7 @@ fn enc_spans(spans: &[SpacingSpan]) -> String {
     }))
 }
 
-/// `encodeFit(fit)` (spatial.ts:96).
+/// `encodeFit(fit)` (spatial.ts:146).
 fn enc_fit(fit: Option<&GroupFit>) -> String {
     let Some(fit) = fit else {
         return "null".into();
@@ -180,7 +192,7 @@ fn enc_fit(fit: Option<&GroupFit>) -> String {
     )
 }
 
-/// `guardPointCounts(graph)` (spatial.ts:88).
+/// `guardPointCounts(graph)` (spatial.ts:122).
 fn guard_point_counts(g: &Graph) -> R<()> {
     for n in g.nodes() {
         let kind = n.type_.value().map_or("", |t| t.as_str());
@@ -193,7 +205,7 @@ fn guard_point_counts(g: &Graph) -> R<()> {
     Ok(())
 }
 
-/// `fitSteps(op)` (spatial.ts:104): `true` for undo, `false` for redo.
+/// `fitSteps(op)` (spatial.ts:154): `true` for undo, `false` for redo.
 fn fit_steps(op: Op<'_>) -> R<Vec<bool>> {
     text_list(op, "then")?
         .into_iter()
@@ -205,16 +217,53 @@ fn fit_steps(op: Op<'_>) -> R<Vec<bool>> {
         .collect()
 }
 
-/// The S2 operations (`spatialOps`, spatial.ts:112).
-fn spatial_ops(_: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+/// The S2 operations (`spatialOps`, spatial.ts:162).
+fn spatial_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
     Some(match name {
+        "guideOwnersOnPage" => {
+            text(op, "pageId").and_then(|page| guide_owners_on_page(script, g, &page))
+        }
         "hitTest"
         | "hitTestDeep"
         | "hitTestSelectable"
         | "hitTestOpenContainer"
         | "isPointMaskedOut"
         | "polygonVertices" => guard_point_counts(g).and_then(|()| guarded_op(g, name, op)),
+        "commentAnchor" | "createCommentThread" => guard_point_counts(g)
+            .and_then(|()| comment_op(g, name, op).unwrap_or_else(|| Ok(String::new()))),
         _ => plain_op(g, name, op)?,
+    })
+}
+
+/// `ownerSet` of `guides.ts` for this script's graph: built on the first call, then kept current
+/// from the node events its recorder received since.
+#[derive(Default)]
+struct Guides(Option<(usize, GuideOwners)>);
+
+/// `guideOwnersOnPage(graph, pageId)` (guides.ts:40).
+fn guide_owners_on_page(script: &mut Script, g: &Graph, page: &JsString) -> R<String> {
+    script.with_slice_state(|script, guides: &mut Guides| {
+        let (handle, owners) = match &mut guides.0 {
+            Some(set) => set,
+            None => {
+                let owners = GuideOwners::scan(g)?;
+                let handle = script
+                    .record_node_events(&["created", "updated", "deleted"], guide_event_check);
+                guides.0.insert((handle, owners))
+            }
+        };
+        for recorded in script.take_recorded(*handle) {
+            match &recorded.event {
+                NodeEvent::Created(node) => owners.created(node),
+                NodeEvent::Updated(id, changes) => {
+                    let now = recorded.after_op.flatten();
+                    owners.updated(id, &changes.0, now.as_deref());
+                }
+                NodeEvent::Deleted(id, _) => owners.deleted(id),
+                _ => {}
+            }
+        }
+        Ok(enc_ids(&owners.on_page(g, page)))
     })
 }
 
@@ -491,11 +540,178 @@ fn snap_op(g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
             GROUP_FITS.set(0.0);
             Ok(UNDEFINED.to_owned())
         }
+        _ => return visual_op(g, name, op),
+    })
+}
+
+/// `turn(op, key)` (spatial.ts:132): four numbers.
+fn turn(op: Op<'_>, key: &str) -> R<AncestorTurn> {
+    let refuse = || invalid(format!("\"{key}\" must be four numbers"));
+    let Some(Json::Arr(items)) = field(op, key) else {
+        return Err(refuse());
+    };
+    if items.len() != 4 {
+        return Err(refuse());
+    }
+    let mut t = [0.0; 4];
+    for (slot, item) in t.iter_mut().zip(items) {
+        let entry = [(vec![0x6e], item.clone())];
+        *slot = num(&entry, "n").map_err(|_| refuse())?;
+    }
+    Ok(Some(t))
+}
+
+/// `list(op, key)` (spatial.ts:140): the script's plain JSON items.
+fn list(op: Op<'_>, key: &str) -> R<Vec<JsValue>> {
+    match field(op, key) {
+        Some(Json::Arr(items)) => Ok(items.iter().map(plain).collect()),
+        _ => Err(invalid(format!("\"{key}\" must be a list"))),
+    }
+}
+
+fn given(op: Op<'_>, key: &str) -> Option<JsValue> {
+    field(op, key).map(plain)
+}
+
+fn enc_visual(b: &VisualBounds) -> String {
+    format!(
+        "{{\"minX\":{},\"minY\":{},\"maxX\":{},\"maxY\":{}}}",
+        enc_num(b.min_x),
+        enc_num(b.min_y),
+        enc_num(b.max_x),
+        enc_num(b.max_y)
+    )
+}
+
+/// `encode(value)` of `core/codec.ts` for a plain value.
+fn enc_value(value: &JsValue) -> String {
+    match value {
+        JsValue::Null => "null".into(),
+        JsValue::Bool(b) => b.to_string(),
+        JsValue::Number(n) => enc_num(*n),
+        JsValue::String(s) => enc_units(s),
+        JsValue::Array(items) => enc_list(items.iter().map(enc_value)),
+        JsValue::Object(object) => {
+            let parts: Vec<String> = object
+                .iter()
+                .map(|(key, item)| format!("{}:{}", enc_units(key), enc_value(item)))
+                .collect();
+            format!("{{{}}}", parts.join(","))
+        }
+        // Plain JSON holds no other kinds.
+        _ => UNDEFINED.into(),
+    }
+}
+
+fn enc_or_null(text: Option<&JsString>) -> String {
+    text.map_or_else(|| "null".to_owned(), enc_js)
+}
+
+/// The visual-bounds ops of `geometry.ts`.
+fn visual_op(g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    let one = |g: &Graph, op: Op<'_>| -> R<JsString> {
+        let id = text(op, "id")?;
+        node(g, &id)?;
+        Ok(id)
+    };
+    Some(match name {
+        "computeVisualBounds" => node_ids(g, op, "ids")
+            .and_then(|ids| g.compute_visual_bounds(&ids))
+            .map(|b| enc_bounds(&b)),
+        "nodeVisualBounds" => (|| {
+            let id = one(g, op)?;
+            let ancestors = match field(op, "ancestors") {
+                None => UNTURNED,
+                Some(_) => turn(op, "ancestors")?,
+            };
+            let b = g.node_visual_bounds(&id, ancestors)?;
+            Ok(b.map_or_else(|| "null".to_owned(), |b| enc_visual(&b)))
+        })(),
+        "computeDescendantVisualBounds" => id_list(op, "ids")
+            .and_then(|ids| g.compute_descendant_visual_bounds(&ids))
+            .map(|b| b.map_or_else(|| "null".to_owned(), |b| enc_visual(&b))),
+        "effectOverflow" => one(g, op).and_then(|id| {
+            let n = node(g, &id)?;
+            let empty = Vec::new();
+            let [left, right, top, bottom] = effect_overflow(n.effects.value().unwrap_or(&empty));
+            Ok(format!(
+                "{{\"left\":{},\"right\":{},\"top\":{},\"bottom\":{}}}",
+                enc_num(left),
+                enc_num(right),
+                enc_num(top),
+                enc_num(bottom)
+            ))
+        }),
+        "textDecorationOverflow" => {
+            one(g, op).and_then(|id| node(g, &id).map(|n| enc_num(text_decoration_overflow(n))))
+        }
+        "strokeOverflow" => {
+            one(g, op).and_then(|id| node(g, &id).and_then(stroke_overflow).map(enc_num))
+        }
+        "readComments" => Ok(enc_value(&g.read_comments())),
+        "writeComments" => list(op, "threads")
+            .and_then(|threads| g.write_comments(&threads))
+            .map(|()| UNDEFINED.to_owned()),
+        "commentPosition" => (|| {
+            let node_id = match field(op, "nodeId") {
+                None => None,
+                Some(_) => text_or_null(op, "nodeId")?,
+            };
+            let at = (num(op, "x")?, num(op, "y")?);
+            let offset = (optional_num(op, "offsetX")?, optional_num(op, "offsetY")?);
+            let (x, y) = g.comment_position(node_id.as_ref(), at, offset);
+            Ok(enc_xy(x, y))
+        })(),
         _ => return None,
     })
 }
 
-/// Port of `runSpatialScript` (`spatial.ts:264`).
+/// The comment ops that may hit-test, once `guard_point_counts` let them run.
+fn comment_op(g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    Some(match name {
+        "commentAnchor" => (|| {
+            let id = optional_text(op, "nodeId")?;
+            let page = text(op, "pageId")?;
+            let at = vector(op, "at")?;
+            if let Some(id) = &id {
+                node(g, id)?;
+            }
+            let a = g.comment_anchor(&page, at, id.as_ref())?;
+            Ok(format!(
+                "{{\"nodeId\":{},\"nodeName\":{},\"offsetX\":{},\"offsetY\":{},\"x\":{},\"y\":{}}}",
+                enc_or_null(a.node_id.as_ref()),
+                enc_or_null(a.node_name.as_ref()),
+                enc_num(a.offset_x),
+                enc_num(a.offset_y),
+                enc_num(a.x),
+                enc_num(a.y)
+            ))
+        })(),
+        "createCommentThread" => (|| {
+            let id = optional_text(op, "nodeId")?;
+            let page_id = text(op, "pageId")?;
+            let at = vector(op, "at")?;
+            if let Some(id) = &id {
+                node(g, id)?;
+            }
+            let options = NewCommentThread {
+                page_id,
+                at,
+                node: id,
+                region: given(op, "region"),
+                author: text(op, "author")?,
+                author_color: given(op, "authorColor"),
+                text: text(op, "text")?,
+                now: text(op, "now")?,
+            };
+            let thread = g.create_comment_thread(JsString::from(COMMENT_ID), options)?;
+            Ok(enc_value(&thread))
+        })(),
+        _ => return None,
+    })
+}
+
+/// Port of `runSpatialScript` (`spatial.ts:369`).
 pub fn run_spatial_script(script: String) -> Result<String, String> {
     GROUP_FITS.set(0.0);
     sg_script::run_graph_script_with(&script, spatial_ops)

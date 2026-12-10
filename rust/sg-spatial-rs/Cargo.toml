@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 sg-script = { path = "../shared/sg-script" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 js-json = { path = "../shared/js-json" }
+js-value = { path = "../shared/js-value" }
 indexmap = "2"
 napi = "3"
 napi-derive = "3"

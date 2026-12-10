@@ -44,8 +44,8 @@ const FIXTURES = [
 const here = import.meta.dirname
 const fixtureDir = join(here, '../../fixtures')
 
-function line(ops: unknown): string {
-  return JSON.stringify({ fn: 'runSpatialScript', args: [JSON.stringify(ops)] })
+function line(ops: unknown, text = JSON.stringify(ops)): string {
+  return JSON.stringify({ fn: 'runSpatialScript', args: [text] })
 }
 
 /** The graph's node table as driver values, cut to `SNAPSHOT_BYTES` depth first. */
@@ -72,7 +72,7 @@ function snapshotTable(graph: SceneGraph): SceneNode[] {
 }
 
 const out: string[] = []
-for (const script of HAND_SCRIPTS) out.push(line(script.ops))
+for (const script of HAND_SCRIPTS) out.push(line(script.ops, script.text))
 for (const ops of generateScripts(SEED, GENERATED, SIZE, QUERIES)) out.push(line(ops))
 
 setIdSession(1)

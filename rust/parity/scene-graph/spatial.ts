@@ -17,19 +17,42 @@
  * - `fitEnclosingGroups` returns the `GroupFit` (`null` when nothing changed) and then applies
  *   `then`, a list of `"undo"` and `"redo"`, to it; it measures no boolean result. The module
  *   counter behind `groupFitCount` is reset when a script starts.
- * - Ops that may reach `polygonVertices` refuse a graph holding a polygon or star with more than
+ * - The visual-bounds ops (`computeVisualBounds`, `nodeVisualBounds`,
+ *   `computeDescendantVisualBounds`) place layers with the graph's cached `getAbsolutePosition`
+ *   and read layers with `getNode`; `nodeVisualBounds` takes `ancestors`, four numbers, or none
+ *   for the `UNTURNED` reference. `effectOverflow`, `textDecorationOverflow` and `strokeOverflow`
+ *   read the layer `id` (`strokeOverflow` with its strokes, cap, network and itself as the shape).
+ * - The comment ops read and write the document's threads. Threads, `region` and `authorColor`
+ *   are the script's plain JSON. `commentPosition` builds the thread from `nodeId`, `x`, `y`,
+ *   `offsetX` and `offsetY`. `createCommentThread` reports its random id as `COMMENT_ID` once it
+ *   has the `c_` and sixteen hex digits `randomHex(8)` gives.
+ * - Ops that may reach `polygonVertices` (the comment anchors hit-test) refuse a graph holding a polygon or star with more than
  *   `MAX_POINTS` points: `Array.from` would build that many vertices or abort the process.
  */
 import { getAxisAlignedBoundsAt, getAxisAlignedBoundsInParent, getAxisAlignedWorldBounds, getAbsolutePosition, getAbsolutePositionFull, getAbsoluteRotation, getNodeLocalMatrix, getNodeRotationOrigin, getNodeWorldBounds, getParentToContainerMatrix, getParentWorldMatrix, getWorldHandles, getWorldMatrix, localTransformFromWorld } from '../../../packages/scene-graph/src/coordinate.ts'
-import { computeAbsoluteBounds, computeBounds, polygonVertices } from '../../../packages/scene-graph/src/geometry.ts'
+import type { AncestorTurn } from '../../../packages/scene-graph/src/ancestor-turn.ts'
+import { readComments, writeComments } from '../../../packages/scene-graph/src/comments/document.ts'
+import { commentAnchor, commentPosition, createCommentThread } from '../../../packages/scene-graph/src/comments/threads.ts'
+import {
+  computeAbsoluteBounds,
+  computeBounds,
+  computeDescendantVisualBounds,
+  computeVisualBounds,
+  effectOverflow,
+  nodeVisualBounds,
+  polygonVertices,
+  strokeOverflow,
+  textDecorationOverflow
+} from '../../../packages/scene-graph/src/geometry.ts'
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import { guideOwnersOnPage } from '../../../packages/scene-graph/src/guides.ts'
 import { fitEnclosingGroups, groupBounds, groupFitCount, redoGroupFit, resetGroupFitCount, undoGroupFit, type GroupFit } from '../../../packages/scene-graph/src/group-bounds.ts'
 import { clippingMasks, hitTestDeepInRect, isPointMaskedOut, showsPaint } from '../../../packages/scene-graph/src/hit-test.ts'
 import { drawnChildIds } from '../../../packages/scene-graph/src/layout/draw-order.ts'
 import type { Mat3 } from '../../../packages/scene-graph/src/matrix.ts'
-import type { Rect, Vector } from '../../../packages/scene-graph/src/primitives.ts'
+import type { Rect, Vector } from '../../../packages/scene-graph/src/primitives/index.ts'
 import { computeSelectionBounds, computeSnap, spacingTargets } from '../../../packages/scene-graph/src/snap.ts'
-import type { SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import type { CommentThread, SceneNode } from '../../../packages/scene-graph/src/types.ts'
 import { decode, encode, isRecord } from './core/codec.ts'
 import {
   InvalidOpError,
@@ -41,6 +64,7 @@ import {
   runGraphScriptWith,
   text,
   textList,
+  textOrNull,
   type ExtraOps,
   type Op
 } from './core.ts'
@@ -101,6 +125,23 @@ function guardPointCounts(graph: SceneGraph): void {
     if ((n.type === 'POLYGON' || n.type === 'STAR') && n.pointCount > MAX_POINTS)
       throw new InvalidOpError('a polygon has more points than the driver allows')
   }
+}
+
+/** What `createCommentThread` reports in place of the id it draws at random. */
+const COMMENT_ID = 'c_random'
+
+function turn(op: Op, key: string): AncestorTurn {
+  const value = decode(op[key])
+  if (!Array.isArray(value) || value.length !== 4 || !value.every((n) => typeof n === 'number'))
+    throw new InvalidOpError(`"${key}" must be four numbers`)
+  // Four numbers, checked above.
+  return value as unknown as AncestorTurn
+}
+
+function list(op: Op, key: string): unknown[] {
+  const value = op[key]
+  if (!Array.isArray(value)) throw new InvalidOpError(`"${key}" must be a list`)
+  return value
 }
 
 function encodeFit(fit: GroupFit | null): string {
@@ -250,6 +291,73 @@ const spatialOps: ExtraOps = (name, op, run) => {
       }
       return result
     }
+    // geometry.ts visual bounds
+    case 'computeVisualBounds':
+      return encode(computeVisualBounds(nodes(g, op, 'ids'), (id) => g.getAbsolutePosition(id)))
+    case 'nodeVisualBounds': {
+      const n = node(g, text(op, 'id'))
+      const at = (id: string) => g.getAbsolutePosition(id)
+      return encode(op.ancestors === undefined ? nodeVisualBounds(n, at) : nodeVisualBounds(n, at, turn(op, 'ancestors')))
+    }
+    case 'computeDescendantVisualBounds':
+      return encode(
+        computeDescendantVisualBounds(
+          textList(op, 'ids'),
+          (id) => g.getNode(id),
+          (id) => g.getAbsolutePosition(id)
+        )
+      )
+    case 'effectOverflow':
+      return encode(effectOverflow(node(g, text(op, 'id')).effects))
+    case 'textDecorationOverflow':
+      return encode(textDecorationOverflow(node(g, text(op, 'id'))))
+    case 'strokeOverflow': {
+      const n = node(g, text(op, 'id'))
+      return encode(strokeOverflow(n.strokes, n.strokeCap, n.vectorNetwork, n))
+    }
+    // comments/
+    case 'readComments':
+      return encode(readComments(g))
+    case 'writeComments':
+      // A write stores the script's threads unchecked; `readComments` is what decodes them.
+      writeComments(g, list(op, 'threads') as CommentThread[])
+      return encode(undefined)
+    case 'commentAnchor': {
+      guardPointCounts(g)
+      const id = optionalText(op, 'nodeId')
+      return encode(
+        commentAnchor(g, text(op, 'pageId'), vector(op, 'at'), id === undefined ? undefined : node(g, id))
+      )
+    }
+    case 'commentPosition': {
+      const thread = {
+        nodeId: op.nodeId === undefined ? undefined : textOrNull(op, 'nodeId'),
+        x: num(op, 'x'),
+        y: num(op, 'y'),
+        offsetX: optionalNum(op, 'offsetX'),
+        offsetY: optionalNum(op, 'offsetY')
+      }
+      // The fields `commentPosition` reads.
+      return encode(commentPosition(g, thread as CommentThread))
+    }
+    case 'createCommentThread': {
+      guardPointCounts(g)
+      const id = optionalText(op, 'nodeId')
+      const created = createCommentThread(g, {
+        pageId: text(op, 'pageId'),
+        at: vector(op, 'at'),
+        node: id === undefined ? undefined : node(g, id),
+        // The script's region and color, unchecked as the function takes them.
+        region: op.region as CommentThread['region'],
+        author: { name: text(op, 'author'), color: op.authorColor as CommentThread['authorColor'] },
+        text: text(op, 'text'),
+        now: text(op, 'now')
+      })
+      if (!/^c_[0-9a-f]{16}$/.test(created.id)) throw new Error(`unexpected comment id "${created.id}"`)
+      return encode({ ...created, id: COMMENT_ID })
+    }
+    case 'guideOwnersOnPage':
+      return ids(guideOwnersOnPage(g, text(op, 'pageId')))
     case 'groupFitCount':
       return encode(groupFitCount())
     case 'resetGroupFitCount':

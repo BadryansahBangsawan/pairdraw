@@ -56,9 +56,94 @@ const ALL_QUERIES = (px: number, py: number) => [
 export interface HandScript {
   name: string
   ops: unknown[]
+  /** Script text used in place of `JSON.stringify(ops)`, for values it cannot write (a bare `-0`). */
+  text?: string
 }
 
+const LONE = '\ud800'
+const guide = (id: string, axis: 'x' | 'y', position: number) => ({ id, axis, position })
+
+/** `ops` as script text, with every `"$bareNegZero"` string written as a bare `-0` literal. */
+function withBareNegZero(ops: unknown[]): string {
+  return JSON.stringify(ops).replaceAll('"$bareNegZero"', '-0')
+}
+
+const NEG_ZERO_AND_SURROGATE_OPS = [
+  create('RECTANGLE', PAGE, { x: '$bareNegZero', y: 10, rotation: '$bareNegZero', name: `a${LONE}b` }),
+  { op: 'updateNode', id: '0:3', changes: { y: '$bareNegZero', name: `${LONE}`, pluginData: [{ pluginId: 'p', key: `k${LONE}`, value: '-0' }] } },
+  { op: 'cloneTree', id: '0:3', parent: PAGE, overrides: { x: '$bareNegZero', name: `\udfff${LONE}` } },
+  { op: 'addPage', name: 'p' },
+  { op: 'onNodeEvents', name: `n${LONE}`, events: ['created'] },
+  create('FRAME', PAGE, { width: '$bareNegZero', strokeWeight: '$bareNegZero', guides: [guide(`g${LONE}`, 'x', -0)] }),
+  { op: 'unsubscribe', name: `n${LONE}` },
+  { op: 'getAbsoluteBounds', id: '0:3' },
+  { op: 'hitTest', px: '$bareNegZero', py: 10 },
+  { op: 'computeVisualBounds', ids: ['0:3', '0:4'] },
+  { op: 'loadSnapshot', rootId: '0:1', nodes: [{ id: '0:1', type: 'DOCUMENT', name: `d${LONE}`, childIds: ['0:2'], x: '$bareNegZero' }, { id: '0:2', type: 'CANVAS', parentId: '0:1', name: 'P', childIds: [] }] },
+  { op: 'getNode', id: '0:1' }
+]
+
 export const HAND_SCRIPTS: HandScript[] = [
+  {
+    name: 'bare -0 and lone surrogates in node fields',
+    ops: NEG_ZERO_AND_SURROGATE_OPS,
+    text: withBareNegZero(NEG_ZERO_AND_SURROGATE_OPS)
+  },
+  {
+    name: 'guide owners kept from node events',
+    ops: [
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      create('FRAME', PAGE, { guides: [guide('a', 'x', 10)] }),
+      create('FRAME', '0:3', { guides: [guide('b', 'y', 5)] }),
+      create('RECTANGLE', PAGE),
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'addPage', name: 'Two' },
+      create('FRAME', '0:6', { guides: [guide('c', 'x', 1)] }),
+      { op: 'guideOwnersOnPage', pageId: '0:6' },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'updateNode', id: '0:3', changes: { guides: [] } },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'updateNode', id: '0:3', changes: { guides: [guide('a', 'x', 20)] } },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'updateNode', id: '0:5', changes: { guides: [guide('d', 'y', 2)], name: 'r' } },
+      { op: 'reparentNode', id: '0:4', parent: '0:6' },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'guideOwnersOnPage', pageId: '0:6' },
+      { op: 'withBufferedEvents', ops: [{ op: 'updateNode', id: '0:5', changes: { guides: [] } }, create('FRAME', PAGE, { guides: [guide('e', 'x', 3)] }), { op: 'deleteNode', id: '0:7' }] },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'guideOwnersOnPage', pageId: '0:6' },
+      { op: 'deleteNode', id: '0:3' },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'updateNode', id: '0:8', changes: { guides: UNDEF } },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      create('FRAME', PAGE, { guides: UNDEF }),
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'guideOwnersOnPage', pageId: 'missing' },
+      { op: 'guideOwnersOnPage' }
+    ]
+  },
+  {
+    name: 'guide owners after nested updates that undo each other',
+    ops: [
+      create('FRAME', PAGE, { guides: [guide('a', 'x', 1)] }),
+      create('FRAME', PAGE, { guides: [guide('b', 'x', 1)] }),
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'preserveSourceMetadataDuring', ops: [{ op: 'updateNode', id: '0:3', changes: { guides: [] } }, { op: 'updateNode', id: '0:3', changes: { guides: [guide('c', 'x', 1)] } }] },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'preserveSourceMetadataDuring', ops: [{ op: 'updateNode', id: '0:4', changes: { guides: [guide('d', 'x', 1)] } }, { op: 'updateNode', id: '0:4', changes: { guides: [] } }] },
+      { op: 'guideOwnersOnPage', pageId: PAGE }
+    ]
+  },
+  {
+    name: 'guide owners scanned from a snapshot without guides',
+    ops: [
+      create('FRAME', PAGE, { guides: [guide('a', 'x', 10)] }),
+      { op: 'updateNode', id: '0:3', changes: { guides: UNDEF } },
+      { op: 'guideOwnersOnPage', pageId: PAGE },
+      { op: 'updateNode', id: '0:3', changes: { guides: [guide('a', 'x', 1)] } },
+      { op: 'guideOwnersOnPage', pageId: PAGE }
+    ]
+  },
   {
     name: 'every query on a small tree',
     ops: [
@@ -339,6 +424,190 @@ export const HAND_SCRIPTS: HandScript[] = [
       { op: 'fitEnclosingGroups', parentIds: ['0:5'], then: ['undo', 'redo', 'undo'] },
       { op: 'fitEnclosingGroups', parentIds: ['0:5'] },
       { op: 'groupFitCount' }
+    ]
+  }
+  ,
+  {
+    name: 'visual bounds: turned ancestors, clips, strokes, heads, effects and text',
+    ops: [
+      create('FRAME', PAGE, { x: 50, y: 40, width: 200, height: 120, rotation: 30, flipX: true, clipsContent: true }),
+      create('GROUP', '0:3', { x: 10, y: 10, width: 80, height: 60, rotation: -45 }),
+      create('RECTANGLE', '0:4', {
+        x: 5,
+        y: 5,
+        width: 300,
+        height: 20,
+        flipY: true,
+        strokes: [{ ...solid(1), weight: 4, align: 'OUTSIDE' }],
+        effects: [
+          { type: 'DROP_SHADOW', visible: true, radius: 6, spread: 3, offset: { x: 4, y: -2 }, color: { r: 0, g: 0, b: 0, a: 1 } },
+          { type: 'LAYER_BLUR', visible: true, radius: 2, spread: -1, offset: { x: 0, y: 0 }, color: { r: 0, g: 0, b: 0, a: 1 } }
+        ]
+      }),
+      create('LINE', PAGE, {
+        x: 300,
+        y: 300,
+        width: 120,
+        height: 0,
+        rotation: 60,
+        strokeCap: 'ARROW_LINES',
+        strokes: [{ ...solid(1), weight: 3, align: 'CENTER' }]
+      }),
+      create('VECTOR', PAGE, {
+        x: 10,
+        y: 300,
+        width: 100,
+        height: 100,
+        strokeJoin: 'MITER',
+        strokeMiterLimit: 10,
+        strokes: [{ ...solid(1), weight: 6, align: 'INSIDE' }],
+        vectorNetwork: {
+          vertices: [{ x: 0, y: 0 }, { x: 100, y: 5 }, { x: 0, y: 10, strokeCap: 'TRIANGLE_FILLED' }],
+          segments: [
+            { start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+            { start: 1, end: 2, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+          ],
+          regions: []
+        }
+      }),
+      create('TEXT', PAGE, { x: 400, y: 20, width: 80, height: 20, textDecoration: 'UNDERLINE', derivedTextHeight: 50, textAlignVertical: 'BOTTOM', fontSize: 20 }),
+      create('TEXT', PAGE, { x: 400, y: 80, width: 80, height: 20, textDecoration: 'STRIKETHROUGH', textUnderlineOffset: 1, textDecorationThickness: 2 }),
+      create('SLICE', '0:3', { x: 0, y: 0, width: 500, height: 500 }),
+      create('VECTOR', PAGE, {
+        x: 600,
+        y: 0,
+        width: 10,
+        height: 10,
+        strokes: [{ ...solid(1), weight: 2, align: 'CENTER' }],
+        fillGeometry: [{ commandsBlob: blob([[1, -20, -20], [2, 40, 50], [0]]), windingRule: 'NONZERO' }],
+        strokeGeometry: [{ commandsBlob: blob([[1, -30, 0], [2, 0, 70], [9]]), windingRule: 'NONZERO' }]
+      }),
+      create('VECTOR', PAGE, {
+        x: 0,
+        y: 0,
+        width: 10,
+        height: 10,
+        strokes: [{ ...solid(1), weight: 2, align: 'CENTER' }],
+        vectorNetwork: {
+          vertices: [{ x: 0, y: 0 }],
+          segments: [
+            { start: 0, end: 1.5, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } },
+            { start: 1.5, end: 0, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }
+          ],
+          regions: []
+        }
+      }),
+      { op: 'computeVisualBounds', ids: ['0:3', '0:4', '0:5', '0:6', '0:7', '0:8', '0:9', '0:11'] },
+      { op: 'computeVisualBounds', ids: [] },
+      { op: 'nodeVisualBounds', id: '0:5' },
+      { op: 'nodeVisualBounds', id: '0:5', ancestors: [1, 0, 0, 1] },
+      { op: 'nodeVisualBounds', id: '0:5', ancestors: [0, -1, 1, 0] },
+      { op: 'nodeVisualBounds', id: '0:6' },
+      { op: 'nodeVisualBounds', id: '0:7' },
+      { op: 'nodeVisualBounds', id: '0:8' },
+      { op: 'nodeVisualBounds', id: '0:9' },
+      { op: 'nodeVisualBounds', id: '0:11' },
+      { op: 'computeDescendantVisualBounds', ids: ['0:3'] },
+      { op: 'computeDescendantVisualBounds', ids: ['0:5', '0:4', 'missing'] },
+      { op: 'computeDescendantVisualBounds', ids: ['0:10'] },
+      { op: 'computeDescendantVisualBounds', ids: [PAGE] },
+      { op: 'computeDescendantVisualBounds', ids: [] },
+      { op: 'effectOverflow', id: '0:5' },
+      { op: 'effectOverflow', id: '0:3' },
+      { op: 'textDecorationOverflow', id: '0:8' },
+      { op: 'textDecorationOverflow', id: '0:9' },
+      { op: 'textDecorationOverflow', id: '0:5' },
+      { op: 'strokeOverflow', id: '0:5' },
+      { op: 'strokeOverflow', id: '0:6' },
+      { op: 'strokeOverflow', id: '0:7' },
+      { op: 'strokeOverflow', id: '0:12' },
+      { op: 'nodeVisualBounds', id: '0:12' },
+      { op: 'updateNode', id: '0:4', changes: { rotation: 0 } },
+      { op: 'updateNode', id: '0:3', changes: { rotation: 0, flipX: false } },
+      { op: 'computeDescendantVisualBounds', ids: ['0:3', '0:5'] },
+      { op: 'updateNode', id: '0:3', changes: { width: 0 } },
+      { op: 'computeDescendantVisualBounds', ids: ['0:3'] },
+      { op: 'nodeVisualBounds' },
+      { op: 'nodeVisualBounds', id: 'missing' },
+      { op: 'nodeVisualBounds', id: '0:5', ancestors: [1, 0, 0] },
+      { op: 'nodeVisualBounds', id: '0:5', ancestors: [1, 0, 0, 'x'] },
+      { op: 'nodeVisualBounds', id: '0:5', ancestors: [{ $num: 'NaN' }, 0, 0, 1] },
+      { op: 'computeVisualBounds', ids: ['missing'] },
+      { op: 'computeDescendantVisualBounds', ids: 'x' },
+      { op: 'effectOverflow' },
+      { op: 'strokeOverflow', id: 'missing' }
+    ]
+  },
+  {
+    name: 'comments in the document plugin data',
+    ops: [
+      ...BASE,
+      create('SECTION', PAGE, { x: 400, y: 0, width: 300, height: 300 }),
+      create('FRAME', '0:8', { x: 20, y: 20, width: 100, height: 100 }),
+      create('RECTANGLE', '0:9', { x: 10, y: 10, width: 20, height: 20 }),
+      { op: 'readComments' },
+      { op: 'commentAnchor', pageId: PAGE, at: { x: 25, y: 35 } },
+      { op: 'commentAnchor', pageId: PAGE, at: { x: 435, y: 35 } },
+      { op: 'commentAnchor', pageId: PAGE, at: { x: 5000, y: 5000 } },
+      { op: 'commentAnchor', pageId: PAGE, at: { x: 0, y: 0 }, nodeId: '0:7' },
+      { op: 'commentAnchor', pageId: PAGE, at: { x: 0, y: 0 }, nodeId: '0:10' },
+      { op: 'commentAnchor', pageId: 'elsewhere', at: { x: 0, y: 0 }, nodeId: '0:7' },
+      { op: 'commentPosition', nodeId: '0:4', x: 1, y: 2, offsetX: 3, offsetY: 4 },
+      { op: 'commentPosition', nodeId: '0:4', x: 1, y: 2 },
+      { op: 'commentPosition', nodeId: 'gone', x: 1, y: 2, offsetX: 3 },
+      { op: 'commentPosition', nodeId: '', x: 1, y: 2 },
+      { op: 'commentPosition', x: { $num: '-0' }, y: { $num: 'NaN' } },
+      { op: 'createCommentThread', pageId: PAGE, at: { x: 25, y: 35 }, author: 'ana', text: 'hi', now: '2026-12-10' },
+      {
+        op: 'createCommentThread',
+        pageId: PAGE,
+        at: { x: 1, y: 1 },
+        nodeId: '0:10',
+        author: 'budi',
+        authorColor: { r: 1, g: 0, b: 0, a: 1 },
+        text: 'circled',
+        now: '2026-12-11',
+        region: { points: [[0, 0], [3, 4]], width: 2, bounds: { minX: 0, minY: 0, maxX: 3, maxY: 4 } }
+      },
+      { op: 'createCommentThread', pageId: 'missing', at: { x: 1, y: 1 }, author: 'a', text: 't', now: 'n', region: '' },
+      {
+        op: 'writeComments',
+        threads: [
+          { id: 'c_1', pageId: PAGE, x: 5, y: 6, author: 'ana', text: 'one', createdAt: '2026-01-02', updatedAt: '', replies: [] },
+          { id: 'c_2', pageId: PAGE, nodeId: null, nodeName: 'x', offsetX: 1, offsetY: 2, createdAt: '2025', extra: true, replies: [{ id: 'r', deleted: true, authorColor: 'red' }] },
+          { id: 'c_3', pageId: PAGE, offsetX: 'bad' },
+          { id: 'c_4', pageId: PAGE, region: { points: [[0, 0], [1, { $num: 'NaN' }]], width: 1, bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 } } },
+          { id: 'c_5', pageId: PAGE, region: { points: [[0, 0], [1, 1]], width: 1, bounds: { minX: 0, minY: 0, maxX: 1 } } },
+          { id: 'c_6', pageId: PAGE, resolved: 'no', resolvedAt: null, deleted: false, authorColor: null, replies: 'none' },
+          [1, 2],
+          'text',
+          null
+        ]
+      },
+      { op: 'readComments' },
+      { op: 'updateNode', id: '0:1', changes: { pluginData: [{ pluginId: 'pairdraw', key: 'comments', value: '{not json' }] } },
+      { op: 'readComments' },
+      { op: 'updateNode', id: '0:1', changes: { pluginData: [{ pluginId: 'open-pencil', key: 'comments', value: '[{"id":"old","pageId":"0:2","__proto__":{"x":1}}]' }] } },
+      { op: 'readComments' },
+      { op: 'updateNode', id: '0:1', changes: { pluginData: [{ pluginId: 'pairdraw', key: 'comments', value: '{"id":"x"}' }, { pluginId: 'other', key: 'comments', value: '[]' }] } },
+      { op: 'readComments' },
+      { op: 'writeComments', threads: [{ id: 'c_9', pageId: PAGE }] },
+      { op: 'readComments' },
+      { op: 'writeComments', threads: [] },
+      { op: 'readComments' },
+      { op: 'writeComments' },
+      { op: 'writeComments', threads: { id: 'x' } },
+      { op: 'commentAnchor', pageId: PAGE },
+      { op: 'commentAnchor', pageId: PAGE, at: { x: 1, y: 1 }, nodeId: 'missing' },
+      { op: 'commentPosition', nodeId: 3, x: 1, y: 2 },
+      { op: 'commentPosition', x: 1 },
+      { op: 'createCommentThread', pageId: PAGE, at: { x: 1, y: 1 } },
+      { op: 'updateNode', id: '0:1', changes: { pluginData: { $undefined: true } } },
+      { op: 'writeComments', threads: [{ id: 'c_10', pageId: PAGE }] },
+      { op: 'readComments' },
+      { op: 'deleteNode', id: '0:1' },
+      { op: 'readComments' },
+      { op: 'writeComments', threads: [{ id: 'c_11', pageId: PAGE }] }
     ]
   }
 ]

@@ -9,7 +9,7 @@
     {
       "name": "runSpatialScript",
       "file": "spatial.ts",
-      "line": 264,
+      "line": 372,
       "params": [
         {
           "name": "script",

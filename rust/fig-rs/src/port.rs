@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::{Value, json};
 
-use jsv::Js;
+use jsv::{Js, JsObject};
 
 /// `compiledSchema !== null`: set the first time a message is encoded or decoded.
 static COMPILED: AtomicBool = AtomicBool::new(false);
@@ -49,32 +49,32 @@ fn decompress_js(data: Js) -> Result<Js, String> {
     if !container::is_zstd(&data)? {
         return Ok(data);
     }
-    Ok(Js::Bytes {
-        data: container::decompress_data(&data, &Js::Undefined)?,
-        buffer: false,
-    })
+    Ok(Js::Bytes(container::decompress_data(
+        &data,
+        &Js::Undefined,
+    )?))
 }
 
 /// Port of `decompress` (`packages/kiwi/src/fig/codec.ts:63`).
 pub fn decompress(data: serde_json::Value) -> Result<serde_json::Value, String> {
-    let js = jsv::from_value(&data);
+    let js = jsv::from_value(&data)?;
     if !container::is_zstd(&js)? {
         return Ok(data);
     }
-    Ok(jsv::to_value(&decompress_js(js)?))
+    jsv::to_value(&decompress_js(js)?)
 }
 
 /// Port of `encodeMessage` (`packages/kiwi/src/fig/codec.ts:72`).
 pub fn encode_message(message: serde_json::Value) -> Result<serde_json::Value, String> {
-    let out = compiled_schema().encode_message(&jsv::from_value(&message))?;
+    let out = compiled_schema().encode_message(&jsv::from_value(&message)?)?;
     Ok(bytes(&out))
 }
 
 /// Port of `decodeMessage` (`packages/kiwi/src/fig/codec.ts:79`).
 pub fn decode_message(data: serde_json::Value) -> Result<serde_json::Value, String> {
     let schema = compiled_schema();
-    let data = decompress_js(jsv::from_value(&data))?;
-    let Js::Bytes { data, .. } = data else {
+    let data = decompress_js(jsv::from_value(&data)?)?;
+    let (Js::Bytes(data) | Js::Buffer(data)) = data else {
         return Err("Must initialize a ByteBuffer with a Uint8Array".into());
     };
     schema.decode_message(&data)
@@ -82,7 +82,7 @@ pub fn decode_message(data: serde_json::Value) -> Result<serde_json::Value, Stri
 
 /// Port of `peekMessageType` (`packages/kiwi/src/fig/codec.ts:86`).
 pub fn peek_message_type(data: serde_json::Value) -> Result<serde_json::Value, String> {
-    let peek = || kiwi_message_type(&decompress_js(jsv::from_value(&data))?);
+    let peek = || kiwi_message_type(&decompress_js(jsv::from_value(&data)?)?);
     Ok(peek().unwrap_or(Value::Null))
 }
 
@@ -103,23 +103,23 @@ pub fn create_node_changes_message(
 }
 
 fn solid(color: Js) -> Js {
-    Js::Arr(vec![Js::Obj(vec![
-        ("type".into(), Js::Str(jsv::units("SOLID"))),
-        ("color".into(), color),
-        ("opacity".into(), Js::Num(1.0)),
-        ("visible".into(), Js::Bool(true)),
-        ("blendMode".into(), Js::Str(jsv::units("NORMAL"))),
+    Js::Array(vec![jsv::object([
+        ("type", Js::string("SOLID")),
+        ("color", color),
+        ("opacity", Js::Number(1.0)),
+        ("visible", Js::Bool(true)),
+        ("blendMode", Js::string("NORMAL")),
     ])])
 }
 
 /// Port of `createNodeChange` (`packages/kiwi/src/fig/codec.ts:524`).
 pub fn create_node_change(opts: serde_json::Value) -> Result<serde_json::Value, String> {
-    let opts = jsv::from_value(&opts);
+    let opts = jsv::from_value(&opts)?;
     let get = |key: &str| jsv::get(&opts, key);
     let guid = |session: &str, local: &str| -> Result<Js, String> {
-        Ok(Js::Obj(vec![
-            ("sessionID".into(), get(session)?),
-            ("localID".into(), get(local)?),
+        Ok(jsv::object([
+            ("sessionID", get(session)?),
+            ("localID", get(local)?),
         ]))
     };
     let or_default = |v: Js, default: Js| if jsv::nullish(&v) { default } else { v };
@@ -129,57 +129,58 @@ pub fn create_node_change(opts: serde_json::Value) -> Result<serde_json::Value, 
     let position = if jsv::truthy(&position) {
         position
     } else {
-        Js::Str(jsv::units("!"))
+        Js::string("!")
     };
-    let mut change = vec![
-        ("guid".to_string(), guid_value),
-        ("phase".into(), Js::Str(jsv::units("CREATED"))),
+    let mut change: JsObject = [
+        ("guid", guid_value),
+        ("phase", Js::string("CREATED")),
         (
-            "parentIndex".into(),
-            Js::Obj(vec![("guid".into(), parent), ("position".into(), position)]),
+            "parentIndex",
+            jsv::object([("guid", parent), ("position", position)]),
         ),
-        ("type".into(), get("type")?),
-        ("name".into(), get("name")?),
-        ("visible".into(), Js::Bool(true)),
-        ("opacity".into(), or_default(get("opacity")?, Js::Num(1.0))),
+        ("type", get("type")?),
+        ("name", get("name")?),
+        ("visible", Js::Bool(true)),
+        ("opacity", or_default(get("opacity")?, Js::Number(1.0))),
         (
-            "size".into(),
-            Js::Obj(vec![
-                ("x".into(), get("width")?),
-                ("y".into(), get("height")?),
-            ]),
+            "size",
+            jsv::object([("x", get("width")?), ("y", get("height")?)]),
         ),
-    ];
-    let transform = Js::Obj(vec![
-        ("m00".into(), Js::Num(1.0)),
-        ("m01".into(), Js::Num(0.0)),
-        ("m02".into(), get("x")?),
-        ("m10".into(), Js::Num(0.0)),
-        ("m11".into(), Js::Num(1.0)),
-        ("m12".into(), get("y")?),
+    ]
+    .into_iter()
+    .collect();
+    let transform = jsv::object([
+        ("m00", Js::Number(1.0)),
+        ("m01", Js::Number(0.0)),
+        ("m02", get("x")?),
+        ("m10", Js::Number(0.0)),
+        ("m11", Js::Number(1.0)),
+        ("m12", get("y")?),
     ]);
-    change.push(("transform".into(), transform));
+    change.insert("transform", transform);
     // Arrays and typed arrays have a `fill` method, which is truthy.
     let fill = match opts {
-        Js::Arr(_) | Js::Bytes { .. } => Js::Opaque(json!({ "$function": "fill" })),
+        Js::Array(_) | Js::Bytes(_) | Js::Buffer(_) => {
+            jsv::object([("$function", Js::string("fill"))])
+        }
         _ => get("fill")?,
     };
     if jsv::truthy(&fill) {
-        change.push(("fillPaints".into(), solid(fill)));
+        change.insert("fillPaints", solid(fill));
     }
     let stroke = get("stroke")?;
     if jsv::truthy(&stroke) {
-        change.push(("strokePaints".into(), solid(stroke)));
-        change.push((
-            "strokeWeight".into(),
-            or_default(get("strokeWeight")?, Js::Num(1.0)),
-        ));
+        change.insert("strokePaints", solid(stroke));
+        change.insert(
+            "strokeWeight",
+            or_default(get("strokeWeight")?, Js::Number(1.0)),
+        );
     }
     let corner = get("cornerRadius")?;
     if !matches!(corner, Js::Undefined) {
-        change.push(("cornerRadius".into(), corner));
+        change.insert("cornerRadius", corner);
     }
-    Ok(jsv::to_value(&Js::Obj(change)))
+    jsv::to_value(&Js::Object(change))
 }
 
 /// The bytes fflate's `deflateSync` reads from `data`: its `length`, and each item as an
@@ -187,10 +188,10 @@ pub fn create_node_change(opts: serde_json::Value) -> Result<serde_json::Value, 
 /// `None` when it has no numeric length: the output buffer is then sized `NaN`, so empty.
 fn deflate_input(data: &Js) -> Result<Option<Vec<u8>>, String> {
     let length = jsv::get(data, "length")?;
-    let Js::Num(n) = length else {
+    let Js::Number(n) = length else {
         return Ok(None);
     };
-    if let Js::Bytes { data, .. } = data {
+    if let Js::Bytes(data) | Js::Buffer(data) = data {
         return Ok(Some(data.clone()));
     }
     let n = if n.is_finite() && n > 0.0 {
@@ -206,7 +207,7 @@ fn deflate_input(data: &Js) -> Result<Option<Vec<u8>>, String> {
 
 /// Port of `defaultFigDataCompressor` (`packages/kiwi/src/fig/container.ts:59`).
 pub fn default_fig_data_compressor(data: serde_json::Value) -> Result<serde_json::Value, String> {
-    let input = deflate_input(&jsv::from_value(&data))?;
+    let input = deflate_input(&jsv::from_value(&data)?)?;
     Ok(bytes(
         &input.map(|i| fflate::deflate_sync(&i)).unwrap_or_default(),
     ))
@@ -216,7 +217,7 @@ pub fn default_fig_data_compressor(data: serde_json::Value) -> Result<serde_json
 pub fn parse_fig_kiwi_chunks(
     binary: serde_json::Value,
 ) -> Result<Option<Vec<serde_json::Value>>, String> {
-    let chunks = container::parse_chunks(&jsv::from_value(&binary))?;
+    let chunks = container::parse_chunks(&jsv::from_value(&binary)?)?;
     Ok(chunks.map(|chunks| chunks.iter().map(|c| bytes(c)).collect()))
 }
 
@@ -225,8 +226,11 @@ pub fn decompress_fig_kiwi_data(
     compressed: serde_json::Value,
     limits: Option<serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
-    let limits = limits.as_ref().map_or(Js::Undefined, jsv::from_value);
-    let out = container::decompress_data(&jsv::from_value(&compressed), &limits)?;
+    let limits = match &limits {
+        Some(limits) => jsv::from_value(limits)?,
+        None => Js::Undefined,
+    };
+    let out = container::decompress_data(&jsv::from_value(&compressed)?, &limits)?;
     Ok(bytes(&out))
 }
 
@@ -239,7 +243,7 @@ pub async fn decompress_fig_kiwi_data_async(
 
 /// Port of `isUnsetGuid` (`packages/kiwi/src/fig/guid.ts:9`).
 pub fn is_unset_guid(guid: serde_json::Value) -> Result<bool, String> {
-    let guid = jsv::from_value(&guid);
+    let guid = jsv::from_value(&guid)?;
     let unset = f64::from(u32::MAX);
     Ok(jsv::is_number(&jsv::get(&guid, "sessionID")?, unset)
         && jsv::is_number(&jsv::get(&guid, "localID")?, unset))
@@ -247,9 +251,9 @@ pub fn is_unset_guid(guid: serde_json::Value) -> Result<bool, String> {
 
 /// Port of `guidToString` (`packages/kiwi/src/fig/guid.ts:13`).
 pub fn guid_to_string(guid: serde_json::Value) -> Result<String, String> {
-    let guid = jsv::from_value(&guid);
-    let session = jsv::to_string(&jsv::get(&guid, "sessionID")?);
-    let local = jsv::to_string(&jsv::get(&guid, "localID")?);
+    let guid = jsv::from_value(&guid)?;
+    let session = jsv::to_string(&jsv::get(&guid, "sessionID")?)?;
+    let local = jsv::to_string(&jsv::get(&guid, "localID")?)?;
     Ok(format!("{session}:{local}"))
 }
 
@@ -295,7 +299,7 @@ pub fn string_to_guid(str: String) -> Result<serde_json::Value, String> {
 
 /// Port of `parseVarint` (`packages/kiwi/src/fig/protocol.ts:155`).
 pub fn parse_varint(data: serde_json::Value, pos: f64) -> Result<serde_json::Value, String> {
-    let data = jsv::from_value(&data);
+    let data = jsv::from_value(&data)?;
     let length = jsv::compare_number(&jsv::get(&data, "length")?);
     let mut pos = pos;
     let mut value = 0.0;
@@ -319,7 +323,7 @@ fn is_kiwi(data: &Js) -> Result<bool, String> {
 
 /// Port of `isKiwiMessage` (`packages/kiwi/src/fig/protocol.ts:177`).
 pub fn is_kiwi_message(data: serde_json::Value) -> Result<bool, String> {
-    is_kiwi(&jsv::from_value(&data))
+    is_kiwi(&jsv::from_value(&data)?)
 }
 
 /// `getKiwiMessageType`: `data.at(1) ?? null` for a Kiwi message.
@@ -328,24 +332,24 @@ fn kiwi_message_type(data: &Js) -> Result<Value, String> {
         return Ok(Value::Null);
     }
     let second = match data {
-        Js::Bytes { .. } | Js::Arr(_) | Js::Str(_) => jsv::get(data, "1")?,
+        Js::Bytes(_) | Js::Buffer(_) | Js::Array(_) | Js::String(_) => jsv::get(data, "1")?,
         _ => return Err("TypeError: data.at is not a function".into()),
     };
     Ok(if jsv::nullish(&second) {
         Value::Null
     } else {
-        jsv::to_value(&second)
+        jsv::to_value(&second)?
     })
 }
 
 /// Port of `getKiwiMessageType` (`packages/kiwi/src/fig/protocol.ts:184`).
 pub fn get_kiwi_message_type(data: serde_json::Value) -> Result<serde_json::Value, String> {
-    kiwi_message_type(&jsv::from_value(&data))
+    kiwi_message_type(&jsv::from_value(&data)?)
 }
 
 /// Port of `isZstdCompressed` (`packages/kiwi/src/fig/protocol.ts:197`).
 pub fn is_zstd_compressed(data: serde_json::Value) -> Result<bool, String> {
-    container::is_zstd(&jsv::from_value(&data))
+    container::is_zstd(&jsv::from_value(&data)?)
 }
 
 fn has_wire_header(data: &Js) -> Result<bool, String> {
@@ -358,16 +362,16 @@ fn has_wire_header(data: &Js) -> Result<bool, String> {
 
 /// Port of `hasFigWireHeader` (`packages/kiwi/src/fig/protocol.ts:206`).
 pub fn has_fig_wire_header(data: serde_json::Value) -> Result<bool, String> {
-    has_wire_header(&jsv::from_value(&data))
+    has_wire_header(&jsv::from_value(&data)?)
 }
 
 /// Port of `skipFigWireHeader` (`packages/kiwi/src/fig/protocol.ts:216`).
 pub fn skip_fig_wire_header(data: serde_json::Value) -> Result<serde_json::Value, String> {
-    let js = jsv::from_value(&data);
+    let js = jsv::from_value(&data)?;
     if !has_wire_header(&js)? {
         return Ok(data);
     }
-    Ok(jsv::to_value(&jsv::slice(&js, 12, None)?))
+    jsv::to_value(&jsv::slice(&js, 12, None)?)
 }
 
 /// `application/x-www-form-urlencoded` serialization of one name or value.

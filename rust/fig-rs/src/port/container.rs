@@ -14,10 +14,10 @@ pub struct Limits(Js);
 impl Limits {
     pub fn of(limits: &Js) -> Self {
         Self(if matches!(limits, Js::Undefined) {
-            Js::Obj(vec![
-                ("maxBytes".into(), Js::Num(1024.0 * MIB)),
-                ("compressionRatioFromBytes".into(), Js::Num(64.0 * MIB)),
-                ("maxCompressionRatio".into(), Js::Num(200.0)),
+            jsv::object([
+                ("maxBytes", Js::Number(1024.0 * MIB)),
+                ("compressionRatioFromBytes", Js::Number(64.0 * MIB)),
+                ("maxCompressionRatio", Js::Number(200.0)),
             ])
         } else {
             limits.clone()
@@ -111,7 +111,7 @@ const FAILED: &str = "Failed to decompress fig-kiwi data";
 pub fn inflate_chunk(compressed: &Js, limits: &Limits) -> Result<Vec<u8>, String> {
     let length = jsv::get(compressed, "length")?;
     let data: &[u8] = match compressed {
-        Js::Bytes { data, .. } => data,
+        Js::Bytes(data) | Js::Buffer(data) => data,
         _ => {
             // Every step calls `subarray`, which only a typed array has.
             if jsv::compare_number(&length) > 0.0 || jsv::is_number(&length, 0.0) {
@@ -222,7 +222,7 @@ fn zstd_declared_size(data: &[u8]) -> Result<f64, String> {
 
 /// `decompressZstd` with the zstd of `node:zlib`, which stops past `maxOutputLength`.
 fn decompress_zstd(compressed: &Js, limits: &Limits) -> Result<Vec<u8>, String> {
-    let Js::Bytes { data, .. } = compressed else {
+    let (Js::Bytes(data) | Js::Buffer(data)) = compressed else {
         return Err(
             "TypeError: First argument to DataView constructor must be an ArrayBuffer".into(),
         );

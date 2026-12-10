@@ -155,7 +155,7 @@ fn mix_error() -> String {
 fn write_var_uint(out: &mut Vec<u8>, value: &Js) -> Result<(), String> {
     let n = jsv::compare_number(value);
     if n < 0.0 || n > f64::from(u32::MAX) {
-        return Err(format!("Outside uint range: {}", jsv::to_string(value)));
+        return Err(format!("Outside uint range: {}", jsv::to_string(value)?));
     }
     if matches!(value, Js::BigInt(_)) {
         return Err(mix_error());
@@ -167,7 +167,7 @@ fn write_var_uint(out: &mut Vec<u8>, value: &Js) -> Result<(), String> {
 fn write_var_int(out: &mut Vec<u8>, value: &Js) -> Result<(), String> {
     let n = jsv::compare_number(value);
     if n < -2_147_483_648.0 || n > 2_147_483_647.0 {
-        return Err(format!("Outside int range: {}", jsv::to_string(value)));
+        return Err(format!("Outside int range: {}", jsv::to_string(value)?));
     }
     if matches!(value, Js::BigInt(_)) {
         return Err(mix_error());
@@ -188,27 +188,22 @@ fn write_var_float(out: &mut Vec<u8>, value: &Js) -> Result<(), String> {
     Ok(())
 }
 
-fn bigint_of(value: &Js) -> Result<i128, String> {
-    match value {
-        Js::Str(u) => jsv::string_to_bigint(u),
-        Js::BigInt(b) => Ok(*b),
-        other => Err(format!(
-            "Expected bigint but got {}: {}",
-            type_of(other),
-            jsv::to_string(other)
-        )),
-    }
-}
-
-fn type_of(v: &Js) -> &'static str {
-    match v {
-        Js::Undefined => "undefined",
-        Js::Bool(_) => "boolean",
-        Js::Num(_) => "number",
-        Js::BigInt(_) => "bigint",
-        Js::Str(_) => "string",
-        _ => "object",
-    }
+/// `BigInt` of a kiwi 64-bit field's value; past i128 it is outside `range` for either writer.
+fn bigint_of(value: &Js, range: &str) -> Result<i128, String> {
+    let digits = match value {
+        Js::String(u) => jsv::string_to_bigint(u)?,
+        Js::BigInt(b) => b.clone(),
+        other => {
+            return Err(format!(
+                "Expected bigint but got {}: {}",
+                jsv::type_of(other),
+                jsv::to_string(other)?
+            ));
+        }
+    };
+    digits
+        .parse()
+        .map_err(|_| format!("Outside {range} range: {digits}"))
 }
 
 fn write_uint64(out: &mut Vec<u8>, mut value: i128) -> Result<(), String> {
@@ -233,7 +228,7 @@ fn write_int64(out: &mut Vec<u8>, value: i128) -> Result<(), String> {
 }
 
 fn write_string(out: &mut Vec<u8>, value: &Js) -> Result<(), String> {
-    let Js::Str(u) = value else {
+    let Js::String(u) = value else {
         if 0.0 < jsv::compare_number(&jsv::get(value, "length")?) {
             return Err("TypeError: value.charCodeAt is not a function".into());
         }
@@ -328,8 +323,10 @@ impl Schema {
         }
         if matches!(field.ty, Ty::Native(1)) {
             let items: Vec<Js> = match value {
-                Js::Bytes { data, .. } => data.iter().map(|b| Js::Num(f64::from(*b))).collect(),
-                Js::Arr(items) => items.clone(),
+                Js::Bytes(data) | Js::Buffer(data) => {
+                    data.iter().map(|b| Js::Number(f64::from(*b))).collect()
+                }
+                Js::Array(items) => items.clone(),
                 _ => return Err("TypeError: Expected byte array".into()),
             };
             write_var_uint_n(out, items.len() as u32);
@@ -340,12 +337,14 @@ impl Schema {
         }
         write_var_uint(out, &jsv::get(value, "length")?)?;
         let items: Vec<Js> = match value {
-            Js::Arr(items) => items.clone(),
-            Js::Bytes { data, .. } => data.iter().map(|b| Js::Num(f64::from(*b))).collect(),
-            Js::Str(u) => char::decode_utf16(u.iter().copied())
+            Js::Array(items) => items.clone(),
+            Js::Bytes(data) | Js::Buffer(data) => {
+                data.iter().map(|b| Js::Number(f64::from(*b))).collect()
+            }
+            Js::String(u) => char::decode_utf16(u.iter().copied())
                 .map(|c| match c {
-                    Ok(c) => Js::Str(c.encode_utf16(&mut [0; 2]).to_vec()),
-                    Err(e) => Js::Str(vec![e.unpaired_surrogate()]),
+                    Ok(c) => Js::String(c.encode_utf16(&mut [0; 2]).to_vec()),
+                    Err(e) => Js::String(vec![e.unpaired_surrogate()]),
                 })
                 .collect(),
             _ => return Err("TypeError: values is not iterable".into()),
@@ -363,15 +362,15 @@ impl Schema {
             Ty::Native(3) => write_var_uint(out, value)?,
             Ty::Native(4) => write_var_float(out, value)?,
             Ty::Native(5) => write_string(out, value)?,
-            Ty::Native(6) => write_int64(out, bigint_of(value)?)?,
-            Ty::Native(_) => write_uint64(out, bigint_of(value)?)?,
+            Ty::Native(6) => write_int64(out, bigint_of(value, "int64")?)?,
+            Ty::Native(_) => write_uint64(out, bigint_of(value, "uint64")?)?,
             Ty::Def(d) => {
                 let target = &self.defs[d];
                 if target.kind != Kind::Enum {
                     return self.encode(d, value, out);
                 }
                 let encoded = match value {
-                    Js::Str(u) => target.values.get(&String::from_utf16_lossy(u)),
+                    Js::String(u) => target.values.get(&String::from_utf16_lossy(u)),
                     Js::BigInt(_) => {
                         return Err("TypeError: Do not know how to serialize a BigInt".into());
                     }
@@ -380,7 +379,7 @@ impl Schema {
                 let Some(encoded) = encoded else {
                     return Err(format!(
                         "Invalid value {} for enum \"{}\"",
-                        jsv::to_string(value),
+                        jsv::to_string(value)?,
                         target.name
                     ));
                 };

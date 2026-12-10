@@ -1,0 +1,32 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/rust/parity/pen",
+  "unit": "graph.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "pen-graph-rs",
+  "exports": [
+    {
+      "name": "runPenScript",
+      "file": "graph.ts",
+      "line": 199,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

@@ -9,12 +9,15 @@
  * assignment overrides and the instance override readers, recording edits as overrides, the
  * component property readers and writers (applying and removing properties), exposure, the variant sets around a layer, the library definitions page, and the slot frame and
  * limit readers, slot authoring (`createSlotProperty` takes the property id from the op, so the
- * random `createComponentPropertyId` is never called; ADR-024), the slot content writers and the
- * instance guard.
+ * random `createComponentPropertyId` is never called; ADR-024), the slot content writers, the slot
+ * claim snapshots (`snapshotSlotClaim`; `restoreSlotClaim` snapshots the slot, runs the nested
+ * `ops`, then restores the snapshot, as one undo step does), the duplicate slot content repair of
+ * `slots/owners.ts`, and the instance guard.
  * Slice S6 adds the sets of variations and the scaling members that read instances
  * (`instances/variations.ts`).
  * Operations neither S4, S6 nor S1 knows go to the S3 variable operations (`variables.ts`), so
- * instance scripts can bind variables.
+ * instance scripts can bind variables. `instanceOps` (S4 and S6 alone) is exported for drivers
+ * that chain it, as `variableOps` is.
  */
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import {
@@ -76,10 +79,14 @@ import {
   groupPlacementRefusal,
   instanceSlotFrames,
   isPreferredComponent,
+  dropDuplicateSlotContentAssignments,
   nodeMovementRefusal,
   nonPreferredLayers,
   ownsSlotContent,
   resetSlotContent,
+  restoreSlotClaim,
+  type SlotClaimSnapshot,
+  snapshotSlotClaim,
   type SlotPropertyPatch,
   type SlotScope,
   slotLimitViolations,
@@ -96,6 +103,7 @@ import {
   InvalidOpError,
   type Op,
   nodeFields,
+  opList,
   optionalBool,
   optionalNum,
   optionalText,
@@ -209,8 +217,23 @@ function slotScopeOf(graph: SceneGraph, op: Op): Extract<SlotScope, { kind: 'slo
   return scope.kind === 'slot' ? scope : null
 }
 
+
+/** A slot claim snapshot: the instance, its assignments and overrides as node fields, its edited
+ * fields, then each copy's `componentId` and each nested instance's overrides in preorder. */
+function encodeSnapshot(snapshot: SlotClaimSnapshot | null): string {
+  if (!snapshot) return encode(null)
+  const fields = canonicalNodeFields({
+    componentPropertyAssignments: snapshot.assignments,
+    instanceOverrides: snapshot.overrides
+  })
+  const nested = [...snapshot.nestedOverrides].map(
+    ([nodeId, overrides]) => `[${encode(nodeId)},${canonicalNodeFields({ instanceOverrides: overrides })}]`
+  )
+  return `{"instanceId":${encode(snapshot.instanceId)},"fields":${fields},"editedFields":${encode(snapshot.editedFields)},"componentIds":${encode([...snapshot.componentIds])},"nestedOverrides":[${nested.join(',')}]}`
+}
+
 // eslint-disable-next-line complexity -- one case per operation
-const instanceOps: ExtraOps = (name, op, run) => {
+const sliceOps: ExtraOps = (name, op, run) => {
   const g = run.graph
   switch (name) {
     // Members of SceneGraph
@@ -414,6 +437,21 @@ const instanceOps: ExtraOps = (name, op, run) => {
       if (scope && name === 'clearSlotContent') clearSlotContent(g, scope)
       return encode(scope !== null)
     }
+    case 'snapshotSlotClaim': {
+      const scope = slotScopeOf(g, op)
+      return scope ? encodeSnapshot(snapshotSlotClaim(g, scope)) : encode(false)
+    }
+    case 'restoreSlotClaim': {
+      // Snapshots the slot, runs the edits in `ops` (a claim, say), then puts the snapshot back,
+      // as one undo step does.
+      const scope = slotScopeOf(g, op)
+      const snapshot = scope ? snapshotSlotClaim(g, scope) : null
+      run.runNested(opList(op))
+      if (snapshot) restoreSlotClaim(g, snapshot)
+      return scope ? encodeSnapshot(snapshot) : encode(false)
+    }
+    case 'dropDuplicateSlotContentAssignments':
+      return encode(dropDuplicateSlotContentAssignments(g))
     case 'childPlacementRefusal':
       return encode(childPlacementRefusal(g, text(op, 'parentId'), text(op, 'method')))
     case 'groupPlacementRefusal':
@@ -432,11 +470,18 @@ const instanceOps: ExtraOps = (name, op, run) => {
       assertNodeMovable(g, text(op, 'id'), text(op, 'method'))
       return encode(undefined)
     default:
-      return variationOps(name, op, run) ?? variableOps(name, op, run)
+      return undefined
   }
 }
 
-/** Runs `script` with the S1 and S4 operations on a fresh graph; see the file comment. */
+/**
+ * The S4 and S6 operations, for slice drivers that chain them (the pen reader): the encoded result,
+ * or `undefined` for an op they leave to S3 (`variableOps`) or S1.
+ */
+export const instanceOps: ExtraOps = (name, op, run) =>
+  sliceOps(name, op, run) ?? variationOps(name, op, run)
+
+/** Runs `script` with the S1, S3, S4 and S6 operations on a fresh graph; see the file comment. */
 export function runInstancesScript(script: string): string {
-  return runGraphScriptWith(script, instanceOps)
+  return runGraphScriptWith(script, (name, op, run) => instanceOps(name, op, run) ?? variableOps(name, op, run))
 }

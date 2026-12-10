@@ -56,7 +56,6 @@ pub(super) const NUMERIC_FIELDS: [&str; 34] = [
 const SCALED_RUN_FIELDS: [&str; 3] = ["fontSize", "letterSpacing", "lineHeight"];
 const BINDING_OVERRIDE_PREFIX: &str = "boundVariables/";
 const VARIABLE_MODE_OVERRIDE_PREFIX: &str = "variableModes/";
-const UNIFORM_UNPORTED: &str = "Unported: shader uniform bindings belong to slice S5";
 
 /// `/^<prefix>(\d+)\/(<names>)$/`: the index digits and the name.
 fn list_target<'a>(field: &'a str, prefix: &str, names: &[&str]) -> Option<(&'a str, &'a str)> {
@@ -165,10 +164,18 @@ fn check_binding_field_type(field: &str, type_: VarType) -> GraphResult<()> {
             "Error: Cannot bind {t} variable to shadow colour \"{field}\""
         ));
     }
+    // A shader uniform takes a number, a colour, or a boolean; its shader declares which.
+    let uniform = is_uniform_binding(field);
+    if uniform && !matches!(type_, VarType::Float | VarType::Color | VarType::Boolean) {
+        return Err(format!(
+            "Error: Cannot bind {t} variable to shader input \"{field}\""
+        ));
+    }
     let known = is_numeric_field(field)
         || matches!(field, "text" | "fontFamily" | "visible" | "iconName")
         || paint_binding_target(field).is_some()
-        || effect_color_binding_target(field).is_some();
+        || effect_color_binding_target(field).is_some()
+        || uniform;
     if !known {
         let mut accepted: Vec<&str> = NUMERIC_FIELDS.to_vec();
         accepted.extend([
@@ -1070,8 +1077,8 @@ impl Graph {
                 }
             }
         }
-        if is_uniform_binding(field) {
-            return Err(UNIFORM_UNPORTED.into());
+        if let Some((list, index, name)) = super::uniforms::uniform_binding_target(field) {
+            return self.bind_uniform(node_id, list, index, name, variable_id);
         }
         self.will_change_node(node_id)?;
         if let Some(node) = self.nodes.get_mut(node_id) {

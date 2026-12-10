@@ -349,6 +349,8 @@ pub fn with_web_citation(
 
 /// The ported `PAIRDRAW_PLUGIN_DATA` fields (fields.ts:129).
 pub mod fields {
+    use js_value::JsValue;
+
     use super::PluginDataField as F;
     use super::PluginDataRole::{Bookkeeping, Content, Format};
     use super::{DIRECTIONS, schema};
@@ -382,6 +384,15 @@ pub mod fields {
         crate::scene::variations::variation_set_schema,
     );
     pub const VARIATION_STAND_IN: F = F::json("variationStandIn", Bookkeeping, schema::non_empty);
+    /// `shader`: one entry per paint that draws a shader (`shaderPaintSchema`). Left out of
+    /// [`by_name`], as the S5 driver's field list leaves it out.
+    pub const SHADER: F = F::json("shader", Content, shader_paint);
+
+    /// `shaderPaintSchema` (shaders/schema.ts) as a decoder.
+    fn shader_paint(value: &JsValue) -> Option<JsValue> {
+        let parsed = valibot::safe_parse(&sg_shaders::shader_paint_schema(), value.clone());
+        parsed.success.then_some(parsed.output)
+    }
 
     /// A ported field by its `PAIRDRAW_PLUGIN_DATA` key.
     pub fn by_name(name: &str) -> Option<&'static F> {

@@ -9,7 +9,7 @@
  *    `SYNC_SEED`), then variation scripts (`variation-scripts.ts`, seed `VARIATION_SEED`);
  * 3. every fixture snapshot script of `core/inputs.jsonl` (a `loadSnapshot` first), followed by
  *    the instance, component and slot readers, detaching and new instances on the components,
- *    frames and instances the snapshot holds;
+ *    frames and instances the snapshot holds, then the duplicate slot content repair;
  * 4. every k-th other S1 script of `core/inputs.jsonl`, behind a component `k:1` with two layers
  *    made with `createNodeWithId` (so the S1 ids do not move) and followed by instance operations
  *    on it and on the S1 layers;
@@ -74,7 +74,7 @@ const COMPONENT_READERS = [
   'variantSetsAround',
   'instanceSlotFrames'
 ]
-const SLOT_READERS = ['propertyOwner', 'slotPropertyId', 'ownsSlotContent', 'slotOwner', 'canCreateSlot']
+const SLOT_READERS = ['propertyOwner', 'slotPropertyId', 'ownsSlotContent', 'slotOwner', 'canCreateSlot', 'slotScope', 'snapshotSlotClaim']
 
 const readers = (id: string): Op[] => READERS.map((op) => ({ op, id }))
 
@@ -110,6 +110,7 @@ function snapshotSuffix(nodes: unknown[]): Op[] {
     ops.push({ op: 'createInstance', componentId: id, parent: page })
   }
   for (const id of of('INSTANCE').slice(0, 3)) ops.push({ op: 'detachInstance', id })
+  ops.push({ op: 'dropDuplicateSlotContentAssignments' })
   return ops
 }
 

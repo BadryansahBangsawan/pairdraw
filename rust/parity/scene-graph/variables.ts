@@ -5,8 +5,8 @@
  *
  * Values are checked by `variables/check.ts` (ADR-029); a value the checker refuses fails the op
  * with `InvalidVariable: <path>: ...` on both sides. `updateVariable` and
- * `updateVariableCollection` take a named mutator. Shader uniform bindings need the shader model
- * (slice S5) and fail with `Unported: ...` before the graph sees them.
+ * `updateVariableCollection` take a named mutator. A shader uniform binding
+ * (`fills/<n>/uniforms/<name>`) is stored with the paint's shader entry in `pluginData`.
  *
  * `variablesState` returns the variable tables: variables and collections in map order, the
  * active modes, and per layer the bound paint fields whose color the graph applied or recorded.
@@ -86,12 +86,6 @@ import {
   encodeVariableValue,
   isVariableType
 } from './variables/check.ts'
-
-class UnportedError extends Error {
-  override name = 'Unported'
-}
-
-const UNIFORM_BINDING = /^(fills|strokes)\/(\d+)\/uniforms\/([A-Za-z_]\w*)$/
 
 function variableType(op: Op) {
   const type = op.type
@@ -295,8 +289,6 @@ export const variableOps: ExtraOps = (name, op, run) => {
       const field = text(op, 'field')
       const nodeId = text(op, 'nodeId')
       const variableId = text(op, 'variableId')
-      if (UNIFORM_BINDING.test(field))
-        throw new UnportedError('shader uniform bindings belong to slice S5')
       g.bindVariable(nodeId, field, variableId)
       return encode(undefined)
     }

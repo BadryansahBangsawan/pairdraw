@@ -4,6 +4,7 @@
  */
 import { FORMULA_SCRIPTS } from './formulas.ts'
 import { TOKEN_SOURCE_SCRIPTS } from './token-sources.ts'
+import { UNIFORM_SCRIPTS } from './uniforms.ts'
 
 type Op = Record<string, unknown>
 
@@ -406,5 +407,6 @@ export const HAND_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'entityIdMinter', count: 5 }
   ]),
   ...FORMULA_SCRIPTS,
-  ...TOKEN_SOURCE_SCRIPTS
+  ...TOKEN_SOURCE_SCRIPTS,
+  ...UNIFORM_SCRIPTS
 ]

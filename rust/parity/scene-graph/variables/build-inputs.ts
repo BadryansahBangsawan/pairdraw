@@ -4,7 +4,8 @@
  *
  * 1. the hand-written scripts (`hand.ts`);
  * 2. generated scripts (`generate.ts`, seed `SEED`), then generated formula scripts
- *    (`formulas.ts`, seed `SEED + 1`) and token-source scripts (`token-sources.ts`, `SEED + 2`);
+ *    (`formulas.ts`, seed `SEED + 1`), token-source scripts (`token-sources.ts`, `SEED + 2`) and
+ *    shader uniform binding scripts (`uniforms.ts`, `SEED + 3`);
  * 3. every S1 script of `core/inputs.jsonl` (hand, generated, fixture snapshots and converted
  *    traces) up to `MAX_BYTES`, behind a variable prefix (a collection with two modes and a color
  *    and a number variable) and followed by bindings on the first layers, a mode switch, a
@@ -24,6 +25,7 @@ import { prng } from '../core/generate.ts'
 import { generateFormulaScripts } from './formulas.ts'
 import { generateVariableScripts } from './generate.ts'
 import { generateTokenSourceScripts } from './token-sources.ts'
+import { generateUniformScripts } from './uniforms.ts'
 import { HAND_SCRIPTS } from './hand.ts'
 
 const SEED = 20261211
@@ -32,6 +34,8 @@ const GENERATED_LENGTH = 25
 const FORMULA_SCRIPTS = 80
 const FORMULA_LENGTH = 30
 const TOKEN_SOURCE_SCRIPTS = 40
+const UNIFORM_GENERATED = 60
+const UNIFORM_LENGTH = 20
 const MAX_BYTES = 30_000_000
 const MAX_OUTPUT = 3_000_000
 
@@ -72,6 +76,8 @@ for (const ops of generateVariableScripts(SEED, GENERATED, GENERATED_LENGTH)) ou
 for (const ops of generateFormulaScripts(SEED + 1, FORMULA_SCRIPTS, FORMULA_LENGTH, prng))
   out.push(line(JSON.stringify(ops)))
 for (const ops of generateTokenSourceScripts(SEED + 2, TOKEN_SOURCE_SCRIPTS, prng))
+  out.push(line(JSON.stringify(ops)))
+for (const ops of generateUniformScripts(SEED + 3, UNIFORM_GENERATED, UNIFORM_LENGTH, prng))
   out.push(line(JSON.stringify(ops)))
 const generatedCount = out.length - handCount
 

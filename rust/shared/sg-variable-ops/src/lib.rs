@@ -20,7 +20,7 @@ use scene_graph::scene::variables::model::{
 };
 use scene_graph::scene::variables::{
     Collection, Fallback, PaintList, VarType, VarValue, Variable, has_bound_paints,
-    is_uniform_binding, modes_default_first, modes_in_listed_order, paint_binding_target,
+    modes_default_first, modes_in_listed_order, paint_binding_target,
 };
 use scene_graph::types::value::{dec_unknown, enc_unknown};
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, Slot, Val};
@@ -417,9 +417,6 @@ fn apply(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let field_name = units(&text(op, "field")?);
             let node = text(op, "nodeId")?;
             let variable = text(op, "variableId")?;
-            if is_uniform_binding(&field_name) {
-                return Err("Unported: shader uniform bindings belong to slice S5".into());
-            }
             g.bind_variable(&node, &field_name, &variable)?;
             undefined()
         }

@@ -6,7 +6,7 @@
 
 pub use sg_variable_ops::variable_ops;
 
-/// Port of `runVariablesScript` (`variables.ts:338`).
+/// Port of `runVariablesScript` (`variables.ts:401`).
 pub fn run_variables_script(script: String) -> Result<String, String> {
     sg_script::run_graph_script_with(&script, variable_ops)
 }

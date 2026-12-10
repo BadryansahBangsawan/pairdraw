@@ -6,7 +6,9 @@ use js_value::JsValue;
 use super::super::instances::{get_instance_override, id_of, set_instance_override};
 use super::super::{Graph, GraphResult, child_ids, kind_of};
 use super::slot_property_id;
-use crate::types::{Field, JsString, NodeField, NodePatch, SceneNode, Slot};
+use crate::types::{
+    Field, InstanceOverrideState, JsString, NodeField, NodePatch, Record, SceneNode, Slot,
+};
 
 /// `SlotScope` (content.ts:15): the part of an instance a parent is in.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,6 +32,29 @@ fn is_generated_frame(node: &SceneNode) -> bool {
 /// `slotPropertyId(node)` when it is truthy.
 fn slot_id(node: &SceneNode) -> Option<JsString> {
     slot_property_id(node).filter(|id| !id.0.is_empty())
+}
+
+/// `SlotClaimSnapshot` (content.ts:101): what claiming a slot changes besides the edited layer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlotClaimSnapshot {
+    pub instance_id: JsString,
+    pub assignments: Record<JsString>,
+    pub edited_fields: Vec<JsString>,
+    pub overrides: InstanceOverrideState,
+    /// Each copy's `componentId`, in preorder.
+    pub component_ids: Vec<(JsString, Field<Option<JsString>>)>,
+    /// Each nested instance's override state, in preorder.
+    pub nested_overrides: Vec<(JsString, InstanceOverrideState)>,
+}
+
+/// What reading `member` of `undefined` throws.
+fn undefined_read(member: &str) -> String {
+    format!("TypeError: Cannot read properties of undefined (reading '{member}')")
+}
+
+/// `cloneInstanceOverrideState(state)`, which reads `state.self` first.
+fn cloned_state(state: &Field<InstanceOverrideState>) -> GraphResult<InstanceOverrideState> {
+    state.value().cloned().ok_or_else(|| undefined_read("self"))
 }
 
 fn text(units: &JsString) -> String {
@@ -191,6 +216,93 @@ impl Graph {
                 descendants: Vec::new(),
                 self_: Vec::new(),
             })
+    }
+
+    /// `snapshotSlotClaim(graph, scope)` (content.ts:113): the state `claim_slot_content` would
+    /// replace, or `None` when the instance already owns the slot.
+    pub fn snapshot_slot_claim(
+        &self,
+        frame: &JsString,
+        instance: &JsString,
+        property_id: &JsString,
+    ) -> GraphResult<Option<SlotClaimSnapshot>> {
+        let owns = self
+            .nodes
+            .get(frame)
+            .is_some_and(|f| self.owns_slot_content(f, Some(property_id)));
+        if owns {
+            return Ok(None);
+        }
+        let Some(owner) = self.nodes.get(instance) else {
+            return Ok(None);
+        };
+        let mut component_ids = Vec::new();
+        let mut nested_overrides = Vec::new();
+        for id in self.slot_descendants(frame, false) {
+            let Some(node) = self.nodes.get(&id) else {
+                continue;
+            };
+            component_ids.push((id.clone(), node.component_id.clone()));
+            if kind_of(node) == "INSTANCE" {
+                nested_overrides.push((id, cloned_state(&node.instance_overrides)?));
+            }
+        }
+        let assignments = owner
+            .component_property_assignments
+            .value()
+            .cloned()
+            .unwrap_or_default();
+        let Field::Value(source) = &owner.source else {
+            return Err(undefined_read("editedFields"));
+        };
+        Ok(Some(SlotClaimSnapshot {
+            instance_id: instance.clone(),
+            assignments,
+            edited_fields: source.edited_fields.clone(),
+            overrides: cloned_state(&owner.instance_overrides)?,
+            component_ids,
+            nested_overrides,
+        }))
+    }
+
+    /// `restoreSlotClaim(graph, snapshot)` (content.ts:139): the instance stops owning the slot
+    /// and its copies follow the component again.
+    pub fn restore_slot_claim(&mut self, snapshot: &SlotClaimSnapshot) -> GraphResult<()> {
+        for (id, component_id) in &snapshot.component_ids {
+            if self.nodes.contains_key(id) {
+                let value = match component_id {
+                    Field::Value(v) => Slot::Value(v.clone()),
+                    Field::Absent | Field::Undefined => Slot::Undefined,
+                };
+                self.update_node(id, NodePatch(vec![NodeField::Componentid(value)]))?;
+            }
+        }
+        for (id, state) in &snapshot.nested_overrides {
+            if self.nodes.contains_key(id) {
+                self.update_node(
+                    id,
+                    NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(
+                        state.clone(),
+                    ))]),
+                )?;
+            }
+        }
+        let Some(owner) = self.nodes.get(&snapshot.instance_id) else {
+            return Ok(());
+        };
+        let Field::Value(source) = &owner.source else {
+            return Err("Unported: restoreSlotClaim on an instance without source metadata".into());
+        };
+        let mut source = source.clone();
+        source.edited_fields.clone_from(&snapshot.edited_fields);
+        self.update_node(
+            &snapshot.instance_id,
+            NodePatch(vec![
+                NodeField::Componentpropertyassignments(Slot::Value(snapshot.assignments.clone())),
+                NodeField::Instanceoverrides(Slot::Value(snapshot.overrides.clone())),
+                NodeField::Source(Slot::Value(source)),
+            ]),
+        )
     }
 
     /// `enclosingSlotScope(graph, fromId)` (content.ts:262): the slot a layer sits inside, walking

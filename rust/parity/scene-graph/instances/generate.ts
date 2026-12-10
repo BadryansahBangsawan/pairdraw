@@ -293,7 +293,11 @@ export function generateSyncScripts(seed: number, count: number, length: number)
           { op: pick(['assertChildPlacement', 'childPlacementRefusal']), parentId: copy(), method: 'appendChild' },
           { op: pick(['assertNodeMovable', 'nodeMovementRefusal']), id: copy(), method: 'move' },
           { op: 'canReplaceInstanceLayer', id: copy() },
-          { op: 'updateSlotProperty', ownerId: pick(components.length > 0 ? components : all), propertyId: `slot${int(2)}`, patch: { name: `S${i}`, slotSettings: { maxChildren: int(4) } } }
+          { op: 'updateSlotProperty', ownerId: pick(components.length > 0 ? components : all), propertyId: `slot${int(2)}`, patch: { name: `S${i}`, slotSettings: { maxChildren: int(4) } } },
+          { op: 'snapshotSlotClaim', id: copy() },
+          { op: 'restoreSlotClaim', id: copy(), ops: [{ op: pick(['claimSlotContent', 'resetSlotContent', 'clearSlotContent']), id: copy() }] },
+          { op: 'updateNode', id: pick(instances.length > 0 ? instances : all), changes: { componentPropertyAssignments: { [`slot${int(2)}`]: pick(frames.length > 0 ? frames : all) } } },
+          { op: 'dropDuplicateSlotContentAssignments' }
         ])
       } else if (roll < 0.99 && components.length > 0) {
         const component = pick(components)

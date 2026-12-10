@@ -15,6 +15,7 @@ mod order;
 mod paints;
 mod resolve;
 pub mod text;
+mod uniforms;
 
 use std::collections::HashMap;
 

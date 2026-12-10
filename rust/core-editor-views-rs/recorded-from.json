@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/editor/views/",
+  "files": 6,
+  "fingerprint": "a56a66d8dc59f399",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 316,
+  "cases_hash": "96eae11383b928da",
+  "generated": 316,
+  "dropped": 0,
+  "inapplicable": 0
+}

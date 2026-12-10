@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 ferrigura-jsmath = "0.11"
 js-value = { path = "../shared/js-value" }
+sg-color = { path = "../shared/sg-color" }
 regex = "1"
 xmldom = { path = "../shared/xmldom" }
 napi = "3"

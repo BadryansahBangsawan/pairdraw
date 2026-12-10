@@ -119,6 +119,37 @@ pub fn geometry_blob_to_svg_path(blob: String, decimals: Option<f64>) -> napi::R
     })
 }
 
+/// `formatColor`.
+#[napi(js_name = "formatColor")]
+pub fn format_color(
+    color: String,
+    opacity: String,
+    color_space: Option<String>,
+    document_space: Option<String>,
+) -> napi::Result<String> {
+    run(move || {
+        let color = crate::js::from_json(&color)?;
+        let opacity = crate::js::from_json(&opacity)?;
+        let out = port::format_color(color, opacity, color_space, document_space)?;
+        Ok(out)
+    })
+}
+
+/// `formatSolidColor`.
+#[napi(js_name = "formatSolidColor")]
+pub fn format_solid_color(
+    color: String,
+    opacity: f64,
+    color_space: String,
+    document_space: Option<String>,
+) -> napi::Result<String> {
+    run(move || {
+        let color = crate::js::from_json(&color)?;
+        let out = port::format_solid_color(color, opacity, color_space, document_space)?;
+        Ok(out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -352,6 +383,39 @@ pub fn geometry_blob_to_svg_path_wire() -> napi::Result<f64> {
         let blob: serde_json::Value = wire::read_value(r, &S_GEOMETRY_BLOB_TO_SVG_PATH_0)?;
         let decimals: Option<f64> = r.opt_js(|r| r.f64())?;
         let out = &port::geometry_blob_to_svg_path(blob, decimals)?;
+        w.string16(out);
+        Ok(())
+    })
+}
+
+static S_FORMAT_COLOR_0: wire::Schema = wire::Schema::Dyn;
+static S_FORMAT_COLOR_1: wire::Schema = wire::Schema::Dyn;
+
+/// `formatColor` over the binary wire.
+#[napi(js_name = "formatColorWire")]
+pub fn format_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let color: serde_json::Value = wire::read_value(r, &S_FORMAT_COLOR_0)?;
+        let opacity: serde_json::Value = wire::read_value(r, &S_FORMAT_COLOR_1)?;
+        let color_space: Option<String> = r.opt_js(|r| r.string16())?;
+        let document_space: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::format_color(color, opacity, color_space, document_space)?;
+        w.string16(out);
+        Ok(())
+    })
+}
+
+static S_FORMAT_SOLID_COLOR_0: wire::Schema = wire::Schema::Dyn;
+
+/// `formatSolidColor` over the binary wire.
+#[napi(js_name = "formatSolidColorWire")]
+pub fn format_solid_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let color: serde_json::Value = wire::read_value(r, &S_FORMAT_SOLID_COLOR_0)?;
+        let opacity: f64 = r.f64()?;
+        let color_space: String = r.string16()?;
+        let document_space: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::format_solid_color(color, opacity, color_space, document_space)?;
         w.string16(out);
         Ok(())
     })

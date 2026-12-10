@@ -67,6 +67,8 @@ const specs = {
   svgRootId: [[0], 'json', false],
   renderSVGNode: [[1, 0], 'json', false],
   geometryBlobToSVGPath: [[1, 0], 'raw', false],
+  formatColor: [[1, 1, 0, 0], 'raw', false],
+  formatSolidColor: [[1, 0, 0, 0], 'raw', false],
 }
 const classes = {
 
@@ -666,6 +668,107 @@ module.exports.geometryBlobToSVGPath = function geometryBlobToSVGPath (a0, a1) {
       busy = true
       try {
         if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `formatColor`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.formatColor
+const call = native.formatColorWire
+const encode = (a0, a1, a2, a3) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (a2 === undefined) {
+wU8(0)
+} else if (a2 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a2 !== 'string') return false
+wStr(a2)
+}
+if (a3 === undefined) {
+wU8(0)
+} else if (a3 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a3 !== 'string') return false
+wStr(a3)
+}
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.formatColor = function formatColor (a0, a1, a2, a3) {
+  if (illFormed(a2)) throw new TypeError('argument 3 of formatColor has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a3)) throw new TypeError('argument 4 of formatColor has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 4 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `formatSolidColor`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.formatSolidColor
+const call = native.formatSolidColorWire
+const encode = (a0, a1, a2, a3) => {
+at = 0
+if (!wDyn(a0)) return false
+if (typeof a1 !== 'number') return false
+wF64(a1)
+if (typeof a2 !== 'string') return false
+wStr(a2)
+if (a3 === undefined) {
+wU8(0)
+} else if (a3 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a3 !== 'string') return false
+wStr(a3)
+}
+return true
+}
+const decode = () => {
+let t
+t = rStr()
+return t
+}
+module.exports.formatSolidColor = function formatSolidColor (a0, a1, a2, a3) {
+  if (illFormed(a2)) throw new TypeError('argument 3 of formatSolidColor has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a3)) throw new TypeError('argument 4 of formatSolidColor has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 4 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

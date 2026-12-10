@@ -1,8 +1,8 @@
 //! The Rust port of the plain-value helpers of `packages/core/src/io/formats/svg/`.
 //!
 //! Everything that takes a `SceneGraph`, a `SceneNode`, an export context or a filter builder
-//! stays in TypeScript, and so do `formatColor` and `formatSolidColor`, whose color conversions
-//! are ported only in the napi crate `sg-color-rs`. Arguments arrive as [`JsValue`]s so that a
+//! stays in TypeScript; `formatColor` and `formatSolidColor` convert colors with the shared
+//! `sg-color` crate. Arguments arrive as [`JsValue`]s so that a
 //! malformed one fails, or is converted, as JavaScript does it.
 
 #![forbid(unsafe_code)]
@@ -463,6 +463,90 @@ pub fn geometry_blob_to_svg_path(
     Ok(parts)
 }
 
+/// `{ ...color, a }`: the own enumerable properties a spread copies, then `a`.
+fn with_alpha(color: &JsValue, a: impl FnOnce() -> Result<f64, String>) -> Result<JsValue, String> {
+    let mut painted = js_value::JsObject::new();
+    let mut put = |i: usize, item: JsValue| {
+        painted.insert(i.to_string().as_str(), item);
+    };
+    match color {
+        JsValue::Object(o) => painted = o.clone(),
+        JsValue::Array(items) => items
+            .iter()
+            .enumerate()
+            .for_each(|(i, v)| put(i, v.clone())),
+        JsValue::String(text) => text
+            .iter()
+            .enumerate()
+            .for_each(|(i, u)| put(i, JsValue::String(vec![*u]))),
+        JsValue::Bytes(b) | JsValue::Buffer(b) => {
+            b.iter()
+                .enumerate()
+                .for_each(|(i, x)| put(i, JsValue::Number(f64::from(*x))));
+        }
+        _ => {}
+    }
+    painted.insert("a", JsValue::Number(a()?));
+    Ok(JsValue::Object(painted))
+}
+
+fn marker(value: &JsValue) -> Result<serde_json::Value, String> {
+    serde_json::from_str(&js_value::to_marker_json(value)).map_err(|e| e.to_string())
+}
+
+fn format_painted(
+    color: &JsValue,
+    opacity: f64,
+    space: Option<&str>,
+    document: String,
+) -> Result<String, String> {
+    let painted = with_alpha(color, || {
+        Ok(ops::to_number(&ops::get(color, "a")?)? * opacity)
+    })?;
+    let painted = marker(&painted)?;
+    if space.unwrap_or("srgb") == "display-p3" {
+        return sg_color::color_to_profile_css(painted, document, "display-p3".into());
+    }
+    sg_color::color_to_hex(sg_color::convert_color(
+        painted,
+        document,
+        "srgb".into(),
+        None,
+    )?)
+}
+
+/// Port of `formatColor` (`packages/core/src/io/formats/svg/defs.ts:73`).
+pub fn format_color(
+    color: serde_json::Value,
+    opacity: serde_json::Value,
+    color_space: Option<String>,
+    document_space: Option<String>,
+) -> Result<String, String> {
+    let document = document_space.unwrap_or_else(|| "srgb".into());
+    let color = value(&color)?;
+    let opacity = match value(&opacity)? {
+        JsValue::Undefined => 1.0,
+        other => ops::to_number(&other)?,
+    };
+    format_painted(&color, opacity, color_space.as_deref(), document)
+}
+
+/// Port of `formatSolidColor` (`packages/core/src/io/formats/svg/defs.ts:92`).
+pub fn format_solid_color(
+    color: serde_json::Value,
+    opacity: f64,
+    color_space: String,
+    document_space: Option<String>,
+) -> Result<String, String> {
+    let document = document_space.unwrap_or_else(|| "srgb".into());
+    let color = value(&color)?;
+    if color_space == "display-p3" {
+        let opaque = with_alpha(&color, || Ok(1.0))?;
+        return format_painted(&opaque, round(opacity, None)?, Some(&color_space), document);
+    }
+    format_painted(&color, 1.0, Some(&color_space), document)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,5 +604,23 @@ mod tests {
             render_svg_node(node, Some(1.0)),
             Ok(json!("  <g>\n    <p/>\n  </g>"))
         );
+    }
+
+    #[test]
+    fn colors_format_as_hex_or_display_p3() {
+        let red = json!({ "r": 1, "g": 0, "b": 0, "a": 1 });
+        let undefined = json!({ "$undefined": true });
+        assert_eq!(
+            format_color(red.clone(), undefined, None, None),
+            Ok("#FF0000".into())
+        );
+        let p3 = format_solid_color(
+            red.clone(),
+            0.5,
+            "display-p3".into(),
+            Some("display-p3".into()),
+        );
+        assert_eq!(p3, Ok("color(display-p3 1 0 0 / 0.5)".into()));
+        assert!(format_color(json!(null), json!(1), None, None).is_err());
     }
 }

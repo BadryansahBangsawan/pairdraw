@@ -4,6 +4,8 @@ Rust port of `packages/core/src/io/formats/svg/`, bridged with napi-rs. Generate
 
 ## Functions
 
+- `formatColor` (`packages/core/src/io/formats/svg/defs.ts:73`)
+- `formatSolidColor` (`packages/core/src/io/formats/svg/defs.ts:92`)
 - `solidFillOpacity` (`packages/core/src/io/formats/svg/defs.ts:109`)
 - `noiseDensityTable` (`packages/core/src/io/formats/svg/grain.ts:30`)
 - `parseSVGViewBox` (`packages/core/src/io/formats/svg/metadata.ts:23`)
@@ -20,8 +22,6 @@ Rust port of `packages/core/src/io/formats/svg/`, bridged with napi-rs. Generate
 - `arrowHeadElements` (`packages/core/src/io/formats/svg/arrows.ts:128`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `vectorArrowHeads` (`packages/core/src/io/formats/svg/arrows.ts:141`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `nextDefId` (`packages/core/src/io/formats/svg/defs.ts:69`): uses `SVGExportContext`, which has function members
-- `formatColor` (`packages/core/src/io/formats/svg/defs.ts:73`): needs convertColor, colorToProfileCSS and colorToHex, ported only in the napi crate sg-color-rs
-- `formatSolidColor` (`packages/core/src/io/formats/svg/defs.ts:92`): calls formatColor, which needs sg-color-rs code
 - `resolveFill` (`packages/core/src/io/formats/svg/defs.ts:259`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `parseSVGDocument` (`packages/core/src/io/formats/svg/document.ts:19`): uses `Document`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 - `parseSVGFragment` (`packages/core/src/io/formats/svg/document.ts:27`): uses `Document`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object

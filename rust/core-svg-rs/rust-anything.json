@@ -7,6 +7,78 @@
   "crate_name": "core-svg-rs",
   "exports": [
     {
+      "name": "formatColor",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "opacity",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "colorSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "documentSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatSolidColor",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "opacity",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "colorSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "documentSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "solidFillOpacity",
       "file": "packages/core/src/io/formats/svg/defs.ts",
       "line": 109,
@@ -236,18 +308,6 @@
       "file": "packages/core/src/io/formats/svg/defs.ts",
       "line": 69,
       "reason": "uses `SVGExportContext`, which has function members"
-    },
-    {
-      "name": "formatColor",
-      "file": "packages/core/src/io/formats/svg/defs.ts",
-      "line": 73,
-      "reason": "needs convertColor, colorToProfileCSS and colorToHex, ported only in the napi crate sg-color-rs"
-    },
-    {
-      "name": "formatSolidColor",
-      "file": "packages/core/src/io/formats/svg/defs.ts",
-      "line": 92,
-      "reason": "calls formatColor, which needs sg-color-rs code"
     },
     {
       "name": "resolveFill",

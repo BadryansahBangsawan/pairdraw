@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/elements.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-elements-rs",
+  "exports": [
+    {
+      "name": "elementNodeType",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 271,
+      "params": [
+        {
+          "name": "runtimeType",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| 'CANVAS'\n  | 'FRAME'\n  | 'RECTANGLE'\n  | 'ROUNDED_RECTANGLE'\n  | 'ELLIPSE'\n  | 'TEXT'\n  | 'LINE'\n  | 'STAR'\n  | 'POLYGON'\n  | 'VECTOR'\n  | 'BOOLEAN_OPERATION'\n  | 'GROUP'\n  | 'SECTION'\n  | 'COMPONENT'\n  | 'COMPONENT_SET'\n  | 'INSTANCE'\n  | 'CONNECTOR'\n  | 'SHAPE_WITH_TEXT'\n  | 'STICKY'\n  | 'SLICE'\n  | 'SCRIPT') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elementTag",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 309,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(| 'CANVAS'\n  | 'FRAME'\n  | 'RECTANGLE'\n  | 'ROUNDED_RECTANGLE'\n  | 'ELLIPSE'\n  | 'TEXT'\n  | 'LINE'\n  | 'STAR'\n  | 'POLYGON'\n  | 'VECTOR'\n  | 'BOOLEAN_OPERATION'\n  | 'GROUP'\n  | 'SECTION'\n  | 'COMPONENT'\n  | 'COMPONENT_SET'\n  | 'INSTANCE'\n  | 'CONNECTOR'\n  | 'SHAPE_WITH_TEXT'\n  | 'STICKY'\n  | 'SLICE'\n  | 'SCRIPT')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "elementBindings",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 317,
+      "params": [],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "elementProps",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 276,
+      "reason": "reads the property-name tables of definitions.ts and the Valibot schema entries of schema.ts, which stay in TS"
+    },
+    {
+      "name": "elementPropsByName",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 292,
+      "reason": "returns elementProps, which stays in TS"
+    },
+    {
+      "name": "elementSchema",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 299,
+      "reason": "uses `ObjectSchema`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "elementOwnLayer",
+      "file": "packages/design-jsx/src/elements.ts",
+      "line": 304,
+      "reason": "uses `OwnLayerRenderer`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

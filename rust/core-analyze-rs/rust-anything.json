@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/analyze/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-analyze-rs",
+  "exports": [
+    {
+      "name": "calcClusterConfidence",
+      "file": "packages/core/src/tools/analyze/clusters.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "nodes",
+          "ts_type": "SizedItem[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

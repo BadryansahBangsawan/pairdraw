@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/tools/analyze/",
+  "files": 23,
+  "fingerprint": "8902f431278deb5c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 220,
+  "cases_hash": "d8b61b10e5639897",
+  "generated": 220,
+  "dropped": 0,
+  "inapplicable": 0
+}

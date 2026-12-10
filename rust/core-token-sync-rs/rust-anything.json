@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/design-tokens/sync/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-token-sync-rs",
+  "exports": [
+    {
+      "name": "driftNeedsChoice",
+      "file": "packages/core/src/io/formats/design-tokens/sync/drift.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "drift",
+          "ts_type": "TokenDrift",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "syncedTokenSources",
+      "file": "packages/core/src/io/formats/design-tokens/sync/apply.ts",
+      "line": 31,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "syncTokensIntoGraph",
+      "file": "packages/core/src/io/formats/design-tokens/sync/apply.ts",
+      "line": 50,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "tokenSourceForFiles",
+      "file": "packages/core/src/io/formats/design-tokens/sync/apply.ts",
+      "line": 69,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "syncTokenFiles",
+      "file": "packages/core/src/io/formats/design-tokens/sync/apply.ts",
+      "line": 117,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "tokenValueSignature",
+      "file": "packages/core/src/io/formats/design-tokens/sync/drift.ts",
+      "line": 91,
+      "reason": "uses `VariableFormula`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "planTokenSync",
+      "file": "packages/core/src/io/formats/design-tokens/sync/drift.ts",
+      "line": 437,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "trackTokenDrift",
+      "file": "packages/core/src/io/formats/design-tokens/sync/drift.ts",
+      "line": 492,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "tokenSnapshot",
+      "file": "packages/core/src/io/formats/design-tokens/sync/drift.ts",
+      "line": 596,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readTokenSourceFiles",
+      "file": "packages/core/src/io/formats/design-tokens/sync/files.ts",
+      "line": 27,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,173 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/font/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-font-rs",
+  "exports": [
+    {
+      "name": "convertFontFeatures",
+      "file": "packages/fig/src/node-change/font/features.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FontFeature[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "applyFontFeaturesToKiwi",
+      "file": "packages/fig/src/node-change/font/features.ts",
+      "line": 122,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "features",
+          "ts_type": "FontFeature[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "void",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "nc"
+      ]
+    },
+    {
+      "name": "standardStyleNamer",
+      "file": "packages/fig/src/node-change/font/style.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "_family",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "italic",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "savedFace",
+      "file": "packages/fig/src/node-change/font/style.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fontName",
+          "ts_type": "{ family: string; style: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ fontWeight: number; italic: boolean }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "figmaAxisTagToString",
+      "file": "packages/fig/src/node-change/font/variations.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "axisTag",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stringToFigmaAxisTag",
+      "file": "packages/fig/src/node-change/font/variations.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "axis",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertFontVariations",
+      "file": "packages/fig/src/node-change/font/variations.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "NodeChange",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FontVariation[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "figmaStyleName",
+      "file": "packages/fig/src/node-change/font/style.ts",
+      "line": 37,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

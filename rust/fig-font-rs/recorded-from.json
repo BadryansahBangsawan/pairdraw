@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/font/",
+  "files": 3,
+  "fingerprint": "70d4cf24c1f5d45a",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1508,
+  "cases_hash": "d7f6cbfb9e2c8358",
+  "generated": 1508,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/scene-graph/src/variables/formula/",
+  "files": 22,
+  "fingerprint": "6dc1b1247bd9b05b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 2248,
+  "cases_hash": "ee68bcc410d58e15",
+  "generated": 2248,
+  "dropped": 0,
+  "inapplicable": 0
+}

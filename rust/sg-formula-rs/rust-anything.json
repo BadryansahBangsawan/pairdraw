@@ -1,0 +1,242 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/variables/formula/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-formula-rs",
+  "exports": [
+    {
+      "name": "formulaValueType",
+      "file": "packages/scene-graph/src/variables/formula/check.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "(Color | number | string | boolean)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readFormulaToken",
+      "file": "packages/scene-graph/src/variables/formula/tokens.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "at",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FormulaToken",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formulaTokens",
+      "file": "packages/scene-graph/src/variables/formula/tokens.ts",
+      "line": 94,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FormulaToken[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formulaTokenName",
+      "file": "packages/scene-graph/src/variables/formula/tokens.ts",
+      "line": 111,
+      "params": [
+        {
+          "name": "token",
+          "ts_type": "FormulaToken",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "checkFormulaOperands",
+      "file": "packages/scene-graph/src/variables/formula/check.ts",
+      "line": 46,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "inferFormulaType",
+      "file": "packages/scene-graph/src/variables/formula/check.ts",
+      "line": 81,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "evaluateVariableFormula",
+      "file": "packages/scene-graph/src/variables/formula/evaluate.ts",
+      "line": 15,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "variableFormulaReference",
+      "file": "packages/scene-graph/src/variables/formula/index.ts",
+      "line": 39,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formatVariableFormula",
+      "file": "packages/scene-graph/src/variables/formula/index.ts",
+      "line": 61,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "parseVariableFormula",
+      "file": "packages/scene-graph/src/variables/formula/index.ts",
+      "line": 102,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "parseFormulaSyntax",
+      "file": "packages/scene-graph/src/variables/formula/parse.ts",
+      "line": 69,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "printFormula",
+      "file": "packages/scene-graph/src/variables/formula/print.ts",
+      "line": 114,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "isFormulaOperator",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 200,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaArity",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 204,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaSymbol",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 209,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaPrecedence",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 213,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isFormulaCall",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 218,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isFormulaAssociative",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 222,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "binaryFormulaOperator",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 235,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prefixFormulaOperator",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 240,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaCallOperator",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 245,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaOverloads",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 249,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formulaNeeds",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 254,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyFormulaOperator",
+      "file": "packages/scene-graph/src/variables/formula/signatures.ts",
+      "line": 261,
+      "reason": "uses `VARIABLE_FORMULA_OPERATORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "VariableFormulaError",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 11,
+      "reason": "class: extends another class, public field `name`"
+    },
+    {
+      "name": "isFormulaOperation",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 15,
+      "reason": "uses `VariableFormulaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isFormulaReference",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 19,
+      "reason": "uses `VariableFormulaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "foldFormula",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 34,
+      "reason": "uses `VariableFormulaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mapFormulaReferences",
+      "file": "packages/scene-graph/src/variables/formula/tree.ts",
+      "line": 44,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

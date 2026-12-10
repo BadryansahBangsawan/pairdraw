@@ -1,0 +1,1184 @@
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{count}","from":5,"to":12}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{dark}","from":3,"to":9}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":3,"to":10}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{count}","from":18,"to":25}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{name}","from":10,"to":16}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{dark}","from":19,"to":25}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{ink}","from":11,"to":16}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{dark}","from":7,"to":13}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{ink}","from":15,"to":20}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{ink}","from":5,"to":10}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{name}","from":0,"to":6}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{count}","from":10,"to":17}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{name}","from":29,"to":35}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{count}","from":20,"to":27}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":0,"to":6}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":1,"to":7}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":5,"to":11}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":0,"to":7}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":24,"to":31}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":18,"to":25}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":4,"to":11}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":10,"to":16}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":2,"to":8}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":6,"to":12}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":3,"to":9}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":16,"to":23}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{width}","from":1,"to":8}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":8,"to":14}]}
+{"fn":"formulaTokenName","args":[{"kind":"name","text":"base","from":0,"to":4}]}
+{"fn":"formulaTokenName","args":[{"kind":"name","text":"md","from":0,"to":2}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{space/md}","from":0,"to":10}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{missing}","from":0,"to":9}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{derived}","from":0,"to":9}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":14,"to":20}]}
+{"fn":"formulaTokenName","args":[{"kind":"name","text":"$reference0","from":0,"to":11}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{}","from":0,"to":2}]}
+{"fn":"formulaTokenName","args":[{"kind":"number","text":"2","from":2,"to":3}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{#1999118271:807}","from":0,"to":17}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{Other::factor}","from":9,"to":24}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{Other::base}","from":0,"to":13}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":16,"to":22}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{#1999118271:824}","from":0,"to":17}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{Other::factor}","from":0,"to":15}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{viewport}","from":0,"to":10}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{loading}","from":26,"to":35}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":41,"to":47}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{viewport}","from":51,"to":61}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{loading}","from":28,"to":37}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{base}","from":45,"to":51}]}
+{"fn":"formulaTokenName","args":[{"kind":"reference","text":"{viewport}","from":55,"to":65}]}
+{"fn":"formulaTokens","args":["text(1.5)"]}
+{"fn":"formulaTokens","args":["text(0.125)"]}
+{"fn":"formulaTokens","args":["text(100)"]}
+{"fn":"formulaTokens","args":["text(true)"]}
+{"fn":"formulaTokens","args":["text(\"abc\")"]}
+{"fn":"formulaTokens","args":["\"a\" + \"b\""]}
+{"fn":"formulaTokens","args":["\"a\" + 1.5"]}
+{"fn":"formulaTokens","args":["1 + \"b\""]}
+{"fn":"formulaTokens","args":["true + \"x\""]}
+{"fn":"formulaTokens","args":["\"n=\" + 3"]}
+{"fn":"formulaTokens","args":["text({count}) + \" items\""]}
+{"fn":"formulaTokens","args":["if({dark}, \"Dark\", \"Light\")"]}
+{"fn":"formulaTokens","args":["truthy(0)"]}
+{"fn":"formulaTokens","args":["truthy(1)"]}
+{"fn":"formulaTokens","args":["truthy(-1)"]}
+{"fn":"formulaTokens","args":["truthy(\"\")"]}
+{"fn":"formulaTokens","args":["truthy(\"a\")"]}
+{"fn":"formulaTokens","args":["truthy(\"0\")"]}
+{"fn":"formulaTokens","args":["truthy(\"false\")"]}
+{"fn":"formulaTokens","args":["truthy(\"False\")"]}
+{"fn":"formulaTokens","args":["truthy(\" false\")"]}
+{"fn":"formulaTokens","args":["truthy(\"no\")"]}
+{"fn":"formulaTokens","args":["truthy(\"OFF\")"]}
+{"fn":"formulaTokens","args":["truthy(\"null\")"]}
+{"fn":"formulaTokens","args":["truthy(\" \")"]}
+{"fn":"formulaTokens","args":["truthy(\"n o\")"]}
+{"fn":"formulaTokens","args":["truthy(true)"]}
+{"fn":"formulaTokens","args":["truthy(false)"]}
+{"fn":"formulaTokens","args":["if(true, 1, 2)"]}
+{"fn":"formulaTokens","args":["if({width} > 600, {count} * 2, 0)"]}
+{"fn":"formulaTokens","args":["if(truthy({name}), {dark}, false)"]}
+{"fn":"formulaTokens","args":["if({dark}, {ink}, #FFFFFF)"]}
+{"fn":"formulaTokens","args":["if(not {dark}, {ink}, #FF000080)"]}
+{"fn":"formulaTokens","args":["if(5, 1, 2)"]}
+{"fn":"formulaTokens","args":["if(true, 1, \"a\")"]}
+{"fn":"formulaTokens","args":["if(true, 1)"]}
+{"fn":"formulaTokens","args":["text()"]}
+{"fn":"formulaTokens","args":["text({ink})"]}
+{"fn":"formulaTokens","args":["\"a\" - 1"]}
+{"fn":"formulaTokens","args":["\"1\" == 1"]}
+{"fn":"formulaTokens","args":["true + 1"]}
+{"fn":"formulaTokens","args":["\"abc"]}
+{"fn":"formulaTokens","args":["if true"]}
+{"fn":"formulaTokens","args":["\"a\" + 1"]}
+{"fn":"formulaTokens","args":["#12345"]}
+{"fn":"formulaTokens","args":["\"a\" + (1 + 2)"]}
+{"fn":"formulaTokens","args":["\"a\" + (\"b\" + \"c\")"]}
+{"fn":"formulaTokens","args":["\"a\" + \"b\" + \"c\""]}
+{"fn":"formulaTokens","args":["{name} + ({count} + 1)"]}
+{"fn":"formulaTokens","args":["\"a\" + (1 + 2 + \"b\")"]}
+{"fn":"formulaTokens","args":["1 + (2 + \"b\")"]}
+{"fn":"formulaTokens","args":["\"a\" + (\"b\" + 1 + \"c\")"]}
+{"fn":"formulaTokens","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})"]}
+{"fn":"formulaTokens","args":["if({dark}, \"Hi\", \"Hello, \" + {name})"]}
+{"fn":"formulaTokens","args":["\"say \\\"hi\\\"\" + text({count})"]}
+{"fn":"formulaTokens","args":["if({dark}, #ff0000, #00FF0080)"]}
+{"fn":"formulaTokens","args":["if({a}, \"x, y\", #FF0000)"]}
+{"fn":"formulaTokens","args":["\"Hello, {na"]}
+{"fn":"formulaTokens","args":["{base} * 2 + 3 / (2 + 1)"]}
+{"fn":"formulaTokens","args":["-{base} + +2"]}
+{"fn":"formulaTokens","args":["1e3 / 2"]}
+{"fn":"formulaTokens","args":["{base} * 2"]}
+{"fn":"formulaTokens","args":["true and false"]}
+{"fn":"formulaTokens","args":["true OR false"]}
+{"fn":"formulaTokens","args":["not true"]}
+{"fn":"formulaTokens","args":["!true || false"]}
+{"fn":"formulaTokens","args":["true and not false"]}
+{"fn":"formulaTokens","args":["true or true and false"]}
+{"fn":"formulaTokens","args":["not ({base} and false)"]}
+{"fn":"formulaTokens","args":["{base} == true"]}
+{"fn":"formulaTokens","args":["{base} != false"]}
+{"fn":"formulaTokens","args":["{width} > 600"]}
+{"fn":"formulaTokens","args":["{width} <= 600"]}
+{"fn":"formulaTokens","args":["{width} * 2 >= 1280 and {width} < 1000"]}
+{"fn":"formulaTokens","args":["{width} == 640"]}
+{"fn":"formulaTokens","args":["{width} != 640 or {width} < 0"]}
+{"fn":"formulaTokens","args":["not {width} > 600"]}
+{"fn":"formulaTokens","args":["{base} * 2 + 3"]}
+{"fn":"formulaTokens","args":["({base} * 2) + 3"]}
+{"fn":"formulaTokens","args":["({base} + 2) * 3"]}
+{"fn":"formulaTokens","args":["{base} - ({base} - 1)"]}
+{"fn":"formulaTokens","args":["({base} - {base}) - 1"]}
+{"fn":"formulaTokens","args":["{base} / ({base} * 2)"]}
+{"fn":"formulaTokens","args":["{base} + ({base} + 1)"]}
+{"fn":"formulaTokens","args":["-({base})"]}
+{"fn":"formulaTokens","args":["-({base} + 1)"]}
+{"fn":"formulaTokens","args":["- 4 * {base}"]}
+{"fn":"formulaTokens","args":["-(-{base})"]}
+{"fn":"formulaTokens","args":["NOT ({base} AND false)"]}
+{"fn":"formulaTokens","args":["({base} OR false) AND true"]}
+{"fn":"formulaTokens","args":["{width} > 1 AND {width} < 2"]}
+{"fn":"formulaTokens","args":["({width} > 1) == true"]}
+{"fn":"formulaTokens","args":["not not {base}"]}
+{"fn":"formulaTokens","args":["base * 3"]}
+{"fn":"formulaTokens","args":["md * 2"]}
+{"fn":"formulaTokens","args":["{space/md}"]}
+{"fn":"formulaTokens","args":["{missing} * 2"]}
+{"fn":"formulaTokens","args":["{derived} + 1"]}
+{"fn":"formulaTokens","args":["1 / 0"]}
+{"fn":"formulaTokens","args":["1e308 * 1e308"]}
+{"fn":"formulaTokens","args":["true"]}
+{"fn":"formulaTokens","args":["Math.random()"]}
+{"fn":"formulaTokens","args":["({base}).value"]}
+{"fn":"formulaTokens","args":["[1,2]"]}
+{"fn":"formulaTokens","args":["1;2"]}
+{"fn":"formulaTokens","args":["1 ** 2"]}
+{"fn":"formulaTokens","args":["a = 3"]}
+{"fn":"formulaTokens","args":["$reference0 + {base}"]}
+{"fn":"formulaTokens","args":["1 < 2 < 3"]}
+{"fn":"formulaTokens","args":["{base"]}
+{"fn":"formulaTokens","args":["{}"]}
+{"fn":"formulaTokens","args":["1 +"]}
+{"fn":"formulaTokens","args":["(1 + 2"]}
+{"fn":"formulaTokens","args":["1 2"]}
+{"fn":"formulaTokens","args":["false and {base}"]}
+{"fn":"formulaTokens","args":["false and false"]}
+{"fn":"formulaTokens","args":["false or false"]}
+{"fn":"formulaTokens","args":["false == false"]}
+{"fn":"formulaTokens","args":["false != false"]}
+{"fn":"formulaTokens","args":["false and true"]}
+{"fn":"formulaTokens","args":["false or true"]}
+{"fn":"formulaTokens","args":["false == true"]}
+{"fn":"formulaTokens","args":["false != true"]}
+{"fn":"formulaTokens","args":["true or false"]}
+{"fn":"formulaTokens","args":["true == false"]}
+{"fn":"formulaTokens","args":["true != false"]}
+{"fn":"formulaTokens","args":["true and true"]}
+{"fn":"formulaTokens","args":["true or true"]}
+{"fn":"formulaTokens","args":["true == true"]}
+{"fn":"formulaTokens","args":["true != true"]}
+{"fn":"formulaTokens","args":["{base} * 5"]}
+{"fn":"formulaTokens","args":["{#1999118271:807} * 2"]}
+{"fn":"formulaTokens","args":["{#1999118271:807}"]}
+{"fn":"formulaTokens","args":["{base} * {Other::factor}"]}
+{"fn":"formulaTokens","args":["{Other::base} + {base}"]}
+{"fn":"formulaTokens","args":["{#1999118271:824} * 2"]}
+{"fn":"formulaTokens","args":["{Other::factor} * 10"]}
+{"fn":"formulaTokens","args":["{space/md} * 2 - base"]}
+{"fn":"formulaTokens","args":["NOT (a<=1) and True"]}
+{"fn":"formulaTokens","args":["2 * {spa {base}"]}
+{"fn":"formulaTokens","args":["1 # 2"]}
+{"fn":"formulaTokens","args":["{a} + 1"]}
+{"fn":"formulaTokens","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)"]}
+{"fn":"formulaTokens","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)"]}
+{"fn":"formulaTokens","args":["{viewport} * 2 > 1000"]}
+{"fn":"formulaValueType","args":[1.5,0,[1.5]]}
+{"fn":"formulaValueType","args":["1.50"]}
+{"fn":"formulaValueType","args":[0.125,0,[0.125]]}
+{"fn":"formulaValueType","args":["0.12"]}
+{"fn":"formulaValueType","args":[100,0,[100]]}
+{"fn":"formulaValueType","args":["100"]}
+{"fn":"formulaValueType","args":[true]}
+{"fn":"formulaValueType","args":[true,0,[true]]}
+{"fn":"formulaValueType","args":["true"]}
+{"fn":"formulaValueType","args":["abc"]}
+{"fn":"formulaValueType","args":["abc",0,["abc"]]}
+{"fn":"formulaValueType","args":["a"]}
+{"fn":"formulaValueType","args":["b"]}
+{"fn":"formulaValueType","args":["a",0,["a","b"]]}
+{"fn":"formulaValueType","args":["b",1,["a","b"]]}
+{"fn":"formulaValueType","args":["ab"]}
+{"fn":"formulaValueType","args":["a",0,["a",1.5]]}
+{"fn":"formulaValueType","args":[1.5,1,["a",1.5]]}
+{"fn":"formulaValueType","args":["a1.50"]}
+{"fn":"formulaValueType","args":[1,0,[1,"b"]]}
+{"fn":"formulaValueType","args":["b",1,[1,"b"]]}
+{"fn":"formulaValueType","args":["1b"]}
+{"fn":"formulaValueType","args":["x"]}
+{"fn":"formulaValueType","args":[true,0,[true,"x"]]}
+{"fn":"formulaValueType","args":["x",1,[true,"x"]]}
+{"fn":"formulaValueType","args":["truex"]}
+{"fn":"formulaValueType","args":["n="]}
+{"fn":"formulaValueType","args":["n=",0,["n=",3]]}
+{"fn":"formulaValueType","args":[3,1,["n=",3]]}
+{"fn":"formulaValueType","args":["n=3"]}
+{"fn":"formulaValueType","args":[3,0,[3]]}
+{"fn":"formulaValueType","args":["3"]}
+{"fn":"formulaValueType","args":[" items"]}
+{"fn":"formulaValueType","args":["3",0,["3"," items"]]}
+{"fn":"formulaValueType","args":[" items",1,["3"," items"]]}
+{"fn":"formulaValueType","args":["3 items"]}
+{"fn":"formulaValueType","args":["Dark"]}
+{"fn":"formulaValueType","args":["Light"]}
+{"fn":"formulaValueType","args":[true,0,[true,"Dark","Light"]]}
+{"fn":"formulaValueType","args":["Dark",1,[true,"Dark","Light"]]}
+{"fn":"formulaValueType","args":["Light",2,[true,"Dark","Light"]]}
+{"fn":"formulaValueType","args":[0,0,[0]]}
+{"fn":"formulaValueType","args":[false]}
+{"fn":"formulaValueType","args":[1,0,[1]]}
+{"fn":"formulaValueType","args":[-1,0,[-1]]}
+{"fn":"formulaValueType","args":[""]}
+{"fn":"formulaValueType","args":["",0,[""]]}
+{"fn":"formulaValueType","args":["a",0,["a"]]}
+{"fn":"formulaValueType","args":["0"]}
+{"fn":"formulaValueType","args":["0",0,["0"]]}
+{"fn":"formulaValueType","args":["false"]}
+{"fn":"formulaValueType","args":["false",0,["false"]]}
+{"fn":"formulaValueType","args":["False"]}
+{"fn":"formulaValueType","args":["False",0,["False"]]}
+{"fn":"formulaValueType","args":[" false"]}
+{"fn":"formulaValueType","args":[" false",0,[" false"]]}
+{"fn":"formulaValueType","args":["no"]}
+{"fn":"formulaValueType","args":["no",0,["no"]]}
+{"fn":"formulaValueType","args":["OFF"]}
+{"fn":"formulaValueType","args":["OFF",0,["OFF"]]}
+{"fn":"formulaValueType","args":["null"]}
+{"fn":"formulaValueType","args":["null",0,["null"]]}
+{"fn":"formulaValueType","args":[" "]}
+{"fn":"formulaValueType","args":[" ",0,[" "]]}
+{"fn":"formulaValueType","args":["n o"]}
+{"fn":"formulaValueType","args":["n o",0,["n o"]]}
+{"fn":"formulaValueType","args":[false,0,[false]]}
+{"fn":"formulaValueType","args":[true,0,[true,1,2]]}
+{"fn":"formulaValueType","args":[1,1,[true,1,2]]}
+{"fn":"formulaValueType","args":[2,2,[true,1,2]]}
+{"fn":"formulaValueType","args":[1]}
+{"fn":"formulaValueType","args":[640,0,[640,600]]}
+{"fn":"formulaValueType","args":[600,1,[640,600]]}
+{"fn":"formulaValueType","args":[3,0,[3,2]]}
+{"fn":"formulaValueType","args":[2,1,[3,2]]}
+{"fn":"formulaValueType","args":[true,0,[true,6,0]]}
+{"fn":"formulaValueType","args":[6,1,[true,6,0]]}
+{"fn":"formulaValueType","args":[0,2,[true,6,0]]}
+{"fn":"formulaValueType","args":[6]}
+{"fn":"formulaValueType","args":["Ada"]}
+{"fn":"formulaValueType","args":["Ada",0,["Ada"]]}
+{"fn":"formulaValueType","args":[true,0,[true,true,false]]}
+{"fn":"formulaValueType","args":[true,1,[true,true,false]]}
+{"fn":"formulaValueType","args":[false,2,[true,true,false]]}
+{"fn":"formulaValueType","args":[{"r":0,"g":0,"b":0,"a":1}]}
+{"fn":"formulaValueType","args":[{"r":1,"g":1,"b":1,"a":1}]}
+{"fn":"formulaValueType","args":[true,0,[true,{"r":0,"g":0,"b":0,"a":1},{"r":1,"g":1,"b":1,"a":1}]]}
+{"fn":"formulaValueType","args":[{"r":0,"g":0,"b":0,"a":1},1,[true,{"r":0,"g":0,"b":0,"a":1},{"r":1,"g":1,"b":1,"a":1}]]}
+{"fn":"formulaValueType","args":[{"r":1,"g":1,"b":1,"a":1},2,[true,{"r":0,"g":0,"b":0,"a":1},{"r":1,"g":1,"b":1,"a":1}]]}
+{"fn":"formulaValueType","args":[{"r":1,"g":0,"b":0,"a":0.5019607843137255}]}
+{"fn":"formulaValueType","args":[false,0,[false,{"r":0,"g":0,"b":0,"a":1},{"r":1,"g":0,"b":0,"a":0.5019607843137255}]]}
+{"fn":"formulaValueType","args":[{"r":0,"g":0,"b":0,"a":1},1,[false,{"r":0,"g":0,"b":0,"a":1},{"r":1,"g":0,"b":0,"a":0.5019607843137255}]]}
+{"fn":"formulaValueType","args":[{"r":1,"g":0,"b":0,"a":0.5019607843137255},2,[false,{"r":0,"g":0,"b":0,"a":1},{"r":1,"g":0,"b":0,"a":0.5019607843137255}]]}
+{"fn":"formulaValueType","args":[1,0,[1,2]]}
+{"fn":"formulaValueType","args":[2,1,[1,2]]}
+{"fn":"formulaValueType","args":["a",0,["a",3]]}
+{"fn":"formulaValueType","args":[3,1,["a",3]]}
+{"fn":"formulaValueType","args":["a3"]}
+{"fn":"formulaValueType","args":[2]}
+{"fn":"formulaValueType","args":["c"]}
+{"fn":"formulaValueType","args":["b",0,["b","c"]]}
+{"fn":"formulaValueType","args":["c",1,["b","c"]]}
+{"fn":"formulaValueType","args":["bc"]}
+{"fn":"formulaValueType","args":["a",0,["a","bc"]]}
+{"fn":"formulaValueType","args":["bc",1,["a","bc"]]}
+{"fn":"formulaValueType","args":["ab",0,["ab","c"]]}
+{"fn":"formulaValueType","args":["c",1,["ab","c"]]}
+{"fn":"formulaValueType","args":[3,0,[3,1]]}
+{"fn":"formulaValueType","args":[1,1,[3,1]]}
+{"fn":"formulaValueType","args":["Ada",0,["Ada",4]]}
+{"fn":"formulaValueType","args":[4,1,["Ada",4]]}
+{"fn":"formulaValueType","args":["Ada4"]}
+{"fn":"formulaValueType","args":[3,0,[3,"b"]]}
+{"fn":"formulaValueType","args":["b",1,[3,"b"]]}
+{"fn":"formulaValueType","args":["3b"]}
+{"fn":"formulaValueType","args":["a",0,["a","3b"]]}
+{"fn":"formulaValueType","args":["3b",1,["a","3b"]]}
+{"fn":"formulaValueType","args":["a3b"]}
+{"fn":"formulaValueType","args":[2,0,[2,"b"]]}
+{"fn":"formulaValueType","args":["b",1,[2,"b"]]}
+{"fn":"formulaValueType","args":["2b"]}
+{"fn":"formulaValueType","args":[1,0,[1,"2b"]]}
+{"fn":"formulaValueType","args":["2b",1,[1,"2b"]]}
+{"fn":"formulaValueType","args":["12b"]}
+{"fn":"formulaValueType","args":["b",0,["b",1]]}
+{"fn":"formulaValueType","args":[1,1,["b",1]]}
+{"fn":"formulaValueType","args":["b1"]}
+{"fn":"formulaValueType","args":["b1",0,["b1","c"]]}
+{"fn":"formulaValueType","args":["c",1,["b1","c"]]}
+{"fn":"formulaValueType","args":["b1c"]}
+{"fn":"formulaValueType","args":["a",0,["a","b1c"]]}
+{"fn":"formulaValueType","args":["b1c",1,["a","b1c"]]}
+{"fn":"formulaValueType","args":["ab1c"]}
+{"fn":"formulaValueType","args":["Hi"]}
+{"fn":"formulaValueType","args":["Hello, "]}
+{"fn":"formulaValueType","args":["Hello, ",0,["Hello, ","Ada"]]}
+{"fn":"formulaValueType","args":["Ada",1,["Hello, ","Ada"]]}
+{"fn":"formulaValueType","args":["Hello, Ada"]}
+{"fn":"formulaValueType","args":[true,0,[true,"Hi","Hello, Ada"]]}
+{"fn":"formulaValueType","args":["Hi",1,[true,"Hi","Hello, Ada"]]}
+{"fn":"formulaValueType","args":["Hello, Ada",2,[true,"Hi","Hello, Ada"]]}
+{"fn":"formulaValueType","args":["say \"hi\""]}
+{"fn":"formulaValueType","args":["say \"hi\"",0,["say \"hi\"","3"]]}
+{"fn":"formulaValueType","args":["3",1,["say \"hi\"","3"]]}
+{"fn":"formulaValueType","args":["say \"hi\"3"]}
+{"fn":"formulaValueType","args":[{"r":1,"g":0,"b":0,"a":1}]}
+{"fn":"formulaValueType","args":[{"r":0,"g":1,"b":0,"a":0.5019607843137255}]}
+{"fn":"formulaValueType","args":[true,0,[true,{"r":1,"g":0,"b":0,"a":1},{"r":0,"g":1,"b":0,"a":0.5019607843137255}]]}
+{"fn":"formulaValueType","args":[{"r":1,"g":0,"b":0,"a":1},1,[true,{"r":1,"g":0,"b":0,"a":1},{"r":0,"g":1,"b":0,"a":0.5019607843137255}]]}
+{"fn":"formulaValueType","args":[{"r":0,"g":1,"b":0,"a":0.5019607843137255},2,[true,{"r":1,"g":0,"b":0,"a":1},{"r":0,"g":1,"b":0,"a":0.5019607843137255}]]}
+{"fn":"formulaValueType","args":[1.5]}
+{"fn":"formulaValueType","args":[4,0,[4,2]]}
+{"fn":"formulaValueType","args":[2,1,[4,2]]}
+{"fn":"formulaValueType","args":[2,0,[2,1]]}
+{"fn":"formulaValueType","args":[1,1,[2,1]]}
+{"fn":"formulaValueType","args":[3,0,[3,3]]}
+{"fn":"formulaValueType","args":[3,1,[3,3]]}
+{"fn":"formulaValueType","args":[8,0,[8,1]]}
+{"fn":"formulaValueType","args":[1,1,[8,1]]}
+{"fn":"formulaValueType","args":[9]}
+{"fn":"formulaValueType","args":[4,0,[4]]}
+{"fn":"formulaValueType","args":[-4,0,[-4,2]]}
+{"fn":"formulaValueType","args":[2,1,[-4,2]]}
+{"fn":"formulaValueType","args":[-2]}
+{"fn":"formulaValueType","args":[1000,0,[1000,2]]}
+{"fn":"formulaValueType","args":[2,1,[1000,2]]}
+{"fn":"formulaValueType","args":[500]}
+{"fn":"formulaValueType","args":[8]}
+{"fn":"formulaValueType","args":[6,0,[6,2]]}
+{"fn":"formulaValueType","args":[2,1,[6,2]]}
+{"fn":"formulaValueType","args":[12]}
+{"fn":"formulaValueType","args":[true,0,[true,false]]}
+{"fn":"formulaValueType","args":[false,1,[true,false]]}
+{"fn":"formulaValueType","args":[false,0,[false,false]]}
+{"fn":"formulaValueType","args":[false,1,[false,false]]}
+{"fn":"formulaValueType","args":[true,0,[true,true]]}
+{"fn":"formulaValueType","args":[true,1,[true,true]]}
+{"fn":"formulaValueType","args":[640,0,[640,2]]}
+{"fn":"formulaValueType","args":[2,1,[640,2]]}
+{"fn":"formulaValueType","args":[1280,0,[1280,1280]]}
+{"fn":"formulaValueType","args":[1280,1,[1280,1280]]}
+{"fn":"formulaValueType","args":[640,0,[640,1000]]}
+{"fn":"formulaValueType","args":[1000,1,[640,1000]]}
+{"fn":"formulaValueType","args":[640,0,[640,640]]}
+{"fn":"formulaValueType","args":[640,1,[640,640]]}
+{"fn":"formulaValueType","args":[640,0,[640,0]]}
+{"fn":"formulaValueType","args":[0,1,[640,0]]}
+{"fn":"formulaValueType","args":[8,0,[8,3]]}
+{"fn":"formulaValueType","args":[3,1,[8,3]]}
+{"fn":"formulaValueType","args":[11]}
+{"fn":"formulaValueType","args":[6,0,[6,3]]}
+{"fn":"formulaValueType","args":[3,1,[6,3]]}
+{"fn":"formulaValueType","args":[18]}
+{"fn":"formulaValueType","args":[4,0,[4,1]]}
+{"fn":"formulaValueType","args":[1,1,[4,1]]}
+{"fn":"formulaValueType","args":[4,0,[4,3]]}
+{"fn":"formulaValueType","args":[3,1,[4,3]]}
+{"fn":"formulaValueType","args":[4,0,[4,4]]}
+{"fn":"formulaValueType","args":[4,1,[4,4]]}
+{"fn":"formulaValueType","args":[0,0,[0,1]]}
+{"fn":"formulaValueType","args":[1,1,[0,1]]}
+{"fn":"formulaValueType","args":[-1]}
+{"fn":"formulaValueType","args":[4,0,[4,8]]}
+{"fn":"formulaValueType","args":[8,1,[4,8]]}
+{"fn":"formulaValueType","args":[0.5]}
+{"fn":"formulaValueType","args":[4,0,[4,5]]}
+{"fn":"formulaValueType","args":[5,1,[4,5]]}
+{"fn":"formulaValueType","args":[-4]}
+{"fn":"formulaValueType","args":[5,0,[5]]}
+{"fn":"formulaValueType","args":[-5]}
+{"fn":"formulaValueType","args":[-4,0,[-4,4]]}
+{"fn":"formulaValueType","args":[4,1,[-4,4]]}
+{"fn":"formulaValueType","args":[-16]}
+{"fn":"formulaValueType","args":[-4,0,[-4]]}
+{"fn":"formulaValueType","args":[4]}
+{"fn":"formulaValueType","args":[640,0,[640,1]]}
+{"fn":"formulaValueType","args":[1,1,[640,1]]}
+{"fn":"formulaValueType","args":[1,0,[1,0]]}
+{"fn":"formulaValueType","args":[0,1,[1,0]]}
+{"fn":"formulaValueType","args":[1e+308,0,[1e+308,1e+308]]}
+{"fn":"formulaValueType","args":[1e+308,1,[1e+308,1e+308]]}
+{"fn":"formulaValueType","args":[false,0,[false,true]]}
+{"fn":"formulaValueType","args":[true,1,[false,true]]}
+{"fn":"formulaValueType","args":[20]}
+{"fn":"formulaValueType","args":[6,0,[6,5]]}
+{"fn":"formulaValueType","args":[5,1,[6,5]]}
+{"fn":"formulaValueType","args":[30]}
+{"fn":"formulaValueType","args":[10,0,[10,2]]}
+{"fn":"formulaValueType","args":[2,1,[10,2]]}
+{"fn":"formulaValueType","args":[10,0,[10,4]]}
+{"fn":"formulaValueType","args":[4,1,[10,4]]}
+{"fn":"formulaValueType","args":[14]}
+{"fn":"formulaValueType","args":[{"$num":"Infinity"}]}
+{"fn":"formulaValueType","args":[8,0,[8,8]]}
+{"fn":"formulaValueType","args":[8,1,[8,8]]}
+{"fn":"formulaValueType","args":[16]}
+{"fn":"formulaValueType","args":[16,0,[16,16]]}
+{"fn":"formulaValueType","args":[16,1,[16,16]]}
+{"fn":"formulaValueType","args":[32]}
+{"fn":"formulaValueType","args":[32,0,[32,32]]}
+{"fn":"formulaValueType","args":[32,1,[32,32]]}
+{"fn":"formulaValueType","args":[64]}
+{"fn":"formulaValueType","args":[64,0,[64,64]]}
+{"fn":"formulaValueType","args":[64,1,[64,64]]}
+{"fn":"formulaValueType","args":[128]}
+{"fn":"formulaValueType","args":[128,0,[128,128]]}
+{"fn":"formulaValueType","args":[128,1,[128,128]]}
+{"fn":"formulaValueType","args":[256]}
+{"fn":"formulaValueType","args":[256,0,[256,256]]}
+{"fn":"formulaValueType","args":[256,1,[256,256]]}
+{"fn":"formulaValueType","args":[512]}
+{"fn":"formulaValueType","args":[512,0,[512,512]]}
+{"fn":"formulaValueType","args":[512,1,[512,512]]}
+{"fn":"formulaValueType","args":[1024]}
+{"fn":"formulaValueType","args":[1024,0,[1024,1024]]}
+{"fn":"formulaValueType","args":[1024,1,[1024,1024]]}
+{"fn":"formulaValueType","args":[2048]}
+{"fn":"formulaValueType","args":[2048,0,[2048,2048]]}
+{"fn":"formulaValueType","args":[2048,1,[2048,2048]]}
+{"fn":"formulaValueType","args":[4096]}
+{"fn":"formulaValueType","args":[4096,0,[4096,4096]]}
+{"fn":"formulaValueType","args":[4096,1,[4096,4096]]}
+{"fn":"formulaValueType","args":[8192]}
+{"fn":"formulaValueType","args":[8192,0,[8192,8192]]}
+{"fn":"formulaValueType","args":[8192,1,[8192,8192]]}
+{"fn":"formulaValueType","args":[16384]}
+{"fn":"formulaValueType","args":[16384,0,[16384,16384]]}
+{"fn":"formulaValueType","args":[16384,1,[16384,16384]]}
+{"fn":"formulaValueType","args":[32768]}
+{"fn":"formulaValueType","args":[32768,0,[32768,32768]]}
+{"fn":"formulaValueType","args":[32768,1,[32768,32768]]}
+{"fn":"formulaValueType","args":[65536]}
+{"fn":"formulaValueType","args":[65536,0,[65536,65536]]}
+{"fn":"formulaValueType","args":[65536,1,[65536,65536]]}
+{"fn":"formulaValueType","args":[131072]}
+{"fn":"formulaValueType","args":[131072,0,[131072,131072]]}
+{"fn":"formulaValueType","args":[131072,1,[131072,131072]]}
+{"fn":"formulaValueType","args":[262144]}
+{"fn":"formulaValueType","args":[262144,0,[262144,262144]]}
+{"fn":"formulaValueType","args":[262144,1,[262144,262144]]}
+{"fn":"formulaValueType","args":[524288]}
+{"fn":"formulaValueType","args":[524288,0,[524288,524288]]}
+{"fn":"formulaValueType","args":[524288,1,[524288,524288]]}
+{"fn":"formulaValueType","args":[1048576]}
+{"fn":"formulaValueType","args":[1048576,0,[1048576,1048576]]}
+{"fn":"formulaValueType","args":[1048576,1,[1048576,1048576]]}
+{"fn":"formulaValueType","args":[2097152]}
+{"fn":"formulaValueType","args":[2097152,0,[2097152,2097152]]}
+{"fn":"formulaValueType","args":[2097152,1,[2097152,2097152]]}
+{"fn":"formulaValueType","args":[4194304]}
+{"fn":"formulaValueType","args":[4194304,0,[4194304,4194304]]}
+{"fn":"formulaValueType","args":[4194304,1,[4194304,4194304]]}
+{"fn":"formulaValueType","args":[8388608]}
+{"fn":"formulaValueType","args":[8388608,0,[8388608,8388608]]}
+{"fn":"formulaValueType","args":[8388608,1,[8388608,8388608]]}
+{"fn":"formulaValueType","args":[16777216]}
+{"fn":"formulaValueType","args":[16777216,0,[16777216,16777216]]}
+{"fn":"formulaValueType","args":[16777216,1,[16777216,16777216]]}
+{"fn":"formulaValueType","args":[33554432]}
+{"fn":"formulaValueType","args":[33554432,0,[33554432,33554432]]}
+{"fn":"formulaValueType","args":[33554432,1,[33554432,33554432]]}
+{"fn":"formulaValueType","args":[67108864]}
+{"fn":"formulaValueType","args":[67108864,0,[67108864,67108864]]}
+{"fn":"formulaValueType","args":[67108864,1,[67108864,67108864]]}
+{"fn":"formulaValueType","args":[134217728]}
+{"fn":"formulaValueType","args":[2,0,[2,2]]}
+{"fn":"formulaValueType","args":[2,1,[2,2]]}
+{"fn":"formulaValueType","args":[true,0,[true,1]]}
+{"fn":"formulaValueType","args":[1,1,[true,1]]}
+{"fn":"formulaValueType","args":[1,0,[1,true]]}
+{"fn":"formulaValueType","args":[true,1,[1,true]]}
+{"fn":"formulaValueType","args":[2,0,[2,10]]}
+{"fn":"formulaValueType","args":[10,1,[2,10]]}
+{"fn":"formulaValueType","args":[1280,0,[1280,1024]]}
+{"fn":"formulaValueType","args":[1024,1,[1280,1024]]}
+{"fn":"formulaValueType","args":[1280,0,[1280,600]]}
+{"fn":"formulaValueType","args":[600,1,[1280,600]]}
+{"fn":"formulaValueType","args":[1280,0,[1280,2]]}
+{"fn":"formulaValueType","args":[2,1,[1280,2]]}
+{"fn":"formulaValueType","args":[2560,0,[2560,1000]]}
+{"fn":"formulaValueType","args":[1000,1,[2560,1000]]}
+{"fn":"readFormulaToken","args":["text(1.5)",0]}
+{"fn":"readFormulaToken","args":["text(1.5)",4]}
+{"fn":"readFormulaToken","args":["text(1.5)",5]}
+{"fn":"readFormulaToken","args":["text(1.5)",8]}
+{"fn":"readFormulaToken","args":["text(0.125)",0]}
+{"fn":"readFormulaToken","args":["text(0.125)",4]}
+{"fn":"readFormulaToken","args":["text(0.125)",5]}
+{"fn":"readFormulaToken","args":["text(0.125)",10]}
+{"fn":"readFormulaToken","args":["text(100)",0]}
+{"fn":"readFormulaToken","args":["text(100)",4]}
+{"fn":"readFormulaToken","args":["text(100)",5]}
+{"fn":"readFormulaToken","args":["text(100)",8]}
+{"fn":"readFormulaToken","args":["text(true)",0]}
+{"fn":"readFormulaToken","args":["text(true)",4]}
+{"fn":"readFormulaToken","args":["text(true)",5]}
+{"fn":"readFormulaToken","args":["text(true)",9]}
+{"fn":"readFormulaToken","args":["text(\"abc\")",0]}
+{"fn":"readFormulaToken","args":["text(\"abc\")",4]}
+{"fn":"readFormulaToken","args":["text(\"abc\")",5]}
+{"fn":"readFormulaToken","args":["text(\"abc\")",10]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\"",0]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\"",4]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\"",6]}
+{"fn":"readFormulaToken","args":["\"a\" + 1.5",0]}
+{"fn":"readFormulaToken","args":["\"a\" + 1.5",4]}
+{"fn":"readFormulaToken","args":["\"a\" + 1.5",6]}
+{"fn":"readFormulaToken","args":["1 + \"b\"",0]}
+{"fn":"readFormulaToken","args":["1 + \"b\"",2]}
+{"fn":"readFormulaToken","args":["1 + \"b\"",4]}
+{"fn":"readFormulaToken","args":["true + \"x\"",0]}
+{"fn":"readFormulaToken","args":["true + \"x\"",5]}
+{"fn":"readFormulaToken","args":["true + \"x\"",7]}
+{"fn":"readFormulaToken","args":["\"n=\" + 3",0]}
+{"fn":"readFormulaToken","args":["\"n=\" + 3",5]}
+{"fn":"readFormulaToken","args":["\"n=\" + 3",7]}
+{"fn":"readFormulaToken","args":["text({count}) + \" items\"",0]}
+{"fn":"readFormulaToken","args":["text({count}) + \" items\"",4]}
+{"fn":"readFormulaToken","args":["text({count}) + \" items\"",5]}
+{"fn":"readFormulaToken","args":["text({count}) + \" items\"",12]}
+{"fn":"readFormulaToken","args":["text({count}) + \" items\"",14]}
+{"fn":"readFormulaToken","args":["text({count}) + \" items\"",16]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",0]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",2]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",3]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",9]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",11]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",17]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",19]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Dark\", \"Light\")",26]}
+{"fn":"readFormulaToken","args":["truthy(0)",0]}
+{"fn":"readFormulaToken","args":["truthy(0)",6]}
+{"fn":"readFormulaToken","args":["truthy(0)",7]}
+{"fn":"readFormulaToken","args":["truthy(0)",8]}
+{"fn":"readFormulaToken","args":["truthy(1)",0]}
+{"fn":"readFormulaToken","args":["truthy(1)",6]}
+{"fn":"readFormulaToken","args":["truthy(1)",7]}
+{"fn":"readFormulaToken","args":["truthy(1)",8]}
+{"fn":"readFormulaToken","args":["truthy(-1)",0]}
+{"fn":"readFormulaToken","args":["truthy(-1)",6]}
+{"fn":"readFormulaToken","args":["truthy(-1)",7]}
+{"fn":"readFormulaToken","args":["truthy(-1)",8]}
+{"fn":"readFormulaToken","args":["truthy(-1)",9]}
+{"fn":"readFormulaToken","args":["truthy(\"\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"\")",9]}
+{"fn":"readFormulaToken","args":["truthy(\"a\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"a\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"a\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"a\")",10]}
+{"fn":"readFormulaToken","args":["truthy(\"0\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"0\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"0\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"0\")",10]}
+{"fn":"readFormulaToken","args":["truthy(\"false\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"false\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"false\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"false\")",14]}
+{"fn":"readFormulaToken","args":["truthy(\"False\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"False\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"False\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"False\")",14]}
+{"fn":"readFormulaToken","args":["truthy(\" false\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\" false\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\" false\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\" false\")",15]}
+{"fn":"readFormulaToken","args":["truthy(\"no\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"no\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"no\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"no\")",11]}
+{"fn":"readFormulaToken","args":["truthy(\"OFF\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"OFF\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"OFF\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"OFF\")",12]}
+{"fn":"readFormulaToken","args":["truthy(\"null\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"null\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"null\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"null\")",13]}
+{"fn":"readFormulaToken","args":["truthy(\" \")",0]}
+{"fn":"readFormulaToken","args":["truthy(\" \")",6]}
+{"fn":"readFormulaToken","args":["truthy(\" \")",7]}
+{"fn":"readFormulaToken","args":["truthy(\" \")",10]}
+{"fn":"readFormulaToken","args":["truthy(\"n o\")",0]}
+{"fn":"readFormulaToken","args":["truthy(\"n o\")",6]}
+{"fn":"readFormulaToken","args":["truthy(\"n o\")",7]}
+{"fn":"readFormulaToken","args":["truthy(\"n o\")",12]}
+{"fn":"readFormulaToken","args":["truthy(true)",0]}
+{"fn":"readFormulaToken","args":["truthy(true)",6]}
+{"fn":"readFormulaToken","args":["truthy(true)",7]}
+{"fn":"readFormulaToken","args":["truthy(true)",11]}
+{"fn":"readFormulaToken","args":["truthy(false)",0]}
+{"fn":"readFormulaToken","args":["truthy(false)",6]}
+{"fn":"readFormulaToken","args":["truthy(false)",7]}
+{"fn":"readFormulaToken","args":["truthy(false)",12]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",0]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",2]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",3]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",7]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",9]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",10]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",12]}
+{"fn":"readFormulaToken","args":["if(true, 1, 2)",13]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",0]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",2]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",3]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",11]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",13]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",16]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",18]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",26]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",28]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",29]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",31]}
+{"fn":"readFormulaToken","args":["if({width} > 600, {count} * 2, 0)",32]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",0]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",2]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",3]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",9]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",10]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",16]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",17]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",19]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",25]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",27]}
+{"fn":"readFormulaToken","args":["if(truthy({name}), {dark}, false)",32]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",0]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",2]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",3]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",9]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",11]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",16]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",18]}
+{"fn":"readFormulaToken","args":["if({dark}, {ink}, #FFFFFF)",25]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",0]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",2]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",3]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",7]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",13]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",15]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",20]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",22]}
+{"fn":"readFormulaToken","args":["if(not {dark}, {ink}, #FF000080)",31]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",0]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",2]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",3]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",4]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",6]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",7]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",9]}
+{"fn":"readFormulaToken","args":["if(5, 1, 2)",10]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",0]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",2]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",3]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",7]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",9]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",10]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",12]}
+{"fn":"readFormulaToken","args":["if(true, 1, \"a\")",15]}
+{"fn":"readFormulaToken","args":["if(true, 1)",0]}
+{"fn":"readFormulaToken","args":["if(true, 1)",2]}
+{"fn":"readFormulaToken","args":["if(true, 1)",3]}
+{"fn":"readFormulaToken","args":["if(true, 1)",7]}
+{"fn":"readFormulaToken","args":["if(true, 1)",9]}
+{"fn":"readFormulaToken","args":["if(true, 1)",10]}
+{"fn":"readFormulaToken","args":["text()",0]}
+{"fn":"readFormulaToken","args":["text()",4]}
+{"fn":"readFormulaToken","args":["text()",5]}
+{"fn":"readFormulaToken","args":["text({ink})",0]}
+{"fn":"readFormulaToken","args":["text({ink})",4]}
+{"fn":"readFormulaToken","args":["text({ink})",5]}
+{"fn":"readFormulaToken","args":["text({ink})",10]}
+{"fn":"readFormulaToken","args":["\"a\" - 1",0]}
+{"fn":"readFormulaToken","args":["\"a\" - 1",4]}
+{"fn":"readFormulaToken","args":["\"a\" - 1",6]}
+{"fn":"readFormulaToken","args":["\"1\" == 1",0]}
+{"fn":"readFormulaToken","args":["\"1\" == 1",4]}
+{"fn":"readFormulaToken","args":["\"1\" == 1",7]}
+{"fn":"readFormulaToken","args":["true + 1",0]}
+{"fn":"readFormulaToken","args":["true + 1",5]}
+{"fn":"readFormulaToken","args":["true + 1",7]}
+{"fn":"readFormulaToken","args":["\"abc",0]}
+{"fn":"readFormulaToken","args":["if true",0]}
+{"fn":"readFormulaToken","args":["if true",3]}
+{"fn":"readFormulaToken","args":["\"a\" + 1",0]}
+{"fn":"readFormulaToken","args":["\"a\" + 1",4]}
+{"fn":"readFormulaToken","args":["\"a\" + 1",6]}
+{"fn":"readFormulaToken","args":["#12345",0]}
+{"fn":"readFormulaToken","args":["#12345",1]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",0]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",4]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",6]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",7]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",9]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",11]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2)",12]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",0]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",4]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",6]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",7]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",11]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",13]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + \"c\")",16]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\" + \"c\"",0]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\" + \"c\"",4]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\" + \"c\"",6]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\" + \"c\"",10]}
+{"fn":"readFormulaToken","args":["\"a\" + \"b\" + \"c\"",12]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",0]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",7]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",9]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",10]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",18]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",20]}
+{"fn":"readFormulaToken","args":["{name} + ({count} + 1)",21]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",0]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",4]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",6]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",7]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",9]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",11]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",13]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",15]}
+{"fn":"readFormulaToken","args":["\"a\" + (1 + 2 + \"b\")",18]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",0]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",2]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",4]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",5]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",7]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",9]}
+{"fn":"readFormulaToken","args":["1 + (2 + \"b\")",12]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",0]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",4]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",6]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",7]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",11]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",13]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",15]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",17]}
+{"fn":"readFormulaToken","args":["\"a\" + (\"b\" + 1 + \"c\")",20]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",0]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",2]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",3]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",9]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",11]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",15]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",17]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",27]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",29]}
+{"fn":"readFormulaToken","args":["IF({dark}, \"Hi\", \"Hello, \" + {name})",35]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",0]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",2]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",3]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",9]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",11]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",15]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",17]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",27]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",29]}
+{"fn":"readFormulaToken","args":["if({dark}, \"Hi\", \"Hello, \" + {name})",35]}
+{"fn":"readFormulaToken","args":["\"say \\\"hi\\\"\" + text({count})",0]}
+{"fn":"readFormulaToken","args":["\"say \\\"hi\\\"\" + text({count})",13]}
+{"fn":"readFormulaToken","args":["\"say \\\"hi\\\"\" + text({count})",15]}
+{"fn":"readFormulaToken","args":["\"say \\\"hi\\\"\" + text({count})",19]}
+{"fn":"readFormulaToken","args":["\"say \\\"hi\\\"\" + text({count})",20]}
+{"fn":"readFormulaToken","args":["\"say \\\"hi\\\"\" + text({count})",27]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",0]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",2]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",3]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",9]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",11]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",18]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",20]}
+{"fn":"readFormulaToken","args":["if({dark}, #ff0000, #00FF0080)",29]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",0]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",2]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",3]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",6]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",8]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",14]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",16]}
+{"fn":"readFormulaToken","args":["if({a}, \"x, y\", #FF0000)",23]}
+{"fn":"readFormulaToken","args":["\"Hello, {na",0]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",0]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",7]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",9]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",11]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",13]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",15]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",17]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",18]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",20]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",22]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3 / (2 + 1)",23]}
+{"fn":"readFormulaToken","args":["-{base} + +2",0]}
+{"fn":"readFormulaToken","args":["-{base} + +2",1]}
+{"fn":"readFormulaToken","args":["-{base} + +2",8]}
+{"fn":"readFormulaToken","args":["-{base} + +2",10]}
+{"fn":"readFormulaToken","args":["-{base} + +2",11]}
+{"fn":"readFormulaToken","args":["1e3 / 2",0]}
+{"fn":"readFormulaToken","args":["1e3 / 2",4]}
+{"fn":"readFormulaToken","args":["1e3 / 2",6]}
+{"fn":"readFormulaToken","args":["{base} * 2",0]}
+{"fn":"readFormulaToken","args":["{base} * 2",7]}
+{"fn":"readFormulaToken","args":["{base} * 2",9]}
+{"fn":"readFormulaToken","args":["true and false",0]}
+{"fn":"readFormulaToken","args":["true and false",5]}
+{"fn":"readFormulaToken","args":["true and false",9]}
+{"fn":"readFormulaToken","args":["true OR false",0]}
+{"fn":"readFormulaToken","args":["true OR false",5]}
+{"fn":"readFormulaToken","args":["true OR false",8]}
+{"fn":"readFormulaToken","args":["not true",0]}
+{"fn":"readFormulaToken","args":["not true",4]}
+{"fn":"readFormulaToken","args":["!true || false",0]}
+{"fn":"readFormulaToken","args":["!true || false",1]}
+{"fn":"readFormulaToken","args":["!true || false",6]}
+{"fn":"readFormulaToken","args":["!true || false",9]}
+{"fn":"readFormulaToken","args":["true and not false",0]}
+{"fn":"readFormulaToken","args":["true and not false",5]}
+{"fn":"readFormulaToken","args":["true and not false",9]}
+{"fn":"readFormulaToken","args":["true and not false",13]}
+{"fn":"readFormulaToken","args":["true or true and false",0]}
+{"fn":"readFormulaToken","args":["true or true and false",5]}
+{"fn":"readFormulaToken","args":["true or true and false",8]}
+{"fn":"readFormulaToken","args":["true or true and false",13]}
+{"fn":"readFormulaToken","args":["true or true and false",17]}
+{"fn":"readFormulaToken","args":["not ({base} and false)",0]}
+{"fn":"readFormulaToken","args":["not ({base} and false)",4]}
+{"fn":"readFormulaToken","args":["not ({base} and false)",5]}
+{"fn":"readFormulaToken","args":["not ({base} and false)",12]}
+{"fn":"readFormulaToken","args":["not ({base} and false)",16]}
+{"fn":"readFormulaToken","args":["not ({base} and false)",21]}
+{"fn":"readFormulaToken","args":["{base} == true",0]}
+{"fn":"readFormulaToken","args":["{base} == true",7]}
+{"fn":"readFormulaToken","args":["{base} == true",10]}
+{"fn":"readFormulaToken","args":["{base} != false",0]}
+{"fn":"readFormulaToken","args":["{base} != false",7]}
+{"fn":"readFormulaToken","args":["{base} != false",10]}
+{"fn":"readFormulaToken","args":["{width} > 600",0]}
+{"fn":"readFormulaToken","args":["{width} > 600",8]}
+{"fn":"readFormulaToken","args":["{width} > 600",10]}
+{"fn":"readFormulaToken","args":["{width} <= 600",0]}
+{"fn":"readFormulaToken","args":["{width} <= 600",8]}
+{"fn":"readFormulaToken","args":["{width} <= 600",11]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",0]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",8]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",10]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",12]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",15]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",20]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",24]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",32]}
+{"fn":"readFormulaToken","args":["{width} * 2 >= 1280 and {width} < 1000",34]}
+{"fn":"readFormulaToken","args":["{width} == 640",0]}
+{"fn":"readFormulaToken","args":["{width} == 640",8]}
+{"fn":"readFormulaToken","args":["{width} == 640",11]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",0]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",8]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",11]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",15]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",18]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",26]}
+{"fn":"readFormulaToken","args":["{width} != 640 or {width} < 0",28]}
+{"fn":"readFormulaToken","args":["not {width} > 600",0]}
+{"fn":"readFormulaToken","args":["not {width} > 600",4]}
+{"fn":"readFormulaToken","args":["not {width} > 600",12]}
+{"fn":"readFormulaToken","args":["not {width} > 600",14]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3",0]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3",7]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3",9]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3",11]}
+{"fn":"readFormulaToken","args":["{base} * 2 + 3",13]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",0]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",1]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",8]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",10]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",11]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",13]}
+{"fn":"readFormulaToken","args":["({base} * 2) + 3",15]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",0]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",1]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",8]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",10]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",11]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",13]}
+{"fn":"readFormulaToken","args":["({base} + 2) * 3",15]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",0]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",7]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",9]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",10]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",17]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",19]}
+{"fn":"readFormulaToken","args":["{base} - ({base} - 1)",20]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",0]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",1]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",8]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",10]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",16]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",18]}
+{"fn":"readFormulaToken","args":["({base} - {base}) - 1",20]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",0]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",7]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",9]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",10]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",17]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",19]}
+{"fn":"readFormulaToken","args":["{base} / ({base} * 2)",20]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",0]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",7]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",9]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",10]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",17]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",19]}
+{"fn":"readFormulaToken","args":["{base} + ({base} + 1)",20]}
+{"fn":"readFormulaToken","args":["-({base})",0]}
+{"fn":"readFormulaToken","args":["-({base})",1]}
+{"fn":"readFormulaToken","args":["-({base})",2]}
+{"fn":"readFormulaToken","args":["-({base})",8]}
+{"fn":"readFormulaToken","args":["-({base} + 1)",0]}
+{"fn":"readFormulaToken","args":["-({base} + 1)",1]}
+{"fn":"readFormulaToken","args":["-({base} + 1)",2]}
+{"fn":"readFormulaToken","args":["-({base} + 1)",9]}
+{"fn":"readFormulaToken","args":["-({base} + 1)",11]}
+{"fn":"readFormulaToken","args":["-({base} + 1)",12]}
+{"fn":"readFormulaToken","args":["- 4 * {base}",0]}
+{"fn":"readFormulaToken","args":["- 4 * {base}",2]}
+{"fn":"readFormulaToken","args":["- 4 * {base}",4]}
+{"fn":"readFormulaToken","args":["- 4 * {base}",6]}
+{"fn":"readFormulaToken","args":["-(-{base})",0]}
+{"fn":"readFormulaToken","args":["-(-{base})",1]}
+{"fn":"readFormulaToken","args":["-(-{base})",2]}
+{"fn":"readFormulaToken","args":["-(-{base})",3]}
+{"fn":"readFormulaToken","args":["-(-{base})",9]}
+{"fn":"readFormulaToken","args":["NOT ({base} AND false)",0]}
+{"fn":"readFormulaToken","args":["NOT ({base} AND false)",4]}
+{"fn":"readFormulaToken","args":["NOT ({base} AND false)",5]}
+{"fn":"readFormulaToken","args":["NOT ({base} AND false)",12]}
+{"fn":"readFormulaToken","args":["NOT ({base} AND false)",16]}
+{"fn":"readFormulaToken","args":["NOT ({base} AND false)",21]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",0]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",1]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",8]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",11]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",16]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",18]}
+{"fn":"readFormulaToken","args":["({base} OR false) AND true",22]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",0]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",8]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",10]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",12]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",16]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",24]}
+{"fn":"readFormulaToken","args":["{width} > 1 AND {width} < 2",26]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",0]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",1]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",9]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",11]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",12]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",14]}
+{"fn":"readFormulaToken","args":["({width} > 1) == true",17]}
+{"fn":"readFormulaToken","args":["not not {base}",0]}
+{"fn":"readFormulaToken","args":["not not {base}",4]}
+{"fn":"readFormulaToken","args":["not not {base}",8]}
+{"fn":"readFormulaToken","args":["base * 3",0]}
+{"fn":"readFormulaToken","args":["base * 3",5]}
+{"fn":"readFormulaToken","args":["base * 3",7]}
+{"fn":"readFormulaToken","args":["md * 2",0]}
+{"fn":"readFormulaToken","args":["md * 2",3]}
+{"fn":"readFormulaToken","args":["md * 2",5]}
+{"fn":"readFormulaToken","args":["{space/md}",0]}
+{"fn":"readFormulaToken","args":["{missing} * 2",0]}
+{"fn":"readFormulaToken","args":["{missing} * 2",10]}
+{"fn":"readFormulaToken","args":["{missing} * 2",12]}
+{"fn":"readFormulaToken","args":["{derived} + 1",0]}
+{"fn":"readFormulaToken","args":["{derived} + 1",10]}
+{"fn":"readFormulaToken","args":["{derived} + 1",12]}
+{"fn":"readFormulaToken","args":["1 / 0",0]}
+{"fn":"readFormulaToken","args":["1 / 0",2]}
+{"fn":"readFormulaToken","args":["1 / 0",4]}
+{"fn":"readFormulaToken","args":["1e308 * 1e308",0]}
+{"fn":"readFormulaToken","args":["1e308 * 1e308",6]}
+{"fn":"readFormulaToken","args":["1e308 * 1e308",8]}
+{"fn":"readFormulaToken","args":["true",0]}
+{"fn":"readFormulaToken","args":["Math.random()",0]}
+{"fn":"readFormulaToken","args":["Math.random()",4]}
+{"fn":"readFormulaToken","args":["Math.random()",5]}
+{"fn":"readFormulaToken","args":["Math.random()",11]}
+{"fn":"readFormulaToken","args":["Math.random()",12]}
+{"fn":"readFormulaToken","args":["({base}).value",0]}
+{"fn":"readFormulaToken","args":["({base}).value",1]}
+{"fn":"readFormulaToken","args":["({base}).value",7]}
+{"fn":"readFormulaToken","args":["({base}).value",8]}
+{"fn":"readFormulaToken","args":["({base}).value",9]}
+{"fn":"readFormulaToken","args":["[1,2]",0]}
+{"fn":"readFormulaToken","args":["[1,2]",1]}
+{"fn":"readFormulaToken","args":["[1,2]",2]}
+{"fn":"readFormulaToken","args":["[1,2]",3]}
+{"fn":"readFormulaToken","args":["[1,2]",4]}
+{"fn":"readFormulaToken","args":["1;2",0]}
+{"fn":"readFormulaToken","args":["1;2",1]}
+{"fn":"readFormulaToken","args":["1;2",2]}
+{"fn":"readFormulaToken","args":["1 ** 2",0]}
+{"fn":"readFormulaToken","args":["1 ** 2",2]}
+{"fn":"readFormulaToken","args":["1 ** 2",3]}
+{"fn":"readFormulaToken","args":["1 ** 2",5]}
+{"fn":"readFormulaToken","args":["a = 3",0]}
+{"fn":"readFormulaToken","args":["a = 3",2]}
+{"fn":"readFormulaToken","args":["a = 3",4]}
+{"fn":"readFormulaToken","args":["$reference0 + {base}",0]}
+{"fn":"readFormulaToken","args":["$reference0 + {base}",12]}
+{"fn":"readFormulaToken","args":["$reference0 + {base}",14]}
+{"fn":"readFormulaToken","args":["1 < 2 < 3",0]}
+{"fn":"readFormulaToken","args":["1 < 2 < 3",2]}
+{"fn":"readFormulaToken","args":["1 < 2 < 3",4]}
+{"fn":"readFormulaToken","args":["1 < 2 < 3",6]}
+{"fn":"readFormulaToken","args":["1 < 2 < 3",8]}
+{"fn":"readFormulaToken","args":["{base",0]}
+{"fn":"readFormulaToken","args":["{}",0]}
+{"fn":"readFormulaToken","args":["1 +",0]}
+{"fn":"readFormulaToken","args":["1 +",2]}
+{"fn":"readFormulaToken","args":["(1 + 2",0]}
+{"fn":"readFormulaToken","args":["(1 + 2",1]}
+{"fn":"readFormulaToken","args":["(1 + 2",3]}
+{"fn":"readFormulaToken","args":["(1 + 2",5]}
+{"fn":"readFormulaToken","args":["1 2",0]}
+{"fn":"readFormulaToken","args":["1 2",2]}
+{"fn":"readFormulaToken","args":["false and {base}",0]}
+{"fn":"readFormulaToken","args":["false and {base}",6]}
+{"fn":"readFormulaToken","args":["false and {base}",10]}
+{"fn":"readFormulaToken","args":["false and false",0]}
+{"fn":"readFormulaToken","args":["false and false",6]}
+{"fn":"readFormulaToken","args":["false and false",10]}
+{"fn":"readFormulaToken","args":["false or false",0]}
+{"fn":"readFormulaToken","args":["false or false",6]}
+{"fn":"readFormulaToken","args":["false or false",9]}
+{"fn":"readFormulaToken","args":["false == false",0]}
+{"fn":"readFormulaToken","args":["false == false",6]}
+{"fn":"readFormulaToken","args":["false == false",9]}
+{"fn":"readFormulaToken","args":["false != false",0]}
+{"fn":"readFormulaToken","args":["false != false",6]}
+{"fn":"readFormulaToken","args":["false != false",9]}
+{"fn":"readFormulaToken","args":["false and true",0]}
+{"fn":"readFormulaToken","args":["false and true",6]}
+{"fn":"readFormulaToken","args":["false and true",10]}
+{"fn":"readFormulaToken","args":["false or true",0]}
+{"fn":"readFormulaToken","args":["false or true",6]}
+{"fn":"readFormulaToken","args":["false or true",9]}
+{"fn":"readFormulaToken","args":["false == true",0]}
+{"fn":"readFormulaToken","args":["false == true",6]}
+{"fn":"readFormulaToken","args":["false == true",9]}
+{"fn":"readFormulaToken","args":["false != true",0]}
+{"fn":"readFormulaToken","args":["false != true",6]}
+{"fn":"readFormulaToken","args":["false != true",9]}
+{"fn":"readFormulaToken","args":["true or false",0]}
+{"fn":"readFormulaToken","args":["true or false",5]}
+{"fn":"readFormulaToken","args":["true or false",8]}
+{"fn":"readFormulaToken","args":["true == false",0]}
+{"fn":"readFormulaToken","args":["true == false",5]}
+{"fn":"readFormulaToken","args":["true == false",8]}
+{"fn":"readFormulaToken","args":["true != false",0]}
+{"fn":"readFormulaToken","args":["true != false",5]}
+{"fn":"readFormulaToken","args":["true != false",8]}
+{"fn":"readFormulaToken","args":["true and true",0]}
+{"fn":"readFormulaToken","args":["true and true",5]}
+{"fn":"readFormulaToken","args":["true and true",9]}
+{"fn":"readFormulaToken","args":["true or true",0]}
+{"fn":"readFormulaToken","args":["true or true",5]}
+{"fn":"readFormulaToken","args":["true or true",8]}
+{"fn":"readFormulaToken","args":["true == true",0]}
+{"fn":"readFormulaToken","args":["true == true",5]}
+{"fn":"readFormulaToken","args":["true == true",8]}
+{"fn":"readFormulaToken","args":["true != true",0]}
+{"fn":"readFormulaToken","args":["true != true",5]}
+{"fn":"readFormulaToken","args":["true != true",8]}
+{"fn":"readFormulaToken","args":["{base} * 5",0]}
+{"fn":"readFormulaToken","args":["{base} * 5",7]}
+{"fn":"readFormulaToken","args":["{base} * 5",9]}
+{"fn":"readFormulaToken","args":["{#1999118271:807} * 2",0]}
+{"fn":"readFormulaToken","args":["{#1999118271:807} * 2",18]}
+{"fn":"readFormulaToken","args":["{#1999118271:807} * 2",20]}
+{"fn":"readFormulaToken","args":["{#1999118271:807}",0]}
+{"fn":"readFormulaToken","args":["{base} * {Other::factor}",0]}
+{"fn":"readFormulaToken","args":["{base} * {Other::factor}",7]}
+{"fn":"readFormulaToken","args":["{base} * {Other::factor}",9]}
+{"fn":"readFormulaToken","args":["{Other::base} + {base}",0]}
+{"fn":"readFormulaToken","args":["{Other::base} + {base}",14]}
+{"fn":"readFormulaToken","args":["{Other::base} + {base}",16]}
+{"fn":"readFormulaToken","args":["{#1999118271:824} * 2",0]}
+{"fn":"readFormulaToken","args":["{#1999118271:824} * 2",18]}
+{"fn":"readFormulaToken","args":["{#1999118271:824} * 2",20]}
+{"fn":"readFormulaToken","args":["{Other::factor} * 10",0]}
+{"fn":"readFormulaToken","args":["{Other::factor} * 10",16]}
+{"fn":"readFormulaToken","args":["{Other::factor} * 10",18]}
+{"fn":"readFormulaToken","args":["{space/md} * 2 - base",0]}
+{"fn":"readFormulaToken","args":["{space/md} * 2 - base",11]}
+{"fn":"readFormulaToken","args":["{space/md} * 2 - base",13]}
+{"fn":"readFormulaToken","args":["{space/md} * 2 - base",15]}
+{"fn":"readFormulaToken","args":["{space/md} * 2 - base",17]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",0]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",4]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",5]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",6]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",8]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",9]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",11]}
+{"fn":"readFormulaToken","args":["NOT (a<=1) and True",15]}
+{"fn":"readFormulaToken","args":["2 * {spa {base}",0]}
+{"fn":"readFormulaToken","args":["2 * {spa {base}",2]}
+{"fn":"readFormulaToken","args":["2 * {spa {base}",4]}
+{"fn":"readFormulaToken","args":["2 * {spa {base}",9]}
+{"fn":"readFormulaToken","args":["1 # 2",0]}
+{"fn":"readFormulaToken","args":["1 # 2",2]}
+{"fn":"readFormulaToken","args":["1 # 2",4]}
+{"fn":"readFormulaToken","args":["{a} + 1",0]}
+{"fn":"readFormulaToken","args":["{a} + 1",4]}
+{"fn":"readFormulaToken","args":["{a} + 1",6]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",0]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",11]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",13]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",18]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",22]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",26]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",36]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",40]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",41]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",48]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",51]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",62]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",64]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024 and not {loading} and ({base} or {viewport} < 600)",67]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",0]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",11]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",13]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",20]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",24]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",28]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",40]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",44]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",45]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",52]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",55]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",66]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",68]}
+{"fn":"readFormulaToken","args":["{viewport} > 1024\n  and not {loading}\n  and ({base} or {viewport} < 600)",71]}
+{"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",0]}
+{"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",11]}
+{"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",13]}
+{"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",15]}
+{"fn":"readFormulaToken","args":["{viewport} * 2 > 1000",17]}

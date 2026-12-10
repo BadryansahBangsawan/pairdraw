@@ -412,7 +412,8 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   and `Math.log2` (vector) still use Rust std; no recorded case shows a difference.
 - An export that calls `generateId` (module-level id counter) stays in TS with `--keep`.
 - `record --from-tests` can write a `test-inputs.jsonl` over 100 MB (GitHub's limit):
-  `recordings.sh pack` gzips it too when it passes 50 MB; add the raw file to `.gitignore`.
+  `recordings.sh pack` gzips it too when it passes 50 MB, and an `inputs.jsonl` over 50 MB the same
+  way (`kiwi-decode-rs`); add the raw file to `.gitignore`.
 - Lead: commit each crate with `git commit -- <paths>` (only its own paths). A plain `git commit`
   takes whatever a lane left staged; one did (`ead6c6ae7f` took a staged removal from
   `sg-color-rs`, repaired in `741dc822e1`). Lanes must not touch the index.

@@ -10,6 +10,8 @@ pub mod geometry;
 pub mod guid;
 pub mod linkage;
 pub mod live_edits;
+pub mod metadata;
+pub mod paint_bindings;
 pub mod replaced_layers;
 pub mod resolved_bindings;
 pub mod source_metadata;

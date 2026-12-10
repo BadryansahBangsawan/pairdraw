@@ -462,7 +462,7 @@ impl Graph {
     }
 
     /// `recordWrittenBoundPaints(graph, node, written)` (paints.ts:316).
-    pub(crate) fn record_written_bound_paints(&mut self, node_id: &JsString, written: &NodePatch) {
+    pub fn record_written_bound_paints(&mut self, node_id: &JsString, written: &NodePatch) {
         let Some(node) = self.nodes.get(node_id) else {
             return;
         };

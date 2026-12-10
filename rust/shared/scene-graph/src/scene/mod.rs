@@ -248,6 +248,8 @@ pub struct Graph {
     pub images: IndexMap<JsString, Vec<u8>>,
     /// `graph.enabledLibraries`: the `EnabledLibraryBinding` values by library id.
     pub enabled_libraries: IndexMap<JsString, js_value::JsValue>,
+    /// `graph.annotationCategories`: the `AnnotationCategory` values by category id.
+    pub annotation_categories: IndexMap<JsString, js_value::JsValue>,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -368,6 +370,7 @@ impl Graph {
             sync: instances::SyncState::default(),
             images: IndexMap::new(),
             enabled_libraries: IndexMap::new(),
+            annotation_categories: IndexMap::new(),
         }
     }
 

@@ -5,7 +5,9 @@
  * `rust/shared/fig-graph`.
  */
 import { applyDocumentLayoutBindings } from '../../../packages/fig/src/document/bindings/layout.ts'
+import { applyDocumentPaintBindings } from '../../../packages/fig/src/document/bindings/paint.ts'
 import { applyDocumentValueBindings } from '../../../packages/fig/src/document/bindings/values.ts'
+import { applyDocumentMetadata } from '../../../packages/fig/src/document/metadata.ts'
 import {
   linkComponentPropertyValues,
   resolveVariantPropertyValues
@@ -41,6 +43,7 @@ import {
   variableAlias,
   variableBindingEntry
 } from '../../../packages/fig/src/node-change/variable/bindings.ts'
+import type { NodeChange } from '../../../packages/kiwi/src/fig/codec.ts'
 import { stringToGuid } from '../../../packages/kiwi/src/fig/guid.ts'
 import type { GUID } from '../../../packages/kiwi/src/fig/types.ts'
 import type { CharacterStyleOverride, SceneNode } from '../../../packages/scene-graph/src/types.ts'
@@ -190,6 +193,14 @@ function plainObject<T>(op: Op, key: string): T {
   return decoded as T
 }
 
+function optionalPlainObject<T>(op: Op, key: string): T | undefined {
+  const raw = op[key]
+  if (raw === undefined || raw === null) return undefined
+  const decoded = decode(raw)
+  if (!isRecord(decoded)) throw new InvalidOpError(`"${key}" must be an object`)
+  return decoded as T
+}
+
 const figOps: ExtraOps = (name, op, run) => {
   switch (name) {
     // Wave 1: layout sizing, export index, connector relink, instance geometry
@@ -284,6 +295,19 @@ const figOps: ExtraOps = (name, op, run) => {
       const layoutScales = numberMap(op, 'layoutScales')
       applyDocumentLayoutBindings(run.graph, savedSizeNodes, nodes, layoutScales)
       return encode(undefined)
+    }
+    case 'applyDocumentPaintBindings': {
+      const nodes = nodeList(run.graph, op, 'nodeIds')
+      applyDocumentPaintBindings(run.graph, nodes)
+      return encode(undefined)
+    }
+    case 'applyDocumentMetadata': {
+      const document = optionalPlainObject<NodeChange>(op, 'document')
+      applyDocumentMetadata(run.graph, document)
+      return encode({
+        annotationCategories: run.graph.annotationCategories,
+        enabledLibraries: run.graph.enabledLibraries
+      })
     }
 
     // Wave 3: instances, components, linkage, replaced layers

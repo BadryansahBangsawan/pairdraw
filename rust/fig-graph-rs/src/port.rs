@@ -15,6 +15,8 @@ use fig_graph::geometry::{definition_source, instance_export_address, snapshot_i
 use fig_graph::guid::{Guid, string_to_guid};
 use fig_graph::linkage::link_imported_instance_children;
 use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
+use fig_graph::metadata::apply_document_metadata;
+use fig_graph::paint_bindings::apply_document_paint_bindings;
 use fig_graph::replaced_layers::sync_instances_of_replacing_components;
 use fig_graph::resolved_bindings::{
     apply_document_layout_bindings, apply_document_value_bindings, exported_node,
@@ -274,6 +276,24 @@ fn plain_object(op: Op<'_>, key: &str) -> R<JsObject> {
     }
 }
 
+fn optional_plain_object(op: Op<'_>, key: &str) -> R<Option<JsObject>> {
+    match read::field(op, key) {
+        None | Some(Json::Null) => Ok(None),
+        Some(raw) => match js_value::from_json(raw)? {
+            JsValue::Object(obj) => Ok(Some(obj)),
+            _ => Err(read::invalid(format!("\"{key}\" must be an object"))),
+        },
+    }
+}
+
+fn enc_js_map(map: &IndexMap<JsString, JsValue>) -> String {
+    let entries: Vec<String> = map
+        .iter()
+        .map(|(k, v)| format!("[{},{}]", enc_js(k), js_value::to_marker_json(v)))
+        .collect();
+    format!(r#"{{"$map":[{}]}}"#, entries.join(","))
+}
+
 fn parse_prop_type(s: &str) -> Option<ComponentPropertyType> {
     match s {
         "BOOLEAN" => Some(ComponentPropertyType::Boolean),
@@ -443,6 +463,20 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             let scales = number_map(op, "layoutScales")?;
             apply_document_layout_bindings(g, &saved, &ids, &scales)?;
             Ok(UNDEFINED.to_owned())
+        })()),
+        "applyDocumentPaintBindings" => Some((|| {
+            let ids = node_id_list(g, op, "nodeIds")?;
+            apply_document_paint_bindings(g, &ids)?;
+            Ok(UNDEFINED.to_owned())
+        })()),
+        "applyDocumentMetadata" => Some((|| {
+            let doc = optional_plain_object(op, "document")?;
+            apply_document_metadata(g, doc.as_ref())?;
+            Ok(format!(
+                r#"{{"annotationCategories":{},"enabledLibraries":{}}}"#,
+                enc_js_map(&g.annotation_categories),
+                enc_js_map(&g.enabled_libraries)
+            ))
         })()),
 
         // Wave 3

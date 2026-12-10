@@ -9,7 +9,8 @@
  *    `SNAPSHOT_BYTES` keeps the root, every page and the first page's layers depth first until
  *    the limit, with child lists cut to the kept layers;
  * 4. a `loadSnapshot` of a hand script's final state, and the same state with its first node's id
- *    `undefined` (a node's own keys admit `undefined`, so only the snapshot's id check rejects it);
+ *    `undefined` (a node's own keys admit `undefined`, so only the snapshot's id check rejects it),
+ *    then the final state of the hand script whose values are written with markers, loaded back;
  * 5. the converted test traces (`convert-traces.ts` output), all of them while the file stays
  *    under `MAX_BYTES`, else every k-th graph.
  *
@@ -28,7 +29,7 @@ import { setIdSession } from '../../../../packages/scene-graph/src/ids.ts'
 import { runGraphScript } from '../core.ts'
 import { encode, isRecord } from './codec.ts'
 import { generateScripts } from './generate.ts'
-import { HAND_SCRIPTS, MALFORMED_SCRIPTS } from './hand.ts'
+import { HAND_SCRIPTS, MALFORMED_SCRIPTS, MARKED_VALUES } from './hand.ts'
 
 const SEED = 20261210
 const GENERATED = 150
@@ -116,6 +117,15 @@ if (isRecord(finalState) && Array.isArray(finalState.nodes)) {
     const nodes = [{ ...first, id: { $undefined: true } }, ...rest]
     out.push(line(JSON.stringify([{ op: 'loadSnapshot', rootId: finalState.rootId, nodes }])))
   }
+}
+
+// A final state whose canonical text holds `$utf16`, `$object`, `$bigint` and the rest, loaded back,
+// so both drivers must read the markers they write.
+const marked = HAND_SCRIPTS.find((script) => script.name === MARKED_VALUES)
+const markedState: unknown = marked ? JSON.parse(runGraphScript(JSON.stringify(marked.ops))) : null
+if (isRecord(markedState) && Array.isArray(markedState.nodes)) {
+  const load = { op: 'loadSnapshot', rootId: markedState.rootId, nodes: markedState.nodes }
+  out.push(line(JSON.stringify([load, { op: 'getNode', id: '0:3' }])))
 }
 
 const traces = readFileSync(process.argv[2] ?? '', 'utf8')

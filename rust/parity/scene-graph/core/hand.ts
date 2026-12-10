@@ -5,6 +5,8 @@
  * "0:3".
  */
 
+import { isRecord } from './codec.ts'
+
 export interface HandScript {
   name: string
   reaches?: string[]
@@ -68,7 +70,7 @@ const overrideState = (descendants: Array<[string, Array<[string, unknown]>]>) =
   descendants: { $map: descendants.map(([id, fields]) => [id, { $map: fields }]) }
 })
 
-export const HAND_SCRIPTS: HandScript[] = [
+const WRITTEN: HandScript[] = [
   // ------------------------------------------------------------------ reads
   { name: 'empty', ops: [] },
   {
@@ -883,6 +885,151 @@ export const HAND_SCRIPTS: HandScript[] = [
       'getMainComponent',
       'getInstances'
     ].map((op) => ({ op }))
+  }
+]
+
+/**
+ * Written scripts whose values `types.ts` refuses, so they now stop at the checker
+ * (`InvalidField`). Each also runs as a well-typed copy that reaches the graph paths it was written
+ * for.
+ */
+const ILL_TYPED = new Set([
+  'create overrides with markers, undefined and non-finite numbers',
+  'page layout is refused',
+  'text, vector network, effects and strokes normalising',
+  'cloneTree of a node with source ids'
+])
+
+/** The hand script whose final state holds every marker; `build-inputs.ts` loads it back. */
+export const MARKED_VALUES = 'node values written with markers'
+
+const EMPTY_FIG_SOURCE = {
+  rawSize: null,
+  rawTransform: null,
+  rawNodeFields: {},
+  layout: null,
+  symbolOverrides: [],
+  componentPropAssignments: [],
+  derivedSymbolData: [],
+  derivedSymbolDataLayoutVersion: null,
+  uniformScaleFactor: null
+}
+
+/**
+ * Marker-shaped values that `codec.ts` `decode` reads as plain objects, one per refused branch, and
+ * a few it revives with JS's own normalising (bigint digits, duplicate `Set` and `Map` keys).
+ */
+const UNREVIVED: unknown[] = [
+  { $num: 'straße  padded  ' },
+  { $num: '5' },
+  { $num: 'toString' },
+  { $num: 7 },
+  { $undefined: false },
+  { $undefined: 'true' },
+  { $bigint: '0x10' },
+  { $bigint: '1.5' },
+  { $bigint: '' },
+  { $bigint: 12 },
+  { $bigint: '-0' },
+  { $bigint: '007' },
+  { $utf16: [97, -1] },
+  { $utf16: [97, 1.5] },
+  { $utf16: 'a' },
+  { $bytes: [1, 256] },
+  { $bytes: [{ $num: '-0' }] },
+  { $buffer: [1, -1] },
+  { $buffer: null },
+  { $map: [[1, 2], [3]] },
+  { $map: [[1, 2], { $undefined: true }] },
+  { $map: { a: 1 } },
+  { $map: [[1, 'a'], [1, 'b']] },
+  { $date: 5 },
+  { $set: { a: 1 } },
+  { $set: [1, 1, { $num: 'NaN' }, { $num: 'NaN' }] },
+  { $object: [1] },
+  { $object: null },
+  { $object: 'x' },
+  { $num: 'NaN', extra: 1 }
+]
+
+const frTracks = (count: unknown) =>
+  Array.from({ length: typeof count === 'number' ? count : 0 }, () => ({ sizing: 'FR', value: 1 }))
+
+/** The well-typed value each refused one stood for. */
+function wellTyped(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(wellTyped)
+  if (!isRecord(value)) return value
+  const out: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(value)) {
+    if (key === 'gridColumnCount') out.gridTemplateColumns = frTracks(item)
+    else if (key === 'gridRowCount') out.gridTemplateRows = frTracks(item)
+    else if (key === 'counterAxisSizing' && item === 'AUTO') out[key] = 'HUG'
+    else if (key === 'fig' && isRecord(item) && Object.keys(item).length === 0) out[key] = EMPTY_FIG_SOURCE
+    else if (key === 'strokes' && Array.isArray(item))
+      out[key] = item.map((stroke) => (isRecord(stroke) ? { type: 'SOLID', ...stroke } : stroke))
+    else out[key] = wellTyped(item)
+  }
+  return out
+}
+
+export const HAND_SCRIPTS: HandScript[] = [
+  ...WRITTEN,
+  ...WRITTEN.filter((script) => ILL_TYPED.has(script.name)).map((script) => ({
+    name: `${script.name}, well typed`,
+    ops: script.ops.map(wellTyped)
+  })),
+  {
+    name: MARKED_VALUES,
+    ops: [
+      create('RECTANGLE', PAGE, {
+        name: { $utf16: [0x61, 0xd83d] },
+        source: {
+          format: 'fig',
+          id: null,
+          orderKey: null,
+          editedFields: [],
+          fig: {
+            ...EMPTY_FIG_SOURCE,
+            rawNodeFields: {
+              escaped: { $object: { $num: 'NaN' } },
+              big: { $bigint: '12345678901234567890' },
+              when: { $date: '2026-01-02T03:04:05.000Z' },
+              buffer: { $buffer: [1, 2] },
+              text: { $utf16: [0xdc00, 0x62] }
+            }
+          }
+        }
+      }),
+      get('0:3')
+    ]
+  },
+  {
+    name: 'marker forms the codec does not revive stay plain objects',
+    ops: [
+      create('RECTANGLE', PAGE, {
+        source: {
+          format: 'fig',
+          id: null,
+          orderKey: null,
+          editedFields: [],
+          fig: { ...EMPTY_FIG_SOURCE, rawNodeFields: Object.fromEntries(UNREVIVED.entries()) }
+        }
+      }),
+      get('0:3'),
+      ...UNREVIVED.map((value) => update('0:3', { x: value })),
+      update('0:3', { name: { $utf16: [0x61, 0x10000] } }),
+      update('0:3', { name: { $object: { $num: 'NaN' } } })
+    ]
+  },
+  {
+    name: 'restoreNodeProperties refuses an absent name that is not a node field',
+    ops: [
+      create('RECTANGLE'),
+      { op: 'restoreNodeProperties', id: '0:3', changes: { x: 1 }, absent: ['opacity', 'notAField'] },
+      { op: 'restoreNodeProperties', id: '0:3', changes: {}, absent: ['__proto__', 'a b'] },
+      { op: 'restoreNodeProperties', id: '0:3', changes: { x: 2 }, absent: ['opacity'] },
+      get('0:3')
+    ]
   }
 ]
 

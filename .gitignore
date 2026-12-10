@@ -116,3 +116,4 @@ rust/inflate-rs/cases.jsonl
 rust/sg-core-rs/cases.jsonl
 rust/core-prototype-rs/cases.jsonl
 rust/core-prototype-rs/test-inputs.jsonl
+rust/sg-core-rs/known-diffs.jsonl

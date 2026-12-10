@@ -30,7 +30,7 @@ import type {
   SceneNode
 } from '../../../packages/scene-graph/src/types.ts'
 import { decode, encode, isRecord } from './core/codec.ts'
-import { canonicalNode, checkNode, checkNodeFields } from './types/check.ts'
+import { canonicalNode, canonicalNodeFields, checkNode, checkNodeFields } from './types/check.ts'
 
 // ---------------------------------------------------------------------------------------------
 // Integration points: the typed node model of ADR-029 (`types/check.ts`).
@@ -54,6 +54,11 @@ function fieldReason(problem: string | null): string {
 function checkFields(fields: Record<string, unknown>): string | null {
   const problem = checkNodeFields(fields)
   return problem === null ? null : fieldReason(problem)
+}
+
+/** A `SceneNode` member name; `checkNodeFields` refuses any other key as an unknown field. */
+function isNodeKey(name: string): name is keyof SceneNode {
+  return checkNodeFields({ [name]: undefined }) === null
 }
 
 /** A whole node that `checkNode` accepts. */
@@ -279,10 +284,10 @@ class Run {
     const handlers: SceneGraphEventHandlers = {}
     if (on('created')) handlers.created = (node) => send('created', [encodeNode(node)])
     if (on('updated'))
-      handlers.updated = (id, changes) => send('updated', [encode(id), encode(changes)])
+      handlers.updated = (id, changes) => send('updated', [encode(id), canonicalNodeFields(changes)])
     if (on('previewUpdated'))
       handlers.previewUpdated = (id, changes) =>
-        send('previewUpdated', [encode(id), encode(changes)])
+        send('previewUpdated', [encode(id), canonicalNodeFields(changes)])
     if (on('deleted'))
       handlers.deleted = (id, parentId) => send('deleted', [encode(id), encode(parentId)])
     if (on('reparented'))
@@ -496,8 +501,13 @@ class Run {
         g.updateNodePositionPreview(text(op, 'id'), num(op, 'x'), num(op, 'y'))
         return encode(undefined)
       case 'restoreNodeProperties': {
-        // `absent` names node fields, checked as `SceneNode` keys once `checkFields` checks them.
-        const absent = textList(op, 'absent') as Array<keyof SceneNode>
+        // `absent` names node fields: the first name that is not a `SceneNode` key fails the op with
+        // the checker's error.
+        const absent: Array<keyof SceneNode> = []
+        for (const name of textList(op, 'absent')) {
+          if (!isNodeKey(name)) throw new FieldTypeError(checkFields({ [name]: undefined }) ?? '')
+          absent.push(name)
+        }
         g.restoreNodeProperties(text(op, 'id'), nodeFields(op, 'changes'), absent)
         return encode(undefined)
       }
@@ -578,7 +588,7 @@ class Run {
           observer === undefined
             ? undefined
             : (node, changes) =>
-                this.deliver('preview', 'beforeUpdate', [encode(node.id), encode(changes)], false)
+                this.deliver('preview', 'beforeUpdate', [encode(node.id), canonicalNodeFields(changes)], false)
         )
         return encode(undefined)
       }

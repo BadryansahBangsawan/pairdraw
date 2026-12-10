@@ -26,7 +26,7 @@ pub fn multiply(a: &Mat3, b: &Mat3) -> Mat3 {
     ]
 }
 
-fn rotated(radians: f64, px: f64, py: f64) -> Mat3 {
+pub fn rotated(radians: f64, px: f64, py: f64) -> Mat3 {
     let s = sin(radians);
     let c = cos(radians);
     [
@@ -42,7 +42,7 @@ fn rotated(radians: f64, px: f64, py: f64) -> Mat3 {
     ]
 }
 
-fn scaled(sx: f64, sy: f64, px: f64, py: f64) -> Mat3 {
+pub fn scaled(sx: f64, sy: f64, px: f64, py: f64) -> Mat3 {
     [sx, 0.0, px - sx * px, 0.0, sy, py - sy * py, 0.0, 0.0, 1.0]
 }
 

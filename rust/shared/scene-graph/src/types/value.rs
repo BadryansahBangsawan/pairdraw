@@ -149,13 +149,47 @@ fn marker_name(key: &[u16]) -> Option<&'static str> {
         .find(|m| m.encode_utf16().eq(key.iter().copied()))
 }
 
-fn num_marker(units: &[u16]) -> f64 {
-    match String::from_utf16_lossy(units).as_str() {
-        "NaN" => f64::NAN,
-        "Infinity" => f64::INFINITY,
-        "-Infinity" => f64::NEG_INFINITY,
-        "-0" => -0.0,
-        other => other.trim().parse().unwrap_or(f64::NAN),
+/// The four spellings `codec.ts` revives; any other `$num` string stays a plain object.
+fn num_marker(units: &[u16]) -> Option<f64> {
+    match String::from_utf16(units).ok()?.as_str() {
+        "NaN" => Some(f64::NAN),
+        "Infinity" => Some(f64::INFINITY),
+        "-Infinity" => Some(f64::NEG_INFINITY),
+        "-0" => Some(-0.0),
+        _ => None,
+    }
+}
+
+/// A `$bigint` string `codec.ts` revives (`^-?[0-9]+$`), as `String(BigInt(text))` spells it.
+fn bigint_marker(units: &[u16]) -> Option<Vec<u16>> {
+    let digits = units.strip_prefix(&[u16::from(b'-')]).unwrap_or(units);
+    if digits.is_empty()
+        || !digits
+            .iter()
+            .all(|u| (u16::from(b'0')..=u16::from(b'9')).contains(u))
+    {
+        return None;
+    }
+    let first = digits.iter().position(|u| *u != u16::from(b'0'));
+    let Some(first) = first else {
+        return Some(vec![u16::from(b'0')]);
+    };
+    let mut out = Vec::with_capacity(digits.len() - first + 1);
+    if digits.len() != units.len() {
+        out.push(u16::from(b'-'));
+    }
+    out.extend_from_slice(&digits[first..]);
+    Some(out)
+}
+
+/// JS SameValueZero between freshly revived values: a decoded object is never another one.
+fn same_value_zero(a: &Val, b: &Val) -> bool {
+    match (a, b) {
+        (Val::Undefined, Val::Undefined) | (Val::Null, Val::Null) => true,
+        (Val::Bool(x), Val::Bool(y)) => x == y,
+        (Val::Num(x), Val::Num(y)) => x == y || (x.is_nan() && y.is_nan()),
+        (Val::Str(x), Val::Str(y)) | (Val::BigInt(x), Val::BigInt(y)) => x == y,
+        _ => false,
     }
 }
 
@@ -232,15 +266,25 @@ impl Val {
                         .collect(),
                 )
             }
-            "$undefined" => Val::Undefined,
+            "$undefined" => match inner {
+                Json::Bool(true) => Val::Undefined,
+                _ => return None,
+            },
             "$utf16" => Val::Str(unit_list(inner)?),
             "$num" => match inner {
-                Json::Str(s) => Val::Num(num_marker(s)),
+                Json::Str(s) => Val::Num(num_marker(s)?),
                 _ => return None,
             },
             "$bytes" | "$buffer" => Val::Bytes(byte_list(inner)?),
             "$map" => {
                 let Json::Arr(items) = inner else { return None };
+                // `codec.ts` reads the whole value as a plain object when any entry is not a pair.
+                if !items
+                    .iter()
+                    .all(|item| matches!(item, Json::Arr(pair) if pair.len() == 2))
+                {
+                    return None;
+                }
                 let mut entries = Vec::new();
                 for item in mem::take(items) {
                     let Val::Arr(pair) = Val::revive(item) else {
@@ -249,16 +293,30 @@ impl Val {
                     let Ok([k, v]) = <[Val; 2]>::try_from(pair) else {
                         return None;
                     };
-                    entries.push((k, v));
+                    // `new Map(entries)`: a repeated key keeps its first place and its last value.
+                    match entries
+                        .iter_mut()
+                        .find(|(seen, _)| same_value_zero(seen, &k))
+                    {
+                        Some(entry) => entry.1 = v,
+                        None => entries.push((k, v)),
+                    }
                 }
                 Val::Map(entries)
             }
             "$set" => {
                 let Json::Arr(items) = inner else { return None };
-                Val::Set(mem::take(items).into_iter().map(Val::revive).collect())
+                // `new Set(items)` keeps the first of equal items.
+                let mut set: Vec<Val> = Vec::new();
+                for item in mem::take(items).into_iter().map(Val::revive) {
+                    if !set.iter().any(|seen| same_value_zero(seen, &item)) {
+                        set.push(item);
+                    }
+                }
+                Val::Set(set)
             }
             "$bigint" => match inner {
-                Json::Str(s) => Val::BigInt(mem::take(s)),
+                Json::Str(s) => Val::BigInt(bigint_marker(s)?),
                 _ => return None,
             },
             _ => match inner {

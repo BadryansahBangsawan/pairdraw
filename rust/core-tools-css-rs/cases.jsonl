@@ -1,0 +1,245 @@
+{"fn":"parseLengthShorthand","args":[-1,1,"{name} has {count} itemsa😀b😀c"],"ok":{"error":"\"{name} has {count} itemsa😀b😀c\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["./x/**/*.json",1,".leading"],"ok":{"error":"\".leading\" expects px lengths, got \"./x/**/*.json\""},"post":true}
+{"fn":"parseLengthShorthand","args":["{name} has {count} items",2,""],"ok":{"error":"\"\" takes 1 to 2 lengths, got 4"},"post":true}
+{"fn":"parseLengthShorthand","args":[".leading","x","ns:key.path"],"ok":{"error":"\"ns:key.path\" expects px lengths, got \".leading\""},"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,2,"Hello World"],"ok":[2147483648,2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":["abc",4,"BC"],"ok":{"error":"\"BC\" expects px lengths, got \"abc\""},"post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"日本語のテキスト"],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":["key_name-1",4,"ΣΊΣΥΦΟΣa"],"ok":{"error":"\"ΣΊΣΥΦΟΣa\" expects px lengths, got \"key_name-1\""},"post":true}
+{"fn":"parseLengthShorthand","args":["a:b:c",4,"abc"],"ok":{"error":"\"abc\" expects px lengths, got \"a:b:c\""},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,4,"hello"],"ok":{"error":"\"hello\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[9007199254740992,4,"straße"],"ok":[9007199254740992,9007199254740992,9007199254740992,9007199254740992],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},1,"﻿bom"],"ok":{"error":"\"﻿bom\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[1000000,2,"﻿bom"],"ok":[1000000,1000000],"post":true}
+{"fn":"parseLengthShorthand","args":["a.b.ctrailing.",1,"a"],"ok":{"error":"\"a\" expects px lengths, got \"a.b.ctrailing.\""},"post":true}
+{"fn":"parseLengthShorthand","args":["D",{},"  padded  "],"ok":{"error":"\"  padded  \" expects px lengths, got \"D\""},"post":true}
+{"fn":"parseLengthShorthand","args":["aHello World",2,"l"],"ok":{"error":"\"l\" expects px lengths, got \"aHello\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-Infinity"},2,"src/a/b.ts"],"ok":{"error":"\"src/a/b.ts\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["abckey_name-1",4,"😀"],"ok":{"error":"\"😀\" expects px lengths, got \"abckey_name-1\""},"post":true}
+{"fn":"parseLengthShorthand","args":["x",2,"x"],"ok":{"error":"\"x\" expects px lengths, got \"x\""},"post":true}
+{"fn":"parseLengthShorthand","args":[2,4,"😀"],"ok":[2,2,2,2],"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,4,".leading"],"ok":[2147483648,2147483648,2147483648,2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":["straße",1,""],"ok":{"error":"\"\" expects px lengths, got \"straße\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-0"},1,"hello world"],"ok":[{"$num":"-0"}],"post":true}
+{"fn":"parseLengthShorthand","args":[3,1,".leading"],"ok":[3],"post":true}
+{"fn":"parseLengthShorthand","args":["abc",2,"a.b.ctrailing."],"ok":{"error":"\"a.b.ctrailing.\" expects px lengths, got \"abc\""},"post":true}
+{"fn":"parseLengthShorthand","args":["{name} has {count} items日本語のテキスト",1,"straße"],"ok":{"error":"\"straße\" takes 1 to 1 lengths, got 4"},"post":true}
+{"fn":"parseLengthShorthand","args":["ΣΊΣΥΦΟΣé",2,"a.b.chello"],"ok":{"error":"\"a.b.chello\" expects px lengths, got \"ΣΊΣΥΦΟΣé\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-Infinity"},1,"ab"],"ok":{"error":"\"ab\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["Hello World",2,"HELLO"],"ok":{"error":"\"HELLO\" expects px lengths, got \"Hello\""},"post":true}
+{"fn":"parseLengthShorthand","args":[1,2,"hello world"],"ok":[1,1],"post":true}
+{"fn":"parseLengthShorthand","args":["  padded  ",2,"D  "],"ok":{"error":"\"D  \" expects px lengths, got \"padded\""},"post":true}
+{"fn":"parseLengthShorthand","args":[100,2,"emoji 👍🏽 mix"],"ok":[100,100],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},4,"hello world"],"ok":{"error":"\"hello world\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"abtrailing."],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":[3,1,"ns:key.path"],"ok":[3],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},4,"trailing."],"ok":{"error":"\"trailing.\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[".leading",2,"trailing."],"ok":{"error":"\"trailing.\" expects px lengths, got \".leading\""},"post":true}
+{"fn":"parseLengthShorthand","args":[["a",1],1,"abc"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[["a",1],2,"a:b:c"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":["ünïcödé",4,"hello world"],"ok":{"error":"\"hello world\" expects px lengths, got \"ünïcödé\""},"post":true}
+{"fn":"parseLengthShorthand","args":["straße",1,"a"],"ok":{"error":"\"a\" expects px lengths, got \"straße\""},"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,2,"abc"],"ok":[2147483648,2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":[42,4,"hello world"],"ok":[42,42,42,42],"post":true}
+{"fn":"parseLengthShorthand","args":["./x/**/*.json日本語のテキスト",1,"ab"],"ok":{"error":"\"ab\" expects px lengths, got \"./x/**/*.json日本語のテキスト\""},"post":true}
+{"fn":"parseLengthShorthand","args":[9007199254740992,2,"{name} has {count} items"],"ok":[9007199254740992,9007199254740992],"post":true}
+{"fn":"parseLengthShorthand","args":["padde",1,"  padded  "],"ok":{"error":"\"  padded  \" expects px lengths, got \"padde\""},"post":true}
+{"fn":"parseLengthShorthand","args":[10,2,"straßesrc/a/b.ts"],"ok":[10,10],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},2,"a.b.c"],"ok":{"error":"\"a.b.c\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"src/a/b.ts"],"ok":{"error":"\"src/a/b.ts\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[3,{},"straße"],"ok":[3,3,3,3],"post":true}
+{"fn":"parseLengthShorthand","args":["{name} has {count} items",1,"hello😀"],"ok":{"error":"\"hello😀\" takes 1 to 1 lengths, got 4"},"post":true}
+{"fn":"parseLengthShorthand","args":["﻿bom",2,"a:b:c"],"ok":{"error":"\"a:b:c\" expects px lengths, got \"bom\""},"post":true}
+{"fn":"parseLengthShorthand","args":[["a",1],1,"trailing."],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[42,2,"Hello World{name} has {count} items"],"ok":[42,42],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"Infinity"},2,"a😀b😀c"],"ok":{"error":"\"a😀b😀c\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["trailing.",4,"a"],"ok":{"error":"\"a\" expects px lengths, got \"trailing.\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"a":{"b":"c"}},true,"a😀b😀c"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[42,1,"日本語のテキスト"],"ok":[42],"post":true}
+{"fn":"parseLengthShorthand","args":[null,2,":"],"error":"Cannot read properties of null (reading 'trim')","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},4,":"],"ok":{"error":"\":\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["İstanbul",true,"trailing."],"ok":{"error":"\"trailing.\" expects px lengths, got \"İstanbul\""},"post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"abca"],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":["a..b",2,"a"],"ok":{"error":"\"a\" expects px lengths, got \"a..b\""},"post":true}
+{"fn":"parseLengthShorthand","args":["tab\tseparated",4,"line1\nline2  padded  "],"ok":{"error":"\"line1\nline2  padded  \" expects px lengths, got \"tab\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"a":"b"},2,"é"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[1000,4,".leading"],"ok":[1000,1000,1000,1000],"post":true}
+{"fn":"parseLengthShorthand","args":[3,{"a":{"b":"c"}},"{name} has {count} items{name} has {count} items"],"ok":[3,3,3,3],"post":true}
+{"fn":"parseLengthShorthand","args":[0.5,2,"ns:key.path"],"ok":[0.5,0.5],"post":true}
+{"fn":"parseLengthShorthand","args":["😀",4,"Hello World"],"ok":{"error":"\"Hello World\" expects px lengths, got \"😀\""},"post":true}
+{"fn":"parseLengthShorthand","args":["src/a/b.ts😀",4,"😀"],"ok":{"error":"\"😀\" expects px lengths, got \"src/a/b.ts😀\""},"post":true}
+{"fn":"parseLengthShorthand","args":["x",1,".leading﻿bom"],"ok":{"error":"\".leading﻿bom\" expects px lengths, got \"x\""},"post":true}
+{"fn":"parseLengthShorthand","args":[3,4,"é"],"ok":[3,3,3,3],"post":true}
+{"fn":"parseLengthShorthand","args":["e1\nline2.leadin",4,"line1\nline2.leading"],"ok":{"error":"\"line1\nline2.leading\" expects px lengths, got \"e1\""},"post":true}
+{"fn":"parseLengthShorthand","args":["éünïcödé",4,"  padded  "],"ok":{"error":"\"  padded  \" expects px lengths, got \"éünïcödé\""},"post":true}
+{"fn":"parseLengthShorthand","args":["ab",2,"tab\tseparated"],"ok":{"error":"\"tab\tseparated\" expects px lengths, got \"ab\""},"post":true}
+{"fn":"parseLengthShorthand","args":["HELLO","\ts","tab\tseparated"],"ok":{"error":"\"tab\tseparated\" expects px lengths, got \"HELLO\""},"post":true}
+{"fn":"parseLengthShorthand","args":["İstanbul",2,"ΣΊΣΥΦΟΣ"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" expects px lengths, got \"İstanbul\""},"post":true}
+{"fn":"parseLengthShorthand","args":["src/a/b.ts",1,".t"],"ok":{"error":"\".t\" expects px lengths, got \"src/a/b.ts\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-Infinity"},null,"abc"],"ok":{"error":"\"abc\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["ine1\nline2",1,"Hello Worldline1\nline2"],"ok":{"error":"\"Hello Worldline1\nline2\" takes 1 to 1 lengths, got 2"},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},1,"İstanbul"],"ok":{"error":"\"İstanbul\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["{name} has {count} items",2,"straße"],"ok":{"error":"\"straße\" takes 1 to 2 lengths, got 4"},"post":true}
+{"fn":"parseLengthShorthand","args":[0,4,"abc"],"ok":[0,0,0,0],"post":true}
+{"fn":"parseLengthShorthand","args":["日本語のテキスト",1,"é"],"ok":{"error":"\"é\" expects px lengths, got \"日本語のテキスト\""},"post":true}
+{"fn":"parseLengthShorthand","args":["straße",{"a":{"b":"c"}},"日本語のテキスト"],"ok":{"error":"\"日本語のテキスト\" expects px lengths, got \"straße\""},"post":true}
+{"fn":"parseLengthShorthand","args":[10,1,"ab"],"ok":[10],"post":true}
+{"fn":"parseLengthShorthand","args":["src/a/b.ts",4,"t"],"ok":{"error":"\"t\" expects px lengths, got \"src/a/b.ts\""},"post":true}
+{"fn":"parseLengthShorthand","args":[100,2,"é"],"ok":[100,100],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-Infinity"},2,"hello world"],"ok":{"error":"\"hello world\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["ai",4,"trailing."],"ok":{"error":"\"trailing.\" expects px lengths, got \"ai\""},"post":true}
+{"fn":"parseLengthShorthand","args":["trailing.",2,"line1\nline2"],"ok":{"error":"\"line1\nline2\" expects px lengths, got \"trailing.\""},"post":true}
+{"fn":"parseLengthShorthand","args":[-2.5,4,"😀"],"ok":{"error":"\"😀\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["éHello World",4,":a..b"],"ok":{"error":"\":a..b\" expects px lengths, got \"éHello\""},"post":true}
+{"fn":"parseLengthShorthand","args":["HELLO",4,"hellohello world"],"ok":{"error":"\"hellohello world\" expects px lengths, got \"HELLO\""},"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,4,":"],"ok":[2147483648,2147483648,2147483648,2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":["/",2,"./x/**/*.json"],"ok":{"error":"\"./x/**/*.json\" expects px lengths, got \"/\""},"post":true}
+{"fn":"parseLengthShorthand","args":[["a",1],2,""],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[0,1,"{name} has {count} items"],"ok":[0],"post":true}
+{"fn":"parseLengthShorthand","args":[true,1,"abc"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":["a..b",2,"."],"ok":{"error":"\".\" expects px lengths, got \"a..b\""},"post":true}
+{"fn":"parseLengthShorthand","args":[42,4,"abctrailing."],"ok":[42,42,42,42],"post":true}
+{"fn":"parseLengthShorthand","args":[100,2,"ns:key.path"],"ok":[100,100],"post":true}
+{"fn":"parseLengthShorthand","args":[{"a":"b"},2,"a:b:c"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"İstanbul"],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-0"},1,"😀"],"ok":[{"$num":"-0"}],"post":true}
+{"fn":"parseLengthShorthand","args":[{"a":"b"},4,":é"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[":",{},"a😀b😀c"],"ok":{"error":"\"a😀b😀c\" expects px lengths, got \":\""},"post":true}
+{"fn":"parseLengthShorthand","args":["a😀b😀cHELLO","e2","line1\nline2"],"ok":{"error":"\"line1\nline2\" expects px lengths, got \"a😀b😀cHELLO\""},"post":true}
+{"fn":"parseLengthShorthand","args":["﻿bom",1,"hello"],"ok":{"error":"\"hello\" expects px lengths, got \"bom\""},"post":true}
+{"fn":"parseLengthShorthand","args":[0.5,2,"Hello World"],"ok":[0.5,0.5],"post":true}
+{"fn":"parseLengthShorthand","args":["a..bkey_name-1",1,"bk"],"ok":{"error":"\"bk\" expects px lengths, got \"a..bkey_name-1\""},"post":true}
+{"fn":"parseLengthShorthand","args":["b",2,"ab"],"ok":{"error":"\"ab\" expects px lengths, got \"b\""},"post":true}
+{"fn":"parseLengthShorthand","args":["x",2,""],"ok":{"error":"\"\" expects px lengths, got \"x\""},"post":true}
+{"fn":"parseLengthShorthand","args":[-2.5,2,"abc"],"ok":{"error":"\"abc\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[42,1,"abcline1\nline2"],"ok":[42],"post":true}
+{"fn":"parseLengthShorthand","args":[0,1,"straße"],"ok":[0],"post":true}
+{"fn":"parseLengthShorthand","args":[null,1,"ab"],"error":"Cannot read properties of null (reading 'trim')","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"a..b"],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":[0,1,"HELLO"],"ok":[0],"post":true}
+{"fn":"parseLengthShorthand","args":[[],2,":"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[[],4,"ΣΊΣΥΦΟΣ"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":["{name} has {count} items",1,"a..b"],"ok":{"error":"\"a..b\" takes 1 to 1 lengths, got 4"},"post":true}
+{"fn":"parseLengthShorthand","args":[100,1,"日本語のテキスト"],"ok":[100],"post":true}
+{"fn":"parseLengthShorthand","args":["ΣΊΣΥ",2,"ΣΊΣΥΦΟΣ"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" expects px lengths, got \"ΣΊΣΥ\""},"post":true}
+{"fn":"parseLengthShorthand","args":["日本語のテキスト",{"a":"b"},"  padded  a"],"ok":{"error":"\"  padded  a\" expects px lengths, got \"日本語のテキスト\""},"post":true}
+{"fn":"parseLengthShorthand","args":[true,2,"ΣΊΣΥΦΟΣa:b:c"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[-2.5,4,"Hello Worldhello"],"ok":{"error":"\"Hello Worldhello\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[10,{"a":{"b":"c"}},"HELLO"],"ok":[10,10,10,10],"post":true}
+{"fn":"parseLengthShorthand","args":["emoji 👍🏽 mix",2,"abc"],"ok":{"error":"\"abc\" takes 1 to 2 lengths, got 3"},"post":true}
+{"fn":"parseLengthShorthand","args":["ΣΊΣΥΦΟΣ",1,"﻿bom"],"ok":{"error":"\"﻿bom\" expects px lengths, got \"ΣΊΣΥΦΟΣ\""},"post":true}
+{"fn":"parseLengthShorthand","args":[".leading",4,"a..b"],"ok":{"error":"\"a..b\" expects px lengths, got \".leading\""},"post":true}
+{"fn":"parseLengthShorthand","args":[["a",1],4,"src/a/b.tsa:b:c"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"  padded  "],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":[9007199254740992,4,"./x/**/*.json"],"ok":[9007199254740992,9007199254740992,9007199254740992,9007199254740992],"post":true}
+{"fn":"parseLengthShorthand","args":[1,4,"HELLO"],"ok":[1,1,1,1],"post":true}
+{"fn":"parseLengthShorthand","args":[-2.5,4,""],"ok":{"error":"\"\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[1000,{"a":{"b":"c"}},"abemoji 👍🏽 mix"],"ok":[1000,1000,1000,1000],"post":true}
+{"fn":"parseLengthShorthand","args":[9007199254740992,1,"emoji 👍🏽 mix"],"ok":[9007199254740992],"post":true}
+{"fn":"parseLengthShorthand","args":[{},1,"a..b"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"-Infinity"},{"a":"b"},"straßeHello World"],"ok":{"error":"\"straßeHello World\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[0,1,"ΣΊΣΥΦΟΣ"],"ok":[0],"post":true}
+{"fn":"parseLengthShorthand","args":["a:b:c",1,":"],"ok":{"error":"\":\" expects px lengths, got \"a:b:c\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"Infinity"},2,""],"ok":{"error":"\"\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["😀",4,"😀"],"ok":{"error":"\"😀\" expects px lengths, got \"😀\""},"post":true}
+{"fn":"parseLengthShorthand","args":[true,[],"key_name-1"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"Infinity"},null,"./x/**/*.jsonΣΊΣΥΦΟΣ"],"ok":{"error":"\"./x/**/*.jsonΣΊΣΥΦΟΣ\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[100,2,"ab"],"ok":[100,100],"post":true}
+{"fn":"parseLengthShorthand","args":[0,["a",1],"trailing."],"ok":[0,0,0,0],"post":true}
+{"fn":"parseLengthShorthand","args":["x",1,".leading"],"ok":{"error":"\".leading\" expects px lengths, got \"x\""},"post":true}
+{"fn":"parseLengthShorthand","args":[10,1,"{name} has {count} items"],"ok":[10],"post":true}
+{"fn":"parseLengthShorthand","args":[true,0,"日本語のテキスト"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[9007199254740992,1,"a:b:c  padded  "],"ok":[9007199254740992],"post":true}
+{"fn":"parseLengthShorthand","args":["abc",2,"line1\nline2ab"],"ok":{"error":"\"line1\nline2ab\" expects px lengths, got \"abc\""},"post":true}
+{"fn":"parseLengthShorthand","args":["hello",2,"hello worldtrailing."],"ok":{"error":"\"hello worldtrailing.\" expects px lengths, got \"hello\""},"post":true}
+{"fn":"parseLengthShorthand","args":["abca:b:c",true,"  padded    padded  "],"ok":{"error":"\"  padded    padded  \" expects px lengths, got \"abca:b:c\""},"post":true}
+{"fn":"parseLengthShorthand","args":[2,2,"é"],"ok":[2,2],"post":true}
+{"fn":"parseLengthShorthand","args":["Hello World",1,"o Wo"],"ok":{"error":"\"o Wo\" takes 1 to 1 lengths, got 2"},"post":true}
+{"fn":"parseLengthShorthand","args":["trailing.",2,"é"],"ok":{"error":"\"é\" expects px lengths, got \"trailing.\""},"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,{},"Hello World"],"ok":[2147483648,2147483648,2147483648,2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":["日本語のテキスト",1,"a.b.c"],"ok":{"error":"\"a.b.c\" expects px lengths, got \"日本語のテキスト\""},"post":true}
+{"fn":"parseLengthShorthand","args":[0,2,"ünïcödé"],"ok":[0,0],"post":true}
+{"fn":"parseLengthShorthand","args":[-2.5,["a",1],":{name} has {count} items"],"ok":{"error":"\":{name} has {count} items\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["ΣΊΣΥΦΟΣ",4,"hello"],"ok":{"error":"\"hello\" expects px lengths, got \"ΣΊΣΥΦΟΣ\""},"post":true}
+{"fn":"parseLengthShorthand","args":["{name} has {count} items",2,"abc"],"ok":{"error":"\"abc\" takes 1 to 2 lengths, got 4"},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"Infinity"},null,"hello"],"ok":{"error":"\"hello\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":["﻿bom",{},"trailing."],"ok":{"error":"\"trailing.\" expects px lengths, got \"bom\""},"post":true}
+{"fn":"parseLengthShorthand","args":["öd",2,"abünïcödé"],"ok":{"error":"\"abünïcödé\" expects px lengths, got \"öd\""},"post":true}
+{"fn":"parseLengthShorthand","args":["tab\tseparated",1,"key_name-1a.b.c"],"ok":{"error":"\"key_name-1a.b.c\" takes 1 to 1 lengths, got 2"},"post":true}
+{"fn":"parseLengthShorthand","args":["tab\tseparated",1,"日本語のテキスト日本語のテキスト"],"ok":{"error":"\"日本語のテキスト日本語のテキスト\" takes 1 to 1 lengths, got 2"},"post":true}
+{"fn":"parseLengthShorthand","args":["İstanbul",null,"ns:key.path"],"ok":{"error":"\"ns:key.path\" takes 1 to null lengths, got 1"},"post":true}
+{"fn":"parseLengthShorthand","args":["tab\tseparated",1,"ünïcödé日本語のテキスト"],"ok":{"error":"\"ünïcödé日本語のテキスト\" takes 1 to 1 lengths, got 2"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"éa:b:c"],"ok":{"error":"\"éa:b:c\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["Hello World",2,"a:b:c"],"ok":{"error":"\"a:b:c\" expects px lengths, got \"Hello\""},"post":true}
+{"fn":"parseLengthShorthand","args":[1000000,2,"hello world"],"ok":[1000000,1000000],"post":true}
+{"fn":"parseLengthShorthand","args":[-2.5,1,"a:b:c"],"ok":{"error":"\"a:b:c\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["abc",null,"HELLO"],"ok":{"error":"\"HELLO\" takes 1 to null lengths, got 1"},"post":true}
+{"fn":"parseLengthShorthand","args":["BOM",1,"﻿bom"],"ok":{"error":"\"﻿bom\" expects px lengths, got \"BOM\""},"post":true}
+{"fn":"parseLengthShorthand","args":["HELLOhello",{"a":"b"},"trailing."],"ok":{"error":"\"trailing.\" expects px lengths, got \"HELLOhello\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},1,"hello"],"ok":{"error":"\"hello\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[100,2,"abc"],"ok":[100,100],"post":true}
+{"fn":"parseLengthShorthand","args":["",1,"ünïcödé"],"ok":{"error":"\"ünïcödé\" expects at least one length"},"post":true}
+{"fn":"parseLengthShorthand","args":[2,4,".leading"],"ok":[2,2,2,2],"post":true}
+{"fn":"parseLengthShorthand","args":[".leading",4,"tab\tseparated"],"ok":{"error":"\"tab\tseparated\" expects px lengths, got \".leading\""},"post":true}
+{"fn":"parseLengthShorthand","args":["x",2,"X"],"ok":{"error":"\"X\" expects px lengths, got \"x\""},"post":true}
+{"fn":"parseLengthShorthand","args":["hello",4,"line1\nline2ünïcödé"],"ok":{"error":"\"line1\nline2ünïcödé\" expects px lengths, got \"hello\""},"post":true}
+{"fn":"parseLengthShorthand","args":[3,2,"😀"],"ok":[3,3],"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,1,"ΣΊΣΥΦΟΣ"],"ok":[2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":[10,2,"İstanbul"],"ok":[10,10],"post":true}
+{"fn":"parseLengthShorthand","args":["é",2,"HELLOstraße"],"ok":{"error":"\"HELLOstraße\" expects px lengths, got \"é\""},"post":true}
+{"fn":"parseLengthShorthand","args":[{"a":"b"},2,"line1\nline2"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[{"$num":"NaN"},4,"a😀b😀c"],"ok":{"error":"\"a😀b😀c\" expects a finite number"},"post":true}
+{"fn":"parseLengthShorthand","args":[{"a":{"b":"c"}},4,"日本語のテキスト"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[10,{"a":{"b":"c"}},"Hello World"],"ok":[10,10,10,10],"post":true}
+{"fn":"parseLengthShorthand","args":[10,4,"ns:key.path"],"ok":[10,10,10,10],"post":true}
+{"fn":"parseLengthShorthand","args":[2147483648,1,""],"ok":[2147483648],"post":true}
+{"fn":"parseLengthShorthand","args":["c",1,"a😀b😀c"],"ok":{"error":"\"a😀b😀c\" expects px lengths, got \"c\""},"post":true}
+{"fn":"parseLengthShorthand","args":["key_name-1trailing.",2,":"],"ok":{"error":"\":\" expects px lengths, got \"key_name-1trailing.\""},"post":true}
+{"fn":"parseLengthShorthand","args":[true,"A","emoji 👍🏽 mixa.b.c"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[[],1,"{name} has {count} items"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[[],2,".leading"],"error":"value.trim is not a function","error_type":"TypeError","post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"héllo wörld"],"ok":{"error":"\"héllo wörld\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"👍🏽 thumbs"],"ok":{"error":"\"👍🏽 thumbs\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"日本語"],"ok":{"error":"\"日本語\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,""],"ok":{"error":"\"\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"é"],"ok":{"error":"\"é\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"İstanbul"],"ok":{"error":"\"İstanbul\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"straße"],"ok":{"error":"\"straße\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"ılık ırmak"],"ok":{"error":"\"ılık ırmak\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"👨‍👩‍👧 family"],"ok":{"error":"\"👨‍👩‍👧 family\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"a b"],"ok":{"error":"\"a b\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"ΣΊΣΥΦΟΣ"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"a😀b"],"ok":{"error":"\"a😀b\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"﻿bom"],"ok":{"error":"\"﻿bom\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"a²b x½ y①"],"ok":{"error":"\"a²b x½ y①\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"aⅠb Ⅻ"],"ok":{"error":"\"aⅠb Ⅻ\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"a𐐀b 𝐀bc"],"ok":{"error":"\"a𐐀b 𝐀bc\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"कि ٣٤"],"ok":{"error":"\"कि ٣٤\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"Iı İi"],"ok":{"error":"\"Iı İi\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"K K k"],"ok":{"error":"\"K K k\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"ſ s S"],"ok":{"error":"\"ſ s S\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"x‍y 👨‍👩‍👧"],"ok":{"error":"\"x‍y 👨‍👩‍👧\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"a b c　d"],"ok":{"error":"\"a b c　d\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"١٢٣ ٤٥"],"ok":{"error":"\"١٢٣ ٤٥\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"𝟘𝟙 ²³"],"ok":{"error":"\"𝟘𝟙 ²³\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"snake_case foo-bar o'neil"],"ok":{"error":"\"snake_case foo-bar o'neil\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"ǅungla Ǆ"],"ok":{"error":"\"ǅungla Ǆ\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"one\r\ntwo threefour"],"ok":{"error":"\"one\r\ntwo threefour\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"café café"],"ok":{"error":"\"café café\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":[-1,1,"ΣΑΣ σας ς"],"ok":{"error":"\"ΣΑΣ σας ς\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["24px",4,"padding"],"ok":[24,24,24,24],"post":true}
+{"fn":"parseLengthShorthand","args":["24",4,"padding"],"ok":[24,24,24,24],"post":true}
+{"fn":"parseLengthShorthand","args":[24,4,"padding"],"ok":[24,24,24,24],"post":true}
+{"fn":"parseLengthShorthand","args":["16px 24px",4,"padding"],"ok":[16,24,16,24],"post":true}
+{"fn":"parseLengthShorthand","args":["16 24.5",4,"padding"],"ok":[16,24.5,16,24.5],"post":true}
+{"fn":"parseLengthShorthand","args":["8px 16px 4px",4,"padding"],"ok":[8,16,4,16],"post":true}
+{"fn":"parseLengthShorthand","args":["8px 16px 4px 24px",4,"padding"],"ok":[8,16,4,24],"post":true}
+{"fn":"parseLengthShorthand","args":["0 0 4px 0",4,"padding"],"ok":[0,0,4,0],"post":true}
+{"fn":"parseLengthShorthand","args":["12px 4px",2,"gap"],"ok":[12,4],"post":true}
+{"fn":"parseLengthShorthand","args":["12px",2,"gap"],"ok":[12,12],"post":true}
+{"fn":"parseLengthShorthand","args":["12px 4px 2px",2,"gap"],"ok":{"error":"\"gap\" takes 1 to 2 lengths, got 3"},"post":true}
+{"fn":"parseLengthShorthand","args":["12px 4px",1,"radius"],"ok":{"error":"\"radius\" takes 1 to 1 lengths, got 2"},"post":true}
+{"fn":"parseLengthShorthand","args":["-4px",4,"padding"],"ok":{"error":"\"padding\" must not be negative"},"post":true}
+{"fn":"parseLengthShorthand","args":["24em",4,"padding"],"ok":{"error":"\"padding\" expects px lengths, got \"24em\""},"post":true}
+{"fn":"parseLengthShorthand","args":["auto",4,"padding"],"ok":{"error":"\"padding\" expects px lengths, got \"auto\""},"post":true}
+{"fn":"parseLengthShorthand","args":["   ",4,"padding"],"ok":{"error":"\"padding\" expects at least one length"},"post":true}

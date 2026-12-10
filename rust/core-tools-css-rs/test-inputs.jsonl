@@ -1,0 +1,16 @@
+{"fn":"parseLengthShorthand","args":["24px",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["24",4,"padding"]}
+{"fn":"parseLengthShorthand","args":[24,4,"padding"]}
+{"fn":"parseLengthShorthand","args":["16px 24px",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["16 24.5",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["8px 16px 4px",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["8px 16px 4px 24px",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["0 0 4px 0",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["12px 4px",2,"gap"]}
+{"fn":"parseLengthShorthand","args":["12px",2,"gap"]}
+{"fn":"parseLengthShorthand","args":["12px 4px 2px",2,"gap"]}
+{"fn":"parseLengthShorthand","args":["12px 4px",1,"radius"]}
+{"fn":"parseLengthShorthand","args":["-4px",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["24em",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["auto",4,"padding"]}
+{"fn":"parseLengthShorthand","args":["   ",4,"padding"]}

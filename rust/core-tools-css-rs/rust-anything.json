@@ -1,0 +1,56 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/css/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-tools-css-rs",
+  "exports": [
+    {
+      "name": "parseLengthShorthand",
+      "file": "packages/core/src/tools/css/shorthand.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "(number | string)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "slots",
+          "ts_type": "(1 | 2 | 4)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[] | { error: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "gradientFillFromCSS",
+      "file": "packages/core/src/tools/css/gradient.ts",
+      "line": 86,
+      "reason": "uses `GradientFillInput`, which has function members"
+    },
+    {
+      "name": "lengthShorthandInput",
+      "file": "packages/core/src/tools/css/shorthand.ts",
+      "line": 59,
+      "reason": "returns a Valibot schema, an object of functions"
+    }
+  ],
+  "end_state": "scaffold"
+}

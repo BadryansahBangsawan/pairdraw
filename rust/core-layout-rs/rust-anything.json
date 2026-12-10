@@ -1,0 +1,428 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/layout/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-layout-rs",
+  "exports": [
+    {
+      "name": "hitAutoLayoutHandle",
+      "file": "packages/core/src/layout/auto-layout-handles.ts",
+      "line": 275,
+      "params": [
+        {
+          "name": "layout",
+          "ts_type": "AutoLayoutHandleLayout | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| Pick<AutoLayoutPaddingHandle, 'kind' | 'side'>\n  | Pick<AutoLayoutGapHandle, 'kind' | 'axis' | 'index'>) | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "autoLayoutDragValue",
+      "file": "packages/core/src/layout/auto-layout-handles.ts",
+      "line": 336,
+      "params": [
+        {
+          "name": "layout",
+          "ts_type": "AutoLayoutHandleLayout",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hit",
+          "ts_type": "(| Pick<AutoLayoutPaddingHandle, 'kind' | 'side'>\n  | Pick<AutoLayoutGapHandle, 'kind' | 'axis' | 'index'>)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "input",
+          "ts_type": "AutoLayoutDragInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "restoredHuggedSize",
+      "file": "packages/core/src/layout/apply.ts",
+      "line": 84,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyYogaLayout",
+      "file": "packages/core/src/layout/apply.ts",
+      "line": 391,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "measureAutoLayoutHandles",
+      "file": "packages/core/src/layout/auto-layout-handles.ts",
+      "line": 222,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "autoLayoutDragChanges",
+      "file": "packages/core/src/layout/auto-layout-handles.ts",
+      "line": 355,
+      "reason": "uses `AutoLayoutDragChanges`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "asLaidOutIn",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 12,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "asFlatLeaf",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 25,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "heldHugAxis",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 45,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "fillKeepsSizeInHuggingParent",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 79,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "ownAxisSizing",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 92,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setMainAxisSizing",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 97,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setCrossAxisSizing",
+      "file": "packages/core/src/layout/axis-sizing.ts",
+      "line": 126,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "markFlowChanged",
+      "file": "packages/core/src/layout/derived.ts",
+      "line": 55,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "keepsSavedLayout",
+      "file": "packages/core/src/layout/derived.ts",
+      "line": 65,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "usesDetachedDerivedLayout",
+      "file": "packages/core/src/layout/derived.ts",
+      "line": 89,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "keepsSavedFrameSize",
+      "file": "packages/core/src/layout/derived.ts",
+      "line": 107,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyEffectiveGeneratedTextLayout",
+      "file": "packages/core/src/layout/effective-generated-text.ts",
+      "line": 275,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "primaryAxisGap",
+      "file": "packages/core/src/layout/flow-edges.ts",
+      "line": 37,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "siblingOverlap",
+      "file": "packages/core/src/layout/flow-edges.ts",
+      "line": 43,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setFlexFlow",
+      "file": "packages/core/src/layout/flow-edges.ts",
+      "line": 64,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "insertFlowBox",
+      "file": "packages/core/src/layout/flow-edges.ts",
+      "line": 93,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "laidOutFlowBox",
+      "file": "packages/core/src/layout/flow-edges.ts",
+      "line": 109,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setFlowEdges",
+      "file": "packages/core/src/layout/flow-edges.ts",
+      "line": 126,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "gridTracksForAxis",
+      "file": "packages/core/src/layout/grid.ts",
+      "line": 35,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "createGridChildNode",
+      "file": "packages/core/src/layout/grid.ts",
+      "line": 90,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "gridChildBox",
+      "file": "packages/core/src/layout/grid.ts",
+      "line": 113,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "buildGridTree",
+      "file": "packages/core/src/layout/grid.ts",
+      "line": 159,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createLayoutRunner",
+      "file": "packages/core/src/layout/mutations.ts",
+      "line": 12,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "shapeWithTextFit",
+      "file": "packages/core/src/layout/shape-with-text.ts",
+      "line": 23,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shapeWithTextWidthFor",
+      "file": "packages/core/src/layout/shape-with-text.ts",
+      "line": 42,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "fitShapeWithTextFrame",
+      "file": "packages/core/src/layout/shape-with-text.ts",
+      "line": 91,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyContentInsets",
+      "file": "packages/core/src/layout/strokes.ts",
+      "line": 68,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "contentInsetsSize",
+      "file": "packages/core/src/layout/strokes.ts",
+      "line": 80,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyStrokeMargins",
+      "file": "packages/core/src/layout/strokes.ts",
+      "line": 92,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "strokeRoom",
+      "file": "packages/core/src/layout/strokes.ts",
+      "line": 103,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hasTextAutoResizeChange",
+      "file": "packages/core/src/layout/text-auto-resize.ts",
+      "line": 31,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textAutoResizeChanges",
+      "file": "packages/core/src/layout/text-auto-resize.ts",
+      "line": 43,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "sizeAutoResizingText",
+      "file": "packages/core/src/layout/text-auto-resize.ts",
+      "line": 84,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "estimateTextSize",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 16,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "autoWidthWrapWidth",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 45,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getTextMeasurer",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 52,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "setTextMeasurer",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 56,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "measureTextForLayout",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 61,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "measureAutoWidthText",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 86,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "installTextMeasurer",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 107,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "withTextMeasurer",
+      "file": "packages/core/src/layout/text-measurement.ts",
+      "line": 121,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "reconcileVariableLayouts",
+      "file": "packages/core/src/layout/variables.ts",
+      "line": 13,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "liveYogaNodeCount",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 24,
+      "reason": "returns a module-level counter createYogaNode/freeYogaTree keep"
+    },
+    {
+      "name": "yogaNodeCreationCount",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 31,
+      "reason": "returns a module-level counter createYogaNode keeps"
+    },
+    {
+      "name": "createYogaNode",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 35,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "configureAbsoluteChild",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 41,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "configureNonTextLeaf",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 49,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyLockedAspectRatio",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 80,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyMinMaxConstraints",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 102,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mapGridTrack",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 109,
+      "reason": "uses `GridTrackType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "freeYogaTree",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 120,
+      "reason": "uses `YogaNode`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mapJustify",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 131,
+      "reason": "uses `Justify`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mapAlign",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 146,
+      "reason": "uses `Align`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mapAlignSelf",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 161,
+      "reason": "uses `Align`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "parentStretchedAxis",
+      "file": "packages/core/src/layout/yoga-helpers.ts",
+      "line": 179,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

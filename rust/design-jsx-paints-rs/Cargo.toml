@@ -14,6 +14,7 @@ napi = "3"
 napi-derive = "3"
 serde = "1"
 js-value = { path = "../shared/js-value" }
+pairdraw-design-jsx = { path = "../shared/design-jsx" }
 sg-color = { path = "../shared/sg-color" }
 js-object = { path = "../shared/js-object" }
 valibot = { path = "../shared/valibot" }

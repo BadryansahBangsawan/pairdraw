@@ -1,6 +1,7 @@
 //! `gradient` (`packages/design-jsx/src/paints.ts:106`): its Valibot schemas, `parseScriptInput`
 //! (`packages/design-jsx/src/schema.ts:28`) with `v.summarize`, and the stop conversion.
 
+use design_jsx::schema::parse_script_input;
 use js_value::{JsObject, JsValue as Js, ops};
 use valibot::{self as vb, Issue, Schema};
 
@@ -70,37 +71,6 @@ fn transform_schema() -> Schema {
     vb::union([rows, fields]).message_with(received(
         "[[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 }",
     ))
-}
-
-/// `v.summarize(issues)`: each message, with its dot path when it has one.
-fn summarize(issues: &[Issue]) -> String {
-    let mut summary = String::new();
-    for issue in issues {
-        if !summary.is_empty() {
-            summary.push('\n');
-        }
-        summary.push_str(&format!("× {}", issue.message));
-        let keys: Vec<String> = issue
-            .path
-            .iter()
-            .flatten()
-            .map(|item| String::from_utf16_lossy(&ops::to_js_string(&item.key).unwrap_or_default()))
-            .collect();
-        if !keys.is_empty() {
-            summary.push_str(&format!("\n  → at {}", keys.join(".")));
-        }
-    }
-    summary
-}
-
-/// `parseScriptInput(heading, schema, value)`.
-fn parse_script_input(heading: &str, schema: &Schema, value: Js) -> Result<Js, String> {
-    let result = vb::safe_parse(schema, value);
-    if result.success {
-        return Ok(result.output);
-    }
-    let issues = result.issues.unwrap_or_default();
-    Err(format!("{heading}:\n{}", summarize(&issues)))
 }
 
 /// `toColor`: a string is parsed in sRGB, black when it is no color.

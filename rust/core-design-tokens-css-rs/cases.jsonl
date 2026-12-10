@@ -1,0 +1,252 @@
+{"fn":"namesFont","args":["key_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hellosrc/a/b.ts"],"ok":false,"post":true}
+{"fn":"namesFont","args":[""],"ok":false,"post":true}
+{"fn":"namesFont","args":["a:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["trailing."],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hello"],"ok":false,"post":true}
+{"fn":"namesFont","args":["tab\tseparated"],"ok":false,"post":true}
+{"fn":"namesFont","args":["straße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキスト😀"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a.b.c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a.b.cİstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":["é"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ΣΊΣΥΦΟΣab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixtrailing."],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b😀cΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abc:"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2é"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leading"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abc"],"ok":false,"post":true}
+{"fn":"namesFont","args":[":"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2tab\tseparated"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded  "],"ok":false,"post":true}
+{"fn":"namesFont","args":["ab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["İstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":["trailing.日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOa.b.c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["straßeünïcödé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hellokey_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b😀chello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.ts"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀hello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abc.leading"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello Worldé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["{name} has {count} items﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["﻿bom.leading"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello Worlda😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["﻿boma:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.path"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.path.leading"],"ok":false,"post":true}
+{"fn":"namesFont","args":["{name} has {count} items"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello World"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mix./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a:b:cstraße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abHello World"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a{name} has {count} items"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..bemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello World日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["tab\tseparated  padded  "],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOa"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded  ΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["﻿bomhello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["{name} has {count} itemsline1\nline2"],"ok":false,"post":true}
+{"fn":"namesFont","args":["é﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキストstraße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b😀c﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀a:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["İstanbulsrc/a/b.ts"],"ok":false,"post":true}
+{"fn":"namesFont","args":["straßeΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOa😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded    padded  "],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixİstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mix.leading"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキストa😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["atab\tseparated"],"ok":false,"post":true}
+{"fn":"namesFont","args":["éab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["helloab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキストHELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["éa:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixa.b.c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLO{name} has {count} items"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abcΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["é./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.patha..b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.patha😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2abc"],"ok":false,"post":true}
+{"fn":"namesFont","args":["é😀"],"ok":false,"post":true}
+{"fn":"namesFont","args":["straßeemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["aé"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leadingtab\tseparated"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..btab\tseparated"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a:b:cemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.pathab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hello world:"],"ok":false,"post":true}
+{"fn":"namesFont","args":["aba😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello WorldHELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hello worlda"],"ok":false,"post":true}
+{"fn":"namesFont","args":["key_name-1hello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tsab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOsrc/a/b.ts"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixa..b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abc./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["key_name-1a"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mix日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leadinga"],"ok":false,"post":true}
+{"fn":"namesFont","args":["straßeab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.pathünïcödé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["tab\tseparatedé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀ΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödé:"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödé日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..b{name} has {count} items"],"ok":false,"post":true}
+{"fn":"namesFont","args":["tab\tseparatedkey_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b😀cHello World"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödéa😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded  a:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello Worldhello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["abca:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tsns:key.path"],"ok":false,"post":true}
+{"fn":"namesFont","args":["helloé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..b😀"],"ok":false,"post":true}
+{"fn":"namesFont","args":[":a:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2.leading"],"ok":false,"post":true}
+{"fn":"namesFont","args":["aİstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":["{name} has {count} items{name} has {count} items"],"ok":false,"post":true}
+{"fn":"namesFont","args":["trailing.straße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["key_name-1emoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["{name} has {count} itemstrailing."],"ok":false,"post":true}
+{"fn":"namesFont","args":["aΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["aünïcödé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["é  padded  "],"ok":false,"post":true}
+{"fn":"namesFont","args":["straßea.b.c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded  abc"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello Worldhello"],"ok":false,"post":true}
+{"fn":"namesFont","args":["﻿bom./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["straßehello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixkey_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tsünïcödé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["helloa😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ΣΊΣΥΦΟΣemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixabc"],"ok":false,"post":true}
+{"fn":"namesFont","args":["akey_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..bhello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a:"],"ok":false,"post":true}
+{"fn":"namesFont","args":["﻿bom:"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a.b.ca..b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOİstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLO:"],"ok":false,"post":true}
+{"fn":"namesFont","args":["trailing.HELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀Hello World"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2straße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["İstanbulünïcödé"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödé./x/**/*.json"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキストhello"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキストline1\nline2"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödéa:b:c"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leadingkey_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leadingHELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded  ﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["İstanbulstraße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b😀cline1\nline2"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a..b日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tsΣΊΣΥΦΟΣ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["{name} has {count} itemsHELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["line1\nline2{name} has {count} items"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tssrc/a/b.ts"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a:b:ca😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödékey_name-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödéstraße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Hello World😀"],"ok":false,"post":true}
+{"fn":"namesFont","args":["emoji 👍🏽 mixa😀b😀c"],"ok":false,"post":true}
+{"fn":"namesFont","args":["  padded  HELLO"],"ok":false,"post":true}
+{"fn":"namesFont","args":["trailing.İstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":[":ab"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語のテキストtrailing."],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tsHello World"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leadingline1\nline2"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ünïcödéa"],"ok":false,"post":true}
+{"fn":"namesFont","args":["😀İstanbul"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a.b.csrc/a/b.ts"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLO﻿bom"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.path😀"],"ok":false,"post":true}
+{"fn":"namesFont","args":["tab\tseparatedns:key.path"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ns:key.pathemoji 👍🏽 mix"],"ok":false,"post":true}
+{"fn":"namesFont","args":["tab\tseparatedhello"],"ok":false,"post":true}
+{"fn":"namesFont","args":["astraße"],"ok":false,"post":true}
+{"fn":"namesFont","args":["hello worldabc"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOhello"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.tsline1\nline2"],"ok":false,"post":true}
+{"fn":"namesFont","args":[".leadinghello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["İstanbulhello world"],"ok":false,"post":true}
+{"fn":"namesFont","args":["src/a/b.ts日本語のテキスト"],"ok":false,"post":true}
+{"fn":"namesFont","args":["HELLOns:key.path"],"ok":false,"post":true}
+{"fn":"namesFont","args":["héllo wörld"],"ok":false,"post":true}
+{"fn":"namesFont","args":["👍🏽 thumbs"],"ok":false,"post":true}
+{"fn":"namesFont","args":["日本語"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ılık ırmak"],"ok":false,"post":true}
+{"fn":"namesFont","args":["👨‍👩‍👧 family"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a😀b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a²b x½ y①"],"ok":false,"post":true}
+{"fn":"namesFont","args":["aⅠb Ⅻ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a𐐀b 𝐀bc"],"ok":false,"post":true}
+{"fn":"namesFont","args":["कि ٣٤"],"ok":false,"post":true}
+{"fn":"namesFont","args":["Iı İi"],"ok":false,"post":true}
+{"fn":"namesFont","args":["K K k"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ſ s S"],"ok":false,"post":true}
+{"fn":"namesFont","args":["x‍y 👨‍👩‍👧"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a b c　d"],"ok":false,"post":true}
+{"fn":"namesFont","args":["١٢٣ ٤٥"],"ok":false,"post":true}
+{"fn":"namesFont","args":["𝟘𝟙 ²³"],"ok":false,"post":true}
+{"fn":"namesFont","args":["snake_case foo-bar o'neil"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ǅungla Ǆ"],"ok":false,"post":true}
+{"fn":"namesFont","args":["one\r\ntwo threefour"],"ok":false,"post":true}
+{"fn":"namesFont","args":["café café"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ΣΑΣ σας ς"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-brand"],"ok":false,"post":true}
+{"fn":"namesFont","args":["spacing-md"],"ok":false,"post":true}
+{"fn":"namesFont","args":["font-sans"],"ok":true,"post":true}
+{"fn":"namesFont","args":["unsupported"],"ok":false,"post":true}
+{"fn":"namesFont","args":["background"],"ok":false,"post":true}
+{"fn":"namesFont","args":["radius"],"ok":false,"post":true}
+{"fn":"namesFont","args":["brand"],"ok":false,"post":true}
+{"fn":"namesFont","args":["foreground"],"ok":false,"post":true}
+{"fn":"namesFont","args":["surface"],"ok":false,"post":true}
+{"fn":"namesFont","args":["gap"],"ok":false,"post":true}
+{"fn":"namesFont","args":["spacing-4"],"ok":false,"post":true}
+{"fn":"namesFont","args":["opacity-muted"],"ok":false,"post":true}
+{"fn":"namesFont","args":["duration-fast"],"ok":false,"post":true}
+{"fn":"namesFont","args":["label"],"ok":false,"post":true}
+{"fn":"namesFont","args":["shadow-card"],"ok":false,"post":true}
+{"fn":"namesFont","args":["legacy-muted"],"ok":false,"post":true}
+{"fn":"namesFont","args":["primary"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ring"],"ok":false,"post":true}
+{"fn":"namesFont","args":["accent"],"ok":false,"post":true}
+{"fn":"namesFont","args":["space"],"ok":false,"post":true}
+{"fn":"namesFont","args":["gutter"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a"],"ok":false,"post":true}
+{"fn":"namesFont","args":["b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-background"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-accent"],"ok":false,"post":true}
+{"fn":"namesFont","args":["spacing-gutter"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-blue-500"],"ok":false,"post":true}
+{"fn":"namesFont","args":["chart-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-primary"],"ok":false,"post":true}

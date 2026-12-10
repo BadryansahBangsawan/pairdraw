@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/design-tokens/css/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-design-tokens-css-rs",
+  "exports": [
+    {
+      "name": "namesFont",
+      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
+      "line": 173,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "knownTokens",
+      "file": "packages/core/src/io/formats/design-tokens/css/known.ts",
+      "line": 39,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readCSSDesignTokens",
+      "file": "packages/core/src/io/formats/design-tokens/css/read.ts",
+      "line": 390,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "patchTokenStylesheet",
+      "file": "packages/core/src/io/formats/design-tokens/css/sync.ts",
+      "line": 102,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "syncTokenStylesheet",
+      "file": "packages/core/src/io/formats/design-tokens/css/sync.ts",
+      "line": 198,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readCSSTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
+      "line": 138,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sameCSSTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
+      "line": 200,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "formatCSSColor",
+      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
+      "line": 233,
+      "reason": "needs colorToCSS, ported only in the napi crate sg-color-rs"
+    },
+    {
+      "name": "rewriteCSSTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
+      "line": 282,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

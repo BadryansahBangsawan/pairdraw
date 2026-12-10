@@ -151,13 +151,13 @@
       "name": "extractPathsFromElements",
       "file": "packages/core/src/icons/svg.ts",
       "line": 306,
-      "reason": "needs normalizeSVGPaint, opacityValue and presentationVisible, ported only in the napi crate core-icons-svg-rs, plus presentationFor, combinedTransform and textInfo, which stay in TS"
+      "reason": "walks an xmldom document with presentationFor, combinedTransform, num, isElement, elementLayer and textInfo, which take an `Element` and have no Rust port; normalizeSVGPaint, opacityValue and presentationVisible are in rust/shared/core-svg-paint and core-icons-svg-rs"
     },
     {
       "name": "extractSVGContent",
       "file": "packages/core/src/icons/svg.ts",
       "line": 317,
-      "reason": "same dependencies as extractPathsFromElements"
+      "reason": "same dependencies as extractPathsFromElements, plus parseSVGFragment (core/io/formats/svg/document), which returns an xmldom `Document` and stays in TS"
     },
     {
       "name": "extractPaths",
@@ -175,7 +175,7 @@
       "name": "scalePathInfos",
       "file": "packages/core/src/icons/svg.ts",
       "line": 379,
-      "reason": "needs parseSVGPath (napi crate sg-parse-path-rs) and normalizeSVGPaint (napi crate core-icons-svg-rs)"
+      "reason": "needs svgpath 2.6.0 `round(d)` (with `Number.prototype.toFixed`), which rust/shared/svgpath does not mirror yet; parseSVGPath (rust/shared/sg-parse-path) and normalizeSVGPaint (rust/shared/core-svg-paint) are ready"
     }
   ],
   "end_state": "scaffold"

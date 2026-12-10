@@ -27,12 +27,20 @@ dependencies = [
 name = "core-icons-svg-rs"
 version = "0.1.0"
 dependencies = [
+ "core-svg-paint",
  "js-value",
  "napi",
  "napi-build",
  "napi-derive",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "core-svg-paint"
+version = "0.1.0"
+dependencies = [
+ "js-value",
 ]
 
 [[package]]

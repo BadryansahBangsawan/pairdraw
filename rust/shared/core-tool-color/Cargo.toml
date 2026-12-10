@@ -1,0 +1,22 @@
+[package]
+name = "core-tool-color"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Shared Rust port of parseToolColor and parseOptionalToolColor (packages/core/src/tools/schema.ts)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-value = { path = "../js-value" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-color = { path = "../sg-color" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

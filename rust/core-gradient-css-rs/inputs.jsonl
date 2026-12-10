@@ -1,0 +1,108 @@
+{"fn":"parseCSSGradientFill","args":["linear-gradient(0deg, #FF0000, #0000FF)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(0deg, #FF0000, #0000FF)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45deg, #FF0000, #0000FF)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45deg, #FF0000, #0000FF)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #FF0000, #0000FF)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #FF0000, #0000FF)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #FF0000 0%, #00FF00 40%, #0000FF 100%)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #FF0000 0%, #00FF00 40%, #0000FF 100%)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(270deg, #FF0000, #0000FF)",200,80,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(270deg, #FF0000, #0000FF)",200,80,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(360deg, #FF0000, #0000FF)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(360deg, #FF0000, #0000FF)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(-45deg, #FF0000, #0000FF)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(-45deg, #FF0000, #0000FF)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(-180deg, #FF0000, #0000FF)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(-180deg, #FF0000, #0000FF)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(12.5deg, #FF0000, #0000FF)",120,60,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(12.5deg, #FF0000, #0000FF)",120,60,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(-0.25deg, #FF0000, #0000FF)",80,120,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(-0.25deg, #FF0000, #0000FF)",80,120,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["  LINEAR-GRADIENT(  90DEG , red , blue )  ",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["  LINEAR-GRADIENT(  90DEG , red , blue )  ",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg,\n  #f00,\n  #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg,\n  #f00,\n  #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00, #0f0, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00, #0f0, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00, #0f0, #ff0, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00, #0f0, #ff0, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00 10%, #0f0, #ff0, #00f 70%)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00 10%, #0f0, #ff0, #00f 70%)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00, #0f0 25%, #ff0, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00, #0f0 25%, #ff0, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00 -10.5%, #00f 110.25%)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00 -10.5%, #00f 110.25%)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00 0%, #00f 0%)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #f00 0%, #00f 0%)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, rgba(255, 0, 0, 0.5) 0%, #00FF00, color(display-p3 0 0 1) 100%)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, rgba(255, 0, 0, 0.5) 0%, #00FF00, color(display-p3 0 0 1) 100%)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, rgb(10, 20, 30), hsl(120, 100%, 50%), oklch(0.7 0.3 140 / 0.6))",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, rgb(10, 20, 30), hsl(120, 100%, 50%), oklch(0.7 0.3 140 / 0.6))",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, oklab(0.6 0.1 -0.1), lab(50 40 30), lch(60 50 200), hwb(180 20% 30%))",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, oklab(0.6 0.1 -0.1), lab(50 40 30), lch(60 50 200), hwb(180 20% 30%))",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, rebeccapurple, transparent, #12345680)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, rebeccapurple, transparent, #12345680)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, rgb(none 128 0 / 0.5), color(display-p3 1 0 0))",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, rgb(none 128 0 / 0.5), color(display-p3 1 0 0))",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#FF0000, #0000FF)",100,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#FF0000, #0000FF)",100,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["DIAMOND-GRADIENT(rgba(255,0,0,0.5) 10%, #0f0, color(display-p3 0 1 0) 90%)",200,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["DIAMOND-GRADIENT(rgba(255,0,0,0.5) 10%, #0f0, color(display-p3 0 1 0) 90%)",200,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#f00, #0f0, #00f, #fff)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#f00, #0f0, #00f, #fff)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #FF0000, #0000FF)",0,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, #FF0000, #0000FF)",0,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #FF0000, #0000FF)",100,0,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #FF0000, #0000FF)",100,0,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45deg, #FF0000, #0000FF)",0,0,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45deg, #FF0000, #0000FF)",0,0,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(0deg, #FF0000, #0000FF)",0,0,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(0deg, #FF0000, #0000FF)",0,0,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#FF0000, #0000FF)",0,0,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#FF0000, #0000FF)",0,0,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45deg, #FF0000, #0000FF)",-10,50,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45deg, #FF0000, #0000FF)",-10,50,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["radial-gradient(circle 50px at 50% 50%, #FF0000, #0000FF)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["radial-gradient(circle 50px at 50% 50%, #FF0000, #0000FF)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["conic-gradient(from 0deg, #FF0000, #0000FF)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["conic-gradient(from 0deg, #FF0000, #0000FF)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, var(--color/brand), #0000FF)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(180deg, var(--color/brand), #0000FF)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(VAR(--bg), #0000FF)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(VAR(--bg), #0000FF)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(to right, #f00, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(to right, #f00, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45rad, #f00, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(45rad, #f00, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(0.5turn, #f00, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(0.5turn, #f00, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90, #f00, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90, #f00, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient()",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient()",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient()",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient()",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#f00)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["diamond-gradient(#f00)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["   ",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["   ",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #GGG, #00f)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #GGG, #00f)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, notacolor)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, notacolor)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, \"quoted,comma\")",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, \"quoted,comma\")",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, 'a,b')",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, 'a,b')",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, fn(1, 2) 50%)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, fn(1, 2) 50%)",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, )",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, #f00, )",100,100,"display-p3"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, , #f00)",100,100,"srgb"]}
+{"fn":"parseCSSGradientFill","args":["linear-gradient(90deg, , #f00)",100,100,"display-p3"]}

@@ -1,0 +1,15 @@
+{
+  "unit": "color-fit.ts",
+  "files": 37,
+  "fingerprint": "ca5dceed0b47b1c1",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 389,
+  "cases_hash": "4bb0a3799ce52af0",
+  "generated": 389,
+  "dropped": 0,
+  "inapplicable": 0
+}

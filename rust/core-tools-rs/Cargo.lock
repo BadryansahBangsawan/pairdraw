@@ -33,9 +33,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-tool-color"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "serde_json",
+ "sg-color",
+]
+
+[[package]]
 name = "core-tools-rs"
 version = "0.1.0"
 dependencies = [
+ "core-tool-color",
  "js-json",
  "js-value",
  "napi",
@@ -43,7 +53,6 @@ dependencies = [
  "napi-derive",
  "serde",
  "serde_json",
- "sg-color",
 ]
 
 [[package]]

@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/scene-graph",
+  "unit": "color-fit.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-color-fit-rs",
+  "exports": [
+    {
+      "name": "fitColorIntoProfile",
+      "file": "color-fit.ts",
+      "line": 30,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "CuloriColorInput",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "'srgb' | 'display-p3'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FitIntoProfileResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

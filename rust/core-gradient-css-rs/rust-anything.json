@@ -1,0 +1,50 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/core",
+  "unit": "gradient.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-gradient-css-rs",
+  "exports": [
+    {
+      "name": "parseCSSGradientFill",
+      "file": "gradient.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "'srgb' | 'display-p3'",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ fill: GradientPaint } | { error: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

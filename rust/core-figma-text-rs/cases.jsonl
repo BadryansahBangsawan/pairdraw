@@ -1,0 +1,136 @@
+{"fn":"lineHeightValue","args":[{}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":["x"],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected object, received string","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[true],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected object, received boolean","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"a":{"b":"c"}}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[["a",1]],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"a":"b"}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[0],"ok":{"value":0,"unit":"PIXELS"},"post":true}
+{"fn":"lineHeightValue","args":[null],"ok":null,"post":true}
+{"fn":"lineHeightValue","args":[[]],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[[3,1,2]],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[[]],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[null],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received null","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"a":"b"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[true],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received boolean","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[0],"ok":{"value":0,"unit":"PIXELS"},"post":true}
+{"fn":"letterSpacingValue","args":["x"],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received string","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"a":{"b":"c"}}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[["a",1]],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[[3,1,2]],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"spacingProblem","args":[3],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[-1],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[2147483648],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[0],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[-2.5],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[100],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[42],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[2],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[10],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[{"$num":"-Infinity"}],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[1],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[9007199254740992],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[1000000],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[0.5],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[{"$num":"NaN"}],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[1000],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[-7.5],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[0.1],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[0.30000000000000004],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[1e+21],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[1e-7],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[5e-324],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[1.7976931348623157e+308],"ok":null,"post":true}
+{"fn":"lineHeightValue","args":[null],"ok":null,"post":true}
+{"fn":"lineHeightValue","args":[5],"ok":{"value":5,"unit":"PIXELS"},"post":true}
+{"fn":"lineHeightValue","args":[{"$num":"NaN"}],"ok":{"value":{"$num":"NaN"},"unit":"PIXELS"},"post":true}
+{"fn":"lineHeightValue","args":[{"$num":"-0"}],"ok":{"value":{"$num":"-0"},"unit":"PIXELS"},"post":true}
+{"fn":"lineHeightValue","args":["x"],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected object, received string","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[true],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected object, received boolean","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[[]],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[[1]],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"$undefined":true}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected object, received undefined","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"AUTO"}],"ok":null,"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"AUTO","value":3}],"ok":null,"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS"}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Required value missing at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":12}],"ok":{"unit":"PIXELS","value":12},"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PERCENT","value":-3}],"ok":{"unit":"PERCENT","value":-3},"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PERCENT","value":{"$num":"NaN"}}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received nan at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PERCENT","value":"5"}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received string at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":null}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received null at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":[]}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received array at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":{"a":1}}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received object at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"EM","value":2}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"EM"}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"EM","value":"x"}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"value":2}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":null,"value":{"$num":"Infinity"}}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":true}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received boolean at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"value":2,"unit":"PERCENT","extra":1}],"ok":{"unit":"PERCENT","value":2},"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"pixels","value":1}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[null],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received null","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[5],"ok":{"value":5,"unit":"PIXELS"},"post":true}
+{"fn":"letterSpacingValue","args":[{"$num":"NaN"}],"ok":{"value":{"$num":"NaN"},"unit":"PIXELS"},"post":true}
+{"fn":"letterSpacingValue","args":[{"$num":"-0"}],"ok":{"value":{"$num":"-0"},"unit":"PIXELS"},"post":true}
+{"fn":"letterSpacingValue","args":["x"],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received string","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[true],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received boolean","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[[]],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[[1]],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"$undefined":true}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected object, received undefined","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"AUTO"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"AUTO","value":3}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS","value":12}],"ok":{"unit":"PIXELS","value":12},"post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PERCENT","value":-3}],"ok":{"unit":"PERCENT","value":-3},"post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PERCENT","value":{"$num":"NaN"}}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received nan at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PERCENT","value":"5"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received string at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS","value":null}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received null at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS","value":[]}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received array at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS","value":{"a":1}}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received object at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"EM","value":2}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"EM"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"EM","value":"x"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received string at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"value":2}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":null,"value":{"$num":"Infinity"}}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS","value":true}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Expected number, received boolean at .value","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"value":2,"unit":"PERCENT","extra":1}],"ok":{"unit":"PERCENT","value":2},"post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"pixels","value":1}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"spacingProblem","args":[0],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[-0.0001],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[1],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[{"$num":"NaN"}],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[{"$num":"-Infinity"}],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"letterSpacingValue","args":[{"value":10,"unit":"PERCENT"}],"ok":{"unit":"PERCENT","value":10},"post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PERCENT","value":10}],"ok":{"unit":"PERCENT","value":10},"post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"PIXELS","value":2}],"ok":{"unit":"PIXELS","value":2},"post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"AUTO"}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[{"unit":"RAW","value":1}],"error":"in set_letterSpacing: Property \"letterSpacing\" failed validation: Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","error_type":"Error","post":true}
+{"fn":"letterSpacingValue","args":[1],"ok":{"value":1,"unit":"PIXELS"},"post":true}
+{"fn":"lineHeightValue","args":[{"value":150,"unit":"PERCENT"}],"ok":{"unit":"PERCENT","value":150},"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":22}],"ok":{"unit":"PIXELS","value":22},"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PERCENT","value":150}],"ok":{"unit":"PERCENT","value":150},"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"AUTO"}],"ok":null,"post":true}
+{"fn":"lineHeightValue","args":[{"unit":"RAW","value":1.5}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS"}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Required value missing at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":["24"],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected object, received string","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[{"unit":"PIXELS","value":{"$num":"NaN"}}],"error":"in set_lineHeight: Property \"lineHeight\" failed validation: Expected number, received nan at .value","error_type":"Error","post":true}
+{"fn":"lineHeightValue","args":[18],"ok":{"value":18,"unit":"PIXELS"},"post":true}
+{"fn":"lineHeightValue","args":[null],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[9],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[20],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[5],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[-3],"ok":"Number must be greater than or equal to 0","post":true}
+{"fn":"spacingProblem","args":[3],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[2.5],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[7],"ok":null,"post":true}
+{"fn":"spacingProblem","args":[30],"ok":null,"post":true}

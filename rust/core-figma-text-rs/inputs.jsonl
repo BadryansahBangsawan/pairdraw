@@ -1,0 +1,63 @@
+{"fn": "lineHeightValue", "args": [null]}
+{"fn": "lineHeightValue", "args": [5]}
+{"fn": "lineHeightValue", "args": [{"$num": "NaN"}]}
+{"fn": "lineHeightValue", "args": [{"$num": "-0"}]}
+{"fn": "lineHeightValue", "args": ["x"]}
+{"fn": "lineHeightValue", "args": [true]}
+{"fn": "lineHeightValue", "args": [[]]}
+{"fn": "lineHeightValue", "args": [[1]]}
+{"fn": "lineHeightValue", "args": [{"$undefined": true}]}
+{"fn": "lineHeightValue", "args": [{}]}
+{"fn": "lineHeightValue", "args": [{"unit": "AUTO"}]}
+{"fn": "lineHeightValue", "args": [{"unit": "AUTO", "value": 3}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PIXELS"}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PIXELS", "value": 12}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PERCENT", "value": -3}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PERCENT", "value": {"$num": "NaN"}}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PERCENT", "value": "5"}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PIXELS", "value": null}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PIXELS", "value": []}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PIXELS", "value": {"a": 1}}]}
+{"fn": "lineHeightValue", "args": [{"unit": "EM", "value": 2}]}
+{"fn": "lineHeightValue", "args": [{"unit": "EM"}]}
+{"fn": "lineHeightValue", "args": [{"unit": "EM", "value": "x"}]}
+{"fn": "lineHeightValue", "args": [{"value": 2}]}
+{"fn": "lineHeightValue", "args": [{"unit": null, "value": {"$num": "Infinity"}}]}
+{"fn": "lineHeightValue", "args": [{"unit": "PIXELS", "value": true}]}
+{"fn": "lineHeightValue", "args": [{"value": 2, "unit": "PERCENT", "extra": 1}]}
+{"fn": "lineHeightValue", "args": [{"unit": "pixels", "value": 1}]}
+{"fn": "letterSpacingValue", "args": [null]}
+{"fn": "letterSpacingValue", "args": [5]}
+{"fn": "letterSpacingValue", "args": [{"$num": "NaN"}]}
+{"fn": "letterSpacingValue", "args": [{"$num": "-0"}]}
+{"fn": "letterSpacingValue", "args": ["x"]}
+{"fn": "letterSpacingValue", "args": [true]}
+{"fn": "letterSpacingValue", "args": [[]]}
+{"fn": "letterSpacingValue", "args": [[1]]}
+{"fn": "letterSpacingValue", "args": [{"$undefined": true}]}
+{"fn": "letterSpacingValue", "args": [{}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "AUTO"}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "AUTO", "value": 3}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PIXELS"}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PIXELS", "value": 12}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PERCENT", "value": -3}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PERCENT", "value": {"$num": "NaN"}}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PERCENT", "value": "5"}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PIXELS", "value": null}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PIXELS", "value": []}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PIXELS", "value": {"a": 1}}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "EM", "value": 2}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "EM"}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "EM", "value": "x"}]}
+{"fn": "letterSpacingValue", "args": [{"value": 2}]}
+{"fn": "letterSpacingValue", "args": [{"unit": null, "value": {"$num": "Infinity"}}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "PIXELS", "value": true}]}
+{"fn": "letterSpacingValue", "args": [{"value": 2, "unit": "PERCENT", "extra": 1}]}
+{"fn": "letterSpacingValue", "args": [{"unit": "pixels", "value": 1}]}
+{"fn": "spacingProblem", "args": [0]}
+{"fn": "spacingProblem", "args": [-0.0001]}
+{"fn": "spacingProblem", "args": [1]}
+{"fn": "spacingProblem", "args": [{"$num": "NaN"}]}
+{"fn": "spacingProblem", "args": [{"$num": "-0"}]}
+{"fn": "spacingProblem", "args": [{"$num": "-Infinity"}]}
+{"fn": "spacingProblem", "args": [{"$num": "Infinity"}]}

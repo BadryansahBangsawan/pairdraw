@@ -1,0 +1,188 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/figma-api/text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-figma-text-rs",
+  "exports": [
+    {
+      "name": "lineHeightValue",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "letterSpacingValue",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 87,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "TextLength",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spacingProblem",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 290,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "rangeSharedStylePatch",
+      "file": "packages/core/src/figma-api/text/bindings.ts",
+      "line": 42,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assertTextBindableField",
+      "file": "packages/core/src/figma-api/text/bindings.ts",
+      "line": 57,
+      "reason": "uses `TEXT_BINDABLE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "rangeBindingChanges",
+      "file": "packages/core/src/figma-api/text/bindings.ts",
+      "line": 115,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getRangeBoundVariable",
+      "file": "packages/core/src/figma-api/text/bindings.ts",
+      "line": 154,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "styleRunsForCharacters",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 110,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "insertCharacters",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 116,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "deleteCharacters",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 171,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getRangeListOptions",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 214,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setRangeListOptions",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 226,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getRangeIndentation",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 244,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setRangeIndentation",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 265,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getRangeParagraphSpacing",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 294,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setRangeParagraphSpacing",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 305,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getParagraphSpacing",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 325,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "paragraphStylesForCharacters",
+      "file": "packages/core/src/figma-api/text/index.ts",
+      "line": 334,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "assertTextRange",
+      "file": "packages/core/src/figma-api/text/style.ts",
+      "line": 153,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getRangeTextStyle",
+      "file": "packages/core/src/figma-api/text/style.ts",
+      "line": 188,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getTextStyle",
+      "file": "packages/core/src/figma-api/text/style.ts",
+      "line": 202,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getStyledTextSegments",
+      "file": "packages/core/src/figma-api/text/style.ts",
+      "line": 214,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "rangeHasUnderline",
+      "file": "packages/core/src/figma-api/text/style.ts",
+      "line": 270,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

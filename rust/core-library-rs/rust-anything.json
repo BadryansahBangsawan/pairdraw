@@ -1,0 +1,350 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/library/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-library-rs",
+  "exports": [
+    {
+      "name": "canonicalJSONString",
+      "file": "packages/core/src/library/hash.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "contentHash",
+      "file": "packages/core/src/library/hash.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<string>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isValidLibraryId",
+      "file": "packages/core/src/library/identity.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isValidLibraryAssetKey",
+      "file": "packages/core/src/library/identity.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "libraryAssetIdentityKey",
+      "file": "packages/core/src/library/identity.ts",
+      "line": 20,
+      "params": [
+        {
+          "name": "libraryId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "assetKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodeStoredLibraryValue",
+      "file": "packages/core/src/library/serialization.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "libraryUpdateImpact",
+      "file": "packages/core/src/library/update.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "updates",
+          "ts_type": "LibraryInstanceUpdate[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "LibraryUpdateImpact",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "publishableLibraryRoots",
+      "file": "packages/core/src/library/asset-keys.ts",
+      "line": 25,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "existingAssetKey",
+      "file": "packages/core/src/library/asset-keys.ts",
+      "line": 49,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "ensureLibraryAssetKeys",
+      "file": "packages/core/src/library/asset-keys.ts",
+      "line": 57,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "duplicateLibraryAssetKeys",
+      "file": "packages/core/src/library/asset-keys.ts",
+      "line": 84,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "remapCopiedReferences",
+      "file": "packages/core/src/library/copied-references.ts",
+      "line": 62,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "findLibraryDefinition",
+      "file": "packages/core/src/library/definitions.ts",
+      "line": 3,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "diffLibraryManifests",
+      "file": "packages/core/src/library/diff.ts",
+      "line": 3,
+      "reason": "uses `ComponentLibraryManifest`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "assertLibraryId",
+      "file": "packages/core/src/library/identity.ts",
+      "line": 12,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "assertLibraryAssetKey",
+      "file": "packages/core/src/library/identity.ts",
+      "line": 16,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "libraryAssetKeyForComponent",
+      "file": "packages/core/src/library/instance-updates.ts",
+      "line": 7,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "planOutdatedLibraryInstances",
+      "file": "packages/core/src/library/instance-updates.ts",
+      "line": 49,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "libraryDependencyRoots",
+      "file": "packages/core/src/library/materialize.ts",
+      "line": 17,
+      "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "copyLibraryTree",
+      "file": "packages/core/src/library/materialize.ts",
+      "line": 45,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "materializeLibraryAsset",
+      "file": "packages/core/src/library/materialize.ts",
+      "line": 125,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createLibraryUpdatePreview",
+      "file": "packages/core/src/library/preview.ts",
+      "line": 104,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "MemoryLibraryCatalog",
+      "file": "packages/core/src/library/registry.ts",
+      "line": 15,
+      "reason": "class: async or generator method `listLibraries`, async or generator method `getRevision`, async or generator method `publishRevision`"
+    },
+    {
+      "name": "createLibraryRevision",
+      "file": "packages/core/src/library/revision.ts",
+      "line": 13,
+      "reason": "uses `PublishLibraryInput`, which mentions `SceneGraph`, a class or library type"
+    },
+    {
+      "name": "discoverPublishableLibraryChanges",
+      "file": "packages/core/src/library/selective.ts",
+      "line": 22,
+      "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "createSelectiveLibraryRevision",
+      "file": "packages/core/src/library/selective.ts",
+      "line": 62,
+      "reason": "uses `SelectiveLibraryRevisionInput`, which mentions `SceneGraph`, a class or library type"
+    },
+    {
+      "name": "serializeLibraryRevision",
+      "file": "packages/core/src/library/serialization.ts",
+      "line": 18,
+      "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "encodeStoredLibraryRevision",
+      "file": "packages/core/src/library/serialization.ts",
+      "line": 67,
+      "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "deserializeLibraryRevision",
+      "file": "packages/core/src/library/serialization.ts",
+      "line": 106,
+      "reason": "uses `SerializedComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "extractLibrarySnapshot",
+      "file": "packages/core/src/library/snapshot.ts",
+      "line": 76,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "canonicalLibraryNode",
+      "file": "packages/core/src/library/snapshot.ts",
+      "line": 173,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "describeSnapshotAssets",
+      "file": "packages/core/src/library/snapshot.ts",
+      "line": 210,
+      "reason": "uses `PortableLibrarySnapshot`, which mentions `SceneGraph`, a class or library type"
+    },
+    {
+      "name": "readSourceLibraryPublication",
+      "file": "packages/core/src/library/source-publication.ts",
+      "line": 8,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "writeSourceLibraryPublication",
+      "file": "packages/core/src/library/source-publication.ts",
+      "line": 13,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "summarizeLibraryUpdate",
+      "file": "packages/core/src/library/update.ts",
+      "line": 49,
+      "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    },
+    {
+      "name": "planLibraryInstanceUpdates",
+      "file": "packages/core/src/library/update.ts",
+      "line": 72,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "LibraryRevisionIntegrityError",
+      "file": "packages/core/src/library/validation.ts",
+      "line": 13,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "LibraryRevisionNotFoundError",
+      "file": "packages/core/src/library/validation.ts",
+      "line": 27,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "isLibraryRevisionIntegrityError",
+      "file": "packages/core/src/library/validation.ts",
+      "line": 20,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "isLibraryRevisionNotFoundError",
+      "file": "packages/core/src/library/validation.ts",
+      "line": 34,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "validateLibraryRevision",
+      "file": "packages/core/src/library/validation.ts",
+      "line": 48,
+      "reason": "uses `ComponentLibraryRevision`, which mentions `COMPONENT_LIBRARY_SCHEMA_VERSION`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

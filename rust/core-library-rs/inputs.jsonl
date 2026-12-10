@@ -1,0 +1,6 @@
+{"fn": "contentHash", "args": [{"$bigint": "1"}]}
+{"fn": "contentHash", "args": [{"a": [1, {"$bigint": "2"}]}]}
+{"fn": "canonicalJSONString", "args": [{"$bigint": "1"}]}
+{"fn": "canonicalJSONString", "args": [{"b": {"$bytes": [1, 2]}, "a": {"$map": [[1, 2]]}, "10": {"$undefined": true}}]}
+{"fn": "decodeStoredLibraryValue", "args": [{"$bytes": "A"}]}
+{"fn": "decodeStoredLibraryValue", "args": [{"$pairdrawType": "pairdraw/map", "entries": [[1, 2], [1, 3], [{"$num": "-0"}, 4], [0, 5], "x"]}]}

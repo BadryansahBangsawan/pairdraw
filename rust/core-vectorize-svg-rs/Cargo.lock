@@ -43,6 +43,7 @@ dependencies = [
  "napi-derive",
  "serde",
  "serde_json",
+ "sg-color",
  "svgpath",
  "xmldom",
 ]
@@ -54,6 +55,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea691ed9f36489d087419b8b2ba3ef27d89621380b4178c73e2445a379e4e0f4"
 dependencies = [
  "link-section",
+]
+
+[[package]]
+name = "culori"
+version = "4.0.2"
+dependencies = [
+ "ferrigura-jsmath",
+ "js-object",
+ "regex",
+ "ryu-js",
+]
+
+[[package]]
+name = "emit"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -360,6 +378,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
+name = "ryu-js"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
+
+[[package]]
 name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -407,6 +431,16 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "sg-color"
+version = "0.1.0"
+dependencies = [
+ "culori",
+ "emit",
+ "ferrigura-jsmath",
+ "serde_json",
 ]
 
 [[package]]

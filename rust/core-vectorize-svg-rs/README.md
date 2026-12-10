@@ -4,13 +4,13 @@ Rust port of `packages/core/src/vector/vectorize/svg/`, bridged with napi-rs. Ge
 
 ## Functions
 
+- `parseSVGGradients` (`packages/core/src/vector/vectorize/svg/gradients.ts:83`)
 - `resolveSVGViewportMapping` (`packages/core/src/vector/vectorize/svg/transform.ts:23`)
 - `transformSVGPoint` (`packages/core/src/vector/vectorize/svg/transform.ts:62`)
 
 ## Kept in TS
 
-- `parseSVGGradients` (`packages/core/src/vector/vectorize/svg/gradients.ts:83`): not ported yet in lane shared-N (time); its helpers are now in rust/shared (sg-color, sg-gradient, svgpath, xmldom)
-- `resolveGradientFill` (`packages/core/src/vector/vectorize/svg/gradients.ts:138`): takes the Map parseSVGGradients returns and calls mapSVGPointToViewport; not ported yet in lane shared-N (time)
+- `resolveGradientFill` (`packages/core/src/vector/vectorize/svg/gradients.ts:138`): takes the Map parseSVGGradients returns, whose fields can be any JS value (grad.cx + grad.r concatenates strings), and maps userSpaceOnUse points through mapSVGPointToViewport, where a non-number mapping field reaches svgpath's matrix with JS string concatenation; the shared svgpath mirror is numeric
 - `svgToVectorPaths` (`packages/core/src/vector/vectorize/svg/to-vectors.ts:135`): uses `SVGVectorizeResult`, which mentions `SVGElementLayer`, a class or library type
 - `mapSVGPathToViewport` (`packages/core/src/vector/vectorize/svg/transform.ts:53`): a non-number field of the mapping (for example a string offsetX) reaches svgpath's matrix, where JS + concatenates strings; the shared svgpath mirror is numeric
 - `mapSVGPointToViewport` (`packages/core/src/vector/vectorize/svg/transform.ts:74`): a non-number field of the mapping (for example a string offsetX) reaches svgpath's matrix, where JS + concatenates strings; the shared svgpath mirror is numeric

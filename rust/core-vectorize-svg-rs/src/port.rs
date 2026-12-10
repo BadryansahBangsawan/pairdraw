@@ -1,7 +1,7 @@
 //! The Rust port of `packages/core/src/vector/vectorize/svg/transform.ts`, on the shared svgpath
 //! 2.6.0 mirror (`rust/shared/svgpath`) and xmldom mirror (`rust/shared/xmldom`).
-//! `mapSVGPathToViewport`, `mapSVGPointToViewport`, `parseSVGGradients` and `resolveGradientFill`
-//! stay in TS for now (see `rust-anything.json`).
+//! `parseSVGGradients` is on the shared `sg-color`; `mapSVGPathToViewport`, `mapSVGPointToViewport`
+//! and `resolveGradientFill` stay in TS (see `rust-anything.json`).
 
 #![forbid(unsafe_code)]
 
@@ -187,6 +187,191 @@ pub fn transform_svg_point(x: f64, y: f64, transform: Option<String>) -> Result<
     Ok(point(px, py))
 }
 
+/// `parseSVGDocument(svg)`: the document when it parses and its root is an `<svg>`.
+fn svg_document(svg: &str) -> Option<xmldom::Document> {
+    let markup = svg.strip_prefix('\u{FEFF}').unwrap_or(svg);
+    let doc = xmldom::parse_from_string(markup).ok()?;
+    let root = doc.document_element().and_then(|id| doc.element(id))?;
+    (root.local_name == "svg").then_some(doc)
+}
+
+/// `getElementsByTagName(name)` under `base`, in document order, `base` itself left out.
+fn elements_by_tag<'a>(
+    doc: &'a xmldom::Document,
+    base: usize,
+    name: &str,
+) -> Vec<&'a xmldom::Element> {
+    let mut found = Vec::new();
+    let mut stack: Vec<usize> = doc.children(base).iter().rev().copied().collect();
+    while let Some(id) = stack.pop() {
+        if let Some(el) = doc.element(id).filter(|el| el.tag_name == name) {
+            found.push(el);
+        }
+        stack.extend(doc.children(id).iter().rev());
+    }
+    found
+}
+
+fn element_ids(doc: &xmldom::Document, name: &str) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut stack = vec![xmldom::Document::ROOT];
+    while let Some(id) = stack.pop() {
+        if doc.element(id).is_some_and(|el| el.tag_name == name) {
+            found.push(id);
+        }
+        stack.extend(doc.children(id).iter().rev());
+    }
+    found
+}
+
+/// `String.prototype.trim`.
+fn trim(value: &[u16]) -> &[u16] {
+    let space = |u: &u16| char::from_u32(u32::from(*u)).is_some_and(ops::is_js_space);
+    let start = value.iter().position(|u| !space(u)).unwrap_or(value.len());
+    let end = value
+        .iter()
+        .rposition(|u| !space(u))
+        .map_or(start, |i| i + 1);
+    &value[start..end]
+}
+
+/// `Number.parseFloat(text)`.
+fn parse_float(text: &[u16]) -> f64 {
+    let text = String::from_utf16_lossy(text);
+    let s = text.trim_start_matches(ops::is_js_space);
+    let b = s.as_bytes();
+    let mut i = usize::from(matches!(b.first(), Some(b'+' | b'-')));
+    if s[i..].starts_with("Infinity") {
+        return if b.first() == Some(&b'-') {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
+    let digits = |from: usize| b[from..].iter().take_while(|c| c.is_ascii_digit()).count();
+    let int = digits(i);
+    i += int;
+    let mut frac = 0;
+    if b.get(i) == Some(&b'.') {
+        frac = digits(i + 1);
+        if int > 0 || frac > 0 {
+            i += 1 + frac;
+        }
+    }
+    if int == 0 && frac == 0 {
+        return f64::NAN;
+    }
+    if matches!(b.get(i), Some(b'e' | b'E')) {
+        let sign = usize::from(matches!(b.get(i + 1), Some(b'+' | b'-')));
+        let exp = digits(i + 1 + sign);
+        if exp > 0 {
+            i += 1 + sign + exp;
+        }
+    }
+    let literal = s[..i].replace(".e", ".0e").replace(".E", ".0E");
+    literal.parse().unwrap_or(f64::NAN)
+}
+
+/// `coord(value, fallback)`: a bare number, or a percentage as a fraction.
+fn coord(value: Option<&[u16]>, fallback: f64) -> f64 {
+    let Some(value) = value else {
+        return fallback;
+    };
+    let trimmed = trim(value);
+    if trimmed.last() == Some(&u16::from(b'%')) {
+        return parse_float(trimmed) / 100.0;
+    }
+    let n = parse_float(trimmed);
+    if n.is_finite() { n } else { fallback }
+}
+
+/// `readStops(gradient, profile)`, sorted by offset.
+fn read_stops(
+    doc: &xmldom::Document,
+    gradient: usize,
+    profile: &Option<String>,
+) -> Result<Vec<(f64, Value)>, String> {
+    let mut stops = Vec::new();
+    for (i, stop) in elements_by_tag(doc, gradient, "stop")
+        .into_iter()
+        .enumerate()
+    {
+        let offset = coord(stop.get_attribute("offset"), if i == 0 { 0.0 } else { 1.0 });
+        let input = stop
+            .get_attribute("stop-color")
+            .map_or_else(|| "#000000".to_owned(), String::from_utf16_lossy);
+        let mut color = sg_color::parse_color(input, profile.clone())?;
+        if let Some(opacity) = stop.get_attribute("stop-opacity") {
+            let a = parse_float(opacity);
+            if let (true, Some(fields)) = (a.is_finite(), color.as_object_mut()) {
+                fields.insert("a".into(), js::number(a));
+            }
+        }
+        stops.push((js_min(1.0, js_max(0.0, offset)), color));
+    }
+    js::sort(&mut stops, |a, b| a.0 - b.0);
+    Ok(stops)
+}
+
+fn attr_value(value: Option<&[u16]>) -> Value {
+    value.map_or(Value::Null, js::utf16_string)
+}
+
+/// Port of `parseSVGGradients` (`packages/core/src/vector/vectorize/svg/gradients.ts:83`).
+pub fn parse_svg_gradients(svg: String, profile: Option<String>) -> Result<Value, String> {
+    let mut entries: Vec<(Vec<u16>, Value)> = Vec::new();
+    let Some(doc) = svg_document(&svg) else {
+        return Ok(serde_json::json!({ "$map": [] }));
+    };
+    for kind in ["linear", "radial"] {
+        for id in element_ids(&doc, &format!("{kind}Gradient")) {
+            let Some(el) = doc.element(id) else { continue };
+            let Some(key) = el.get_attribute("id").filter(|v| !v.is_empty()) else {
+                continue;
+            };
+            let user =
+                el.get_attribute("gradientUnits") == Some(&js_value::units("userSpaceOnUse"));
+            let at =
+                |name: &str, fallback: f64| js::number(coord(el.get_attribute(name), fallback));
+            let stops = read_stops(&doc, id, &profile)?
+                .into_iter()
+                .map(|(offset, color)| serde_json::json!({ "offset": js::number(offset), "color": color }))
+                .collect();
+            let mut g = Map::new();
+            g.insert("kind".into(), Value::from(kind));
+            g.insert(
+                "units".into(),
+                Value::from(if user {
+                    "userSpaceOnUse"
+                } else {
+                    "objectBoundingBox"
+                }),
+            );
+            g.insert(
+                "transform".into(),
+                attr_value(el.get_attribute("gradientTransform")),
+            );
+            g.insert("stops".into(), Value::Array(stops));
+            g.insert("x1".into(), at("x1", 0.0));
+            g.insert("y1".into(), at("y1", 0.0));
+            g.insert("x2".into(), at("x2", if user { 0.0 } else { 1.0 }));
+            g.insert("y2".into(), at("y2", 0.0));
+            g.insert("cx".into(), at("cx", 0.5));
+            g.insert("cy".into(), at("cy", 0.5));
+            g.insert("r".into(), at("r", 0.5));
+            match entries.iter_mut().find(|(k, _)| k.as_slice() == key) {
+                Some(entry) => entry.1 = Value::Object(g),
+                None => entries.push((key.to_vec(), Value::Object(g))),
+            }
+        }
+    }
+    let pairs = entries
+        .into_iter()
+        .map(|(k, v)| Value::Array(vec![js::utf16_string(&k), v]))
+        .collect();
+    Ok(serde_json::json!({ "$map": Value::Array(pairs) }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,6 +393,26 @@ mod tests {
         assert_eq!(
             resolve_svg_viewport_mapping(svg.into(), space.clone(), bounds, true),
             Ok(json!({ "space": space, "scaleX": 2, "scaleY": 2, "offsetX": 0, "offsetY": 100 }))
+        );
+    }
+
+    #[test]
+    fn reads_gradient_defs_by_id() {
+        let svg = r#"<svg><linearGradient id="g"><stop offset="60%" stop-color="red"/><stop offset="0.2" stop-opacity="0.5"/></linearGradient></svg>"#;
+        let map = parse_svg_gradients(svg.into(), None).unwrap_or_default();
+        let gradient = &map["$map"][0][1];
+        assert_eq!(map["$map"][0][0], json!("g"));
+        assert_eq!(gradient["units"], json!("objectBoundingBox"));
+        assert_eq!(gradient["x2"], json!(1));
+        assert_eq!(gradient["stops"][0]["offset"], json!(0.2));
+        assert_eq!(gradient["stops"][0]["color"]["a"], json!(0.5));
+        assert_eq!(
+            gradient["stops"][1]["color"],
+            json!({ "r": 1, "g": 0, "b": 0, "a": 1 })
+        );
+        assert_eq!(
+            parse_svg_gradients("<html/>".into(), None),
+            Ok(json!({ "$map": [] }))
         );
     }
 }

@@ -55,6 +55,15 @@ pub fn transform_svg_point(x: f64, y: f64, transform: Option<String>) -> napi::R
     })
 }
 
+/// `parseSVGGradients`.
+#[napi(js_name = "parseSVGGradients")]
+pub fn parse_svg_gradients(svg: String, profile: Option<String>) -> napi::Result<String> {
+    run(move || {
+        let out = port::parse_svg_gradients(svg, profile)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -204,6 +213,20 @@ pub fn transform_svg_point_wire() -> napi::Result<f64> {
         let transform: Option<String> = r.opt_js(|r| r.string16())?;
         let out = &port::transform_svg_point(x, y, transform)?;
         wire::write_value(w, out, &S_TRANSFORM_SVG_POINT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_PARSE_SVG_GRADIENTS_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `parseSVGGradients` over the binary wire.
+#[napi(js_name = "parseSVGGradientsWire")]
+pub fn parse_svg_gradients_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let svg: String = r.string16()?;
+        let profile: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::parse_svg_gradients(svg, profile)?;
+        wire::write_value(w, out, &S_PARSE_SVG_GRADIENTS_OUT)?;
         Ok(())
     })
 }

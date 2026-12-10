@@ -1,3 +1,232 @@
+{"fn":"parseSVGGradients","args":["İstanbul","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["  padded  ","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["./x/**/*.json","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straßeemoji 👍🏽 mix","hello world"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["-","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","hello"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語のテキストΣΊΣΥΦΟΣ","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello World","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["{name} has {count} items","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["rg","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a😀b😀c","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello worldabc",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparated","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿bom","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödé","ns:key.path"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["  padded  ","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödéline1\nline2","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödétrailing.","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["key_name-1ns:key.path","hello world"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["./x/**/*.json","trailing."],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["R","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["😀","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["key_name-1ünïcödé","a"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ékey_name-1","HELLO"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["b","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["B","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["  padded  é","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello world","d"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straße","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2ΣΊΣΥΦΟΣ","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["trailing.","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a..bkey_name-1","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a:b:c","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[".leading","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello worldtab\tseparated","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["splay","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello","hello world"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[":","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2ünïcödé","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello World","emoji 👍🏽 mix"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ab","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ΣΊΣΥΦΟΣ","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["trailing.","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["HELLO","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["rgb","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a:b:c","./x/**/*.json"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödé","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello Worldab","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello world","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["  padded  ns:key.path","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["😀","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a..b","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparated","./x/**/*.jsonΣΊΣΥΦΟΣ"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["  padded  ",":"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ay-","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["key_name-1","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["HELLO","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["P3","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["lay-","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a.b.c","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["emoji 👍🏽 mix"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello world","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a:b:c","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Y-P3","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abc","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["SRGB","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ΣΊΣΥΦΟΣ","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ns:key.path","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語のテキスト","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello Worldline1\nline2","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿bomé","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ispl","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello Worldemoji 👍🏽 mix","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ΣΊΣΥΦΟΣ😀","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[":","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a..b","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["emoji 👍🏽 mix","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ns:key.path","﻿bom"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparated﻿bom","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["src/a/b.ts","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödé","ï"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[":",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é.leading","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abcünïcödé","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["trailing.src/a/b.ts","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[":src/a/b.ts","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparatedab","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello World","  padded  "],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ns:key.path","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ab","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparateda..b","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿bom","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello World","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["HELLO",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparated",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["RG","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straße{name} has {count} items","﻿bom"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["isplay-p3","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abc","bc"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語のテキスト","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["HELLO","hello"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a﻿bom","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straße😀",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a😀b😀c","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abc"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a","hello"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abca","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["play-p","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[".leading","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparated","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["src/a/b.ts  padded  ","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a/b.t","src/a/b.ts"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abc","ab"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["p3","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["S","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a..b","a😀b😀c"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["srg","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["{name} has {count} itemsünïcödé","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["trailing.İstanbul","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbulhello world","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ΣΊΣΥΦΟΣ日本語のテキスト","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a.b.c","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["{name} has {count} items.leading","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ΣΊΣΥΦΟΣa😀b😀c","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é./x/**/*.json","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["emoji 👍🏽 mix","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2","  padded    padded  "],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["RGB","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a:b:c","b"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語のテキストkey_name-1","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["line1\nline2","﻿bom"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straßea:b:c","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a.b.ca😀b😀c","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿bom","abc"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Y","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straße","a.b.cab"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","a.b.c"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["d","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["😀abc","ΣΊΣΥΦΟΣ"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["emoji 👍🏽 mix","ΣΊΣΥΦΟΣ"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["{name} has {count} items","ΣΊΣΥΦΟΣ"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello Worldline1\nline2","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[".leadingns:key.path","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["./x/**/*.json","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["abc","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["SPLA","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語のテキスト","emoji 👍🏽 mix"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödé","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a..b",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul.leading","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["G","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straße","a:b:c"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é","é:"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["aİstanbul","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[""],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["  padded  ","日本語のテキスト"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["straße","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["Hello World","./x/**/*.json"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["{name} has {count} itemsİstanbul","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["HELLO","abc"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ünïcödé","a.b.cé"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","  padded  "],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a:b:c","HELLOİstanbul"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語のテキストtab\tseparated","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["tab\tseparateda","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["p","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["HELLOkey_name-1","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["éab","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello world日本語のテキスト","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[".leadingns:key.path","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":[".leading{name} has {count} items","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["g","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a..b"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["é","ünïcödé"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["-p3","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul日本語のテキスト","tab\tseparated"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿bom"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ay","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ΣΊΣΥΦΟΣline1\nline2","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["{name} has {count} items","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ns:key.path","hello"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a:b:cΣΊΣΥΦΟΣ","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["key_name-1Hello World","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ab","emoji 👍🏽 mix"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["hello","key_name-1"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["héllo wörld","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["👍🏽 thumbs","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["日本語","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["ılık ırmak","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["👨‍👩‍👧 family","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a b","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a😀b","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a²b x½ y①","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["aⅠb Ⅻ","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["a𐐀b 𝐀bc","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["कि ٣٤","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","héllo wörld"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","👍🏽 thumbs"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","日本語"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul",""],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","é"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","İstanbul"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","straße"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","ılık ırmak"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","👨‍👩‍👧 family"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","a b"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","ΣΊΣΥΦΟΣ"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","a😀b"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","﻿bom"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","a²b x½ y①"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","aⅠb Ⅻ"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","a𐐀b 𝐀bc"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["İstanbul","कि ٣٤"],"ok":{"$map":[]},"post":true}
 {"fn":"resolveSVGViewportMapping","args":["trailing.",{"x":2,"y":-1,"width":0,"height":9007199254740992},{},false],"ok":{"space":{"x":2,"y":-1,"width":0,"height":9007199254740992},"scaleX":{"$num":"NaN"},"scaleY":{"$num":"NaN"},"offsetX":0,"offsetY":0},"post":true}
 {"fn":"resolveSVGViewportMapping","args":["a..b",{"x":2,"y":0,"width":1,"height":{"$num":"-0"}},{"width":0.5,"height":{"$num":"NaN"}},true],"ok":{"space":{"x":2,"y":0,"width":1,"height":{"$num":"-0"}},"scaleX":{"$num":"NaN"},"scaleY":{"$num":"NaN"},"offsetX":{"$num":"NaN"},"offsetY":{"$num":"NaN"}},"post":true}
 {"fn":"resolveSVGViewportMapping","args":["﻿bom",{"x":0.5,"y":1000,"width":-1,"height":42},0,true],"ok":{"space":{"x":0.5,"y":1000,"width":-1,"height":42},"scaleX":{"$num":"NaN"},"scaleY":{"$num":"NaN"},"offsetX":{"$num":"NaN"},"offsetY":{"$num":"NaN"}},"post":true}
@@ -803,3 +1032,47 @@
 {"fn":"resolveSVGViewportMapping","args":["<svg preserveAspectRatio=\"&#x20;none\"/>",{"x":0,"y":0,"width":0,"height":10},{"width":30,"height":90},false],"ok":{"space":{"x":0,"y":0,"width":0,"height":10},"scaleX":{"$num":"Infinity"},"scaleY":9,"offsetX":0,"offsetY":0},"post":true}
 {"fn":"resolveSVGViewportMapping","args":["<svg preserveAspectRatio=\"&#x20;none\"/>",{"x":0,"y":0,"width":0,"height":10},{"width":10,"height":0},true],"ok":{"space":{"x":0,"y":0,"width":0,"height":10},"scaleX":{"$num":"Infinity"},"scaleY":0,"offsetX":0,"offsetY":0},"post":true}
 {"fn":"resolveSVGViewportMapping","args":["<svg preserveAspectRatio=\"&#x20;none\"/>",{"x":0,"y":0,"width":0,"height":10},{"width":10,"height":0},false],"ok":{"space":{"x":0,"y":0,"width":0,"height":10},"scaleX":{"$num":"Infinity"},"scaleY":0,"offsetX":0,"offsetY":0},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\" x1=\"0\" y1=\"0\" x2=\"100\" y2=\"0\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"blue\" stop-opacity=\"0.5\"/></linearGradient></defs></svg>"],"ok":{"$map":[["a",{"kind":"linear","units":"userSpaceOnUse","transform":null,"stops":[{"offset":0,"color":{"r":1,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":1,"a":0.5}}],"x1":0,"y1":0,"x2":100,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\" x1=\"0\" y1=\"0\" x2=\"100\" y2=\"0\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"blue\" stop-opacity=\"0.5\"/></linearGradient></defs></svg>","srgb"],"ok":{"$map":[["a",{"kind":"linear","units":"userSpaceOnUse","transform":null,"stops":[{"offset":0,"color":{"r":1,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":1,"a":0.5}}],"x1":0,"y1":0,"x2":100,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\" x1=\"0\" y1=\"0\" x2=\"100\" y2=\"0\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"blue\" stop-opacity=\"0.5\"/></linearGradient></defs></svg>","display-p3"],"ok":{"$map":[["a",{"kind":"linear","units":"userSpaceOnUse","transform":null,"stops":[{"offset":0,"color":{"r":1,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":1,"a":0.5}}],"x1":0,"y1":0,"x2":100,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\" x1=\"0\" y1=\"0\" x2=\"100\" y2=\"0\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"blue\" stop-opacity=\"0.5\"/></linearGradient></defs></svg>","bogus"],"ok":{"$map":[["a",{"kind":"linear","units":"userSpaceOnUse","transform":null,"stops":[{"offset":0,"color":{"r":1,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":1,"a":0.5}}],"x1":0,"y1":0,"x2":100,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"b\"><stop offset=\"50%\" stop-color=\"rgb(10,20,30)\"/><stop offset=\"10%\" stop-color=\"hsl(120 50% 50%)\"/><stop stop-color=\"red\"/></linearGradient><radialGradient id=\"r\" cx=\"40%\" cy=\" 0.3 \" r=\"20\" gradientTransform=\"rotate(45)\"><stop offset=\"0.2\"/><stop offset=\"abc%\" stop-color=\"oklch(0.7 0.1 200)\" stop-opacity=\"x\"/></radialGradient></svg>"],"ok":{"$map":[["b",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},{"offset":0.5,"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":1}},{"offset":1,"color":{"r":1,"g":0,"b":0,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}],["r",{"kind":"radial","units":"objectBoundingBox","transform":"rotate(45)","stops":[{"offset":0.2,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":{"$num":"NaN"},"color":{"r":0.25183094126627786,"g":0.6942495946215098,"b":0.7170636888891486,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.4,"cy":0.3,"r":20}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"b\"><stop offset=\"50%\" stop-color=\"rgb(10,20,30)\"/><stop offset=\"10%\" stop-color=\"hsl(120 50% 50%)\"/><stop stop-color=\"red\"/></linearGradient><radialGradient id=\"r\" cx=\"40%\" cy=\" 0.3 \" r=\"20\" gradientTransform=\"rotate(45)\"><stop offset=\"0.2\"/><stop offset=\"abc%\" stop-color=\"oklch(0.7 0.1 200)\" stop-opacity=\"x\"/></radialGradient></svg>","srgb"],"ok":{"$map":[["b",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},{"offset":0.5,"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":1}},{"offset":1,"color":{"r":1,"g":0,"b":0,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}],["r",{"kind":"radial","units":"objectBoundingBox","transform":"rotate(45)","stops":[{"offset":0.2,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":{"$num":"NaN"},"color":{"r":0.25183094126627786,"g":0.6942495946215098,"b":0.7170636888891486,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.4,"cy":0.3,"r":20}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"b\"><stop offset=\"50%\" stop-color=\"rgb(10,20,30)\"/><stop offset=\"10%\" stop-color=\"hsl(120 50% 50%)\"/><stop stop-color=\"red\"/></linearGradient><radialGradient id=\"r\" cx=\"40%\" cy=\" 0.3 \" r=\"20\" gradientTransform=\"rotate(45)\"><stop offset=\"0.2\"/><stop offset=\"abc%\" stop-color=\"oklch(0.7 0.1 200)\" stop-opacity=\"x\"/></radialGradient></svg>","display-p3"],"ok":{"$map":[["b",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},{"offset":0.5,"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":1}},{"offset":1,"color":{"r":1,"g":0,"b":0,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}],["r",{"kind":"radial","units":"objectBoundingBox","transform":"rotate(45)","stops":[{"offset":0.2,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":{"$num":"NaN"},"color":{"r":0.38190530531670025,"g":0.685023384436102,"b":0.7105118435823113,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.4,"cy":0.3,"r":20}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"b\"><stop offset=\"50%\" stop-color=\"rgb(10,20,30)\"/><stop offset=\"10%\" stop-color=\"hsl(120 50% 50%)\"/><stop stop-color=\"red\"/></linearGradient><radialGradient id=\"r\" cx=\"40%\" cy=\" 0.3 \" r=\"20\" gradientTransform=\"rotate(45)\"><stop offset=\"0.2\"/><stop offset=\"abc%\" stop-color=\"oklch(0.7 0.1 200)\" stop-opacity=\"x\"/></radialGradient></svg>","bogus"],"ok":{"$map":[["b",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},{"offset":0.5,"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":1}},{"offset":1,"color":{"r":1,"g":0,"b":0,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}],["r",{"kind":"radial","units":"objectBoundingBox","transform":"rotate(45)","stops":[{"offset":0.2,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":{"$num":"NaN"},"color":{"r":0.25183094126627786,"g":0.6942495946215098,"b":0.7170636888891486,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.4,"cy":0.3,"r":20}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient x1=\"1\"><stop offset=\"0\"/></linearGradient><linearGradient id=\"\"><stop/></linearGradient><linearGradient id=\"c\" x1=\"1e2\" y2=\"-3.5e-1px\" x2=\"Infinity\"/></svg>"],"ok":{"$map":[["c",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[],"x1":100,"y1":0,"x2":1,"y2":-0.35,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient x1=\"1\"><stop offset=\"0\"/></linearGradient><linearGradient id=\"\"><stop/></linearGradient><linearGradient id=\"c\" x1=\"1e2\" y2=\"-3.5e-1px\" x2=\"Infinity\"/></svg>","srgb"],"ok":{"$map":[["c",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[],"x1":100,"y1":0,"x2":1,"y2":-0.35,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient x1=\"1\"><stop offset=\"0\"/></linearGradient><linearGradient id=\"\"><stop/></linearGradient><linearGradient id=\"c\" x1=\"1e2\" y2=\"-3.5e-1px\" x2=\"Infinity\"/></svg>","display-p3"],"ok":{"$map":[["c",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[],"x1":100,"y1":0,"x2":1,"y2":-0.35,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient x1=\"1\"><stop offset=\"0\"/></linearGradient><linearGradient id=\"\"><stop/></linearGradient><linearGradient id=\"c\" x1=\"1e2\" y2=\"-3.5e-1px\" x2=\"Infinity\"/></svg>","bogus"],"ok":{"$map":[["c",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[],"x1":100,"y1":0,"x2":1,"y2":-0.35,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><g><radialGradient id=\"dup\"><stop offset=\"1.5\" stop-color=\"#abc\"/><stop offset=\"-1\" stop-color=\"#11223344\"/></radialGradient></g><linearGradient id=\"dup\"><stop offset=\"0.3\" stop-color=\"color(display-p3 1 0 0)\"/></linearGradient></svg>"],"ok":{"$map":[["dup",{"kind":"radial","units":"objectBoundingBox","transform":null,"stops":[{"offset":0,"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},{"offset":1,"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><g><radialGradient id=\"dup\"><stop offset=\"1.5\" stop-color=\"#abc\"/><stop offset=\"-1\" stop-color=\"#11223344\"/></radialGradient></g><linearGradient id=\"dup\"><stop offset=\"0.3\" stop-color=\"color(display-p3 1 0 0)\"/></linearGradient></svg>","srgb"],"ok":{"$map":[["dup",{"kind":"radial","units":"objectBoundingBox","transform":null,"stops":[{"offset":0,"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},{"offset":1,"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><g><radialGradient id=\"dup\"><stop offset=\"1.5\" stop-color=\"#abc\"/><stop offset=\"-1\" stop-color=\"#11223344\"/></radialGradient></g><linearGradient id=\"dup\"><stop offset=\"0.3\" stop-color=\"color(display-p3 1 0 0)\"/></linearGradient></svg>","display-p3"],"ok":{"$map":[["dup",{"kind":"radial","units":"objectBoundingBox","transform":null,"stops":[{"offset":0,"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},{"offset":1,"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><g><radialGradient id=\"dup\"><stop offset=\"1.5\" stop-color=\"#abc\"/><stop offset=\"-1\" stop-color=\"#11223344\"/></radialGradient></g><linearGradient id=\"dup\"><stop offset=\"0.3\" stop-color=\"color(display-p3 1 0 0)\"/></linearGradient></svg>","bogus"],"ok":{"$map":[["dup",{"kind":"radial","units":"objectBoundingBox","transform":null,"stops":[{"offset":0,"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},{"offset":1,"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<html><linearGradient id=\"a\"/></html>"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<html><linearGradient id=\"a\"/></html>","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<html><linearGradient id=\"a\"/></html>","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<html><linearGradient id=\"a\"/></html>","bogus"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"nonsense\"/></linearGradient>"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"nonsense\"/></linearGradient>","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"nonsense\"/></linearGradient>","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"nonsense\"/></linearGradient>","bogus"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿<?xml version=\"1.0\"?><svg><linearGradient id=\"z\" gradientUnits=\"objectBoundingBox\"><stop offset=\".5\" stop-color=\"transparent\" stop-opacity=\"2\"/></linearGradient></svg>"],"ok":{"$map":[["z",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":2}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿<?xml version=\"1.0\"?><svg><linearGradient id=\"z\" gradientUnits=\"objectBoundingBox\"><stop offset=\".5\" stop-color=\"transparent\" stop-opacity=\"2\"/></linearGradient></svg>","srgb"],"ok":{"$map":[["z",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":2}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿<?xml version=\"1.0\"?><svg><linearGradient id=\"z\" gradientUnits=\"objectBoundingBox\"><stop offset=\".5\" stop-color=\"transparent\" stop-opacity=\"2\"/></linearGradient></svg>","display-p3"],"ok":{"$map":[["z",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":2}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["﻿<?xml version=\"1.0\"?><svg><linearGradient id=\"z\" gradientUnits=\"objectBoundingBox\"><stop offset=\".5\" stop-color=\"transparent\" stop-opacity=\"2\"/></linearGradient></svg>","bogus"],"ok":{"$map":[["z",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":2}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":[""],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["","bogus"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["not xml"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["not xml","srgb"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["not xml","display-p3"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["not xml","bogus"],"ok":{"$map":[]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><svg:linearGradient xmlns:svg=\"http://www.w3.org/2000/svg\" id=\"p\"/><LinearGradient id=\"q\"/><linearGradient id=\"s\"><g><stop offset=\"0.4\" stop-color=\"lime\"/></g><stop offset=\"0.4\" stop-color=\"navy\"/><stop offset=\"0.1\"/></linearGradient></svg>"],"ok":{"$map":[["s",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":1,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":0,"b":0.5019607843137255,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><svg:linearGradient xmlns:svg=\"http://www.w3.org/2000/svg\" id=\"p\"/><LinearGradient id=\"q\"/><linearGradient id=\"s\"><g><stop offset=\"0.4\" stop-color=\"lime\"/></g><stop offset=\"0.4\" stop-color=\"navy\"/><stop offset=\"0.1\"/></linearGradient></svg>","srgb"],"ok":{"$map":[["s",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":1,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":0,"b":0.5019607843137255,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><svg:linearGradient xmlns:svg=\"http://www.w3.org/2000/svg\" id=\"p\"/><LinearGradient id=\"q\"/><linearGradient id=\"s\"><g><stop offset=\"0.4\" stop-color=\"lime\"/></g><stop offset=\"0.4\" stop-color=\"navy\"/><stop offset=\"0.1\"/></linearGradient></svg>","display-p3"],"ok":{"$map":[["s",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":1,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":0,"b":0.5019607843137255,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><svg:linearGradient xmlns:svg=\"http://www.w3.org/2000/svg\" id=\"p\"/><LinearGradient id=\"q\"/><linearGradient id=\"s\"><g><stop offset=\"0.4\" stop-color=\"lime\"/></g><stop offset=\"0.4\" stop-color=\"navy\"/><stop offset=\"0.1\"/></linearGradient></svg>","bogus"],"ok":{"$map":[["s",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.1,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":1,"b":0,"a":1}},{"offset":0.4,"color":{"r":0,"g":0,"b":0.5019607843137255,"a":1}}],"x1":0,"y1":0,"x2":1,"y2":0,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"e\" x1=\"5%\" y1=\"%\" x2=\" 7 \" y2=\"1,2\"><stop offset=\"0.5\" stop-color=\"#FFF\" stop-opacity=\" .25\"/><stop offset=\"0.5\" stop-color=\"currentColor\"/><stop offset=\"NaN\"/></linearGradient></svg>"],"ok":{"$map":[["e",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":1,"g":1,"b":1,"a":0.25}},{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":0,"a":1}}],"x1":0.05,"y1":{"$num":"NaN"},"x2":7,"y2":1,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"e\" x1=\"5%\" y1=\"%\" x2=\" 7 \" y2=\"1,2\"><stop offset=\"0.5\" stop-color=\"#FFF\" stop-opacity=\" .25\"/><stop offset=\"0.5\" stop-color=\"currentColor\"/><stop offset=\"NaN\"/></linearGradient></svg>","srgb"],"ok":{"$map":[["e",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":1,"g":1,"b":1,"a":0.25}},{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":0,"a":1}}],"x1":0.05,"y1":{"$num":"NaN"},"x2":7,"y2":1,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"e\" x1=\"5%\" y1=\"%\" x2=\" 7 \" y2=\"1,2\"><stop offset=\"0.5\" stop-color=\"#FFF\" stop-opacity=\" .25\"/><stop offset=\"0.5\" stop-color=\"currentColor\"/><stop offset=\"NaN\"/></linearGradient></svg>","display-p3"],"ok":{"$map":[["e",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":1,"g":1,"b":1,"a":0.25}},{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":0,"a":1}}],"x1":0.05,"y1":{"$num":"NaN"},"x2":7,"y2":1,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}
+{"fn":"parseSVGGradients","args":["<svg xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"e\" x1=\"5%\" y1=\"%\" x2=\" 7 \" y2=\"1,2\"><stop offset=\"0.5\" stop-color=\"#FFF\" stop-opacity=\" .25\"/><stop offset=\"0.5\" stop-color=\"currentColor\"/><stop offset=\"NaN\"/></linearGradient></svg>","bogus"],"ok":{"$map":[["e",{"kind":"linear","units":"objectBoundingBox","transform":null,"stops":[{"offset":0.5,"color":{"r":1,"g":1,"b":1,"a":0.25}},{"offset":0.5,"color":{"r":0,"g":0,"b":0,"a":1}},{"offset":1,"color":{"r":0,"g":0,"b":0,"a":1}}],"x1":0.05,"y1":{"$num":"NaN"},"x2":7,"y2":1,"cx":0.5,"cy":0.5,"r":0.5}]]},"post":true}

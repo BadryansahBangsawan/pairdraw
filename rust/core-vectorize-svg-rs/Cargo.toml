@@ -14,6 +14,7 @@ napi = "3"
 napi-derive = "3"
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
+sg-color = { path = "../shared/sg-color" }
 svgpath = { path = "../shared/svgpath" }
 xmldom = { path = "../shared/xmldom" }
 serde = "1"

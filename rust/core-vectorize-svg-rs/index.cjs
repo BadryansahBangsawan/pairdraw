@@ -63,6 +63,7 @@ module.exports = { ...native }
 const specs = {
   resolveSVGViewportMapping: [[0, 1, 1, 0], 'json', false],
   transformSVGPoint: [[0, 0, 0], 'json', false],
+  parseSVGGradients: [[0, 0], 'json', false],
 }
 const classes = {
 
@@ -423,6 +424,50 @@ module.exports.transformSVGPoint = function transformSVGPoint (a0, a1, a2) {
       busy = true
       try {
         if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseSVGGradients`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseSVGGradients
+const call = native.parseSVGGradientsWire
+const encode = (a0, a1) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+if (a1 === undefined) {
+wU8(0)
+} else if (a1 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a1 !== 'string') return false
+wStr(a1)
+}
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.parseSVGGradients = function parseSVGGradients (a0, a1) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of parseSVGGradients has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a1)) throw new TypeError('argument 2 of parseSVGGradients has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

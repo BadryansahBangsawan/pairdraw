@@ -7,6 +7,30 @@
   "crate_name": "core-vectorize-svg-rs",
   "exports": [
     {
+      "name": "parseSVGGradients",
+      "file": "packages/core/src/vector/vectorize/svg/gradients.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "svg",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, ParsedGradient>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "resolveSVGViewportMapping",
       "file": "packages/core/src/vector/vectorize/svg/transform.ts",
       "line": 23,
@@ -76,16 +100,10 @@
   "classes": [],
   "js_only": [
     {
-      "name": "parseSVGGradients",
-      "file": "packages/core/src/vector/vectorize/svg/gradients.ts",
-      "line": 83,
-      "reason": "not ported yet in lane shared-N (time); its helpers are now in rust/shared (sg-color, sg-gradient, svgpath, xmldom)"
-    },
-    {
       "name": "resolveGradientFill",
       "file": "packages/core/src/vector/vectorize/svg/gradients.ts",
       "line": 138,
-      "reason": "takes the Map parseSVGGradients returns and calls mapSVGPointToViewport; not ported yet in lane shared-N (time)"
+      "reason": "takes the Map parseSVGGradients returns, whose fields can be any JS value (grad.cx + grad.r concatenates strings), and maps userSpaceOnUse points through mapSVGPointToViewport, where a non-number mapping field reaches svgpath's matrix with JS string concatenation; the shared svgpath mirror is numeric"
     },
     {
       "name": "svgToVectorPaths",

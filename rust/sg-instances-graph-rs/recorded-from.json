@@ -1,14 +1,14 @@
 {
   "unit": "instances.ts",
   "files": 2876,
-  "fingerprint": "aa5f5f370ed45fee",
+  "fingerprint": "e48508fdf661c384",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
   "cases": 1038,
-  "cases_hash": "a51cfc665d95df38",
+  "cases_hash": "0124ff72fe01e75d",
   "generated": 1038,
   "dropped": 0,
   "inapplicable": 0

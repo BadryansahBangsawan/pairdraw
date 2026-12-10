@@ -96,6 +96,8 @@ export const VARIATION_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'copyVersion', sourceId: '0:5' },
     { op: 'copyVersion', sourceId: 'nope', parent: '0:12' },
     { op: 'copyVersion', sourceId: '0:5', parent: 'nope' },
+    { op: 'copyVersion', sourceId: '0:5', parent: '0:5' },
+    { op: 'copyVersion', sourceId: '0:5', parent: '0:10' },
     { op: 'copyVersion', sourceId: '0:5', parent: '0:12', overrides: { x: 'no' } },
     { op: 'standsIn', id: 'nope', originalId: '0:3' },
     { op: 'readVariationSet', id: 'nope' },
@@ -290,14 +292,6 @@ function readNodes(ops: Op[]): NodeInfo[] {
   )
 }
 
-/** Whether `id` is `ancestor` or below it, so copying `ancestor` under `id` would never end. */
-function within(nodes: NodeInfo[], id: string, ancestor: string): boolean {
-  const parents = new Map(nodes.map((node) => [node.id, node.parentId]))
-  for (let at: string | null | undefined = id, steps = 0; at && steps <= nodes.length; at = parents.get(at), steps++)
-    if (at === ancestor) return true
-  return false
-}
-
 /** Random edits and picks on `VARIATION_BASE`, reading the nodes after each op. */
 export function generateVariationScripts(seed: number, count: number, length: number): Op[][] {
   const random = prng(seed)
@@ -320,8 +314,7 @@ export function generateVariationScripts(seed: number, count: number, length: nu
         case 'copyVersion': {
           const sourceId = any()
           const parent = sections.length > 0 && random() < 0.7 ? pick(sections) : pick(containers)
-          // Copying a layer into itself recurses until the stack runs out (ADR-030).
-          if (within(nodes, parent, sourceId)) continue
+          // A parent inside the source's own subtree is refused by the driver (ADR-030).
           op = { op: name, sourceId, parent, overrides: { name: `V${i}` } }
           break
         }

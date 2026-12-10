@@ -214,6 +214,14 @@ export function textList(op: Op, key: string): string[] {
   return value
 }
 
+/**
+ * Refuses copying `id` under `parent` when `parent` is `id` or inside its subtree (ADR-030): TS
+ * recurses there until the stack overflows, at a depth that changes between runs.
+ */
+export function refuseCloneIntoOwnSubtree(graph: SceneGraph, id: string, parent: string): void {
+  if (graph.isDescendant(parent, id)) throw new InvalidOpError('cannot clone a layer into its own subtree')
+}
+
 export function opList(op: Op): unknown[] {
   const value = op.ops ?? []
   if (!Array.isArray(value)) throw new InvalidOpError('"ops" must be a list')
@@ -512,8 +520,13 @@ class Run implements ScriptRun {
             nodeFields(op, 'overrides')
           )
         )
-      case 'cloneTree':
-        return nodeId(g.cloneTree(text(op, 'id'), text(op, 'parent'), nodeFields(op, 'overrides')))
+      case 'cloneTree': {
+        const id = text(op, 'id')
+        const parent = text(op, 'parent')
+        const overrides = nodeFields(op, 'overrides')
+        refuseCloneIntoOwnSubtree(g, id, parent)
+        return nodeId(g.cloneTree(id, parent, overrides))
+      }
       case 'entityIdMinter': {
         const count = num(op, 'count')
         if (!Number.isInteger(count) || count < 0 || count > 100)

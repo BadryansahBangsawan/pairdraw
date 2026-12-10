@@ -20,7 +20,8 @@ use scene_graph::types::{
 };
 use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_patch, enc_str, enc_units};
 use sg_script::read::{
-    field, invalid, node_fields, num, optional_bool, optional_num, optional_text, text, text_list,
+    field, invalid, node_fields, num, optional_bool, optional_num, optional_text,
+    refuse_clone_into_own_subtree, text, text_list,
 };
 use sg_script::{Op, Script};
 
@@ -636,6 +637,7 @@ fn variation_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let source = text(op, "sourceId")?;
             let parent = text(op, "parent")?;
             let overrides = node_fields(op, "overrides")?;
+            refuse_clone_into_own_subtree(g, &source, &parent)?;
             Ok(nullable_id(
                 g.copy_version(&source, &parent, &overrides)?.as_ref(),
             ))

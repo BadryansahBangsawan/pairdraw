@@ -106,15 +106,6 @@ class Generator {
     return this.pick(containers).id
   }
 
-  private within(id: string, ancestor: string): boolean {
-    let current = this.byId.get(id)
-    for (let steps = 0; current && steps <= this.nodes.length; steps++) {
-      if (current.id === ancestor) return true
-      current = current.parentId ? this.byId.get(current.parentId) : undefined
-    }
-    return false
-  }
-
   private geometry(): Record<string, unknown> {
     const fields: Record<string, unknown> = {}
     if (this.chance(0.7)) fields.x = this.int(400) - 100
@@ -175,9 +166,8 @@ class Generator {
 
   private cloneOp(): Record<string, unknown> {
     const source = this.anyId()
-    let parent = this.containerId()
-    if (this.within(parent, source)) parent = this.nodes[1]?.id ?? parent
-    if (this.within(parent, source)) return { op: 'getAbsoluteBounds', id: source }
+    // A parent inside the source's own subtree is refused by the driver (ADR-030).
+    const parent = this.containerId()
     const op: Record<string, unknown> = { op: 'cloneTree', id: source, parent }
     if (this.chance(0.3)) op.overrides = this.geometry()
     return op

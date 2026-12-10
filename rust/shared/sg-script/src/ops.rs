@@ -44,7 +44,7 @@ pub fn no_extra_ops(_: &mut Script, _: &mut Graph, _: &str, _: Op<'_>) -> Option
 pub mod read {
     pub use super::{
         field, invalid, node_fields, num, op_list, optional_bool, optional_num, optional_text,
-        text, text_list, text_or_null, units_text,
+        refuse_clone_into_own_subtree, text, text_list, text_or_null, units_text,
     };
 }
 
@@ -139,6 +139,14 @@ const NODE_TYPES: [&str; 21] = [
     "SLICE",
     "SCRIPT",
 ];
+
+/// `refuseCloneIntoOwnSubtree` (ADR-030): `parent` is `id` or inside its subtree.
+pub fn refuse_clone_into_own_subtree(g: &Graph, id: &JsString, parent: &JsString) -> R<()> {
+    if g.is_descendant(parent, id) {
+        return Err(invalid("cannot clone a layer into its own subtree"));
+    }
+    Ok(())
+}
 
 pub fn invalid(message: impl std::fmt::Display) -> String {
     format!("InvalidOp: {message}")
@@ -601,6 +609,7 @@ impl Script {
                 let id = text(op, "id")?;
                 let parent = text(op, "parent")?;
                 let overrides = node_fields(op, "overrides")?;
+                refuse_clone_into_own_subtree(g, &id, &parent)?;
                 Ok(g.clone_tree(&id, &parent, &overrides)?
                     .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
             }

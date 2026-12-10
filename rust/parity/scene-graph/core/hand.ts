@@ -541,6 +541,11 @@ const WRITTEN: HandScript[] = [
       { op: 'cloneTree', id: '0:3', parent: PAGE },
       { op: 'cloneTree', id: '0:3', parent: PAGE, overrides: { name: 'Copy', x: 900 } },
       { op: 'cloneTree', id: '0:4', parent: 'missing' },
+      // A parent that is the source or inside it is refused (ADR-030); 'missing' still returns null.
+      { op: 'cloneTree', id: '0:3', parent: '0:3' },
+      { op: 'cloneTree', id: '0:3', parent: '0:4' },
+      { op: 'cloneTree', id: '0:4', parent: '0:4', overrides: { x: 'no' } },
+      { op: 'cloneTree', id: 'missing', parent: 'missing' },
       update('0:4', {
         status: 'READY_FOR_DEV',
         pluginData: [

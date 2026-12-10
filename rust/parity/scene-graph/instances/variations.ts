@@ -31,7 +31,16 @@ import {
   withVariationSet
 } from '../../../../packages/scene-graph/src/variations/index.ts'
 import { encode } from '../core/codec.ts'
-import { type ExtraOps, InvalidOpError, nodeFields, num, type Op, optionalText, text } from '../core.ts'
+import {
+  type ExtraOps,
+  InvalidOpError,
+  nodeFields,
+  num,
+  type Op,
+  optionalText,
+  refuseCloneIntoOwnSubtree,
+  text
+} from '../core.ts'
 import { canonicalNodeFields } from '../types/check.ts'
 
 function nodeOf(graph: SceneGraph, op: Op, key = 'id'): SceneNode {
@@ -57,7 +66,11 @@ export const variationOps: ExtraOps = (name, op, run) => {
   const g = run.graph
   switch (name) {
     case 'copyVersion': {
-      const copy = copyVersion(g, text(op, 'sourceId'), text(op, 'parent'), nodeFields(op, 'overrides'))
+      const sourceId = text(op, 'sourceId')
+      const parent = text(op, 'parent')
+      const overrides = nodeFields(op, 'overrides')
+      refuseCloneIntoOwnSubtree(g, sourceId, parent)
+      const copy = copyVersion(g, sourceId, parent, overrides)
       return encode(copy?.id ?? null)
     }
     case 'matchLayers':

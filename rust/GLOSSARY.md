@@ -33,4 +33,4 @@ owning crate exists it is the planned name. Add a row when a unit brings a new t
 | Parity driver | A pure TS function that runs a JSON op script on a fresh `SceneGraph` and returns every result, the events in delivery order and the full final state; its Rust port is gated like any unit (ADR-027). | `rust/parity/scene-graph/driver.ts` (`runGraphScript`) | crate `sg-driver-rs` (one per slice) |
 | Slice | One step of the SceneGraph port (S1 core ... S7 undo), ordered by runtime imports; each adds driver ops. | `rust/research/scene-graph.md` | — |
 | Shared crate | A plain Rust library under `rust/shared/` that several crates use: a mirrored npm library, JS runtime facts, or the Rust graph (ADR-021, ADR-026). | — | `rust/shared/<name>` |
-| Journal | The events the Rust graph records for its caller to drain, in place of TS observers (ADR-028, proposed). | `graph.ts` `onNodeEvents`, `observeNodeChanges` | `Graph::drain` (planned) |
+| Journal | The events the Rust graph records for its caller to drain, in place of TS observers (ADR-028). | `graph.ts` `onNodeEvents`, `observeNodeChanges` | `Graph::drain` (planned) |

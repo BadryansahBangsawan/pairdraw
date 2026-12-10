@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-029; 027-029 proposed) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-029) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -24,7 +24,7 @@ product.
 | `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
 | `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom), JS facts (`js-object`, `js-json`), emit builders, the Rust scene graph; checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (two builds at once), `wire-patch.py` |
-| `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (proposed) |
+| `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
 
 ## Decisions (index)
@@ -57,9 +57,9 @@ product.
 | 024 | Random ids are verified through the SceneGraph |
 | 025 | `formatListNumber` stays TS for now; draw.io writer removed; `--keep` list, new deps and gitleaks allowlist approved |
 | 026 | Shared crates are plain libraries checked by `rust/tools/check-shared.sh` |
-| 027 | Proposed: the SceneGraph is verified through parity drivers, slice by slice |
-| 028 | Proposed: the Rust graph owns all state; commands in, an event journal out |
-| 029 | Proposed: typed nodes, driver scripts checked against the TS types |
+| 027 | The SceneGraph is verified through parity drivers, slice by slice |
+| 028 | The Rust graph owns all state; commands in, an event journal out |
+| 029 | Typed nodes, driver scripts checked against the TS types |
 
 ## Work, by milestone
 
@@ -82,7 +82,7 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 
 #### Row 1.6, SceneGraph slices (spec `../docs/specs/rust-scene-graph.md`, evidence `research/scene-graph.md`)
 
-Waits for the owner's yes on ADR-027 to ADR-029. Each slice adds ops to a parity driver in
+Approved 2026-12-10 (ADR-027 to ADR-029). Each slice adds ops to a parity driver in
 `parity/scene-graph/`, its own driver crate, and code to `shared/scene-graph`. Rust lines are
 estimates.
 
@@ -138,7 +138,6 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 |---|---|---|
 | MCP surface details: old names as aliases, chained-tool failure (roll back or partial), `export_image` vs `export`, how `pairdraw-mcp` reaches PATH, settings over MCP, read/write marking | owner | row 2.3 |
 | `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
-| SceneGraph plan: parity drivers, graph-owned state with a journal, typed nodes (ADR-027 to ADR-029) | owner | before S1 |
 | 14 non-standard culori `color(--…)` profiles: port (about 500 lines) or leave unreached | owner | any time |
 | Layout differences list | owner | row 2.1 (layout unit) |
 | Render tolerance per fixture class | owner | row 3.1 |

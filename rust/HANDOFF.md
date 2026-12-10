@@ -2,12 +2,12 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
-## State on 2026-12-10 (milestone 1 holds closed; SceneGraph plan proposed)
+## State on 2026-12-10 (milestone 1 holds closed; SceneGraph plan approved, S1 started)
 
 - The owner took the lead's recommendations on every hold (ADR-021 to ADR-025). ADR-026 records how
-  shared crates are checked. ADR-027 to ADR-029 propose the SceneGraph plan
+  shared crates are checked. ADR-027 to ADR-029 (accepted 2026-12-10) set the SceneGraph plan
   (`../docs/specs/rust-scene-graph.md`, evidence in `research/scene-graph.md`, slices in `MAP.md`
-  row 1.6) and wait for the owner's yes. **Next: on that yes, start S1 with one lane.**
+  row 1.6). S1 is in progress.
 - Shared crates (`rust/shared/`, ADR-021/026): `fflate` (0.8.3), `svgpath` (2.6.0), `culori`
   (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
   recovery), `js-object`, `js-json`, `emit`, `scene-graph` (the S0 spike). Check every change with
@@ -267,7 +267,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. The owner's yes on ADR-027 to ADR-029, then S1 (graph core, typed nodes, no variables) with one
+1. S1 (graph core, typed nodes, no variables) with one
    lane: replace the spike's value model with the typed `SceneNode` and a shared JS value model,
    seed scripts from the scene-graph test traces, gate, then S2, S3 and S5 in parallel.
 2. `fig-images-rs` after S1 (shared value model) and S5 (shader-paint schema).

@@ -291,7 +291,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 
 ## ADR-027: The SceneGraph is verified through parity drivers, slice by slice
 
-- Status: Proposed, 2026-12-10 (owner to approve)
+- Status: Accepted, 2026-12-10
 - Context: `rust-anything` bridges pure functions only; `SceneGraph` is a class with callbacks and
   state, and 252 scene-graph exports take it. The runtime import graph of scene-graph has no cycle
   (the tangle is type-only), and a spike passed: `sg-driver-rs` 674/674, gate passed
@@ -311,7 +311,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 
 ## ADR-028: The Rust graph owns all its state and changes only through commands
 
-- Status: Proposed, 2026-12-10 (owner to approve)
+- Status: Accepted, 2026-12-10
 - Context: the TS graph has 97 members and 16 public mutable fields; core replaces whole tables in
   9 files and writes node fields in place (~140 sites); module `WeakMap`s keyed by graph, node or
   object identity hold state the graph's own fields do not show; observers are synchronous
@@ -327,7 +327,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 
 ## ADR-029: Nodes are typed, and driver scripts are typed to match
 
-- Status: Proposed, 2026-12-10 (owner to approve)
+- Status: Accepted, 2026-12-10
 - Context: `SceneNode` has 176 fields. The spike stores fields as raw JS values, so it reproduces
   JS coercion for any input (a string `x` plus a number gives `"50"`), at the cost of a JS object
   emulator inside the core data model. TS callers are type-checked, so values of the wrong type

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/editor/alignment/",
+  "files": 3,
+  "fingerprint": "68b3dbe0b17f21f0",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 751,
+  "cases_hash": "75e467d88c1b2bb4",
+  "generated": 751,
+  "dropped": 0,
+  "inapplicable": 0
+}

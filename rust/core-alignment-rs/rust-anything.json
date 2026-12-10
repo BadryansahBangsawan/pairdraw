@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/editor/alignment/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-alignment-rs",
+  "exports": [
+    {
+      "name": "tidyPositions",
+      "file": "packages/core/src/editor/alignment/tidy.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "boxes",
+          "ts_type": "PlacedBox[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, Vector>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "packPositions",
+      "file": "packages/core/src/editor/alignment/tidy.ts",
+      "line": 136,
+      "params": [
+        {
+          "name": "boxes",
+          "ts_type": "PlacedBox[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "axis",
+          "ts_type": "('horizontal' | 'vertical')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, Vector>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createArrangeActions",
+      "file": "packages/core/src/editor/alignment/arrange.ts",
+      "line": 10,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createFlipRotateActions",
+      "file": "packages/core/src/editor/alignment/flip-rotate.ts",
+      "line": 3,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

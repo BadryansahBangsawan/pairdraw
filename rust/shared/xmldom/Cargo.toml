@@ -1,0 +1,21 @@
+[package]
+name = "xmldom"
+version = "0.9.12"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+description = "Faithful Rust mirror of @xmldom/xmldom 0.9.12's DOMParser for text/xml: the SAX parser, its error levels, and the DOM it builds"
+
+[dependencies]
+regex = "1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+
+[dev-dependencies]
+serde_json = "1"

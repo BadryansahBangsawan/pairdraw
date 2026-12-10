@@ -416,6 +416,7 @@ name = "pairdraw-scene-graph"
 version = "0.1.0"
 dependencies = [
  "ferrigura-jsmath",
+ "icu_properties",
  "indexmap",
  "js-json",
  "js-value",

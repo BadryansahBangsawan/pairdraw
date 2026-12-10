@@ -441,6 +441,7 @@ dependencies = [
 name = "sg-shaders"
 version = "0.1.0"
 dependencies = [
+ "js-json",
  "js-value",
  "sha1",
  "valibot",

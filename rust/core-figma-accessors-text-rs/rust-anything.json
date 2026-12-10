@@ -1,0 +1,122 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/figma-api/accessors/text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-figma-accessors-text-rs",
+  "exports": [
+    {
+      "name": "invalid",
+      "file": "packages/core/src/figma-api/accessors/text/messages.ts",
+      "line": 2,
+      "params": [
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "problem",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Error",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "received",
+      "file": "packages/core/src/figma-api/accessors/text/messages.ts",
+      "line": 6,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "numberProblem",
+      "file": "packages/core/src/figma-api/accessors/text/messages.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "at",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "hyperlinkTarget",
+      "file": "packages/core/src/figma-api/accessors/text/hyperlink.ts",
+      "line": 28,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installTextNodeProxyAccessors",
+      "file": "packages/core/src/figma-api/accessors/text/index.ts",
+      "line": 104,
+      "reason": "uses `NodeProxyInternals`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "openTypeFeaturesPatch",
+      "file": "packages/core/src/figma-api/accessors/text/opentype.ts",
+      "line": 13,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "fontNameStyle",
+      "file": "packages/core/src/figma-api/accessors/text/ranges.ts",
+      "line": 175,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "installTextRangeMethods",
+      "file": "packages/core/src/figma-api/accessors/text/ranges.ts",
+      "line": 508,
+      "reason": "uses `NodeProxyInternals`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installTextReferenceMethods",
+      "file": "packages/core/src/figma-api/accessors/text/references.ts",
+      "line": 32,
+      "reason": "uses `PropertyDescriptorMap`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

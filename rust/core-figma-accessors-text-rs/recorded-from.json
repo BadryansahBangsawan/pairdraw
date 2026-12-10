@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/figma-api/accessors/text/",
+  "files": 6,
+  "fingerprint": "372154727981172c",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 520,
+  "cases_hash": "c5ce3ac78df8c1f0",
+  "generated": 520,
+  "dropped": 0,
+  "inapplicable": 0
+}

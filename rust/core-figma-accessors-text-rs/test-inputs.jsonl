@@ -1,0 +1,37 @@
+{"fn":"invalid","args":["set_pointCount","Too small: expected number to be >=3","pointCount"]}
+{"fn":"invalid","args":["set_pointCount","Expected int, received number","pointCount"]}
+{"fn":"invalid","args":["set_pointCount","Expected number, received NaN","pointCount"]}
+{"fn":"invalid","args":["set_innerRadius","Too small: expected number to be >=0","innerRadius"]}
+{"fn":"invalid","args":["set_innerRadius","Too big: expected number to be <=1","innerRadius"]}
+{"fn":"invalid","args":["set_innerRadius","Expected number, received NaN","innerRadius"]}
+{"fn":"invalid","args":["set_arcData","Required value missing at .endingAngle\nRequired value missing at .innerRadius","arcData"]}
+{"fn":"invalid","args":["set_arcData","Too big: expected number to be <=1 at .innerRadius","arcData"]}
+{"fn":"invalid","args":["set_arcData","Expected object, received null","arcData"]}
+{"fn":"invalid","args":["set_lineHeight","Expected .unit to be one of the following: PIXELS, PERCENT, AUTO","lineHeight"]}
+{"fn":"invalid","args":["set_lineHeight","Required value missing at .value","lineHeight"]}
+{"fn":"invalid","args":["set_lineHeight","Expected object, received string","lineHeight"]}
+{"fn":"invalid","args":["set_letterSpacing","Required value missing at .value\nInvalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","letterSpacing"]}
+{"fn":"invalid","args":["set_lineHeight","Expected number, received nan at .value","lineHeight"]}
+{"fn":"invalid","args":["set_letterSpacing","Invalid option: expected one of \"PIXELS\"|\"PERCENT\" at .unit","letterSpacing"]}
+{"fn":"numberProblem","args":[6]}
+{"fn":"numberProblem","args":[1000]}
+{"fn":"numberProblem","args":[2]}
+{"fn":"numberProblem","args":[3.6]}
+{"fn":"numberProblem","args":[{"$num":"NaN"}]}
+{"fn":"numberProblem","args":[0.25]}
+{"fn":"numberProblem","args":[-0.5]}
+{"fn":"numberProblem","args":[1.5]}
+{"fn":"numberProblem","args":[1," at .startingAngle"]}
+{"fn":"numberProblem","args":[7," at .endingAngle"]}
+{"fn":"numberProblem","args":[0.5," at .innerRadius"]}
+{"fn":"numberProblem","args":[-1," at .startingAngle"]}
+{"fn":"numberProblem","args":[-4," at .endingAngle"]}
+{"fn":"numberProblem","args":[0," at .innerRadius"]}
+{"fn":"numberProblem","args":[0," at .startingAngle"]}
+{"fn":"numberProblem","args":[{"$undefined":true}," at .endingAngle"]}
+{"fn":"numberProblem","args":[{"$undefined":true}," at .innerRadius"]}
+{"fn":"numberProblem","args":[3," at .endingAngle"]}
+{"fn":"numberProblem","args":[2," at .innerRadius"]}
+{"fn":"received","args":[null]}
+{"fn":"received","args":["24"]}
+{"fn":"received","args":[{"$num":"NaN"}]}

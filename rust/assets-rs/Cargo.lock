@@ -555,6 +555,7 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde_json",
  "sg-color",
+ "sg-font-style",
  "sg-gradient",
  "sg-images",
  "sg-parse-path",
@@ -724,6 +725,10 @@ dependencies = [
  "ferrigura-jsmath",
  "serde_json",
 ]
+
+[[package]]
+name = "sg-font-style"
+version = "0.1.0"
 
 [[package]]
 name = "sg-gradient"

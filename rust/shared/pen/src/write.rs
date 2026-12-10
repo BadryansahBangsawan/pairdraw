@@ -154,6 +154,7 @@ struct State<'g> {
     /// Live collections by id, in the graph's order.
     collections: Vec<(String, JsValue)>,
     written: Vec<String>,
+    imported: Vec<String>,
     warnings: Vec<String>,
     details: Vec<JsValue>,
     drops: Drops,
@@ -1334,7 +1335,7 @@ fn semantic_node_fields(state: &mut State<'_>, node: &JsValue, result: &mut JsVa
     let component = text_at(node, "componentId").filter(|c| !c.is_empty());
     if k == "INSTANCE"
         && let Some(component) = component
-        && state.written.contains(&component)
+        && (state.written.contains(&component) || state.imported.contains(&component))
     {
         let Some(descendants) = collect(state, node, &component) else {
             state.drops.swaps += 1;
@@ -1578,7 +1579,7 @@ fn write_node(state: &mut State<'_>, node: &JsValue) -> JsValue {
 }
 
 /// `writtenNodeIds(graph)`.
-fn written_node_ids(g: &Graph) -> Vec<String> {
+pub fn written_node_ids(g: &Graph) -> Vec<String> {
     fn visit(g: &Graph, node: &JsValue, ids: &mut Vec<String>) {
         if internal_only(node) {
             return;
@@ -1846,7 +1847,7 @@ fn root_plugin_value(g: &Graph, key: &str) -> Option<JsValue> {
 }
 
 /// `readPenImports(graph)`.
-fn read_pen_imports(g: &Graph) -> Option<JsValue> {
+pub fn read_pen_imports(g: &Graph) -> Option<JsValue> {
     let value = root_plugin_value(g, "penImports")?;
     let JsValue::Object(o) = &value else {
         return None;
@@ -1858,7 +1859,7 @@ fn read_pen_imports(g: &Graph) -> Option<JsValue> {
 }
 
 /// `readSourceLibraryPublication(graph)`.
-fn read_source_library_publication(g: &Graph) -> Option<JsValue> {
+pub fn read_source_library_publication(g: &Graph) -> Option<JsValue> {
     let value = crate::schema::source_library_publication_of(&root_plugin_value(
         g,
         "sourceLibraryPublication",
@@ -1866,28 +1867,8 @@ fn read_source_library_publication(g: &Graph) -> Option<JsValue> {
     (!matches!(value, JsValue::Undefined)).then_some(value)
 }
 
-/// `importedComponentIds(graph, imports)`: refused when any layer carries a library source the
-/// imports could resolve, which only library roots give.
-fn check_imported_components(g: &Graph, imports: Option<&JsValue>) -> Result<(), String> {
-    if imports.is_none() {
-        return Ok(());
-    }
-    for page in g.get_pages(true) {
-        let mut queue = g.get_children(&page);
-        while let Some(id) = queue.pop() {
-            if let Some(node) = load_key(g, &id)
-                && get(&node, "librarySource").is_some_and(js_value::ops::truthy)
-            {
-                return Err("Unported: writePen of library components from imports".into());
-            }
-            queue.extend(g.get_children(&id));
-        }
-    }
-    Ok(())
-}
-
 /// `penDocumentFromGraph(graph, options)`: the document and its warnings, as text and kinds.
-fn pen_document_from_graph(g: &Graph) -> Result<(JsValue, Vec<String>, Vec<JsValue>), String> {
+pub fn pen_document_from_graph(g: &Graph) -> Result<(JsValue, Vec<String>, Vec<JsValue>), String> {
     let vars = g.vars();
     let variables: Vec<(String, JsValue)> = g
         .live_variables()
@@ -1902,12 +1883,13 @@ fn pen_document_from_graph(g: &Graph) -> Result<(JsValue, Vec<String>, Vec<JsVal
         .map(|c| (crate::read::js::units_text(&c.id.0), collection_value(c)))
         .collect();
     let imports = read_pen_imports(g);
-    check_imported_components(g, imports.as_ref())?;
+    let imported = crate::library::imported_component_ids(g, imports.as_ref());
     let mut state = State {
         graph: g,
         variables,
         collections,
         written: written_node_ids(g),
+        imported,
         warnings: Vec::new(),
         details: Vec::new(),
         drops: Drops::default(),
@@ -2147,12 +2129,18 @@ fn pretty(value: &JsValue, indent: usize, out: &mut Vec<u16>) {
     }
 }
 
+/// `stringifyPenDocument(document)` (`write.ts:1161`).
+pub fn stringify_pen_document(document: &JsValue) -> Vec<u16> {
+    let mut text = Vec::new();
+    pretty(&sort_keys(document), 0, &mut text);
+    text.push(u16::from(b'\n'));
+    text
+}
+
 /// `writePenDocument(graph, {warnings, warningDetails})`.
 pub fn write_pen_document(g: &Graph) -> Result<Written, String> {
     let (document, warnings, details) = pen_document_from_graph(g)?;
-    let mut text = Vec::new();
-    pretty(&sort_keys(&document), 0, &mut text);
-    text.push(u16::from(b'\n'));
+    let text = stringify_pen_document(&document);
     Ok(Written {
         text,
         warnings,

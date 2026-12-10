@@ -172,6 +172,11 @@ fn scene_value(raw: Option<&JsValue>, type_: &str, ids: &[(String, String)]) -> 
 }
 
 impl VarContext {
+    /// `ctx.byName.keys()`.
+    pub fn by_name_keys(&self) -> Vec<String> {
+        self.vars.iter().map(|v| v.name.clone()).collect()
+    }
+
     fn axes_of(&self, definition: &JsValue) -> Vec<usize> {
         let Some(list) = array_at(definition, "value") else {
             return Vec::new();
@@ -570,6 +575,23 @@ pub fn resolve_optional_number(value: Option<&JsValue>, ctx: &mut VarContext) ->
     }
 }
 
+/// `resolveBoolean(value, ctx, fallback)` that propagates JS `TypeError` on non-string values.
+pub fn try_resolve_boolean(
+    value: Option<&JsValue>,
+    ctx: &mut VarContext,
+    fallback: bool,
+) -> Result<bool, String> {
+    match value {
+        None | Some(JsValue::Undefined) => Ok(fallback),
+        Some(JsValue::Bool(b)) => Ok(*b),
+        Some(JsValue::String(_)) => Ok(resolve_boolean(value, ctx, fallback)),
+        Some(JsValue::Null) => {
+            Err("TypeError: Cannot read properties of null (reading 'toLowerCase')".to_owned())
+        }
+        Some(_) => Err("TypeError: value.toLowerCase is not a function".to_owned()),
+    }
+}
+
 /// `resolveBoolean(value, ctx, fallback)`.
 pub fn resolve_boolean(value: Option<&JsValue>, ctx: &mut VarContext, fallback: bool) -> bool {
     match value {
@@ -604,4 +626,78 @@ pub fn resolve_color(value: &str, ctx: &mut VarContext) -> JsValue {
     } else {
         parse_color(value)
     }
+}
+
+/// `possibleValues(value, doc)` (`variables.ts:102`).
+pub fn possible_values(value: Option<&JsValue>, doc: &JsValue) -> Vec<String> {
+    let axes: Vec<Axis> = get(doc, "themes")
+        .map(entries)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(name, values)| match values {
+            JsValue::Array(items) if !items.is_empty() => Some(Axis {
+                name,
+                values: items.iter().map(js_string).collect(),
+            }),
+            _ => None,
+        })
+        .collect();
+    let mut found: Vec<String> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    fn visit(
+        raw: Option<&JsValue>,
+        doc: &JsValue,
+        axes: &[Axis],
+        found: &mut Vec<String>,
+        seen: &mut Vec<String>,
+    ) {
+        let Some(raw) = raw.filter(|v| !matches!(v, JsValue::Undefined)) else {
+            return;
+        };
+        if !is_var_ref(raw) {
+            let text = js_string(raw);
+            if !found.contains(&text) {
+                found.push(text);
+            }
+            return;
+        }
+        let raw_str = js_string(raw);
+        let name = raw_str[1..].to_owned();
+        let definition = get(doc, "variables").and_then(|vars| get(vars, &name));
+        let Some(definition) = definition else {
+            return;
+        };
+        if seen.contains(&name) {
+            return;
+        }
+        seen.push(name);
+        let kind = scene_type(&text_at(definition, "type").unwrap_or_default());
+        let empty = empty_value(kind);
+        let named: Vec<String> = array_at(definition, "value")
+            .unwrap_or(&[])
+            .iter()
+            .flat_map(|entry| get(entry, "theme").map(theme_of).unwrap_or_default())
+            .map(|(k, _)| k)
+            .collect();
+        let used_axes: Vec<&Axis> = axes
+            .iter()
+            .filter(|axis| named.contains(&axis.name))
+            .collect();
+        for theme in combinations(&used_axes) {
+            match raw_value(definition, &theme) {
+                Some(themed) => visit(Some(&themed), doc, axes, found, seen),
+                None => {
+                    let empty_js = empty.to_js();
+                    if !matches!(empty_js, JsValue::Object(_)) {
+                        let text = js_string(&empty_js);
+                        if !found.contains(&text) {
+                            found.push(text);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    visit(value, doc, &axes, &mut found, &mut seen);
+    found
 }

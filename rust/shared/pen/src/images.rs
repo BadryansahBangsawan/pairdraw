@@ -76,9 +76,8 @@ pub fn encode_base64(bytes: &[u8]) -> String {
 }
 
 /// `toUint8Array(text)` of `js-base64` under Node: `-` and `_` read as `+` and `/`, every other
-/// character outside the alphabet dropped, then `Buffer.from(text, 'base64')`, which ignores a
-/// last lone character.
-pub fn decode_base64(text: &[u16]) -> Vec<u8> {
+/// character outside the alphabet dropped, and a trailing lone base64 character throws `SyntaxError`.
+pub fn decode_base64(text: &[u16]) -> Result<Vec<u8>, String> {
     let values: Vec<u32> = text
         .iter()
         .filter_map(|&unit| {
@@ -94,6 +93,12 @@ pub fn decode_base64(text: &[u16]) -> Vec<u8> {
                 .and_then(|p| u32::try_from(p).ok())
         })
         .collect();
+    if values.len() % 4 == 1 {
+        return Err(
+            "SyntaxError: The base64 input terminates with a single character, excluding padding (=)."
+                .to_owned(),
+        );
+    }
     let mut out = Vec::with_capacity(values.len() * 3 / 4);
     for group in values.chunks(4) {
         let n = group
@@ -109,5 +114,5 @@ pub fn decode_base64(text: &[u16]) -> Vec<u8> {
         };
         out.extend_from_slice(&bytes[1..=count]);
     }
-    out
+    Ok(out)
 }

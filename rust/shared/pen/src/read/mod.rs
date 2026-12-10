@@ -9,12 +9,12 @@
 //! bundled fonts, imports, library links, token sources, mesh paints) fail with `Unported: ...`
 //! before the graph changes.
 
-mod annotations;
-mod icons;
+pub mod annotations;
+pub mod icons;
 pub mod ids;
-mod instances;
+pub mod instances;
 pub mod js;
-pub(crate) mod props;
+pub mod props;
 pub mod vars;
 
 use js_value::JsValue;
@@ -42,28 +42,47 @@ impl Placement {
     }
 }
 
+/// Bundled font family and style (`FontFamilyStyle`).
+#[derive(Clone, Debug)]
+pub struct FontFamilyStyle {
+    pub family: String,
+    pub style: String,
+}
+
+/// Options for reading a `.pen` document (`PenReadOptions` subset without callbacks).
+#[derive(Clone, Debug, Default)]
+pub struct ReadPenOptions {
+    pub images: Vec<(String, Vec<u8>)>,
+    pub fonts: Vec<(String, FontFamilyStyle)>,
+    pub imports: Vec<(String, crate::imports::PenImport)>,
+}
+
 /// What reading one document builds up (`Build`).
 pub struct Build {
     pub ctx: VarContext,
-    effective: Vec<(String, JsValue)>,
-    placements: Vec<(String, Placement)>,
-    group_ids: Vec<String>,
+    pub effective: Vec<(String, JsValue)>,
+    pub placements: Vec<(String, Placement)>,
+    pub group_ids: Vec<String>,
     /// Reusable nodes by their pen.dev id.
-    components: Vec<(String, JsValue)>,
+    pub components: Vec<(String, JsValue)>,
     /// Instances in reading order, with the `ref` node that made each.
-    instances: Vec<(String, JsValue)>,
+    pub instances: Vec<(String, JsValue)>,
     /// The components icons in components are instances of, by glyph and size.
-    icon_components: Vec<(String, String)>,
+    pub icon_components: Vec<(String, String)>,
     /// The page those components are on, added with the first one.
-    icon_page_id: Option<String>,
+    pub icon_page_id: Option<String>,
     /// Layers whose children an override replaced, whose instances are detached.
-    replaced: Vec<String>,
+    pub replaced: Vec<String>,
     /// The images this read draws (`build.images`).
     pub images: crate::images::ImageStore,
+    /// Bundled fonts (`build.fonts`).
+    pub fonts: Vec<(String, FontFamilyStyle)>,
+    /// Optional icon source callback (`build.icons`).
+    pub icons: Option<icons::IconDrawFn>,
 }
 
 /// `map.set(key, value)` of a `Map` kept as entries: a key already there keeps its place.
-pub(crate) fn set_entry<T>(map: &mut Vec<(String, T)>, key: &str, value: T) {
+pub fn set_entry<T>(map: &mut Vec<(String, T)>, key: &str, value: T) {
     match map.iter_mut().find(|(k, _)| k == key) {
         Some(entry) => entry.1 = value,
         None => map.push((key.to_owned(), value)),
@@ -150,18 +169,18 @@ const KNOWN_TYPES: [&str; 15] = [
     "context",
 ];
 
-fn load(g: &Graph, id: &str) -> Result<JsValue, String> {
+pub fn load(g: &Graph, id: &str) -> Result<JsValue, String> {
     let node = g
         .node(&crate::read::js::key(id))
         .ok_or_else(|| format!("TypeError: no node {id}"))?;
     js_value::from_marker_json(&encode_node(node))
 }
 
-fn store(g: &mut Graph, node: &JsValue) -> Result<(), String> {
+pub fn store(g: &mut Graph, node: &JsValue) -> Result<(), String> {
     g.replace_in_place(decode_node(&js_value::to_marker_json(node))?)
 }
 
-fn layout_mode_of(g: &Graph, id: &str) -> Result<String, String> {
+pub fn layout_mode_of(g: &Graph, id: &str) -> Result<String, String> {
     Ok(text_at(&load(g, id)?, "layoutMode").unwrap_or_else(|| "NONE".into()))
 }
 
@@ -203,8 +222,8 @@ fn scene_type(pen: &JsValue, ctx: &mut VarContext) -> &'static str {
     }
 }
 
-/// `createSceneNode(pen, parentId, build)` for a layer that is no `ref` or icon.
-pub(super) fn create_scene_node(
+/// `createSceneNode(pen, parentId, build)`.
+pub fn create_scene_node(
     g: &mut Graph,
     pen: &JsValue,
     parent_id: &str,
@@ -326,7 +345,12 @@ fn create_in_theme(
 
 /// `createPenSlot(node, pen, build)`: a frame marked with `slot` becomes a slot of the component
 /// it is in, suggesting the listed components the document defines as frames.
-fn create_pen_slot(g: &mut Graph, id: &str, pen: &JsValue, build: &Build) -> Result<(), String> {
+pub fn create_pen_slot(
+    g: &mut Graph,
+    id: &str,
+    pen: &JsValue,
+    build: &Build,
+) -> Result<(), String> {
     let Some(suggested) = array_at(pen, "slot") else {
         return Ok(());
     };
@@ -582,18 +606,22 @@ fn place(g: &mut Graph, id: &str, placement: Placement, offset: (f64, f64)) -> R
     )
 }
 
-/// `placeLayers(graph, placements, groupIds)`.
-fn place_layers(g: &mut Graph, build: &Build) -> Result<(), String> {
-    for (id, placement) in &build.placements {
+/// `placeLayers(graph, placements, groupIds)` (`placement.ts:59`).
+pub fn place_layers_from(
+    g: &mut Graph,
+    placements: &[(String, Placement)],
+    group_ids: &[String],
+) -> Result<(), String> {
+    for (id, placement) in placements {
         if g.node(&crate::read::js::key(id.as_str())).is_some()
-            && !build.group_ids.contains(id)
+            && !group_ids.contains(id)
             && !placement.is_plain()
         {
             place(g, id, *placement, (0.0, 0.0))?;
         }
     }
     let mut origins = Vec::new();
-    for id in &build.group_ids {
+    for id in group_ids {
         if g.node(&crate::read::js::key(id.as_str())).is_some() {
             let group = load(g, id)?;
             let x = number_at(&group, "x").unwrap_or(f64::NAN);
@@ -602,7 +630,7 @@ fn place_layers(g: &mut Graph, build: &Build) -> Result<(), String> {
         }
     }
     let mut fits = 0.0;
-    for id in build.group_ids.iter().rev() {
+    for id in group_ids.iter().rev() {
         g.fit_enclosing_groups(&[crate::read::js::key(id.as_str())], &mut fits)?;
         if g.node(&crate::read::js::key(id.as_str())).is_none() {
             continue;
@@ -610,7 +638,7 @@ fn place_layers(g: &mut Graph, build: &Build) -> Result<(), String> {
         let Some((_, origin)) = origins.iter().find(|(k, _)| k == id) else {
             continue;
         };
-        let Some((_, placement)) = build.placements.iter().find(|(k, _)| k == id) else {
+        let Some((_, placement)) = placements.iter().find(|(k, _)| k == id) else {
             continue;
         };
         if placement.is_plain() {
@@ -622,6 +650,59 @@ fn place_layers(g: &mut Graph, build: &Build) -> Result<(), String> {
         place(g, id, *placement, (x - origin.0, y - origin.1))?;
     }
     Ok(())
+}
+
+/// `placeLayers(graph, placements, groupIds)`.
+fn place_layers(g: &mut Graph, build: &Build) -> Result<(), String> {
+    place_layers_from(g, &build.placements, &build.group_ids)
+}
+
+/// `claimSlot(build, instance, target)` (`slots.ts:35`).
+pub fn claim_slot(g: &mut Graph, instance_id: &str, target_id: &str) -> Result<bool, String> {
+    let target_key = crate::read::js::key(target_id);
+    let scene_graph::scene::slots::SlotScope::Slot {
+        frame,
+        instance: owner,
+        property_id,
+    } = g.slot_scope(&target_key)
+    else {
+        return Ok(false);
+    };
+    if crate::read::js::units_text(&frame.0) != target_id
+        || crate::read::js::units_text(&owner.0) != instance_id
+    {
+        return Ok(false);
+    }
+    g.claim_slot_content(&frame, &owner, &property_id)?;
+    Ok(true)
+}
+
+/// `redrawIconAtLaidOutSize(node, pen, build)` (`nodes.ts:291`).
+pub fn redraw_icon_at_laid_out_size(
+    g: &mut Graph,
+    id: &str,
+    pen: &JsValue,
+    build: &mut Build,
+) -> Result<(), String> {
+    let (w, h) = props::resolve_icon_sizing(pen, &mut build.ctx);
+    if w.sizing == "FIXED" && h.sizing == "FIXED" {
+        return Ok(());
+    }
+    let mut node = load(g, id)?;
+    let mut images = props::Images {
+        store: &mut build.images,
+        graph: &mut g.images,
+    };
+    let fills = props::convert_paints(
+        get(pen, "fill"),
+        "fills",
+        &mut build.ctx,
+        Some(&mut node),
+        &mut images,
+    )?;
+    set(&mut node, "fills", JsValue::Array(fills));
+    store(g, &node)?;
+    icons::draw_icon_layer(g, id, pen, build)
 }
 
 /// `withPluginData(entries, field, value)` of a JSON field of the pairdraw plugin.
@@ -649,7 +730,7 @@ pub fn reset_script_state(id_session: u64) {
 }
 
 /// `writeLibraryLinks(graph, doc)`.
-fn write_library_links(g: &mut Graph, doc: &JsValue) -> Result<(), String> {
+pub fn write_library_links(g: &mut Graph, doc: &JsValue) -> Result<(), String> {
     let root_id = crate::read::js::units_text(&g.root_id().0);
     if g.node(&crate::read::js::key(root_id.as_str())).is_none() {
         return Ok(());
@@ -700,11 +781,28 @@ pub fn read_pen(
     doc: &JsValue,
     images: Vec<(String, Vec<u8>)>,
 ) -> Result<Vec<(String, String)>, String> {
+    read_pen_with_options(
+        g,
+        doc,
+        ReadPenOptions {
+            images,
+            ..ReadPenOptions::default()
+        },
+    )
+}
+
+/// Reads `doc` onto `g` with `images`, `fonts`, and `imports` options.
+pub fn read_pen_with_options(
+    g: &mut Graph,
+    doc: &JsValue,
+    options: ReadPenOptions,
+) -> Result<Vec<(String, String)>, String> {
     for page in g.get_pages(true) {
         g.delete_node(&page)?;
     }
+    let merged_doc = crate::imports::with_imports(doc, &options.imports);
     let mut build = Build {
-        ctx: VarContext::build(g, doc)?,
+        ctx: VarContext::build(g, &merged_doc)?,
         effective: Vec::new(),
         placements: Vec::new(),
         group_ids: Vec::new(),
@@ -713,10 +811,18 @@ pub fn read_pen(
         icon_components: Vec::new(),
         icon_page_id: None,
         replaced: Vec::new(),
-        images: crate::images::ImageStore::new(images),
+        images: crate::images::ImageStore::new(options.images),
+        fonts: options.fonts,
+        icons: None,
     };
     let children = array_at(doc, "children").unwrap_or(&[]);
     collect_components(children, &mut build.components);
+    for (_, imported) in &options.imports {
+        collect_components(
+            array_at(&imported.doc, "children").unwrap_or(&[]),
+            &mut build.components,
+        );
+    }
     let name = given(doc, "name")
         .or_else(|| children.first().and_then(|c| given(c, "name")))
         .map(|name| match name {
@@ -728,10 +834,18 @@ pub fn read_pen(
     for child in children {
         create_scene_node(g, child, &page, &mut build)?;
     }
+    let library_roots = crate::library::create_library_roots(
+        g,
+        doc,
+        &options.imports,
+        &mut build,
+        create_scene_node,
+    )?;
     instances::populate_instances(g, &mut build)?;
     draw_at_final_size(g, &build)?;
     place_layers(g, &build)?;
     icons::remove_unused_icon_components(g, &mut build)?;
+    crate::library::mark_library_roots(g, &library_roots)?;
     if g.get_pages(true).is_empty() {
         g.add_page(&crate::read::js::key("Page 1"))?;
     }

@@ -3,9 +3,8 @@
 //! `rust/shared/sg-variable-ops` and the `.pen` operations of
 //! `rust/shared/pen`.
 //!
-//! `readPen` builds on the script's graph through `pen::read`; the `fonts` and `imports` options,
-//! which no recorded script passes, are refused with `Unported: ...`. `writePen` writes through
-//! `pen::write`.
+//! `readPen` builds on the script's graph through `pen::read` (including `images`, `fonts`, and
+//! `imports` options). `writePen` writes through `pen::write`.
 
 #![forbid(unsafe_code)]
 
@@ -16,16 +15,6 @@ use sg_script::{Op, Script, read};
 /// The id session `runPenScript` resets the reader's `generateId()` to (`graph.ts`).
 const PEN_ID_SESSION: u64 = 2;
 
-/// `record(op, key)` of the driver, for the options this port reads only when empty.
-fn empty_record(op: Op<'_>, key: &str) -> Result<(), String> {
-    match read::field(op, key) {
-        None => Ok(()),
-        Some(Json::Obj(entries)) if entries.is_empty() => Ok(()),
-        Some(Json::Obj(_)) => Err(format!("Unported: readPen with {key}")),
-        Some(_) => Err(read::invalid(format!("\"{key}\" must be an object"))),
-    }
-}
-
 /// `images(op)` of the driver: each URL's base64 text as bytes.
 fn images(op: Op<'_>) -> Result<Vec<(String, Vec<u8>)>, String> {
     match read::field(op, "images") {
@@ -35,7 +24,7 @@ fn images(op: Op<'_>) -> Result<Vec<(String, Vec<u8>)>, String> {
             .map(|(url, data)| match data {
                 Json::Str(text) => Ok((
                     String::from_utf16_lossy(url),
-                    pen::images::decode_base64(text),
+                    pen::images::decode_base64(text)?,
                 )),
                 _ => Err(read::invalid("\"images\" values must be base64 text")),
             })
@@ -44,14 +33,88 @@ fn images(op: Op<'_>) -> Result<Vec<(String, Vec<u8>)>, String> {
     }
 }
 
-fn read_pen(g: &mut Graph, op: Op<'_>) -> Result<String, String> {
-    let files = images(op)?;
-    for key in ["fonts", "imports"] {
-        empty_record(op, key)?;
+/// `fonts(op)` of the driver: each bundled font's `{family, style}`.
+fn fonts(op: Op<'_>) -> Result<Vec<(String, pen::read::FontFamilyStyle)>, String> {
+    match read::field(op, "fonts") {
+        None => Ok(Vec::new()),
+        Some(Json::Obj(entries)) => entries
+            .iter()
+            .map(|(name, font)| match font {
+                Json::Obj(fields) => {
+                    let family = fields
+                        .iter()
+                        .find_map(|(k, v)| (String::from_utf16_lossy(k) == "family").then_some(v));
+                    let style = fields
+                        .iter()
+                        .find_map(|(k, v)| (String::from_utf16_lossy(k) == "style").then_some(v));
+                    match (family, style) {
+                        (Some(Json::Str(f)), Some(Json::Str(s))) => Ok((
+                            String::from_utf16_lossy(name),
+                            pen::read::FontFamilyStyle {
+                                family: String::from_utf16_lossy(f),
+                                style: String::from_utf16_lossy(s),
+                            },
+                        )),
+                        _ => Err(read::invalid(
+                            "\"fonts\" values must be {family, style} text",
+                        )),
+                    }
+                }
+                _ => Err(read::invalid(
+                    "\"fonts\" values must be {family, style} text",
+                )),
+            })
+            .collect(),
+        Some(_) => Err(read::invalid("\"fonts\" must be an object")),
     }
+}
+
+/// `imports(op)` of the driver: each alias's `{path, text}` parsed and prefixed via `importedDocument`.
+fn imports(op: Op<'_>) -> Result<Vec<(String, pen::imports::PenImport)>, String> {
+    match read::field(op, "imports") {
+        None => Ok(Vec::new()),
+        Some(Json::Obj(entries)) => entries
+            .iter()
+            .map(|(alias, entry)| match entry {
+                Json::Obj(fields) => {
+                    let path = fields
+                        .iter()
+                        .find_map(|(k, v)| (String::from_utf16_lossy(k) == "path").then_some(v));
+                    let text = fields
+                        .iter()
+                        .find_map(|(k, v)| (String::from_utf16_lossy(k) == "text").then_some(v));
+                    match (path, text) {
+                        (Some(Json::Str(p)), Some(Json::Str(t))) => {
+                            let alias_str = String::from_utf16_lossy(alias);
+                            let path_str = String::from_utf16_lossy(p);
+                            let doc = pen::parse_pen_document(t).map_err(|m| m.spelled())?;
+                            let imported =
+                                pen::imports::imported_document(&alias_str, &path_str, &doc, &[]);
+                            Ok((alias_str, imported))
+                        }
+                        _ => Err(read::invalid(
+                            "\"imports\" values must be {path, text} text",
+                        )),
+                    }
+                }
+                _ => Err(read::invalid(
+                    "\"imports\" values must be {path, text} text",
+                )),
+            })
+            .collect(),
+        Some(_) => Err(read::invalid("\"imports\" must be an object")),
+    }
+}
+
+fn read_pen(g: &mut Graph, op: Op<'_>) -> Result<String, String> {
+    let options = pen::read::ReadPenOptions {
+        images: images(op)?,
+        fonts: fonts(op)?,
+        imports: imports(op)?,
+    };
     let text = read::text(op, "text")?;
     let doc = pen::parse_pen_document(&text.0).map_err(|m| m.spelled())?;
-    let warnings = pen::read::read_pen(g, &doc, files)?;
+    let warnings = pen::read::read_pen_with_options(g, &doc, options)?;
     let list: Vec<String> = warnings
         .iter()
         .map(|(kind, value)| {
@@ -143,14 +206,16 @@ mod tests {
             "{out}"
         );
         assert!(out.contains(r#""fills/0/color":"2:3""#), "{out}");
-        let refused = run_pen_script(
-            r#"[{"op":"readPen","text":"{\"children\":[]}","fonts":{"Geist":{"family":"Geist","style":"Regular"}}}]"#
+        let with_fonts = run_pen_script(
+            r#"[{"op":"readPen","text":"{\"children\":[{\"id\":\"t\",\"type\":\"text\",\"content\":\"hi\",\"fontFamily\":\"Geist-SemiBold\"}]}","fonts":{"Geist-SemiBold":{"family":"Geist","style":"SemiBold"}}},{"op":"getNode","id":"t"}]"#
                 .into(),
         )
         .unwrap_or_default();
         assert!(
-            refused.contains(r#"{"error":"Unported: readPen with fonts"}"#),
-            "{refused}"
+            with_fonts.contains(r#""fontFamily":"Geist""#)
+                && with_fonts.contains(r#""fontStyle":"SemiBold""#)
+                && with_fonts.contains(r#""fontWeight":600"#),
+            "{with_fonts}"
         );
     }
 }

@@ -285,6 +285,56 @@ fn convert_image_paint(
     Some(obj(entries))
 }
 
+/// `imagePaint(paint, image, box, opacity)` (`images.ts:107`).
+pub fn image_paint_direct(
+    paint: &JsValue,
+    image: &crate::images::PenImage,
+    width: f64,
+    height: f64,
+    opacity: f64,
+) -> JsValue {
+    let mode = text_at(paint, "mode").unwrap_or_else(|| "cover".into());
+    let transform = array_at(paint, "transform").and_then(|items| {
+        if items.len() < 6 {
+            return None;
+        }
+        let mut out = [0.0; 6];
+        for (slot, item) in out.iter_mut().zip(items) {
+            *slot = match item {
+                JsValue::Number(x) => *x,
+                _ => return None,
+            };
+        }
+        Some(out)
+    });
+    let crop = transform.and_then(invert_affine);
+    let (scale_mode, image_transform) = match crop {
+        None if mode == "stretch" => ("CROP", Some([1.0, 0.0, 0.0, 0.0, 1.0, 0.0])),
+        None => (if mode == "contain" { "FIT" } else { "FILL" }, None),
+        Some(crop) => match image.size {
+            Some((iw, ih)) if mode != "stretch" => {
+                let crop_width = iw * crop[0].hypot(crop[3]);
+                let crop_height = ih * crop[1].hypot(crop[4]);
+                let covered = cover_image_transform(width, height, crop_width, crop_height);
+                ("CROP", Some(compose(crop, covered)))
+            }
+            _ => ("CROP", Some(crop)),
+        },
+    };
+    let mut entries = vec![
+        ("type", s("IMAGE")),
+        ("color", super::js::black()),
+        ("opacity", n(opacity)),
+        ("visible", JsValue::Bool(true)),
+        ("imageHash", s(&image.hash)),
+        ("imageScaleMode", s(scale_mode)),
+    ];
+    if let Some(m) = image_transform {
+        entries.push(("imageTransform", matrix(m)));
+    }
+    obj(entries)
+}
+
 /// `convertMeshPaint(raw, ctx)`.
 fn convert_mesh_paint(raw: &JsValue, ctx: &mut VarContext) -> Option<JsValue> {
     let parsed = valibot::safe_parse(&crate::schema::mesh_paint(), raw.clone());
@@ -427,6 +477,23 @@ fn stroke_fields(pen: &JsValue) -> StrokeFields<'_> {
     }
 }
 
+/// `applyStroke(node, fields, ctx, images)` (`paints.ts:383`) taking a `PenStrokeFields` JS object.
+pub fn apply_stroke_fields(
+    node: &mut JsValue,
+    fields_obj: &JsValue,
+    ctx: &mut VarContext,
+    images: &mut Images<'_>,
+) -> Result<(), String> {
+    let fields = StrokeFields {
+        paints: get(fields_obj, "paints").filter(|v| !matches!(v, JsValue::Undefined)),
+        width: get(fields_obj, "width").filter(|v| !matches!(v, JsValue::Undefined)),
+        alignment: text_at(fields_obj, "alignment"),
+        cap: text_at(fields_obj, "cap"),
+        join: text_at(fields_obj, "join"),
+    };
+    apply_stroke_inner(node, fields, ctx, images)
+}
+
 fn apply_stroke(
     node: &mut JsValue,
     pen: &JsValue,
@@ -434,6 +501,15 @@ fn apply_stroke(
     images: &mut Images<'_>,
 ) -> Result<(), String> {
     let fields = stroke_fields(pen);
+    apply_stroke_inner(node, fields, ctx, images)
+}
+
+fn apply_stroke_inner(
+    node: &mut JsValue,
+    fields: StrokeFields<'_>,
+    ctx: &mut VarContext,
+    images: &mut Images<'_>,
+) -> Result<(), String> {
     set(node, "strokes", JsValue::Array(Vec::new()));
     set(node, "independentStrokeWeights", JsValue::Bool(false));
     let (Some(paints), Some(width)) = (fields.paints, fields.width) else {
@@ -496,9 +572,17 @@ fn apply_stroke(
     Ok(())
 }
 
-fn convert_effects(value: Option<&JsValue>, ctx: &mut VarContext) -> Vec<JsValue> {
+pub fn convert_effects(value: Option<&JsValue>, ctx: &mut VarContext) -> Vec<JsValue> {
+    convert_effects_with_shaders(value, ctx, &[]).unwrap_or_default()
+}
+
+pub fn convert_effects_with_shaders(
+    value: Option<&JsValue>,
+    ctx: &mut VarContext,
+    shaders: &[(String, String)],
+) -> Result<Vec<JsValue>, String> {
     let Some(value) = value.filter(|v| js_value::ops::truthy(v)) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
     let list: Vec<&JsValue> = match value {
         JsValue::Array(items) => items.iter().collect(),
@@ -508,10 +592,29 @@ fn convert_effects(value: Option<&JsValue>, ctx: &mut VarContext) -> Vec<JsValue
     for effect in list {
         let kind = text_at(effect, "type").unwrap_or_default();
         if kind == "shader" {
-            // Shader sources come only from `shaders`, which the driver never passes.
+            let source = text_at(effect, "url").and_then(|url| {
+                shaders
+                    .iter()
+                    .rfind(|(u, _)| u == &url)
+                    .map(|(_, s)| s.clone())
+            });
+            if let Some(source) = source {
+                let visible = super::vars::try_resolve_boolean(get(effect, "enabled"), ctx, true)?;
+                let blend = match blend_mode(get(effect, "blendMode")) {
+                    JsValue::Undefined => s("NORMAL"),
+                    other => other,
+                };
+                out.push(obj(vec![
+                    ("type", s("SHADER")),
+                    ("source", s(&source)),
+                    ("uniforms", obj(vec![])),
+                    ("visible", JsValue::Bool(visible)),
+                    ("blendMode", blend),
+                ]));
+            }
             continue;
         }
-        let visible = resolve_boolean(get(effect, "enabled"), ctx, true);
+        let visible = super::vars::try_resolve_boolean(get(effect, "enabled"), ctx, true)?;
         let blend = match blend_mode(get(effect, "blendMode")) {
             JsValue::Undefined => s("NORMAL"),
             other => other,
@@ -559,10 +662,10 @@ fn convert_effects(value: Option<&JsValue>, ctx: &mut VarContext) -> Vec<JsValue
         base[3].1 = n(spread);
         out.push(obj(base));
     }
-    out
+    Ok(out)
 }
 
-fn apply_corner_radius(node: &mut JsValue, radius: Option<&JsValue>, ctx: &mut VarContext) {
+pub fn apply_corner_radius(node: &mut JsValue, radius: Option<&JsValue>, ctx: &mut VarContext) {
     let Some(radius) = radius else {
         return;
     };
@@ -591,7 +694,7 @@ fn apply_corner_radius(node: &mut JsValue, radius: Option<&JsValue>, ctx: &mut V
     bind_if_var(node, "cornerRadius", Some(radius), ctx);
 }
 
-fn apply_padding(node: &mut JsValue, padding: Option<&JsValue>, ctx: &mut VarContext) {
+pub fn apply_padding(node: &mut JsValue, padding: Option<&JsValue>, ctx: &mut VarContext) {
     let Some(padding) = padding else {
         return;
     };
@@ -801,7 +904,12 @@ fn font_weight(value: Option<&JsValue>, ctx: &mut VarContext) -> f64 {
     }
 }
 
-fn apply_text_props(node: &mut JsValue, pen: &JsValue, ctx: &mut VarContext) {
+pub fn apply_text_props(
+    node: &mut JsValue,
+    pen: &JsValue,
+    ctx: &mut VarContext,
+    fonts: &[(String, super::FontFamilyStyle)],
+) {
     let is_icon_font = text_at(pen, "type").as_deref() == Some("icon_font");
     let content = if is_icon_font {
         text_at(pen, "iconFontName")
@@ -831,6 +939,23 @@ fn apply_text_props(node: &mut JsValue, pen: &JsValue, ctx: &mut VarContext) {
     let italic = resolve_string(get(pen, "fontStyle"), ctx)
         .is_some_and(|style| style.to_lowercase() == "italic");
     set(node, "italic", JsValue::Bool(italic));
+    if !is_icon_font && let Some((_, bundled)) = fonts.iter().rfind(|(name, _)| name == &family) {
+        let (parsed_weight, parsed_italic) = sg_font_style::parse(&bundled.style);
+        set(node, "fontFamily", s(&bundled.family));
+        set(node, "fontStyle", s(&bundled.style));
+        set(node, "fontWeight", n(parsed_weight));
+        set(node, "italic", JsValue::Bool(parsed_italic));
+        if let Some(JsValue::Object(bound)) = get(node, "boundVariables") {
+            let mut omitted = js_value::JsObject::new();
+            let skip = super::js::text_units("fontFamily");
+            for (k, v) in bound.iter() {
+                if k != skip.as_slice() {
+                    omitted.insert(k, v.clone());
+                }
+            }
+            set(node, "boundVariables", JsValue::Object(omitted));
+        }
+    }
     let align = match text_at(pen, "textAlign").as_deref().unwrap_or("left") {
         "center" => "CENTER",
         "right" => "RIGHT",
@@ -897,7 +1022,7 @@ fn apply_text_props(node: &mut JsValue, pen: &JsValue, ctx: &mut VarContext) {
     set(node, "styleRuns", JsValue::Array(runs));
 }
 
-fn ellipse_arc(pen: &JsValue, ctx: &mut VarContext) -> JsValue {
+pub fn ellipse_arc(pen: &JsValue, ctx: &mut VarContext) -> JsValue {
     if get(pen, "innerRadius").is_none()
         && get(pen, "startAngle").is_none()
         && get(pen, "sweepAngle").is_none()
@@ -1070,7 +1195,7 @@ pub fn is_placeholder(pen: &JsValue) -> bool {
 }
 
 /// `applyPlaceholderLook(node, pen)`.
-fn apply_placeholder_look(node: &mut JsValue, pen: &JsValue) {
+pub fn apply_placeholder_look(node: &mut JsValue, pen: &JsValue) {
     if get(pen, "fill").is_none() {
         set(
             node,
@@ -1189,6 +1314,79 @@ pub fn apply_pen_plugin_data(node: &mut JsValue, pen: &JsValue) {
 
 /// `applyPenProperties(node, pen, build)` for the layers this port reads: no sticky, icon or
 /// placeholder (the reader refuses documents with them before building).
+/// `resolveSizing(pen, ctx)` for `redrawIconAtLaidOutSize`.
+pub fn resolve_icon_sizing(pen: &JsValue, ctx: &mut VarContext) -> (ParsedSize, ParsedSize) {
+    let kind = text_at(pen, "type").unwrap_or_default();
+    let default_size = if kind == "text" || kind == "icon_font" {
+        0.0
+    } else {
+        100.0
+    };
+    let w = parse_size(get(pen, "width"), default_size, ctx);
+    let h = parse_size(get(pen, "height"), default_size, ctx);
+    (w, h)
+}
+
+/// `writeIconOrigin(node, origin)` (`plugin-data.ts:73`).
+pub fn write_icon_origin(node: &mut JsValue, origin: &JsValue) {
+    let key_name = "pen/pen/iconOrigin";
+    let mut plugin: Vec<JsValue> = array_at(node, "pluginData")
+        .unwrap_or(&[])
+        .iter()
+        .filter(|item| text_at(item, "key").as_deref() != Some(key_name))
+        .cloned()
+        .collect();
+    plugin.push(obj(vec![
+        ("pluginId", s("pen")),
+        ("key", s(key_name)),
+        ("value", s(&super::js::stringify(origin))),
+    ]));
+    set(node, "pluginData", JsValue::Array(plugin));
+}
+
+/// `readIconOrigin(node)` (`plugin-data.ts:84`).
+pub fn read_icon_origin(node: Option<&JsValue>) -> JsValue {
+    let Some(node) = node else {
+        return JsValue::Undefined;
+    };
+    let key_name = "pen/pen/iconOrigin";
+    let stored = array_at(node, "pluginData")
+        .unwrap_or(&[])
+        .iter()
+        .find(|item| {
+            text_at(item, "pluginId").as_deref() == Some("pen")
+                && text_at(item, "key").as_deref() == Some(key_name)
+        });
+    let Some(raw) = stored.and_then(|item| text_at(item, "value")) else {
+        return JsValue::Undefined;
+    };
+    let units: Vec<u16> = raw.encode_utf16().collect();
+    let Some(parsed) = js_json::parse(&units) else {
+        return JsValue::Undefined;
+    };
+    let Ok(val) = js_value::from_json(&parsed) else {
+        return JsValue::Undefined;
+    };
+    let Some(icon) = text_at(&val, "icon").filter(|i| !i.is_empty()) else {
+        return JsValue::Undefined;
+    };
+    let mut out = Vec::new();
+    if let Some(lib) = get(&val, "library").filter(|v| !matches!(v, JsValue::Undefined)) {
+        match lib {
+            JsValue::String(u) if !u.is_empty() => out.push(("library", lib.clone())),
+            _ => return JsValue::Undefined,
+        }
+    }
+    out.push(("icon", s(&icon)));
+    if let Some(w) = get(&val, "weight").filter(|v| !matches!(v, JsValue::Undefined)) {
+        match w {
+            JsValue::Number(x) if !x.is_nan() => out.push(("weight", n(*x))),
+            _ => return JsValue::Undefined,
+        }
+    }
+    obj(out)
+}
+
 pub fn apply_pen_properties(
     g: &mut scene_graph::scene::Graph,
     node: &mut JsValue,
@@ -1322,7 +1520,7 @@ pub fn apply_pen_properties(
     apply_corner_radius(node, get(pen, "cornerRadius"), ctx);
     apply_padding(node, get(pen, "padding"), ctx);
     if is_text_like {
-        apply_text_props(node, pen, ctx);
+        apply_text_props(node, pen, ctx, &build.fonts);
     }
     if kind == "icon" {
         // drawIconLayer works on the graph's layer, as the TS reader's live object.

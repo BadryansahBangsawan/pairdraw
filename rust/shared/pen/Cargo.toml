@@ -20,6 +20,7 @@ ferrigura-jsmath = "0.11"
 sg-images = { path = "../sg-images" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 sg-color = { path = "../sg-color" }
+sg-font-style = { path = "../sg-font-style" }
 sg-gradient = { path = "../sg-gradient" }
 sg-parse-path = { path = "../sg-parse-path" }
 

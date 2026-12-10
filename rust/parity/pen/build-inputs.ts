@@ -342,9 +342,123 @@ if (mode === 'read' || mode === 'all') {
     [{ op: 'syncInstances', componentId: 'card' }],
     [{ op: 'createInstance', componentId: 'chip', parent: '0:3', overrides: { x: 500 } }],
     [{ op: 'getInstances', componentId: 'chip' }, { op: 'detachInstance', id: 'p1' }],
-    [{ op: 'detachInstance', id: 'missing' }]
+    [{ op: 'detachInstance', id: 'missing' }],
+    // An unknown variable mutator quotes the name it was given, lone surrogates and the mark included.
+    [{ op: 'updateVariable', id: 'v', mutator: '\ud83d' }, { op: 'updateVariable', id: 'v', mutator: 'a\udc00b \ufdd0' }],
+    [{ op: 'updateVariableCollection', id: 'c', mutator: '\udfffx\ud800' }, { op: 'updateVariableCollection', id: 'c', mutator: '\ud83d\ude00\ufdd0' }]
   ]
   for (const ops of instanceScripts)
     script([...quiet, { op: 'readPen', text: library }, ...ops, { op: 'writePen' }])
+
+  // Bundled fonts (`fonts` option) and error paths.
+  const fontDoc = doc(
+    {
+      variables: { headingFont: { type: 'string', value: 'Geist-BoldItalic' } }
+    },
+    [
+      { id: 't1', type: 'text', content: 'Hello', fontFamily: 'Geist-SemiBold', fontSize: 16 },
+      { id: 't2', type: 'text', content: 'Bound', fontFamily: '$headingFont', fontSize: 18 },
+      { id: 't3', type: 'icon_font', iconFontName: 'star', iconFontFamily: 'Geist-SemiBold' },
+      { id: 't4', type: 'text', content: 'Unmapped', fontFamily: 'Inter', fontWeight: '700' }
+    ]
+  )
+  script([
+    ...quiet,
+    {
+      op: 'readPen',
+      text: fontDoc,
+      fonts: {
+        'Geist-SemiBold': { family: 'Geist', style: 'SemiBold' },
+        'Geist-BoldItalic': { family: 'Geist', style: 'Bold Italic' }
+      }
+    },
+    { op: 'writePen' }
+  ])
+  script([{ op: 'readPen', text: doc({}, []), fonts: 'bad' }])
+  script([{ op: 'readPen', text: doc({}, []), fonts: { a: { family: 'Geist' } } }])
+
+  // Imported documents (`imports` option): createLibraryRoots, markLibraryRoots, importedComponentIds.
+  const importedLib = doc(
+    {
+      themes: { Mode: ['Light', 'Dark'] },
+      variables: {
+        accent: {
+          type: 'color',
+          value: [
+            { value: '#0066ff' },
+            { value: '#66aaff', theme: { Mode: 'Dark' } }
+          ]
+        },
+        shared: { type: 'number', value: 12 }
+      }
+    },
+    [
+      {
+        id: 'wrapper',
+        type: 'frame',
+        theme: { Mode: 'Dark' },
+        children: [
+          {
+            id: 'btn',
+            type: 'frame',
+            reusable: true,
+            name: 'Button',
+            fill: '$accent',
+            children: [
+              { id: 'lbl', type: 'text', content: 'Click' },
+              { id: 'inner', type: 'frame', reusable: true, name: 'Inner' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'badge',
+        type: 'frame',
+        reusable: true,
+        name: 'Badge',
+        children: [{ id: 'bRef', type: 'ref', ref: 'btn' }]
+      },
+      { id: 'unused', type: 'frame', reusable: true, name: 'Unused' }
+    ]
+  )
+  const hostDoc = doc(
+    {
+      imports: { ui: './ui.pen' },
+      variables: { shared: { type: 'number', value: 99 } }
+    },
+    [
+      { id: 'useBadge', type: 'ref', ref: 'ui:badge', x: 10, y: 20 },
+      { id: 'useBtn', type: 'ref', ref: 'ui:btn', x: 100, descendants: { 'ui:lbl': { content: 'Go' } } },
+      {
+        id: 'hostComp',
+        type: 'frame',
+        reusable: true,
+        children: [{ id: 's', type: 'frame', slot: ['ui:btn'] }]
+      },
+      { id: 'box', type: 'rectangle', fill: '$ui:accent', width: '$shared', height: '$ui:shared' }
+    ]
+  )
+  script([
+    ...quiet,
+    {
+      op: 'readPen',
+      text: hostDoc,
+      imports: { ui: { path: './ui.pen', text: importedLib } }
+    },
+    { op: 'variablesState' },
+    { op: 'writePen' }
+  ])
+  script([
+    ...quiet,
+    {
+      op: 'readPen',
+      text: doc({ imports: { ui: './ui.pen' } }, [{ id: 'plain', type: 'rectangle' }]),
+      imports: { ui: { path: './ui.pen', text: importedLib } }
+    },
+    { op: 'writePen' }
+  ])
+  script([{ op: 'readPen', text: doc({}, []), imports: 'bad' }])
+  script([{ op: 'readPen', text: doc({}, []), imports: { ui: { path: './ui.pen' } } }])
+  script([{ op: 'readPen', text: doc({}, []), imports: { ui: { path: './ui.pen', text: '{bad' } } }])
 }
 process.stdout.write(rows.map((row) => `${row}\n`).join(''))

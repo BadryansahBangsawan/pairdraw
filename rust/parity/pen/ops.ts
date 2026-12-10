@@ -1,0 +1,514 @@
+/**
+ * Parity driver for the remaining exported functions of `packages/pen/src` as named `fn` ops on
+ * the Rust SceneGraph. Chained with `instanceOps` and `variableOps` (S1, S3, S4, S6) so scripts
+ * can construct any graph state and invoke each pen export directly.
+ *
+ * Exports that take callbacks use a fixed set of named callbacks (`icons: "rect" | "none"`,
+ * `inAncestorThemes` callback `"resolveColor" | "resolveString" | "resolveNumber"`,
+ * `createLibraryRoots` callback `"createSceneNode" | "stub"`).
+ */
+import { toUint8Array } from 'js-base64'
+
+import type { FontFamilyStyle } from '../../../packages/scene-graph/src/font-style.ts'
+import type { SceneGraph, SceneNode } from '../../../packages/scene-graph/src/graph.ts'
+import { applyAnnotation, createAnnotation } from '../../../packages/pen/src/annotations.ts'
+import { penAssets } from '../../../packages/pen/src/assets.ts'
+import {
+  readPenImports,
+  readSourceLibraryPublication,
+  writeLibraryLinks
+} from '../../../packages/pen/src/document-libraries.ts'
+import { convertEffects } from '../../../packages/pen/src/effects.ts'
+import { ellipseArc } from '../../../packages/pen/src/geometry.ts'
+import {
+  drawIcon,
+  insideComponent,
+  removeUnusedIconComponents,
+  useIconComponent
+} from '../../../packages/pen/src/icons.ts'
+import { createImageStore, imagePaint, type PenImage } from '../../../packages/pen/src/images.ts'
+import {
+  importedDocument,
+  type PenImport,
+  type PenImports,
+  withImports
+} from '../../../packages/pen/src/imports.ts'
+import { inAncestorThemes, populateInstances } from '../../../packages/pen/src/instances.ts'
+import { applyCornerRadius, applyPadding, parseSize } from '../../../packages/pen/src/layout.ts'
+import {
+  createLibraryRoots,
+  importedComponentIds,
+  type LibraryRoot,
+  markLibraryRoots,
+  withUsedImports
+} from '../../../packages/pen/src/library.ts'
+import {
+  applyPenProperties,
+  type Build,
+  createSceneNode,
+  fieldsSetBy,
+  type PenIconSource,
+  redrawIconAtLaidOutSize
+} from '../../../packages/pen/src/nodes.ts'
+import { applyStroke, convertPaints, type PenStrokeFields } from '../../../packages/pen/src/paints.ts'
+import { applyPlaceholderLook } from '../../../packages/pen/src/placeholders.ts'
+import { placeLayers, type PenPlacement } from '../../../packages/pen/src/placement.ts'
+import {
+  applyPenPluginData,
+  type PenIconOrigin,
+  readIconOrigin,
+  writeIconOrigin
+} from '../../../packages/pen/src/plugin-data.ts'
+import type { PenDocument, PenImagePaint, PenNode, PenOverride } from '../../../packages/pen/src/schema.ts'
+import { claimSlot, createPenSlot } from '../../../packages/pen/src/slots.ts'
+import { applyTextProps } from '../../../packages/pen/src/text.ts'
+import {
+  bindIfVar,
+  buildVarContext,
+  possibleValues,
+  resolveBoolean,
+  resolveColor,
+  resolveNumber,
+  resolveOptionalNumber,
+  resolveString
+} from '../../../packages/pen/src/variables.ts'
+import {
+  penDocumentFromGraph,
+  type PenWriteWarning,
+  stringifyPenDocument
+} from '../../../packages/pen/src/write.ts'
+import { writtenNodeIds } from '../../../packages/pen/src/written-nodes.ts'
+import { encode, isRecord } from '../scene-graph/core/codec.ts'
+import {
+  type ExtraOps,
+  InvalidOpError,
+  type Op,
+  runGraphScriptWith,
+  text
+} from '../scene-graph/core.ts'
+import { instanceOps } from '../scene-graph/instances.ts'
+import { variableOps } from '../scene-graph/variables.ts'
+
+const PEN_ID_SESSION = 2
+
+function requireNode(graph: SceneGraph, id: string): SceneNode {
+  const node = graph.getNode(id)
+  if (!node) throw new InvalidOpError(`unknown node "${id}"`)
+  return node
+}
+
+function optionalRecord(op: Op, key: string): Record<string, unknown> {
+  const value = op[key]
+  if (value === undefined) return {}
+  if (!isRecord(value)) throw new InvalidOpError(`"${key}" must be an object`)
+  return value
+}
+
+function parseFiles(raw: unknown): Map<string, Uint8Array> {
+  const files = new Map<string, Uint8Array>()
+  if (raw === undefined) return files
+  if (!isRecord(raw)) throw new InvalidOpError('"files" must be an object')
+  for (const [url, data] of Object.entries(raw)) {
+    if (typeof data !== 'string') throw new InvalidOpError('"files" values must be base64 text')
+    files.set(url, toUint8Array(data))
+  }
+  return files
+}
+
+function parseFonts(raw: unknown): Map<string, FontFamilyStyle> {
+  const map = new Map<string, FontFamilyStyle>()
+  if (raw === undefined) return map
+  if (!isRecord(raw)) throw new InvalidOpError('"fonts" must be an object')
+  for (const [name, font] of Object.entries(raw)) {
+    if (!isRecord(font) || typeof font.family !== 'string' || typeof font.style !== 'string')
+      throw new InvalidOpError('"fonts" values must be {family, style} text')
+    map.set(name, { family: font.family, style: font.style })
+  }
+  return map
+}
+
+function parseShaders(raw: unknown): Map<string, string> | undefined {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw)) throw new InvalidOpError('"shaders" must be an object')
+  const map = new Map<string, string>()
+  for (const [url, src] of Object.entries(raw)) {
+    if (typeof src !== 'string') throw new InvalidOpError('"shaders" values must be strings')
+    map.set(url, src)
+  }
+  return map
+}
+
+function parseImports(raw: unknown): PenImports {
+  const map = new Map<string, PenImport>()
+  if (raw === undefined) return map
+  if (!isRecord(raw)) throw new InvalidOpError('"imports" must be an object')
+  for (const [alias, entry] of Object.entries(raw)) {
+    if (!isRecord(entry) || typeof entry.path !== 'string' || !isRecord(entry.doc))
+      throw new InvalidOpError('"imports" values must be {path, doc}')
+    map.set(alias, { path: entry.path, doc: entry.doc as PenDocument })
+  }
+  return map
+}
+
+function namedIconSource(name: unknown): PenIconSource | undefined {
+  if (name === undefined || name === 'none') return undefined
+  if (name === 'rect') {
+    return {
+      draw(graph, parentId, iconName, size, color, options) {
+        if (iconName.includes('missing')) return false
+        const suffix = options ? `:${options.wght}` : ''
+        graph.createNode('VECTOR', parentId, {
+          name: `${iconName}${suffix}`,
+          x: 0,
+          y: 0,
+          width: size,
+          height: size,
+          fills: [{ type: 'SOLID', color: { ...color }, opacity: 1, visible: true }],
+          pluginData: [{ pluginId: 'pairdraw', key: 'iconTint', value: JSON.stringify(['fill']) }]
+        })
+        return true
+      }
+    }
+  }
+  throw new InvalidOpError(`unknown icon source "${String(name)}"`)
+}
+
+function penOpsForRun(): ExtraOps {
+  let build: Build | null = null
+  const warnings: [string, string][] = []
+
+  const ensureBuild = (graph: SceneGraph): Build => {
+    if (build && build.graph === graph) return build
+    build = {
+      graph,
+      ctx: buildVarContext(graph, { children: [] }, (name) =>
+        warnings.push(['unknownVariable', name])
+      ),
+      images: createImageStore(graph),
+      shaders: undefined,
+      icons: undefined,
+      fonts: new Map(),
+      components: new Map(),
+      effective: new Map(),
+      instances: new Map(),
+      placements: new Map(),
+      groupIds: new Set(),
+      iconComponents: new Map(),
+      iconPageId: null,
+      replaced: new Set(),
+      onUnknownNodeType: (type) => warnings.push(['unknownNodeType', type])
+    }
+    return build
+  }
+
+  return (name, op, run) => {
+    const graph = run.graph
+    switch (name) {
+      case 'readPenImports':
+        return encode(readPenImports(graph))
+      case 'readSourceLibraryPublication':
+        return encode(readSourceLibraryPublication(graph))
+      case 'writeLibraryLinks': {
+        const doc = optionalRecord(op, 'doc') as Pick<
+          PenDocument,
+          'imports' | 'enabledLibraries' | 'sourceLibraryPublication'
+        >
+        writeLibraryLinks(graph, doc)
+        return encode(null)
+      }
+      case 'writtenNodeIds':
+        return encode([...writtenNodeIds(graph)])
+      case 'penDocumentFromGraph': {
+        const w: string[] = []
+        const details: PenWriteWarning[] = []
+        const doc = penDocumentFromGraph(graph, { warnings: w, warningDetails: details })
+        return encode({ doc, warnings: w, details })
+      }
+      case 'stringifyPenDocument': {
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        return encode(stringifyPenDocument(doc))
+      }
+      case 'penAssets': {
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        return encode(penAssets(doc))
+      }
+      case 'withImports': {
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        return encode(withImports(doc, parseImports(op.imports)))
+      }
+      case 'importedDocument': {
+        const alias = text(op, 'alias')
+        const path = text(op, 'path')
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        return encode(importedDocument(alias, path, doc, parseImports(op.imports)))
+      }
+      case 'withUsedImports': {
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        return encode(withUsedImports(doc, parseImports(op.imports)))
+      }
+      case 'createLibraryRoots': {
+        const b = ensureBuild(graph)
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        const imp = parseImports(op.imports)
+        const cbName = typeof op.createCallback === 'string' ? op.createCallback : 'createSceneNode'
+        const cb =
+          cbName === 'createSceneNode'
+            ? createSceneNode
+            : cbName === 'stub'
+              ? (pen: PenNode, parentId: string, innerBuild: Build) =>
+                  innerBuild.graph.createNode('COMPONENT', parentId, {
+                    id: pen.id,
+                    name: pen.name ?? pen.id
+                  }).id
+              : (() => {
+                  throw new InvalidOpError(`unknown createCallback "${cbName}"`)
+                })()
+        return encode(createLibraryRoots(doc, imp, b, cb))
+      }
+      case 'markLibraryRoots': {
+        if (!Array.isArray(op.roots)) throw new InvalidOpError('"roots" must be an array')
+        markLibraryRoots(graph, op.roots as LibraryRoot[])
+        return encode(null)
+      }
+      case 'importedComponentIds': {
+        const imp = optionalRecord(op, 'imports') as Record<string, string>
+        return encode([...importedComponentIds(graph, imp)])
+      }
+      case 'buildVarContext': {
+        const b = ensureBuild(graph)
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        const localWarnings: string[] = []
+        b.ctx = buildVarContext(graph, doc, (varName) => localWarnings.push(varName))
+        return encode({ byName: [...b.ctx.byName.keys()], warnings: localWarnings })
+      }
+      case 'bindIfVar': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        bindIfVar(node, text(op, 'field'), op.value, b.ctx)
+        return encode(node.boundVariables)
+      }
+      case 'resolveNumber': {
+        const b = ensureBuild(graph)
+        const fb = typeof op.fallback === 'number' ? op.fallback : undefined
+        return encode(resolveNumber(op.value as number | string | undefined, b.ctx, fb))
+      }
+      case 'resolveOptionalNumber': {
+        const b = ensureBuild(graph)
+        return encode(resolveOptionalNumber(op.value as number | string | undefined, b.ctx))
+      }
+      case 'resolveBoolean': {
+        const b = ensureBuild(graph)
+        const fb = typeof op.fallback === 'boolean' ? op.fallback : undefined
+        return encode(resolveBoolean(op.value as boolean | string | undefined, b.ctx, fb))
+      }
+      case 'resolveString': {
+        const b = ensureBuild(graph)
+        return encode(resolveString(op.value as string | undefined, b.ctx))
+      }
+      case 'possibleValues': {
+        const doc = optionalRecord(op, 'doc') as PenDocument
+        const val = typeof op.value === 'string' ? op.value : undefined
+        return encode(possibleValues(val, doc))
+      }
+      case 'resolveColor': {
+        const b = ensureBuild(graph)
+        return encode(resolveColor(text(op, 'value'), b.ctx))
+      }
+      case 'applyCornerRadius': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        applyCornerRadius(node, op.radius as PenNode['cornerRadius'], b.ctx)
+        return encode(null)
+      }
+      case 'applyPadding': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        applyPadding(node, op.padding as PenNode['padding'], b.ctx)
+        return encode(null)
+      }
+      case 'parseSize': {
+        const b = ensureBuild(graph)
+        const fallback = typeof op.fallback === 'number' ? op.fallback : 0
+        const withCtx = op.withCtx !== false
+        return encode(
+          parseSize(
+            op.value as number | string | undefined,
+            fallback,
+            withCtx ? b.ctx : undefined
+          )
+        )
+      }
+      case 'ellipseArc': {
+        const b = ensureBuild(graph)
+        return encode(ellipseArc(optionalRecord(op, 'pen') as PenNode, b.ctx))
+      }
+      case 'convertEffects': {
+        const b = ensureBuild(graph)
+        return encode(convertEffects(op.effect as PenNode['effect'], b.ctx, parseShaders(op.shaders)))
+      }
+      case 'createImageStore': {
+        const store = createImageStore(graph, parseFiles(op.files))
+        if (!Array.isArray(op.urls)) throw new InvalidOpError('"urls" must be an array')
+        return encode(op.urls.map((u) => store.get(String(u))))
+      }
+      case 'imagePaint': {
+        const paint = optionalRecord(op, 'paint') as PenImagePaint
+        const image = optionalRecord(op, 'image') as unknown as PenImage
+        const box = optionalRecord(op, 'box') as { width: number; height: number }
+        const opacity = typeof op.opacity === 'number' ? op.opacity : 1
+        return encode(imagePaint(paint, image, box, opacity))
+      }
+      case 'convertPaints': {
+        const b = ensureBuild(graph)
+        const field = text(op, 'field') === 'strokes' ? 'strokes' : 'fills'
+        const node = typeof op.nodeId === 'string' ? requireNode(graph, op.nodeId) : undefined
+        const images = op.files !== undefined ? createImageStore(graph, parseFiles(op.files)) : b.images
+        return encode(convertPaints(op.paints as PenNode['fill'], field, b.ctx, node, images))
+      }
+      case 'applyStroke': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        const fields = optionalRecord(op, 'fields') as unknown as PenStrokeFields
+        const images = op.files !== undefined ? createImageStore(graph, parseFiles(op.files)) : b.images
+        applyStroke(node, fields, b.ctx, images)
+        return encode(null)
+      }
+      case 'applyPlaceholderLook': {
+        const node = requireNode(graph, text(op, 'nodeId'))
+        applyPlaceholderLook(node, optionalRecord(op, 'pen') as PenNode)
+        return encode(null)
+      }
+      case 'placeLayers': {
+        const rawPlacements = optionalRecord(op, 'placements')
+        const placements = new Map<string, PenPlacement>()
+        for (const [id, p] of Object.entries(rawPlacements)) {
+          placements.set(id, p as PenPlacement)
+        }
+        const groupIds = Array.isArray(op.groupIds) ? op.groupIds.map(String) : []
+        placeLayers(graph, placements, groupIds)
+        return encode(null)
+      }
+      case 'writeIconOrigin': {
+        const node = requireNode(graph, text(op, 'nodeId'))
+        writeIconOrigin(node, optionalRecord(op, 'origin') as unknown as PenIconOrigin)
+        return encode(null)
+      }
+      case 'readIconOrigin': {
+        const node = typeof op.nodeId === 'string' ? graph.getNode(op.nodeId) : undefined
+        return encode(readIconOrigin(node))
+      }
+      case 'applyPenPluginData': {
+        const node = requireNode(graph, text(op, 'nodeId'))
+        applyPenPluginData(node, optionalRecord(op, 'pen') as PenNode)
+        return encode(null)
+      }
+      case 'applyTextProps': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        const fonts = op.fonts !== undefined ? parseFonts(op.fonts) : b.fonts
+        applyTextProps(node, optionalRecord(op, 'pen') as PenNode, b.ctx, fonts)
+        return encode(null)
+      }
+      case 'createAnnotation': {
+        const b = ensureBuild(graph)
+        const created = createAnnotation(optionalRecord(op, 'pen') as PenNode, text(op, 'parentId'), b)
+        return encode(created.id)
+      }
+      case 'applyAnnotation': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        applyAnnotation(node, optionalRecord(op, 'pen') as PenNode, b)
+        return encode(null)
+      }
+      case 'insideComponent':
+        return encode(insideComponent(graph, text(op, 'parentId')))
+      case 'drawIcon': {
+        const b = ensureBuild(graph)
+        if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        drawIcon(node, optionalRecord(op, 'pen') as PenNode, b)
+        return encode(null)
+      }
+      case 'useIconComponent': {
+        const b = ensureBuild(graph)
+        if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        useIconComponent(node, optionalRecord(op, 'pen') as PenNode, b)
+        return encode(null)
+      }
+      case 'removeUnusedIconComponents': {
+        const b = ensureBuild(graph)
+        removeUnusedIconComponents(b)
+        return encode([...b.iconComponents.entries()])
+      }
+      case 'createPenSlot': {
+        const b = ensureBuild(graph)
+        if (isRecord(op.components)) {
+          for (const [k, v] of Object.entries(op.components)) b.components.set(k, v as PenNode)
+        }
+        const node = requireNode(graph, text(op, 'nodeId'))
+        createPenSlot(node, optionalRecord(op, 'pen') as PenNode, b)
+        return encode(null)
+      }
+      case 'claimSlot': {
+        const b = ensureBuild(graph)
+        const instance = requireNode(graph, text(op, 'instanceId'))
+        const target = requireNode(graph, text(op, 'targetId'))
+        return encode(claimSlot(b, instance, target))
+      }
+      case 'fieldsSetBy':
+        return encode(fieldsSetBy(optionalRecord(op, 'pen') as PenOverride))
+      case 'redrawIconAtLaidOutSize': {
+        const b = ensureBuild(graph)
+        if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        redrawIconAtLaidOutSize(node, optionalRecord(op, 'pen') as PenNode, b)
+        return encode(null)
+      }
+      case 'applyPenProperties': {
+        const b = ensureBuild(graph)
+        if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
+        if (op.fonts !== undefined) b.fonts = parseFonts(op.fonts)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        applyPenProperties(node, optionalRecord(op, 'pen') as PenNode, b)
+        return encode(null)
+      }
+      case 'createSceneNode': {
+        const b = ensureBuild(graph)
+        if (isRecord(op.components)) {
+          for (const [k, v] of Object.entries(op.components)) b.components.set(k, v as PenNode)
+        }
+        if (op.icons !== undefined) b.icons = namedIconSource(op.icons)
+        if (op.fonts !== undefined) b.fonts = parseFonts(op.fonts)
+        return encode(createSceneNode(optionalRecord(op, 'pen') as PenNode, text(op, 'parentId'), b))
+      }
+      case 'inAncestorThemes': {
+        const b = ensureBuild(graph)
+        const node = requireNode(graph, text(op, 'nodeId'))
+        const cb = text(op, 'callback')
+        const ref = text(op, 'ref')
+        const result = inAncestorThemes(b, node, () => {
+          if (cb === 'resolveColor') return resolveColor(ref, b.ctx)
+          if (cb === 'resolveString') return resolveString(ref, b.ctx)
+          if (cb === 'resolveNumber') return resolveNumber(ref, b.ctx)
+          throw new InvalidOpError(`unknown callback "${cb}"`)
+        })
+        return encode(result)
+      }
+      case 'populateInstances': {
+        const b = ensureBuild(graph)
+        populateInstances(b)
+        return encode(null)
+      }
+      default:
+        return instanceOps(name, op, run) ?? variableOps(name, op, run)
+    }
+  }
+}
+
+/** Runs `script` with all pen export ops plus S1, S3, S4, S6 ops on a fresh graph. */
+export function runPenOpsScript(script: string): string {
+  const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
+  if (typeof reset === 'function') reset(PEN_ID_SESSION)
+  return runGraphScriptWith(script, penOpsForRun())
+}

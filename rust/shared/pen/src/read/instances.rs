@@ -492,6 +492,43 @@ fn populate(
     detach_replacing_instances(g, build)
 }
 
+/// `inAncestorThemes(build, node, apply)` (`instances.ts:62`).
+pub fn in_ancestor_themes<T, F>(
+    g: &Graph,
+    build: &mut Build,
+    node_id: &str,
+    apply: F,
+) -> Result<T, String>
+where
+    F: FnOnce(&mut Build) -> Result<T, String>,
+{
+    let mut chain = Vec::new();
+    let mut current = text_at(&load(g, node_id)?, "parentId");
+    while let Some(id) = current {
+        if let Some(theme) = effective_of(build, &id)
+            .and_then(|pen| get(pen, "theme"))
+            .filter(|t| js_value::ops::truthy(t))
+        {
+            chain.push(theme_of(theme));
+        }
+        current = if g.node(&js(&id)).is_some() {
+            text_at(&load(g, &id)?, "parentId")
+        } else {
+            None
+        };
+    }
+    chain.reverse();
+    let mut entered = Vec::with_capacity(chain.len());
+    for theme in &chain {
+        entered.push(build.ctx.enter_theme(theme));
+    }
+    let result = apply(build);
+    for outer in entered.into_iter().rev() {
+        build.ctx.leave_theme(outer);
+    }
+    result
+}
+
 /// `populateInstances(build)`.
 pub fn populate_instances(g: &mut Graph, build: &mut Build) -> Result<(), String> {
     let mut done = Vec::new();

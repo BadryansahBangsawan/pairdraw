@@ -1,0 +1,15 @@
+{
+  "unit": "e2.ts",
+  "files": 3795,
+  "fingerprint": "3f9fa35dd20fac27",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 849,
+  "cases_hash": "abbd0a8d1f6f2f42",
+  "generated": 849,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -10,7 +10,9 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+indexmap = "2"
 js-json = { path = "../js-json" }
+taffy = { version = "=0.16.1", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-instance-ops = { path = "../sg-instance-ops" }

@@ -14,14 +14,17 @@
 //! (`selection`), masks, visibility and moves to another page (`layers`), and the parity driver's
 //! operations ([`driver`]), which later slices chain.
 //!
-//! Not ported yet (each refused with an `Unported` error where TS would go on): laying out an
-//! auto-layout parent (slice E2), claiming an untouched slot (slice E4), a visibility edit a
-//! component property drives (slice E4) and converting colours to another colour space.
+//! Slice E2 adds auto layout on taffy ([`layout`]) and arrow-key nudges.
+//!
+//! Not ported yet (each refused with an `Unported` error where TS would go on): claiming an
+//! untouched slot (slice E4), a visibility edit a component property drives (slice E4) and
+//! converting colours to another colour space.
 
 #![forbid(unsafe_code)]
 
 pub mod driver;
 mod layers;
+pub mod layout;
 mod selection;
 mod structure;
 mod text;
@@ -71,6 +74,8 @@ pub enum Act {
     Unmove(Rc<layers::Move>),
     /// `applyPositions(ctx, positions)` (history/position.ts:48): `(id, x, y)` in order.
     Positions(Rc<Vec<(JsString, f64, f64)>>),
+    /// A nudge's `applyOrder(parentId, order)` per parent (nudge.ts:59), in order (slice E2).
+    Orders(Rc<Vec<(JsString, Vec<JsString>)>>),
 }
 
 type Entry = UndoEntry<Act>;
@@ -93,6 +98,8 @@ pub struct Editor {
     pub selection_events: Vec<(Vec<JsString>, Vec<JsString>)>,
     /// The state slice E1b reads and writes: tools, views, overlays, versions, settings.
     pub view: view::View,
+    /// Slice E2's layout state.
+    pub layout: layout::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -189,6 +196,7 @@ impl Editor {
             undo: UndoManager::new(None, true),
             selection_events: Vec::new(),
             view: view::View::default(),
+            layout: Default::default(),
             live_wraps: Vec::new(),
         })
     }
@@ -378,11 +386,15 @@ impl Editor {
             Act::Move(moved) => self.redo_move(g, moved),
             Act::Unmove(moved) => self.undo_move(g, moved),
             Act::Positions(positions) => Self::apply_positions(g, positions),
+            Act::Orders(orders) => orders
+                .iter()
+                .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
         }
     }
 
     /// `undoAction()` (`true`) or `redoAction()` (`false`) (undo.ts:259, :267).
     pub fn undo_or_redo(&mut self, g: &mut Graph, redo: bool) -> R<()> {
+        self.flush_nudge(g)?;
         let entry: Option<Entry> = if redo {
             self.undo.begin_redo()
         } else {
@@ -408,13 +420,14 @@ impl Editor {
     }
 
     /// `ctx.runLayoutForParents(ids)` (layout/mutations.ts:33): only an auto layout places its
-    /// children, which slice E2 ports.
-    pub(crate) fn run_layout_for_parents(&self, g: &Graph, ids: &[JsString]) -> R<()> {
+    /// children (slice E2).
+    pub fn run_layout_for_parents(&mut self, g: &mut Graph, ids: &[JsString]) -> R<()> {
         for id in unique(ids.iter().cloned()) {
-            if let Some(node) = g.node(&id)
-                && node.layout_mode.value().map(|m| m.as_str()) != Some("NONE")
+            if g.node(&id)
+                .map(|n| n.layout_mode.value().map(|m| m.as_str()))
+                != Some(Some("NONE"))
             {
-                return Err(unported("auto layout (slice E2)"));
+                self.run_layout_for_node(g, &id)?;
             }
         }
         Ok(())

@@ -252,7 +252,11 @@ impl Editor {
     // --- group fits (structure/group/bounds.ts) ------------------------------------------------
 
     /// `fitEnclosingGroupsWithUndo(ctx, parentIds)` (bounds.ts:14).
-    fn fit_enclosing_groups_with_undo(&mut self, g: &mut Graph, parents: &[JsString]) -> R<()> {
+    pub(crate) fn fit_enclosing_groups_with_undo(
+        &mut self,
+        g: &mut Graph,
+        parents: &[JsString],
+    ) -> R<()> {
         let mut fits = 0.0;
         let Some(fit) = g.fit_enclosing_groups(parents, &mut fits)? else {
             return Ok(());

@@ -128,3 +128,4 @@ rust/dom-css-graph-rs/cases.jsonl
 rust/design-jsx-graph-rs/cases.jsonl
 rust/design-jsx-graph-rs/inputs.jsonl
 rust/fig-graph-rs/cases.jsonl
+rust/core-editor-e2-rs/cases.jsonl

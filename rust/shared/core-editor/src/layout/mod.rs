@@ -1,0 +1,265 @@
+//! Slice E2 of the Core engine (`MAP.md` row 2.1): auto layout on taffy (ADR-012, ADR-032).
+//!
+//! Ports `packages/core/src/layout.ts` (`computeLayout`, `computeAllLayouts` and the tree
+//! builders), `layout/{yoga-helpers,flow-edges,axis-sizing,strokes,grid,apply,derived}.ts`,
+//! `layout/mutations.ts` (`runLayoutForNode`, `runLayoutForParents`) and the estimate of
+//! `layout/text-measurement.ts`. The Yoga tree is built as [`yoga::YNode`]s and laid out on
+//! taffy with Yoga's defaults stated explicitly; every case where taffy's numbers differ from
+//! Yoga's is listed for the owner (`rust/target/lanes/lane-E2-layout-diffs.md`).
+//!
+//! Refused as `Unported` where TS would go on (no recorded case reaches them): a shape with text
+//! (`fitShapeWithTextFrame`, slice E5), connectors to route (`routeUnroutedConnectors`, E5),
+//! geometry a `.fig` file saved (`derived.ts` with flow-change marks, E9). No text measurer is
+//! installed, as in a headless TS editor, so text measuring through one (E6) is never reached.
+
+mod apply;
+mod build;
+mod derived;
+mod nudge;
+mod text_size;
+mod update;
+mod yoga;
+
+use indexmap::IndexMap;
+use js_json::Json;
+use scene_graph::scene::Graph;
+use scene_graph::types::{Field, JsString, SceneNode};
+use sg_script::encode::UNDEFINED;
+use sg_script::read::{field, invalid, node_fields, num as num_arg, optional_text, text};
+use sg_script::{Op, Script};
+
+use crate::driver::with_editor;
+use crate::{Editor, R, unported};
+
+/// The layout state the TS keeps in module `WeakMap`s: `huggedSizes` (apply.ts), keyed here by
+/// layer id rather than by the node object.
+#[derive(Clone, Debug, Default)]
+pub struct State {
+    hugged: IndexMap<JsString, (f64, f64)>,
+    /// The arrow-key nudge run still open (`nudge.ts`).
+    nudge: nudge::Nudge,
+}
+
+// --- node field readers -------------------------------------------------------------------
+
+/// An enum member's string, `""` when absent.
+pub(crate) fn e<T: Copy>(field: &Field<T>, name: fn(T) -> &'static str) -> &'static str {
+    field.value().copied().map_or("", name)
+}
+
+/// A number member, NaN when absent (`undefined` in arithmetic).
+pub(crate) fn num(field: &Field<f64>) -> f64 {
+    field.value().copied().unwrap_or(f64::NAN)
+}
+
+pub(crate) fn opt(field: &Field<Option<f64>>) -> Option<f64> {
+    field.value().copied().flatten()
+}
+
+pub(crate) fn flag(field: &Field<bool>) -> bool {
+    field.value().copied().unwrap_or(false)
+}
+
+pub(crate) fn kind(node: &SceneNode) -> &'static str {
+    crate::kind(node)
+}
+
+pub(crate) fn mode(node: &SceneNode) -> &'static str {
+    e(&node.layout_mode, |m| m.as_str())
+}
+
+/// `node.text.length` in UTF-16 units.
+fn text_len(node: &SceneNode) -> f64 {
+    node.text.value().map_or(0.0, |t| t.0.len() as f64)
+}
+
+/// `graph.getChildren(node.id)`: copies of the children that exist, in order.
+pub(crate) fn children_of(g: &Graph, node: &SceneNode) -> Vec<SceneNode> {
+    crate::child_ids(node)
+        .iter()
+        .filter_map(|id| g.node(id).cloned())
+        .collect()
+}
+
+// --- layout.ts ----------------------------------------------------------------------------
+
+/// `resolveComputedLayoutDirection(graph, node)`: true for RTL.
+fn computed_direction(g: &Graph, node: &SceneNode) -> bool {
+    let inherited = build::parent_of(g, node).is_some_and(|p| computed_direction(g, p));
+    build::resolve_direction(node, inherited)
+}
+
+/// `computeLayout(graph, frameId)`.
+pub fn compute_layout(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<()> {
+    g.with_layout_mutations(|g| compute_layout_internal(st, g, frame_id))
+}
+
+fn compute_layout_internal(st: &mut State, g: &mut Graph, frame_id: &JsString) -> R<()> {
+    let Some(frame) = g.node(frame_id).cloned() else {
+        return Ok(());
+    };
+    if mode(&frame) == "NONE" {
+        return Ok(());
+    }
+    if kind(&frame) == "SHAPE_WITH_TEXT" {
+        return Err(unported(
+            "fitting a shape with text to its label (slice E5)",
+        ));
+    }
+    let rtl = computed_direction(g, &frame);
+    let mut root = if mode(&frame) == "GRID" {
+        build::build_grid_tree(g, &frame, rtl)?
+    } else {
+        build::build_yoga_tree(g, &frame, rtl)?
+    };
+    yoga::calculate(&mut root, rtl)?;
+    apply::apply_yoga_layout(st, g, frame_id, &root)
+}
+
+/// `computeAllLayouts(graph, scopeId)`.
+pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsString>) -> R<()> {
+    g.with_layout_mutations(|g| {
+        let root = scope.cloned().unwrap_or_else(|| g.root_id().clone());
+        let mut visited = Vec::new();
+        bottom_up(st, g, &root, &mut visited)?;
+        // `applyEffectiveGeneratedTextLayout` measures nothing without a text measurer.
+        route_unrouted_connectors(g, &root)
+    })
+}
+
+/// `routeUnroutedConnectors(graph, rootId)`: connector routing is slice E5's.
+fn route_unrouted_connectors(g: &Graph, root: &JsString) -> R<()> {
+    let mut ids = vec![root.clone()];
+    ids.extend(
+        g.flatten_tree(Some(root), 0.0)
+            .into_iter()
+            .map(|(id, _)| id),
+    );
+    if ids
+        .iter()
+        .any(|id| g.node(id).is_some_and(|n| kind(n) == "CONNECTOR"))
+    {
+        return Err(unported("routing connectors after layout (slice E5)"));
+    }
+    Ok(())
+}
+
+fn bottom_up(st: &mut State, g: &mut Graph, id: &JsString, visited: &mut Vec<JsString>) -> R<()> {
+    let Some(node) = g.node(id).cloned() else {
+        return Ok(());
+    };
+    if visited.contains(id) {
+        return Ok(());
+    }
+    visited.push(id.clone());
+    for child in crate::child_ids(&node) {
+        bottom_up(st, g, child, visited)?;
+    }
+    let Some(node) = g.node(id) else {
+        return Ok(());
+    };
+    let imported_instance = kind(node) == "INSTANCE" && derived::from_fig(node);
+    if mode(node) != "NONE" && !imported_instance {
+        compute_layout(st, g, id)?;
+    }
+    Ok(())
+}
+
+// --- layout/mutations.ts ------------------------------------------------------------------
+
+impl Editor {
+    /// `runLayoutForNode(id)` (mutations.ts:13).
+    pub fn run_layout_for_node(&mut self, g: &mut Graph, id: &JsString) -> R<()> {
+        let Some(node) = g.node(id).cloned() else {
+            return Ok(());
+        };
+        compute_all_layouts(&mut self.layout, g, Some(id))?;
+        let mut parent = g.node(id).and_then(|n| build::parent_of(g, n)).cloned();
+        if parent.is_none() {
+            parent = build::parent_of(g, &node).cloned();
+        }
+        while let Some(p) = parent {
+            let pid = crate::node_id(&p);
+            if mode(&p) != "NONE" {
+                compute_layout(&mut self.layout, g, &pid)?;
+            }
+            parent = g.node(&pid).and_then(|n| build::parent_of(g, n)).cloned();
+        }
+        Ok(())
+    }
+}
+
+/// `textList(op, key)`, keeping every UTF-16 unit of each id.
+fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
+    let bad = || invalid(format!("\"{key}\" must be a list of strings"));
+    match field(op, key) {
+        None | Some(Json::Null) => Ok(Vec::new()),
+        Some(Json::Arr(items)) => items
+            .iter()
+            .map(|item| match item {
+                Json::Str(units) => Ok(JsString(units.clone())),
+                _ => Err(bad()),
+            })
+            .collect(),
+        Some(_) => Err(bad()),
+    }
+}
+
+/// The E2 driver operations (`rust/parity/core-engine/e2.ts`).
+pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    let run = |script: &mut Script, g: &mut Graph| -> R<String> {
+        match name {
+            "computeLayout" => {
+                let id = text(op, "id")?;
+                with_editor(script, |e| compute_layout(&mut e.layout, g, &id))?;
+            }
+            "computeAllLayouts" => {
+                let scope = optional_text(op, "scopeId")?;
+                with_editor(script, |e| {
+                    compute_all_layouts(&mut e.layout, g, scope.as_ref())
+                })?;
+            }
+            "runLayoutForNode" => {
+                let id = text(op, "id")?;
+                with_editor(script, |e| e.run_layout_for_node(g, &id))?;
+            }
+            "runLayoutForParents" => {
+                let ids = id_list(op, "ids")?;
+                with_editor(script, |e| e.run_layout_for_parents(g, &ids))?;
+            }
+            "nudgeSelected" => {
+                let dx = num_arg(op, "dx")?;
+                let dy = num_arg(op, "dy")?;
+                with_editor(script, |e| e.nudge_selected(g, dx, dy))?;
+            }
+            "flushNudge" => with_editor(script, |e| e.flush_nudge(g))?,
+            "editorUpdateNode" => {
+                let id = text(op, "id")?;
+                let changes = node_fields(op, "changes")?;
+                let keys: Vec<String> = match field(op, "changes") {
+                    Some(Json::Obj(entries)) => entries
+                        .iter()
+                        .map(|(k, _)| String::from_utf16_lossy(k))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                with_editor(script, |e| {
+                    e.update_node_with_layout(g, &id, &keys, changes)
+                })?;
+            }
+            _ => return Err(String::new()),
+        }
+        Ok(UNDEFINED.to_owned())
+    };
+    matches!(
+        name,
+        "computeLayout"
+            | "computeAllLayouts"
+            | "runLayoutForNode"
+            | "runLayoutForParents"
+            | "nudgeSelected"
+            | "flushNudge"
+            | "editorUpdateNode"
+    )
+    .then(|| run(script, g))
+}

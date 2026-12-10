@@ -91,7 +91,7 @@ estimates.
 | S1 graph core (no variables): typed nodes, tree, updates, restore, previews, scopes, events, source marks | 4,862 | S0 | 7,000-9,000 | 1 | done 2026-12-10: `sg-core-rs` 922/923 plus one owner-approved known difference, gate passed |
 | S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | done 2026-12-10: `sg-spatial-rs` 661/661, gate passed (`listCommentThreads` takes no graph) |
 | S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | done 2026-12-10 except `token-sources/` and formula values: `sg-variables-graph-rs` 1066/1066, gate passed |
-| S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | done 2026-12-10 except connector routing, `iconGlyph` and layout guides: `sg-features-rs` 721/721, gate passed |
+| S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | done 2026-12-10 except `iconGlyph`/`isIconModified`: `sg-features-rs` 844/844, gate passed |
 | S4 instances, components, slots | 2,560 | S1, S3 | ~4,000 | 1-2 | open |
 | S6 variations and scaling on instances | 345 | S4 | ~600 | with S4 | open |
 | S7 checkpoint, transfer, undo, mutation impact | 1,233 | S3, S4 | ~2,000 | 1 | open |

@@ -1,6 +1,19 @@
 //! Connectors: the graph-taking reads of `connectors/` (slice S5) — which connectors an edit
 //! touches (`layout.ts`), a connector's sublayers and line style (`sublayers.ts`). Routing and
-//! `layoutConnector` are not ported yet.
+//! `layoutConnector` live in the modules below.
+
+mod elbow;
+mod label;
+mod layout;
+mod pieces;
+mod route;
+mod sides;
+
+pub use label::{CONNECTOR_LABEL_PADDING, LabelLayout, place_connector_label};
+pub use layout::{CONNECTOR_NAME, ConnectorRoute};
+pub use pieces::{Piece, Pt, connector_network};
+pub use route::{RouteControls, elbow_control_points, route_connector};
+pub use sides::{RouteEnd, Side, connector_end_gap, connector_sides};
 
 use super::{Graph, kind_of};
 use crate::types::{ConnectorEndpoint, Field, JsString, SceneNode};

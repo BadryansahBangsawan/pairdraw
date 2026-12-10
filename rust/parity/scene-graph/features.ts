@@ -86,6 +86,17 @@ import {
   type LayoutSizingAxis
 } from '../../../packages/scene-graph/src/layout/sizing.ts'
 import { readWebCitation, withWebCitation } from '../../../packages/scene-graph/src/plugin-data/citation.ts'
+import { createConnector } from '../../../packages/scene-graph/src/connectors/create.ts'
+import { hitsConnectorLine } from '../../../packages/scene-graph/src/connectors/hit.ts'
+import { connectorRoute, layoutConnector } from '../../../packages/scene-graph/src/connectors/layout.ts'
+import type { ConnectorPiece } from '../../../packages/scene-graph/src/connectors/pieces.ts'
+import { routeConnector } from '../../../packages/scene-graph/src/connectors/route.ts'
+import type { ConnectorRouteEnd } from '../../../packages/scene-graph/src/connectors/sides.ts'
+import {
+  layoutGridCount,
+  layoutGuideLines,
+  layoutGuideSections
+} from '../../../packages/scene-graph/src/layout/guides.ts'
 import { outlineSVGPath, polygonCorners, polygonOutline } from '../../../packages/scene-graph/src/polygon.ts'
 import {
   collectResizeDescendants,
@@ -134,11 +145,15 @@ import {
   writeStatusWorkflow
 } from '../../../packages/scene-graph/src/statuses/workflow.ts'
 import type {
+  ConnectorLineType,
+  LayoutGrid,
   LayoutSizing,
   PluginDataEntry,
   SceneNode,
   SharedStyleKind
 } from '../../../packages/scene-graph/src/types.ts'
+import type { Vector } from '../../../packages/scene-graph/src/primitives/index.ts'
+import type { ConnectorContent } from '../../../packages/scene-graph/src/connectors/create.ts'
 import { encode } from './core/codec.ts'
 import {
   InvalidOpError,
@@ -280,6 +295,34 @@ function previewOptions(op: Op): ColorPreviewOptions {
   if (op.documentColorSpace !== undefined)
     options.documentColorSpace = oneOf(op, 'documentColorSpace', COLOR_SPACES)
   return options
+}
+
+const LINE_TYPES = ['STRAIGHT', 'ELBOWED', 'CURVED'] as const satisfies readonly ConnectorLineType[]
+
+/** The node's layout grid `grid`, by index. */
+function layoutGrid(op: Op, target: SceneNode): LayoutGrid {
+  const index = num(op, 'grid')
+  const grid = Number.isInteger(index) ? target.layoutGrids.at(index) : undefined
+  if (index < 0 || !grid) throw new InvalidOpError(`no layout grid ${index}`)
+  return grid
+}
+
+const xy = (point: Vector) => ({ x: point.x, y: point.y })
+
+function pieces(list: ConnectorPiece[]): string {
+  return encode(
+    list.map((piece) => ({
+      from: xy(piece.from),
+      to: xy(piece.to),
+      handleFrom: xy(piece.handleFrom),
+      handleTo: xy(piece.handleTo)
+    }))
+  )
+}
+
+function routeEnd(end: ConnectorRouteEnd) {
+  const box = end.box && { x: end.box.x, y: end.box.y, width: end.box.width, height: end.box.height }
+  return { box, point: xy(end.point), magnet: end.magnet, cap: end.cap, outline: end.outline }
 }
 
 function nodeAt(run: { graph: { getNode(id: string): SceneNode | undefined } }, id: string) {
@@ -478,6 +521,50 @@ const featureOps: ExtraOps = (name, op, run) => {
       return encode({ color: { r: color.r, g: color.g, b: color.b, a: color.a }, weight, dashed })
     }
     // polygon.ts
+    // layout/guides.ts
+    case 'layoutGridCount':
+      return encode(layoutGridCount(layoutGrid(op, node(op, run))))
+    case 'layoutGuideSections': {
+      const target = node(op, run)
+      return encode(layoutGuideSections(target, layoutGrid(op, target)))
+    }
+    case 'layoutGuideLines': {
+      const target = node(op, run)
+      return encode(layoutGuideLines(target, layoutGrid(op, target)))
+    }
+    // connectors/
+    case 'createConnector': {
+      const ends = nodeFields(op, 'ends')
+      const { connectorStart: start, connectorEnd: end } = ends
+      if (!start || !end) throw new InvalidOpError('"ends" needs connectorStart and connectorEnd')
+      const content: ConnectorContent = { start, end }
+      if (ends.connectorLineType) content.lineType = ends.connectorLineType
+      if (ends.connectorStartCap) content.startCap = ends.connectorStartCap
+      if (ends.connectorEndCap) content.endCap = ends.connectorEndCap
+      if (op.text !== undefined) content.text = text(op, 'text')
+      const props = op.fields === undefined ? {} : nodeFields(op, 'fields')
+      return encode(createConnector(g, text(op, 'parentId'), content, props).id)
+    }
+    case 'layoutConnector': {
+      const options = { keepBox: optionalBool(op, 'keepBox') ?? false, capture: optionalBool(op, 'capture') ?? false }
+      return encode(layoutConnector(g, node(op, run), undefined, options))
+    }
+    case 'connectorRoute': {
+      const route = connectorRoute(g, node(op, run))
+      if (!route) return encode(null)
+      return `{"sides":${encode(route.sides)},"start":${encode(routeEnd(route.start))},"end":${encode(routeEnd(route.end))},"pieces":${pieces(route.pieces)}}`
+    }
+    case 'routeConnector': {
+      const route = connectorRoute(g, node(op, run))
+      if (!route) return encode(null)
+      const lineType = oneOf(op, 'lineType', LINE_TYPES)
+      return pieces(routeConnector(lineType, route.start, route.end, num(op, 'strokeWeight'), route.controls))
+    }
+    case 'hitsConnectorLine': {
+      const target = node(op, run)
+      const pad = op.pad === undefined ? 0 : num(op, 'pad')
+      return encode(hitsConnectorLine(g, target, num(op, 'x'), num(op, 'y'), pad))
+    }
     case 'polygonCorners':
       return encode(polygonCorners(node(op, run)))
     case 'polygonOutline':

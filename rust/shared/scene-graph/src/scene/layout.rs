@@ -1,10 +1,11 @@
 //! Graph-taking layout helpers: `layout/` except draw order (slice S5): the aspect-ratio lock
-//! (`aspect-ratio.ts`) and Figma's layout sizing (`sizing.ts`).
+//! (`aspect-ratio.ts`), Figma's layout sizing (`sizing.ts`) and layout guides (`guides.ts`).
 
+use super::coordinate::{js_max, js_min};
 use super::{Graph, kind_of};
 use crate::types::{
-    AxisSizingMode, Field, LayoutAlignSelf, NodeField, NodePatch, SceneNode, Slot, TextAutoResize,
-    Vector,
+    AxisSizingMode, Field, LayoutAlignSelf, LayoutGrid, LayoutGridAlignment, LayoutGridAxis,
+    LayoutGridPattern, NodeField, NodePatch, SceneNode, Slot, TextAutoResize, Vector,
 };
 
 fn text_of<T: Copy>(field: &Field<T>, name: fn(T) -> &'static str) -> Option<&'static str> {
@@ -283,4 +284,192 @@ impl Graph {
 /// `x > 0`, false for NaN.
 fn positive(x: f64) -> bool {
     x > 0.0
+}
+
+// --- Layout guides (`guides.ts`) ------------------------------------------------------------------
+
+/// `MAX_LAYOUT_GUIDE_LINES` (guides.ts:8).
+const MAX_GUIDE_LINES: f64 = 10_000.0;
+/// `AUTO_LAYOUT_GRID_COUNT` (guides.ts:11).
+pub const AUTO_LAYOUT_GRID_COUNT: f64 = 2_147_483_647.0;
+
+/// `isAutoGridCount(count)` (guides.ts:14): `None` is `null`, an absent count is `undefined`.
+pub fn is_auto_grid_count(count: Option<Option<f64>>) -> bool {
+    match count {
+        Some(None) => true,
+        Some(Some(c)) => c == f64::INFINITY || c >= AUTO_LAYOUT_GRID_COUNT,
+        None => false,
+    }
+}
+
+/// `layoutGridCount(grid)` (guides.ts:22).
+pub fn layout_grid_count(grid: &LayoutGrid) -> f64 {
+    let count = match &grid.count {
+        Field::Value(c) => Some(*c),
+        _ => grid.num_sections.value().map(|n| Some(*n)),
+    };
+    if is_auto_grid_count(count) {
+        AUTO_LAYOUT_GRID_COUNT
+    } else {
+        count.flatten().unwrap_or(1.0)
+    }
+}
+
+fn grid_pattern(grid: &LayoutGrid) -> LayoutGridPattern {
+    match grid.pattern.value() {
+        Some(p @ (LayoutGridPattern::Grid | LayoutGridPattern::Rows)) => *p,
+        _ if grid.axis.value() == Some(&LayoutGridAxis::Y) => LayoutGridPattern::Rows,
+        _ => LayoutGridPattern::Columns,
+    }
+}
+
+fn grid_alignment(grid: &LayoutGrid) -> LayoutGridAlignment {
+    let value = match &grid.alignment {
+        Field::Value(a) => Some(*a),
+        _ => grid.type_.value().copied(),
+    };
+    match value {
+        Some(
+            a @ (LayoutGridAlignment::Center
+            | LayoutGridAlignment::Max
+            | LayoutGridAlignment::Stretch),
+        ) => a,
+        _ => LayoutGridAlignment::Min,
+    }
+}
+
+fn or0(field: &Field<f64>) -> f64 {
+    field.value().copied().unwrap_or(0.0)
+}
+
+/// `sectionCount(nodeSize, grid)` (guides.ts:44).
+fn section_count(node_size: f64, grid: &LayoutGrid) -> f64 {
+    let value = layout_grid_count(grid);
+    if value == AUTO_LAYOUT_GRID_COUNT {
+        let size = or0(&grid.section_size);
+        let alignment = grid_alignment(grid);
+        if alignment == LayoutGridAlignment::Stretch || size <= 0.0 {
+            return 0.0;
+        }
+        let gutter = or0(&grid.gutter_size);
+        let offset = if alignment == LayoutGridAlignment::Center {
+            0.0
+        } else {
+            or0(&grid.offset)
+        };
+        return js_min(
+            MAX_GUIDE_LINES,
+            js_max(
+                0.0,
+                ((node_size - offset + gutter) / (size + gutter)).floor(),
+            ),
+        );
+    }
+    if !value.is_finite() {
+        return 0.0;
+    }
+    js_min(MAX_GUIDE_LINES, js_max(0.0, value.floor()))
+}
+
+fn section_size(node_size: f64, grid: &LayoutGrid, count: f64) -> f64 {
+    let fixed = or0(&grid.section_size);
+    if grid_alignment(grid) != LayoutGridAlignment::Stretch {
+        return fixed;
+    }
+    let gutter = or0(&grid.gutter_size);
+    let offset = or0(&grid.offset);
+    (node_size - offset * 2.0 - js_max(0.0, count - 1.0) * gutter) / count
+}
+
+fn section_start(node_size: f64, grid: &LayoutGrid, size: f64, count: f64) -> f64 {
+    let gutter = or0(&grid.gutter_size);
+    let offset = or0(&grid.offset);
+    let span = count * size + js_max(0.0, count - 1.0) * gutter;
+    match grid_alignment(grid) {
+        LayoutGridAlignment::Center => (node_size - span) / 2.0 + offset,
+        LayoutGridAlignment::Max => node_size - span - offset,
+        _ => offset,
+    }
+}
+
+/// One guide section (`LayoutGuideSection`): `'x'` or `'y'`, start, end.
+pub struct LayoutGuideSection {
+    pub axis: char,
+    pub start: f64,
+    pub end: f64,
+}
+
+fn size_of(field: &Field<f64>) -> f64 {
+    field.value().copied().unwrap_or(f64::NAN)
+}
+
+/// `layoutGuideSections(node, grid)` (guides.ts:86).
+pub fn layout_guide_sections(node: &SceneNode, grid: &LayoutGrid) -> Vec<LayoutGuideSection> {
+    let pattern = grid_pattern(grid);
+    if grid.visible.value() == Some(&false) || pattern == LayoutGridPattern::Grid {
+        return Vec::new();
+    }
+    let axis = if pattern == LayoutGridPattern::Rows {
+        'y'
+    } else {
+        'x'
+    };
+    let node_size = if axis == 'x' {
+        size_of(&node.width)
+    } else {
+        size_of(&node.height)
+    };
+    let count = section_count(node_size, grid);
+    let size = section_size(node_size, grid, count);
+    if count <= 0.0 || size <= 0.0 {
+        return Vec::new();
+    }
+    let first = section_start(node_size, grid, size, count);
+    let step = size + or0(&grid.gutter_size);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "count is 1..=10000"
+    )]
+    let n = count as usize;
+    (0..n)
+        .map(|index| {
+            #[expect(clippy::cast_precision_loss, reason = "index is at most 10000")]
+            let start = first + index as f64 * step;
+            LayoutGuideSection {
+                axis,
+                start,
+                end: start + size,
+            }
+        })
+        .collect()
+}
+
+/// `layoutGuideLines(node, grid)` (guides.ts:105): `(axis, position)` pairs.
+pub fn layout_guide_lines(node: &SceneNode, grid: &LayoutGrid) -> Vec<(char, f64)> {
+    if grid.visible.value() == Some(&false) {
+        return Vec::new();
+    }
+    let mut lines = Vec::new();
+    if grid_pattern(grid) == LayoutGridPattern::Grid {
+        let size = or0(&grid.section_size);
+        if size <= 0.0 {
+            return lines;
+        }
+        for (axis, extent) in [('x', size_of(&node.width)), ('y', size_of(&node.height))] {
+            let mut at = or0(&grid.offset);
+            let mut index = 0.0;
+            while at <= extent && index < MAX_GUIDE_LINES {
+                lines.push((axis, at));
+                index += 1.0;
+                at += size;
+            }
+        }
+        return lines;
+    }
+    for section in layout_guide_sections(node, grid) {
+        lines.push((section.axis, section.start));
+        lines.push((section.axis, section.end));
+    }
+    lines
 }

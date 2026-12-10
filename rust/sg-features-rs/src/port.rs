@@ -274,6 +274,51 @@ fn feature_ops(_: &mut Script, graph: &mut Graph, name: &str, op: Op<'_>) -> Opt
         "figJamLineStyle" => {
             node(graph, op).and_then(|n| figjam::fig_jam_line_style(n).map(enc_str))
         }
+        "createConnector" => (|| {
+            let ends = node_fields(op, "ends")?;
+            let mut start = None;
+            let mut end = None;
+            let (mut line_type, mut start_cap, mut end_cap) = (None, None, None);
+            for f in ends.0 {
+                match f {
+                    NodeField::Connectorstart(Slot::Value(e)) => start = e,
+                    NodeField::Connectorend(Slot::Value(e)) => end = e,
+                    NodeField::Connectorlinetype(Slot::Value(t)) => line_type = Some(t),
+                    NodeField::Connectorstartcap(Slot::Value(c)) => start_cap = Some(c),
+                    NodeField::Connectorendcap(Slot::Value(c)) => end_cap = Some(c),
+                    _ => {}
+                }
+            }
+            let (Some(start), Some(end)) = (start, end) else {
+                return Err(invalid("\"ends\" needs connectorStart and connectorEnd"));
+            };
+            let label = match field(op, "text") {
+                None => None,
+                Some(_) => Some(text(op, "text")?),
+            };
+            let props = match field(op, "fields") {
+                None => NodePatch::default(),
+                Some(_) => node_fields(op, "fields")?,
+            };
+            let parent = text(op, "parentId")?;
+            let id = graph.create_connector(
+                &parent,
+                start,
+                end,
+                line_type,
+                start_cap,
+                end_cap,
+                label.as_ref(),
+                props,
+            )?;
+            Ok(enc_id(&id))
+        })(),
+        "layoutConnector" => (|| {
+            let id = node(graph, op)?.id.value().cloned().unwrap_or_default();
+            let keep = optional_bool(op, "keepBox")?.unwrap_or(false);
+            let capture = optional_bool(op, "capture")?.unwrap_or(false);
+            Ok(graph.layout_connector(&id, keep, capture)?.to_string())
+        })(),
         "rescaleNodeTree" => (|| {
             let root = text(op, "rootId")?;
             let scale = num(op, "scale")?;
@@ -465,6 +510,79 @@ fn enc_outline(commands: &[polygon::OutlineCommand]) -> String {
 }
 
 /// `a.localeCompare(b)` with V8's default (ICU root) collator.
+const LINE_TYPES: &[&str] = &["STRAIGHT", "ELBOWED", "CURVED"];
+
+/// The node's layout grid `grid`, by index.
+fn layout_grid<'n>(op: Op<'_>, target: &'n SceneNode) -> R<&'n scene_graph::types::LayoutGrid> {
+    let index = num(op, "grid")?;
+    let integral = index.is_finite() && index.fract() == 0.0;
+    let grid = if integral {
+        let grids = target
+            .layout_grids
+            .value()
+            .ok_or("TypeError: Cannot read properties of undefined (reading 'at')")?;
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "checked integral"
+        )]
+        let found = (index >= 0.0).then(|| grids.get(index as usize)).flatten();
+        found
+    } else {
+        None
+    };
+    grid.ok_or_else(|| {
+        invalid(format!(
+            "no layout grid {}",
+            js_json::number_to_string(index)
+        ))
+    })
+}
+
+fn pt(p: connectors::Pt) -> String {
+    vector((p.x, p.y))
+}
+
+fn enc_pieces(pieces: &[connectors::Piece]) -> String {
+    let parts: Vec<String> = pieces
+        .iter()
+        .map(|p| {
+            format!(
+                "{{\"from\":{},\"to\":{},\"handleFrom\":{},\"handleTo\":{}}}",
+                pt(p.from),
+                pt(p.to),
+                pt(p.handle_from),
+                pt(p.handle_to)
+            )
+        })
+        .collect();
+    format!("[{}]", parts.join(","))
+}
+
+fn enc_route_end(end: &connectors::RouteEnd) -> String {
+    let b = end.r#box.as_ref().map_or_else(
+        || "null".to_string(),
+        |b| {
+            format!(
+                "{{\"x\":{},\"y\":{},\"width\":{},\"height\":{}}}",
+                enc_num(b.x),
+                enc_num(b.y),
+                enc_num(b.width),
+                enc_num(b.height)
+            )
+        },
+    );
+    format!(
+        "{{\"box\":{},\"point\":{},\"magnet\":{},\"cap\":{},\"outline\":{}}}",
+        b,
+        pt(end.point),
+        enc_str(end.magnet.as_str()),
+        end.cap
+            .map_or_else(|| UNDEFINED.to_string(), |c| enc_str(c.as_str())),
+        enc_num(end.outline)
+    )
+}
+
 fn locale_order(a: &[u16], b: &[u16]) -> std::cmp::Ordering {
     match icu_collator::Collator::try_new(Default::default(), Default::default()) {
         Ok(collator) => collator.compare_utf16(a, b),
@@ -760,6 +878,65 @@ fn part_two(graph: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
             let (w, h) = (num(op, "width")?, num(op, "height")?);
             Ok(enc_patch(&resize::shape_geometry_changes(target, w, h)?))
         })(),
+        "layoutGridCount" => (|| {
+            let target = node(g, op)?;
+            Ok(enc_num(layout::layout_grid_count(layout_grid(op, target)?)))
+        })(),
+        "layoutGuideSections" => (|| {
+            let target = node(g, op)?;
+            let parts: Vec<String> = layout::layout_guide_sections(target, layout_grid(op, target)?)
+                .iter()
+                .map(|s| {
+                    format!(
+                        "{{\"axis\":\"{}\",\"start\":{},\"end\":{}}}",
+                        s.axis,
+                        enc_num(s.start),
+                        enc_num(s.end)
+                    )
+                })
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
+        })(),
+        "layoutGuideLines" => (|| {
+            let target = node(g, op)?;
+            let parts: Vec<String> = layout::layout_guide_lines(target, layout_grid(op, target)?)
+                .iter()
+                .map(|(axis, at)| format!("{{\"axis\":\"{axis}\",\"position\":{}}}", enc_num(*at)))
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
+        })(),
+        "connectorRoute" => (|| {
+            let Some(route) = g.connector_route(node(g, op)?)? else {
+                return Ok("null".into());
+            };
+            Ok(format!(
+                "{{\"sides\":[{},{}],\"start\":{},\"end\":{},\"pieces\":{}}}",
+                enc_str(route.sides.0.as_str()),
+                enc_str(route.sides.1.as_str()),
+                enc_route_end(&route.start),
+                enc_route_end(&route.end),
+                enc_pieces(&route.pieces)
+            ))
+        })(),
+        "routeConnector" => (|| {
+            let Some(route) = g.connector_route(node(g, op)?)? else {
+                return Ok("null".into());
+            };
+            let line_type = one_of(op, "lineType", LINE_TYPES)?;
+            let units: Vec<u16> = line_type.encode_utf16().collect();
+            let line_type = scene_graph::types::ConnectorLineType::from_units(&units);
+            let weight = num(op, "strokeWeight")?;
+            let pieces = connectors::route_connector(line_type, &route.start, &route.end, weight, &route.controls)?;
+            Ok(enc_pieces(&pieces))
+        })(),
+        "hitsConnectorLine" => (|| {
+            let target = node(g, op)?;
+            let pad = match field(op, "pad") {
+                None => 0.0,
+                Some(_) => num(op, "pad")?,
+            };
+            Ok(g.hits_connector_line(target, num(op, "x")?, num(op, "y")?, pad)?.to_string())
+        })(),
         "isRescalable" => node(g, op).map(|n| scaling::is_rescalable(n).to_string()),
         "rescaleSubtree" => (|| {
             let root = node(g, op)?;
@@ -805,7 +982,7 @@ fn part_two(graph: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
     })
 }
 
-/// Port of `runFeaturesScript` (`features.ts:558`).
+/// Port of `runFeaturesScript` (`features.ts:645`).
 pub fn run_features_script(script: String) -> Result<String, String> {
     sg_script::run_graph_script_with(&script, feature_ops)
 }

@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/drawio",
+  "unit": "root.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "drawio-root-rs",
+  "exports": [
+    {
+      "name": "readDrawIORootFromBytes",
+      "file": "root.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "bytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "budget",
+          "ts_type": "BudgetInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DrawIORootResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

@@ -5,6 +5,7 @@ Rust port of `packages/core/src/io/formats/design-tokens/css/`, bridged with nap
 ## Functions
 
 - `namesFont` (`packages/core/src/io/formats/design-tokens/css/values.ts:173`)
+- `formatCSSColor` (`packages/core/src/io/formats/design-tokens/css/values.ts:233`)
 
 ## Kept in TS
 
@@ -14,7 +15,6 @@ Rust port of `packages/core/src/io/formats/design-tokens/css/`, bridged with nap
 - `syncTokenStylesheet` (`packages/core/src/io/formats/design-tokens/css/sync.ts:198`): uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 - `readCSSTokenValue` (`packages/core/src/io/formats/design-tokens/css/values.ts:138`): uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 - `sameCSSTokenValue` (`packages/core/src/io/formats/design-tokens/css/values.ts:200`): uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
-- `formatCSSColor` (`packages/core/src/io/formats/design-tokens/css/values.ts:233`): needs colorToCSS, ported only in the napi crate sg-color-rs
 - `rewriteCSSTokenValue` (`packages/core/src/io/formats/design-tokens/css/values.ts:282`): uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 
 ## Loop

@@ -10,9 +10,14 @@ description = "Rust port of `packages/core/src/io/formats/design-tokens/css/`, g
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+culori = { path = "../shared/culori" }
+js-value = { path = "../shared/js-value" }
 napi = "3"
 napi-derive = "3"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-color = { path = "../shared/sg-color" }
+svgpath = { path = "../shared/svgpath" }
+serde = "1"
 
 [build-dependencies]
 napi-build = "2"

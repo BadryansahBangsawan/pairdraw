@@ -22,8 +22,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! The parts of culori 4.0.2 Pairdraw uses: `parse`, the converters to `rgb`, `lrgb`, `p3` and
-//! `oklch`, `inGamut`, `clampGamut`, `toGamut(dest, 'oklch')`, `formatHex`, `formatHex8`,
+//! The parts of culori 4.0.2 Pairdraw uses: `parse`, the converters to `rgb`, `lrgb`, `p3`,
+//! `oklch`, `hsl`, `hwb`, `lab`, `lch` and `oklab`, `inGamut`, `clampGamut`, `toGamut(dest, 'oklch')`, `formatHex`, `formatHex8`,
 //! `formatRgb`, `formatCss` for `rgb` and `p3`, `wcagContrast` and `differenceEuclidean('rgb')`,
 //! with JavaScript's arithmetic (V8's `Math` through `ferrigura-jsmath`, fdlibm `cbrt` here).
 //! Of the `color(--x …)` profiles culori registers for its non-CSS spaces, `--jzazbz` and
@@ -34,11 +34,14 @@
 mod format;
 mod named;
 mod regexes;
+mod spaces;
 
 pub use format::{
     difference_euclidean_rgb, format_css, format_hex, format_hex8, format_rgb, js_round, luminance,
     number_to_string, rgb_bytes, two_decimals, wcag_contrast,
 };
+
+pub use spaces::{to_hsl, to_hwb, to_lab, to_lch, to_oklab};
 
 use ferrigura_jsmath::node::{atan2, cos, pow, sin};
 use named::NAMED;
@@ -1040,8 +1043,9 @@ fn oklab_to_rgb(c: &Color) -> Color {
     )
 }
 
-fn rgb_to_oklab(c: &Color) -> Color {
-    let [r, g, b] = lin3(c);
+/// `convertLrgbToOklab`.
+fn lrgb_to_oklab(c: &Color) -> Color {
+    let [r, g, b] = xyz(c);
     let l =
         cbrt(0.412_221_469_470_763 * r + 0.536_332_537_261_734_8 * g + 0.051_445_993_267_502_2 * b);
     let m = cbrt(
@@ -1050,13 +1054,19 @@ fn rgb_to_oklab(c: &Color) -> Color {
     let s = cbrt(
         0.088_302_459_190_056_4 * r + 0.281_718_839_136_121_5 * g + 0.629_978_701_673_822_2 * b,
     );
-    let mut out = color(
+    color(
         Mode::Oklab,
         0.210_454_268_309_314 * l + 0.793_617_774_702_305_4 * m - 0.004_072_043_011_619_3 * s,
         1.977_998_532_431_168_4 * l - 2.428_592_242_048_58 * m + 0.450_593_709_617_411 * s,
         0.025_904_042_465_547_8 * l + 0.782_771_712_457_529_6 * m - 0.808_675_754_923_077_4 * s,
         c.alpha,
-    );
+    )
+}
+
+/// `convertRgbToOklab`: through linear sRGB, with no chroma for achromatic colors.
+fn rgb_to_oklab(c: &Color) -> Color {
+    let [r, g, b] = lin3(c);
+    let mut out = lrgb_to_oklab(&color(Mode::Lrgb, r, g, b, c.alpha));
     if c.c[0] == c.c[2] && c.c[2] == c.c[1] {
         out.c[1] = Some(0.0);
         out.c[2] = Some(0.0);

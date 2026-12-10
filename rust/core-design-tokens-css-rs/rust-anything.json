@@ -23,6 +23,36 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "formatCSSColor",
+      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
+      "line": 233,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "notation",
+          "ts_type": "(| 'hex'\n  | 'rgb'\n  | 'hsl'\n  /** `220 14% 96%`: HSL channels for `hsl(var(--x))`, as shadcn/ui themes wrote them. */\n  | 'hsl-channels'\n  | 'hwb'\n  | 'lab'\n  | 'lch'\n  | 'oklab'\n  | 'oklch'\n  | 'other')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -62,12 +92,6 @@
       "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
       "line": 200,
       "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "formatCSSColor",
-      "file": "packages/core/src/io/formats/design-tokens/css/values.ts",
-      "line": 233,
-      "reason": "needs colorToCSS, ported only in the napi crate sg-color-rs"
     },
     {
       "name": "rewriteCSSTokenValue",

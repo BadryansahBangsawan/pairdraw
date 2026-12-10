@@ -3,6 +3,7 @@
 
 use napi_derive::napi;
 
+pub mod js;
 pub mod port;
 pub mod wire;
 
@@ -34,6 +35,21 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
 pub fn names_font(name: String) -> napi::Result<bool> {
     run(move || {
         let out = port::names_font(name)?;
+        Ok(out)
+    })
+}
+
+/// `formatCSSColor`.
+#[napi(js_name = "formatCSSColor")]
+pub fn format_css_color(
+    color: String,
+    notation: String,
+    profile: Option<String>,
+) -> napi::Result<String> {
+    run(move || {
+        let color = crate::js::from_json(&color)?;
+        let notation = crate::js::from_json(&notation)?;
+        let out = port::format_css_color(color, notation, profile)?;
         Ok(out)
     })
 }
@@ -150,6 +166,22 @@ pub fn names_font_wire() -> napi::Result<f64> {
         let name: String = r.string16()?;
         let out = &port::names_font(name)?;
         w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_FORMAT_CSS_COLOR_0: wire::Schema = wire::Schema::Dyn;
+static S_FORMAT_CSS_COLOR_1: wire::Schema = wire::Schema::Dyn;
+
+/// `formatCSSColor` over the binary wire.
+#[napi(js_name = "formatCSSColorWire")]
+pub fn format_css_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let color: serde_json::Value = wire::read_value(r, &S_FORMAT_CSS_COLOR_0)?;
+        let notation: serde_json::Value = wire::read_value(r, &S_FORMAT_CSS_COLOR_1)?;
+        let profile: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::format_css_color(color, notation, profile)?;
+        w.string16(out);
         Ok(())
     })
 }

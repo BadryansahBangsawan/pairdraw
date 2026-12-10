@@ -383,3 +383,34 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   `InvalidOp: cannot clone a layer into its own subtree` after the argument errors; the S6 driver
   refuses `copyVersion` the same way, since it clones through `cloneTree`. `sg-core-rs` is 930/930
   and its gate passes with no `--accept-*` flag.
+
+## ADR-031: Out-of-scope CLI cases move aside; noisy CLI cases compare content
+
+- Status: Accepted, 2026-12-11 (owner's choice)
+- Context: 39 recorded CLI cases exercise dropped or later features (`eval`, `agent`, `models`,
+  `export -f storybook|gif|mp4`; ADR-002, ADR-004, ADR-007), and six cases do not repeat in the TS
+  original itself: five write a `.fig` whose `meta.json` carries `exported_at`, whose ZIP entries
+  carry the local time and whose node ids are fresh, and `export-svg-pensimple` sometimes splits
+  "Aurora Scout" per glyph run. `app record` wildcarded the whole written `.fig`, so those five
+  cases checked nothing.
+- Decision: the 39 cases move to `rust/app-cases/out-of-scope/`, kept but not replayed; the later
+  features take theirs back when they return. The five `.fig` cases compare the decoded content
+  (the canvas message through the Kiwi schema, `meta.json` without `exported_at`), ignoring wall
+  clock, ZIP times and fresh ids. The SVG case is re-recorded with nothing running in parallel; if
+  it still varies, both forms are accepted.
+- Consequences: row 2.2 can start. The `.fig` cases become real checks of the written file.
+
+## ADR-032: The Core engine is verified through parity drivers, slice by slice
+
+- Status: Accepted, 2026-12-11 (owner's choice; spec `../docs/specs/rust-core-engine.md` to follow
+  from lane E's measurement)
+- Context: every remaining export of `packages/core` (row 2.1) takes an `Editor`,
+  `EditorContext`, `SceneGraph` or `SceneNode`; the Rust graph from row 1.6 now exists.
+- Decision: the same method as ADR-027. A TS driver runs a JSON op script on a headless TS Editor
+  and returns results, events and the final state; its Rust port runs the script on a Rust editor
+  over `rust/shared/scene-graph`. Each slice gets a driver crate that must diff N/N and pass gate.
+  Layout runs on taffy (ADR-012): every Yoga-vs-taffy difference goes into one list with the case,
+  the TS value and the Rust value, and a layout unit is not marked done until the owner approves
+  its list; porting continues meanwhile.
+- Consequences: row 2.1 is ported in measured slices; the MCP spec (row 2.3) is written in
+  parallel and row 2.4 starts only after the owner approves it.

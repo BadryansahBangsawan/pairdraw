@@ -1,0 +1,578 @@
+{"fn":"labelPositionOf","args":[{"$num":"Infinity"}],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[{"$num":"NaN"}],"ok":{"section":"MIDDLE_TO_END","offset":{"$num":"NaN"},"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[1],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[3],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[1000],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[42],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[2],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[9007199254740992],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[2147483648],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[0.5],"ok":{"section":"MIDDLE_TO_END","offset":0.5,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[100],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[1000000],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[{"$num":"-Infinity"}],"ok":{"section":"MIDDLE_TO_START","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[10],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[-2.5],"ok":{"section":"MIDDLE_TO_START","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[-1],"ok":{"section":"MIDDLE_TO_START","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[0],"ok":null,"post":true}
+{"fn":"labelPositionOf","args":[{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"labelPositionOf","args":[-7.5],"ok":{"section":"MIDDLE_TO_START","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[0.1],"ok":{"section":"MIDDLE_TO_END","offset":0.1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[0.30000000000000004],"ok":{"section":"MIDDLE_TO_END","offset":0.30000000000000004,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[1e+21],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[1e-7],"ok":{"section":"MIDDLE_TO_END","offset":1e-7,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[5e-324],"ok":{"section":"MIDDLE_TO_END","offset":5e-324,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[1.7976931348623157e+308],"ok":{"section":"MIDDLE_TO_END","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["{name} has {count} items","ünïcödé"],"values":{"😀":"emoji 👍🏽 mix","b":"a😀b😀c","nav":"emoji 👍🏽 mix"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["tab\tseparated./x/**/*.json","emoji 👍🏽 mix"],"values":{"2":"{name} has {count} items","😀":"ΣΊΣΥΦΟΣ","nav":"hello world"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"nav":"HELLO"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a","ab","./x/**/*.json"],"values":{"10":"src/a/b.ts","ünï":"ΣΊΣΥΦΟΣ"}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"😀":".leadinghello"}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀"],"values":{"b":"emoji 👍🏽 mixHELLO"}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["trailing."],"values":{"title":"ns:key.path"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[null,{"$num":"-Infinity"}],"error":"Cannot read properties of null (reading 'values')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["key_name-1","hello world","  padded  "],"values":{}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a..b","line1\nline2"],"values":{"2":"﻿bom","home":"  padded  ","😀":"ab"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"a.b":"a:b:c","b":"é"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["trailing.","a"],"values":{}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello","{name} has {count} items","a:b:c"],"values":{"a":"HELLO","a.b":"trailing.","😀":"hello"}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"😀":"key_name-1","b":"a😀b😀c","home":"tab\tseparated"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["helloa.b.c"],"values":{"2":":"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀","straße"],"values":{"b":"a:b:c","nav":".leadingtrailing."}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":"],"values":{}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["abc","  padded  ","ns:key.path"],"values":{"2":"a"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["abcünïcödé"],"values":{"2":"straße"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a😀b😀c😀","abca:b:c","ünïcödé"],"values":{"b":"","😀":"abc","ünï":"key_name-1"}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["HELLO","key_name-1","tab\tseparated"],"values":{"ünï":"a.b.c","nav":"日本語のテキスト"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":"a","title":"hello worlda😀b😀c"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"a":{"b":"c"}},2],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"a":"trailing..leading","b":"a.b.c"}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ΣΊΣΥΦΟΣİstanbul"],"values":{}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[[],-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a.b.cHELLO",":","{name} has {count} items"],"values":{"a":"src/a/b.ts","title":"abc"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":","a:b:c"],"values":{"2":"emoji 👍🏽 mix","b":"a:b:c"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["{name} has {count} items",""],"values":{"ünï":"abc"}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"😀":"a","title":"./x/**/*.json😀"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":["x",10],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["😀é"],"values":{"a.b":"a:b:c","nav":"ΣΊΣΥΦΟΣ","a":"😀trailing."}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"nav":"ΣΊΣΥΦΟΣ","b":"ünïcödé"}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ab"],"values":{"title":"ünïcödé","b":"  padded  ","home":"aé"}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["key_name-1","straße"],"values":{"nav":"straße","a.b":"src/a/b.ts"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a😀b😀c"],"values":{"2":"😀"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀","line1\nline2","::"],"values":{}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"10":"ab","a":"a.b.cabc"}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"home":"line1\nline2","nav":"line1\nline2tab\tseparated"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a😀b😀c","trailing.","{name} has {count} itemsline1\nline2"],"values":{}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a😀b😀csrc/a/b.ts"],"values":{"ünï":"😀"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{},2],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["straße😀"],"values":{"nav":"hello world"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":"İstanbul﻿bom","title":"{name} has {count} itemsHELLO","b":"﻿bomtab\tseparated"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":"﻿bom"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["./x/**/*.json"],"values":{}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a:b:c"],"values":{"nav":"﻿bom"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["emoji 👍🏽 mix"],"values":{"b":"a..b","nav":"HELLO"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["tab\tseparated  padded  "],"values":{"ünï":"a:b:c","nav":"emoji 👍🏽 mix"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a..b","ΣΊΣΥΦΟΣ"],"values":{}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello world","{name} has {count} itemsa","src/a/b.ts"],"values":{}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ünïcödé"],"values":{"a.b":"ünïcödé"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ünïcödé"],"values":{"2":"hello world","title":"﻿bom"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ΣΊΣΥΦΟΣ"],"values":{"a.b":"a"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["src/a/b.ts"],"values":{"b":"trailing.","ünï":"a./x/**/*.json"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["straße","a.b.c"],"values":{"10":"﻿bom","b":"😀","a":"a.b.c"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"a":"b"},9007199254740992],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["hello world"],"values":{"10":"{name} has {count} items","title":"a..b","b":"é"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[true,1000],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["a:b:c"],"values":{"title":"a.b.c"}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"a":"a:b:c","nav":"line1\nline2"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a:b:cline1\nline2"],"values":{}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a:b:cab","ünïcödé"],"values":{"10":"a😀b😀c","title":"line1\nline2"}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"10":"trailing."}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀","ns:key.patha:b:c"],"values":{"a.b":"İstanbul"}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["  padded  ","﻿bom","ab"],"values":{"2":"a:b:c","a":"emoji 👍🏽 mix","a.b":"trailing."}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ünïcödé","straße","a.b.c"],"values":{}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a😀b😀c","a.b.c","HELLOa:b:c"],"values":{}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"😀":"ünïcödé","b":"İstanbul"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","a:b:c😀"],"values":{"10":"HELLO","title":"src/a/b.ts","nav":"a..ba"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[{},10],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":"emoji 👍🏽 mix","😀":"ns:key.path"}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["line1\nline2","a.b.c"],"values":{"10":":","ünï":"ns:key.path"}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["{name} has {count} items","src/a/b.ts"],"values":{}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["trailing.","abc","key_name-1"],"values":{"title":"src/a/b.ts","b":"aba.b.c","😀":"straße"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"ünï":"é","home":"Hello World"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[["a",1],-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello world"],"values":{"😀":".leading","ünï":"a:b:c"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["﻿bom日本語のテキスト"],"values":{"title":"hello","home":"İstanbul"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["﻿bom","é","HELLO"],"values":{"2":"Hello World","ünï":"{name} has {count} items","a":"./x/**/*.json.leading"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ab","hello","emoji 👍🏽 mix"],"values":{"home":"ns:key.path","a.b":"trailing."}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"a.b":"tab\tseparatedHELLO","b":"key_name-1"}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é"],"values":{"nav":""}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a","src/a/b.ts",":"],"values":{"10":"ΣΊΣΥΦΟΣhello","home":"ab"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello world","a:b:c"],"values":{"2":"a..b","a.b":"src/a/b.ts"}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[null,{"$num":"NaN"}],"error":"Cannot read properties of null (reading 'values')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["a..b"],"values":{"a.b":"😀"}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello worldns:key.path","line1\nline2"],"values":{"😀":"hello","a":"./x/**/*.json","title":"{name} has {count} items"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é"],"values":{}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["Hello World","a"],"values":{"title":"trailing.","nav":"key_name-1","ünï":"emoji 👍🏽 mix"}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["straße","😀"],"values":{"2":"ΣΊΣΥΦΟΣ","a.b":"straßens:key.path","nav":".leading"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ΣΊΣΥΦΟΣ"],"values":{"10":"  padded  ","😀":"line1\nline2"}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":line1\nline2","key_name-1"],"values":{"b":"ΣΊΣΥΦΟΣtab\tseparated"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello",".leading","ünïcödéa😀b😀c"],"values":{"😀":"😀","ünï":"Hello World","title":"trailing."}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[null,{"$num":"-0"}],"error":"Cannot read properties of null (reading 'values')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["a"],"values":{}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a","key_name-1","a:b:c"],"values":{"10":"aba:b:c","b":"ünïcödé"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["aba.b.c"],"values":{"ünï":"straßea"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["HELLOünïcödé","hello"],"values":{"a":"straße","title":"  padded  "}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":","ns:key.path"],"values":{"10":"src/a/b.tsa","a":"ns:key.path  padded  "}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["日本語のテキスト","ΣΊΣΥΦΟΣİstanbul","a:b:c"],"values":{}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["Hello Worldtrailing.","emoji 👍🏽 mix"],"values":{"nav":"Hello World","😀":"HELLO"}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["{name} has {count} itemstrailing.","a😀b😀c"],"values":{}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["İstanbul","straße","😀日本語のテキスト"],"values":{"10":"src/a/b.tsemoji 👍🏽 mix"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a..b","﻿bom"],"values":{"10":"abc"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":["x",2147483648],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["emoji 👍🏽 mix","ΣΊΣΥΦΟΣ"],"values":{"a":"src/a/b.ts"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"nav":"éİstanbul","b":"  padded  ","a.b":"trailing."}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a.b.c"],"values":{"b":"./x/**/*.json","nav":"ünïcödé"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀﻿bom","./x/**/*.json"],"values":{"b":""}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["src/a/b.ts","İstanbul"],"values":{"10":"a😀b😀c","ünï":"tab\tseparated","home":"a:b:c"}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ΣΊΣΥΦΟΣ","line1\nline2","😀İstanbul"],"values":{}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ab"],"values":{"😀":"hello"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":","line1\nline2"],"values":{"ünï":"hello","b":"a"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"😀":"😀"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","{name} has {count} itemskey_name-1","hello﻿bom"],"values":{"10":"a:b:c","b":"a..b","a":"a"}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"ünï":"a😀b😀c","a":"日本語のテキスト﻿bom"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["line1\nline2"],"values":{}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"home":":"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ns:key.path日本語のテキスト","tab\tseparated"],"values":{}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["HELLO"],"values":{"a":"line1\nline2","b":"ΣΊΣΥΦΟΣ"}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[["a",1],{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"10":"a:b:cstraße","ünï":"straße","title":"Hello World"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ΣΊΣΥΦΟΣ"],"values":{"2":"./x/**/*.json","ünï":"tab\tseparated"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ünïcödé","line1\nline2a"],"values":{"a":"İstanbul","ünï":"a.b.c"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"a":"./x/**/*.json","title":"ünïcödé"}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["key_name-1","😀","ab"],"values":{}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["src/a/b.ts","emoji 👍🏽 mix"],"values":{"ünï":"straße"}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{},-2.5],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["日本語のテキスト","line1\nline2"],"values":{"ünï":"ünïcödé","a.b":"hello world","😀":"{name} has {count} items"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["","😀","a:b:c"],"values":{"10":"line1\nline2","ünï":"é"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"title":"","nav":"😀"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["{name} has {count} items"],"values":{"😀":"a"}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é"],"values":{"a.b":"a.b.c","b":"{name} has {count} items"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[[],9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hellons:key.path"],"values":{"a":"ns:key.path","title":"emoji 👍🏽 mix","ünï":"é"}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[true,100],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{},{"$num":"-0"}],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["a..b","a..b"],"values":{"ünï":"a:b:c"}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":","İstanbul"],"values":{"b":"é"}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["abc"],"values":{"title":"emoji 👍🏽 mix./x/**/*.json"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":":"}},0],"ok":[],"post":true}
+{"fn":"dashOf","args":[[],0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":".leading","title":"﻿bom","b":"{name} has {count} itemsHELLO"}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["日本語のテキスト","a"],"values":{}},{"$num":"Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[".leading","key_name-1"],"values":{}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"title":"a.b.cline1\nline2"}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[0,1000],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["key_name-1ns:key.path","é"],"values":{"home":"line1\nline2","a.b":"HELLO","ünï":"日本語のテキスト"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[true,42],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["ünïcödé","emoji 👍🏽 mix"],"values":{"a.b":"abİstanbul","a":"emoji 👍🏽 mix"}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["﻿bom","a😀b😀c"],"values":{"2":"./x/**/*.json","b":"line1\nline2","😀":"a"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ab"],"values":{"2":"😀","ünï":"a.b.ckey_name-1","😀":"İstanbul"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["hello world","İstanbulΣΊΣΥΦΟΣ"],"values":{"a.b":"Hello WorldHello World","title":"line1\nline2"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["straße"],"values":{}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["key_name-1a..b"],"values":{"b":"hello world"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"😀":"日本語のテキスト","title":"a.b.c"}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a"],"values":{"2":"key_name-1","10":"a","a.b":"a😀b😀c"}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"nav":"trailing."}},1000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["İstanbul","hello world",".leading"],"values":{"nav":"key_name-1"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["emoji 👍🏽 mix","  padded  ","HELLO"],"values":{}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["./x/**/*.json"],"values":{"ünï":"straße"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["key_name-1HELLO","trailing.","a.b.c"],"values":{"a.b":"hello world"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[".leading","ΣΊΣΥΦΟΣ","key_name-1"],"values":{"title":"a..b","nav":"a:b:cHello World"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["{name} has {count} itemsline1\nline2"],"values":{}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["a","  padded  a:b:c","tab\tseparated"],"values":{"2":"ab","home":"a..b"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ab"],"values":{"a":"tab\tseparatedline1\nline2","nav":"  padded  line1\nline2"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["İstanbul","line1\nline2  padded  "],"values":{"home":"a:b:c","a":"a:b:c","title":"ns:key.path"}},1000000],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[":","ab","a"],"values":{}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"a":{"b":"c"}},-2.5],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["HELLO","İstanbul"],"values":{"b":"日本語のテキスト"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["Hello Worldabc","😀"],"values":{}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},{"$num":"NaN"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"2":"./x/**/*.json","10":"  padded  "}},-2.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["emoji 👍🏽 mix","İstanbul"],"values":{}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀",""],"values":{"10":"emoji 👍🏽 mix","title":"ns:key.path{name} has {count} items","a.b":":"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["abc","a..b","日本語のテキストtrailing."],"values":{"nav":"a"}},2147483648],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"dashOf","args":["x",0],"error":"Cannot read properties of undefined (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":["","Hello World😀"],"values":{"😀":":","b":"ΣΊΣΥΦΟΣ"}},0.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"b":"src/a/b.ts"}},-1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"10":"﻿bom","ünï":".leading","b":"a😀b😀c"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["tab\tseparated"],"values":{"ünï":"tab\tseparated","😀":"﻿bom"}},42],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["İstanbul","src/a/b.tsa😀b😀c",".leading"],"values":{"b":"HELLO😀"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["😀"],"values":{"2":"a..b😀","a.b":"key_name-1"}},100],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["Hello Worldİstanbul"],"values":{"2":".leading","nav":"a.b.c"}},{"$num":"-Infinity"}],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["İstanbula.b.c"],"values":{"title":"line1\nline2"}},10],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"a":"a..b","nav":"a.b.c"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"b":".leading"}},3],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},-7.5],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},0.1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},0.30000000000000004],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},1e+21],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},1e-7],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},5e-324],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},1.7976931348623157e+308],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},9007199254740992],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["é","ünïcödé","./x/**/*.json"],"values":{"10":".leading","ünï":"emoji 👍🏽 mixns:key.path"}},{"$num":"-0"}],"ok":[],"post":true}
+{"fn":"shapeName","args":[{"names":["","ns:key.path"],"values":{"2":"  padded  ","title":"HELLO"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing."],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[["a",1]],"error":"Cannot read properties of undefined (reading 'find')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["a😀b😀c"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"a":"b"}],"error":"Cannot read properties of undefined (reading 'shape')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"2":"hello","😀":"straße","title":"a..b😀"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading"],"values":{"ünï":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[""],"values":{"2":"line1\nline2","title":"src/a/b.ts"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[true],"error":"Cannot read properties of undefined (reading 'shape')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["ns:key.path","日本語のテキスト"],"values":{"10":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["Hello World{name} has {count} items"],"values":{"10":"Hello World","home":"hello world","a":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["  padded  ",""],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["src/a/b.ts","﻿bom","straße"],"values":{"2":""}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a":"line1\nline2é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"b":":"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["é","a","  padded  "],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a"],"values":{"10":"Hello World","nav":"hello","home":"straße"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["﻿bom"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["line1\nline2","src/a/b.ts","a..b"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["key_name-1","straße"],"values":{"a":"é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"ünï":":straße","b":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[null],"error":"Cannot read properties of null (reading 'values')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["Hello World"],"values":{"title":"a:b:c","nav":"İstanbul","a.b":"hello world"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["Hello World","trailing..leading","a.b.c"],"values":{"10":"ab","a":"line1\nline2"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a.b.c"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"😀":".leadinga.b.c","ünï":"a..ba😀b😀c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul","😀"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["src/a/b.ts","a","helloa:b:c"],"values":{"2":"HELLO","a":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a😀b😀c","Hello Worldtrailing.","hello"],"values":{"ünï":"a:b:c","😀":"日本語のテキストkey_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["key_name-1","a😀b😀c"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a..b"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ΣΊΣΥΦΟΣtab\tseparated"],"values":{"nav":":","a":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"10":"","a.b":"a..b","nav":"éline1\nline2"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a":"{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"a":{"b":"c"}}],"error":"Cannot read properties of undefined (reading 'shape')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","HELLO","src/a/b.ts"],"values":{"title":"emoji 👍🏽 mix日本語のテキスト"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"title":"{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a":"😀","title":"key_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[0],"error":"Cannot read properties of undefined (reading 'shape')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["a","İstanbul:"],"values":{"nav":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["straße"],"values":{"10":"日本語のテキスト","home":":","a.b":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ab:","ns:key.path"],"values":{"a":"abc"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello world","src/a/b.ts日本語のテキスト","./x/**/*.json"],"values":{"b":"a","😀":"Hello World"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["  padded  ","a😀b😀c"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ab","ns:key.path","İstanbul"],"values":{"title":"trailing.","a.b":"  padded  "}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"home":"Hello World"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödékey_name-1","line1\nline2"],"values":{"10":"straße","nav":"","ünï":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mix"],"values":{"10":"HELLOünïcödé","😀":"ünïcödé","b":"﻿bomkey_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading","Hello World"],"values":{"10":"ünïcödéé","a.b":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["abİstanbul","Hello World"],"values":{"a":":","ünï":"a.b.c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","İstanbula:b:c",":"],"values":{"😀":":","ünï":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"title":"{name} has {count} itemsstraße","nav":"a😀b😀c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"😀":"日本語のテキスト","b":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["é","line1\nline2","Hello Worldab"],"values":{"10":"line1\nline2","ünï":".leading","a.b":"İstanbul"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["  padded  "],"values":{"a.b":"a..bé","b":"a:b:c😀"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a.b.c"],"values":{"😀":"a:b:c","b":"straße"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul","HELLO","trailing."],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["src/a/b.ts"],"values":{"nav":"a:b:c","a.b":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"2":"étab\tseparated","10":"HELLO"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading","emoji 👍🏽 mix","a  padded  "],"values":{"😀":"trailing.","a.b":"İstanbulns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["HELLO","./x/**/*.json"],"values":{"b":"HELLO","home":"a","a.b":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["src/a/b.ts",".leading","abc"],"values":{"a.b":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"nav":"hello world:"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ns:key.path","ünïcödé"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["line1\nline2tab\tseparated","é","a"],"values":{"title":"ünïcödé","a":"ab"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["abc","HELLO","emoji 👍🏽 mix"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a..b","hello world"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"home":"İstanbultab\tseparated","title":"ünïcödé","a":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{}],"error":"Cannot read properties of undefined (reading 'shape')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["hello","a..b"],"values":{"10":"ünïcödé","title":"a😀b😀c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["abc","  padded  "],"values":{"2":"a..b","10":"HELLO","😀":"line1\nline2é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödé"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["﻿bomstraße"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödéemoji 👍🏽 mix","","emoji 👍🏽 mix"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["  padded  "],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello world","","é"],"values":{"10":"./x/**/*.json","nav":"hello"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","é"],"values":{"10":"a😀b😀c","nav":"./x/**/*.json","b":"﻿bom"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["","hello worldtab\tseparated"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["HELLO"],"values":{"a":"{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"2":"﻿bom"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a..b"],"values":{"b":"line1\nline2emoji 👍🏽 mix"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a:b:c"],"values":{"a.b":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ns:key.path","hello world"],"values":{"😀":"ns:key.path","ünï":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödé","a:b:c"],"values":{"2":"{name} has {count} itemsHELLO","10":"﻿bom","ünï":"straße"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ΣΊΣΥΦΟΣHello World"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["HELLO","﻿bom","line1\nline2"],"values":{"10":"a","title":"line1\nline2","home":"hello"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[""],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul","line1\nline2"],"values":{"a":"hello world","title":"ΣΊΣΥΦΟΣ"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["Hello World"],"values":{"😀":"HELLO","nav":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a.b":"  padded  ","a":"a:b:c","nav":"a.b.c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a:b:c","trailing."],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["straße","﻿bom"],"values":{"title":"key_name-1","😀":"abc日本語のテキスト"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"2":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"home":"日本語のテキスト"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["{name} has {count} items"],"values":{"a":"a..b","title":"{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading",":",""],"values":{"😀":"日本語のテキスト","b":"{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"title":"","a":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["😀hello world"],"values":{"2":"ab","10":"a:b:c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"ünï":"  padded  ","b":"ab"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["Hello World","","trailing."],"values":{"title":"ésrc/a/b.ts","b":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"nav":"é","a":"HELLOkey_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["tab\tseparated","hello"],"values":{"home":"ab","a.b":"","😀":"emoji 👍🏽 mix"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello","ns:key.path"],"values":{"nav":":","b":"","home":"İstanbul"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["abns:key.path"],"values":{"title":"😀","a.b":"abc","a":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a..b","straße"],"values":{"10":"é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödé",".leading"],"values":{"a":"{name} has {count} itemsa:b:c","b":"emoji 👍🏽 mix","a.b":"emoji 👍🏽 mix"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["日本語のテキストline1\nline2","tab\tseparated"],"values":{"b":"ΣΊΣΥΦΟΣ"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mix",":","﻿bom"],"values":{"10":"straße","ünï":"ünïcödé","a":"{name} has {count} itemssrc/a/b.ts"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["tab\tseparated"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"nav":"ab","a.b":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[":","ab","trailing."],"values":{"10":"ab","😀":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello","日本語のテキスト"],"values":{"ünï":"é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mix","hello","hello world"],"values":{"10":"Hello WorldHello World","b":"a..b","home":"a:b:c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mixns:key.path","ünïcödé","a..b"],"values":{"2":"ab"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ΣΊΣΥΦΟΣ","ns:key.path日本語のテキスト"],"values":{"b":"😀","a.b":"a😀b😀c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a:b:c",".leadingab","hello world"],"values":{"😀":":","b":":"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["日本語のテキスト"],"values":{"a.b":"trailing.","b":"İstanbul"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["src/a/b.ts"],"values":{"home":"ΣΊΣΥΦΟΣ","title":":"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["😀","  padded  "],"values":{"2":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ns:key.path","a:b:c"],"values":{"b":"😀"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","abc","line1\nline2a:b:c"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödé","line1\nline2","trailing."],"values":{"b":"a..b","home":"trailing.key_name-1","ünï":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.hello"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["HELLO","hello"],"values":{"😀":"ns:key.pathΣΊΣΥΦΟΣ","a":":"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading","straße"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello",".leading","trailing.a.b.c"],"values":{"2":"a😀b😀c","a.b":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"b":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a.b.c{name} has {count} items"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul","é"],"values":{"ünï":"Hello World","title":"./x/**/*.json","😀":"é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello","ΣΊΣΥΦΟΣ","a:b:c"],"values":{"😀":".leading","a.b":"a:b:c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mix"],"values":{"2":"key_name-1","nav":"hello","a.b":"straße"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mix","  padded  .leading"],"values":{"b":"tab\tseparated"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["﻿bomİstanbul","trailing.","{name} has {count} items"],"values":{"ünï":"abc"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":["x"],"error":"Cannot read properties of undefined (reading 'shape')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["HELLO","日本語のテキスト"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a😀b😀c","key_name-1"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","line1\nline2","é"],"values":{"nav":"a:b:ctrailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello","Hello World","HELLOİstanbul"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödé","emoji 👍🏽 mix"],"values":{"😀":"Hello World","nav":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","ünïcödé"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ΣΊΣΥΦΟΣ"],"values":{"b":"a.b.c","a":"key_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a","ünïcödé"],"values":{"2":"hello world","a.b":"","b":"ünïcödéİstanbul"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a":"hello"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["{name} has {count} items","tab\tseparated"],"values":{"😀":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul"],"values":{"home":"abc","title":"é","b":"line1\nline2hello world"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading"],"values":{"10":"emoji 👍🏽 mix","title":"ésrc/a/b.ts"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ΣΊΣΥΦΟΣ","ΣΊΣΥΦΟΣ"],"values":{"2":"line1\nline2ünïcödé","nav":"ΣΊΣΥΦΟΣ"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"2":"a.b.c","10":"hello","title":"é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["HELLO","ab"],"values":{"10":"hello world"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["key_name-1","ns:key.patha😀b😀c","a.b.c"],"values":{"ünï":"HELLO","b":"é"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["😀","Hello World"],"values":{"2":"  padded  ","b":"./x/**/*.json"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["./x/**/*.json"],"values":{"nav":"İstanbul","a":"hello"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.abc"],"values":{"😀":"a","home":"a..b"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["abc","ΣΊΣΥΦΟΣ","😀"],"values":{"10":"ünïcödé./x/**/*.json","title":"src/a/b.ts","ünï":"﻿bomns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[":","ΣΊΣΥΦΟΣ","İstanbul"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a..bHELLO","é"],"values":{"ünï":"ab","😀":"trailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["﻿bom"],"values":{"2":"a","10":"key_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"a":"a:b:c","😀":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["tab\tseparated"],"values":{"nav":"ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello","./x/**/*.json"],"values":{"2":":","title":"日本語のテキスト"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a..b"],"values":{"2":"ΣΊΣΥΦΟΣ","10":"a:b:c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a😀b😀c","😀"],"values":{"ünï":"a","home":"ns:key.path","a.b":"﻿bomstraße"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[[]],"error":"Cannot read properties of undefined (reading 'find')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["line1\nline2  padded  "],"values":{"😀":"😀{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul","a😀b😀c"],"values":{"a":"./x/**/*.jsonsrc/a/b.ts"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["﻿bom","tab\tseparated","emoji 👍🏽 mix"],"values":{"a.b":"﻿bomkey_name-1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["  padded  ","Hello World","hello world"],"values":{"title":"abctrailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"home":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[""],"values":{"b":"line1\nline2","a":"ab"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["Hello World","é"],"values":{"2":"{name} has {count} items","10":"{name} has {count} items"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ab","a.b.cab"],"values":{"10":"tab\tseparated","b":"a","a.b":"😀"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[":"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","ünïcödé","a..b"],"values":{"2":"İstanbul","title":"İstanbul","😀":":"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["tab\tseparated",".leading"],"values":{"home":"src/a/b.ts","ünï":"ab"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"2":"abc","title":"","nav":"hello日本語のテキスト"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["emoji 👍🏽 mix"],"values":{"2":"./x/**/*.json","😀":"HELLO","nav":"😀"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["hello world"],"values":{"2":"a.b.ca"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["key_name-1straße","src/a/b.ts"],"values":{"😀":"straße","ünï":""}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["İstanbul"],"values":{"10":"aünïcödé","home":"ab"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leadingkey_name-1","a..bHello World","😀"],"values":{"😀":":Hello World"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["straße"],"values":{"2":"HELLOtrailing.","nav":"hello"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["src/a/b.ts"],"values":{"10":"a😀b😀c","ünï":"a.b.c","a":"src/a/b.ts"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ab.leading","emoji 👍🏽 mixΣΊΣΥΦΟΣ"],"values":{"10":"  padded  😀","home":"trailing.tab\tseparated"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["a.b.c","İstanbul"],"values":{"😀":"a😀b😀c","title":":line1\nline2","home":"a😀b😀c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["é",":tab\tseparated"],"values":{"title":"a.b.c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"ünï":"emoji 👍🏽 mixtrailing."}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["😀","key_name-1"],"values":{"10":"ab","b":".leading"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[":","hello world","{name} has {count} items"],"values":{"b":"trailing.","nav":"./x/**/*.json"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["😀","😀","straße"],"values":{"home":"é","a":"ab","title":"ns:key.path"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["é:","hello",":"],"values":{"home":"ns:key.path","a.b":"ünïcödé","title":"ünïcödé"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["trailing.","key_name-1","hello worldline1\nline2"],"values":{"nav":"src/a/b.ts","😀":"emoji 👍🏽 mix","home":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödéΣΊΣΥΦΟΣ"],"values":{"a.b":"straßea:b:c"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[":","日本語のテキスト"],"values":{"ünï":"ünïcödé","😀":"ΣΊΣΥΦΟΣ","a.b":"a"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["","a.b.c","{name} has {count} items"],"values":{"title":"hello world"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[".leading","日本語のテキストhello world","hello world"],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ünïcödé"],"values":{"nav":"src/a/b.ts"}}],"ok":"rectangle","post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1"}},1],"ok":[3,3],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1"}},2.5],"ok":[7.5,7.5],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"8 4"}},2],"ok":[16,8],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":" 1  2\t3\n4 "}},1],"ok":[1,2,3,4],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"3px 1e1 .5 5. -2 0 x Infinity -Infinity 1e400 1e-3"}},3],"ok":[9,30,1.5,15,0.003],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"1 2 3﻿4　5"}},1],"ok":[1,2,3,4,5],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":""}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"+4 +.5e+1 0x10 1_000 ٣"}},1],"ok":[4,5,1],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"2 2"}},0],"ok":[0,0],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"2 2"}},-1],"ok":[-2,-2],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":"0.1 0.2 0.30000000000000004 123456789012345678901234567890"}},7],"ok":[0.7000000000000001,1.4000000000000001,2.1000000000000005,8.641975230864197e+29],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":5}},1],"error":"(style.values.dashPattern ?? \"3 3\").split is not a function","error_type":"TypeError","post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"1","dashPattern":null}},1],"ok":[3,3],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":"0","dashPattern":"1 1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"dashed":1}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":null},1],"error":"Cannot read properties of null (reading 'dashed')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":["ellipse"],"values":{}}],"ok":"ellipse","post":true}
+{"fn":"shapeName","args":[{"names":["whiteSpace","rhombus","ellipse"],"values":{}}],"ok":"rhombus","post":true}
+{"fn":"shapeName","args":[{"names":["text"],"values":{"shape":"mxgraph.flowchart.decision"}}],"ok":"mxgraph.flowchart.decision","post":true}
+{"fn":"shapeName","args":[{"names":["swimlane"],"values":{}}],"ok":"swimlane","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":["image"],"values":{}}],"ok":"image","post":true}
+{"fn":"shapeName","args":[{"names":["mxgraph.basic.star"],"values":{}}],"ok":"mxgraph.basic.star","post":true}
+{"fn":"shapeName","args":[{"names":["Ellipse","ellipse "],"values":{}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[1,null,"cylinder3"],"values":{}}],"ok":"cylinder3","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":""}}],"ok":"","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":5}}],"ok":5,"post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":null}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":"ellipse","values":{}}],"error":"style.names.find is not a function","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"names":null,"values":{}}],"error":"Cannot read properties of null (reading 'find')","error_type":"TypeError","post":true}
+{"fn":"shapeName","args":[{"values":{}}],"error":"Cannot read properties of undefined (reading 'find')","error_type":"TypeError","post":true}
+{"fn":"labelPositionOf","args":[-0.5],"ok":{"section":"MIDDLE_TO_START","offset":0.5,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[0.25],"ok":{"section":"MIDDLE_TO_END","offset":0.25,"offAxis":"NONE"},"post":true}
+{"fn":"labelPositionOf","args":[-3],"ok":{"section":"MIDDLE_TO_START","offset":1,"offAxis":"NONE"},"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"container":"1","html":"1","pairdrawName":"Card","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"Accent","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"rounded":"1","whiteSpace":"wrap","html":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"edgeStyle":"orthogonalEdgeStyle","rounded":"0","html":"1","exitX":"0.25","exitY":"0.75","entryX":"0.1","entryY":"0.9","exitPerimeter":"0","entryPerimeter":"0","endArrow":"block","strokeColor":"#123456","strokeWidth":"2","jettySize":"auto"}},2],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"rounded":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"container":"1","html":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"edgeStyle":"orthogonalEdgeStyle","endArrow":"classic","html":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"edgeStyle":"orthogonalEdgeStyle","rounded":"0","html":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRot-One","rotation":"25","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRot-Two","rotation":"10","flipH":"1","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupFlip-One","flipH":"1","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupFlip-Two","rotation":"15","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRotFlip-One","rotation":"155","flipH":"1","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRotFlip-Two","rotation":"170","fillColor":"none","strokeColor":"none"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-A"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-B","rotation":"15","flipH":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-A"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-B","rotation":"-10"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-A"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-B","flipV":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-A","fillColor":"#FFFFFF","strokeColor":"#000000"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-B","rotation":"15","flipH":"1","fillColor":"#FFFFFF","strokeColor":"#000000"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-A","fillColor":"#FFFFFF","strokeColor":"#000000"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-B","rotation":"-10","fillColor":"#FFFFFF","strokeColor":"#000000"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-A","fillColor":"#FFFFFF","strokeColor":"#000000"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-B","rotation":"-180","flipH":"1","fillColor":"#FFFFFF","strokeColor":"#000000"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["ellipse"],"values":{"whiteSpace":"wrap","html":"1","fillColor":"#d5e8d4","strokeColor":"#82b366"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":["rhombus"],"values":{"whiteSpace":"wrap","html":"1","fillColor":"#fff2cc","strokeColor":"#d6b656"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"rounded":"1","whiteSpace":"wrap","html":"1","fillColor":"#dae8fc","strokeColor":"#6c8ebf"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"cylinder3","whiteSpace":"wrap","html":"1","fillColor":"#e1d5e7","strokeColor":"#9673a6"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"document","whiteSpace":"wrap","html":"1","fillColor":"#f8cecc","strokeColor":"#b85450"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"edgeStyle":"orthogonalEdgeStyle","html":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"endArrow":"none","dashed":"1","html":"1"}},1],"ok":[3,3],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"curved":"1","endArrow":"open","html":"1","strokeColor":"#b85450"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"ellipse","perimeter":"ellipsePerimeter","pairdrawName":"Order%20placed","whiteSpace":"wrap","html":"1","fillColor":"#D5E8D4","strokeColor":"#82B366","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"rhombus","perimeter":"rhombusPerimeter","pairdrawName":"In%20stock%3F","whiteSpace":"wrap","html":"1","fillColor":"#FFF2CC","strokeColor":"#D6B656","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"rounded":"1","pairdrawName":"Ship%20order","whiteSpace":"wrap","html":"1","fillColor":"#DAE8FC","strokeColor":"#6C8EBF","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"cylinder3","pairdrawName":"Inventory","whiteSpace":"wrap","html":"1","fillColor":"#E1D5E7","strokeColor":"#9673A6","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"document","pairdrawName":"Back-order","whiteSpace":"wrap","html":"1","fillColor":"#F8CECC","strokeColor":"#B85450","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"triangle","direction":"north","perimeter":"trianglePerimeter","pairdrawName":"Up%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"170"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"triangle","direction":"north","perimeter":"trianglePerimeter","pairdrawName":"Quarter%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-120","flipH":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"parallelogram","flipH":"1","perimeter":"parallelogramPerimeter","pairdrawName":"Left%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-40"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"rhombus","perimeter":"rhombusPerimeter","pairdrawName":"Both%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"105","flipH":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"triangle","direction":"north","perimeter":"trianglePerimeter","pairdrawName":"Up","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-20","flipV":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"triangle","direction":"east","perimeter":"trianglePerimeter","pairdrawName":"Quarter","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"parallelogram","perimeter":"parallelogramPerimeter","pairdrawName":"Left","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"10"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"shape":"rhombus","perimeter":"rhombusPerimeter","pairdrawName":"Both","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"45","flipH":"1","flipV":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawName":"RT%20Rotated","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"90"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"pairdrawName":"RT%20Flipped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-30","flipH":"1"}},1],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"edgeStyle":"orthogonalEdgeStyle","rounded":"1","html":"1","startArrow":"diamond","endArrow":"diamond","strokeColor":"#757575","strokeWidth":"4","exitX":"0","exitY":"0.5","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top"}},4],"ok":[],"post":true}
+{"fn":"dashOf","args":[{"names":[],"values":{"edgeStyle":"orthogonalEdgeStyle","rounded":"1","html":"1","startArrow":"diamond","endArrow":"diamond","strokeColor":"#757575","strokeWidth":"4","exitX":"0.02","exitY":"1.06","exitPerimeter":"0","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top"}},4],"ok":[],"post":true}
+{"fn":"labelPositionOf","args":[0],"ok":null,"post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"container":"1","html":"1","pairdrawName":"Card","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"Accent","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["text"],"values":{"html":"1","whiteSpace":"wrap","pairdrawName":"Label","fontSize":"14","fontColor":"#000000","align":"left","verticalAlign":"top"}}],"ok":"text","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"rounded":"1","whiteSpace":"wrap","html":"1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"rounded":"1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"container":"1","html":"1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"GroupRot"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRot-One","rotation":"25","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRot-Two","rotation":"10","flipH":"1","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"GroupFlip"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupFlip-One","flipH":"1","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupFlip-Two","rotation":"15","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"GroupRotFlip"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRotFlip-One","rotation":"155","flipH":"1","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"GroupRotFlip-Two","rotation":"170","fillColor":"none","strokeColor":"none"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"DrawRot","rotation":"25"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-A"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-B","rotation":"15","flipH":"1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"DrawFlip","flipH":"1"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-A"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-B","rotation":"-10"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"DrawRotFlip","rotation":"25","flipV":"1"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-A"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-B","flipV":"1"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"DrawRot"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-A","fillColor":"#FFFFFF","strokeColor":"#000000"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRot-B","rotation":"15","flipH":"1","fillColor":"#FFFFFF","strokeColor":"#000000"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"DrawFlip"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-A","fillColor":"#FFFFFF","strokeColor":"#000000"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawFlip-B","rotation":"-10","fillColor":"#FFFFFF","strokeColor":"#000000"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"DrawRotFlip"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-A","fillColor":"#FFFFFF","strokeColor":"#000000"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawType":"RECTANGLE","pairdrawName":"DrawRotFlip-B","rotation":"-180","flipH":"1","fillColor":"#FFFFFF","strokeColor":"#000000"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":["ellipse"],"values":{"whiteSpace":"wrap","html":"1","fillColor":"#d5e8d4","strokeColor":"#82b366"}}],"ok":"ellipse","post":true}
+{"fn":"shapeName","args":[{"names":["rhombus"],"values":{"whiteSpace":"wrap","html":"1","fillColor":"#fff2cc","strokeColor":"#d6b656"}}],"ok":"rhombus","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"rounded":"1","whiteSpace":"wrap","html":"1","fillColor":"#dae8fc","strokeColor":"#6c8ebf"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"cylinder3","whiteSpace":"wrap","html":"1","fillColor":"#e1d5e7","strokeColor":"#9673a6"}}],"ok":"cylinder3","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"document","whiteSpace":"wrap","html":"1","fillColor":"#f8cecc","strokeColor":"#b85450"}}],"ok":"document","post":true}
+{"fn":"shapeName","args":[{"names":["text"],"values":{"html":"1","align":"left","fontStyle":"2","fontColor":"#666666"}}],"ok":"text","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"ellipse","perimeter":"ellipsePerimeter","pairdrawName":"Order%20placed","whiteSpace":"wrap","html":"1","fillColor":"#D5E8D4","strokeColor":"#82B366","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}}],"ok":"ellipse","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"rhombus","perimeter":"rhombusPerimeter","pairdrawName":"In%20stock%3F","whiteSpace":"wrap","html":"1","fillColor":"#FFF2CC","strokeColor":"#D6B656","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}}],"ok":"rhombus","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"rounded":"1","pairdrawName":"Ship%20order","whiteSpace":"wrap","html":"1","fillColor":"#DAE8FC","strokeColor":"#6C8EBF","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"cylinder3","pairdrawName":"Inventory","whiteSpace":"wrap","html":"1","fillColor":"#E1D5E7","strokeColor":"#9673A6","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}}],"ok":"cylinder3","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"document","pairdrawName":"Back-order","whiteSpace":"wrap","html":"1","fillColor":"#F8CECC","strokeColor":"#B85450","fontSize":"12","fontColor":"#000000","align":"center","verticalAlign":"middle"}}],"ok":"document","post":true}
+{"fn":"shapeName","args":[{"names":["text"],"values":{"html":"1","whiteSpace":"wrap","pairdrawName":"Checked%20nightly","fontSize":"12","fontColor":"#666666","fontStyle":"2","align":"left","verticalAlign":"middle"}}],"ok":"text","post":true}
+{"fn":"shapeName","args":[{"names":["group"],"values":{"pairdrawName":"Group"}}],"ok":"group","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"triangle","direction":"north","perimeter":"trianglePerimeter","pairdrawName":"Up%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"170"}}],"ok":"triangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"triangle","direction":"north","perimeter":"trianglePerimeter","pairdrawName":"Quarter%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-120","flipH":"1"}}],"ok":"triangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"parallelogram","flipH":"1","perimeter":"parallelogramPerimeter","pairdrawName":"Left%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-40"}}],"ok":"parallelogram","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"rhombus","perimeter":"rhombusPerimeter","pairdrawName":"Both%20grouped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"105","flipH":"1"}}],"ok":"rhombus","post":true}
+{"fn":"shapeName","args":[{"names":["text"],"values":{"html":"1","whiteSpace":"wrap","pairdrawName":"Note","rotation":"-30","flipH":"1","fontSize":"14","fontColor":"#000000","align":"left","verticalAlign":"top"}}],"ok":"text","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"triangle","direction":"north","perimeter":"trianglePerimeter","pairdrawName":"Up","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-20","flipV":"1"}}],"ok":"triangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"triangle","direction":"east","perimeter":"trianglePerimeter","pairdrawName":"Quarter","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top"}}],"ok":"triangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"parallelogram","perimeter":"parallelogramPerimeter","pairdrawName":"Left","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"10"}}],"ok":"parallelogram","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"shape":"rhombus","perimeter":"rhombusPerimeter","pairdrawName":"Both","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"45","flipH":"1","flipV":"1"}}],"ok":"rhombus","post":true}
+{"fn":"shapeName","args":[{"names":["text"],"values":{"html":"1","whiteSpace":"wrap","pairdrawName":"Mirrored","rotation":"-15","flipH":"1","fontSize":"14","fontColor":"#000000","align":"left","verticalAlign":"top"}}],"ok":"text","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawName":"RT%20Rotated","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"90"}}],"ok":"rectangle","post":true}
+{"fn":"shapeName","args":[{"names":[],"values":{"pairdrawName":"RT%20Flipped","whiteSpace":"wrap","html":"1","fillColor":"none","strokeColor":"none","fontSize":"16","fontColor":"#000000","align":"center","verticalAlign":"top","rotation":"-30","flipH":"1"}}],"ok":"rectangle","post":true}

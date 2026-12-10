@@ -1,0 +1,274 @@
+//! The Rust port of the draw.io import helpers in `packages/core/src/io/formats/drawio/` that take
+//! plain values: `labelPositionOf`, `dashOf` and `shapeName`. Styles cross as the bindings' marker
+//! JSON and are read as [`JsValue`], with V8's property reads and `Number.parseFloat`.
+
+#![forbid(unsafe_code)]
+
+use js_value::{JsObject, JsValue, ops, units};
+
+fn arg(value: &serde_json::Value) -> Result<JsValue, String> {
+    js_value::from_marker_json(&value.to_string())
+}
+
+fn out(value: &JsValue) -> Result<serde_json::Value, String> {
+    serde_json::from_str(&js_value::to_marker_json(value)).map_err(|e| e.to_string())
+}
+
+/// `style.values`. An array inherits `Array.prototype.values`, a function whose own properties
+/// read as `undefined`, as an empty object's do.
+fn values_of(style: &JsValue) -> Result<JsValue, String> {
+    match style {
+        JsValue::Array(_) => Ok(JsValue::Object(JsObject::new())),
+        _ => ops::get(style, "values"),
+    }
+}
+
+fn not_a_function(what: &str) -> String {
+    format!("TypeError: {what} is not a function")
+}
+
+/// draw.io shapes, by their `shape` value or stylesheet name (`SHAPES` in `shapes.ts`).
+const SHAPES: [&str; 50] = [
+    "rectangle",
+    "label",
+    "ellipse",
+    "doubleEllipse",
+    "rhombus",
+    "triangle",
+    "parallelogram",
+    "trapezoid",
+    "hexagon",
+    "cylinder",
+    "cylinder3",
+    "datastore",
+    "document",
+    "process",
+    "manualInput",
+    "internalStorage",
+    "step",
+    "note",
+    "folder",
+    "cross",
+    "singleArrow",
+    "callout",
+    "sumEllipse",
+    "orEllipse",
+    "mxgraph.flowchart.process",
+    "mxgraph.flowchart.decision",
+    "mxgraph.flowchart.terminator",
+    "mxgraph.flowchart.start_1",
+    "mxgraph.flowchart.start_2",
+    "mxgraph.flowchart.on-page_reference",
+    "mxgraph.flowchart.data",
+    "mxgraph.flowchart.database",
+    "mxgraph.flowchart.stored_data",
+    "mxgraph.flowchart.direct_data",
+    "mxgraph.flowchart.document",
+    "mxgraph.flowchart.multi-document",
+    "mxgraph.flowchart.predefined_process",
+    "mxgraph.flowchart.manual_input",
+    "mxgraph.flowchart.internal_storage",
+    "mxgraph.flowchart.summing_function",
+    "mxgraph.flowchart.or",
+    "mxgraph.flowchart.extract_or_measurement",
+    "mxgraph.flowchart.merge_or_storage",
+    "mxgraph.basic.pentagon",
+    "mxgraph.basic.octagon2",
+    "mxgraph.basic.star",
+    "mxgraph.basic.plus",
+    "mxgraph.basic.rectCallout",
+    "mxgraph.basic.oval_callout",
+    // `SHAPE_NAMES` adds these to the keys of `SHAPES`.
+    "text",
+];
+const EXTRA_SHAPE_NAMES: [&str; 3] = ["swimlane", "group", "image"];
+
+/// Port of `labelPositionOf` (`packages/core/src/io/formats/drawio/edges.ts:83`).
+pub fn label_position_of(x: f64) -> Result<Option<serde_json::Value>, String> {
+    if x == 0.0 {
+        return Ok(None);
+    }
+    let mut position = JsObject::new();
+    let section = if x < 0.0 {
+        "MIDDLE_TO_START"
+    } else {
+        "MIDDLE_TO_END"
+    };
+    position.insert("section", JsValue::string(section));
+    // `Math.min(1, NaN)` is NaN.
+    let offset = if x.is_nan() { x } else { x.abs().min(1.0) };
+    position.insert("offset", JsValue::Number(offset));
+    position.insert("offAxis", JsValue::string("NONE"));
+    out(&JsValue::Object(position)).map(Some)
+}
+
+/// `Number.parseFloat(text)`: the longest decimal literal after leading white space, else NaN.
+fn parse_float(text: &[u16]) -> f64 {
+    let start = text
+        .iter()
+        .position(|&u| !char::from_u32(u32::from(u)).is_some_and(ops::is_js_space))
+        .unwrap_or(text.len());
+    let s: Vec<u8> = text[start..]
+        .iter()
+        .map_while(|&u| u8::try_from(u).ok().filter(u8::is_ascii))
+        .collect();
+    let mut i = 0;
+    if matches!(s.first(), Some(b'+' | b'-')) {
+        i = 1;
+    }
+    let negative = s.first() == Some(&b'-');
+    if s[i..].starts_with(b"Infinity") {
+        return if negative {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
+    let digits = |from: usize| s[from..].iter().take_while(|b| b.is_ascii_digit()).count();
+    let whole = digits(i);
+    let mut end = i + whole;
+    let mut fraction = 0;
+    if s.get(end) == Some(&b'.') {
+        fraction = digits(end + 1);
+        if whole > 0 || fraction > 0 {
+            end += 1 + fraction;
+        }
+    }
+    if whole == 0 && fraction == 0 {
+        return f64::NAN;
+    }
+    if matches!(s.get(end), Some(b'e' | b'E')) {
+        let mut e = end + 1;
+        if matches!(s.get(e), Some(b'+' | b'-')) {
+            e += 1;
+        }
+        let exponent = digits(e);
+        if exponent > 0 {
+            end = e + exponent;
+        }
+    }
+    let literal = String::from_utf8_lossy(&s[..end]);
+    literal.parse().unwrap_or(f64::NAN)
+}
+
+fn is_space_unit(u: u16) -> bool {
+    char::from_u32(u32::from(u)).is_some_and(ops::is_js_space)
+}
+
+/// `text.split(/\s+/)`.
+fn split_spaces(text: &[u16]) -> Vec<&[u16]> {
+    if text.is_empty() {
+        return vec![text];
+    }
+    let mut parts = Vec::new();
+    let mut from = 0;
+    let mut i = 0;
+    while i < text.len() {
+        if is_space_unit(text[i]) {
+            parts.push(&text[from..i]);
+            while i < text.len() && is_space_unit(text[i]) {
+                i += 1;
+            }
+            from = i;
+        } else {
+            i += 1;
+        }
+    }
+    parts.push(&text[from..]);
+    parts
+}
+
+/// Port of `dashOf` (`packages/core/src/io/formats/drawio/paint.ts:77`).
+pub fn dash_of(style: serde_json::Value, weight: f64) -> Result<serde_json::Value, String> {
+    let style = arg(&style)?;
+    let values = values_of(&style)?;
+    let dashed = ops::get(&values, "dashed")?;
+    if !ops::strict_equals(&dashed, &JsValue::string("1")) {
+        return out(&JsValue::Array(Vec::new()));
+    }
+    let pattern = match ops::get(&values, "dashPattern")? {
+        JsValue::Undefined | JsValue::Null => units("3 3"),
+        JsValue::String(s) => s,
+        _ => {
+            return Err(not_a_function(
+                "(style.values.dashPattern ?? \"3 3\").split",
+            ));
+        }
+    };
+    let dash = split_spaces(&pattern)
+        .into_iter()
+        .map(parse_float)
+        .filter(|n| n.is_finite() && *n > 0.0)
+        .map(|n| JsValue::Number(n * weight))
+        .collect();
+    out(&JsValue::Array(dash))
+}
+
+/// Port of `shapeName` (`packages/core/src/io/formats/drawio/shapes.ts:75`).
+pub fn shape_name(style: serde_json::Value) -> Result<serde_json::Value, String> {
+    let style = arg(&style)?;
+    let shape = ops::get(&values_of(&style)?, "shape")?;
+    if !ops::nullish(&shape) {
+        return out(&shape);
+    }
+    let names = ops::get(&style, "names")?;
+    ops::check_readable(&names, "find")?;
+    let JsValue::Array(names) = names else {
+        return Err(not_a_function("style.names.find"));
+    };
+    let known = |name: &&JsValue| match name {
+        JsValue::String(s) => SHAPES
+            .iter()
+            .chain(EXTRA_SHAPE_NAMES.iter())
+            .any(|known| units(known) == *s),
+        _ => false,
+    };
+    match names.iter().find(known) {
+        Some(name) => out(name),
+        None => out(&JsValue::string("rectangle")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn float(text: &str) -> f64 {
+        parse_float(&units(text))
+    }
+
+    #[test]
+    fn parse_float_reads_prefixes() {
+        assert_eq!(float("3px"), 3.0);
+        assert_eq!(float(" .5"), 0.5);
+        assert_eq!(float("1e3x"), 1000.0);
+        assert_eq!(float("1e"), 1.0);
+        assert_eq!(float("-Infinityx"), f64::NEG_INFINITY);
+        assert!(float(".").is_nan());
+        assert!(float("").is_nan());
+        assert_eq!(float("5."), 5.0);
+    }
+
+    #[test]
+    fn split_matches_js() {
+        assert_eq!(split_spaces(&units(" 3  4 ")).len(), 4);
+        assert_eq!(split_spaces(&units("")).len(), 1);
+    }
+
+    #[test]
+    fn dash_scales_by_weight() -> Result<(), String> {
+        let style =
+            serde_json::json!({"names": [], "values": {"dashed": "1", "dashPattern": "2 0 x 4"}});
+        assert_eq!(dash_of(style, 2.0)?, serde_json::json!([4, 8]));
+        Ok(())
+    }
+
+    #[test]
+    fn shape_name_falls_back() -> Result<(), String> {
+        let style = serde_json::json!({"names": ["foo", "ellipse"], "values": {}});
+        assert_eq!(shape_name(style)?, serde_json::json!("ellipse"));
+        let style = serde_json::json!({"names": "x", "values": {}});
+        assert!(shape_name(style).is_err());
+        Ok(())
+    }
+}

@@ -1,0 +1,206 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/drawio/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-drawio-rs",
+  "exports": [
+    {
+      "name": "labelPositionOf",
+      "file": "packages/core/src/io/formats/drawio/edges.ts",
+      "line": 83,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorLabelPosition | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dashOf",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shapeName",
+      "file": "packages/core/src/io/formats/drawio/shapes.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createEdge",
+      "file": "packages/core/src/io/formats/drawio/edges.ts",
+      "line": 106,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindEdge",
+      "file": "packages/core/src/io/formats/drawio/edges.ts",
+      "line": 233,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "keptEdge",
+      "file": "packages/core/src/io/formats/drawio/edges.ts",
+      "line": 291,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sceneGraphToDrawIO",
+      "file": "packages/core/src/io/formats/drawio/export.ts",
+      "line": 580,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawioToSceneGraph",
+      "file": "packages/core/src/io/formats/drawio/index.ts",
+      "line": 313,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readLabel",
+      "file": "packages/core/src/io/formats/drawio/label.ts",
+      "line": 116,
+      "reason": "uses `Label`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "labelTextHTML",
+      "file": "packages/core/src/io/formats/drawio/label.ts",
+      "line": 162,
+      "reason": "draw.io export only, dropped (ADR-002/003)"
+    },
+    {
+      "name": "shapePaint",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 40,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "paintOpacity",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 69,
+      "reason": "draw.io export only, dropped (ADR-002/003)"
+    },
+    {
+      "name": "lineColor",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 87,
+      "reason": "needs tryParseColor, which lives only in the napi crate sg-color-rs (no shared crate)"
+    },
+    {
+      "name": "labelFormat",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 92,
+      "reason": "needs tryParseColor and parseCSSFontFamily, which live only in the napi crates sg-color-rs and sg-css-rs (no shared crate)"
+    },
+    {
+      "name": "labelFields",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 117,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "round",
+      "file": "packages/core/src/io/formats/drawio/placement.ts",
+      "line": 26,
+      "reason": "draw.io export only, dropped (ADR-002/003)"
+    },
+    {
+      "name": "placed",
+      "file": "packages/core/src/io/formats/drawio/placement.ts",
+      "line": 60,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "placedValues",
+      "file": "packages/core/src/io/formats/drawio/placement.ts",
+      "line": 83,
+      "reason": "draw.io export only, dropped (ADR-002/003)"
+    },
+    {
+      "name": "isDrawioCellNode",
+      "file": "packages/core/src/io/formats/drawio/placement.ts",
+      "line": 105,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "endpointPagePoint",
+      "file": "packages/core/src/io/formats/drawio/placement.ts",
+      "line": 118,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "placedEndpoint",
+      "file": "packages/core/src/io/formats/drawio/placement.ts",
+      "line": 181,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "vertexKind",
+      "file": "packages/core/src/io/formats/drawio/shapes.ts",
+      "line": 100,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawioShapeValues",
+      "file": "packages/core/src/io/formats/drawio/shapes.ts",
+      "line": 165,
+      "reason": "uses `SHAPE_WITH_TEXT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawioWriteWarnings",
+      "file": "packages/core/src/io/formats/drawio/warnings.ts",
+      "line": 27,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawioWriteWarningText",
+      "file": "packages/core/src/io/formats/drawio/warnings.ts",
+      "line": 38,
+      "reason": "draw.io export warnings only, dropped (ADR-002/003)"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -15,7 +15,9 @@ mod generated;
 pub mod value;
 
 pub use generated::*;
-pub use value::{Field, JsMap, JsString, KeyOrder, Record, Slot, Unknown, Val};
+pub use value::{
+    Field, JsMap, JsString, KeyOrder, Record, Slot, Unknown, Val, read_spelled, spell_units,
+};
 
 /// A whole node from marker JSON text, as `checkNode` accepts it.
 pub fn decode_node(text: &str) -> Result<SceneNode, String> {

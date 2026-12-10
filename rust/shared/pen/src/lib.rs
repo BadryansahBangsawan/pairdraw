@@ -2,69 +2,80 @@
 //! validated document (`parsePenDocument`), with the comment stripping it allows and the
 //! messages V8 and Valibot give for text that is not one.
 //!
-//! Not here yet: building the scene graph from a document (`buildPenGraph`) and writing one
-//! (`penDocumentFromGraph`); `rust/pen-graph-rs/src/port.rs` says what they wait for.
+//! [`read`] builds a document's layers and variables on a Rust graph (`buildPenGraph`) for the
+//! documents it covers. Not here yet: writing a graph back (`penDocumentFromGraph`).
 
 #![forbid(unsafe_code)]
 
+pub mod assets;
+pub mod images;
 pub mod json_error;
 pub mod jsonc;
+pub mod read;
 pub mod schema;
+pub mod write;
 
 use js_value::JsValue;
+use scene_graph::types::JsString;
 use valibot::Issue;
 
 pub use jsonc::strip_json_comments;
 
-fn units_text(units: &[u16]) -> String {
-    String::from_utf16_lossy(units)
+fn units(text: &str) -> Vec<u16> {
+    text.encode_utf16().collect()
 }
 
-/// `v.summarize(issues)`: each message, with its dot path when it has one.
-fn summarize(issues: &[Issue]) -> String {
-    let mut lines = Vec::new();
-    for issue in issues {
-        let mut line = format!("× {}", issue.message);
-        let keys: Vec<String> = issue
+/// `v.summarize(issues)`: each message, with its dot path when it has one, as UTF-16 code units
+/// (a path key may hold a lone surrogate).
+fn summarize(issues: &[Issue]) -> Vec<u16> {
+    let mut out = Vec::new();
+    for (index, issue) in issues.iter().enumerate() {
+        if index > 0 {
+            out.extend(units("\n"));
+        }
+        out.extend(units(&format!("× {}", issue.message)));
+        let keys: Vec<Vec<u16>> = issue
             .path
             .iter()
             .flatten()
             .map(|item| match &item.key {
-                JsValue::String(units) => units_text(units),
-                JsValue::Number(n) => js_json::number_to_string(*n),
-                other => valibot::stringify(other),
+                JsValue::String(key) => key.clone(),
+                JsValue::Number(n) => units(&js_json::number_to_string(*n)),
+                other => units(&valibot::stringify(other)),
             })
             .collect();
         if !keys.is_empty() {
-            line.push_str(&format!("\n  → at {}", keys.join(".")));
+            out.extend(units("\n  → at "));
+            out.extend(keys.join(&u16::from(b'.')));
         }
-        lines.push(line);
     }
-    lines.join("\n")
+    out
 }
 
 /// `parsePenDocument(json)` (read.ts:103): the document, or the `Error` it throws for text that
-/// is not one (`Not a .pen document: <summary>`).
-pub fn parse_pen_document(json: &[u16]) -> Result<JsValue, String> {
+/// is not one (`Not a .pen document: <summary>`), as UTF-16 code units: V8's message can quote
+/// half of a surrogate pair.
+pub fn parse_pen_document(json: &[u16]) -> Result<JsValue, JsString> {
     let text = strip_json_comments(json);
     let parsed = match js_json::parse(&text) {
         Some(value) => value,
         None => {
             let reason = json_error::json_parse_error(&text).unwrap_or_default();
-            return Err(format!(
-                "Error: Not a .pen document: × Invalid JSON: Received \"{}\"",
-                units_text(&reason)
-            ));
+            let mut message = units("Error: Not a .pen document: × Invalid JSON: Received \"");
+            message.extend(reason);
+            message.extend(units("\""));
+            return Err(JsString(message));
         }
     };
-    let input = js_value::from_json(&parsed)?;
+    let input = js_value::from_json(&parsed).map_err(|e| JsString(units(&e)))?;
     let result = valibot::safe_parse(&schema::document(), input);
     match result.issues {
         None => Ok(result.output),
-        Some(issues) => Err(format!(
-            "Error: Not a .pen document: {}",
-            summarize(&issues)
-        )),
+        Some(issues) => {
+            let mut message = units("Error: Not a .pen document: ");
+            message.extend(summarize(&issues));
+            Err(JsString(message))
+        }
     }
 }
 
@@ -78,7 +89,8 @@ pub fn encode(value: &JsValue) -> String {
 fn quoted(units: &[u16], out: &mut String) {
     let mut quoted = Vec::new();
     js_json::quote(units, &mut quoted);
-    out.push_str(&units_text(&quoted));
+    // `quote` escapes lone surrogates, so the quoted units are well-formed UTF-16.
+    out.push_str(&String::from_utf16_lossy(&quoted));
 }
 
 fn number(n: f64, out: &mut String) {
@@ -167,7 +179,9 @@ mod tests {
 
     fn parse(text: &str) -> Result<String, String> {
         let units: Vec<u16> = text.encode_utf16().collect();
-        parse_pen_document(&units).map(|doc| encode(&doc))
+        parse_pen_document(&units)
+            .map(|doc| encode(&doc))
+            .map_err(|message| String::from_utf16_lossy(&message.0))
     }
 
     #[test]

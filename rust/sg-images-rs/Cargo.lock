@@ -386,6 +386,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sg-images"
+version = "0.1.0"
+dependencies = [
+ "sha1",
+]
+
+[[package]]
 name = "sg-images-rs"
 version = "0.1.0"
 dependencies = [
@@ -395,6 +402,7 @@ dependencies = [
  "napi-derive",
  "serde",
  "serde_json",
+ "sg-images",
  "sha1",
 ]
 

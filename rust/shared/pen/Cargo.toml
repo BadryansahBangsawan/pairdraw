@@ -10,10 +10,18 @@ description = "The Pencil.dev .pen document model of packages/pen: comment strip
 name = "pen"
 
 [dependencies]
+indexmap = "2"
 js-json = { path = "../js-json" }
+js-object = { path = "../js-object" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 valibot = { path = "../valibot" }
+ferrigura-jsmath = "0.11"
+sg-images = { path = "../sg-images" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-color = { path = "../sg-color" }
+sg-gradient = { path = "../sg-gradient" }
+sg-parse-path = { path = "../sg-parse-path" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

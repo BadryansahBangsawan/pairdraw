@@ -1,9 +1,11 @@
 /**
  * Writes the recording inputs of `pen-graph-rs` (the `graph.ts` driver) as JSON lines on stdout.
  *
- *     bun rust/parity/pen/build-inputs.ts parse > rust/pen-graph-rs/inputs.jsonl
- *     bun rust/parity/pen/build-inputs.ts read  > <staging file>
+ *     bun rust/parity/pen/build-inputs.ts > rust/pen-graph-rs/inputs.jsonl
+ *     bun rust/parity/pen/build-inputs.ts parse > <file>   # the parse scripts alone
+ *     bun rust/parity/pen/build-inputs.ts read  > <file>   # the read scripts alone
  *
+ * The crate's inputs are every script of both kinds (`all`, the default).
  * `parse` scripts run `parsePen` on: the `.pen` fixture copies, every document the pen package
  * tests read (`captured.jsonl`, written by `capture-preload.ts`), hand-written documents that
  * reach every schema branch and failure, JSON texts V8 refuses in each way it reports, and a
@@ -16,7 +18,7 @@ import { join } from 'node:path'
 
 const here = import.meta.dirname
 const fixtures = join(here, '..', 'fixtures')
-const mode = process.argv[2] ?? 'parse'
+const mode = process.argv[2] ?? 'all'
 const rows: string[] = []
 const script = (ops: unknown[]) => rows.push(JSON.stringify({ fn: 'runPenScript', args: [JSON.stringify(ops)] }))
 
@@ -179,6 +181,10 @@ function handDocuments(): string[] {
   out.push('{"name":"\\ud800","children":[]}')
   out.push('{"name":"\\u00e9\\u{","children":[]}')
   out.push('{"name":"é😀","children":[{"id":"😀","type":"frame","name":"\\u2028"}]}')
+  // Lone surrogates and CJK text in names, ids and the keys a failure's path names.
+  out.push('{"name":"\\udc00x","children":[{"id":"\\ud83d","type":"frame","name":"漢字"}]}')
+  out.push('{"variables":{"\\ud83d":{"type":"color","value":3}},"children":[]}')
+  out.push('{"name":"漢字","children":[{"id":"字","type":"text","content":"漢字 👍🏽"}]}')
   return out
 }
 
@@ -193,7 +199,9 @@ function brokenJSON(): string[] {
     '{"children": [ {"id": "a", "type": "frame"}, ] x }', '{"version":"2.21","children":[{"id":"a","type":"frame","name":"long enough text"} }',
     'a', 'ab', 'abcdefghijklmnopqrstuvwxyz', '{"x":1}abcdefghijklmnopqrstuvwxyz', '﻿{"children":[]}',
     '{"a":1} ', '{"é":1 x}', '[1,2,3,4,5,6,7,8,9,10,11,12,13 x]', '{"a":"b"}}', ']', '}', ',', ':',
-    '{,}', '{"a":1,,"b":2}', '[,1]', '{"a"::1}', '{"a":1:}', '"\\', '"\\u', '[-]', '[1e]', '[1.]', '[01]'
+    '{,}', '{"a":1,,"b":2}', '[,1]', '{"a"::1}', '{"a":1:}', '"\\', '"\\u', '[-]', '[1e]', '[1.]', '[01]',
+    // V8 quotes the first UTF-16 unit of a bad token: half of a surrogate pair, or a CJK character.
+    '👍🏽 thumbs', '{"children":[]} 👍🏽', '[1, 😀]', '漢字', '{"children":[]}漢', '{"漢":1 x}'
   ]
   return out
 }
@@ -295,14 +303,16 @@ function breakText(text: string): string {
 const documents = [...fixtureTexts, ...captured.map((row) => row.text), ...handDocuments()]
 const generated = Array.from({ length: 200 }, () => JSON.stringify(genDocument()))
 
-if (mode === 'parse') {
+if (mode !== 'parse' && mode !== 'read' && mode !== 'all') throw new Error(`unknown mode ${mode}`)
+if (mode === 'parse' || mode === 'all') {
   for (const text of documents) script([{ op: 'parsePen', text }])
   for (const text of brokenJSON()) script([{ op: 'parsePen', text }])
   for (const text of generated) script([{ op: 'parsePen', text }])
   for (const text of generated.slice(0, 150)) script([{ op: 'parsePen', text: JSON.stringify(mutate(JSON.parse(text))) }])
   for (const text of [...generated.slice(0, 100), ...fixtureTexts]) script([{ op: 'parsePen', text: breakText(text) }])
   for (const text of fixtureTexts) script([{ op: 'parsePen', text: breakText(text) }, { op: 'parsePen', text: breakText(text) }])
-} else if (mode === 'read') {
+}
+if (mode === 'read' || mode === 'all') {
   const quiet = [{ op: 'unsubscribe', name: 'main' }, { op: 'unsubscribe', name: 'recorder' }]
   for (const text of fixtureTexts) script([{ op: 'readPen', text }, { op: 'writePen' }])
   for (const row of captured)
@@ -316,7 +326,25 @@ if (mode === 'parse') {
       { op: 'createNode', type: pick(['FRAME', 'RECTANGLE', 'TEXT']), parent: '0:3', overrides: { x: int(50), name: 'Added' } },
       { op: 'writePen' }
     ])
-} else {
-  throw new Error(`unknown mode ${mode}`)
+  // Instance operations (S4 and S6) on a read graph, then written: refs, swaps, detaches, syncs.
+  const library = doc({}, [
+    { id: 'card', type: 'frame', reusable: true, layout: 'vertical', fill: '#fff', children: [{ id: 'title', type: 'text', content: 'Card' }] },
+    { id: 'chip', type: 'frame', reusable: true, width: 40, height: 20, children: [{ id: 'label', type: 'text', content: 'Chip' }] },
+    { id: 'panel', type: 'frame', reusable: true, layout: 'vertical', children: [{ id: 'body', type: 'frame', slot: ['card', 'chip'] }] },
+    { id: 'c1', type: 'ref', ref: 'card', x: 100, descendants: { title: { content: 'First' } } },
+    { id: 'c2', type: 'ref', ref: 'card', x: 300 },
+    { id: 'p1', type: 'ref', ref: 'panel', y: 200, descendants: { body: { children: [{ id: 'in', type: 'ref', ref: 'chip' }] } } }
+  ])
+  const instanceScripts: unknown[][] = [
+    [{ op: 'getInstances', componentId: 'card' }, { op: 'getMainComponent', id: 'c1' }],
+    [{ op: 'detachInstance', id: 'c1' }],
+    [{ op: 'swapInstanceComponent', id: 'c2', componentId: 'chip' }],
+    [{ op: 'syncInstances', componentId: 'card' }],
+    [{ op: 'createInstance', componentId: 'chip', parent: '0:3', overrides: { x: 500 } }],
+    [{ op: 'getInstances', componentId: 'chip' }, { op: 'detachInstance', id: 'p1' }],
+    [{ op: 'detachInstance', id: 'missing' }]
+  ]
+  for (const ops of instanceScripts)
+    script([...quiet, { op: 'readPen', text: library }, ...ops, { op: 'writePen' }])
 }
 process.stdout.write(rows.map((row) => `${row}\n`).join(''))

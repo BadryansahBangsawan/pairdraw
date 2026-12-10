@@ -65,6 +65,62 @@ impl PartialEq<str> for JsString {
     }
 }
 
+/// The mark that spells one UTF-16 code unit in a Rust `String`: U+FDD0 (a noncharacter)
+/// followed by the unit in four lowercase hex digits.
+const UNIT_MARK: char = '\u{FDD0}';
+
+/// UTF-16 code units as a Rust `String` that keeps every unit: a lone surrogate, which a
+/// `String` cannot hold, and the mark itself are spelled with [`UNIT_MARK`]. Error messages that
+/// quote JavaScript strings are built with it so the driver can encode them exactly
+/// ([`read_spelled`]).
+pub fn spell_units(units: &[u16]) -> String {
+    let mut out = String::with_capacity(units.len());
+    for item in char::decode_utf16(units.iter().copied()) {
+        match item {
+            Ok(UNIT_MARK) => out.push_str(&format!("{UNIT_MARK}{:04x}", UNIT_MARK as u32)),
+            Ok(c) => out.push(c),
+            Err(lone) => out.push_str(&format!("{UNIT_MARK}{:04x}", lone.unpaired_surrogate())),
+        }
+    }
+    out
+}
+
+/// The UTF-16 code units of a `String` [`spell_units`] made, exactly. Text without the mark is
+/// its plain UTF-16.
+pub fn read_spelled(text: &str) -> Vec<u16> {
+    if !text.contains(UNIT_MARK) {
+        return text.encode_utf16().collect();
+    }
+    let mut out = Vec::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(UNIT_MARK) {
+        out.extend(rest[..at].encode_utf16());
+        let after = &rest[at + UNIT_MARK.len_utf8()..];
+        match after
+            .get(..4)
+            .and_then(|hex| u16::from_str_radix(hex, 16).ok())
+        {
+            Some(unit) => {
+                out.push(unit);
+                rest = &after[4..];
+            }
+            None => {
+                out.extend(UNIT_MARK.encode_utf16(&mut [0; 2]).iter());
+                rest = after;
+            }
+        }
+    }
+    out.extend(rest.encode_utf16());
+    out
+}
+
+impl JsString {
+    /// The string as [`spell_units`] spells it, for messages that quote it.
+    pub fn spelled(&self) -> String {
+        spell_units(&self.0)
+    }
+}
+
 impl fmt::Display for JsString {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&String::from_utf16_lossy(&self.0))

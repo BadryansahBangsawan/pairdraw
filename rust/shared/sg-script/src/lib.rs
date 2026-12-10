@@ -292,6 +292,26 @@ mod tests {
     use scene_graph::scene::Graph;
 
     #[test]
+    fn keeps_a_lone_surrogate_in_an_error_message() {
+        let units = [0x55, 0xd83d, 0x20, 0xfdd0, 0xd83d, 0xdc4d];
+        let text = scene_graph::types::spell_units(&units);
+        assert_eq!(scene_graph::types::read_spelled(&text), units);
+        fn quoting(
+            _: &mut Script,
+            _: &mut Graph,
+            name: &str,
+            _: Op<'_>,
+        ) -> Option<Result<String, String>> {
+            (name == "quote").then(|| Err(scene_graph::types::spell_units(&[0x27, 0xd83d, 0x27])))
+        }
+        let out = run_graph_script_with(r#"[{"op":"quote"}]"#, quoting).unwrap_or_default();
+        assert!(
+            out.starts_with(r#"{"results":[{"error":"'\ud83d'"}]"#),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn rejects_a_script_that_is_not_a_list() {
         assert_eq!(
             run_graph_script("{}"),

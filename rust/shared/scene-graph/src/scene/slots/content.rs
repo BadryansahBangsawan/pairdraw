@@ -57,10 +57,6 @@ fn cloned_state(state: &Field<InstanceOverrideState>) -> GraphResult<InstanceOve
     state.value().cloned().ok_or_else(|| undefined_read("self"))
 }
 
-fn text(units: &JsString) -> String {
-    String::from_utf16_lossy(&units.0)
-}
-
 impl Graph {
     /// `slotScope(graph, parentId)` (content.ts:30).
     pub fn slot_scope(&self, parent: &JsString) -> SlotScope {
@@ -414,7 +410,7 @@ impl Graph {
         let Some(node) = self.nodes.get(owner) else {
             return String::new();
         };
-        let name = node.name.value().map(text).unwrap_or_default();
+        let name = node.name.value().map(JsString::spelled).unwrap_or_default();
         if kind_of(node) == "INSTANCE" {
             format!(
                 "Instance \"{name}\" keeps its own layers; put content in one of its slots, or detach it first."

@@ -1,7 +1,7 @@
 /**
- * Parity driver for the `.pen` adapter on the Rust SceneGraph (`packages/pen`): every S1 and S3
- * operation (`runGraphScriptWith` chained with `variableOps`; `instances.ts` exports no op
- * function to chain) plus three of its own. The Rust counterpart is
+ * Parity driver for the `.pen` adapter on the Rust SceneGraph (`packages/pen`): every S1, S3, S4
+ * and S6 operation (`runGraphScriptWith` chained with `instanceOps`, then `variableOps`, as
+ * `runInstancesScript` chains them) plus three of its own. The Rust counterpart is
  * `rust/pen-graph-rs`.
  *
  * - `parsePen {text}`: `parsePenDocument(text)`, the validated document as the codec writes it,
@@ -17,6 +17,10 @@
  *   lists the warnings in order: `["unknownVariable", name]` and `["unknownNodeType", type]`.
  * - `writePen {}`: `writePenDocument(graph, options)` of the script's graph: `{text, warnings,
  *   details}`.
+ *
+ * Recorded under Node with `--node-arg=--conditions=bun` (workspace imports reach `src`), the
+ * TypeScript loader and the id hook `rust/parity/ids/load.mjs`; `rust/pen-graph-rs/README.md`
+ * has the full `record` and `gate` commands.
  */
 import { toUint8Array } from 'js-base64'
 
@@ -54,6 +58,7 @@ import {
   runGraphScriptWith,
   text
 } from '../scene-graph/core.ts'
+import { instanceOps } from '../scene-graph/instances.ts'
 import { variableOps } from '../scene-graph/variables.ts'
 
 function record(op: Op, key: string): Record<string, unknown> {
@@ -191,11 +196,20 @@ const penOps: ExtraOps = (name, op, run) => {
       return encode({ text: written, warnings, details })
     }
     default:
-      return variableOps(name, op, run)
+      return instanceOps(name, op, run) ?? variableOps(name, op, run)
   }
 }
 
-/** Runs `script` with the S1, S3 and `.pen` operations on a fresh graph; see the file comment. */
+/** The id session the reader's own `generateId()` calls mint in, from the first id of a script. */
+const PEN_ID_SESSION = 2
+
+/**
+ * Runs `script` with the S1, S3 and `.pen` operations on a fresh graph; see the file comment.
+ * Under node with `rust/parity/ids/load.mjs`, the process-wide id minter starts again at
+ * `2:1` first, so the variable, mode and replacement ids the reader mints are the same on every run.
+ */
 export function runPenScript(script: string): string {
+  const reset: unknown = Reflect.get(globalThis, Symbol.for('pairdraw.ids.reset'))
+  if (typeof reset === 'function') reset(PEN_ID_SESSION)
   return runGraphScriptWith(script, penOps)
 }

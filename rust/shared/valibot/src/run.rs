@@ -49,11 +49,20 @@ fn get(input: &JsValue, key: &str) -> JsValue {
     ops::get(input, key).unwrap_or(JsValue::Undefined)
 }
 
-/// The keys `for (const key in input)` visits.
-fn keys_in(input: &JsValue) -> Vec<String> {
-    let indexes = |n: usize| (0..n).map(|i| i.to_string()).collect();
+/// `input[key]` for a key given as UTF-16 code units, which may hold a lone surrogate.
+fn get_units(input: &JsValue, key: &[u16]) -> JsValue {
     match input {
-        JsValue::Object(object) => object.keys().map(String::from_utf16_lossy).collect(),
+        JsValue::Object(object) => object.get(key).cloned().unwrap_or(JsValue::Undefined),
+        _ => get(input, &String::from_utf16_lossy(key)),
+    }
+}
+
+/// The keys `for (const key in input)` visits, as UTF-16 code units: an object key may hold a
+/// lone surrogate, which a Rust `String` cannot.
+fn keys_in(input: &JsValue) -> Vec<Vec<u16>> {
+    let indexes = |n: usize| (0..n).map(|i| units(&i.to_string())).collect();
+    match input {
+        JsValue::Object(object) => object.keys().map(<[u16]>::to_vec).collect(),
         JsValue::Array(items) => indexes(items.len()),
         JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => indexes(bytes.len()),
         _ => Vec::new(),
@@ -61,12 +70,14 @@ fn keys_in(input: &JsValue) -> Vec<String> {
 }
 
 /// `_isValidObjectKey`: an own key that is not `__proto__`, `prototype` or `constructor`.
-fn valid_key(input: &JsValue, key: &str) -> bool {
+fn valid_key(input: &JsValue, key: &[u16]) -> bool {
     let own = match input {
         JsValue::Object(object) => object.contains_key(key),
         _ => keys_in(input).iter().any(|k| k == key),
     };
-    own && !matches!(key, "__proto__" | "prototype" | "constructor")
+    own && !["__proto__", "prototype", "constructor"]
+        .iter()
+        .any(|name| name.encode_utf16().eq(key.iter().copied()))
 }
 
 /// A value `JSON.parse` returns: plain objects, never markers.
@@ -90,7 +101,7 @@ pub(crate) fn from_json(json: &Json) -> JsValue {
 fn path_item(type_: &'static str, origin: Origin, input: &JsValue, key: JsValue) -> PathItem {
     let value = match &key {
         JsValue::Number(n) => ops::get_at(input, *n).unwrap_or(JsValue::Undefined),
-        JsValue::String(s) => get(input, &String::from_utf16_lossy(s)),
+        JsValue::String(s) => get_units(input, s),
         _ => JsValue::Undefined,
     };
     PathItem {
@@ -238,7 +249,11 @@ impl Schema {
             }
         }
         if dataset.issues.is_none() || !config.abort_early {
-            let known = |k: &str| entries.iter().any(|(e, _)| e == k);
+            let known = |k: &[u16]| {
+                entries
+                    .iter()
+                    .any(|(e, _)| e.encode_utf16().eq(k.iter().copied()))
+            };
             for key in keys_in(&input) {
                 match mode {
                     ObjectMode::Strict if !known(&key) => {
@@ -246,10 +261,10 @@ impl Schema {
                             "object",
                             Origin::Key,
                             &input,
-                            JsValue::string(&key),
+                            JsValue::String(key.clone()),
                         )];
                         let info = IssueInfo {
-                            input: Some(JsValue::string(&key)),
+                            input: Some(JsValue::String(key.clone())),
                             expected: Some("never".into()),
                             path: Some(path),
                             ..IssueInfo::default()
@@ -258,7 +273,7 @@ impl Schema {
                         break;
                     }
                     ObjectMode::Loose if valid_key(&input, &key) && !known(&key) => {
-                        out.insert(key.as_str(), get(&input, &key));
+                        out.insert(&key[..], get_units(&input, &key));
                     }
                     _ => {}
                 }
@@ -402,10 +417,15 @@ impl Schema {
             if !valid_key(&input, &entry_key) {
                 continue;
             }
-            let entry_value = get(&input, &entry_key);
-            let key_set = key.run(Dataset::of(JsValue::string(&entry_key)), config);
+            let entry_value = get_units(&input, &entry_key);
+            let key_set = key.run(Dataset::of(JsValue::String(entry_key.clone())), config);
             if let Some(issues) = key_set.issues.clone() {
-                let item = path_item("object", Origin::Key, &input, JsValue::string(&entry_key));
+                let item = path_item(
+                    "object",
+                    Origin::Key,
+                    &input,
+                    JsValue::String(entry_key.clone()),
+                );
                 let all = dataset.issues.get_or_insert_with(Vec::new);
                 for mut issue in issues {
                     issue.path = Some(vec![item.clone()]);
@@ -417,7 +437,12 @@ impl Schema {
                 }
             }
             let value_set = value.run(Dataset::of(entry_value), config);
-            let item = path_item("object", Origin::Value, &input, JsValue::string(&entry_key));
+            let item = path_item(
+                "object",
+                Origin::Value,
+                &input,
+                JsValue::String(entry_key.clone()),
+            );
             if adopt(&mut dataset, value_set.issues, &item) && config.abort_early {
                 dataset.typed = false;
                 break;

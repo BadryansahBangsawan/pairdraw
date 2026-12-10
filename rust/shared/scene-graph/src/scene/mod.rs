@@ -244,6 +244,10 @@ pub struct Graph {
     vars: variables::Tables,
     /// The instance sync's per-graph state: components syncing, removed copies (slice S4).
     sync: instances::SyncState,
+    /// `graph.images`: encoded image bytes by the hash fills name them with.
+    pub images: IndexMap<JsString, Vec<u8>>,
+    /// `graph.enabledLibraries`: the `EnabledLibraryBinding` values by library id.
+    pub enabled_libraries: IndexMap<JsString, js_value::JsValue>,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -362,6 +366,8 @@ impl Graph {
             journal: Rc::new(RefCell::new(Vec::new())),
             vars: variables::Tables::default(),
             sync: instances::SyncState::default(),
+            images: IndexMap::new(),
+            enabled_libraries: IndexMap::new(),
         }
     }
 
@@ -818,7 +824,10 @@ impl Graph {
         overrides: &NodePatch,
     ) -> GraphResult<JsString> {
         if !self.nodes.contains_key(parent_id) {
-            return Err(format!("Error: Parent \"{parent_id}\" does not exist"));
+            return Err(format!(
+                "Error: Parent \"{}\" does not exist",
+                parent_id.spelled()
+            ));
         }
         self.assert_parent_accepts_children(parent_id)?;
         let id = self.generate_entity_id(None)?;
@@ -843,14 +852,20 @@ impl Graph {
         overrides: &NodePatch,
     ) -> GraphResult<JsString> {
         if self.nodes.contains_key(id) {
-            return Err(format!("Error: Node \"{id}\" already exists"));
+            return Err(format!("Error: Node \"{}\" already exists", id.spelled()));
         }
         if parent_id == Some(id) {
-            return Err(format!("Error: Node \"{id}\" cannot be its own parent"));
+            return Err(format!(
+                "Error: Node \"{}\" cannot be its own parent",
+                id.spelled()
+            ));
         }
         if let Some(parent) = parent_id {
             if !self.nodes.contains_key(parent) {
-                return Err(format!("Error: Parent \"{parent}\" does not exist"));
+                return Err(format!(
+                    "Error: Parent \"{}\" does not exist",
+                    parent.spelled()
+                ));
             }
             self.assert_parent_accepts_children(parent)?;
         }

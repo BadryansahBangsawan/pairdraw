@@ -8,24 +8,9 @@ use serde_json::json;
 
 use crate::js;
 
-/// `ICON_SETS[library]` as JavaScript reads it: the table's own sets, and what a plain object
-/// inherits from `Object.prototype`, printed as `${}` prints it.
-fn icon_set(library: &str) -> Option<String> {
-    let set = match library {
-        "lucide" => "lucide",
-        "feather" => "feather",
-        "phosphor" => "ph",
-        "Material Symbols Outlined" => "material-symbols-outlined",
-        "Material Symbols Rounded" => "material-symbols-rounded",
-        "Material Symbols Sharp" => "material-symbols-sharp",
-        _ => return js_object::inherited(library).map(js_object::Inherited::to_js_string),
-    };
-    Some(set.to_owned())
-}
-
 /// Port of `iconName` (`packages/pen/src/assets.ts:28`).
 pub fn icon_name(library: String, icon: String) -> Result<Option<String>, String> {
-    Ok(icon_set(&library).map(|set| format!("{set}:{icon}")))
+    Ok(pen::assets::icon_name(&library, &icon))
 }
 
 /// Port of `iconOptions` (`packages/pen/src/assets.ts:34`).
@@ -33,11 +18,7 @@ pub fn icon_options(
     library: String,
     weight: Option<f64>,
 ) -> Result<Option<serde_json::Value>, String> {
-    let weighted = matches!(
-        library.as_str(),
-        "Material Symbols Outlined" | "Material Symbols Rounded" | "Material Symbols Sharp"
-    );
-    Ok(weighted.then(|| json!({ "wght": js::number(weight.unwrap_or(200.0)) })))
+    Ok(pen::assets::icon_weight(&library, weight).map(|w| json!({ "wght": js::number(w) })))
 }
 
 /// `/^[a-z][a-z0-9+.-]*:/i`, whose case folding without the `u` flag stays in ASCII.

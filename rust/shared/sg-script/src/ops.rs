@@ -8,10 +8,10 @@ use js_json::Json;
 use scene_graph::scene::{Graph, IdGen};
 use scene_graph::types::value::{Path, unknown_field};
 use scene_graph::types::{
-    JsString, NodePatch, SceneNode, decode_node, decode_node_patch, encode_node,
+    JsString, NodePatch, SceneNode, decode_node, decode_node_patch, encode_node, read_spelled,
 };
 
-use super::encode::{UNDEFINED, enc_id_field, enc_ids, enc_js, enc_num, enc_str, enc_units};
+use super::encode::{UNDEFINED, enc_id_field, enc_ids, enc_js, enc_num, enc_units};
 use super::{CHANGE_HOOKS, Kind, Listener, Listeners, NODE_EVENTS, own};
 
 /// A recorder's check of each node event it receives, run at delivery as a TS handler would run:
@@ -367,8 +367,10 @@ impl Script {
                 Ok(())
             }
             Err(error) => {
-                self.results
-                    .push(format!("{{\"error\":{}}}", enc_str(&error)));
+                self.results.push(format!(
+                    "{{\"error\":{}}}",
+                    enc_units(&read_spelled(&error))
+                ));
                 if rethrow { Err(error) } else { Ok(()) }
             }
         }
@@ -442,7 +444,10 @@ impl Script {
             .iter()
             .any(|l| Self::named(l, name))
         {
-            return Err(invalid(format!("listener \"{name}\" already exists")));
+            return Err(invalid(format!(
+                "listener \"{}\" already exists",
+                name.spelled()
+            )));
         }
         Ok(())
     }
@@ -450,7 +455,7 @@ impl Script {
     fn unsubscribe(&mut self, graph: &mut Graph, name: &JsString) -> R<()> {
         let mut listeners = self.listeners.borrow_mut();
         let Some(at) = listeners.list.iter().position(|l| Self::named(l, name)) else {
-            return Err(invalid(format!("no listener \"{name}\"")));
+            return Err(invalid(format!("no listener \"{}\"", name.spelled())));
         };
         let listener = listeners.list.remove(at);
         if let Kind::Changes(observer, _) = listener.kind {
@@ -473,7 +478,10 @@ impl Script {
             "taken" => Ok(Some(Rc::new(RefCell::new(|g: &Graph| {
                 units_text(&g.root_id().0)
             })))),
-            _ => Err(invalid(format!("unknown id generator \"{name}\""))),
+            _ => Err(invalid(format!(
+                "unknown id generator \"{}\"",
+                name.spelled()
+            ))),
         }
     }
 
@@ -767,13 +775,16 @@ impl Script {
                 if let Some(name) = &observer
                     && *name != *"record"
                 {
-                    return Err(invalid(format!("unknown preview observer \"{name}\"")));
+                    return Err(invalid(format!(
+                        "unknown preview observer \"{}\"",
+                        name.spelled()
+                    )));
                 }
                 let ops = op_list(op)?;
                 g.run_preview_updates(observer.is_some(), |g| self.nested(g, ops))?;
                 undefined()
             }
-            "throw" => Err(format!("Error: {}", units_text(&text(op, "message")?.0))),
+            "throw" => Err(format!("Error: {}", text(op, "message")?.spelled())),
             "waitOutsideEdit" => Err(invalid(
                 "waitOutsideEdit is async and has no synchronous driver op",
             )),

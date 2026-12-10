@@ -16,6 +16,7 @@ serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 js-object = { path = "../shared/js-object" }
+pairdraw-pen = { path = "../shared/pen" }
 
 [build-dependencies]
 napi-build = "2"

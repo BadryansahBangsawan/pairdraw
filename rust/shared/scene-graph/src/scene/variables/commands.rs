@@ -612,7 +612,10 @@ impl Graph {
         value: Option<VarValue>,
     ) -> GraphResult<JsString> {
         let Some(collection) = self.vars.collections.get(&collection_id) else {
-            return Err(format!("Error: Collection \"{collection_id}\" not found"));
+            return Err(format!(
+                "Error: Collection \"{}\" not found",
+                collection_id.spelled()
+            ));
         };
         let modes: Vec<JsString> = collection.modes.iter().map(|m| m.mode_id.clone()).collect();
         let id = self.generate_entity_id(None)?;
@@ -1017,7 +1020,10 @@ impl Graph {
             return Ok(());
         };
         let Some(variable) = self.vars.variables.get(variable_id) else {
-            return Err(format!("Error: Variable \"{variable_id}\" not found"));
+            return Err(format!(
+                "Error: Variable \"{}\" not found",
+                variable_id.spelled()
+            ));
         };
         let type_ = variable.type_;
         let paint = paint_binding_target(field);

@@ -43,6 +43,20 @@ fn paint_with(kind: &'static str, mut extra: Vec<(&'static str, Schema)>) -> Sch
     v::loose_object(entries)
 }
 
+/// `meshPaintSchema` (schema.ts:91).
+pub fn mesh_paint() -> Schema {
+    paint_with(
+        "mesh_gradient",
+        vec![
+            ("opacity", opt(num())),
+            ("columns", opt(num())),
+            ("rows", opt(num())),
+            ("colors", opt(v::array(v::unknown()))),
+            ("points", opt(v::array(v::unknown()))),
+        ],
+    )
+}
+
 fn paint() -> Schema {
     let color = paint_with("color", vec![("color", v::string())]);
     let gradient = paint_with(
@@ -83,16 +97,7 @@ fn paint() -> Schema {
             ("transform", opt(v::tuple((0..6).map(|_| finite_number())))),
         ],
     );
-    let mesh = paint_with(
-        "mesh_gradient",
-        vec![
-            ("opacity", opt(num())),
-            ("columns", opt(num())),
-            ("rows", opt(num())),
-            ("colors", opt(v::array(v::unknown()))),
-            ("points", opt(v::array(v::unknown()))),
-        ],
-    );
+    let mesh = mesh_paint();
     let shader = paint_with(
         "shader",
         vec![("opacity", opt(num())), ("url", opt(v::string()))],
@@ -357,7 +362,7 @@ fn enabled_libraries_of(value: &JsValue) -> JsValue {
 
 /// `penSourceLibraryPublicationSchema`: `sourceLibraryPublicationSchema`'s object (unknown keys
 /// dropped), or none.
-fn source_library_publication_of(value: &JsValue) -> JsValue {
+pub(crate) fn source_library_publication_of(value: &JsValue) -> JsValue {
     let JsValue::Object(object) = value else {
         return JsValue::Undefined;
     };

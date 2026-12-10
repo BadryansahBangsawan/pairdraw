@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/io/formats/fig/export/",
+  "files": 7,
+  "fingerprint": "fc384bdd9883e199",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 203,
+  "cases_hash": "e72b0c4fc6e0f12f",
+  "generated": 203,
+  "dropped": 0,
+  "inapplicable": 0
+}

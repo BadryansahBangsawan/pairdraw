@@ -1,0 +1,110 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/text/resolver/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-text-resolver-rs",
+  "exports": [
+    {
+      "name": "fontFaceDemand",
+      "file": "packages/core/src/text/resolver/index.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "characters",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "FontResolutionDemand",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fontRemoteCoverageDemand",
+      "file": "packages/core/src/text/resolver/index.ts",
+      "line": 39,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "characters",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FontResolutionDemand",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "missingGlyphsByScript",
+      "file": "packages/core/src/text/resolver/coverage.ts",
+      "line": 35,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "missingGlyphOccurrences",
+      "file": "packages/core/src/text/resolver/coverage.ts",
+      "line": 50,
+      "reason": "lines hold Uint16Array/Uint32Array, which the bindings' marker JSON has no tag for (they cross as index-keyed objects)"
+    },
+    {
+      "name": "missingGlyphCharacters",
+      "file": "packages/core/src/text/resolver/coverage.ts",
+      "line": 85,
+      "reason": "lines hold Uint16Array/Uint32Array, which the bindings' marker JSON has no tag for (they cross as index-keyed objects)"
+    },
+    {
+      "name": "missingGlyphScripts",
+      "file": "packages/core/src/text/resolver/coverage.ts",
+      "line": 92,
+      "reason": "lines hold Uint16Array/Uint32Array, which the bindings' marker JSON has no tag for (they cross as index-keyed objects)"
+    },
+    {
+      "name": "fontCoverageDemand",
+      "file": "packages/core/src/text/resolver/index.ts",
+      "line": 52,
+      "reason": "uses `FontFallbackScript`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "FontResolver",
+      "file": "packages/core/src/text/resolver/resolver.ts",
+      "line": 21,
+      "reason": "class: `FontResolver constructor`: uses `FontResolutionLoader`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

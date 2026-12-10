@@ -1,0 +1,61 @@
+{"fn": "fontRemoteCoverageDemand", "args": ["Inter", "Bold Italic", ["b", "a", "B", "A", "a"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["  Noto Sans  ", "REGULAR", ["\u00e9", "e", "E", "f", "e\u0301", "\u00ea"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["\u03a3\u0391\u03a3", "\u039f\u0394\u039f\u03a3", ["\u4e2d", "\u6587", "\u5b57", "\u3042", "\u30a2", "\ud55c"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["\u0130stanbul", "", ["\ud83d\ude00", "\ud83d\udc4d", "1", "!", " ", "a"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["\ufeffInter\u0085", "Bold Italic", ["z", "\u00e4", "\u00f6", "\u00df", "ss", "\u00c6", "ae"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["SF Pro\u00a0", "REGULAR", ["\u0131", "\u0130", "i", "I"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["Inter", "\u039f\u0394\u039f\u03a3", ["\u03a3", "\u03c3", "\u03c2"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["  Noto Sans  ", "", ["\u0663", "3", "\u0969"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["\u03a3\u0391\u03a3", "Bold Italic", ["\u0000", "\t", "-", "_", "."]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["\u0130stanbul", "REGULAR", ["\u0e01", "\u0e02", "\u0e44", "\u0e40"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["\ufeffInter\u0085", "\u039f\u0394\u039f\u03a3", ["\ufb01", "fi", "\u2168", "IX"]]}
+{"fn": "fontRemoteCoverageDemand", "args": ["SF Pro\u00a0", "", []]}
+{"fn": "fontRemoteCoverageDemand", "args": ["Inter", "Bold Italic", ["x"]]}
+{"fn": "fontFaceDemand", "args": ["Inter", "Bold Italic", "abc"]}
+{"fn": "fontFaceDemand", "args": ["Inter", "Bold Italic"]}
+{"fn": "fontFaceDemand", "args": ["Inter", "REGULAR", "abc"]}
+{"fn": "fontFaceDemand", "args": ["Inter", "REGULAR"]}
+{"fn": "fontFaceDemand", "args": ["Inter", "\u039f\u0394\u039f\u03a3", "abc"]}
+{"fn": "fontFaceDemand", "args": ["Inter", "\u039f\u0394\u039f\u03a3"]}
+{"fn": "fontFaceDemand", "args": ["Inter", "", "abc"]}
+{"fn": "fontFaceDemand", "args": ["Inter", ""]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "Bold Italic", "abc"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "Bold Italic"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "REGULAR", "abc"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "REGULAR"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "\u039f\u0394\u039f\u03a3", "abc"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "\u039f\u0394\u039f\u03a3"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", "", "abc"]}
+{"fn": "fontFaceDemand", "args": ["  Noto Sans  ", ""]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "Bold Italic", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "Bold Italic"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "REGULAR", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "REGULAR"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "\u039f\u0394\u039f\u03a3", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "\u039f\u0394\u039f\u03a3"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", "", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u03a3\u0391\u03a3", ""]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "Bold Italic", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "Bold Italic"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "REGULAR", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "REGULAR"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "\u039f\u0394\u039f\u03a3", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "\u039f\u0394\u039f\u03a3"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", "", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\u0130stanbul", ""]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "Bold Italic", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "Bold Italic"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "REGULAR", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "REGULAR"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "\u039f\u0394\u039f\u03a3", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "\u039f\u0394\u039f\u03a3"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", "", "abc"]}
+{"fn": "fontFaceDemand", "args": ["\ufeffInter\u0085", ""]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "Bold Italic", "abc"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "Bold Italic"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "REGULAR", "abc"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "REGULAR"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "\u039f\u0394\u039f\u03a3", "abc"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "\u039f\u0394\u039f\u03a3"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", "", "abc"]}
+{"fn": "fontFaceDemand", "args": ["SF Pro\u00a0", ""]}

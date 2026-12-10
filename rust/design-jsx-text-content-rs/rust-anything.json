@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/text-content.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-text-content-rs",
+  "exports": [
+    {
+      "name": "isTextContent",
+      "file": "packages/design-jsx/src/text-content.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "child",
+          "ts_type": "TreeNode | string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "textContentFields",
+      "file": "packages/design-jsx/src/text-content.ts",
+      "line": 192,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -22,7 +22,7 @@ product.
 | `HANDOFF.md` | Where the last session stopped and what comes next |
 | `app-cases/` | Recorded TS CLI behaviour (trycmd cases, fixtures snapshot) |
 | `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
-| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
+| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`, `sg-shaders`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (two builds at once), `wire-patch.py` |
 | `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |

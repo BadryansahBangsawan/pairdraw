@@ -17,7 +17,8 @@ Read `MAP.md` first. This file says where the last session stopped.
   `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
-  `vector-network-rs` are now thin layers). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
+  `vector-network-rs` are now thin layers), and `sg-shaders` (the shader paint schemas and the pure model
+  helpers `fig-images-rs`, `sg-shaders-rs` and `design-jsx-paints-rs` share). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
   matches JS `toFixed`); `culori` also has the rgb-to-hsl/hwb/lab/lch/oklab converters;
   `scene-graph` also spells the instance field lists (`instance_fields`, ADR-022). Check every change with
   `sh rust/tools/check-shared.sh rust/shared/<crate>`.
@@ -141,7 +142,7 @@ been written, and nothing is wired or enabled.
 | `emit-vue-rs` | `emit/src/vue.ts` | helpers | `printTemplate`, `componentElements`, `printComponent` (esrap) | 1755/1755; gate passed |
 | `design-jsx-definitions-rs` | `design-jsx/src/definitions.ts` | all exports | none | 604/604; gate passed |
 | `design-jsx-effects-rs` | `design-jsx/src/effects.ts` | helpers | shadows, `noise` (culori) | 469/469; gate passed |
-| `design-jsx-paints-rs` | `design-jsx/src/paints.ts` | `isShaderFill` | the rest (culori, Valibot, shaders) | 212/212; gate passed |
+| `design-jsx-paints-rs` | `design-jsx/src/paints.ts` | `isShaderFill`, `solid` (recorded with `--messages`) | `gradient` and its four helpers (need `strictTuple` in `shared/valibot`); `shader`, `shaderSource` (their image name is `randomHex(20)`, which recording cannot pin: owner's call, ADR-024 covers graph ids only) | 485/485; gate passed; shader model from `shared/sg-shaders`; export line in `rust-anything.json` moved by hand |
 | `design-jsx-tree-rs` | `design-jsx/src/tree.ts` | helpers | `resolveToTree`, `node` (call function components) | 497/497; gate passed; open differences below |
 | `design-jsx-variables-rs` | `design-jsx/src/variables/` | pure helpers | `graph.ts` (SceneGraph), symbol-keyed handles | 31/31; gate passed; held-out tried nothing new |
 | `design-jsx-overrides-rs` | `design-jsx/src/overrides/` | pure helpers | override builders (culori, Valibot, SceneNode, callbacks) | 186/186; gate passed; held-out tried nothing new |
@@ -170,7 +171,7 @@ been written, and nothing is wired or enabled.
 | `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (with properties and missing bindings), the icon model, OkHCL payloads and `setNode*OkHCL`, FigJam readers and field builders, shared styles, `webCitation`, resize, scaling, layout and layout guides, connector queries, routing, `layoutConnector`, `createConnector`, `hitsConnectorLine`, polygons | `iconGlyph`/`isIconModified` (the glyph hash stringifies vector regions in their stored key order, which the typed region does not keep; a port is parked in the lead's scratch), connector drag helpers, `connectorLabelPositionAt` | 844/844; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand; `webCitation` on the `url` crate with a fallback for the invalid Punycode hosts Node accepts; `localeCompare` on `icu_collator` |
 | `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution with formula, COMPOSE_COLOR and UNSUPPORTED values (the formula tokenizer, parser and evaluator in `scene/variables/formula/`), the variable commands, bound-paint hooks, `token-sources/`; 506 S1 scripts rerun with variables | shader uniform bindings | 1198/1198; three gate runs passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
-| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages) |
+| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
 | `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | `figmaStyleName` (takes a function) | 1508/1508; gate passed; `?raw` loader |
 | `assets-rs` | `pen/src/assets.ts` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` (on `shared/js-object`) | `penAssets` (`InferOutput`) | 1346/1346; gate passed |
@@ -179,7 +180,7 @@ been written, and nothing is wired or enabled.
 | `sg-variables-rs` | `scene-graph/src/variables/` | 10 pure helpers | per bridge | 2258/2258; gate passed |
 | `sg-comments-rs` | `scene-graph/src/comments/` | 12 exports | `createCommentReply` (`--keep`: `crypto.getRandomValues` id; owner to confirm) | 2487/2487; gate passed; `icu_collator` for `localeCompare`; both wire patches |
 | `sg-icons-rs` | `scene-graph/src/icons/` | 2 exports | none | 445/445; gate passed |
-| `sg-shaders-rs` | `scene-graph/src/shaders/` | `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels` | per bridge | 662/662; gate passed |
+| `sg-shaders-rs` | `scene-graph/src/shaders/` | `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels` | per bridge | 662/662; gate passed; constant and `shaderSourceKey` from `shared/sg-shaders` |
 | `sg-instances-rs` | `scene-graph/src/instances/overrides.ts` | 16 exports | rest of `instances/` (SceneGraph, SceneNode, callbacks) | 3291/3291; gate passed; wire patch |
 | `sg-transfer-rs` | `scene-graph/src/transfer/` | `requireTransferReference` | per bridge | 284/284; gate passed; wire patch |
 | `sg-shape-with-text-rs` | `scene-graph/src/shape-with-text/` | `databaseCap`, `parallelogramSlant` | per bridge | 444/444; gate passed |

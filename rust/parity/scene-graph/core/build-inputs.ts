@@ -8,7 +8,8 @@
  *    (`packages/cli/src/headless.ts`), followed by generated operations; a table larger than
  *    `SNAPSHOT_BYTES` keeps the root, every page and the first page's layers depth first until
  *    the limit, with child lists cut to the kept layers;
- * 4. a `loadSnapshot` of a hand script's final state;
+ * 4. a `loadSnapshot` of a hand script's final state, and the same state with its first node's id
+ *    `undefined` (a node's own keys admit `undefined`, so only the snapshot's id check rejects it);
  * 5. the converted test traces (`convert-traces.ts` output), all of them while the file stays
  *    under `MAX_BYTES`, else every k-th graph.
  *
@@ -110,6 +111,11 @@ if (isRecord(finalState) && Array.isArray(finalState.nodes)) {
   const load = { op: 'loadSnapshot', rootId: finalState.rootId, nodes: finalState.nodes }
   const [ops] = generateScripts(SEED - 1, 1, 15, [load])
   out.push(line(JSON.stringify(ops)))
+  const [first, ...rest] = finalState.nodes
+  if (isRecord(first)) {
+    const nodes = [{ ...first, id: { $undefined: true } }, ...rest]
+    out.push(line(JSON.stringify([{ op: 'loadSnapshot', rootId: finalState.rootId, nodes }])))
+  }
 }
 
 const traces = readFileSync(process.argv[2] ?? '', 'utf8')

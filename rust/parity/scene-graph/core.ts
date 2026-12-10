@@ -30,22 +30,35 @@ import type {
   SceneNode
 } from '../../../packages/scene-graph/src/types.ts'
 import { decode, encode, isRecord } from './core/codec.ts'
+import { canonicalNode, checkNode, checkNodeFields } from './types/check.ts'
 
 // ---------------------------------------------------------------------------------------------
-// Integration points, each swapped by a later lane.
+// Integration points: the typed node model of ADR-029 (`types/check.ts`).
 
-/** One node as the output and the events show it. For now: every field in JS key order. */
+/** One node as the output and the events show it: its canonical text (`canonicalNode`). */
 function encodeNode(node: SceneNode): string {
-  return encode(node)
+  return canonicalNode(node)
+}
+
+const INVALID_FIELD = 'InvalidField: '
+
+/** The checker's error without its `InvalidField: ` prefix, which the thrown error's name adds. */
+function fieldReason(problem: string | null): string {
+  return (problem ?? '').slice(INVALID_FIELD.length)
 }
 
 /**
- * Why `fields` do not match `SceneNode`'s TS types, or null when they do (ADR-029). For now no
- * field is checked.
+ * Why `fields` do not match `Partial<SceneNode>`'s TS types, or null when they do (ADR-029). The
+ * op then fails with the checker's error, `InvalidField: <path>: <problem>`.
  */
 function checkFields(fields: Record<string, unknown>): string | null {
-  void fields
-  return null
+  const problem = checkNodeFields(fields)
+  return problem === null ? null : fieldReason(problem)
+}
+
+/** A whole node that `checkNode` accepts. */
+function isSceneNode(value: unknown): value is SceneNode {
+  return checkNode(value) === null
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -55,7 +68,7 @@ class InvalidOpError extends Error {
 }
 
 class FieldTypeError extends Error {
-  override name = 'FieldType'
+  override name = 'InvalidField'
 }
 
 const NODE_TYPES: ReadonlySet<string> = new Set<NodeType>([
@@ -369,11 +382,12 @@ class Run {
     const instances = new Map<string, Set<string>>()
     const connectors = new Set<string>()
     for (const item of nodes) {
-      const node = nodeFields({ node: item }, 'node')
-      if (typeof node.id !== 'string' || typeof node.type !== 'string')
+      // A full node from a `.fig`/`.pen` import, checked whole (`checkNode`).
+      const full = decode(item)
+      if (!isSceneNode(full)) throw new FieldTypeError(fieldReason(checkNode(full)))
+      // A node's own keys admit `undefined`, so a checked node can still lack a usable id or type.
+      if (typeof full.id !== 'string' || typeof full.type !== 'string')
         throw new InvalidOpError('a snapshot node needs an id and a type')
-      // A full node from a `.fig`/`.pen` import, checked by `nodeFields`.
-      const full = node as SceneNode
       table.set(full.id, full)
       if (full.type === 'CONNECTOR') connectors.add(full.id)
       if (full.type === 'INSTANCE' && full.componentId) {

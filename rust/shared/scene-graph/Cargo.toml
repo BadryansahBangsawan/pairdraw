@@ -13,6 +13,8 @@ name = "scene_graph"
 indexmap = "2"
 ryu-js = "1"
 ferrigura-jsmath = "0.11"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

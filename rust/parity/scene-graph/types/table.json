@@ -1,0 +1,5888 @@
+{
+ "source": "packages/scene-graph/src/types.ts",
+ "root": "SceneNode",
+ "types": [
+  {
+   "name": "Annotation",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "categoryId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "label",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "labelMarkdown",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "properties",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "AnnotationPropertyName"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "AnnotationMeasurement",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "freeText",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fromNodeId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fromNodeSide",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "AnnotationMeasurementSide"
+     }
+    },
+    {
+     "name": "id",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "innerOffsetRelative",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "outerOffsetFixed",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "toNodeId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "toSameSide",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "AnnotationMeasurementSide",
+   "kind": "enum",
+   "values": [
+    "BOTTOM",
+    "LEFT",
+    "RIGHT",
+    "TOP"
+   ]
+  },
+  {
+   "name": "AnnotationPropertyName",
+   "kind": "enum",
+   "values": [
+    "alignItems",
+    "cornerRadius",
+    "effects",
+    "fills",
+    "fontFamily",
+    "fontSize",
+    "fontStyle",
+    "fontWeight",
+    "gridColumnAnchorIndex",
+    "gridColumnCount",
+    "gridColumnGap",
+    "gridColumnSpan",
+    "gridRowAnchorIndex",
+    "gridRowCount",
+    "gridRowGap",
+    "gridRowSpan",
+    "height",
+    "itemSpacing",
+    "layoutMode",
+    "letterSpacing",
+    "lineHeight",
+    "mainComponent",
+    "maxHeight",
+    "maxWidth",
+    "minHeight",
+    "minWidth",
+    "opacity",
+    "padding",
+    "strokeWeight",
+    "strokes",
+    "textAlignHorizontal",
+    "textStyleId",
+    "width"
+   ]
+  },
+  {
+   "name": "ArcData",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "endingAngle",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "innerRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "startingAngle",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "AxisSizingMode",
+   "kind": "enum",
+   "values": [
+    "FIXED",
+    "HUG"
+   ]
+  },
+  {
+   "name": "BlendMode",
+   "kind": "enum",
+   "values": [
+    "COLOR",
+    "COLOR_BURN",
+    "COLOR_DODGE",
+    "DARKEN",
+    "DIFFERENCE",
+    "EXCLUSION",
+    "HARD_LIGHT",
+    "HUE",
+    "LIGHTEN",
+    "LINEAR_BURN",
+    "LINEAR_DODGE",
+    "LUMINOSITY",
+    "MULTIPLY",
+    "NORMAL",
+    "OVERLAY",
+    "PASS_THROUGH",
+    "SATURATION",
+    "SCREEN",
+    "SOFT_LIGHT"
+   ]
+  },
+  {
+   "name": "BooleanOperation",
+   "kind": "enum",
+   "values": [
+    "EXCLUDE",
+    "INTERSECT",
+    "SUBTRACT",
+    "UNION"
+   ]
+  },
+  {
+   "name": "CanvasGuide",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "axis",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "CanvasGuideAxis"
+     }
+    },
+    {
+     "name": "figGuid",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "GUID"
+     }
+    },
+    {
+     "name": "id",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "position",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "CanvasGuideAxis",
+   "kind": "enum",
+   "values": [
+    "x",
+    "y"
+   ]
+  },
+  {
+   "name": "CharacterStyleOverride",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "boundVariables",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "TextBoundVariables"
+     }
+    },
+    {
+     "name": "fillStyleId",
+     "optional": true,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "fills",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Fill"
+      }
+     }
+    },
+    {
+     "name": "fontFamily",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fontFeatures",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "FontFeature"
+      }
+     }
+    },
+    {
+     "name": "fontSize",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "fontStyle",
+     "optional": true,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "fontVariations",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "FontVariation"
+      }
+     }
+    },
+    {
+     "name": "fontWeight",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "hyperlink",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "HyperlinkTarget",
+      "null": true
+     }
+    },
+    {
+     "name": "italic",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "letterSpacing",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "TextLength"
+     }
+    },
+    {
+     "name": "lineHeight",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "TextLength",
+      "null": true
+     }
+    },
+    {
+     "name": "opticalSizeFromFontSize",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "textCase",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "TextCase"
+     }
+    },
+    {
+     "name": "textDecoration",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "TextDecoration"
+     }
+    },
+    {
+     "name": "textDecorationFills",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Fill"
+      }
+     }
+    },
+    {
+     "name": "textDecorationSkipInk",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "textDecorationStyle",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "TextDecorationStyle"
+     }
+    },
+    {
+     "name": "textDecorationThickness",
+     "optional": true,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "textLanguage",
+     "optional": true,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "textStyleId",
+     "optional": true,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "textUnderlineOffset",
+     "optional": true,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "variableBindingScales",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "CharacterStyleOverrideVariableBindingScales"
+     }
+    }
+   ]
+  },
+  {
+   "name": "CharacterStyleOverrideVariableBindingScales",
+   "kind": "keyed",
+   "fields": [
+    {
+     "name": "fontFamily",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "fontSize",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "fontStyle",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "fontWeight",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "letterSpacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "lineHeight",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paragraphIndent",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paragraphSpacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Color",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "a",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "b",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "g",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "r",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ComponentPropertyDefinition",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "defaultValue",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "description",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "id",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "name",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "preferredValues",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "slotSettings",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "SlotSettings"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ComponentPropertyType"
+     }
+    },
+    {
+     "name": "variantOptions",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "string"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "ComponentPropertyReference",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "field",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ComponentPropertyReferenceField"
+     }
+    },
+    {
+     "name": "propertyId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ComponentPropertyReferenceField",
+   "kind": "enum",
+   "values": [
+    "INSTANCE_SWAP",
+    "SLOT_CONTENT",
+    "TEXT",
+    "VISIBLE"
+   ]
+  },
+  {
+   "name": "ComponentPropertyType",
+   "kind": "enum",
+   "values": [
+    "BOOLEAN",
+    "INSTANCE_SWAP",
+    "SLOT",
+    "TEXT",
+    "VARIANT"
+   ]
+  },
+  {
+   "name": "ConnectorControlPoint",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "direction",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorControlPointDirection"
+     }
+    },
+    {
+     "name": "position",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ConnectorControlPointDirection",
+   "kind": "enum",
+   "values": [
+    "HORIZONTAL",
+    "VERTICAL"
+   ]
+  },
+  {
+   "name": "ConnectorEndpoint",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "magnet",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorMagnet"
+     }
+    },
+    {
+     "name": "nodeId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "position",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ConnectorLabelPosition",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "offAxis",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorLabelPositionOffAxis"
+     }
+    },
+    {
+     "name": "offset",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "section",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorLabelPositionSection"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ConnectorLabelPositionOffAxis",
+   "kind": "enum",
+   "values": [
+    "ABOVE",
+    "BELOW",
+    "NONE"
+   ]
+  },
+  {
+   "name": "ConnectorLabelPositionSection",
+   "kind": "enum",
+   "values": [
+    "MIDDLE_TO_END",
+    "MIDDLE_TO_START"
+   ]
+  },
+  {
+   "name": "ConnectorLineType",
+   "kind": "enum",
+   "values": [
+    "CURVED",
+    "ELBOWED",
+    "STRAIGHT"
+   ]
+  },
+  {
+   "name": "ConnectorMagnet",
+   "kind": "enum",
+   "values": [
+    "ABSOLUTE",
+    "AUTO",
+    "AUTO_HORIZONTAL",
+    "BOTTOM",
+    "CENTER",
+    "EDGE",
+    "LEFT",
+    "NONE",
+    "RIGHT",
+    "TOP"
+   ]
+  },
+  {
+   "name": "ConstraintType",
+   "kind": "enum",
+   "values": [
+    "CENTER",
+    "MAX",
+    "MIN",
+    "SCALE",
+    "STRETCH"
+   ]
+  },
+  {
+   "name": "DerivedTextGlyph",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "advance",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "commandsBlob",
+     "optional": false,
+     "type": {
+      "k": "bytes"
+     }
+    },
+    {
+     "name": "emojiCodePoints",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "number"
+      }
+     }
+    },
+    {
+     "name": "emojiImageSet",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "DerivedTextGlyphEmojiImageSet"
+     }
+    },
+    {
+     "name": "firstCharacter",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "fontSize",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "rotation",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "scaleX",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "scaleY",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "x",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "DerivedTextGlyphEmojiImageSet",
+   "kind": "enum",
+   "values": [
+    "NOTO"
+   ]
+  },
+  {
+   "name": "DrawIOEdgeSource",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "labelX",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "points",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Vector"
+      }
+     }
+    },
+    {
+     "name": "sourcePoint",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector",
+      "null": true
+     }
+    },
+    {
+     "name": "styleNames",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "styleValues",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "string",
+       "undefined": true
+      }
+     }
+    },
+    {
+     "name": "targetPoint",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector",
+      "null": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "Effect",
+   "kind": "union",
+   "tag": "type",
+   "variants": [
+    {
+     "tags": [
+      "BACKGROUND_BLUR",
+      "DROP_SHADOW",
+      "FOREGROUND_BLUR",
+      "INNER_SHADOW",
+      "LAYER_BLUR"
+     ],
+     "type": "ShadowEffect"
+    },
+    {
+     "tags": [
+      "NOISE"
+     ],
+     "type": "NoiseEffect"
+    },
+    {
+     "tags": [
+      "SHADER"
+     ],
+     "type": "ShaderEffect"
+    },
+    {
+     "tags": [
+      "TEXTURE"
+     ],
+     "type": "TextureEffect"
+    }
+   ]
+  },
+  {
+   "name": "ExportFormatId",
+   "kind": "enum",
+   "values": [
+    "drawio",
+    "html",
+    "jpg",
+    "pdf",
+    "png",
+    "pptx",
+    "svg",
+    "webp"
+   ]
+  },
+  {
+   "name": "ExportSetting",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "format",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ExportFormatId"
+     }
+    },
+    {
+     "name": "quality",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "scale",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "FigmaLayoutMetadata",
+   "kind": "keyed",
+   "fields": [
+    {
+     "name": "bordersTakeSpace",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "stackChildAlignSelf",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackChildPrimaryGrow",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackCounterAlign",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackCounterAlignItems",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackCounterSizing",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackCounterSpacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackHorizontalPadding",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackJustify",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackMode",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackPadding",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackPaddingBottom",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackPaddingRight",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackPositioning",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackPrimaryAlignItems",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackPrimarySizing",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "stackReverseZIndex",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "stackSpacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackVerticalPadding",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stackWrap",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "FigmaSourcePayload",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "componentPropAssignments",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "unknown"
+      }
+     }
+    },
+    {
+     "name": "derivedSymbolData",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "unknown"
+      }
+     }
+    },
+    {
+     "name": "derivedSymbolDataLayoutVersion",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "layout",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "FigmaLayoutMetadata",
+      "null": true
+     }
+    },
+    {
+     "name": "rawNodeFields",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "unknown"
+      }
+     }
+    },
+    {
+     "name": "rawSize",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector",
+      "null": true
+     }
+    },
+    {
+     "name": "rawTransform",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Matrix",
+      "null": true
+     }
+    },
+    {
+     "name": "symbolOverrides",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "unknown"
+      }
+     }
+    },
+    {
+     "name": "uniformScaleFactor",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "Fill",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "blendMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "customEffectId",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "density",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "filters",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "ImageFilters"
+     }
+    },
+    {
+     "name": "gradientStops",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "GradientStop"
+      }
+     }
+    },
+    {
+     "name": "gradientTransform",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Matrix"
+     }
+    },
+    {
+     "name": "horizontalAlignment",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PatternAlignment"
+     }
+    },
+    {
+     "name": "imageHash",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "imageRotation",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "imageScaleMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "ImageScaleMode"
+     }
+    },
+    {
+     "name": "imageTransform",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Matrix"
+     }
+    },
+    {
+     "name": "meshColumns",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "meshPoints",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "MeshGradientPoint"
+      }
+     }
+    },
+    {
+     "name": "meshRows",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "noiseSize",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "noiseType",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "NoiseType"
+     }
+    },
+    {
+     "name": "opacity",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "patternSpacing",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "patternTileType",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PatternTileType"
+     }
+    },
+    {
+     "name": "scale",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "sourceNodeId",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "spacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "FillType"
+     }
+    },
+    {
+     "name": "verticalAlignment",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PatternAlignment"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "FillType",
+   "kind": "enum",
+   "values": [
+    "CUSTOM",
+    "GRADIENT_ANGULAR",
+    "GRADIENT_DIAMOND",
+    "GRADIENT_LINEAR",
+    "GRADIENT_RADIAL",
+    "IMAGE",
+    "MESH",
+    "NOISE",
+    "PATTERN",
+    "SOLID",
+    "VIDEO"
+   ]
+  },
+  {
+   "name": "FontFeature",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "enabled",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "tag",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "FontVariation",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "axis",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "GUID",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "localID",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "sessionID",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "GeometryPath",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "commandsBlob",
+     "optional": false,
+     "type": {
+      "k": "bytes"
+     }
+    },
+    {
+     "name": "fillStyleId",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fills",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Fill"
+      }
+     }
+    },
+    {
+     "name": "windingRule",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "WindingRule"
+     }
+    }
+   ]
+  },
+  {
+   "name": "GradientStop",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "position",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "GridChildAlign",
+   "kind": "enum",
+   "values": [
+    "AUTO",
+    "CENTER",
+    "MAX",
+    "MIN"
+   ]
+  },
+  {
+   "name": "GridPosition",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "column",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "columnSpan",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "row",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "rowSpan",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "GridTrack",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "sizing",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "GridTrackSizing"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "GridTrackSizing",
+   "kind": "enum",
+   "values": [
+    "AUTO",
+    "FIXED",
+    "FR"
+   ]
+  },
+  {
+   "name": "HandleMirroring",
+   "kind": "enum",
+   "values": [
+    "ANGLE",
+    "ANGLE_AND_LENGTH",
+    "NONE"
+   ]
+  },
+  {
+   "name": "HyperlinkTarget",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "HyperlinkTargetType"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "HyperlinkTargetType",
+   "kind": "enum",
+   "values": [
+    "NODE",
+    "URL"
+   ]
+  },
+  {
+   "name": "ImageFilters",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "contrast",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "exposure",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "highlights",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "saturation",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "shadows",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "temperature",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "tint",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ImageScaleMode",
+   "kind": "enum",
+   "values": [
+    "CROP",
+    "FILL",
+    "FIT",
+    "TILE"
+   ]
+  },
+  {
+   "name": "InstanceOverrideState",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "descendants",
+     "optional": false,
+     "type": {
+      "k": "map",
+      "key": {
+       "k": "string"
+      },
+      "value": {
+       "k": "map",
+       "key": {
+        "k": "string"
+       },
+       "value": {
+        "k": "unknown"
+       }
+      }
+     }
+    },
+    {
+     "name": "self",
+     "optional": false,
+     "type": {
+      "k": "map",
+      "key": {
+       "k": "string"
+      },
+      "value": {
+       "k": "unknown"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "LayoutAlign",
+   "kind": "enum",
+   "values": [
+    "CENTER",
+    "MAX",
+    "MIN",
+    "SPACE_AROUND",
+    "SPACE_BETWEEN"
+   ]
+  },
+  {
+   "name": "LayoutAlignSelf",
+   "kind": "enum",
+   "values": [
+    "AUTO",
+    "BASELINE",
+    "CENTER",
+    "MAX",
+    "MIN",
+    "STRETCH"
+   ]
+  },
+  {
+   "name": "LayoutCounterAlign",
+   "kind": "enum",
+   "values": [
+    "BASELINE",
+    "CENTER",
+    "MAX",
+    "MIN",
+    "STRETCH"
+   ]
+  },
+  {
+   "name": "LayoutDirection",
+   "kind": "enum",
+   "values": [
+    "AUTO",
+    "LTR",
+    "RTL"
+   ]
+  },
+  {
+   "name": "LayoutGrid",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "alignment",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "LayoutGridAlignment"
+     }
+    },
+    {
+     "name": "axis",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "LayoutGridAxis"
+     }
+    },
+    {
+     "name": "color",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "count",
+     "optional": true,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "gutterSize",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "numSections",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "offset",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "pattern",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "LayoutGridPattern"
+     }
+    },
+    {
+     "name": "sectionSize",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "type",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "LayoutGridAlignment"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "LayoutGridAlignment",
+   "kind": "enum",
+   "values": [
+    "CENTER",
+    "MAX",
+    "MIN",
+    "STRETCH"
+   ]
+  },
+  {
+   "name": "LayoutGridAxis",
+   "kind": "enum",
+   "values": [
+    "X",
+    "Y"
+   ]
+  },
+  {
+   "name": "LayoutGridPattern",
+   "kind": "enum",
+   "values": [
+    "COLUMNS",
+    "GRID",
+    "ROWS",
+    "STRIPES"
+   ]
+  },
+  {
+   "name": "LayoutMode",
+   "kind": "enum",
+   "values": [
+    "GRID",
+    "HORIZONTAL",
+    "NONE",
+    "VERTICAL"
+   ]
+  },
+  {
+   "name": "LayoutWrap",
+   "kind": "enum",
+   "values": [
+    "NO_WRAP",
+    "WRAP"
+   ]
+  },
+  {
+   "name": "LeadingTrim",
+   "kind": "enum",
+   "values": [
+    "CAP_HEIGHT",
+    "NONE"
+   ]
+  },
+  {
+   "name": "LibraryAssetIdentity",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "assetKey",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "libraryId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "revisionId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "LibraryAssetSource",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "identity",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LibraryAssetIdentity"
+     }
+    },
+    {
+     "name": "readOnly",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "sourceNodeId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "MaskType",
+   "kind": "enum",
+   "values": [
+    "ALPHA",
+    "LUMINANCE",
+    "VECTOR"
+   ]
+  },
+  {
+   "name": "Matrix",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "m00",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "m01",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "m02",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "m10",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "m11",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "m12",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "MeshGradientPoint",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "position",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    }
+   ]
+  },
+  {
+   "name": "NodeType",
+   "kind": "enum",
+   "values": [
+    "BOOLEAN_OPERATION",
+    "CANVAS",
+    "COMPONENT",
+    "COMPONENT_SET",
+    "CONNECTOR",
+    "ELLIPSE",
+    "FRAME",
+    "GROUP",
+    "INSTANCE",
+    "LINE",
+    "POLYGON",
+    "RECTANGLE",
+    "ROUNDED_RECTANGLE",
+    "SCRIPT",
+    "SECTION",
+    "SHAPE_WITH_TEXT",
+    "SLICE",
+    "STAR",
+    "STICKY",
+    "TEXT",
+    "VECTOR"
+   ]
+  },
+  {
+   "name": "NoiseEffect",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "blendMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "noise",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "NoiseEffectParams"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "NoiseEffectType"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "NoiseEffectParams",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "density",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "noiseSize",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "noiseType",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "NoiseType"
+     }
+    },
+    {
+     "name": "opacity",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "secondaryColor",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "seed",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "NoiseEffectType",
+   "kind": "enum",
+   "values": [
+    "NOISE"
+   ]
+  },
+  {
+   "name": "NoiseType",
+   "kind": "enum",
+   "values": [
+    "DUOTONE",
+    "MONOTONE",
+    "MULTITONE"
+   ]
+  },
+  {
+   "name": "OverflowDirection",
+   "kind": "enum",
+   "values": [
+    "BOTH",
+    "HORIZONTAL",
+    "NONE",
+    "VERTICAL"
+   ]
+  },
+  {
+   "name": "PatternAlignment",
+   "kind": "enum",
+   "values": [
+    "CENTER",
+    "END",
+    "START"
+   ]
+  },
+  {
+   "name": "PatternTileType",
+   "kind": "enum",
+   "values": [
+    "HORIZONTAL_HEXAGONAL",
+    "RECTANGULAR",
+    "VERTICAL_HEXAGONAL"
+   ]
+  },
+  {
+   "name": "PluginDataEntry",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "key",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "pluginId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PluginRelaunchDataEntry",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "command",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "isDeleted",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "message",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "pluginId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeAction",
+   "kind": "union",
+   "tag": "type",
+   "variants": [
+    {
+     "tags": [
+      "BACK"
+     ],
+     "type": "PrototypeBackAction"
+    },
+    {
+     "tags": [
+      "CLOSE"
+     ],
+     "type": "PrototypeCloseAction"
+    },
+    {
+     "tags": [
+      "CONDITIONAL"
+     ],
+     "type": "PrototypeConditionalAction"
+    },
+    {
+     "tags": [
+      "NODE"
+     ],
+     "type": "PrototypeNodeAction"
+    },
+    {
+     "tags": [
+      "SET_VARIABLE"
+     ],
+     "type": "PrototypeSetVariableAction"
+    },
+    {
+     "tags": [
+      "SET_VARIABLE_MODE"
+     ],
+     "type": "PrototypeSetVariableModeAction"
+    }
+   ]
+  },
+  {
+   "name": "PrototypeBackAction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeBackActionType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeBackActionType",
+   "kind": "enum",
+   "values": [
+    "BACK"
+   ]
+  },
+  {
+   "name": "PrototypeCloseAction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeCloseActionType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeCloseActionType",
+   "kind": "enum",
+   "values": [
+    "CLOSE"
+   ]
+  },
+  {
+   "name": "PrototypeConditionalAction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "blocks",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PrototypeConditionalBlock"
+      }
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeConditionalActionType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeConditionalActionType",
+   "kind": "enum",
+   "values": [
+    "CONDITIONAL"
+   ]
+  },
+  {
+   "name": "PrototypeConditionalBlock",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "actions",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PrototypeAction"
+      }
+     }
+    },
+    {
+     "name": "condition",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValue"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeCubicBezier",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "x1",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "x2",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y1",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y2",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeEasingType",
+   "kind": "enum",
+   "values": [
+    "BOUNCY",
+    "CUSTOM_CUBIC_BEZIER",
+    "CUSTOM_SPRING",
+    "EASE_IN",
+    "EASE_IN_AND_OUT",
+    "EASE_IN_AND_OUT_BACK",
+    "EASE_IN_BACK",
+    "EASE_OUT",
+    "EASE_OUT_BACK",
+    "GENTLE",
+    "LINEAR",
+    "QUICK",
+    "SLOW"
+   ]
+  },
+  {
+   "name": "PrototypeNavigationType",
+   "kind": "enum",
+   "values": [
+    "CHANGE_TO",
+    "NAVIGATE",
+    "OVERLAY",
+    "SCROLL_TO"
+   ]
+  },
+  {
+   "name": "PrototypeNodeAction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "navigation",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeNavigationType"
+     }
+    },
+    {
+     "name": "nodeId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "overlayPosition",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeOverlayPositionType"
+     }
+    },
+    {
+     "name": "transition",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeTransition"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeNodeActionType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeNodeActionType",
+   "kind": "enum",
+   "values": [
+    "NODE"
+   ]
+  },
+  {
+   "name": "PrototypeOverlayPositionType",
+   "kind": "enum",
+   "values": [
+    "BOTTOM_CENTER",
+    "BOTTOM_LEFT",
+    "BOTTOM_RIGHT",
+    "CENTER",
+    "TOP_CENTER",
+    "TOP_LEFT",
+    "TOP_RIGHT"
+   ]
+  },
+  {
+   "name": "PrototypeReaction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "actions",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PrototypeAction"
+      }
+     }
+    },
+    {
+     "name": "id",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "trigger",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeTrigger"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeSetVariableAction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeSetVariableActionType"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValue"
+     }
+    },
+    {
+     "name": "variableId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeSetVariableActionType",
+   "kind": "enum",
+   "values": [
+    "SET_VARIABLE"
+   ]
+  },
+  {
+   "name": "PrototypeSetVariableModeAction",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "collectionId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "modeId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeSetVariableModeActionType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeSetVariableModeActionType",
+   "kind": "enum",
+   "values": [
+    "SET_VARIABLE_MODE"
+   ]
+  },
+  {
+   "name": "PrototypeSpring",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "damping",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "initialVelocity",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "mass",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stiffness",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeTransition",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "duration",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "easing",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeEasingType"
+     }
+    },
+    {
+     "name": "easingCurve",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeCubicBezier"
+     }
+    },
+    {
+     "name": "easingSpring",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeSpring"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeTransitionType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeTransitionType",
+   "kind": "enum",
+   "values": [
+    "DISSOLVE",
+    "INSTANT",
+    "SMART_ANIMATE"
+   ]
+  },
+  {
+   "name": "PrototypeTrigger",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "delay",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeTriggerType"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeTriggerType",
+   "kind": "enum",
+   "values": [
+    "AFTER_TIMEOUT",
+    "MOUSE_ENTER",
+    "MOUSE_LEAVE",
+    "ON_CLICK",
+    "ON_HOVER",
+    "ON_PRESS"
+   ]
+  },
+  {
+   "name": "PrototypeVariableValue",
+   "kind": "union",
+   "tag": "kind",
+   "variants": [
+    {
+     "tags": [
+      "alias"
+     ],
+     "type": "PrototypeVariableValueAlias"
+    },
+    {
+     "tags": [
+      "boolean"
+     ],
+     "type": "PrototypeVariableValueBoolean"
+    },
+    {
+     "tags": [
+      "color"
+     ],
+     "type": "PrototypeVariableValueColor"
+    },
+    {
+     "tags": [
+      "expression"
+     ],
+     "type": "PrototypeVariableValueExpression"
+    },
+    {
+     "tags": [
+      "number"
+     ],
+     "type": "PrototypeVariableValueNumber"
+    },
+    {
+     "tags": [
+      "string"
+     ],
+     "type": "PrototypeVariableValueString"
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueAlias",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValueAliasKind"
+     }
+    },
+    {
+     "name": "variableId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueAliasKind",
+   "kind": "enum",
+   "values": [
+    "alias"
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueBoolean",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValueBooleanKind"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueBooleanKind",
+   "kind": "enum",
+   "values": [
+    "boolean"
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueColor",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValueColorKind"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueColorKind",
+   "kind": "enum",
+   "values": [
+    "color"
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueExpression",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "args",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PrototypeVariableValue"
+      }
+     }
+    },
+    {
+     "name": "fn",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "kind",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValueExpressionKind"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueExpressionKind",
+   "kind": "enum",
+   "values": [
+    "expression"
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueNumber",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValueNumberKind"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueNumberKind",
+   "kind": "enum",
+   "values": [
+    "number"
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueString",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "kind",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "PrototypeVariableValueStringKind"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "PrototypeVariableValueStringKind",
+   "kind": "enum",
+   "values": [
+    "string"
+   ]
+  },
+  {
+   "name": "Rect",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "height",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "width",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "x",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "SceneNode",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "annotations",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Annotation"
+      }
+     }
+    },
+    {
+     "name": "arcData",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ArcData",
+      "null": true
+     }
+    },
+    {
+     "name": "autoRename",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "blendMode",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "booleanOperation",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "BooleanOperation",
+      "undefined": true
+     }
+    },
+    {
+     "name": "borderBottomWeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "borderLeftWeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "borderRightWeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "borderTopWeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "bottomLeftRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "bottomRightRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "boundVariables",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "childIds",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "clipsContent",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "componentId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "componentKey",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "componentPropertyAssignments",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "componentPropertyDefinitions",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "ComponentPropertyDefinition"
+      }
+     }
+    },
+    {
+     "name": "componentPropertyReferences",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "ComponentPropertyReference"
+      }
+     }
+    },
+    {
+     "name": "componentPropertyValues",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "componentScale",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "connectorControlPoints",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "ConnectorControlPoint"
+      }
+     }
+    },
+    {
+     "name": "connectorCurveHandles",
+     "optional": false,
+     "type": {
+      "k": "tuple",
+      "items": [
+       {
+        "k": "ref",
+        "name": "Vector"
+       },
+       {
+        "k": "ref",
+        "name": "Vector"
+       }
+      ],
+      "null": true
+     }
+    },
+    {
+     "name": "connectorEnd",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorEndpoint",
+      "null": true
+     }
+    },
+    {
+     "name": "connectorEndCap",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "StrokeCap"
+     }
+    },
+    {
+     "name": "connectorLabelPosition",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorLabelPosition",
+      "null": true
+     }
+    },
+    {
+     "name": "connectorLineType",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorLineType"
+     }
+    },
+    {
+     "name": "connectorStart",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConnectorEndpoint",
+      "null": true
+     }
+    },
+    {
+     "name": "connectorStartCap",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "StrokeCap"
+     }
+    },
+    {
+     "name": "cornerRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "cornerSmoothing",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "counterAxisAlign",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LayoutCounterAlign"
+     }
+    },
+    {
+     "name": "counterAxisAlignContent",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeCounterAxisAlignContent"
+     }
+    },
+    {
+     "name": "counterAxisSizing",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "AxisSizingMode"
+     }
+    },
+    {
+     "name": "counterAxisSpacing",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "dashPattern",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "number"
+      }
+     }
+    },
+    {
+     "name": "derivedLayout",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeDerivedLayout",
+      "null": true
+     }
+    },
+    {
+     "name": "derivedTextGlyphs",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "DerivedTextGlyph"
+      },
+      "null": true
+     }
+    },
+    {
+     "name": "derivedTextHeight",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "effectStyleId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "effects",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Effect"
+      }
+     }
+    },
+    {
+     "name": "expanded",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "exportSettings",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "ExportSetting"
+      }
+     }
+    },
+    {
+     "name": "fillGeometry",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "GeometryPath"
+      }
+     }
+    },
+    {
+     "name": "fillStyleId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "fills",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Fill"
+      }
+     }
+    },
+    {
+     "name": "flipX",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "flipY",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "fontFamily",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fontFeatures",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "FontFeature"
+      }
+     }
+    },
+    {
+     "name": "fontSize",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "fontStyle",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "fontVariations",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "FontVariation"
+      }
+     }
+    },
+    {
+     "name": "fontWeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "gridChildHorizontalAlign",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "GridChildAlign"
+     }
+    },
+    {
+     "name": "gridChildVerticalAlign",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "GridChildAlign"
+     }
+    },
+    {
+     "name": "gridColumnGap",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "gridPosition",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "GridPosition",
+      "null": true
+     }
+    },
+    {
+     "name": "gridRowGap",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "gridStyleId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "gridTemplateColumns",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "GridTrack"
+      }
+     }
+    },
+    {
+     "name": "gridTemplateRows",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "GridTrack"
+      }
+     }
+    },
+    {
+     "name": "guides",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "CanvasGuide"
+      }
+     }
+    },
+    {
+     "name": "handleMirroring",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "HandleMirroring"
+     }
+    },
+    {
+     "name": "hangingList",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "height",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "horizontalConstraint",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConstraintType"
+     }
+    },
+    {
+     "name": "id",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "independentCorners",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "independentStrokeWeights",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "instanceOverrides",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "InstanceOverrideState"
+     }
+    },
+    {
+     "name": "internalOnly",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "isExposedInstance",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "isMask",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "isPublishable",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "isSymbolPublishable",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "italic",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "itemReverseZIndex",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "itemSpacing",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "layoutAlignSelf",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LayoutAlignSelf"
+     }
+    },
+    {
+     "name": "layoutDirection",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LayoutDirection"
+     }
+    },
+    {
+     "name": "layoutGrids",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "LayoutGrid"
+      }
+     }
+    },
+    {
+     "name": "layoutGrow",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "layoutMode",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LayoutMode"
+     }
+    },
+    {
+     "name": "layoutPositioning",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeLayoutPositioning"
+     }
+    },
+    {
+     "name": "layoutWrap",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LayoutWrap"
+     }
+    },
+    {
+     "name": "leadingTrim",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LeadingTrim"
+     }
+    },
+    {
+     "name": "letterSpacing",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextLength"
+     }
+    },
+    {
+     "name": "librarySource",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LibraryAssetSource",
+      "null": true
+     }
+    },
+    {
+     "name": "lineHeight",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextLength",
+      "null": true
+     }
+    },
+    {
+     "name": "listSpacing",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "locked",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "maskIsOutline",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "maskType",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "MaskType"
+     }
+    },
+    {
+     "name": "maxHeight",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "maxLines",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "maxWidth",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "measurements",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "AnnotationMeasurement"
+      }
+     }
+    },
+    {
+     "name": "minHeight",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "minWidth",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "name",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "opacity",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "opticalSizeFromFontSize",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "overflowDirection",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "OverflowDirection"
+     }
+    },
+    {
+     "name": "overrideKey",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "paddingBottom",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paddingLeft",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paddingRight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paddingTop",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paragraphIndent",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paragraphSpacing",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "parentId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "pluginData",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PluginDataEntry"
+      }
+     }
+    },
+    {
+     "name": "pluginRelaunchData",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PluginRelaunchDataEntry"
+      }
+     }
+    },
+    {
+     "name": "pointCount",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "primaryAxisAlign",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "LayoutAlign"
+     }
+    },
+    {
+     "name": "primaryAxisSizing",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "AxisSizingMode"
+     }
+    },
+    {
+     "name": "prototypeReactions",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "PrototypeReaction"
+      }
+     }
+    },
+    {
+     "name": "publishId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "publishedVersion",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "rotation",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "scrollBehavior",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ScrollBehavior"
+     }
+    },
+    {
+     "name": "shapeTruncates",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "shapeUserHeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "shapeWithTextType",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ShapeWithTextType"
+     }
+    },
+    {
+     "name": "sharedStyleType",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SharedStyleType",
+      "null": true
+     }
+    },
+    {
+     "name": "sharedSymbolVersion",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "source",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SourceMetadata"
+     }
+    },
+    {
+     "name": "sourceLibraryKey",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "starInnerRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "status",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "strokeAlign",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeStrokeAlign"
+     }
+    },
+    {
+     "name": "strokeCap",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "StrokeCap"
+     }
+    },
+    {
+     "name": "strokeGeometry",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "GeometryPath"
+      }
+     }
+    },
+    {
+     "name": "strokeJoin",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "StrokeJoin"
+     }
+    },
+    {
+     "name": "strokeMiterLimit",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "strokeStyleId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "strokeWeight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "strokes",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Stroke"
+      }
+     }
+    },
+    {
+     "name": "strokesIncludedInLayout",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "styleRuns",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "StyleRun"
+      }
+     }
+    },
+    {
+     "name": "symbolDescription",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "symbolLinks",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "SymbolLink"
+      }
+     }
+    },
+    {
+     "name": "targetAspectRatio",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector",
+      "null": true
+     }
+    },
+    {
+     "name": "text",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "textAlignHorizontal",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeTextAlignHorizontal"
+     }
+    },
+    {
+     "name": "textAlignVertical",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextAlignVertical"
+     }
+    },
+    {
+     "name": "textAutoResize",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextAutoResize"
+     }
+    },
+    {
+     "name": "textCase",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextCase"
+     }
+    },
+    {
+     "name": "textDecoration",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextDecoration"
+     }
+    },
+    {
+     "name": "textDecorationFills",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "Fill"
+      }
+     }
+    },
+    {
+     "name": "textDecorationSkipInk",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "textDecorationStyle",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextDecorationStyle"
+     }
+    },
+    {
+     "name": "textDecorationThickness",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "textDirection",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextDirection"
+     }
+    },
+    {
+     "name": "textLanguage",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "textParagraphs",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "TextParagraphStyle"
+      }
+     }
+    },
+    {
+     "name": "textPathBox",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Rect",
+      "null": true
+     }
+    },
+    {
+     "name": "textPathData",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextPathData",
+      "null": true
+     }
+    },
+    {
+     "name": "textPicture",
+     "optional": false,
+     "type": {
+      "k": "bytes",
+      "null": true
+     }
+    },
+    {
+     "name": "textStyleId",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "textTruncation",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeTextTruncation"
+     }
+    },
+    {
+     "name": "textUnderlineOffset",
+     "optional": false,
+     "type": {
+      "k": "number",
+      "null": true
+     }
+    },
+    {
+     "name": "topLeftRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "topRightRadius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "NodeType"
+     }
+    },
+    {
+     "name": "variableAssignmentScales",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "number",
+       "undefined": true
+      }
+     }
+    },
+    {
+     "name": "variableBindingScales",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "number",
+       "undefined": true
+      }
+     }
+    },
+    {
+     "name": "variableModes",
+     "optional": false,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "variantPropSpecs",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "VariantPropSpec"
+      }
+     }
+    },
+    {
+     "name": "vectorNetwork",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "VectorNetwork",
+      "null": true
+     }
+    },
+    {
+     "name": "verticalConstraint",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ConstraintType"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "width",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "x",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "SceneNodeCounterAxisAlignContent",
+   "kind": "enum",
+   "values": [
+    "AUTO",
+    "SPACE_BETWEEN"
+   ]
+  },
+  {
+   "name": "SceneNodeDerivedLayout",
+   "kind": "keyed",
+   "fields": [
+    {
+     "name": "height",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "width",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "x",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "SceneNodeLayoutPositioning",
+   "kind": "enum",
+   "values": [
+    "ABSOLUTE",
+    "AUTO"
+   ]
+  },
+  {
+   "name": "SceneNodeStrokeAlign",
+   "kind": "enum",
+   "values": [
+    "CENTER",
+    "INSIDE",
+    "OUTSIDE"
+   ]
+  },
+  {
+   "name": "SceneNodeTextAlignHorizontal",
+   "kind": "enum",
+   "values": [
+    "CENTER",
+    "JUSTIFIED",
+    "LEFT",
+    "RIGHT"
+   ]
+  },
+  {
+   "name": "SceneNodeTextTruncation",
+   "kind": "enum",
+   "values": [
+    "DISABLED",
+    "ENDING"
+   ]
+  },
+  {
+   "name": "ScrollBehavior",
+   "kind": "enum",
+   "values": [
+    "FIXED",
+    "SCROLLS",
+    "STICKY_SCROLLS"
+   ]
+  },
+  {
+   "name": "ShaderEffect",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "blendMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "source",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ShaderEffectType"
+     }
+    },
+    {
+     "name": "uniformBindings",
+     "optional": true,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "uniforms",
+     "optional": true,
+     "type": {
+      "k": "record",
+      "of": {
+       "k": "ref",
+       "name": "ShaderEffectUniformsValue"
+      }
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ShaderEffectType",
+   "kind": "enum",
+   "values": [
+    "SHADER"
+   ]
+  },
+  {
+   "name": "ShaderEffectUniformsValue",
+   "kind": "oneOf",
+   "members": [
+    {
+     "k": "boolean"
+    },
+    {
+     "k": "number"
+    },
+    {
+     "k": "string"
+    },
+    {
+     "k": "array",
+     "of": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ShadowEffect",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "blendMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "offset",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "radius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "showShadowBehindNode",
+     "optional": true,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "spread",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "ShadowEffectType"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ShadowEffectType",
+   "kind": "enum",
+   "values": [
+    "BACKGROUND_BLUR",
+    "DROP_SHADOW",
+    "FOREGROUND_BLUR",
+    "INNER_SHADOW",
+    "LAYER_BLUR"
+   ]
+  },
+  {
+   "name": "ShapeWithTextType",
+   "kind": "enum",
+   "values": [
+    "ARROW_LEFT",
+    "ARROW_RIGHT",
+    "CHEVRON",
+    "DIAMOND",
+    "DOCUMENT_MULTIPLE",
+    "DOCUMENT_SINGLE",
+    "ELLIPSE",
+    "ENG_DATABASE",
+    "ENG_FILE",
+    "ENG_FOLDER",
+    "ENG_QUEUE",
+    "HEXAGON",
+    "INTERNAL_STORAGE",
+    "MANUAL_INPUT",
+    "OCTAGON",
+    "OR",
+    "PARALLELOGRAM_LEFT",
+    "PARALLELOGRAM_RIGHT",
+    "PENTAGON",
+    "PLUS",
+    "PREDEFINED_PROCESS",
+    "ROUNDED_RECTANGLE",
+    "SHIELD",
+    "SPEECH_BUBBLE",
+    "SQUARE",
+    "STAR",
+    "SUMMING_JUNCTION",
+    "TRAPEZOID",
+    "TRIANGLE_DOWN",
+    "TRIANGLE_UP"
+   ]
+  },
+  {
+   "name": "SharedStyleType",
+   "kind": "enum",
+   "values": [
+    "EFFECT",
+    "FILL",
+    "GRID",
+    "TEXT"
+   ]
+  },
+  {
+   "name": "SlotSettings",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "allowPreferredValuesOnly",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "displayEmptyByDefault",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "maxChildren",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "minChildren",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "stretchChildOnInsert",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "SourceMetadata",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "drawio",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "DrawIOEdgeSource",
+      "null": true
+     }
+    },
+    {
+     "name": "editedFields",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "string"
+      }
+     }
+    },
+    {
+     "name": "fig",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "FigmaSourcePayload"
+     }
+    },
+    {
+     "name": "format",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SourceMetadataFormat",
+      "null": true
+     }
+    },
+    {
+     "name": "id",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    },
+    {
+     "name": "orderKey",
+     "optional": false,
+     "type": {
+      "k": "string",
+      "null": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "SourceMetadataFormat",
+   "kind": "enum",
+   "values": [
+    "fig"
+   ]
+  },
+  {
+   "name": "Stroke",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "align",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "SceneNodeStrokeAlign"
+     }
+    },
+    {
+     "name": "blendMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "cap",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "StrokeCap"
+     }
+    },
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "customEffectId",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "dashPattern",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "number"
+      }
+     }
+    },
+    {
+     "name": "density",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "filters",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "ImageFilters"
+     }
+    },
+    {
+     "name": "gradientStops",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "GradientStop"
+      }
+     }
+    },
+    {
+     "name": "gradientTransform",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Matrix"
+     }
+    },
+    {
+     "name": "horizontalAlignment",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PatternAlignment"
+     }
+    },
+    {
+     "name": "imageHash",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "imageRotation",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "imageScaleMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "ImageScaleMode"
+     }
+    },
+    {
+     "name": "imageTransform",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Matrix"
+     }
+    },
+    {
+     "name": "join",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "StrokeJoin"
+     }
+    },
+    {
+     "name": "meshColumns",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "meshPoints",
+     "optional": true,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "MeshGradientPoint"
+      }
+     }
+    },
+    {
+     "name": "meshRows",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "noiseSize",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "noiseType",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "NoiseType"
+     }
+    },
+    {
+     "name": "opacity",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "patternSpacing",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "patternTileType",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PatternTileType"
+     }
+    },
+    {
+     "name": "scale",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "sourceNodeId",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "spacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "FillType"
+     }
+    },
+    {
+     "name": "verticalAlignment",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "PatternAlignment"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "weight",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "StrokeCap",
+   "kind": "enum",
+   "values": [
+    "ARROW_EQUILATERAL",
+    "ARROW_LINES",
+    "CIRCLE_FILLED",
+    "DIAMOND_FILLED",
+    "NONE",
+    "ROUND",
+    "SQUARE",
+    "TRIANGLE_FILLED"
+   ]
+  },
+  {
+   "name": "StrokeJoin",
+   "kind": "enum",
+   "values": [
+    "BEVEL",
+    "MITER",
+    "ROUND"
+   ]
+  },
+  {
+   "name": "StyleRun",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "length",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "start",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "style",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "CharacterStyleOverride"
+     }
+    }
+   ]
+  },
+  {
+   "name": "SymbolLink",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "displayName",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "displayText",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "uri",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextAlignVertical",
+   "kind": "enum",
+   "values": [
+    "BOTTOM",
+    "CENTER",
+    "TOP"
+   ]
+  },
+  {
+   "name": "TextAutoResize",
+   "kind": "enum",
+   "values": [
+    "HEIGHT",
+    "NONE",
+    "TRUNCATE",
+    "WIDTH_AND_HEIGHT"
+   ]
+  },
+  {
+   "name": "TextBoundVariables",
+   "kind": "keyed",
+   "fields": [
+    {
+     "name": "fontFamily",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fontSize",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fontStyle",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "fontWeight",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "letterSpacing",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "lineHeight",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "paragraphIndent",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "paragraphSpacing",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextCase",
+   "kind": "enum",
+   "values": [
+    "LOWER",
+    "ORIGINAL",
+    "TITLE",
+    "UPPER"
+   ]
+  },
+  {
+   "name": "TextDecoration",
+   "kind": "enum",
+   "values": [
+    "NONE",
+    "STRIKETHROUGH",
+    "UNDERLINE"
+   ]
+  },
+  {
+   "name": "TextDecorationStyle",
+   "kind": "enum",
+   "values": [
+    "DOTTED",
+    "SOLID",
+    "WAVY"
+   ]
+  },
+  {
+   "name": "TextDirection",
+   "kind": "enum",
+   "values": [
+    "AUTO",
+    "LTR",
+    "RTL"
+   ]
+  },
+  {
+   "name": "TextLength",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "unit",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextLengthUnit"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextLengthUnit",
+   "kind": "enum",
+   "values": [
+    "PERCENT",
+    "PIXELS"
+   ]
+  },
+  {
+   "name": "TextListType",
+   "kind": "enum",
+   "values": [
+    "NONE",
+    "ORDERED",
+    "UNORDERED"
+   ]
+  },
+  {
+   "name": "TextParagraphStyle",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "indentation",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "listSpacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "listType",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextListType"
+     }
+    },
+    {
+     "name": "paragraphIndent",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "paragraphSpacing",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextPathData",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "forward",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "network",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "VectorNetwork"
+     }
+    },
+    {
+     "name": "normalizedSize",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "startSegment",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "tValue",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextureEffect",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "blendMode",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "BlendMode"
+     }
+    },
+    {
+     "name": "color",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Color"
+     }
+    },
+    {
+     "name": "radius",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "texture",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextureEffectParams"
+     }
+    },
+    {
+     "name": "type",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "TextureEffectType"
+     }
+    },
+    {
+     "name": "visible",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextureEffectParams",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "clipToShape",
+     "optional": false,
+     "type": {
+      "k": "boolean"
+     }
+    },
+    {
+     "name": "noiseSize",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "seed",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "TextureEffectType",
+   "kind": "enum",
+   "values": [
+    "TEXTURE"
+   ]
+  },
+  {
+   "name": "VariantPropSpec",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "propDefId",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "value",
+     "optional": false,
+     "type": {
+      "k": "string"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Vector",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "x",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "VectorNetwork",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "regions",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "VectorRegion"
+      }
+     }
+    },
+    {
+     "name": "segments",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "VectorSegment"
+      }
+     }
+    },
+    {
+     "name": "vertices",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "ref",
+       "name": "VectorVertex"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "VectorRegion",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "loops",
+     "optional": false,
+     "type": {
+      "k": "array",
+      "of": {
+       "k": "array",
+       "of": {
+        "k": "number"
+       }
+      }
+     }
+    },
+    {
+     "name": "windingRule",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "WindingRule"
+     }
+    }
+   ]
+  },
+  {
+   "name": "VectorSegment",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "end",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "start",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "tangentEnd",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    },
+    {
+     "name": "tangentStart",
+     "optional": false,
+     "type": {
+      "k": "ref",
+      "name": "Vector"
+     }
+    }
+   ]
+  },
+  {
+   "name": "VectorVertex",
+   "kind": "object",
+   "fields": [
+    {
+     "name": "cornerRadius",
+     "optional": true,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "handleMirroring",
+     "optional": true,
+     "type": {
+      "k": "ref",
+      "name": "HandleMirroring"
+     }
+    },
+    {
+     "name": "strokeCap",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "strokeJoin",
+     "optional": true,
+     "type": {
+      "k": "string"
+     }
+    },
+    {
+     "name": "x",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    },
+    {
+     "name": "y",
+     "optional": false,
+     "type": {
+      "k": "number"
+     }
+    }
+   ]
+  },
+  {
+   "name": "WindingRule",
+   "kind": "enum",
+   "values": [
+    "EVENODD",
+    "NONZERO"
+   ]
+  }
+ ]
+}

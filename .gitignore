@@ -113,3 +113,4 @@ rust/target/
 # Recordings stored as cases.jsonl.gz (ADR-023); restore with: sh rust/tools/recordings.sh unpack
 rust/emit-jsx-rs/cases.jsonl
 rust/inflate-rs/cases.jsonl
+rust/sg-core-rs/cases.jsonl

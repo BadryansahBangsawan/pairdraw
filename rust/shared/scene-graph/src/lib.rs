@@ -5,6 +5,7 @@ pub mod graph;
 pub mod js;
 pub mod matrix;
 pub mod node;
+pub mod types;
 
 pub use graph::{GraphError, GraphEvent, GraphResult, SceneGraph};
 pub use js::{Js, Obj};

@@ -1,0 +1,188 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/lint/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-lint-rs",
+  "exports": [
+    {
+      "name": "safeFixes",
+      "file": "packages/core/src/lint/fixes.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "messages",
+          "ts_type": "readonly LintMessage[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "LintFixRequest[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDefaultName",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 2,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nameWords",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isMultipleOf",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "base",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tolerance",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getNodePath",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "LintPathNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "ownsComponentTree",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "inComponentTree",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 74,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "LintTreeNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "graphFixTarget",
+      "file": "packages/core/src/lint/fixes.ts",
+      "line": 29,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyLintFixes",
+      "file": "packages/core/src/lint/fixes.ts",
+      "line": 100,
+      "reason": "uses `LintFixTarget`, which has function members"
+    },
+    {
+      "name": "Linter",
+      "file": "packages/core/src/lint/linter.ts",
+      "line": 54,
+      "reason": "class: `lintGraph`: uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createLinter",
+      "file": "packages/core/src/lint/linter.ts",
+      "line": 417,
+      "reason": "returns a Linter class instance whose methods take a SceneGraph"
+    },
+    {
+      "name": "defineRule",
+      "file": "packages/core/src/lint/rule.ts",
+      "line": 3,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "nearestValue",
+      "file": "packages/core/src/lint/utils.ts",
+      "line": 30,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

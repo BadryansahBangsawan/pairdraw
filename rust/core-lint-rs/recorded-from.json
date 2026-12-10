@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/lint/",
+  "files": 27,
+  "fingerprint": "0b9ae52c8dee0fe0",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1622,
+  "cases_hash": "d90be016ec5d37a3",
+  "generated": 1622,
+  "dropped": 0,
+  "inapplicable": 0
+}

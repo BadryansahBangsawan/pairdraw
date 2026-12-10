@@ -322,7 +322,97 @@ fn cases() -> Vec<(&'static str, Schema, JsValue)> {
             num().message("need a number"),
             s("x"),
         ),
+        (
+            "lazy_recursive",
+            tree(),
+            obj(&[
+                ("name", s("a")),
+                (
+                    "children",
+                    arr(&[
+                        obj(&[("name", n(1.0))]),
+                        obj(&[
+                            ("name", s("b")),
+                            ("children", arr(&[obj(&[("name", n(2.0))])])),
+                        ]),
+                    ]),
+                ),
+            ]),
+        ),
+        (
+            "lazy_ok",
+            tree(),
+            obj(&[
+                ("name", s("a")),
+                (
+                    "children",
+                    arr(&[obj(&[("name", s("b")), ("extra", n(1.0))])]),
+                ),
+            ]),
+        ),
+        (
+            "lazy_by_input",
+            lazy(|input| match input {
+                JsValue::String(_) => string(),
+                _ => number(),
+            }),
+            JsValue::Bool(true),
+        ),
+        (
+            "lazy_expects",
+            union([lazy(|_| number()), string()]),
+            JsValue::Bool(true),
+        ),
+        ("min_entries_object", entries2(), obj(&[("a", n(1.0))])),
+        (
+            "min_entries_ok",
+            entries2(),
+            obj(&[("a", n(1.0)), ("b", n(2.0))]),
+        ),
+        ("min_entries_after_issue", entries2(), obj(&[("a", s("x"))])),
+        (
+            "min_entries_array",
+            pipe(array(num()), [min_entries(1.0).into()]),
+            arr(&[]),
+        ),
+        (
+            "min_entries_string",
+            pipe(string(), [min_entries(3.0).into()]),
+            s("ab"),
+        ),
+        (
+            "min_entries_message",
+            pipe(object([]), [min_entries(1.0).message("need one").into()]),
+            obj(&[]),
+        ),
+        (
+            "max_length_string",
+            pipe(string(), [max_length(2.0).into()]),
+            s("abc"),
+        ),
+        (
+            "max_length_array",
+            pipe(array(num()), [max_length(1.0).into()]),
+            arr(&[n(1.0), n(2.0)]),
+        ),
+        (
+            "max_length_ok",
+            pipe(string(), [non_empty().into(), max_length(3.0).into()]),
+            s("abc"),
+        ),
     ]
+}
+
+/// The script's `tree`: an object whose `children` hold more of itself through `lazy`.
+fn tree() -> Schema {
+    object([
+        ("name", string()),
+        ("children", optional(array(lazy(|_| tree())))),
+    ])
+}
+
+fn entries2() -> Schema {
+    pipe(record(string(), number()), [min_entries(2.0).into()])
 }
 
 #[test]

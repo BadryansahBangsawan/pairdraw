@@ -31,13 +31,17 @@
 //! but received "1"`), paths and nested union issues. `transform`, `check` and `raw_check` take
 //! Rust closures.
 //!
+//! `lazy` takes a Rust closure that builds the schema for the input, which is how a recursive
+//! schema refers to itself.
+//!
 //! Not mirrored: async schemas, the global and per-language message stores, `lang`, message
 //! functions (a custom message is fixed text), function defaults (a default is a value: values
 //! have no identity here), and the `requirement` field of an issue. Object entry keys that name
 //! `Object.prototype` members (`constructor`, `toString`, ...) or `__proto__` are not supported:
 //! `key in input` sees only own properties, a string's or array's `length` and indexes, a typed
 //! array's `length`, `byteLength` and indexes, and a `Map`'s or `Set`'s `size`. A `parseJson`
-//! issue's `received` is not V8's `SyntaxError` text but `"SyntaxError"`.
+//! issue's `received` is not V8's `SyntaxError` text but `"SyntaxError"`. `minEntries` counts no keys of `null` or `undefined` where Valibot's
+//! `Object.keys` throws (only reachable after a schema that lets them through as typed).
 
 #![forbid(unsafe_code)]
 
@@ -84,7 +88,10 @@ enum Kind {
     Nullable(Schema, Option<JsValue>),
     /// The first schema, then the rest of the pipe.
     Pipe(Schema, Vec<Item>),
+    Lazy(Getter),
 }
+
+type Getter = Rc<dyn Fn(&JsValue) -> Schema>;
 
 /// One step of a [`pipe`] after its first schema: an action or another schema.
 #[derive(Clone)]
@@ -123,6 +130,8 @@ enum ActionKind {
     Finite,
     Integer,
     MinLength(f64),
+    MaxLength(f64),
+    MinEntries(f64),
     Length(f64),
     NonEmpty,
     Trim,
@@ -238,6 +247,7 @@ impl Schema {
             Kind::Optional(..) => "optional",
             Kind::Nullable(..) => "nullable",
             Kind::Pipe(..) => "pipe",
+            Kind::Lazy(_) => "lazy",
         }
     }
 
@@ -252,7 +262,7 @@ impl Schema {
             Kind::Number => "number".into(),
             Kind::String => "string".into(),
             Kind::Boolean => "boolean".into(),
-            Kind::Unknown => "unknown".into(),
+            Kind::Unknown | Kind::Lazy(_) => "unknown".into(),
             Kind::Optional(wrapped, _) => format!("({} | undefined)", wrapped.expects()),
             Kind::Nullable(wrapped, _) => format!("({} | null)", wrapped.expects()),
             Kind::Pipe(first, _) => first.expects(),
@@ -394,6 +404,11 @@ pub fn nullable_with(wrapped: Schema, default: JsValue) -> Schema {
     Schema::new(Kind::Nullable(wrapped, some_default(default)))
 }
 
+/// `v.lazy(getter)`: the schema `getter` returns for the input, built on every run.
+pub fn lazy(getter: impl Fn(&JsValue) -> Schema + 'static) -> Schema {
+    Schema::new(Kind::Lazy(Rc::new(getter)))
+}
+
 /// `v.pipe(first, ...rest)`.
 pub fn pipe(first: Schema, rest: impl IntoIterator<Item = Item>) -> Schema {
     Schema::new(Kind::Pipe(first, rest.into_iter().collect()))
@@ -437,6 +452,16 @@ pub fn integer() -> Action {
 /// `v.minLength(requirement)`.
 pub fn min_length(requirement: f64) -> Action {
     Action::new(ActionKind::MinLength(requirement))
+}
+
+/// `v.maxLength(requirement)`.
+pub fn max_length(requirement: f64) -> Action {
+    Action::new(ActionKind::MaxLength(requirement))
+}
+
+/// `v.minEntries(requirement)`: at least `requirement` own enumerable keys.
+pub fn min_entries(requirement: f64) -> Action {
+    Action::new(ActionKind::MinEntries(requirement))
 }
 
 /// `v.length(requirement)`.

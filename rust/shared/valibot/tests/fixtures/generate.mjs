@@ -33,6 +33,7 @@ const result = (r) => ({
 })
 
 const num = v.number()
+const tree = v.object({ name: v.string(), children: v.optional(v.array(v.lazy(() => tree))) })
 const cases = {
   number_string: [num, '1'],
   number_nan: [num, NaN],
@@ -114,7 +115,20 @@ const cases = {
   parse_json_shape: [v.pipe(v.string(), v.parseJson(), v.object({ a: num })), '{"a":"x"}'],
   parse_json_marker: [v.pipe(v.string(), v.parseJson()), '{"$num":"NaN"}'],
   description: [v.pipe(v.string(), v.description('text')), 'a'],
-  custom_type_message: [v.number('need a number'), 'x']
+  custom_type_message: [v.number('need a number'), 'x'],
+  lazy_recursive: [tree, { name: 'a', children: [{ name: 1 }, { name: 'b', children: [{ name: 2 }] }] }],
+  lazy_ok: [tree, { name: 'a', children: [{ name: 'b', extra: 1 }] }],
+  lazy_by_input: [v.lazy((input) => (typeof input === 'string' ? v.string() : v.number())), true],
+  lazy_expects: [v.union([v.lazy(() => num), v.string()]), true],
+  min_entries_object: [v.pipe(v.record(v.string(), num), v.minEntries(2)), { a: 1 }],
+  min_entries_ok: [v.pipe(v.record(v.string(), num), v.minEntries(2)), { a: 1, b: 2 }],
+  min_entries_after_issue: [v.pipe(v.record(v.string(), num), v.minEntries(2)), { a: 'x' }],
+  min_entries_array: [v.pipe(v.array(num), v.minEntries(1)), []],
+  min_entries_string: [v.pipe(v.string(), v.minEntries(3)), 'ab'],
+  min_entries_message: [v.pipe(v.object({}), v.minEntries(1, 'need one')), {}],
+  max_length_string: [v.pipe(v.string(), v.maxLength(2)), 'abc'],
+  max_length_array: [v.pipe(v.array(num), v.maxLength(1)), [1, 2]],
+  max_length_ok: [v.pipe(v.string(), v.nonEmpty(), v.maxLength(3)), 'abc']
 }
 
 const out = {}

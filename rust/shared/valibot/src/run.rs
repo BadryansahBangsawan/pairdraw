@@ -148,6 +148,7 @@ impl Schema {
             Kind::Variant(..) => return self.run_variant(dataset, config),
             Kind::Record(key, value) => return self.run_record(key, value, dataset, config),
             Kind::Pipe(first, rest) => return run_pipe(first, rest, dataset, config),
+            Kind::Lazy(getter) => return getter(&dataset.value).run(dataset, config),
             Kind::Optional(wrapped, default) | Kind::Nullable(wrapped, default) => {
                 let empty = if matches!(self.0.kind, Kind::Optional(..)) {
                     JsValue::Undefined
@@ -597,6 +598,8 @@ impl Action {
             ActionKind::Finite => "finite",
             ActionKind::Integer => "integer",
             ActionKind::MinLength(_) => "min_length",
+            ActionKind::MaxLength(_) => "max_length",
+            ActionKind::MinEntries(_) => "min_entries",
             ActionKind::Length(_) => "length",
             ActionKind::NonEmpty => "non_empty",
             ActionKind::Trim => "trim",
@@ -652,11 +655,27 @@ impl Action {
             {
                 issue(&mut dataset, "integer", None, None);
             }
-            ActionKind::MinLength(_) | ActionKind::Length(_) | ActionKind::NonEmpty if typed => {
+            ActionKind::MinEntries(req) if typed => {
+                let count = match &value {
+                    JsValue::String(text) => text.len(),
+                    other => keys_in(other).len(),
+                } as f64;
+                if count < *req {
+                    let expects = format!(">={}", number(*req));
+                    issue(&mut dataset, "entries", Some(expects), Some(number(count)));
+                }
+            }
+            ActionKind::MinLength(_)
+            | ActionKind::MaxLength(_)
+            | ActionKind::Length(_)
+            | ActionKind::NonEmpty
+                if typed =>
+            {
                 let length = length_of(&value);
                 let n = ops::to_number(&length).unwrap_or(f64::NAN);
                 let (fails, expects) = match &self.kind {
                     ActionKind::MinLength(req) => (n < *req, format!(">={}", number(*req))),
+                    ActionKind::MaxLength(req) => (n > *req, format!("<={}", number(*req))),
                     ActionKind::Length(req) => (
                         !ops::strict_equals(&length, &JsValue::Number(*req)),
                         number(*req),

@@ -1259,6 +1259,358 @@
    }
   ]
  },
+ "lazy_recursive": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "name": "a",
+   "children": [
+    {
+     "name": 1
+    },
+    {
+     "name": "b",
+     "children": [
+      {
+       "name": 2
+      }
+     ]
+    }
+   ]
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": 1,
+    "expected": "string",
+    "received": "1",
+    "message": "Invalid type: Expected string but received 1",
+    "path": [
+     [
+      "object",
+      "value",
+      "children",
+      [
+       {
+        "name": 1
+       },
+       {
+        "name": "b",
+        "children": [
+         {
+          "name": 2
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      "array",
+      "value",
+      0,
+      {
+       "name": 1
+      }
+     ],
+     [
+      "object",
+      "value",
+      "name",
+      1
+     ]
+    ],
+    "issues": null
+   },
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": 2,
+    "expected": "string",
+    "received": "2",
+    "message": "Invalid type: Expected string but received 2",
+    "path": [
+     [
+      "object",
+      "value",
+      "children",
+      [
+       {
+        "name": 1
+       },
+       {
+        "name": "b",
+        "children": [
+         {
+          "name": 2
+         }
+        ]
+       }
+      ]
+     ],
+     [
+      "array",
+      "value",
+      1,
+      {
+       "name": "b",
+       "children": [
+        {
+         "name": 2
+        }
+       ]
+      }
+     ],
+     [
+      "object",
+      "value",
+      "children",
+      [
+       {
+        "name": 2
+       }
+      ]
+     ],
+     [
+      "array",
+      "value",
+      0,
+      {
+       "name": 2
+      }
+     ],
+     [
+      "object",
+      "value",
+      "name",
+      2
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "lazy_ok": {
+  "success": true,
+  "typed": true,
+  "output": {
+   "name": "a",
+   "children": [
+    {
+     "name": "b"
+    }
+   ]
+  },
+  "issues": null
+ },
+ "lazy_by_input": {
+  "success": false,
+  "typed": false,
+  "output": true,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": true,
+    "expected": "number",
+    "received": "true",
+    "message": "Invalid type: Expected number but received true",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "lazy_expects": {
+  "success": false,
+  "typed": false,
+  "output": true,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": true,
+    "expected": "(unknown | string)",
+    "received": "true",
+    "message": "Invalid type: Expected (unknown | string) but received true",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": true,
+      "expected": "number",
+      "received": "true",
+      "message": "Invalid type: Expected number but received true",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "string",
+      "input": true,
+      "expected": "string",
+      "received": "true",
+      "message": "Invalid type: Expected string but received true",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "min_entries_object": {
+  "success": false,
+  "typed": true,
+  "output": {
+   "a": 1
+  },
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_entries",
+    "input": {
+     "a": 1
+    },
+    "expected": ">=2",
+    "received": "1",
+    "message": "Invalid entries: Expected >=2 but received 1",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "min_entries_ok": {
+  "success": true,
+  "typed": true,
+  "output": {
+   "a": 1,
+   "b": 2
+  },
+  "issues": null
+ },
+ "min_entries_after_issue": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": "x"
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "a",
+      "x"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "min_entries_array": {
+  "success": false,
+  "typed": true,
+  "output": [],
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_entries",
+    "input": [],
+    "expected": ">=1",
+    "received": "0",
+    "message": "Invalid entries: Expected >=1 but received 0",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "min_entries_string": {
+  "success": false,
+  "typed": true,
+  "output": "ab",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_entries",
+    "input": "ab",
+    "expected": ">=3",
+    "received": "2",
+    "message": "Invalid entries: Expected >=3 but received 2",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "min_entries_message": {
+  "success": false,
+  "typed": true,
+  "output": {},
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_entries",
+    "input": {},
+    "expected": ">=1",
+    "received": "0",
+    "message": "need one",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "max_length_string": {
+  "success": false,
+  "typed": true,
+  "output": "abc",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "max_length",
+    "input": "abc",
+    "expected": "<=2",
+    "received": "3",
+    "message": "Invalid length: Expected <=2 but received 3",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "max_length_array": {
+  "success": false,
+  "typed": true,
+  "output": [
+   1,
+   2
+  ],
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "max_length",
+    "input": [
+     1,
+     2
+    ],
+    "expected": "<=1",
+    "received": "2",
+    "message": "Invalid length: Expected <=1 but received 2",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "max_length_ok": {
+  "success": true,
+  "typed": true,
+  "output": "abc",
+  "issues": null
+ },
  "abort_early": {
   "success": false,
   "typed": false,

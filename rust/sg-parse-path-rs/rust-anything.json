@@ -1,0 +1,97 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/parse-path.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-parse-path-rs",
+  "exports": [
+    {
+      "name": "parseSVGPath",
+      "file": "packages/scene-graph/src/parse-path.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "d",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "windingRule",
+          "ts_type": "('NONZERO' | 'EVENODD')",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "{ includeOpenRegions?: boolean }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseSVGPathData",
+      "file": "packages/scene-graph/src/parse-path.ts",
+      "line": 49,
+      "params": [
+        {
+          "name": "d",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "windingRule",
+          "ts_type": "('NONZERO' | 'EVENODD')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "{ includeOpenRegions: boolean }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ ok: true; network: VectorNetwork } | { ok: false; error: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parsePluginVectorPath",
+      "file": "packages/scene-graph/src/parse-path.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "d",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "windingRule",
+          "ts_type": "(('NONZERO' | 'EVENODD') | 'NONE')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ ok: true; network: VectorNetwork } | { ok: false; error: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

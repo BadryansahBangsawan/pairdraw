@@ -1,0 +1,11 @@
+{"fn":"parseSVGPath","args":["M0.123456789 0L10 0.3333333333333333","NONZERO"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L20 10M10 0L20 -10","NONZERO"]}
+{"fn":"parseSVGPath","args":["M0 0L0 0L10 0","NONZERO"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 0Z","NONZERO"]}
+{"fn":"parseSVGPath","args":["M10 0C10 5 0 5 0 0","NONZERO"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L5 5L0 0ZM5 5L0 10L10 10L5 5Z","NONZERO"]}
+{"fn":"parseSVGPath","args":["M0 0h24v24H0M6 6v12h12V6z"]}
+{"fn":"parseSVGPath","args":["M0 0h24v24H0M6 6v12h12V6z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M12 0H306A12 12 0 0 1 318 12V68A12 12 0 0 1 306 80H12A12 12 0 0 1 0 68V12A12 12 0 0 1 12 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0L5 5L0.0000001 0L5 5L0.0000001 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0L0.0005 0L0 0.0005Z"]}

@@ -1,0 +1,1033 @@
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 L10 0 L10 10 L0 10 Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L10 0 L10 10 L0 10 Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L10 0 L10 10 L0 10 Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L10 0 L10 10 L0 10 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L10 0 L10 10 L0 10 Z"]}
+{"fn":"parseSVGPath","args":["M0 0 L10 0 L10 10 L0 10 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L10 0 L10 10 L0 10 Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L10 0 L10 10 L0 10 Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L10 0 L10 10 L0 10 Z","NONE"]}
+{"fn":"parseSVGPath","args":["m0 0 l10 0 l0 10 z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m0 0 l10 0 l0 10 z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m0 0 l10 0 l0 10 z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m0 0 l10 0 l0 10 z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m0 0 l10 0 l0 10 z"]}
+{"fn":"parseSVGPath","args":["m0 0 l10 0 l0 10 z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["m0 0 l10 0 l0 10 z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["m0 0 l10 0 l0 10 z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["m0 0 l10 0 l0 10 z","NONE"]}
+{"fn":"parseSVGPath","args":["M0,0 10,0 10,10z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0,0 10,0 10,10z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0,0 10,0 10,10z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0,0 10,0 10,10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0,0 10,0 10,10z"]}
+{"fn":"parseSVGPath","args":["M0,0 10,0 10,10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0,0 10,0 10,10z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0,0 10,0 10,10z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0,0 10,0 10,10z","NONE"]}
+{"fn":"parseSVGPath","args":["m5 5 10 0 0 10z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m5 5 10 0 0 10z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m5 5 10 0 0 10z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m5 5 10 0 0 10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m5 5 10 0 0 10z"]}
+{"fn":"parseSVGPath","args":["m5 5 10 0 0 10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["m5 5 10 0 0 10z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["m5 5 10 0 0 10z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["m5 5 10 0 0 10z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0H10V10H0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0H10V10H0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0H10V10H0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0H10V10H0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0H10V10H0Z"]}
+{"fn":"parseSVGPath","args":["M0 0H10V10H0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0H10V10H0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0H10V10H0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0H10V10H0Z","NONE"]}
+{"fn":"parseSVGPath","args":["m0 0h10v10h-10z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m0 0h10v10h-10z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m0 0h10v10h-10z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m0 0h10v10h-10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m0 0h10v10h-10z"]}
+{"fn":"parseSVGPath","args":["m0 0h10v10h-10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["m0 0h10v10h-10z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["m0 0h10v10h-10z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["m0 0h10v10h-10z","NONE"]}
+{"fn":"parseSVGPath","args":["M10 10 h-5 v-5 H20 V0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M10 10 h-5 v-5 H20 V0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M10 10 h-5 v-5 H20 V0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M10 10 h-5 v-5 H20 V0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M10 10 h-5 v-5 H20 V0"]}
+{"fn":"parseSVGPath","args":["M10 10 h-5 v-5 H20 V0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M10 10 h-5 v-5 H20 V0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M10 10 h-5 v-5 H20 V0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M10 10 h-5 v-5 H20 V0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0C10 0 10 10 0 10Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0C10 0 10 10 0 10Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0C10 0 10 10 0 10Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0C10 0 10 10 0 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0C10 0 10 10 0 10Z"]}
+{"fn":"parseSVGPath","args":["M0 0C10 0 10 10 0 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0C10 0 10 10 0 10Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0C10 0 10 10 0 10Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0C10 0 10 10 0 10Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z"]}
+{"fn":"parseSVGPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0c5 0 10 5 10 10s-5 10-10 10z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0S10 10 20 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0S10 10 20 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0S10 10 20 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0S10 10 20 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0S10 10 20 0"]}
+{"fn":"parseSVGPath","args":["M0 0S10 10 20 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0S10 10 20 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0S10 10 20 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0S10 10 20 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14"]}
+{"fn":"parseSVGPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0C1 2 3 4 5 6S7 8 9 10S11 12 13 14","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0Q5 10 10 0T20 0T30 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Q5 10 10 0T20 0T30 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Q5 10 10 0T20 0T30 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Q5 10 10 0T20 0T30 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Q5 10 10 0T20 0T30 0"]}
+{"fn":"parseSVGPath","args":["M0 0Q5 10 10 0T20 0T30 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q5 10 10 0T20 0T30 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q5 10 10 0T20 0T30 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q5 10 10 0T20 0T30 0","NONE"]}
+{"fn":"parseSVGPath","args":["m0 0q5 10 10 0t10 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m0 0q5 10 10 0t10 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m0 0q5 10 10 0t10 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m0 0q5 10 10 0t10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m0 0q5 10 10 0t10 0"]}
+{"fn":"parseSVGPath","args":["m0 0q5 10 10 0t10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["m0 0q5 10 10 0t10 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["m0 0q5 10 10 0t10 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["m0 0q5 10 10 0t10 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0T10 10","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0T10 10","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0T10 10","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0T10 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0T10 10"]}
+{"fn":"parseSVGPath","args":["M0 0T10 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0T10 10","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0T10 10","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0T10 10","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0Q1 1 2 2 3 3 4 4","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Q1 1 2 2 3 3 4 4","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Q1 1 2 2 3 3 4 4","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Q1 1 2 2 3 3 4 4","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Q1 1 2 2 3 3 4 4"]}
+{"fn":"parseSVGPath","args":["M0 0Q1 1 2 2 3 3 4 4","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q1 1 2 2 3 3 4 4","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q1 1 2 2 3 3 4 4","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q1 1 2 2 3 3 4 4","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1 10 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 10 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 10 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 10 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0a5 5 0 1 0 10 0z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0a5 5 0 1 0 10 0z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0a5 5 0 1 0 10 0z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0a5 5 0 1 0 10 0z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0a5 5 0 1 0 10 0z"]}
+{"fn":"parseSVGPath","args":["M0 0a5 5 0 1 0 10 0z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0a5 5 0 1 0 10 0z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0a5 5 0 1 0 10 0z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0a5 5 0 1 0 10 0z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 1110 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 1110 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 1110 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 1110 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 1110 0"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 1110 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 1110 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 1110 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 1110 0","NONE"]}
+{"fn":"parseSVGPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z"]}
+{"fn":"parseSVGPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A0 5 0 0 1 10 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A0 5 0 0 1 10 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A0 5 0 0 1 10 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A0 5 0 0 1 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A0 5 0 0 1 10 0"]}
+{"fn":"parseSVGPath","args":["M0 0A0 5 0 0 1 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A0 5 0 0 1 10 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A0 5 0 0 1 10 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A0 5 0 0 1 10 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 0 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1 0 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 0 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1 0 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 0 0"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 0 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 0 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 0 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 0 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A1 1 0 0 1 100 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A1 1 0 0 1 100 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A1 1 0 0 1 100 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A1 1 0 0 1 100 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A1 1 0 0 1 100 0"]}
+{"fn":"parseSVGPath","args":["M0 0A1 1 0 0 1 100 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A1 1 0 0 1 100 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A1 1 0 0 1 100 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A1 1 0 0 1 100 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 45 0 1 30 30","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A20 10 45 0 1 30 30","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 45 0 1 30 30","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A20 10 45 0 1 30 30","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 45 0 1 30 30"]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 45 0 1 30 30","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A20 10 45 0 1 30 30","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A20 10 45 0 1 30 30","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A20 10 45 0 1 30 30","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 -30 1 0 30 30Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A20 10 -30 1 0 30 30Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 -30 1 0 30 30Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A20 10 -30 1 0 30 30Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 -30 1 0 30 30Z"]}
+{"fn":"parseSVGPath","args":["M0 0A20 10 -30 1 0 30 30Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A20 10 -30 1 0 30 30Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A20 10 -30 1 0 30 30Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A20 10 -30 1 0 30 30Z","NONE"]}
+{"fn":"parseSVGPath","args":["M50 50a25 25 0 1 0 0.0001 0z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M50 50a25 25 0 1 0 0.0001 0z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M50 50a25 25 0 1 0 0.0001 0z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M50 50a25 25 0 1 0 0.0001 0z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M50 50a25 25 0 1 0 0.0001 0z"]}
+{"fn":"parseSVGPath","args":["M50 50a25 25 0 1 0 0.0001 0z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M50 50a25 25 0 1 0 0.0001 0z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M50 50a25 25 0 1 0 0.0001 0z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M50 50a25 25 0 1 0 0.0001 0z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 2 10 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 2 10 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 2 10 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 2 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 2 10 0"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 2 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 2 10 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 2 10 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 2 10 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1","NONE"]}
+{"fn":"parseSVGPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z"]}
+{"fn":"parseSVGPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0a-5 -5 0 0 1 10 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0a-5 -5 0 0 1 10 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0a-5 -5 0 0 1 10 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0a-5 -5 0 0 1 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0a-5 -5 0 0 1 10 0"]}
+{"fn":"parseSVGPath","args":["M0 0a-5 -5 0 0 1 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0a-5 -5 0 0 1 10 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0a-5 -5 0 0 1 10 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0a-5 -5 0 0 1 10 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 0 10 10a5 5 0 0 0 10 10","NONE"]}
+{"fn":"parseSVGPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1"]}
+{"fn":"parseSVGPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1e2 1E2L.5.5L-.5-.5L+1+1","NONE"]}
+{"fn":"parseSVGPath","args":["M0.5.5.5.5","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0.5.5.5.5","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0.5.5.5.5","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0.5.5.5.5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0.5.5.5.5"]}
+{"fn":"parseSVGPath","args":["M0.5.5.5.5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0.5.5.5.5","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0.5.5.5.5","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0.5.5.5.5","NONE"]}
+{"fn":"parseSVGPath","args":["M1e+2 1e-2l1.5e1 2","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e+2 1e-2l1.5e1 2","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e+2 1e-2l1.5e1 2","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e+2 1e-2l1.5e1 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e+2 1e-2l1.5e1 2"]}
+{"fn":"parseSVGPath","args":["M1e+2 1e-2l1.5e1 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1e+2 1e-2l1.5e1 2","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1e+2 1e-2l1.5e1 2","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1e+2 1e-2l1.5e1 2","NONE"]}
+{"fn":"parseSVGPath","args":["M09 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M09 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M09 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M09 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M09 1"]}
+{"fn":"parseSVGPath","args":["M09 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M09 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M09 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M09 1","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L00 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L00 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L00 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L00 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L00 1"]}
+{"fn":"parseSVGPath","args":["M0 0L00 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L00 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L00 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L00 1","NONE"]}
+{"fn":"parseSVGPath","args":["M.e1 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M.e1 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M.e1 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M.e1 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M.e1 0"]}
+{"fn":"parseSVGPath","args":["M.e1 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M.e1 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M.e1 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M.e1 0","NONE"]}
+{"fn":"parseSVGPath","args":["M1e 2","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e 2","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e 2","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e 2"]}
+{"fn":"parseSVGPath","args":["M1e 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1e 2","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1e 2","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1e 2","NONE"]}
+{"fn":"parseSVGPath","args":["M1e+ 2","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e+ 2","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e+ 2","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1e+ 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1e+ 2"]}
+{"fn":"parseSVGPath","args":["M1e+ 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1e+ 2","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1e+ 2","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1e+ 2","NONE"]}
+{"fn":"parseSVGPath","args":["M. 0L1 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M. 0L1 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M. 0L1 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M. 0L1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M. 0L1 1"]}
+{"fn":"parseSVGPath","args":["M. 0L1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M. 0L1 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M. 0L1 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M. 0L1 1","NONE"]}
+{"fn":"parseSVGPath","args":["M-. 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M-. 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M-. 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M-. 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M-. 0"]}
+{"fn":"parseSVGPath","args":["M-. 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M-. 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M-. 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M-. 0","NONE"]}
+{"fn":"parseSVGPath","args":["","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":[""]}
+{"fn":"parseSVGPath","args":["","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["","NONE"]}
+{"fn":"parseSVGPath","args":["   ","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["   ","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["   ","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["   ","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["   "]}
+{"fn":"parseSVGPath","args":["   ","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["   ","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["   ","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["   ","NONE"]}
+{"fn":"parseSVGPath","args":["L0 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["L0 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["L0 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["L0 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["L0 0"]}
+{"fn":"parseSVGPath","args":["L0 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["L0 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["L0 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["L0 0","NONE"]}
+{"fn":"parseSVGPath","args":["z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["z"]}
+{"fn":"parseSVGPath","args":["z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["z","NONE"]}
+{"fn":"parseSVGPath","args":["M","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M"]}
+{"fn":"parseSVGPath","args":["M","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M","NONE"]}
+{"fn":"parseSVGPath","args":["M0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0"]}
+{"fn":"parseSVGPath","args":["M0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L"]}
+{"fn":"parseSVGPath","args":["M0 0L","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1"]}
+{"fn":"parseSVGPath","args":["M0 0L1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L1,","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1,","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1,","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1,","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1,"]}
+{"fn":"parseSVGPath","args":["M0 0L1,","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1,","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1,","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1,","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 X1 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 X1 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 X1 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 X1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 X1 1"]}
+{"fn":"parseSVGPath","args":["M0 0 X1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 X1 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 X1 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 X1 1","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 #","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L1 1 #","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 #","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L1 1 #","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 #"]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 #","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1 #","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1 #","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1 #","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 😀","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L1 1 😀","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 😀","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L1 1 😀","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 😀"]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1 😀","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1 😀","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1 😀","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1 😀","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1　Z﻿","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L1 1　Z﻿","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1　Z﻿","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L1 1　Z﻿","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1　Z﻿"]}
+{"fn":"parseSVGPath","args":["M0 0 L1 1　Z﻿","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1　Z﻿","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1　Z﻿","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L1 1　Z﻿","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0,L1 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0,L1 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0,L1 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0,L1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0,L1 1"]}
+{"fn":"parseSVGPath","args":["M0 0,L1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0,L1 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0,L1 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0,L1 1","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0R1 1 2 2","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0R1 1 2 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2"]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0R1 1 2 2","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0R1 1 2 2","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0R1 1 2 2","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0R1 1 2 2 3 3 4 4L5 5","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0R1 1 2 2 3 3 4 4L5 5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5"]}
+{"fn":"parseSVGPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0R1 1 2 2 3 3 4 4L5 5","NONE"]}
+{"fn":"parseSVGPath","args":["m1 1 2 2 3 3","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m1 1 2 2 3 3","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m1 1 2 2 3 3","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["m1 1 2 2 3 3","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["m1 1 2 2 3 3"]}
+{"fn":"parseSVGPath","args":["m1 1 2 2 3 3","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["m1 1 2 2 3 3","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["m1 1 2 2 3 3","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["m1 1 2 2 3 3","NONE"]}
+{"fn":"parseSVGPath","args":["M1 1 2 2 3 3","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1 1 2 2 3 3","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1 1 2 2 3 3","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1 1 2 2 3 3","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1 1 2 2 3 3"]}
+{"fn":"parseSVGPath","args":["M1 1 2 2 3 3","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1 1 2 2 3 3","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1 1 2 2 3 3","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1 1 2 2 3 3","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0zm5 5l1 1z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0zm5 5l1 1z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0zm5 5l1 1z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0zm5 5l1 1z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0zm5 5l1 1z"]}
+{"fn":"parseSVGPath","args":["M0 0zm5 5l1 1z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0zm5 5l1 1z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0zm5 5l1 1z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0zm5 5l1 1z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Zl5 5Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10Zl5 5Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Zl5 5Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10Zl5 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Zl5 5Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Zl5 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Zl5 5Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Zl5 5Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Zl5 5Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0Zz","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Zz","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Zz","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Zz","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Zz"]}
+{"fn":"parseSVGPath","args":["M0 0Zz","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0Zz","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Zz","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Zz","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0ZL5 5","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0ZL5 5","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0ZL5 5","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0ZL5 5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0ZL5 5"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0ZL5 5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0ZL5 5","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0ZL5 5","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0ZL5 5","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.0000001Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0.0000001Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.0000001Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0.0000001Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.0000001Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.0000001Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.0000001Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.0000001Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.0000001Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.000001Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0.000001Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.000001Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0.000001Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.000001Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.000001Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.000001Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.000001Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.000001Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.00001Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0.00001Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.00001Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0.00001Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.00001Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0.00001Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.00001Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.00001Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0.00001Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10L0 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10L0 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0L5 5Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0L5 5Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0L5 5Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L0 0L5 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0L5 5Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L0 0L5 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0L5 5Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0L5 5Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L0 0L5 5Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0M0 0L0 10Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0M0 0L0 10Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0M0 0L0 10Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0M0 0L0 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0M0 0L0 10Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0M0 0L0 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0M0 0L0 10Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0M0 0L0 10Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0M0 0L0 10Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10M20 20L30 20L30 30Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10ZM2 2L8 2L8 8Z","NONE"]}
+{"fn":"parseSVGPath","args":["M-0 -0L0 0L1 1Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M-0 -0L0 0L1 1Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M-0 -0L0 0L1 1Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M-0 -0L0 0L1 1Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M-0 -0L0 0L1 1Z"]}
+{"fn":"parseSVGPath","args":["M-0 -0L0 0L1 1Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M-0 -0L0 0L1 1Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M-0 -0L0 0L1 1Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M-0 -0L0 0L1 1Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L-0 5L0 -0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L-0 5L0 -0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L-0 5L0 -0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L-0 5L0 -0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L-0 5L0 -0Z"]}
+{"fn":"parseSVGPath","args":["M0 0L-0 5L0 -0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L-0 5L0 -0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L-0 5L0 -0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L-0 5L0 -0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M5 5","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M5 5","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M5 5","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M5 5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M5 5"]}
+{"fn":"parseSVGPath","args":["M5 5","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M5 5","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M5 5","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M5 5","NONE"]}
+{"fn":"parseSVGPath","args":["M5 5M6 6","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M5 5M6 6","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M5 5M6 6","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M5 5M6 6","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M5 5M6 6"]}
+{"fn":"parseSVGPath","args":["M5 5M6 6","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M5 5M6 6","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M5 5M6 6","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M5 5M6 6","NONE"]}
+{"fn":"parseSVGPath","args":["M5 5Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M5 5Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M5 5Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M5 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M5 5Z"]}
+{"fn":"parseSVGPath","args":["M5 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M5 5Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M5 5Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M5 5Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L1e308 1e308L-1e308 1e308Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1e308 1e308L-1e308 1e308Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1e308 1e308L-1e308 1e308Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1e308 1e308L-1e308 1e308Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1e308 1e308L-1e308 1e308Z"]}
+{"fn":"parseSVGPath","args":["M0 0L1e308 1e308L-1e308 1e308Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1e308 1e308L-1e308 1e308Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1e308 1e308L-1e308 1e308Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1e308 1e308L-1e308 1e308Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L1e400 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1e400 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1e400 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L1e400 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L1e400 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0L1e400 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1e400 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1e400 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L1e400 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M1.000000000000001 0L0 0L1 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1.000000000000001 0L0 0L1 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1.000000000000001 0L0 0L1 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1.000000000000001 0L0 0L1 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1.000000000000001 0L0 0L1 0Z"]}
+{"fn":"parseSVGPath","args":["M1.000000000000001 0L0 0L1 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1.000000000000001 0L0 0L1 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1.000000000000001 0L0 0L1 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1.000000000000001 0L0 0L1 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L 3 4 L 0.1 0.2 L 0.30000000000000004 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0Q0 0 0 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Q0 0 0 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Q0 0 0 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0Q0 0 0 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0Q0 0 0 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0Q0 0 0 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q0 0 0 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q0 0 0 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0Q0 0 0 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10"]}
+{"fn":"parseSVGPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M 10 315 L 110 215 A 30 50 0 0 1 162.55 162.45 L 172.55 152.45 A 30 50 -45 0 1 215.1 109.9 L 315 10","NONE"]}
+{"fn":"parseSVGPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z"]}
+{"fn":"parseSVGPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M80 80 A 45 45, 0, 0, 0, 125 125 L 125 80 Z","NONE"]}
+{"fn":"parseSVGPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z"]}
+{"fn":"parseSVGPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M230 80 A 45 45, 0, 1, 0, 275 125 L 275 80 Z","NONE"]}
+{"fn":"parseSVGPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z"]}
+{"fn":"parseSVGPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M80 230 A 45 45, 0, 0, 1, 125 275 L 125 230 Z","NONE"]}
+{"fn":"parseSVGPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z"]}
+{"fn":"parseSVGPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M24 4C12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20S35.05 4 24 4zm0 36c-8.84 0-16-7.16-16-16S15.16 8 24 8s16 7.16 16 16-7.16 16-16 16z","NONE"]}
+{"fn":"parseSVGPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"]}
+{"fn":"parseSVGPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z","NONE"]}
+{"fn":"parseSVGPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"]}
+{"fn":"parseSVGPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","NONE"]}
+{"fn":"parseSVGPath","args":["M3 3h18v18H3z M7 7v10h10V7z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M3 3h18v18H3z M7 7v10h10V7z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M3 3h18v18H3z M7 7v10h10V7z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M3 3h18v18H3z M7 7v10h10V7z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M3 3h18v18H3z M7 7v10h10V7z"]}
+{"fn":"parseSVGPath","args":["M3 3h18v18H3z M7 7v10h10V7z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M3 3h18v18H3z M7 7v10h10V7z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M3 3h18v18H3z M7 7v10h10V7z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M3 3h18v18H3z M7 7v10h10V7z","NONE"]}
+{"fn":"parseSVGPath","args":["M0,0 L 10,10 , 20,0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0,0 L 10,10 , 20,0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0,0 L 10,10 , 20,0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0,0 L 10,10 , 20,0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0,0 L 10,10 , 20,0"]}
+{"fn":"parseSVGPath","args":["M0,0 L 10,10 , 20,0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0,0 L 10,10 , 20,0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0,0 L 10,10 , 20,0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0,0 L 10,10 , 20,0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 L10 10 , , 20 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L10 10 , , 20 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L10 10 , , 20 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 L10 10 , , 20 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 L10 10 , , 20 0"]}
+{"fn":"parseSVGPath","args":["M0 0 L10 10 , , 20 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L10 10 , , 20 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L10 10 , , 20 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 L10 10 , , 20 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0\nL10 0\r\nL10 10\tZ","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0\nL10 0\r\nL10 10\tZ","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0\nL10 0\r\nL10 10\tZ","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0\nL10 0\r\nL10 10\tZ","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0\nL10 0\r\nL10 10\tZ"]}
+{"fn":"parseSVGPath","args":["M0 0\nL10 0\r\nL10 10\tZ","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0\nL10 0\r\nL10 10\tZ","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0\nL10 0\r\nL10 10\tZ","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0\nL10 0\r\nL10 10\tZ","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 10L0 0.0000005Z","NONE"]}
+{"fn":"parseSVGPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z"]}
+{"fn":"parseSVGPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M3 0A3 3 0 1 1 3 6A3 3 0 1 1 3 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z"]}
+{"fn":"parseSVGPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A10 10 0 0 1 20 0A10 10 0 0 1 0 0Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 A 1 2 3 4 5 6 7","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 A 1 2 3 4 5 6 7","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 A 1 2 3 4 5 6 7","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 A 1 2 3 4 5 6 7","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 A 1 2 3 4 5 6 7"]}
+{"fn":"parseSVGPath","args":["M0 0 A 1 2 3 4 5 6 7","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 A 1 2 3 4 5 6 7","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 A 1 2 3 4 5 6 7","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 A 1 2 3 4 5 6 7","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 0 1 10 0 5 5 0 0 1 20 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 01 10 0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 01 10 0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 01 10 0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0A5 5 0 01 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 01 10 0"]}
+{"fn":"parseSVGPath","args":["M0 0A5 5 0 01 10 0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 01 10 0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 01 10 0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0A5 5 0 01 10 0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0a5,5,0,1,1,10,0","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0a5,5,0,1,1,10,0","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0a5,5,0,1,1,10,0","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0a5,5,0,1,1,10,0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0a5,5,0,1,1,10,0"]}
+{"fn":"parseSVGPath","args":["M0 0a5,5,0,1,1,10,0","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0a5,5,0,1,1,10,0","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0a5,5,0,1,1,10,0","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0a5,5,0,1,1,10,0","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 l 1 1 L","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 l 1 1 L","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 l 1 1 L","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 l 1 1 L","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 l 1 1 L"]}
+{"fn":"parseSVGPath","args":["M0 0 l 1 1 L","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 l 1 1 L","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 l 1 1 L","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 l 1 1 L","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 Q 1 1","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 Q 1 1","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 Q 1 1","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 Q 1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 Q 1 1"]}
+{"fn":"parseSVGPath","args":["M0 0 Q 1 1","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 Q 1 1","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 Q 1 1","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 Q 1 1","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 C 1 1 2 2","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 C 1 1 2 2","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 C 1 1 2 2","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 C 1 1 2 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 C 1 1 2 2"]}
+{"fn":"parseSVGPath","args":["M0 0 C 1 1 2 2","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 C 1 1 2 2","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 C 1 1 2 2","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 C 1 1 2 2","NONE"]}
+{"fn":"parseSVGPath","args":["M 1 2 3","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M 1 2 3","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M 1 2 3","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M 1 2 3","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M 1 2 3"]}
+{"fn":"parseSVGPath","args":["M 1 2 3","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M 1 2 3","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M 1 2 3","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M 1 2 3","NONE"]}
+{"fn":"parseSVGPath","args":["M1-2-3-4","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1-2-3-4","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1-2-3-4","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M1-2-3-4","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M1-2-3-4"]}
+{"fn":"parseSVGPath","args":["M1-2-3-4","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M1-2-3-4","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M1-2-3-4","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M1-2-3-4","NONE"]}
+{"fn":"parseSVGPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100"]}
+{"fn":"parseSVGPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M100 100 C 100 50 150 50 150 100 S 200 150 200 100","NONE"]}
+{"fn":"parseSVGPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M10 80 Q 52.5 10, 95 80 T 180 80","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M10 80 Q 52.5 10, 95 80 T 180 80","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80"]}
+{"fn":"parseSVGPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M10 80 Q 52.5 10, 95 80 T 180 80","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z"]}
+{"fn":"parseSVGPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 S 10 10 20 20 S 30 30 40 40 Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 T 10 10 T 20 0 Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 T 10 10 T 20 0 Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 T 10 10 T 20 0 Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 T 10 10 T 20 0 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 T 10 10 T 20 0 Z"]}
+{"fn":"parseSVGPath","args":["M0 0 T 10 10 T 20 0 Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 T 10 10 T 20 0 Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 T 10 10 T 20 0 Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 T 10 10 T 20 0 Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0Q12 5 10 10C5 12 0 10 0 10Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10L0 10ZM10 0L20 0L20 10L10 10Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L5 5L0 0M10 0L15 5Z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","NONZERO",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","NONZERO",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","EVENODD",{"includeOpenRegions":false}]}
+{"fn":"parseSVGPathData","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parseSVGPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z"]}
+{"fn":"parseSVGPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","EVENODD",{"includeOpenRegions":true}]}
+{"fn":"parsePluginVectorPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","NONZERO"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","EVENODD"]}
+{"fn":"parsePluginVectorPath","args":["M0 0 m 10 10 l 5 0 z m 1 1 l 2 2 z","NONE"]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":1}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":1}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":0}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":0}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":""}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":""}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":"yes"}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":"yes"}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":null}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":null}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":[]}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":[]}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":{}}]}
+{"fn":"parseSVGPathData","args":["M0 0L10 0L10 10","NONZERO",{"includeOpenRegions":{}}]}
+{"fn":"parseSVGPath","args":["M0 0L10 0L10 10Z",null]}
+{"fn":"parsePluginVectorPath","args":["M0 0L10 0L10 10Z",5]}

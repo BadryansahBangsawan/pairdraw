@@ -1,0 +1,62 @@
+{"fn": "htmlClassNames", "args": ["<div class=\"a b  c\"><span class='d e'>x</span><p class=f>y</p></div>"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"a b  c\"><span class='d e'>x</span><p class=f>y</p></div>"]}
+{"fn": "htmlClassNames", "args": ["<div className=\"flex gap-2\" data-class=\"no\" xclass=\"no\">"]}
+{"fn": "htmlElementCount", "args": ["<div className=\"flex gap-2\" data-class=\"no\" xclass=\"no\">"]}
+{"fn": "htmlClassNames", "args": ["class=\"first\" <a\tclass = \"tab spaced\">"]}
+{"fn": "htmlElementCount", "args": ["class=\"first\" <a\tclass = \"tab spaced\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"a b c﻿d\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"a b c﻿d\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=''>"]}
+{"fn": "htmlElementCount", "args": ["<div class=''>"]}
+{"fn": "htmlClassNames", "args": ["<div class= >"]}
+{"fn": "htmlElementCount", "args": ["<div class= >"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"dup dup  dup\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"dup dup  dup\">"]}
+{"fn": "htmlClassNames", "args": ["<p class=\"x\"\nclass=\"y\">"]}
+{"fn": "htmlElementCount", "args": ["<p class=\"x\"\nclass=\"y\">"]}
+{"fn": "htmlClassNames", "args": ["<x:y class=\"ns\">"]}
+{"fn": "htmlElementCount", "args": ["<x:y class=\"ns\">"]}
+{"fn": "htmlClassNames", "args": ["<svg:path class='p'/>"]}
+{"fn": "htmlElementCount", "args": ["<svg:path class='p'/>"]}
+{"fn": "htmlClassNames", "args": ["<div CLASS=\"upper\">"]}
+{"fn": "htmlElementCount", "args": ["<div CLASS=\"upper\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"ünï cödé 日本 😀\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"ünï cödé 日本 😀\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=`tick`>"]}
+{"fn": "htmlElementCount", "args": ["<div class=`tick`>"]}
+{"fn": "htmlClassNames", "args": ["<div class=a=b>"]}
+{"fn": "htmlElementCount", "args": ["<div class=a=b>"]}
+{"fn": "htmlClassNames", "args": ["<div class=a<b>"]}
+{"fn": "htmlElementCount", "args": ["<div class=a<b>"]}
+{"fn": "htmlClassNames", "args": ["<1div><a1><a-b.c:d_e><_x><é>"]}
+{"fn": "htmlElementCount", "args": ["<1div><a1><a-b.c:d_e><_x><é>"]}
+{"fn": "htmlClassNames", "args": ["<div\nclass\n=\n\"multi\nline\">"]}
+{"fn": "htmlElementCount", "args": ["<div\nclass\n=\n\"multi\nline\">"]}
+{"fn": "htmlClassNames", "args": ["text only"]}
+{"fn": "htmlElementCount", "args": ["text only"]}
+{"fn": "htmlClassNames", "args": [""]}
+{"fn": "htmlElementCount", "args": [""]}
+{"fn": "htmlClassNames", "args": ["<<<>>>"]}
+{"fn": "htmlElementCount", "args": ["<<<>>>"]}
+{"fn": "htmlClassNames", "args": ["<A><B><c></c></B></A>"]}
+{"fn": "htmlElementCount", "args": ["<A><B><c></c></B></A>"]}
+{"fn": "htmlClassNames", "args": ["<!-- <div class=\"c\"> -->"]}
+{"fn": "htmlElementCount", "args": ["<!-- <div class=\"c\"> -->"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"a bc᠎d\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"a bc᠎d\">"]}
+{"fn": "htmlClassNames", "args": ["<div classname=\"lower\">"]}
+{"fn": "htmlElementCount", "args": ["<div classname=\"lower\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"tw:[&>*]:p-2 hover:bg-red-500/50\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"tw:[&>*]:p-2 hover:bg-red-500/50\">"]}
+{"fn": "htmlClassNames", "args": ["<div　class=\"ideo\">"]}
+{"fn": "htmlElementCount", "args": ["<div　class=\"ideo\">"]}
+{"fn": "htmlClassNames", "args": ["<divclass=\"nel\">"]}
+{"fn": "htmlElementCount", "args": ["<divclass=\"nel\">"]}
+{"fn": "htmlClassNames", "args": ["<kKelvin class=\"k\">"]}
+{"fn": "htmlElementCount", "args": ["<kKelvin class=\"k\">"]}
+{"fn": "htmlClassNames", "args": ["<div class=unquoted/>"]}
+{"fn": "htmlElementCount", "args": ["<div class=unquoted/>"]}
+{"fn": "htmlClassNames", "args": ["<div class=\"a\" class='b' class=c className=\"d\">"]}
+{"fn": "htmlElementCount", "args": ["<div class=\"a\" class='b' class=c className=\"d\">"]}

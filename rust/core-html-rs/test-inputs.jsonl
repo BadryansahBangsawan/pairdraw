@@ -1,0 +1,3 @@
+{"fn":"htmlClassNames","args":["<div class=\"flex gap-2 p-4 bg-red-500\"><div class=\"w-5 h-5\"></div></div>"]}
+{"fn":"htmlClassNames","args":["<div class=\"p-4 flex\"><span className='flex text-sm'></span></div>"]}
+{"fn":"htmlClassNames","args":["<div data-class=\"ignored\" class=grid><i aria-class='no' class=\"gap-2\"></i>"]}

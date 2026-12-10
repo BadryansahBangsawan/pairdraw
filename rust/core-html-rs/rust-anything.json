@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/html/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-html-rs",
+  "exports": [
+    {
+      "name": "htmlClassNames",
+      "file": "packages/core/src/io/formats/html/layers.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "htmlElementCount",
+      "file": "packages/core/src/io/formats/html/layers.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "html",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readHTMLDocument",
+      "file": "packages/core/src/io/formats/html/import.ts",
+      "line": 31,
+      "reason": "uses `ReadHTMLResult`, which mentions `DesignTypes`, a class or library type"
+    },
+    {
+      "name": "headlessHTMLStyler",
+      "file": "packages/core/src/io/formats/html/import.ts",
+      "line": 51,
+      "reason": "runs the dom-css headless CSS runtime and returns a Promise of a DesignDocument"
+    },
+    {
+      "name": "renderNodesToHTML",
+      "file": "packages/core/src/io/formats/html/index.ts",
+      "line": 42,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sceneGraphFromStyledHTML",
+      "file": "packages/core/src/io/formats/html/layers.ts",
+      "line": 78,
+      "reason": "uses `DesignTypes`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sceneGraphFromStyledHTMLAsync",
+      "file": "packages/core/src/io/formats/html/layers.ts",
+      "line": 89,
+      "reason": "uses `DesignTypes`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "vectorElement",
+      "file": "packages/core/src/io/formats/html/vectors.ts",
+      "line": 37,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

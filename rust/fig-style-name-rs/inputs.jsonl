@@ -1,0 +1,124 @@
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":100,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":100,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":200,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":200,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":300,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":300,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":350,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":350,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":400,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":400,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":450,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":450,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":500,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":500,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":600,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":600,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":700,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":700,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":800,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":800,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":900,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":900,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":100,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":100,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":200,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":200,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":300,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":300,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":350,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":350,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":400,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":400,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":450,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":450,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":500,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":500,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":600,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":600,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":700,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":700,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":800,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":800,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":900,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter Variable","fontWeight":900,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":100,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":100,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":200,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":200,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":300,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":300,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":350,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":350,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":400,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":400,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":450,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":450,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":500,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":500,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":600,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":600,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":700,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":700,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":800,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":800,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":900,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter 12pt","fontWeight":900,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":100,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":100,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":200,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":200,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":300,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":300,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":350,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":350,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":400,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":400,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":450,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":450,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":500,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":500,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":600,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":600,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":700,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":700,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":800,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":800,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":900,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":900,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":100,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":100,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":200,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":200,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":300,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":300,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":350,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":350,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":450,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":450,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":500,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":500,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":600,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":600,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":700,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":700,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":800,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":800,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":900,"italic":false,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":900,"italic":true,"fontStyle":null},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":400,"italic":false,"fontStyle":"SemiBold"},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":400,"italic":false,"fontStyle":"ExtraBold Italic"},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":400,"italic":false,"fontStyle":"ExtraLight"},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":false,"fontStyle":"Book"},{}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":false,"fontStyle":"Book"},{"fontWeight":700}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":false,"fontStyle":"Book"},{"fontFamily":"Inter","fontWeight":600}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":false,"fontStyle":"Book"},{"fontStyle":"Roman"}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":400,"italic":false,"fontStyle":"Book"},{"fontStyle":null}]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":350,"italic":false,"fontStyle":null},{},[{"weight":350,"italic":false,"style":"Book"}]]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Avenir","fontWeight":350,"italic":true,"fontStyle":null},{},[{"weight":350,"italic":false,"style":"Book"}]]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":600,"italic":false,"fontStyle":null},{},[{"weight":600,"italic":false,"style":"SemiBold"}]]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Inter","fontWeight":600,"italic":false,"fontStyle":null},{"fontWeight":800,"italic":true},[{"weight":800,"italic":true,"style":"ExtraBold Italic"}]]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Fira Code","fontWeight":450,"italic":false,"fontStyle":null},{},[{"weight":450,"italic":false,"style":"Retina"}]]}
+{"fn":"resolveFigmaStyleName","args":[{"fontFamily":"Roboto","fontWeight":700,"italic":false,"fontStyle":null},{},[]]}

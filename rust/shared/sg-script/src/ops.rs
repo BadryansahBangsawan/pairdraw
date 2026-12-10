@@ -14,6 +14,18 @@ use scene_graph::types::{
 use super::encode::{UNDEFINED, enc_id_field, enc_ids, enc_js, enc_num, enc_str, enc_units};
 use super::{CHANGE_HOOKS, Kind, Listener, Listeners, NODE_EVENTS, own};
 
+/// A recorder's check of each node event it receives, run at delivery as a TS handler would run:
+/// an error is the handler throwing (see [`Script::record_node_events`]).
+pub type RecordCheck = fn(&scene_graph::scene::NodeEvent) -> R<()>;
+
+/// A node event a slice's recorder received, with the node it names as the graph held it when the
+/// op that delivered the event ended (`None` until then; `Some(None)` for a node gone by then).
+#[derive(Clone, Debug)]
+pub struct RecordedEvent {
+    pub event: scene_graph::scene::NodeEvent,
+    pub after_op: Option<Option<Box<SceneNode>>>,
+}
+
 /// One operation's members, in script order.
 pub type Op<'a> = &'a [(Vec<u16>, Json)];
 type R<T> = Result<T, String>;
@@ -261,8 +273,28 @@ fn decodes_to_record(value: &Json) -> bool {
 }
 
 /// Marker JSON text of a script value, for the typed decoders.
+/// `value` as marker JSON text that reads back as the same value: `-0`, which `JSON.stringify`
+/// writes as `0`, goes out as its `{"$num":"-0"}` marker. Lone surrogates already survive as
+/// `\uXXXX` escapes, so the text is plain ASCII where it is not valid UTF-16.
 fn json_text(value: &Json) -> String {
-    String::from_utf16_lossy(&js_json::stringify(value))
+    String::from_utf16_lossy(&js_json::stringify(&keep_negative_zero(value)))
+}
+
+fn keep_negative_zero(value: &Json) -> Json {
+    match value {
+        Json::Num(n) if *n == 0.0 && n.is_sign_negative() => Json::Obj(vec![(
+            "$num".encode_utf16().collect(),
+            Json::Str("-0".encode_utf16().collect()),
+        )]),
+        Json::Arr(items) => Json::Arr(items.iter().map(keep_negative_zero).collect()),
+        Json::Obj(entries) => Json::Obj(
+            entries
+                .iter()
+                .map(|(key, item)| (key.clone(), keep_negative_zero(item)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
 }
 
 /// `nodeFields(op, key)` (core.ts:186): the fields, checked against the node types.
@@ -302,6 +334,8 @@ pub struct Script {
     listeners: Rc<RefCell<Listeners>>,
     imported: Rc<RefCell<u64>>,
     extra: ExtraOps,
+    /// A slice driver's own state for this script ([`Script::with_slice_state`]).
+    slice: Option<Box<dyn std::any::Any>>,
 }
 
 impl Script {
@@ -311,12 +345,15 @@ impl Script {
             listeners,
             imported: Rc::new(RefCell::new(0)),
             extra,
+            slice: None,
         }
     }
 
     /// `runOne(op, rethrow)` (core.ts:323).
     pub(crate) fn run_one(&mut self, graph: &mut Graph, op: &Json, rethrow: bool) -> R<()> {
-        match self.apply(graph, op) {
+        let applied = self.apply(graph, op);
+        self.listeners.borrow_mut().settle(graph);
+        match applied {
             Ok(value) => {
                 self.results.push(format!("{{\"ok\":{value}}}"));
                 Ok(())
@@ -338,16 +375,73 @@ impl Script {
         Ok(())
     }
 
-    fn claim(&self, name: &str) -> R<()> {
-        if self.listeners.borrow().list.iter().any(|l| l.name == name) {
+    /// Adds a recorder after the listeners the script holds, as a TS module subscribing with
+    /// `graph.onNodeEvents` would: it receives the node events named in `events` in its place in
+    /// the listener order, runs `check` on each (an error is the handler throwing), and keeps
+    /// them for [`Script::take_recorded`]. Returns the recorder's handle.
+    pub fn record_node_events(&mut self, events: &[&str], check: RecordCheck) -> usize {
+        let mut listeners = self.listeners.borrow_mut();
+        let log = listeners.logs.len();
+        listeners.logs.push(Vec::new());
+        listeners.list.push(Listener {
+            name: JsString::default(),
+            kind: Kind::Record {
+                events: own(events),
+                log,
+                check,
+            },
+            throws: None,
+        });
+        log
+    }
+
+    /// The events recorder `handle` received since the last call, oldest first. Events of the
+    /// op still running come back without their `after_op` node.
+    pub fn take_recorded(&mut self, handle: usize) -> Vec<RecordedEvent> {
+        self.listeners
+            .borrow_mut()
+            .logs
+            .get_mut(handle)
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+
+    /// Runs `f` with the slice driver's state of type `T` for this script, made with
+    /// `T::default()` on first use, the way a TS module keeps per-graph state in a `WeakMap`.
+    pub fn with_slice_state<T: std::any::Any + Default, V>(
+        &mut self,
+        f: impl FnOnce(&mut Self, &mut T) -> V,
+    ) -> V {
+        let mut state: Box<T> = self
+            .slice
+            .take()
+            .and_then(|b| b.downcast::<T>().ok())
+            .unwrap_or_default();
+        let value = f(self, &mut state);
+        self.slice = Some(state);
+        value
+    }
+
+    fn named(listener: &Listener, name: &JsString) -> bool {
+        !matches!(listener.kind, Kind::Record { .. }) && listener.name == *name
+    }
+
+    fn claim(&self, name: &JsString) -> R<()> {
+        if self
+            .listeners
+            .borrow()
+            .list
+            .iter()
+            .any(|l| Self::named(l, name))
+        {
             return Err(invalid(format!("listener \"{name}\" already exists")));
         }
         Ok(())
     }
 
-    fn unsubscribe(&mut self, graph: &mut Graph, name: &str) -> R<()> {
+    fn unsubscribe(&mut self, graph: &mut Graph, name: &JsString) -> R<()> {
         let mut listeners = self.listeners.borrow_mut();
-        let Some(at) = listeners.list.iter().position(|l| l.name == name) else {
+        let Some(at) = listeners.list.iter().position(|l| Self::named(l, name)) else {
             return Err(invalid(format!("no listener \"{name}\"")));
         };
         let listener = listeners.list.remove(at);
@@ -578,7 +672,7 @@ impl Script {
                 undefined()
             }
             "onNodeEvents" => {
-                let name = units_text(&text(op, "name")?.0);
+                let name = text(op, "name")?;
                 let events = if field(op, "events").is_none() {
                     own(&NODE_EVENTS)
                 } else {
@@ -594,7 +688,7 @@ impl Script {
                 undefined()
             }
             "observeNodeChanges" => {
-                let name = units_text(&text(op, "name")?.0);
+                let name = text(op, "name")?;
                 let hooks = if field(op, "hooks").is_none() {
                     own(&CHANGE_HOOKS)
                 } else {
@@ -611,7 +705,7 @@ impl Script {
                 undefined()
             }
             "unsubscribe" => {
-                let name = units_text(&text(op, "name")?.0);
+                let name = text(op, "name")?;
                 self.unsubscribe(g, &name)?;
                 undefined()
             }

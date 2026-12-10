@@ -11,15 +11,16 @@
 pub mod encode;
 mod ops;
 
-pub use ops::{ExtraOps, Op, Script, no_extra_ops, read};
+pub use ops::{ExtraOps, Op, RecordCheck, RecordedEvent, Script, no_extra_ops, read};
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use js_json::Json;
 use scene_graph::scene::{Delivery, Flags, Graph, IdGen, NodeEvent};
+use scene_graph::types::JsString;
 
-use self::encode::{enc_parent, enc_patch, enc_str, flags_text};
+use self::encode::{enc_js, enc_parent, enc_patch, enc_str, flags_text};
 
 /// The node events of `onNodeEvents`, in subscription order (`NODE_EVENTS`).
 pub(crate) const NODE_EVENTS: [&str; 6] = [
@@ -38,10 +39,17 @@ pub(crate) const CHANGE_HOOKS: [&str; 5] =
 pub(crate) enum Kind {
     Events(Vec<String>),
     Changes(u64, Vec<String>),
+    /// A slice's recorder ([`Script::record_node_events`]): it keeps the node events it receives
+    /// in log `log`, writes no event line, and has no name a script can claim or unsubscribe.
+    Record {
+        events: Vec<String>,
+        log: usize,
+        check: RecordCheck,
+    },
 }
 
 pub(crate) struct Listener {
-    name: String,
+    name: JsString,
     kind: Kind,
     throws: Option<String>,
 }
@@ -51,6 +59,8 @@ pub(crate) struct Listener {
 pub(crate) struct Listeners {
     list: Vec<Listener>,
     events: Vec<String>,
+    /// The recorders' logs, by the index [`Script::record_node_events`] returned.
+    logs: Vec<Vec<RecordedEvent>>,
 }
 
 impl Listeners {
@@ -67,7 +77,7 @@ impl Listeners {
         };
         let mut line = format!(
             "[{},{},{}",
-            enc_str(&listener.name),
+            enc_js(&listener.name),
             enc_str(event),
             enc_str(&flags_text(flags))
         );
@@ -121,10 +131,28 @@ impl Listeners {
                     .list
                     .iter()
                     .enumerate()
-                    .filter(|(_, l)| matches!(&l.kind, Kind::Events(events) if events.iter().any(|e| e == name)))
+                    .filter(|(_, l)| match &l.kind {
+                        Kind::Events(events) | Kind::Record { events, .. } => {
+                            events.iter().any(|e| e == name)
+                        }
+                        Kind::Changes(..) => false,
+                    })
                     .map(|(at, _)| at)
                     .collect();
                 for at in targets {
+                    if let Some(Kind::Record { log, check, .. }) =
+                        self.list.get(at).map(|l| &l.kind)
+                    {
+                        let (log, check) = (*log, *check);
+                        check(event)?;
+                        if let Some(entries) = self.logs.get_mut(log) {
+                            entries.push(RecordedEvent {
+                                event: event.clone(),
+                                after_op: None,
+                            });
+                        }
+                        continue;
+                    }
                     self.send(at, name, &args, flags)?;
                 }
                 Ok(())
@@ -211,6 +239,26 @@ fn fresh() -> Result<(Graph, Rc<RefCell<Listeners>>), String> {
     });
     drop(list);
     Ok((graph, listeners))
+}
+
+impl Listeners {
+    /// Notes in every unsettled record the node its event names as the graph holds it now, once
+    /// the op that delivered the event has ended.
+    pub(crate) fn settle(&mut self, graph: &Graph) {
+        for record in self.logs.iter_mut().flatten() {
+            if record.after_op.is_none() {
+                let id = match &record.event {
+                    NodeEvent::Created(node) => node.id.value().cloned().unwrap_or_default(),
+                    NodeEvent::Updated(id, _)
+                    | NodeEvent::PreviewUpdated(id, _)
+                    | NodeEvent::Deleted(id, _)
+                    | NodeEvent::Reparented(id, ..)
+                    | NodeEvent::Reordered(id, ..) => id.clone(),
+                };
+                record.after_op = Some(graph.node(&id).cloned().map(Box::new));
+            }
+        }
+    }
 }
 
 pub(crate) fn own(names: &[&str]) -> Vec<String> {
@@ -308,6 +356,46 @@ mod tests {
         let plain = run_graph_script(r#"[{"op":"hitTest"}]"#).unwrap_or_default();
         assert!(
             plain.starts_with(r#"{"results":[{"error":"InvalidOp: hitTest belongs to slice S2"}]"#)
+        );
+    }
+
+    /// Expected text from `runGraphScript` under node (core.ts).
+    #[test]
+    fn node_fields_keep_negative_zero_and_lone_surrogates() {
+        let out = run_graph_script(
+            r#"[{"op":"createNode","type":"FRAME","parent":"0:2","overrides":{"x":-0,"name":"a\ud800"}}]"#,
+        )
+        .unwrap_or_default();
+        assert!(out.contains(r#""name":{"$utf16":[97,55296]}"#), "{out}");
+        assert!(out.contains(r#""x":{"$num":"-0"}"#), "{out}");
+    }
+
+    /// A slice's recorder sees the node events and keeps per-script state.
+    fn recorder_ops(
+        script: &mut Script,
+        _: &mut Graph,
+        name: &str,
+        _: Op<'_>,
+    ) -> Option<Result<String, String>> {
+        (name == "seen").then(|| {
+            script.with_slice_state(|script, handle: &mut Option<usize>| {
+                let at = *handle.get_or_insert_with(|| {
+                    script.record_node_events(&["created", "deleted"], |_| Ok(()))
+                });
+                let seen = script.take_recorded(at);
+                let settled = seen.iter().all(|r| r.after_op.is_some());
+                Ok(encode::enc_str(&format!("{} {settled}", seen.len())))
+            })
+        })
+    }
+
+    #[test]
+    fn a_slice_recorder_receives_node_events() {
+        let script = r#"[{"op":"seen"},{"op":"createNode","type":"FRAME","parent":"0:2"},{"op":"deleteNode","id":"0:3"},{"op":"seen"},{"op":"seen"}]"#;
+        let out = run_graph_script_with(script, recorder_ops).unwrap_or_default();
+        assert!(
+            out.starts_with(r#"{"results":[{"ok":"0 true"},{"ok":"0:3"},{"ok":{"$undefined":true}},{"ok":"2 true"},{"ok":"0 true"}]"#),
+            "{out}"
         );
     }
 }

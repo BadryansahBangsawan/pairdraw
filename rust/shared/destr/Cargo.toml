@@ -1,0 +1,23 @@
+[package]
+name = "destr"
+version = "2.0.5"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+description = "Faithful Rust mirror of destr 2.0.5 (destr and safeDestr) over UTF-16 JavaScript strings"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_code = "forbid"

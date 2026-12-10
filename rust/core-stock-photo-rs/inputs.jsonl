@@ -1,0 +1,89 @@
+{"fn": "parsePhotoRequests", "args": ["[{\"query\":\"mountain lake\",\"id\":\"1:2\"}]"]}
+{"fn": "parsePhotoRequests", "args": ["{\"query\":\"cat\"}"]}
+{"fn": "parsePhotoRequests", "args": ["[]"]}
+{"fn": "parsePhotoRequests", "args": ["  []  "]}
+{"fn": "parsePhotoRequests", "args": ["[1,2]"]}
+{"fn": "parsePhotoRequests", "args": ["\"x\""]}
+{"fn": "parsePhotoRequests", "args": ["\"a\\\"b\""]}
+{"fn": "parsePhotoRequests", "args": ["\""]}
+{"fn": "parsePhotoRequests", "args": ["\"\""]}
+{"fn": "parsePhotoRequests", "args": ["\"abc"]}
+{"fn": "parsePhotoRequests", "args": ["abc\""]}
+{"fn": "parsePhotoRequests", "args": ["true"]}
+{"fn": "parsePhotoRequests", "args": ["TRUE"]}
+{"fn": "parsePhotoRequests", "args": [" False "]}
+{"fn": "parsePhotoRequests", "args": ["undefined"]}
+{"fn": "parsePhotoRequests", "args": ["null"]}
+{"fn": "parsePhotoRequests", "args": ["NaN"]}
+{"fn": "parsePhotoRequests", "args": ["nan"]}
+{"fn": "parsePhotoRequests", "args": ["Infinity"]}
+{"fn": "parsePhotoRequests", "args": ["-infinity"]}
+{"fn": "parsePhotoRequests", "args": ["INFINITY  "]}
+{"fn": "parsePhotoRequests", "args": ["12"]}
+{"fn": "parsePhotoRequests", "args": ["-12.5"]}
+{"fn": "parsePhotoRequests", "args": ["1e5"]}
+{"fn": "parsePhotoRequests", "args": ["1E+400"]}
+{"fn": "parsePhotoRequests", "args": ["-0"]}
+{"fn": "parsePhotoRequests", "args": ["01"]}
+{"fn": "parsePhotoRequests", "args": ["12345678901234567"]}
+{"fn": "parsePhotoRequests", "args": ["1234567890123456"]}
+{"fn": "parsePhotoRequests", "args": ["1.12345678901234567"]}
+{"fn": "parsePhotoRequests", "args": ["1.123456789012345678"]}
+{"fn": "parsePhotoRequests", "args": ["  42\n"]}
+{"fn": "parsePhotoRequests", "args": ["4 2"]}
+{"fn": "parsePhotoRequests", "args": [".5"]}
+{"fn": "parsePhotoRequests", "args": ["5."]}
+{"fn": "parsePhotoRequests", "args": ["{bad}"]}
+{"fn": "parsePhotoRequests", "args": ["[1,]"]}
+{"fn": "parsePhotoRequests", "args": ["{\"__proto__\":{\"x\":1}}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"\\u005f_proto__\":1}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"\\u005F\\u005Fproto__\" :1}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"constructor\":{\"prototype\":1}}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"c\\u006Fnstructor\":1}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"constructor\" : 1}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"a\":\"constructor\"}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"a\":\"__proto__\"}"]}
+{"fn": "parsePhotoRequests", "args": ["[{\"query\":\"\\ud800\"}]"]}
+{"fn": "parsePhotoRequests", "args": ["[\"😀\",\"é\"]"]}
+{"fn": "parsePhotoRequests", "args": [" [1]"]}
+{"fn": "parsePhotoRequests", "args": [" {\"a\":1}"]}
+{"fn": "parsePhotoRequests", "args": ["﻿[1]"]}
+{"fn": "parsePhotoRequests", "args": ["　 12 　"]}
+{"fn": "parsePhotoRequests", "args": ["[1]x"]}
+{"fn": "parsePhotoRequests", "args": ["{\"a\":1}  "]}
+{"fn": "parsePhotoRequests", "args": ["{\"a\":[{\"b\":[[[]]]}]}"]}
+{"fn": "parsePhotoRequests", "args": ["{\"2\":1,\"1\":2,\"b\":3,\"a\":4}"]}
+{"fn": "parsePhotoRequests", "args": ["[1e21,1.5e-7,0.1]"]}
+{"fn": "parsePhotoRequests", "args": ["[{\"query\":\"x\",\"orientation\":\"landscape\",\"fill\":true}]"]}
+{"fn": "parsePhotoRequests", "args": ["\"[1]\""]}
+{"fn": "parsePhotoRequests", "args": ["true "]}
+{"fn": "parsePhotoRequests", "args": ["tru"]}
+{"fn": "parsePhotoRequests", "args": ["\t\n  null  \n"]}
+{"fn": "parsePhotoRequests", "args": ["-"]}
+{"fn": "parsePhotoRequests", "args": ["-1e"]}
+{"fn": "parsePhotoRequests", "args": ["1e+"]}
+{"fn": "parsePhotoRequests", "args": ["\\"]}
+{"fn": "parsePhotoRequests", "args": ["["]}
+{"fn": "parsePhotoRequests", "args": ["{"]}
+{"fn": "parsePhotoRequests", "args": ["12 "]}
+{"fn": "parsePhotoRequests", "args": ["  \"quoted\"  "]}
+{"fn": "parsePhotoRequests", "args": [null]}
+{"fn": "parsePhotoRequests", "args": [true]}
+{"fn": "parsePhotoRequests", "args": [false]}
+{"fn": "parsePhotoRequests", "args": [0]}
+{"fn": "parsePhotoRequests", "args": [-1.5]}
+{"fn": "parsePhotoRequests", "args": [{"$num": "NaN"}]}
+{"fn": "parsePhotoRequests", "args": [{"$num": "-0"}]}
+{"fn": "parsePhotoRequests", "args": [{"$num": "Infinity"}]}
+{"fn": "parsePhotoRequests", "args": [[]]}
+{"fn": "parsePhotoRequests", "args": [[1, 2]]}
+{"fn": "parsePhotoRequests", "args": [["[1]"]]}
+{"fn": "parsePhotoRequests", "args": [{"a": 1}]}
+{"fn": "parsePhotoRequests", "args": [{"$bigint": "12"}]}
+{"fn": "parsePhotoRequests", "args": [{"$undefined": true}]}
+{"fn": "parsePhotoRequests", "args": [[[]]]}
+{"fn": "parsePhotoRequests", "args": [[null]]}
+{"fn": "parsePhotoRequests", "args": [{"$set": [1]}]}
+{"fn": "parsePhotoRequests", "args": [{"$map": []}]}
+{"fn": "parsePhotoRequests", "args": [{"$bytes": [1, 2]}]}
+{"fn": "parsePhotoRequests", "args": [{"$buffer": [91, 49, 93]}]}

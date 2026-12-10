@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/stock-photo/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-stock-photo-rs",
+  "exports": [
+    {
+      "name": "parsePhotoRequests",
+      "file": "packages/core/src/tools/stock-photo/requests.ts",
+      "line": 5,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PhotoRequest[] | { error: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applyPhoto",
+      "file": "packages/core/src/tools/stock-photo/apply.ts",
+      "line": 40,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "registerStockPhotoProvider",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 47,
+      "reason": "uses `StockPhotoProvider`, which has function members"
+    },
+    {
+      "name": "setActiveStockPhotoProvider",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 52,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "getStockPhotoProviders",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 56,
+      "reason": "returns module-level registry state"
+    },
+    {
+      "name": "getActiveProvider",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 61,
+      "reason": "uses `StockPhotoProvider`, which has function members"
+    },
+    {
+      "name": "setPexelsAPIKey",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 103,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "setUnsplashAccessKey",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 190,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "getStockPhotoProvider",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 261,
+      "reason": "uses `StockPhotoProvider`, which has function members"
+    },
+    {
+      "name": "checkStockPhotoKey",
+      "file": "packages/core/src/tools/stock-photo/providers.ts",
+      "line": 275,
+      "reason": "async network request to Pexels or Unsplash"
+    }
+  ],
+  "end_state": "scaffold"
+}

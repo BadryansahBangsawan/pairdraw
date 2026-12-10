@@ -1,0 +1,244 @@
+{"fn":"parsePhotoRequests","args":[{}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[[]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[null],"ok":[null],"post":true}
+{"fn":"parsePhotoRequests","args":[0],"ok":[0],"post":true}
+{"fn":"parsePhotoRequests","args":[["a",1]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"a":{"b":"c"}}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["x"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"a":"b"}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[true],"ok":[true],"post":true}
+{"fn":"parsePhotoRequests","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[[3,1,2]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"mountain lake\",\"id\":\"1:2\"}]"],"ok":[{"query":"mountain lake","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"cat\"}"],"ok":[{"query":"cat"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[]"],"ok":{"error":"Empty requests array"},"post":true}
+{"fn":"parsePhotoRequests","args":["  []  "],"ok":{"error":"Empty requests array"},"post":true}
+{"fn":"parsePhotoRequests","args":["[1,2]"],"ok":[1,2],"post":true}
+{"fn":"parsePhotoRequests","args":["\"x\""],"ok":["x"],"post":true}
+{"fn":"parsePhotoRequests","args":["\"a\\\"b\""],"ok":["a\"b"],"post":true}
+{"fn":"parsePhotoRequests","args":["\""],"ok":[""],"post":true}
+{"fn":"parsePhotoRequests","args":["\"\""],"ok":[""],"post":true}
+{"fn":"parsePhotoRequests","args":["\"abc"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["abc\""],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["true"],"ok":[true],"post":true}
+{"fn":"parsePhotoRequests","args":["TRUE"],"ok":[true],"post":true}
+{"fn":"parsePhotoRequests","args":[" False "],"ok":[false],"post":true}
+{"fn":"parsePhotoRequests","args":["undefined"],"ok":[{"$undefined":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["null"],"ok":[null],"post":true}
+{"fn":"parsePhotoRequests","args":["NaN"],"ok":[{"$num":"NaN"}],"post":true}
+{"fn":"parsePhotoRequests","args":["nan"],"ok":[{"$num":"NaN"}],"post":true}
+{"fn":"parsePhotoRequests","args":["Infinity"],"ok":[{"$num":"Infinity"}],"post":true}
+{"fn":"parsePhotoRequests","args":["-infinity"],"ok":[{"$num":"-Infinity"}],"post":true}
+{"fn":"parsePhotoRequests","args":["INFINITY  "],"ok":[{"$num":"Infinity"}],"post":true}
+{"fn":"parsePhotoRequests","args":["12"],"ok":[12],"post":true}
+{"fn":"parsePhotoRequests","args":["-12.5"],"ok":[-12.5],"post":true}
+{"fn":"parsePhotoRequests","args":["1e5"],"ok":[100000],"post":true}
+{"fn":"parsePhotoRequests","args":["1E+400"],"ok":[{"$num":"Infinity"}],"post":true}
+{"fn":"parsePhotoRequests","args":["-0"],"ok":[{"$num":"-0"}],"post":true}
+{"fn":"parsePhotoRequests","args":["01"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["12345678901234567"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["1234567890123456"],"ok":[1234567890123456],"post":true}
+{"fn":"parsePhotoRequests","args":["1.12345678901234567"],"ok":[1.1234567890123457],"post":true}
+{"fn":"parsePhotoRequests","args":["1.123456789012345678"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["  42\n"],"ok":[42],"post":true}
+{"fn":"parsePhotoRequests","args":["4 2"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[".5"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["5."],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{bad}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["[1,]"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":1}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"\\u005f_proto__\":1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"\\u005F\\u005Fproto__\" :1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":1}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"c\\u006Fnstructor\":1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\" : 1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"constructor\"}"],"ok":[{"a":"constructor"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"__proto__\"}"],"ok":[{"a":"__proto__"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"\\ud800\"}]"],"ok":[{"query":{"$utf16":[55296]}}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"😀\",\"é\"]"],"ok":["😀","é"],"post":true}
+{"fn":"parsePhotoRequests","args":[" [1]"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[" {\"a\":1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["﻿[1]"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["　 12 　"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["[1]x"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":1}  "],"ok":[{"a":1}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":[{\"b\":[[[]]]}]}"],"ok":[{"a":[{"b":[[[]]]}]}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":2,\"b\":3,\"a\":4}"],"ok":[{"1":2,"2":1,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e21,1.5e-7,0.1]"],"ok":[1e+21,1.5e-7,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"landscape\",\"fill\":true}]"],"ok":[{"query":"x","orientation":"landscape","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["\"[1]\""],"ok":["[1]"],"post":true}
+{"fn":"parsePhotoRequests","args":["true "],"ok":[true],"post":true}
+{"fn":"parsePhotoRequests","args":["tru"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["\t\n  null  \n"],"ok":[null],"post":true}
+{"fn":"parsePhotoRequests","args":["-"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["-1e"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["1e+"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["\\"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["["],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["12 "],"ok":[12],"post":true}
+{"fn":"parsePhotoRequests","args":["  \"quoted\"  "],"ok":["quoted"],"post":true}
+{"fn":"parsePhotoRequests","args":[null],"ok":[null],"post":true}
+{"fn":"parsePhotoRequests","args":[true],"ok":[true],"post":true}
+{"fn":"parsePhotoRequests","args":[false],"ok":[false],"post":true}
+{"fn":"parsePhotoRequests","args":[0],"ok":[0],"post":true}
+{"fn":"parsePhotoRequests","args":[-1.5],"ok":[-1.5],"post":true}
+{"fn":"parsePhotoRequests","args":[{"$num":"NaN"}],"ok":[{"$num":"NaN"}],"post":true}
+{"fn":"parsePhotoRequests","args":[{"$num":"-0"}],"ok":[0],"post":true}
+{"fn":"parsePhotoRequests","args":[{"$num":"Infinity"}],"ok":[{"$num":"Infinity"}],"post":true}
+{"fn":"parsePhotoRequests","args":[[]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[[1,2]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[["[1]"]],"ok":[1],"post":true}
+{"fn":"parsePhotoRequests","args":[{"a":1}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"$bigint":"12"}],"ok":[12],"post":true}
+{"fn":"parsePhotoRequests","args":[{"$undefined":true}],"ok":[{"$undefined":true}],"post":true}
+{"fn":"parsePhotoRequests","args":[[[]]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[[null]],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"$set":[1]}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"$map":[]}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"$bytes":[1,2]}],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":[{"$buffer":[91,49,93]}],"ok":[1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"héllo wörld\",\"id\":\"1:2\"}]"],"ok":[{"query":"héllo wörld","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"héllo wörld\"}"],"ok":[{"query":"héllo wörld"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[-7,2]"],"ok":[-7,2],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":-7}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":-7}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":-7}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":-7}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"héllo wörld\"}"],"ok":[{"a":"héllo wörld"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"héllo wörld\",\"é\"]"],"ok":["héllo wörld","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":-7}"],"ok":[{"a":-7}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":-7,\"1\":2,\"b\":3,\"a\":4}"],"ok":[{"1":2,"2":-7,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[-7,1.5e-7,0.1]"],"ok":[-7,1.5e-7,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"héllo wörld\",\"orientation\":\"landscape\",\"fill\":true}]"],"ok":[{"query":"héllo wörld","orientation":"landscape","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"mountain lake\",\"id\":\"héllo wörld\"}]"],"ok":[{"query":"mountain lake","id":"héllo wörld"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"👍🏽 thumbs\"}"],"ok":[{"query":"👍🏽 thumbs"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1,-7]"],"ok":[1,-7],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":-1}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":-1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":-1}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":-1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"👍🏽 thumbs\"}"],"ok":[{"a":"👍🏽 thumbs"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"😀\",\"héllo wörld\"]"],"ok":["😀","héllo wörld"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":-1}"],"ok":[{"a":-1}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":-7,\"b\":3,\"a\":4}"],"ok":[{"1":-7,"2":1,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,-7,0.1]"],"ok":[1e+21,-7,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"héllo wörld\",\"fill\":true}]"],"ok":[{"query":"x","orientation":"héllo wörld","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"👍🏽 thumbs\",\"id\":\"1:2\"}]"],"ok":[{"query":"👍🏽 thumbs","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"日本語\"}"],"ok":[{"query":"日本語"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[-1,2]"],"ok":[-1,2],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":0}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":0}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":0}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":0}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"日本語\"}"],"ok":[{"a":"日本語"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"👍🏽 thumbs\",\"é\"]"],"ok":["👍🏽 thumbs","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":0}"],"ok":[{"a":0}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":2,\"b\":-7,\"a\":4}"],"ok":[{"1":2,"2":1,"b":-7,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,1.5e-7,-7]"],"ok":[1e+21,1.5e-7,-7],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"landscape\",\"fill\":false}]"],"ok":[{"query":"x","orientation":"landscape","fill":false}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"mountain lake\",\"id\":\"👍🏽 thumbs\"}]"],"ok":[{"query":"mountain lake","id":"👍🏽 thumbs"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"\"}"],"ok":[{"query":""}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1,-1]"],"ok":[1,-1],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":2147483648}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":2147483648}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":2147483648}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":2147483648}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"\"}"],"ok":[{"a":""}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"😀\",\"👍🏽 thumbs\"]"],"ok":["😀","👍🏽 thumbs"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":2147483648}"],"ok":[{"a":2147483648}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":2,\"b\":3,\"a\":-7}"],"ok":[{"1":2,"2":1,"b":3,"a":-7}],"post":true}
+{"fn":"parsePhotoRequests","args":["[-1,1.5e-7,0.1]"],"ok":[-1,1.5e-7,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"👍🏽 thumbs\",\"orientation\":\"landscape\",\"fill\":true}]"],"ok":[{"query":"👍🏽 thumbs","orientation":"landscape","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"日本語\",\"id\":\"1:2\"}]"],"ok":[{"query":"日本語","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"é\"}"],"ok":[{"query":"é"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[0,2]"],"ok":[0,2],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":-2147483649}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":-2147483649}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":-2147483649}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":-2147483649}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"é\"}"],"ok":[{"a":"é"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"日本語\",\"é\"]"],"ok":["日本語","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":-2147483649}"],"ok":[{"a":-2147483649}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":-1,\"1\":2,\"b\":3,\"a\":4}"],"ok":[{"1":2,"2":-1,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,-1,0.1]"],"ok":[1e+21,-1,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"👍🏽 thumbs\",\"fill\":true}]"],"ok":[{"query":"x","orientation":"👍🏽 thumbs","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"mountain lake\",\"id\":\"日本語\"}]"],"ok":[{"query":"mountain lake","id":"日本語"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"İstanbul\"}"],"ok":[{"query":"İstanbul"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1,0]"],"ok":[1,0],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":9007199254740993}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":9007199254740993}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":9007199254740993}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":9007199254740993}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"İstanbul\"}"],"ok":[{"a":"İstanbul"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"😀\",\"日本語\"]"],"ok":["😀","日本語"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":9007199254740993}"],"ok":[{"a":9007199254740992}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":-1,\"b\":3,\"a\":4}"],"ok":[{"1":-1,"2":1,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,1.5e-7,-1]"],"ok":[1e+21,1.5e-7,-1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"landscape\",\"fill\":null}]"],"ok":[{"query":"x","orientation":"landscape","fill":null}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"\",\"id\":\"1:2\"}]"],"ok":[{"query":"","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"straße\"}"],"ok":[{"query":"straße"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[2147483648,2]"],"ok":[2147483648,2],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":9223372036854775807}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":9223372036854775807}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":9223372036854775807}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":9223372036854775807}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"straße\"}"],"ok":[{"a":"straße"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"\",\"é\"]"],"ok":["","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":9223372036854775807}"],"ok":[{"a":9223372036854776000}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":2,\"b\":-1,\"a\":4}"],"ok":[{"1":2,"2":1,"b":-1,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[0,1.5e-7,0.1]"],"ok":[0,1.5e-7,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"日本語\",\"orientation\":\"landscape\",\"fill\":true}]"],"ok":[{"query":"日本語","orientation":"landscape","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"mountain lake\",\"id\":\"\"}]"],"ok":[{"query":"mountain lake","id":""}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"ılık ırmak\"}"],"ok":[{"query":"ılık ırmak"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1,2147483648]"],"ok":[1,2147483648],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":-9223372036854775808}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":-9223372036854775808}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":-9223372036854775808}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":-9223372036854775808}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"ılık ırmak\"}"],"ok":[{"a":"ılık ırmak"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"😀\",\"\"]"],"ok":["😀",""],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":-9223372036854775808}"],"ok":[{"a":-9223372036854776000}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":2,\"b\":3,\"a\":-1}"],"ok":[{"1":2,"2":1,"b":3,"a":-1}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,0,0.1]"],"ok":[1e+21,0,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"日本語\",\"fill\":true}]"],"ok":[{"query":"x","orientation":"日本語","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"é\",\"id\":\"1:2\"}]"],"ok":[{"query":"é","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"👨‍👩‍👧 family\"}"],"ok":[{"query":"👨‍👩‍👧 family"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[-2147483649,2]"],"ok":[-2147483649,2],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":-7.5}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":-7.5}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":-7.5}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":-7.5}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"👨‍👩‍👧 family\"}"],"ok":[{"a":"👨‍👩‍👧 family"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"é\",\"é\"]"],"ok":["é","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":-7.5}"],"ok":[{"a":-7.5}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":0,\"1\":2,\"b\":3,\"a\":4}"],"ok":[{"1":2,"2":0,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,1.5e-7,0]"],"ok":[1e+21,1.5e-7,0],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"\",\"orientation\":\"landscape\",\"fill\":true}]"],"ok":[{"query":"","orientation":"landscape","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"mountain lake\",\"id\":\"é\"}]"],"ok":[{"query":"mountain lake","id":"é"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"a b\"}"],"ok":[{"query":"a b"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1,-2147483649]"],"ok":[1,-2147483649],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":0.1}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":0.1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":0.1}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":0.1}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"a b\"}"],"ok":[{"a":"a b"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"😀\",\"é\"]"],"ok":["😀","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":0.1}"],"ok":[{"a":0.1}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":0,\"b\":3,\"a\":4}"],"ok":[{"1":0,"2":1,"b":3,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[2147483648,1.5e-7,0.1]"],"ok":[2147483648,1.5e-7,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"x\",\"orientation\":\"\",\"fill\":true}]"],"ok":[{"query":"x","orientation":"","fill":true}],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"İstanbul\",\"id\":\"1:2\"}]"],"ok":[{"query":"İstanbul","id":"1:2"}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"query\":\"ΣΊΣΥΦΟΣ\"}"],"ok":[{"query":"ΣΊΣΥΦΟΣ"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[9007199254740993,2]"],"ok":[9007199254740992,2],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":{\"x\":0.30000000000000004}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"__proto__\":0.30000000000000004}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":{\"prototype\":0.30000000000000004}}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"constructor\":0.30000000000000004}"],"ok":{"error":"Invalid JSON in requests"},"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":\"ΣΊΣΥΦΟΣ\"}"],"ok":[{"a":"ΣΊΣΥΦΟΣ"}],"post":true}
+{"fn":"parsePhotoRequests","args":["[\"İstanbul\",\"é\"]"],"ok":["İstanbul","é"],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"a\":0.30000000000000004}"],"ok":[{"a":0.30000000000000004}],"post":true}
+{"fn":"parsePhotoRequests","args":["{\"2\":1,\"1\":2,\"b\":0,\"a\":4}"],"ok":[{"1":2,"2":1,"b":0,"a":4}],"post":true}
+{"fn":"parsePhotoRequests","args":["[1e+21,2147483648,0.1]"],"ok":[1e+21,2147483648,0.1],"post":true}
+{"fn":"parsePhotoRequests","args":["[{\"query\":\"é\",\"orientation\":\"landscape\",\"fill\":true}]"],"ok":[{"query":"é","orientation":"landscape","fill":true}],"post":true}

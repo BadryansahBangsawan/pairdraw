@@ -1,0 +1,15 @@
+{
+  "unit": "instances.ts",
+  "files": 1476,
+  "fingerprint": "162ffcf7d3e8d8a5",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 829,
+  "cases_hash": "3a75b3032a3fd279",
+  "generated": 829,
+  "dropped": 0,
+  "inapplicable": 0
+}

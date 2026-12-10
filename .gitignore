@@ -120,3 +120,4 @@ rust/sg-core-rs/known-diffs.jsonl
 rust/sg-features-rs/cases.jsonl
 rust/sg-spatial-rs/cases.jsonl
 rust/sg-variables-graph-rs/cases.jsonl
+rust/sg-instances-graph-rs/cases.jsonl

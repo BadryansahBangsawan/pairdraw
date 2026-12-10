@@ -1,0 +1,392 @@
+//! The Rust port of `instances.ts` (slice S4): the shared S1 interpreter of `rust/shared/sg-script`
+//! with the instance operations of `rust/shared/scene-graph`'s `scene::instances`.
+
+#![forbid(unsafe_code)]
+
+use js_json::Json;
+use scene_graph::scene::Graph;
+use scene_graph::scene::instances::{
+    CloneMode, copied_component_layer_id, copy_instance_component_props,
+};
+use scene_graph::scene::slots::{is_preferred_component, slot_property_id};
+use scene_graph::types::{
+    ComponentPropertyDefinition, Field, JsString, NodeField, NodePatch, SceneNode, Slot,
+};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_patch};
+use sg_script::read::{field, invalid, node_fields, optional_bool, optional_text, text, text_list};
+use sg_script::{Op, Script};
+
+type R<T> = Result<T, String>;
+
+/// Instance members whose closure (sync, swap) is not ported yet.
+const UNPORTED: [&str; 4] = [
+    "syncInstances",
+    "syncInstancesTogether",
+    "syncInstance",
+    "swapInstanceComponent",
+];
+
+fn undefined() -> R<String> {
+    Ok(UNDEFINED.to_owned())
+}
+
+fn bool_text(b: bool) -> String {
+    if b { "true" } else { "false" }.to_owned()
+}
+
+fn opt_id(id: Option<&JsString>) -> String {
+    id.map_or_else(|| UNDEFINED.to_owned(), enc_js)
+}
+
+fn ids(list: Vec<String>) -> Vec<JsString> {
+    list.iter().map(|s| JsString::from(s.as_str())).collect()
+}
+
+/// `nodeOf(graph, op, key)`: an id the graph holds.
+fn node_of(g: &Graph, op: Op<'_>, key: &str) -> R<JsString> {
+    let id = text(op, key)?;
+    if g.node(&id).is_none() {
+        return Err(invalid("no such node"));
+    }
+    Ok(id)
+}
+
+/// `cloneMode(op)`.
+fn clone_mode(op: Op<'_>) -> R<CloneMode> {
+    match field(op, "mode") {
+        None => Ok(CloneMode::Deep),
+        Some(Json::Str(s)) if String::from_utf16_lossy(s) == "deep" => Ok(CloneMode::Deep),
+        Some(Json::Str(s)) if String::from_utf16_lossy(s) == "fig-import" => {
+            Ok(CloneMode::FigImport)
+        }
+        Some(_) => Err(invalid("\"mode\" must be \"deep\" or \"fig-import\"")),
+    }
+}
+
+/// `overrideState(op)`: the state checked as the `instanceOverrides` node field.
+fn override_state(op: Op<'_>) -> R<scene_graph::types::InstanceOverrideState> {
+    let refused = || invalid("\"overrides\" must be an InstanceOverrideState");
+    let Some(value) = field(op, "overrides") else {
+        return Err(refused());
+    };
+    let key = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+    let wrapper = vec![(
+        key("fields"),
+        Json::Obj(vec![(key("instanceOverrides"), value.clone())]),
+    )];
+    let patch = node_fields(&wrapper, "fields")?;
+    match patch.0.into_iter().next() {
+        Some(NodeField::Instanceoverrides(Slot::Value(state))) => Ok(state),
+        _ => Err(refused()),
+    }
+}
+
+fn instance_ops(_: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    if UNPORTED.contains(&name) {
+        return Some(Err(format!(
+            "Unported: {name} is not ported yet (slice S4)"
+        )));
+    }
+    let result = run(g, name, op);
+    match &result {
+        Err(e) if e.is_empty() => None,
+        _ => Some(result),
+    }
+}
+
+fn run(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
+    match name {
+        // Members of SceneGraph
+        "createInstance" => {
+            let component = text(op, "componentId")?;
+            let parent = text(op, "parent")?;
+            let overrides = node_fields(op, "overrides")?;
+            Ok(g.create_instance(&component, &parent, &overrides)?
+                .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        }
+        "populateInstanceChildren" => {
+            let id = text(op, "id")?;
+            let component = text(op, "componentId")?;
+            g.populate_instance_children(&id, &component, clone_mode(op)?)?;
+            undefined()
+        }
+        "detachInstance" => {
+            g.detach_instance(&text(op, "id")?)?;
+            undefined()
+        }
+        "getMainComponent" => Ok(opt_id(g.get_main_component(&text(op, "id")?).as_ref())),
+        "getInstances" => Ok(enc_ids(&g.get_instances(&text(op, "componentId")?))),
+        // Helpers that take the graph
+        "copyInstanceComponentProps" => {
+            let id = node_of(g, op, "id")?;
+            let node = g.node(&id).ok_or_else(|| invalid("no such node"))?;
+            Ok(enc_patch(&copy_instance_component_props(node)?))
+        }
+        "takesOwnSize" => {
+            let id = node_of(g, op, "id")?;
+            Ok(bool_text(g.takes_own_size(&id)))
+        }
+        "hasInstanceOverride" => {
+            let id = text(op, "id")?;
+            let field = String::from_utf16_lossy(&text(op, "field")?.0);
+            Ok(bool_text(g.has_instance_override_at(&id, &field)?))
+        }
+        "assignmentOverrideOwner" => Ok(opt_id(
+            g.assignment_override_owner(&text(op, "id")?).as_ref(),
+        )),
+        "takeAssignmentOverrideState" => {
+            match g.take_assignment_override_state(&text(op, "id")?)? {
+                None => undefined(),
+                Some((owner, state)) => {
+                    let fields = NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(state))]);
+                    Ok(format!(
+                        "{{\"ownerId\":{},\"fields\":{}}}",
+                        enc_js(&owner),
+                        enc_patch(&fields)
+                    ))
+                }
+            }
+        }
+        "restoreAssignmentOverrideState" => {
+            let owner = text(op, "ownerId")?;
+            let state = override_state(op)?;
+            g.restore_assignment_override_state(&owner, state)?;
+            undefined()
+        }
+        "recordAssignmentOverride" => {
+            let id = text(op, "id")?;
+            let property = text(op, "propertyId")?;
+            let value = text(op, "value")?;
+            g.record_assignment_override(&id, &property, &value)?;
+            undefined()
+        }
+        "canCreateInstance" => {
+            let component = text(op, "componentId")?;
+            Ok(bool_text(
+                g.can_create_instance(&component, &text(op, "parent")?),
+            ))
+        }
+        "createsComponentCycle" => {
+            let id = text(op, "id")?;
+            Ok(bool_text(
+                g.creates_component_cycle(&id, &text(op, "parent")?),
+            ))
+        }
+        "cycleSafeParent" => {
+            let parent = text(op, "parent")?;
+            let list = ids(text_list(op, "ids")?);
+            Ok(enc_js(&g.cycle_safe_parent(&parent, &list)))
+        }
+        "instanceMainComponent" => {
+            let id = node_of(g, op, "id")?;
+            Ok(opt_id(g.instance_main_component(&id).as_ref()))
+        }
+        "owningInstance" => {
+            let id = node_of(g, op, "id")?;
+            Ok(opt_id(g.owning_instance(&id).as_ref()))
+        }
+        "replacedComponentLayerId" => {
+            let id = node_of(g, op, "id")?;
+            Ok(opt_id(g.replaced_component_layer_id(&id).as_ref()))
+        }
+        "isReplacedLayer" => {
+            let id = node_of(g, op, "id")?;
+            Ok(bool_text(g.is_replaced_layer(&id)))
+        }
+        "showsReplacedLayer" => {
+            let id = node_of(g, op, "id")?;
+            Ok(bool_text(g.shows_replaced_layer(&id)))
+        }
+        "isInShownReplacedLayer" => Ok(bool_text(g.is_in_shown_replaced_layer(&text(op, "id")?))),
+        "replacedLayerMatch" => {
+            let id = text(op, "id")?;
+            let list = ids(text_list(op, "ids")?);
+            Ok(opt_id(g.replaced_layer_match(&id, &list).as_ref()))
+        }
+        "replaceInstanceLayer" => {
+            let id = text(op, "id")?;
+            let replacement = text(op, "replacement")?;
+            Ok(bool_text(g.replace_instance_layer(&id, &replacement)?))
+        }
+        "walkInstanceSources" => {
+            let stop = optional_text(op, "stop")?;
+            let id = node_of(g, op, "id")?;
+            let strict = optional_bool(op, "strict")?.unwrap_or(false);
+            let mut pairs: Vec<String> = Vec::new();
+            g.walk_instance_sources(
+                &id,
+                &mut |source, target| {
+                    pairs.push(format!("[{},{}]", enc_js(source), enc_js(target)));
+                    stop.as_ref() != Some(source)
+                },
+                strict,
+            )?;
+            Ok(format!("[{}]", pairs.join(",")))
+        }
+        "copiedComponentLayerId" => {
+            let instance = node_of(g, op, "instanceId")?;
+            let id = node_of(g, op, "id")?;
+            let (Some(owner), Some(node)) = (g.node(&instance), g.node(&id)) else {
+                return Err(invalid("no such node"));
+            };
+            let Field::Value(state) = &owner.instance_overrides else {
+                let member = if instance == id {
+                    "self"
+                } else {
+                    "descendants"
+                };
+                return Err(format!(
+                    "TypeError: Cannot read properties of undefined (reading '{member}')"
+                ));
+            };
+            Ok(opt_id(
+                copied_component_layer_id(state, &instance, node).as_ref(),
+            ))
+        }
+        _ => component_and_slot_ops(g, name, op),
+    }
+}
+
+/// Port of `runInstancesScript` (`instances.ts:172`).
+pub fn run_instances_script(script: String) -> Result<String, String> {
+    sg_script::run_graph_script_with(&script, instance_ops)
+}
+
+/// `id(node)` of a reader that answers a node or null.
+fn nullable_id(id: Option<&JsString>) -> String {
+    id.map_or_else(|| "null".to_owned(), enc_js)
+}
+
+/// The node `key` names, which the graph must hold.
+fn node_ref<'g>(g: &'g Graph, op: Op<'_>, key: &str) -> R<&'g SceneNode> {
+    let id = node_of(g, op, key)?;
+    g.node(&id).ok_or_else(|| invalid("no such node"))
+}
+
+/// `slotOf(graph, op)`: the slot definition `propertyId` of `ownerId`, and the `content` layers.
+fn slot_of<'g>(
+    g: &'g Graph,
+    op: Op<'_>,
+) -> R<(&'g ComponentPropertyDefinition, Vec<&'g SceneNode>)> {
+    let property = text(op, "propertyId")?;
+    let owner = node_ref(g, op, "ownerId")?;
+    let definition = owner
+        .component_property_definitions
+        .value()
+        .and_then(|list| list.iter().find(|d| d.id == property))
+        .ok_or_else(|| invalid("no such definition"))?;
+    let content = ids(text_list(op, "content")?)
+        .iter()
+        .map(|id| g.node(id).ok_or_else(|| invalid("no such node")))
+        .collect::<R<Vec<_>>>()?;
+    Ok((definition, content))
+}
+
+fn component_and_slot_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
+    match name {
+        // components/
+        "propertyOwner" => Ok(enc_js(&g.property_owner(node_ref(g, op, "id")?))),
+        "componentPropertyOwners" => Ok(enc_ids(
+            &g.component_property_owners(node_ref(g, op, "id")?),
+        )),
+        "componentPropertyDefinitions" => {
+            let definitions = g.component_property_definitions(node_ref(g, op, "id")?);
+            Ok(enc_patch(&NodePatch(vec![
+                NodeField::Componentpropertydefinitions(Slot::Value(definitions)),
+            ])))
+        }
+        "resolveComponentPropertyValue" => Ok(nullable_id(
+            g.resolve_component_property_value(&text(op, "value")?)?
+                .as_ref(),
+        )),
+        "findComponentPropertyTargets" | "findComponentPropertyTarget" => {
+            let id = node_of(g, op, "id")?;
+            let property = text(op, "propertyId")?;
+            let targets = g.find_component_property_targets(&id, &property)?;
+            let shown: Vec<String> = targets
+                .iter()
+                .map(|t| {
+                    format!(
+                        "[{},{},{}]",
+                        enc_js(&t.node),
+                        enc_js(&JsString::from(t.field.as_str())),
+                        enc_js(&t.source)
+                    )
+                })
+                .collect();
+            if name == "findComponentPropertyTarget" {
+                return Ok(format!(
+                    "[{}]",
+                    shown.first().map_or("null", String::as_str)
+                ));
+            }
+            Ok(format!("[{}]", shown.join(",")))
+        }
+        "exposableInstances" => Ok(enc_ids(&g.exposable_instances(&text(op, "componentId")?))),
+        "exposedInstances" => {
+            let id = node_of(g, op, "id")?;
+            Ok(enc_ids(&g.exposed_instances(&id)?))
+        }
+        "instanceExposureIssue" => Ok(g
+            .instance_exposure_issue(node_ref(g, op, "id")?)
+            .map_or_else(
+                || "null".to_owned(),
+                |issue| enc_js(&JsString::from(issue.as_str())),
+            )),
+        "variantSetsAround" => Ok(enc_ids(&g.variant_sets_around(&text(op, "id")?))),
+        "variantInstanceFor" => {
+            let id = text(op, "id")?;
+            let set = text(op, "setId")?;
+            Ok(opt_id(g.variant_instance_for(&id, &set).as_ref()))
+        }
+        "libraryDefinitionsPage" => Ok(enc_js(&g.library_definitions_page()?)),
+        // slots/
+        "slotPropertyId" => Ok(opt_id(slot_property_id(node_ref(g, op, "id")?).as_ref())),
+        "ownsSlotContent" => {
+            let node = node_ref(g, op, "id")?;
+            let property = optional_text(op, "propertyId")?;
+            Ok(bool_text(g.owns_slot_content(node, property.as_ref())))
+        }
+        "instanceSlotFrames" => Ok(enc_ids(&g.instance_slot_frames(node_ref(g, op, "id")?))),
+        "isPreferredComponent" => {
+            let component = optional_text(op, "componentId")?;
+            let preferred = match field(op, "preferredValues") {
+                None => Vec::new(),
+                Some(_) => ids(text_list(op, "preferredValues")?),
+            };
+            let node = component.and_then(|id| g.node(&id));
+            Ok(bool_text(is_preferred_component(node, &preferred)))
+        }
+        "nonPreferredLayers" => {
+            let (definition, content) = slot_of(g, op)?;
+            Ok(enc_ids(&g.non_preferred_layers(definition, &content)))
+        }
+        "slotLimitViolations" => {
+            let (definition, content) = slot_of(g, op)?;
+            let shown: Vec<String> = g
+                .slot_limit_violations(definition, &content)
+                .iter()
+                .map(|v| enc_js(&JsString::from(v.as_str())))
+                .collect();
+            Ok(format!("[{}]", shown.join(",")))
+        }
+        "slotOwner" => Ok(opt_id(g.slot_owner(node_ref(g, op, "id")?).as_ref())),
+        "canCreateSlot" => Ok(bool_text(g.can_create_slot(node_ref(g, op, "id")?))),
+        _ => Err(String::new()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn creates_an_instance_and_refuses_sync() {
+        let script = r#"[{"op":"createNode","type":"COMPONENT","parent":"0:2","overrides":{"name":"Btn"}},{"op":"createNode","type":"RECTANGLE","parent":"0:3"},{"op":"createInstance","componentId":"0:3","parent":"0:2"},{"op":"getInstances","componentId":"0:3"},{"op":"syncInstances","componentId":"0:3"}]"#;
+        let out = run_instances_script(script.into()).unwrap_or_default();
+        assert!(
+            out.starts_with(r#"{"results":[{"ok":"0:3"},{"ok":"0:4"},{"ok":"0:5"},{"ok":["0:5"]},{"error":"Unported: syncInstances is not ported yet (slice S4)"}]"#),
+            "{out}"
+        );
+    }
+}

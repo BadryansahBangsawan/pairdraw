@@ -46,9 +46,14 @@ fn shape(field: Option<&NodeField>) -> Shape {
     }
 }
 
-/// Fields that hold the shared empty list or record once empty (`shareEmptyNodeValues`).
-fn shares_empty(name: &str) -> bool {
-    name != "childIds" && name != "instanceOverrides"
+/// Whether `text` is the shared empty value field `name` holds once empty (`shareEmptyNodeValues`):
+/// the empty list or record, or for `instanceOverrides` the empty override state.
+fn shared_empty(name: &str, text: &str) -> bool {
+    match name {
+        "childIds" => false,
+        "instanceOverrides" => text == r#"{"descendants":{"$map":[]},"self":{"$map":[]}}"#,
+        _ => text == "[]" || text == "{}",
+    }
 }
 
 /// `a === b` for a node's value and a value from outside the graph (a fresh object).
@@ -65,9 +70,7 @@ pub fn strict_eq(a: Option<&NodeField>, b: Option<&NodeField>) -> bool {
 pub fn same_value(name: &str, a: Option<&NodeField>, b: Option<&NodeField>) -> bool {
     match (shape(a), shape(b)) {
         (Shape::Num(x), Shape::Num(y)) => x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()),
-        (Shape::Object(x), Shape::Object(y)) => {
-            shares_empty(name) && x == y && (x == "[]" || x == "{}")
-        }
+        (Shape::Object(x), Shape::Object(y)) => x == y && shared_empty(name, &x),
         (x, y) => x == y,
     }
 }

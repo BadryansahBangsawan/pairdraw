@@ -1,0 +1,98 @@
+{"fn": "wrapEvalCode", "args": ["42"]}
+{"fn": "wrapEvalCode", "args": ["1 + 2;"]}
+{"fn": "wrapEvalCode", "args": ["const x = 10\nx * 2"]}
+{"fn": "wrapEvalCode", "args": ["  return 1  "]}
+{"fn": "wrapEvalCode", "args": ["returned"]}
+{"fn": "wrapEvalCode", "args": ["let a; let a"]}
+{"fn": "wrapEvalCode", "args": ["let a; a"]}
+{"fn": "wrapEvalCode", "args": ["export { foo }"]}
+{"fn": "wrapEvalCode", "args": ["export const a = 1; a"]}
+{"fn": "wrapEvalCode", "args": ["import x from 'y'\nx"]}
+{"fn": "wrapEvalCode", "args": ["await foo()"]}
+{"fn": "wrapEvalCode", "args": ["return 5\n6"]}
+{"fn": "wrapEvalCode", "args": ["label: x"]}
+{"fn": "wrapEvalCode", "args": ["label: { break label }"]}
+{"fn": "wrapEvalCode", "args": ["break"]}
+{"fn": "wrapEvalCode", "args": ["continue"]}
+{"fn": "wrapEvalCode", "args": ["x; y;"]}
+{"fn": "wrapEvalCode", "args": ["x;;"]}
+{"fn": "wrapEvalCode", "args": ["x // c"]}
+{"fn": "wrapEvalCode", "args": ["x /* c */"]}
+{"fn": "wrapEvalCode", "args": ["x;\n// trailing"]}
+{"fn": "wrapEvalCode", "args": ["new.target"]}
+{"fn": "wrapEvalCode", "args": ["super.x"]}
+{"fn": "wrapEvalCode", "args": ["using r = f(); r"]}
+{"fn": "wrapEvalCode", "args": ["await using r = f(); r"]}
+{"fn": "wrapEvalCode", "args": ["class A { #x; m() { return this.#y } }"]}
+{"fn": "wrapEvalCode", "args": ["class A { #x; has(o) { return #x in o } }"]}
+{"fn": "wrapEvalCode", "args": ["a?.b ?? c"]}
+{"fn": "wrapEvalCode", "args": ["0b101n"]}
+{"fn": "wrapEvalCode", "args": ["1_000"]}
+{"fn": "wrapEvalCode", "args": ["a ||= b"]}
+{"fn": "wrapEvalCode", "args": ["\"use strict\"; with (a) {}"]}
+{"fn": "wrapEvalCode", "args": ["with (a) {}"]}
+{"fn": "wrapEvalCode", "args": ["yield"]}
+{"fn": "wrapEvalCode", "args": ["function* g() { yield 1 }; g()"]}
+{"fn": "wrapEvalCode", "args": ["async () => await 1"]}
+{"fn": "wrapEvalCode", "args": ["for await (const x of y) {}"]}
+{"fn": "wrapEvalCode", "args": ["import.meta.url"]}
+{"fn": "wrapEvalCode", "args": ["import('x')"]}
+{"fn": "wrapEvalCode", "args": ["x\n;"]}
+{"fn": "wrapEvalCode", "args": ["(x);"]}
+{"fn": "wrapEvalCode", "args": ["`t${1}`;"]}
+{"fn": "wrapEvalCode", "args": ["/re/g;"]}
+{"fn": "wrapEvalCode", "args": ["a\n++b"]}
+{"fn": "wrapEvalCode", "args": ["{}"]}
+{"fn": "wrapEvalCode", "args": ["{a: 1}"]}
+{"fn": "wrapEvalCode", "args": ["({a: 1});"]}
+{"fn": "wrapEvalCode", "args": ["var 1"]}
+{"fn": "wrapEvalCode", "args": ["delete x"]}
+{"fn": "wrapEvalCode", "args": ["arguments"]}
+{"fn": "wrapEvalCode", "args": ["eval = 1"]}
+{"fn": "wrapEvalCode", "args": ["let let = 1"]}
+{"fn": "wrapEvalCode", "args": ["const a;"]}
+{"fn": "wrapEvalCode", "args": ["html <!-- comment"]}
+{"fn": "wrapEvalCode", "args": ["x --> y"]}
+{"fn": "wrapEvalCode", "args": [" x "]}
+{"fn": "wrapEvalCode", "args": ["﻿x"]}
+{"fn": "wrapEvalCode", "args": ["x y"]}
+{"fn": "wrapEvalCode", "args": ["😀"]}
+{"fn": "wrapEvalCode", "args": ["'😀';"]}
+{"fn": "wrapEvalCode", "args": ["a = '😀'; a"]}
+{"fn": "wrapEvalCode", "args": ["#!/bin/sh\nx"]}
+{"fn": "wrapEvalCode", "args": ["x;\n#!/bin/sh"]}
+{"fn": "wrapEvalCode", "args": ["export default 1"]}
+{"fn": "wrapEvalCode", "args": ["export default function(){}"]}
+{"fn": "wrapEvalCode", "args": ["import {a as b} from 'c'; b"]}
+{"fn": "wrapEvalCode", "args": ["a = {__proto__: 1, __proto__: 2}"]}
+{"fn": "wrapEvalCode", "args": ["({__proto__: 1, __proto__: 2})"]}
+{"fn": "wrapEvalCode", "args": ["function f(a, a) {}"]}
+{"fn": "wrapEvalCode", "args": ["(a, a) => 1"]}
+{"fn": "wrapEvalCode", "args": ["class A extends B { constructor() { super() } }"]}
+{"fn": "wrapEvalCode", "args": ["0777"]}
+{"fn": "wrapEvalCode", "args": ["'\\08'"]}
+{"fn": "wrapEvalCode", "args": ["x = 08"]}
+{"fn": "wrapEvalCode", "args": ["async function f() { for await (x of y); }"]}
+{"fn": "wrapEvalCode", "args": ["label: label: x"]}
+{"fn": "wrapEvalCode", "args": ["a: while(1) { continue a }"]}
+{"fn": "wrapEvalCode", "args": ["b: { continue b }"]}
+{"fn": "wrapEvalCode", "args": ["try {} catch ({a, a}) {}"]}
+{"fn": "wrapEvalCode", "args": ["let [a, a] = []"]}
+{"fn": "wrapEvalCode", "args": ["x = { get a() {}, set a(v) {} }"]}
+{"fn": "wrapEvalCode", "args": ["@dec class A {}"]}
+{"fn": "wrapEvalCode", "args": ["class A { static { await 1 } }"]}
+{"fn": "wrapEvalCode", "args": ["class A { accessor x = 1 }"]}
+{"fn": "wrapEvalCode", "args": ["a = b ? c : d"]}
+{"fn": "wrapEvalCode", "args": ["x ;  "]}
+{"fn": "wrapEvalCode", "args": ["x;   \n  "]}
+{"fn": "wrapEvalCode", "args": ["1;2;3"]}
+{"fn": "wrapEvalCode", "args": ["1;2;3;"]}
+{"fn": "wrapEvalCode", "args": ["f()\n(g)"]}
+{"fn": "wrapEvalCode", "args": ["`unterminated"]}
+{"fn": "wrapEvalCode", "args": ["'a\\u{110000}'"]}
+{"fn": "wrapEvalCode", "args": ["/(?<a>x)(?<a>y)/"]}
+{"fn": "wrapEvalCode", "args": ["/(?<a>x)|(?<a>y)/"]}
+{"fn": "wrapEvalCode", "args": ["/[a-z]/v"]}
+{"fn": "wrapEvalCode", "args": ["/x/dd"]}
+{"fn": "wrapEvalCode", "args": ["x = 1 /*"]}
+{"fn": "wrapEvalCode", "args": [";"]}

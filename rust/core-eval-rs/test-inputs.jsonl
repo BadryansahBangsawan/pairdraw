@@ -1,0 +1,16 @@
+{"fn":"wrapEvalCode","args":["42"]}
+{"fn":"wrapEvalCode","args":["\"hello\""]}
+{"fn":"wrapEvalCode","args":["1 + 2"]}
+{"fn":"wrapEvalCode","args":["const x = 10\nx * 2"]}
+{"fn":"wrapEvalCode","args":["return 99"]}
+{"fn":"wrapEvalCode","args":["const x = 5"]}
+{"fn":"wrapEvalCode","args":["await Promise.resolve(7)"]}
+{"fn":"wrapEvalCode","args":["({ a: 1 })"]}
+{"fn":"wrapEvalCode","args":["[1, 2, 3]"]}
+{"fn":"wrapEvalCode","args":["JSON.stringify({ x: 1 })"]}
+{"fn":"wrapEvalCode","args":["42;"]}
+{"fn":"wrapEvalCode","args":["const arr = [3,1,2]\narr.sort()"]}
+{"fn":"wrapEvalCode","args":["{"]}
+{"fn":"wrapEvalCode","args":["function f() {}"]}
+{"fn":"wrapEvalCode","args":["if (true) { 1 }"]}
+{"fn":"wrapEvalCode","args":["for (let i = 0; i < 1; i++) {}"]}

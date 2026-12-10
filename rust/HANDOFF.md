@@ -42,9 +42,11 @@ Read `MAP.md` first. This file says where the last session stopped.
   layer into its own subtree makes TS overflow V8's stack at a depth that changes between runs,
   so only the events before the crash differ. The S0 spike is retired, and the op interpreter
   lives in `rust/shared/sg-script` for the slice drivers.
-- S2 partly done: `sg-spatial-rs` 643/643, gate passed (hit testing, coordinate readers, bounds,
-  snap, group bounds, draw order); comments and visual bounds are being ported; guides wait for
-  event deliveries in `sg-script`. S5 part 1 done: `sg-features-rs` 574/574, gate passed (plugin
+- S2 done: `sg-spatial-rs` 661/661, gate passed (hit testing, coordinate readers, bounds and
+  visual bounds, snap, group bounds, draw order, comments, guides); `sg-geometry-rs`,
+  `arrow-caps-rs` and `ancestor-turn-rs` take their arithmetic from `scene/geometry/`. `sg-script`
+  keeps `-0` in node fields and gives slice ops node events (`Script::record_node_events`,
+  `take_recorded`, `with_slice_state`). S5 part 1 done: `sg-features-rs` 574/574, gate passed (plugin
   data, statuses, design memory, behaviours, icon model, OkHCL payloads, FigJam readers); part 2
   and the part 1b leftovers are being ported. S3 (variables) is running.
 
@@ -159,7 +161,7 @@ been written, and nothing is wired or enabled.
 | `sg-parse-path-rs` | `scene-graph/src/parse-path.ts` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` | none | 1690/1690; gate passed; a thin layer over `shared/sg-parse-path` (on `shared/svgpath`) |
 | `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | `readDrawIORoot` (xmldom `Element`) | 511/511; gate passed |
 | `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1), a thin layer over `shared/sg-script` | — | 922/923 plus 1 owner-approved known difference (clone overflow); gate passed with `--accept-known-diffs 1 --node-arg=--import=$(sh rust/parity/node-tools.sh)`; recording and known difference are `.gz`; the export line in `rust-anything.json` (663) is set by hand because `refresh` keeps a stale one and gate's error-cases check then fails |
-| `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, `computeBounds`, `computeAbsoluteBounds`, `polygonVertices`, snap, group bounds and fitting, draw order | guides (need event deliveries from `sg-script`), comments, visual bounds | 643/643; gate passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
+| `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, bounds and visual bounds (`scene/geometry/`), `polygonVertices`, snap, group bounds and fitting, draw order, comments, guide owners (over recorded node events) | `listCommentThreads` (takes no graph; locale lowercasing) | 661/661; three gate runs passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; the generator does not emit `guideOwnersOnPage`, so only hand scripts test guides; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
 | `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (readers and `withBehaviour`), the icon model, OkHCL payload read/clear, FigJam readers | part 2 (resize, scaling, layout, connectors, polygon) and the part 1b leftovers | 574/574; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
 | `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages) |
@@ -296,6 +298,8 @@ an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathI
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
+In the slice drivers, a lone surrogate in an error message is lost (errors are Rust `String`s),
+and `Graph::add_page` takes `&str`, so a lone surrogate in a page name is lost (S3 is fixing it).
 In `sg-spatial-rs`, sorting spacing targets with NaN positions may order differently from V8, and
 parent cycles stop where TS loops forever in some walks.
 In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
@@ -413,8 +417,9 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Finish S2 (comments, visual bounds, then guides once `sg-script` hands slice ops the event
-   deliveries), S3 (variables) and S5 (part 2 and the 1b leftovers); then S4 instances (needs S3)
+1. Finish S3 (variables) and commit S5 part 2 after it (its `scaling.rs` calls S3's
+   `find_instance_ancestor`); then S5's leftovers (connector routing, `iconGlyph`/`isIconModified`,
+   layout guides); then S4 instances (needs S3)
    and S6/S7. Slice drivers live in `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith`
    with a crate on `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own
    `scene/` module files, and only the S3 lane edits `scene/mod.rs`.

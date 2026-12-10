@@ -1,0 +1,128 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/figma-api/variables/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-figma-variables-rs",
+  "exports": [
+    {
+      "name": "variableAlias",
+      "file": "packages/core/src/figma-api/variables/values.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FigmaVariableAlias",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "isTextBindableField",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 92,
+      "reason": "uses `TEXT_BINDABLE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assertBindableField",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 97,
+      "reason": "uses `NODE_FIELDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindingVariable",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 113,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hasBindableField",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 131,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setLayerBinding",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 157,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setEmptyTextBinding",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 185,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "paintBindings",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 206,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setPaintBindings",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 219,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "figmaBoundVariables",
+      "file": "packages/core/src/figma-api/variables/bindings.ts",
+      "line": 246,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "FigmaVariablesAPI",
+      "file": "packages/core/src/figma-api/variables/index.ts",
+      "line": 41,
+      "reason": "class: async or generator method `getVariableByIdAsync`, async or generator method `getVariableCollectionByIdAsync`, async or generator method `getLocalVariablesAsync`, async or generator method `getLocalVariableCollectionsAsync`, async or generator method `createVariableAliasByIdAsync`"
+    },
+    {
+      "name": "figmaVariableValue",
+      "file": "packages/core/src/figma-api/variables/values.ts",
+      "line": 76,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "storedVariableValue",
+      "file": "packages/core/src/figma-api/variables/values.ts",
+      "line": 137,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "FigmaVariable",
+      "file": "packages/core/src/figma-api/variables/variable.ts",
+      "line": 73,
+      "reason": "class: public field `id`, public field `remote`, accessor `name`, accessor `name`, accessor `description`, accessor `description`, accessor `hiddenFromPublishing`, accessor `hiddenFromPublishing`, accessor `variableCollectionId`, accessor `key`, accessor `resolvedType`, accessor `valuesByMode`, accessor `scopes`, accessor `scopes`, accessor `codeSyntax`"
+    },
+    {
+      "name": "FigmaVariableCollection",
+      "file": "packages/core/src/figma-api/variables/variable.ts",
+      "line": 225,
+      "reason": "class: public field `id`, public field `remote`, public field `isExtension`, accessor `name`, accessor `name`, accessor `hiddenFromPublishing`, accessor `modes`, accessor `defaultModeId`, accessor `variableIds`, accessor `key`"
+    },
+    {
+      "name": "assertVariableName",
+      "file": "packages/core/src/figma-api/variables/variable.ts",
+      "line": 43,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "writeVariableValue",
+      "file": "packages/core/src/figma-api/variables/variable.ts",
+      "line": 59,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

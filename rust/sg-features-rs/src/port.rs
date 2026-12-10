@@ -7,10 +7,13 @@
 use js_json::Json;
 use js_value::JsValue;
 use scene_graph::scene::plugin_data::{self as pd, PluginDataField, fields, node_entries, schema};
-use scene_graph::scene::{Graph, behaviours, color, figjam, icons};
-use scene_graph::types::{JsString, PluginDataEntry, SceneNode};
-use sg_script::encode::{UNDEFINED, enc_js, enc_num, enc_str, enc_units};
-use sg_script::read::{field, invalid, num, text, text_list};
+use scene_graph::scene::{
+    Graph, behaviours, color, connectors, figjam, icons, layout, polygon, resize, scaling,
+    shared_styles,
+};
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, PluginDataEntry, SceneNode, Slot};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_patch, enc_str, enc_units};
+use sg_script::read::{field, invalid, node_fields, num, optional_bool, text, text_list};
 use sg_script::{Op, Script};
 
 type R<T> = Result<T, String>;
@@ -271,11 +274,538 @@ fn feature_ops(_: &mut Script, graph: &mut Graph, name: &str, op: Op<'_>) -> Opt
         "figJamLineStyle" => {
             node(graph, op).and_then(|n| figjam::fig_jam_line_style(n).map(enc_str))
         }
+        "rescaleNodeTree" => (|| {
+            let root = text(op, "rootId")?;
+            let scale = num(op, "scale")?;
+            graph.rescale_node_tree(&root, scale)?;
+            Ok(UNDEFINED.into())
+        })(),
+        _ => return part_two(graph, name, op),
+    })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 2 and the part-1b leftovers.
+
+const AXES: &[&str] = &["HORIZONTAL", "VERTICAL"];
+const SIZINGS: &[&str] = &["FIXED", "HUG", "FILL"];
+const STYLE_KINDS: &[&str] = &["fill", "stroke", "text", "effect", "grid"];
+const COLOR_SPACES: &[&str] = &["srgb", "display-p3"];
+const FILL_MODES: &[&str] = &["fill", "transparent", "none"];
+const LINE_STYLES: &[&str] = &["solid", "dashed", "none"];
+const TEXT_SIZES: &[&str] = &["small", "medium", "large", "extraLarge", "huge"];
+const TYPEFACES: &[&str] = &["simple", "bookish", "technical", "scribbled"];
+
+/// `oneOf(op, key, options)`.
+fn one_of(op: Op<'_>, key: &str, options: &[&'static str]) -> R<&'static str> {
+    let value = text(op, key)?;
+    options
+        .iter()
+        .find(|o| value == ***o)
+        .copied()
+        .ok_or_else(|| invalid(format!("\"{key}\" must be one of {}", options.join(", "))))
+}
+
+fn typeface(op: Op<'_>, key: &str) -> R<&'static str> {
+    let value = text(op, key)?;
+    TYPEFACES
+        .iter()
+        .find(|o| value == ***o)
+        .copied()
+        .ok_or_else(|| invalid(format!("\"{key}\" must be a FigJam typeface")))
+}
+
+fn color_name(op: Op<'_>) -> R<&'static str> {
+    let names: Vec<&'static str> = figjam::fig_jam_color_names().collect();
+    one_of(op, "color", &names)
+}
+
+/// `paintIndex(op)`: an integer.
+fn paint_index(op: Op<'_>) -> R<f64> {
+    let index = num(op, "index")?;
+    if !index.is_finite() || index.fract() != 0.0 {
+        return Err(invalid("\"index\" must be an integer"));
+    }
+    Ok(index)
+}
+
+/// `okhcl(op)`: `{h, c, l, a?}` with numbers.
+fn okhcl(op: Op<'_>) -> R<color::OkHcl> {
+    let Some(Json::Obj(entries)) = field(op, "color") else {
+        return Err(invalid("\"color\" must be an object"));
+    };
+    let part = |key: &str| {
+        entries
+            .iter()
+            .rev()
+            .find(|(k, _)| k.iter().copied().eq(key.encode_utf16()))
+            .map(|(_, v)| v)
+    };
+    let number = |key: &str| match part(key) {
+        Some(Json::Num(n)) => Some(*n),
+        _ => None,
+    };
+    let (Some(h), Some(c), Some(l)) = (number("h"), number("c"), number("l")) else {
+        return Err(invalid("\"color\" needs numbers h, c and l"));
+    };
+    let a = match part("a") {
+        None => None,
+        Some(Json::Num(n)) => Some(*n),
+        Some(_) => return Err(invalid("\"color.a\" must be a number")),
+    };
+    Ok(color::OkHcl { h, c, l, a })
+}
+
+/// `previewOptions(op)` as the object `sg_color` takes.
+fn preview_options(op: Op<'_>) -> R<serde_json::Value> {
+    let mut options = serde_json::Map::new();
+    for key in ["colorSpace", "documentColorSpace"] {
+        if field(op, key).is_some() {
+            options.insert(key.into(), one_of(op, key, COLOR_SPACES)?.into());
+        }
+    }
+    Ok(serde_json::Value::Object(options))
+}
+
+fn to_serde(value: &JsValue) -> serde_json::Value {
+    match value {
+        JsValue::Bool(b) => (*b).into(),
+        JsValue::Number(n) => {
+            serde_json::Number::from_f64(*n).map_or(serde_json::Value::Null, Into::into)
+        }
+        JsValue::String(s) => String::from_utf16_lossy(s).into(),
+        JsValue::Array(items) => items.iter().map(to_serde).collect(),
+        JsValue::Object(object) => object
+            .iter()
+            .map(|(k, v)| (String::from_utf16_lossy(k), to_serde(v)))
+            .collect::<serde_json::Map<_, _>>()
+            .into(),
+        _ => serde_json::Value::Null,
+    }
+}
+
+/// `encode(value)` of a JSON value from `sg_color`.
+fn enc_serde(value: &serde_json::Value) -> String {
+    use serde_json::Value as V;
+    match value {
+        V::Null => "null".into(),
+        V::Bool(b) => b.to_string(),
+        V::Number(n) => enc_num(n.as_f64().unwrap_or(f64::NAN)),
+        V::String(s) => enc_str(s),
+        V::Array(items) => format!(
+            "[{}]",
+            items.iter().map(enc_serde).collect::<Vec<_>>().join(",")
+        ),
+        V::Object(map) => format!(
+            "{{{}}}",
+            map.iter()
+                .map(|(k, v)| format!("{}:{}", enc_str(k), enc_serde(v)))
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    }
+}
+
+fn rgba(color: &scene_graph::types::Color) -> String {
+    format!(
+        "{{\"r\":{},\"g\":{},\"b\":{},\"a\":{}}}",
+        enc_num(color.r),
+        enc_num(color.g),
+        enc_num(color.b),
+        enc_num(color.a)
+    )
+}
+
+fn color_from(value: &serde_json::Value) -> R<scene_graph::types::Color> {
+    let channel = |key: &str| {
+        value[key]
+            .as_f64()
+            .ok_or_else(|| format!("TypeError: no color channel {key}"))
+    };
+    Ok(scene_graph::types::Color {
+        r: channel("r")?,
+        g: channel("g")?,
+        b: channel("b")?,
+        a: channel("a")?,
+    })
+}
+
+fn vector(v: (f64, f64)) -> String {
+    format!("{{\"x\":{},\"y\":{}}}", enc_num(v.0), enc_num(v.1))
+}
+
+fn enc_outline(commands: &[polygon::OutlineCommand]) -> String {
+    use polygon::OutlineCommand as C;
+    let parts: Vec<String> = commands
+        .iter()
+        .map(|c| match c {
+            C::M(x, y) => format!(
+                "{{\"type\":\"M\",\"x\":{},\"y\":{}}}",
+                enc_num(*x),
+                enc_num(*y)
+            ),
+            C::L(x, y) => format!(
+                "{{\"type\":\"L\",\"x\":{},\"y\":{}}}",
+                enc_num(*x),
+                enc_num(*y)
+            ),
+            C::C(p) => {
+                let keys = ["x1", "y1", "x2", "y2", "x", "y"];
+                let fields: Vec<String> = keys
+                    .iter()
+                    .zip(p)
+                    .map(|(k, v)| format!("\"{k}\":{}", enc_num(*v)))
+                    .collect();
+                format!("{{\"type\":\"C\",{}}}", fields.join(","))
+            }
+            C::Z => "{\"type\":\"Z\"}".into(),
+        })
+        .collect();
+    format!("[{}]", parts.join(","))
+}
+
+/// `a.localeCompare(b)` with V8's default (ICU root) collator.
+fn locale_order(a: &[u16], b: &[u16]) -> std::cmp::Ordering {
+    match icu_collator::Collator::try_new(Default::default(), Default::default()) {
+        Ok(collator) => collator.compare_utf16(a, b),
+        Err(_) => a.cmp(b),
+    }
+}
+
+fn ids(op: Op<'_>) -> R<Vec<JsString>> {
+    Ok(text_list(op, "ids")?
+        .iter()
+        .map(|s| JsString::from(s.as_str()))
+        .collect())
+}
+
+fn enc_id(id: &JsString) -> String {
+    enc_js(id)
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per operation, as featureOps"
+)]
+fn part_two(graph: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    let g: &Graph = graph;
+    Some(match name {
+        "figJamTextSizeFields" => (|| {
+            let size = one_of(op, "size", TEXT_SIZES)?;
+            let face = match field(op, "typeface") {
+                None => "simple",
+                Some(_) => typeface(op, "typeface")?,
+            };
+            Ok(enc_patch(&figjam::fig_jam_text_size_fields(size, face)?))
+        })(),
+        "figJamTypefaceFields" => (|| {
+            let face = typeface(op, "typeface")?;
+            Ok(enc_patch(&figjam::fig_jam_typeface_fields(face, node(g, op)?)?))
+        })(),
+        "figJamLineStyleFields" => (|| {
+            let target = node(g, op)?;
+            let style = one_of(op, "style", LINE_STYLES)?;
+            Ok(enc_patch(&figjam::fig_jam_line_style_fields(target, style)?))
+        })(),
+        "figJamLineColorFields" => (|| {
+            let target = node(g, op)?;
+            Ok(enc_patch(&figjam::fig_jam_line_color_fields(target, color_name(op)?)?))
+        })(),
+        "figJamShapePaint" => (|| {
+            let shape = node(g, op)?;
+            let label = match field(op, "labelId") {
+                None => None,
+                Some(_) => {
+                    let id = text(op, "labelId")?;
+                    Some(g.node(&id).ok_or_else(|| invalid(format!("no node \"{id}\"")))?)
+                }
+            };
+            let name = color_name(op)?;
+            let mode = one_of(op, "mode", FILL_MODES)?;
+            let (shape, label) = figjam::fig_jam_shape_paint(shape, label, name, mode)?;
+            Ok(format!("{{\"shape\":{},\"label\":{}}}", enc_patch(&shape), enc_patch(&label)))
+        })(),
+        "setNodeFillOkHCL" | "setNodeStrokeOkHCL" => (|| {
+            let target = node(g, op)?;
+            let index = paint_index(op)?;
+            let okhcl = okhcl(op)?;
+            let space = match field(op, "colorSpace") {
+                None => None,
+                Some(_) => Some(one_of(op, "colorSpace", COLOR_SPACES)?.to_string()),
+            };
+            let fill = name == "setNodeFillOkHCL";
+            let method = "TypeError: Cannot read properties of undefined (reading 'map')";
+            let count = if fill {
+                target.fills.value().ok_or(method)?.len()
+            } else {
+                target.strokes.value().ok_or(method)?.len()
+            };
+            let mut to_rgba = |c: color::OkHcl| {
+                sg_color::okhcl_to_rgba(to_serde(&c.to_js()), space.clone())
+                    .and_then(|v| color_from(&v))
+            };
+            let kind = if fill { "fill" } else { "stroke" };
+            let set = color::set_node_okhcl(target, kind, count, index, okhcl, &mut to_rgba)?;
+            // Bounds were checked, so `index` is a whole number in range.
+            let at = index as usize;
+            let paints = if fill {
+                let mut fills = target.fills.value().cloned().unwrap_or_default();
+                if let Some(paint) = fills.get_mut(at) {
+                    paint.opacity = set.color.a;
+                    paint.color = set.color;
+                }
+                NodeField::Fills(Slot::Value(fills))
+            } else {
+                let mut strokes = target.strokes.value().cloned().unwrap_or_default();
+                if let Some(paint) = strokes.get_mut(at) {
+                    paint.opacity = set.color.a;
+                    paint.color = set.color;
+                }
+                NodeField::Strokes(Slot::Value(strokes))
+            };
+            Ok(enc_patch(&NodePatch(vec![
+                paints,
+                NodeField::Plugindata(Slot::Value(set.plugin_data)),
+            ])))
+        })(),
+        "resolveNodeFillColor" | "resolveNodeStrokeColor" => (|| {
+            let target = node(g, op)?;
+            let index = paint_index(op)?;
+            let options = preview_options(op)?;
+            let fill = name == "resolveNodeFillColor";
+            let kind = if fill { "fill" } else { "stroke" };
+            if let Some(payload) = color::get_paint_okhcl(target, kind, index) {
+                let okhcl = schema::member(&payload, "color").cloned().unwrap_or(JsValue::Undefined);
+                return sg_color::resolve_ok_hcl_for_preview(to_serde(&okhcl), Some(options))
+                    .map(|v| enc_serde(&v));
+            }
+            let missing = "TypeError: Cannot read properties of undefined (reading 'color')";
+            let at = usize::try_from(index as i64).map_err(|_| missing.to_string())?;
+            let color = if fill {
+                target.fills.value().and_then(|f| f.get(at)).map(|p| p.color.clone())
+            } else {
+                target.strokes.value().and_then(|s| s.get(at)).map(|p| p.color.clone())
+            }
+            .ok_or(missing)?;
+            let value = serde_json::json!({"r": color.r, "g": color.g, "b": color.b, "a": color.a});
+            sg_color::resolve_rgba_for_preview(value, Some(options)).map(|v| enc_serde(&v))
+        })(),
+        "readWebCitation" => node(g, op).map(|n| {
+            enc_or_null(pd::read_web_citation(n.plugin_data.value().map(Vec::as_slice)))
+        }),
+        "withWebCitation" => (|| {
+            let target = node(g, op)?;
+            let citation = given(op, "citation");
+            let entries = target.plugin_data.value().map(Vec::as_slice);
+            Ok(match pd::with_web_citation(entries, citation.as_ref())? {
+                None => "null".into(),
+                Some(list) => enc_entries(&list),
+            })
+        })(),
+        "aspectRatioLockEditable" => node(g, op).map(|n| g.aspect_ratio_lock_editable(n).to_string()),
+        "enforcedAspectRatio" => {
+            node(g, op).map(|n| layout::enforced_aspect_ratio(n).map_or_else(|| "null".into(), enc_num))
+        }
+        "recapturedAspectRatio" => (|| {
+            let target = node(g, op)?;
+            let (w, h) = (num(op, "width")?, num(op, "height")?);
+            Ok(enc_patch(&layout::recaptured_aspect_ratio(target, w, h)))
+        })(),
+        "layoutSizing" => (|| {
+            let target = node(g, op)?;
+            Ok(enc_str(g.layout_sizing(target, one_of(op, "axis", AXES)?)))
+        })(),
+        "layoutSizingOptions" => node(g, op).map(|n| {
+            let options: Vec<String> = g.layout_sizing_options(n).into_iter().map(enc_str).collect();
+            format!("[{}]", options.join(","))
+        }),
+        "layoutSizingError" => (|| {
+            let target = node(g, op)?;
+            let value = one_of(op, "value", SIZINGS)?;
+            Ok(g.layout_sizing_error(target, value).map_or_else(|| UNDEFINED.into(), enc_str))
+        })(),
+        "layoutSizingUpdates" => (|| {
+            let target = node(g, op)?;
+            let axis = one_of(op, "axis", AXES)?;
+            let value = one_of(op, "value", SIZINGS)?;
+            Ok(enc_patch(&g.layout_sizing_updates(target, axis, value)))
+        })(),
+        "attachedConnectors" => ids(op).map(|ids| enc_ids(&g.attached_connectors(&ids))),
+        "connectorsAffectedBy" => ids(op).map(|ids| enc_ids(&g.connectors_affected_by(&ids))),
+        "connectorSublayers" => node(g, op).map(|n| match g.connector_sublayers(n) {
+            None => "null".into(),
+            Some(l) => format!(
+                "{{\"line\":{},\"labelBackground\":{},\"label\":{}}}",
+                enc_id(&l.line),
+                enc_id(&l.label_background),
+                enc_id(&l.label)
+            ),
+        }),
+        "labelledConnector" => {
+            node(g, op).map(|n| g.labelled_connector(n).map_or_else(|| "null".into(), |id| enc_id(&id)))
+        }
+        "connectorLineStyle" => (|| {
+            let ([r, gr, b, a], weight, dashed) = connectors::connector_line_style(node(g, op)?)?;
+            let color = scene_graph::types::Color { r, g: gr, b, a };
+            Ok(format!(
+                "{{\"color\":{},\"weight\":{},\"dashed\":{dashed}}}",
+                rgba(&color),
+                enc_num(weight)
+            ))
+        })(),
+        "polygonCorners" => node(g, op).map(|n| {
+            let parts: Vec<String> = polygon::polygon_corners(n)
+                .iter()
+                .map(|c| {
+                    format!(
+                        "{{\"vertex\":{},\"incoming\":{},\"outgoing\":{},\"turn\":{},\"radius\":{},\"extent\":{}}}",
+                        vector(c.vertex),
+                        vector(c.incoming),
+                        vector(c.outgoing),
+                        enc_num(c.turn),
+                        enc_num(c.radius),
+                        enc_num(c.extent)
+                    )
+                })
+                .collect();
+            format!("[{}]", parts.join(","))
+        }),
+        "polygonOutline" => node(g, op).map(|n| enc_outline(&polygon::polygon_outline(n))),
+        "outlineSVGPath" => node(g, op).map(|n| {
+            let commands = polygon::polygon_outline(n);
+            enc_str(&polygon::outline_svg_path(&commands, &mut polygon::round_hundredths))
+        }),
+        "sharedStyleLayers" => {
+            let parts: Vec<String> = g
+                .shared_style_layers()
+                .iter()
+                .map(|(source, layer)| format!("[{},{}]", enc_id(source), enc_id(layer)))
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
+        }
+        "getSharedStyles" => (|| {
+            let kind = one_of(op, "kind", STYLE_KINDS)?;
+            let mut compare = |a: &Field<JsString>, b: &Field<JsString>| {
+                let empty = JsString::default();
+                locale_order(&a.value().unwrap_or(&empty).0, &b.value().unwrap_or(&empty).0)
+            };
+            let parts: Vec<String> = g
+                .get_shared_styles(kind, &mut compare)
+                .iter()
+                .map(|s| {
+                    format!(
+                        "{{\"id\":{},\"nodeId\":{},\"name\":{},\"type\":{}}}",
+                        enc_id(&s.id),
+                        enc_id(&s.node_id),
+                        s.name.value().map_or_else(|| UNDEFINED.into(), enc_js),
+                        enc_str(s.type_)
+                    )
+                })
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
+        })(),
+        "rangeFontStyle" => (|| {
+            let target = node(g, op)?;
+            let at = num(op, "run")?;
+            let integer = at.is_finite() && at.fract() == 0.0;
+            let runs = target.style_runs.value();
+            if integer && runs.is_none() {
+                return Err("TypeError: Cannot read properties of undefined (reading 'at')".into());
+            }
+            let found = runs
+                .filter(|_| integer && at >= 0.0)
+                .and_then(|r| r.get(at as usize))
+                .ok_or_else(|| invalid(format!("no style run {}", js_json::number_to_string(at))))?;
+            Ok(match shared_styles::range_font_style(target, &found.style) {
+                Field::Value(Some(style)) => enc_js(&style),
+                Field::Value(None) => "null".into(),
+                _ => UNDEFINED.into(),
+            })
+        })(),
+        "createResizeSnapshot" => (|| {
+            let snapshot = resize::create_resize_snapshot(node(g, op)?)?;
+            Ok(enc_patch(&resize::snapshot_fields(&snapshot)))
+        })(),
+        "collectResizeDescendants" => (|| {
+            let root = text(op, "rootId")?;
+            Ok(match g.collect_resize_descendants(&root)? {
+                None => "null".into(),
+                Some(snapshots) => {
+                    let parts: Vec<String> = snapshots
+                        .iter()
+                        .map(|(id, s)| format!("[{},{}]", enc_id(id), enc_patch(&resize::snapshot_fields(s))))
+                        .collect();
+                    format!("[{}]", parts.join(","))
+                }
+            })
+        })(),
+        "computeConstrainedResizeChanges" => (|| {
+            let root_id = text(op, "rootId")?;
+            let root = g
+                .node(&root_id)
+                .ok_or_else(|| invalid(format!("no node \"{root_id}\"")))?;
+            let after = (num(op, "width")?, num(op, "height")?);
+            let size = |f: &Field<f64>| f.value().copied().unwrap_or(f64::NAN);
+            let before = (size(&root.width), size(&root.height));
+            let originals = g.collect_resize_descendants(&root_id)?.unwrap_or_default();
+            let changes = g.compute_constrained_resize_changes(&root_id, before, after, &originals)?;
+            let parts: Vec<String> = changes
+                .iter()
+                .map(|(id, fields)| format!("[{},{}]", enc_id(id), enc_patch(fields)))
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
+        })(),
+        "shapeGeometryChanges" => (|| {
+            let target = node(g, op)?;
+            let (w, h) = (num(op, "width")?, num(op, "height")?);
+            Ok(enc_patch(&resize::shape_geometry_changes(target, w, h)?))
+        })(),
+        "isRescalable" => node(g, op).map(|n| scaling::is_rescalable(n).to_string()),
+        "rescaleSubtree" => (|| {
+            let root = node(g, op)?;
+            let id = root.id.value().cloned().unwrap_or_default();
+            Ok(enc_ids(&g.rescale_subtree(&id)))
+        })(),
+        "scaleNodeChanges" => (|| {
+            let target = node(g, op)?;
+            let scale = num(op, "scale")?;
+            let position = optional_bool(op, "scalePosition")?.unwrap_or(false);
+            Ok(enc_patch(&scaling::scale_node_changes(target, scale, position)?))
+        })(),
+        "rescaleNodeTreeChanges" => (|| {
+            let root = node(g, op)?;
+            let id = root.id.value().cloned().unwrap_or_default();
+            let scale = num(op, "scale")?;
+            let changes = g.rescale_node_tree_changes(&g.rescale_subtree(&id), &id, scale)?;
+            let parts: Vec<String> = changes
+                .iter()
+                .map(|(id, fields)| format!("[{},{}]", enc_id(id), enc_patch(fields)))
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
+        })(),
+        "assertRescaleFactor" => num(op, "scale")
+            .and_then(scaling::assert_rescale_factor)
+            .map(|()| UNDEFINED.into()),
+        "behaviourProperties" => {
+            node(g, op).map(|n| enc_ids(g.behaviour_properties(n).iter().map(|d| &d.id)))
+        }
+        "missingBindings" => node(g, op).map(|n| match behaviours::read_behaviour(n) {
+            None => "null".into(),
+            Some(behaviour) => {
+                let ids: Vec<String> = g.missing_bindings(n, &behaviour).into_iter().map(enc_str).collect();
+                format!("[{}]", ids.join(","))
+            }
+        }),
+        "styleDetachmentChanges" => (|| {
+            let target = node(g, op)?;
+            let changes = node_fields(op, "changes")?;
+            Ok(enc_patch(&shared_styles::style_detachment_changes(target, &changes)))
+        })(),
         _ => return None,
     })
 }
 
-/// Port of `runFeaturesScript` (`features.ts:249`).
+/// Port of `runFeaturesScript` (`features.ts:558`).
 pub fn run_features_script(script: String) -> Result<String, String> {
     sg_script::run_graph_script_with(&script, feature_ops)
 }

@@ -1,8 +1,10 @@
 /**
  * Parity driver for slice S5 part 1 of the Rust SceneGraph: the graph- and node-taking exports of
  * `plugin-data/`, `statuses/`, `design-memory/`, `behaviours/`, `icons/`, `color/okhcl.ts` and
- * `figjam/`, as ops on
- * top of every S1 op (`runGraphScriptWith` in `core.ts`).
+ * `figjam/`, and of part 2: `layout/` (aspect ratio and sizing), `connectors/` (which connectors
+ * an edit touches, sublayers, line style), `polygon.ts`, `shared-styles.ts`, the OkHCL writers and
+ * preview resolvers, the FigJam field builders and `plugin-data/citation.ts`, as ops on top of
+ * every S1 op (`runGraphScriptWith` in `core.ts`).
  *
  * - A node argument is a node id (`id`); a missing node fails the op with `InvalidOp`.
  * - A plugin-data field is named by its `PAIRDRAW_PLUGIN_DATA` key (`field`); only the fields in
@@ -14,7 +16,13 @@
  *
  * The Rust counterpart is `rust/sg-features-rs` on `scene_graph::scene::{plugin_data, ...}`.
  */
-import { behaviourOwner, readBehaviour, withBehaviour } from '../../../packages/scene-graph/src/behaviours/model.ts'
+import {
+  behaviourOwner,
+  behaviourProperties,
+  missingBindings,
+  readBehaviour,
+  withBehaviour
+} from '../../../packages/scene-graph/src/behaviours/model.ts'
 import { findLayerByPath, hasBehaviour, layerPath } from '../../../packages/scene-graph/src/behaviours/layers.ts'
 import {
   cachedDesignMemory,
@@ -26,10 +34,79 @@ import {
   clearNodeStrokeOkHCL,
   getFillOkHCL,
   getNodeOkHCLPayloads,
-  getStrokeOkHCL
+  getStrokeOkHCL,
+  setNodeFillOkHCL,
+  setNodeStrokeOkHCL,
+  type OkHCLColor,
+  type OkHCLColorSpace
 } from '../../../packages/scene-graph/src/color/okhcl.ts'
-import { figJamLineStyle } from '../../../packages/scene-graph/src/figjam/palette.ts'
-import { figJamTextSize, figJamTypeface } from '../../../packages/scene-graph/src/figjam/text.ts'
+import {
+  resolveNodeFillColor,
+  resolveNodeStrokeColor,
+  type ColorPreviewOptions
+} from '../../../packages/scene-graph/src/color/management.ts'
+import {
+  attachedConnectors,
+  connectorsAffectedBy
+} from '../../../packages/scene-graph/src/connectors/layout.ts'
+import {
+  connectorLineStyle,
+  connectorSublayers,
+  labelledConnector
+} from '../../../packages/scene-graph/src/connectors/sublayers.ts'
+import {
+  FIGJAM_COLOR_NAMES,
+  figJamLineColorFields,
+  figJamLineStyle,
+  figJamLineStyleFields,
+  figJamShapePaint,
+  type FigJamColorName,
+  type FigJamFillMode,
+  type FigJamLineStyle
+} from '../../../packages/scene-graph/src/figjam/palette.ts'
+import {
+  FIGJAM_TEXT_SIZES,
+  figJamTextSize,
+  figJamTextSizeFields,
+  figJamTypeface,
+  figJamTypefaceFields,
+  isFigJamTypeface,
+  type FigJamTextSize
+} from '../../../packages/scene-graph/src/figjam/text.ts'
+import {
+  aspectRatioLockEditable,
+  enforcedAspectRatio,
+  recapturedAspectRatio
+} from '../../../packages/scene-graph/src/layout/aspect-ratio.ts'
+import {
+  layoutSizing,
+  layoutSizingError,
+  layoutSizingOptions,
+  layoutSizingUpdates,
+  type LayoutSizingAxis
+} from '../../../packages/scene-graph/src/layout/sizing.ts'
+import { readWebCitation, withWebCitation } from '../../../packages/scene-graph/src/plugin-data/citation.ts'
+import { outlineSVGPath, polygonCorners, polygonOutline } from '../../../packages/scene-graph/src/polygon.ts'
+import {
+  collectResizeDescendants,
+  computeConstrainedResizeChanges,
+  createResizeSnapshot,
+  shapeGeometryChanges
+} from '../../../packages/scene-graph/src/resize.ts'
+import { scaleNodeChanges } from '../../../packages/scene-graph/src/scaling/node.ts'
+import {
+  assertRescaleFactor,
+  isRescalable,
+  rescaleNodeTree,
+  rescaleNodeTreeChanges,
+  rescaleSubtree
+} from '../../../packages/scene-graph/src/scaling/tree.ts'
+import {
+  getSharedStyles,
+  rangeFontStyle,
+  sharedStyleLayers,
+  styleDetachmentChanges
+} from '../../../packages/scene-graph/src/shared-styles.ts'
 import {
   acceptsContent,
   iconNames,
@@ -56,9 +133,25 @@ import {
   shownStatusState,
   writeStatusWorkflow
 } from '../../../packages/scene-graph/src/statuses/workflow.ts'
-import type { PluginDataEntry, SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import type {
+  LayoutSizing,
+  PluginDataEntry,
+  SceneNode,
+  SharedStyleKind
+} from '../../../packages/scene-graph/src/types.ts'
 import { encode } from './core/codec.ts'
-import { InvalidOpError, num, runGraphScriptWith, text, textList, type ExtraOps, type Op } from './core.ts'
+import {
+  InvalidOpError,
+  nodeFields,
+  num,
+  optionalBool,
+  runGraphScriptWith,
+  text,
+  textList,
+  type ExtraOps,
+  type Op
+} from './core.ts'
+import { canonicalNodeFields } from './types/check.ts'
 
 /** The fields this slice ports, by their `PAIRDRAW_PLUGIN_DATA` key. */
 const FIELDS = [
@@ -73,7 +166,8 @@ const FIELDS = [
   'okhcl',
   'behaviour',
   'icon',
-  'iconTint'
+  'iconTint',
+  'webCitation'
 ] as const
 type FieldName = (typeof FIELDS)[number]
 
@@ -129,6 +223,67 @@ function list(op: Op, key: string): unknown[] {
   const value = op[key]
   if (!Array.isArray(value)) throw new InvalidOpError(`"${key}" must be a list`)
   return value
+}
+
+/** One of `options`, the op's text `key`. */
+function oneOf<T extends string>(op: Op, key: string, options: readonly T[]): T {
+  const value = text(op, key)
+  const found = options.find((option) => option === value)
+  if (found === undefined) throw new InvalidOpError(`"${key}" must be one of ${options.join(', ')}`)
+  return found
+}
+
+const AXES = ['HORIZONTAL', 'VERTICAL'] as const satisfies readonly LayoutSizingAxis[]
+const SIZINGS = ['FIXED', 'HUG', 'FILL'] as const satisfies readonly LayoutSizing[]
+const STYLE_KINDS = ['fill', 'stroke', 'text', 'effect', 'grid'] as const satisfies readonly SharedStyleKind[]
+const COLOR_SPACES = ['srgb', 'display-p3'] as const satisfies readonly OkHCLColorSpace[]
+const FILL_MODES = ['fill', 'transparent', 'none'] as const satisfies readonly FigJamFillMode[]
+const LINE_STYLES = ['solid', 'dashed', 'none'] as const satisfies readonly FigJamLineStyle[]
+const TEXT_SIZES = Object.keys(FIGJAM_TEXT_SIZES).filter(
+  (size): size is FigJamTextSize => size in FIGJAM_TEXT_SIZES
+)
+
+function typeface(op: Op, key: string) {
+  const value = text(op, key)
+  if (!isFigJamTypeface(value)) throw new InvalidOpError(`"${key}" must be a FigJam typeface`)
+  return value
+}
+
+function colorName(op: Op): FigJamColorName {
+  return oneOf(op, 'color', FIGJAM_COLOR_NAMES)
+}
+
+/** An integer paint index. */
+function paintIndex(op: Op): number {
+  const index = num(op, 'index')
+  if (!Number.isInteger(index)) throw new InvalidOpError('"index" must be an integer')
+  return index
+}
+
+/** `{h, c, l, a?}` with numbers. */
+function okhcl(op: Op): OkHCLColor {
+  const value = op.color
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new InvalidOpError('"color" must be an object')
+  const part = (key: string): unknown => Object.getOwnPropertyDescriptor(value, key)?.value
+  const [h, c, l, a] = [part('h'), part('c'), part('l'), part('a')]
+  if (typeof h !== 'number' || typeof c !== 'number' || typeof l !== 'number')
+    throw new InvalidOpError('"color" needs numbers h, c and l')
+  if (a !== undefined && typeof a !== 'number') throw new InvalidOpError('"color.a" must be a number')
+  return a === undefined ? { h, c, l } : { h, c, l, a }
+}
+
+/** `{colorSpace?, documentColorSpace?}` from the op. */
+function previewOptions(op: Op): ColorPreviewOptions {
+  const options: ColorPreviewOptions = {}
+  if (op.colorSpace !== undefined) options.colorSpace = oneOf(op, 'colorSpace', COLOR_SPACES)
+  if (op.documentColorSpace !== undefined)
+    options.documentColorSpace = oneOf(op, 'documentColorSpace', COLOR_SPACES)
+  return options
+}
+
+function nodeAt(run: { graph: { getNode(id: string): SceneNode | undefined } }, id: string) {
+  return node({ id }, run)
 }
 
 // eslint-disable-next-line complexity -- one case per operation
@@ -240,6 +395,160 @@ const featureOps: ExtraOps = (name, op, run) => {
       return encode(figJamTypeface(node(op, run)))
     case 'figJamLineStyle':
       return encode(figJamLineStyle(node(op, run)))
+    case 'figJamTextSizeFields':
+      return canonicalNodeFields(
+        figJamTextSizeFields(oneOf(op, 'size', TEXT_SIZES), op.typeface === undefined ? undefined : typeface(op, 'typeface'))
+      )
+    case 'figJamTypefaceFields':
+      return canonicalNodeFields(figJamTypefaceFields(typeface(op, 'typeface'), node(op, run)))
+    case 'figJamLineStyleFields':
+      return canonicalNodeFields(figJamLineStyleFields(node(op, run), oneOf(op, 'style', LINE_STYLES)))
+    case 'figJamLineColorFields':
+      return canonicalNodeFields(figJamLineColorFields(node(op, run), colorName(op)))
+    case 'figJamShapePaint': {
+      const shape = node(op, run)
+      const label = op.labelId === undefined ? null : nodeAt(run, text(op, 'labelId'))
+      const paint = figJamShapePaint(shape, label, colorName(op), oneOf(op, 'mode', FILL_MODES))
+      return `{"shape":${canonicalNodeFields(paint.shape)},"label":${canonicalNodeFields(paint.label)}}`
+    }
+    // color/okhcl.ts writers and color/management.ts resolvers
+    case 'setNodeFillOkHCL':
+    case 'setNodeStrokeOkHCL': {
+      const target = node(op, run)
+      const index = paintIndex(op)
+      const color = okhcl(op)
+      const space = op.colorSpace === undefined ? undefined : oneOf(op, 'colorSpace', COLOR_SPACES)
+      const set = name === 'setNodeFillOkHCL' ? setNodeFillOkHCL : setNodeStrokeOkHCL
+      return canonicalNodeFields(set(target, index, color, space))
+    }
+    case 'resolveNodeFillColor': {
+      const target = node(op, run)
+      const index = paintIndex(op)
+      return encode(resolveNodeFillColor(target.fills[index], index, target, previewOptions(op)))
+    }
+    case 'resolveNodeStrokeColor': {
+      const target = node(op, run)
+      const index = paintIndex(op)
+      return encode(resolveNodeStrokeColor(target.strokes[index], index, target, previewOptions(op)))
+    }
+    // plugin-data/citation.ts
+    case 'readWebCitation':
+      return encode(readWebCitation(node(op, run)))
+    case 'withWebCitation': {
+      const target = node(op, run)
+      // The script's own JSON: an invalid citation is what the schema check is for.
+      const citation: Parameters<typeof withWebCitation>[1] = given(op, 'citation')
+      const result = withWebCitation(target, citation)
+      return result === null ? encode(null) : entries(result)
+    }
+    // layout/
+    case 'aspectRatioLockEditable':
+      return encode(aspectRatioLockEditable(g, node(op, run)))
+    case 'enforcedAspectRatio':
+      return encode(enforcedAspectRatio(node(op, run)))
+    case 'recapturedAspectRatio':
+      return canonicalNodeFields(recapturedAspectRatio(node(op, run), num(op, 'width'), num(op, 'height')))
+    case 'layoutSizing':
+      return encode(layoutSizing(g, node(op, run), oneOf(op, 'axis', AXES)))
+    case 'layoutSizingOptions':
+      return encode(layoutSizingOptions(g, node(op, run)))
+    case 'layoutSizingError':
+      return encode(layoutSizingError(g, node(op, run), oneOf(op, 'value', SIZINGS)))
+    case 'layoutSizingUpdates': {
+      const target = node(op, run)
+      return canonicalNodeFields(
+        layoutSizingUpdates(g, target, oneOf(op, 'axis', AXES), oneOf(op, 'value', SIZINGS))
+      )
+    }
+    // connectors/
+    case 'attachedConnectors':
+      return encode(attachedConnectors(g, textList(op, 'ids')).map((n) => n.id))
+    case 'connectorsAffectedBy':
+      return encode(connectorsAffectedBy(g, new Set(textList(op, 'ids'))).map((n) => n.id))
+    case 'connectorSublayers': {
+      const layers = connectorSublayers(g, node(op, run))
+      return encode(
+        layers && { line: layers.line.id, labelBackground: layers.labelBackground.id, label: layers.label.id }
+      )
+    }
+    case 'labelledConnector':
+      return encode(labelledConnector(g, node(op, run))?.id ?? null)
+    case 'connectorLineStyle': {
+      const { color, weight, dashed } = connectorLineStyle(node(op, run))
+      return encode({ color: { r: color.r, g: color.g, b: color.b, a: color.a }, weight, dashed })
+    }
+    // polygon.ts
+    case 'polygonCorners':
+      return encode(polygonCorners(node(op, run)))
+    case 'polygonOutline':
+      return encode(polygonOutline(node(op, run)))
+    case 'outlineSVGPath':
+      return encode(outlineSVGPath(polygonOutline(node(op, run))))
+    // shared-styles.ts
+    case 'sharedStyleLayers':
+      return encode([...sharedStyleLayers(g)].map(([source, layer]) => [source, layer.id]))
+    case 'getSharedStyles':
+      return encode(getSharedStyles(g, oneOf(op, 'kind', STYLE_KINDS)))
+    case 'rangeFontStyle': {
+      const target = node(op, run)
+      const runs = target.styleRuns
+      const at = num(op, 'run')
+      const styleRun = Number.isInteger(at) ? runs.at(at) : undefined
+      if (at < 0 || !styleRun) throw new InvalidOpError(`no style run ${at}`)
+      return encode(rangeFontStyle(target, styleRun.style))
+    }
+    // resize.ts
+    case 'createResizeSnapshot':
+      return canonicalNodeFields(createResizeSnapshot(node(op, run)))
+    case 'collectResizeDescendants': {
+      const snapshots = collectResizeDescendants(g, text(op, 'rootId'))
+      if (!snapshots) return encode(null)
+      return `[${[...snapshots].map(([id, snapshot]) => `[${encode(id)},${canonicalNodeFields(snapshot)}]`).join(',')}]`
+    }
+    case 'computeConstrainedResizeChanges': {
+      const rootId = text(op, 'rootId')
+      const root = nodeAt(run, rootId)
+      const after = { width: num(op, 'width'), height: num(op, 'height') }
+      const originals = collectResizeDescendants(g, rootId) ?? new Map()
+      const changes = computeConstrainedResizeChanges(g, rootId, root, after, originals)
+      return `[${[...changes].map(([id, fields]) => `[${encode(id)},${canonicalNodeFields(fields)}]`).join(',')}]`
+    }
+    case 'shapeGeometryChanges': {
+      const target = node(op, run)
+      return canonicalNodeFields(shapeGeometryChanges(target, num(op, 'width'), num(op, 'height')))
+    }
+    // scaling/
+    case 'isRescalable':
+      return encode(isRescalable(node(op, run)))
+    case 'rescaleSubtree':
+      return encode(rescaleSubtree(g, node(op, run)).map((layer) => layer.id))
+    case 'scaleNodeChanges': {
+      const target = node(op, run)
+      return canonicalNodeFields(scaleNodeChanges(target, num(op, 'scale'), optionalBool(op, 'scalePosition') ?? false))
+    }
+    case 'rescaleNodeTreeChanges': {
+      const root = node(op, run)
+      const changes = rescaleNodeTreeChanges(g, rescaleSubtree(g, root), root.id, num(op, 'scale'))
+      return `[${[...changes].map(([id, fields]) => `[${encode(id)},${canonicalNodeFields(fields)}]`).join(',')}]`
+    }
+    case 'assertRescaleFactor':
+      assertRescaleFactor(num(op, 'scale'))
+      return encode(undefined)
+    case 'rescaleNodeTree':
+      rescaleNodeTree(g, text(op, 'rootId'), num(op, 'scale'))
+      return encode(undefined)
+    // behaviours/model.ts
+    case 'behaviourProperties':
+      return encode(behaviourProperties(g, node(op, run)).map((definition) => definition.id))
+    case 'missingBindings': {
+      const owner = node(op, run)
+      const behaviour = readBehaviour(owner)
+      return encode(behaviour && missingBindings(g, owner, behaviour))
+    }
+    case 'styleDetachmentChanges': {
+      const target = node(op, run)
+      return canonicalNodeFields(styleDetachmentChanges(target, nodeFields(op, 'changes')))
+    }
     default:
       return undefined
   }

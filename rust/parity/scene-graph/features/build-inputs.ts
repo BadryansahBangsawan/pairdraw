@@ -7,7 +7,10 @@
  * 3. the converted test traces (`core/convert-traces.ts` output) of the test folders of the
  *    ported modules, each followed by a probe of every S5 read on its nodes;
  * 4. the fixture snapshots of `core/inputs.jsonl` (its `loadSnapshot` scripts), each followed by
- *    the same probe on its first `PROBED` nodes.
+ *    the same probe on its first `PROBED` nodes;
+ * 5. the part-2 hand scripts and generated scripts (`part-two.ts`, seed `SEED_TWO`).
+ *
+ * Probes run both the part-1 reads (`probe`) and the part-2 reads (`probeTwo`).
  *
  * Usage (Bun or node with tsx):
  *   bun rust/parity/scene-graph/features/build-inputs.ts <converted traces .jsonl>
@@ -20,9 +23,12 @@ import * as v from 'valibot'
 import { runFeaturesScript } from '../features.ts'
 import { generateFeatureScripts, probe } from './generate.ts'
 import { HAND_SCRIPTS } from './hand.ts'
+import { generatePartTwoScripts, partTwoHandScripts, probeTwo } from './part-two.ts'
 
 const SEED = 20261211
 const GENERATED = 120
+const SEED_TWO = 20261212
+const GENERATED_TWO = 120
 const PROBED = 30
 /** Test folders whose traces exercise the ported modules. */
 const TRACE_FOLDERS = [
@@ -33,7 +39,9 @@ const TRACE_FOLDERS = [
   'icons',
   'figjam',
   'color',
-  'shared-styles.test.ts'
+  'shared-styles.test.ts',
+  'layout',
+  'connectors'
 ]
 
 const here = import.meta.dirname
@@ -58,7 +66,7 @@ function nodeIds(script: unknown[]): string[] {
 /** `script` followed by the probe of its first `limit` nodes. */
 function probed(script: unknown[], limit: number): unknown[] {
   const ids = nodeIds(script).slice(0, limit)
-  return [...script, ...probe(ids)]
+  return [...script, ...probe(ids), ...probeTwo(ids)]
 }
 
 function parseLines<T>(text: string, schema: v.GenericSchema<unknown, T>): T[] {
@@ -92,6 +100,9 @@ for (const row of parseLines(core, lineSchema)) {
     continue
   lines.push(line(probed([first], PROBED)))
 }
+
+for (const script of partTwoHandScripts()) lines.push(line(script))
+for (const script of generatePartTwoScripts(SEED_TWO, GENERATED_TWO)) lines.push(line(script))
 
 writeFileSync(join(here, 'inputs.jsonl'), `${lines.join('\n')}\n`)
 console.log(JSON.stringify({ lines: lines.length }))

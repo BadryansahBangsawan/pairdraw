@@ -232,3 +232,123 @@ pub fn with_behaviour(
         behaviour,
     )
 }
+
+/// The required values (id, type) and required parts of each kind (`BEHAVIOUR_CONTRACTS`,
+/// kinds.ts:88).
+fn required(
+    kind: &str,
+) -> (
+    &'static [(&'static str, &'static str)],
+    &'static [&'static str],
+) {
+    match kind {
+        "textField" | "textarea" => (&[("value", "text")], &[]),
+        "numberField" => (&[("text", "text")], &[]),
+        "toggle" | "switch" | "checkbox" | "radio" => (&[("value", "boolean")], &[]),
+        "radioGroup" | "toggleGroup" | "accordion" => (&[], &["items"]),
+        "slider" => (&[], &["track", "thumb"]),
+        "tabs" => (&[], &["list"]),
+        "progress" => (&[], &["track", "indicator"]),
+        "collapsible" => (&[], &["trigger", "content"]),
+        _ => (&[], &[]),
+    }
+}
+
+/// `record[key]` when `record` owns `key`, as `Object.hasOwn` reads it.
+fn own<'v>(behaviour: &'v JsValue, record: &str, key: &str) -> Option<&'v JsValue> {
+    member(behaviour, record).and_then(|r| member(r, key))
+}
+
+fn text_of(value: Option<&JsValue>) -> Option<&[u16]> {
+    match value {
+        Some(JsValue::String(s)) if !s.is_empty() => Some(s),
+        _ => None,
+    }
+}
+
+impl Graph {
+    /// `behaviourProperties(graph, owner)` (model.ts:89): the owner's properties, then a set's
+    /// variants' own, the first of each id kept.
+    pub fn behaviour_properties<'g>(
+        &'g self,
+        owner: &'g SceneNode,
+    ) -> Vec<&'g crate::types::ComponentPropertyDefinition> {
+        let own = owner
+            .component_property_definitions
+            .value()
+            .into_iter()
+            .flatten();
+        let variants: Vec<&crate::types::ComponentPropertyDefinition> =
+            if kind_of(owner) == "COMPONENT_SET" {
+                owner
+                    .child_ids
+                    .value()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|id| self.nodes.get(id))
+                    .flat_map(|n| {
+                        n.component_property_definitions
+                            .value()
+                            .into_iter()
+                            .flatten()
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+        let mut seen: Vec<&JsString> = Vec::new();
+        own.chain(variants)
+            .filter(|definition| {
+                if seen.contains(&&definition.id) {
+                    return false;
+                }
+                seen.push(&definition.id);
+                true
+            })
+            .collect()
+    }
+
+    /// `missingBindings(graph, owner, behaviour)` (model.ts:109), for a behaviour the schema
+    /// read.
+    pub fn missing_bindings(&self, owner: &SceneNode, behaviour: &JsValue) -> Vec<&'static str> {
+        let properties = self.behaviour_properties(owner);
+        let bound = |property: Option<&[u16]>, types: &[&str]| {
+            property.is_some_and(|id| {
+                properties
+                    .iter()
+                    .find(|d| d.id.0 == id)
+                    .is_some_and(|d| types.contains(&d.type_.as_str()))
+            })
+        };
+        let kind = match member(behaviour, "kind") {
+            Some(JsValue::String(k)) => String::from_utf16_lossy(k),
+            _ => String::new(),
+        };
+        let (values, parts) = required(&kind);
+        let mut missing = Vec::new();
+        for (id, type_) in values {
+            let unbound = if *type_ == "text" {
+                let property = own(behaviour, "texts", id).and_then(|b| member(b, "propertyId"));
+                !bound(text_of(property), &["TEXT"])
+            } else {
+                let property = own(behaviour, "booleans", id).and_then(|b| member(b, "propertyId"));
+                !bound(text_of(property), &["VARIANT", "BOOLEAN"])
+            };
+            if unbound {
+                missing.push(*id);
+            }
+        }
+        for id in parts {
+            if !bound(text_of(own(behaviour, "parts", id)), &["SLOT"]) {
+                missing.push(*id);
+            }
+        }
+        if let Some(states) = member(behaviour, "states")
+            && ops::truthy(states)
+            && !bound(text_of(member(states, "propertyId")), &["VARIANT"])
+        {
+            missing.push("states");
+        }
+        missing
+    }
+}

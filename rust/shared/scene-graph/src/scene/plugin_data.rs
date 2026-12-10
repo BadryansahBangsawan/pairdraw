@@ -212,6 +212,141 @@ impl Graph {
 
 const DIRECTIONS: &[&str] = &["AUTO", "LTR", "RTL"];
 
+/// `isCitedPage(value)` (schema.ts:12): an http or https URL with a host, as `new URL` parses it.
+fn is_cited_page(value: &[u16]) -> bool {
+    let text = String::from_utf16_lossy(value);
+    let cited = |url: &url::Url| {
+        matches!(url.scheme(), "http" | "https") && url.host_str().is_some_and(|h| !h.is_empty())
+    };
+    match url::Url::parse(&text) {
+        Ok(url) => cited(&url),
+        // Node's URL parser (Ada) checks Punycode only in a host that is not all ASCII once
+        // percent-decoded, so `xn--` labels that do not decode still parse there. Read them as
+        // plain labels; a host that held other characters comes back with `xn--` labels of its
+        // own and keeps the failure.
+        Err(url::ParseError::IdnaError) => {
+            let plain = replace_ascii_case_insensitive(&text, "xn--", "xa--");
+            url::Url::parse(&plain)
+                .is_ok_and(|url| cited(&url) && !url.host_str().is_some_and(|h| h.contains("xn--")))
+        }
+        Err(_) => false,
+    }
+}
+
+/// `text` with every ASCII-case-insensitive `from` replaced by `to`.
+fn replace_ascii_case_insensitive(text: &str, from: &str, to: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.to_ascii_lowercase().find(from) {
+        out.push_str(&rest[..at]);
+        out.push_str(to);
+        rest = &rest[at + from.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `n` ASCII digits at `at`.
+fn digits(s: &[u16], at: usize, n: usize) -> Option<u32> {
+    let part = s.get(at..at + n)?;
+    part.iter().try_fold(0, |acc, u| {
+        let d = char::from_u32(u32::from(*u))?.to_digit(10)?;
+        matches!(*u, 0x30..=0x39).then_some(acc * 10 + d)
+    })
+}
+
+/// Valibot's `ISO_TIMESTAMP_REGEX`: `YYYY-MM-DD[T ]HH:MM:SS[.f{1,9}](Z| ?[+-]HH[[:]MM])`.
+fn is_iso_timestamp(s: &[u16]) -> bool {
+    let is = |at: usize, c: u8| s.get(at) == Some(&u16::from(c));
+    let date = digits(s, 0, 4).is_some()
+        && is(4, b'-')
+        && digits(s, 5, 2).is_some_and(|m| (1..=12).contains(&m))
+        && is(7, b'-')
+        && digits(s, 8, 2).is_some_and(|d| (1..=31).contains(&d))
+        && (is(10, b'T') || is(10, b' '))
+        && digits(s, 11, 2).is_some_and(|h| h <= 23)
+        && is(13, b':')
+        && digits(s, 14, 2).is_some_and(|m| m <= 59)
+        && is(16, b':')
+        && digits(s, 17, 2).is_some_and(|m| m <= 59);
+    if !date {
+        return false;
+    }
+    let mut at = 19;
+    if is(at, b'.') {
+        let n = s[at + 1..]
+            .iter()
+            .take_while(|u| matches!(**u, 0x30..=0x39))
+            .count();
+        if !(1..=9).contains(&n) {
+            return false;
+        }
+        at += 1 + n;
+    }
+    let rest = &s[at.min(s.len())..];
+    if rest == [u16::from(b'Z')] {
+        return true;
+    }
+    let rest = rest.strip_prefix(&[u16::from(b' ')]).unwrap_or(rest);
+    let Some((sign, rest)) = rest.split_first() else {
+        return false;
+    };
+    if *sign != u16::from(b'+') && *sign != u16::from(b'-') {
+        return false;
+    }
+    if !digits(rest, 0, 2).is_some_and(|h| h <= 23) {
+        return false;
+    }
+    let minutes = &rest[2..];
+    let minutes = minutes.strip_prefix(&[u16::from(b':')]).unwrap_or(minutes);
+    match minutes.len() {
+        0 => rest.len() == 2,
+        2 => digits(minutes, 0, 2).is_some_and(|m| m <= 59),
+        _ => false,
+    }
+}
+
+/// `webCitationSchema` (schema.ts:25).
+pub fn web_citation_schema(value: &JsValue) -> Option<JsValue> {
+    schema::Obj::new(value)?
+        .req("url", |v| {
+            let text = schema::trim(schema::string(v)?);
+            (text.len() <= 2048 && is_cited_page(text)).then(|| JsValue::String(text.to_vec()))
+        })?
+        .req("title", |v| schema::trimmed_text(v, 300))?
+        .req("quote", |v| {
+            let text = schema::trim(schema::string(v)?);
+            (text.len() <= 2000).then(|| JsValue::String(text.to_vec()))
+        })?
+        .req("readAt", |v| {
+            schema::string(v)
+                .filter(|s| is_iso_timestamp(s))
+                .map(|_| v.clone())
+        })?
+        .end()
+}
+
+/// `readWebCitation(node)` (citation.ts:11).
+pub fn read_web_citation(entries: Option<&[PluginDataEntry]>) -> Option<JsValue> {
+    read_plugin_data(entries, &fields::WEB_CITATION)
+}
+
+/// `withWebCitation(node, citation)` (citation.ts:19): `Ok(None)` when the citation is invalid,
+/// and a falsy citation removes it.
+pub fn with_web_citation(
+    entries: Option<&[PluginDataEntry]>,
+    citation: Option<&JsValue>,
+) -> GraphResult<Option<Vec<PluginDataEntry>>> {
+    let citation = citation.filter(|c| js_value::ops::truthy(c));
+    let Some(citation) = citation else {
+        return with_plugin_data(entries, &fields::WEB_CITATION, None).map(Some);
+    };
+    match web_citation_schema(citation) {
+        None => Ok(None),
+        Some(parsed) => with_plugin_data(entries, &fields::WEB_CITATION, Some(&parsed)).map(Some),
+    }
+}
+
 /// The ported `PAIRDRAW_PLUGIN_DATA` fields (fields.ts:129).
 pub mod fields {
     use super::PluginDataField as F;
@@ -240,6 +375,7 @@ pub mod fields {
     pub const BEHAVIOUR: F = F::json("behaviour", Content, behaviours::behaviour_schema);
     pub const ICON: F = F::json("icon", Content, icons::icon_schema);
     pub const ICON_TINT: F = F::json("iconTint", Content, icons::icon_tint_schema);
+    pub const WEB_CITATION: F = F::json("webCitation", Content, super::web_citation_schema);
 
     /// A ported field by its `PAIRDRAW_PLUGIN_DATA` key.
     pub fn by_name(name: &str) -> Option<&'static F> {
@@ -256,6 +392,7 @@ pub mod fields {
             &BEHAVIOUR,
             &ICON,
             &ICON_TINT,
+            &WEB_CITATION,
         ]
         .into_iter()
         .find(|field| field.key == name)

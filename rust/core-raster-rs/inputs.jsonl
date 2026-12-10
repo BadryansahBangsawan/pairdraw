@@ -1,0 +1,8 @@
+{"fn":"exportRenderScale","args":[6250,6000]}
+{"fn":"exportRenderScale","args":[6250,6000.0001]}
+{"fn":"exportRenderScale","args":[1920,1080]}
+{"fn":"exportRenderScale","args":[3840,2160]}
+{"fn":"exportRenderScale","args":[{"$num":"NaN"},10]}
+{"fn":"exportRenderScale","args":[{"$num":"Infinity"},0]}
+{"fn":"exportRenderScale","args":[-100,100]}
+{"fn":"exportRenderScale","args":[0,0]}

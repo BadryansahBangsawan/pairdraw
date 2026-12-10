@@ -1,0 +1,146 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/raster/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-raster-rs",
+  "exports": [
+    {
+      "name": "exportRenderScale",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 41,
+      "params": [
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "hasAdjustedImagePaints",
+      "file": "packages/core/src/io/formats/raster/adjusted-images.ts",
+      "line": 39,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bakeAdjustedImages",
+      "file": "packages/core/src/io/formats/raster/adjusted-images.ts",
+      "line": 62,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "comparePNGs",
+      "file": "packages/core/src/io/formats/raster/compare.ts",
+      "line": 21,
+      "reason": "uses `RasterCodec`, which has function members"
+    },
+    {
+      "name": "initCanvasKit",
+      "file": "packages/core/src/io/formats/raster/headless.ts",
+      "line": 19,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "headlessRenderer",
+      "file": "packages/core/src/io/formats/raster/headless.ts",
+      "line": 44,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "headlessRenderNodes",
+      "file": "packages/core/src/io/formats/raster/headless.ts",
+      "line": 59,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "headlessRenderThumbnail",
+      "file": "packages/core/src/io/formats/raster/headless.ts",
+      "line": 83,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createCanvasKitRasterCodec",
+      "file": "packages/core/src/io/formats/raster/pixels.ts",
+      "line": 23,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "renderRegionToImage",
+      "file": "packages/core/src/io/formats/raster/region.ts",
+      "line": 23,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assertExportSize",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 32,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "computeContentBounds",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 49,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareSelectionRenderGraph",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 303,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "selectionRenderGraph",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 334,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderNodesToImage",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 351,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "thumbnailFrame",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 417,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderThumbnail",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 444,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sliceRegion",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 478,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawRegionToImage",
+      "file": "packages/core/src/io/formats/raster/render.ts",
+      "line": 486,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

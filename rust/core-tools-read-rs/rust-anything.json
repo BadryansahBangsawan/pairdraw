@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/read/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-tools-read-rs",
+  "exports": [
+    {
+      "name": "rectsOverlap",
+      "file": "packages/core/src/tools/read/space.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "rect",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "obstacle",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "gap",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "findEmptySpace",
+      "file": "packages/core/src/tools/read/space.ts",
+      "line": 87,
+      "reason": "uses `EmptySpaceRequest`, which mentions `SPACE_DIRECTIONS`, a class or library type"
+    },
+    {
+      "name": "childBoxes",
+      "file": "packages/core/src/tools/read/space.ts",
+      "line": 102,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "spaceBesideContent",
+      "file": "packages/core/src/tools/read/space.ts",
+      "line": 112,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

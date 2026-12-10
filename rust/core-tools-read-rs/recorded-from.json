@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/tools/read/",
+  "files": 11,
+  "fingerprint": "94c7de927e617a0e",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 227,
+  "cases_hash": "b4c1e2d6baae02a1",
+  "generated": 227,
+  "dropped": 0,
+  "inapplicable": 0
+}

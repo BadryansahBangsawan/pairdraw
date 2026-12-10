@@ -386,6 +386,13 @@ impl SvgPath {
         self
     }
 
+    /// `round(d)`: `d || 0` places, so callers pass 0 for a missing `d`.
+    pub fn round(&mut self, d: usize) -> &mut Self {
+        self.evaluate_stack();
+        crate::round(&mut self.segments, d);
+        self
+    }
+
     /// `__evaluateStack()`: applies the stacked transforms, the last pushed first.
     pub fn evaluate_stack(&mut self) {
         let stack = std::mem::take(&mut self.stack);

@@ -1,13 +1,17 @@
 //! The Rust port of the plain-value helpers of `packages/core/src/icons/`.
 //!
 //! Providers, the Iconify client and everything that takes a `SceneGraph` stay in TypeScript, and
-//! so do the SVG extractors and `scalePathInfos`, whose paint, opacity and path parsing are ported
-//! only in the napi crates `core-icons-svg-rs` and `sg-parse-path-rs`.
+//! so do the SVG extractors, which walk xmldom elements. `scalePathInfos` runs on the shared
+//! `svgpath`, `sg-parse-path` and `core-svg-paint` crates.
 
 #![forbid(unsafe_code)]
 
+use core_svg_paint::normalize_svg_paint;
+use ferrigura_jsmath::node::hypot;
 use js_value::{JsValue, ops};
 use serde_json::json;
+use sg_parse_path::parse_svg_path;
+use svgpath::SvgPath;
 
 use crate::js;
 
@@ -80,6 +84,130 @@ pub fn is_svg_path_shown(path: serde_json::Value) -> Result<bool, String> {
     Ok(true)
 }
 
+/// `svgpath(d)` for `path.d`: a string parses; `undefined` and `null` throw reading `length`.
+fn svg_path(d: &JsValue) -> Result<SvgPath, String> {
+    match d {
+        JsValue::String(units) => Ok(SvgPath::new(units)),
+        JsValue::Undefined | JsValue::Null => {
+            Err("TypeError: Cannot read properties of undefined (reading 'length')".into())
+        }
+        _ => Err("TypeError: path.charCodeAt is not a function".into()),
+    }
+}
+
+/// `path.transform` when `transform && transform !== 'none'` applies it.
+fn applied_transform(path: &JsValue) -> Result<Option<String>, String> {
+    let transform = ops::get(path, "transform")?;
+    if !ops::truthy(&transform) {
+        return Ok(None);
+    }
+    match transform {
+        JsValue::String(units) if units != js_value::units("none") => {
+            Ok(Some(String::from_utf16_lossy(&units)))
+        }
+        JsValue::String(_) => Ok(None),
+        _ => Err("TypeError: transformString.split is not a function".into()),
+    }
+}
+
+/// `transformStrokeScale` (`packages/core/src/icons/svg.ts:359`).
+fn transform_stroke_scale(transform: Option<&str>) -> f64 {
+    let Some(transform) = transform else {
+        return 1.0;
+    };
+    let mut probe = SvgPath::new(&js_value::units("M0 0 L1 0 M0 0 L0 1"));
+    probe.transform(transform).abs();
+    let points: Vec<(f64, f64)> = probe
+        .segments
+        .iter()
+        .filter(|s| s.cmd == b'M' || s.cmd == b'L')
+        .map(|s| {
+            let at = |i: usize| s.params.get(i).copied().unwrap_or(f64::NAN);
+            (at(0), at(1))
+        })
+        .collect();
+    if points.len() < 4 {
+        return 1.0;
+    }
+    let x_scale = hypot(points[1].0 - points[0].0, points[1].1 - points[0].1);
+    let y_scale = hypot(points[3].0 - points[2].0, points[3].1 - points[2].1);
+    js_min(x_scale, y_scale)
+}
+
+/// `Math.min(a, b)`: NaN wins, and -0 is below 0.
+fn js_min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a == b {
+        if a.is_sign_negative() { a } else { b }
+    } else {
+        a.min(b)
+    }
+}
+
+/// `normalizeSVGPaint(value)`: `null` stays `null`; anything but a string throws on `trim`.
+fn paint(value: &JsValue) -> Result<Option<String>, String> {
+    match value {
+        JsValue::Null => Ok(None),
+        JsValue::String(units) => Ok(normalize_svg_paint(
+            Some(&String::from_utf16_lossy(units)),
+            None,
+        )),
+        _ => Err("TypeError: value.trim is not a function".into()),
+    }
+}
+
+/// Port of `scalePathInfos` (`packages/core/src/icons/svg.ts:379`).
+pub fn scale_path_infos(
+    path_infos: Vec<serde_json::Value>,
+    scale_x: f64,
+    scale_y: f64,
+    offset_x: Option<f64>,
+    offset_y: Option<f64>,
+) -> Result<serde_json::Value, String> {
+    let (offset_x, offset_y) = (offset_x.unwrap_or(0.0), offset_y.unwrap_or(0.0));
+    let mut out = Vec::with_capacity(path_infos.len());
+    for raw in &path_infos {
+        let path = value(raw)?;
+        let mut transformed = svg_path(&ops::get(&path, "d")?)?;
+        let transform = applied_transform(&path)?;
+        if let Some(transform) = &transform {
+            transformed.transform(transform);
+        }
+        if scale_x != 1.0 || scale_y != 1.0 {
+            transformed.scale(scale_x, Some(scale_y));
+        }
+        if offset_x != 0.0 || offset_y != 0.0 {
+            transformed.translate(offset_x, Some(offset_y));
+        }
+        // Arcs become curves before rounding, as `parseSVGPath` would turn them anyway.
+        transformed.abs();
+        svgpath::unshort(&mut transformed.segments);
+        svgpath::unarc(&mut transformed.segments);
+        let scaled_d = transformed.round(2).to_js_string();
+        let fill = paint(&ops::get(&path, "fill")?)?;
+        let stroke = paint(&ops::get(&path, "stroke")?)?;
+        let field = |key: &str| raw.get(key).cloned().unwrap_or_else(js::undefined);
+        let vector_network = parse_svg_path(
+            scaled_d,
+            field("fillRule"),
+            json!({ "includeOpenRegions": fill.is_some() && stroke.is_none() }),
+        )?;
+        let stroke_width = ops::to_number(&ops::get(&path, "strokeWidth")?)?
+            * transform_stroke_scale(transform.as_deref())
+            * js_min(scale_x, scale_y);
+        out.push(json!({
+            "vectorNetwork": vector_network,
+            "fill": fill,
+            "stroke": stroke,
+            "strokeWidth": js::number(stroke_width),
+            "strokeCap": field("strokeCap"),
+            "strokeJoin": field("strokeJoin"),
+        }));
+    }
+    Ok(serde_json::Value::Array(out))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +229,19 @@ mod tests {
         let hidden = json!({"elements": [{"visible": true}, {"visible": false}]});
         assert_eq!(is_svg_path_shown(hidden), Ok(false));
         assert!(is_svg_path_shown(json!({})).is_err());
+    }
+
+    #[test]
+    fn scales_stroke_width_with_transform_and_scale() {
+        let path = json!({
+            "d": "M0 0L10 0", "fill": "red", "stroke": null, "strokeWidth": 2,
+            "strokeCap": "round", "strokeJoin": "miter", "fillRule": "NONZERO",
+            "transform": "scale(2)", "elements": []
+        });
+        let out = scale_path_infos(vec![path], 0.5, 0.25, None, None).unwrap_or_default();
+        assert_eq!(out[0]["strokeWidth"].as_f64(), Some(1.0));
+        assert_eq!(out[0]["fill"], json!("red"));
+        assert_eq!(out[0]["strokeCap"], json!("round"));
+        assert!(scale_path_infos(vec![json!({"fill": null})], 1.0, 1.0, None, None).is_err());
     }
 }

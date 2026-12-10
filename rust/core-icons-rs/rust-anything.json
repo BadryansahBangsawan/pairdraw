@@ -77,6 +77,48 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "scalePathInfos",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 379,
+      "params": [
+        {
+          "name": "pathInfos",
+          "ts_type": "IconPathInfo[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scaleX",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scaleY",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "offsetX",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "offsetY",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "IconData['paths']",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -170,12 +212,6 @@
       "file": "packages/core/src/icons/svg.ts",
       "line": 336,
       "reason": "uses `IconifyIcon`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "scalePathInfos",
-      "file": "packages/core/src/icons/svg.ts",
-      "line": 379,
-      "reason": "needs svgpath 2.6.0 `round(d)` (with `Number.prototype.toFixed`), which rust/shared/svgpath does not mirror yet; parseSVGPath (rust/shared/sg-parse-path) and normalizeSVGPaint (rust/shared/core-svg-paint) are ready"
     }
   ],
   "end_state": "scaffold"

@@ -64,6 +64,7 @@ const specs = {
   createPathStroke: [[1, 0, 0, 0], 'json', false],
   parseIconName: [[0], 'json', false],
   isSVGPathShown: [[1], 'raw', false],
+  scalePathInfos: [[1, 0, 0, 0, 0], 'json', false],
 }
 const classes = {
 
@@ -447,6 +448,342 @@ module.exports.isSVGPathShown = function isSVGPathShown (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `scalePathInfos`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.scalePathInfos
+const call = native.scalePathInfosWire
+const encode = (a0, a1, a2, a3, a4) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
+{
+const at1 = at
+wU8(0)
+let n1 = 0, r1 = 0
+for (const k1 in v0) {
+switch (k1) {
+case "d": {
+wU8(0)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+case "fill": {
+wU8(1)
+r1++
+const f1 = v0[k1]
+if (f1 === undefined) {
+return false
+wU8(0)
+} else if (f1 === null) {
+wU8(2)
+} else {
+wU8(1)
+if (typeof f1 !== 'string') return false
+wStr(f1)
+}
+break
+}
+case "stroke": {
+wU8(2)
+r1++
+const f1 = v0[k1]
+if (f1 === undefined) {
+return false
+wU8(0)
+} else if (f1 === null) {
+wU8(2)
+} else {
+wU8(1)
+if (typeof f1 !== 'string') return false
+wStr(f1)
+}
+break
+}
+case "strokeWidth": {
+wU8(3)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'number') return false
+wF64(f1)
+break
+}
+case "strokeCap": {
+wU8(4)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+case "strokeJoin": {
+wU8(5)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+case "fillRule": {
+wU8(6)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+case "fillOpacity": {
+wU8(7)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'number') return false
+wF64(f1)
+break
+}
+case "strokeOpacity": {
+wU8(8)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'number') return false
+wF64(f1)
+break
+}
+case "clipPaths": {
+wU8(9)
+const f1 = v0[k1]
+if (f1 === undefined) {
+wU8(0)
+} else if (f1 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (!Array.isArray(f1)) return false
+wU8(1)
+wU32(f1.length)
+for (let i2 = 0; i2 < f1.length; i2++) {
+const v2 = f1[i2]
+if (v2 === null || typeof v2 !== 'object' || Array.isArray(v2)) return false
+{
+const at3 = at
+wU8(0)
+let n3 = 0, r3 = 0
+for (const k3 in v2) {
+switch (k3) {
+case "id": {
+wU8(0)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'string') return false
+wStr(f3)
+break
+}
+case "paths": {
+wU8(1)
+r3++
+const f3 = v2[k3]
+if (!Array.isArray(f3)) return false
+wU8(1)
+wU32(f3.length)
+for (let i4 = 0; i4 < f3.length; i4++) {
+const v4 = f3[i4]
+if (!wDyn(v4)) return false
+}
+break
+}
+case "units": {
+wU8(2)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'string') return false
+wStr(f3)
+break
+}
+case "visible": {
+wU8(3)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'boolean') return false
+wU8(f3 ? 1 : 0)
+break
+}
+default: return false
+}
+if (++n3 > 255) return false
+}
+if (r3 !== 4) return false
+iv.setUint8(at3, n3)
+}
+}
+}
+break
+}
+case "transform": {
+wU8(10)
+const f1 = v0[k1]
+if (f1 === undefined) {
+wU8(0)
+} else if (f1 === null) {
+wU8(2)
+} else {
+wU8(1)
+if (typeof f1 !== 'string') return false
+wStr(f1)
+}
+break
+}
+case "elements": {
+wU8(11)
+r1++
+const f1 = v0[k1]
+if (!Array.isArray(f1)) return false
+wU8(1)
+wU32(f1.length)
+for (let i2 = 0; i2 < f1.length; i2++) {
+const v2 = f1[i2]
+if (v2 === null || typeof v2 !== 'object' || Array.isArray(v2)) return false
+{
+const at3 = at
+wU8(0)
+let n3 = 0, r3 = 0
+for (const k3 in v2) {
+switch (k3) {
+case "key": {
+wU8(0)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'number') return false
+wF64(f3)
+break
+}
+case "kind": {
+wU8(1)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'string') return false
+wStr(f3)
+break
+}
+case "name": {
+wU8(2)
+r3++
+const f3 = v2[k3]
+if (f3 === undefined) {
+return false
+wU8(0)
+} else if (f3 === null) {
+wU8(2)
+} else {
+wU8(1)
+if (typeof f3 !== 'string') return false
+wStr(f3)
+}
+break
+}
+case "opacity": {
+wU8(3)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'number') return false
+wF64(f3)
+break
+}
+case "visible": {
+wU8(4)
+r3++
+const f3 = v2[k3]
+if (typeof f3 !== 'boolean') return false
+wU8(f3 ? 1 : 0)
+break
+}
+case "clip": {
+wU8(5)
+r3++
+const f3 = v2[k3]
+if (f3 === undefined) {
+return false
+wU8(0)
+} else if (f3 === null) {
+wU8(2)
+} else {
+wU8(1)
+if (typeof f3 !== 'number') return false
+wF64(f3)
+}
+break
+}
+default: return false
+}
+if (++n3 > 255) return false
+}
+if (r3 !== 6) return false
+iv.setUint8(at3, n3)
+}
+}
+break
+}
+default: return false
+}
+if (++n1 > 255) return false
+}
+if (r1 !== 10) return false
+iv.setUint8(at1, n1)
+}
+}
+if (typeof a1 !== 'number') return false
+wF64(a1)
+if (typeof a2 !== 'number') return false
+wF64(a2)
+if (a3 === undefined) {
+wU8(0)
+} else if (a3 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a3 !== 'number') return false
+wF64(a3)
+}
+if (a4 === undefined) {
+wU8(0)
+} else if (a4 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a4 !== 'number') return false
+wF64(a4)
+}
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.scalePathInfos = function scalePathInfos (a0, a1, a2, a3, a4) {
+  try {
+    if (arguments.length <= 5 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3, a4) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

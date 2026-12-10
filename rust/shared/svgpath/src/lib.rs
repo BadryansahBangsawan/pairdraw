@@ -26,15 +26,18 @@
 //! messages match it: `lib/path_parse.js`, `lib/a2c.js`, `lib/matrix.js`,
 //! `lib/transform_parse.js`, `lib/ellipse.js`, and from `lib/svgpath.js` the lazy transform stack
 //! with `translate`, `scale`, `rotate`, `skewX`, `skewY`, `matrix`, `transform` and `toString`
-//! ([`SvgPath`]), plus `abs`, `unshort`, `unarc` and `iterate`. Error messages are UTF-16 code
+//! ([`SvgPath`]), plus `abs`, `unshort`, `unarc`, `round` (with `Number.prototype.toFixed`) and
+//! `iterate`. Error messages are UTF-16 code
 //! units, as JS has them.
 
 #![forbid(unsafe_code)]
 
 use ferrigura_jsmath::node;
 
+mod round;
 mod transform;
 
+pub use round::{round, to_fixed};
 pub use transform::{Ellipse, Matrix, SvgPath, transform_parse};
 
 /// One segment: the command letter and its parameters.

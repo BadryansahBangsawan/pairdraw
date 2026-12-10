@@ -64,6 +64,22 @@ pub fn is_svg_path_shown(path: String) -> napi::Result<bool> {
     })
 }
 
+/// `scalePathInfos`.
+#[napi(js_name = "scalePathInfos")]
+pub fn scale_path_infos(
+    path_infos: String,
+    scale_x: f64,
+    scale_y: f64,
+    offset_x: Option<f64>,
+    offset_y: Option<f64>,
+) -> napi::Result<String> {
+    run(move || {
+        let path_infos = crate::js::from_json(&path_infos)?;
+        let out = port::scale_path_infos(path_infos, scale_x, scale_y, offset_x, offset_y)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -226,6 +242,56 @@ pub fn is_svg_path_shown_wire() -> napi::Result<f64> {
         let path: serde_json::Value = wire::read_value(r, &S_IS_SVG_PATH_SHOWN_0)?;
         let out = &port::is_svg_path_shown(path)?;
         w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_SCALE_PATH_INFOS_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("d", wire::Schema::Str16),
+    ("fill", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("stroke", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("strokeWidth", wire::Schema::Num),
+    ("strokeCap", wire::Schema::Str16),
+    ("strokeJoin", wire::Schema::Str16),
+    ("fillRule", wire::Schema::Str16),
+    ("fillOpacity", wire::Schema::Num),
+    ("strokeOpacity", wire::Schema::Num),
+    (
+        "clipPaths",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            ("id", wire::Schema::Str16),
+            ("paths", wire::Schema::List(&wire::Schema::Dyn)),
+            ("units", wire::Schema::Str16),
+            ("visible", wire::Schema::Bool),
+        ]))),
+    ),
+    ("transform", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "elements",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("key", wire::Schema::Num),
+            ("kind", wire::Schema::Str16),
+            ("name", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("opacity", wire::Schema::Num),
+            ("visible", wire::Schema::Bool),
+            ("clip", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+]));
+static S_SCALE_PATH_INFOS_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `scalePathInfos` over the binary wire.
+#[napi(js_name = "scalePathInfosWire")]
+pub fn scale_path_infos_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let path_infos: Vec<serde_json::Value> =
+            r.list(|r| wire::read_value(r, S_SCALE_PATH_INFOS_0.inner()))?;
+        let scale_x: f64 = r.f64()?;
+        let scale_y: f64 = r.f64()?;
+        let offset_x: Option<f64> = r.opt_js(|r| r.f64())?;
+        let offset_y: Option<f64> = r.opt_js(|r| r.f64())?;
+        let out = &port::scale_path_infos(path_infos, scale_x, scale_y, offset_x, offset_y)?;
+        wire::write_value(w, out, &S_SCALE_PATH_INFOS_OUT)?;
         Ok(())
     })
 }

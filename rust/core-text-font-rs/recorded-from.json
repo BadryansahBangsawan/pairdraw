@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/text/font/",
+  "files": 20,
+  "fingerprint": "24ce20214fdb85d9",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 930,
+  "cases_hash": "b6e68e39ff953094",
+  "generated": 930,
+  "dropped": 0,
+  "inapplicable": 0
+}

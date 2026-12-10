@@ -1,0 +1,530 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/text/font/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-text-font-rs",
+  "exports": [
+    {
+      "name": "isDocumentFontFileName",
+      "file": "packages/core/src/text/font/document.ts",
+      "line": 166,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasFamilyFace",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "faces",
+          "ts_type": "readonly FaceWeight[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "italic",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nearestFamilyFace",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "faces",
+          "ts_type": "readonly FamilyFace[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "italic",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FamilyFace | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fontFaceRenderFamily",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 94,
+      "params": [
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fontWeightMatchOrder",
+      "file": "packages/core/src/text/font/style.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "readonly number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createFontFaceBatch",
+      "file": "packages/core/src/text/font/batch.ts",
+      "line": 25,
+      "reason": "uses `FontFaceBatchOptions`, which has function members"
+    },
+    {
+      "name": "BundledFonts",
+      "file": "packages/core/src/text/font/bundled.ts",
+      "line": 36,
+      "reason": "class: `setLocator`: uses `BundledFontLocator`, which has function members"
+    },
+    {
+      "name": "FamilyFaceCatalog",
+      "file": "packages/core/src/text/font/catalog.ts",
+      "line": 26,
+      "reason": "class: `FamilyFaceCatalog constructor`: uses `FamilyFaceSources`, which has function members"
+    },
+    {
+      "name": "makeParagraphBuilder",
+      "file": "packages/core/src/text/font/collection.ts",
+      "line": 29,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resetFontCollection",
+      "file": "packages/core/src/text/font/collection.ts",
+      "line": 55,
+      "reason": "uses `TypefaceFontProvider`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "documentFontsOf",
+      "file": "packages/core/src/text/font/document.ts",
+      "line": 72,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "registerDocumentFonts",
+      "file": "packages/core/src/text/font/document.ts",
+      "line": 81,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareDocumentFonts",
+      "file": "packages/core/src/text/font/document.ts",
+      "line": 114,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "mergeArchiveFonts",
+      "file": "packages/core/src/text/font/document.ts",
+      "line": 132,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "documentFontData",
+      "file": "packages/core/src/text/font/document.ts",
+      "line": 157,
+      "reason": "reads the fontManager singleton"
+    },
+    {
+      "name": "facesFromStyles",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 28,
+      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs"
+    },
+    {
+      "name": "standardFace",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 38,
+      "reason": "needs standardStyleName from scene-graph font-style (napi crate font-style-rs only)"
+    },
+    {
+      "name": "standardFaces",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 43,
+      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs"
+    },
+    {
+      "name": "fontFaceFromFigmaFontName",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 80,
+      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs"
+    },
+    {
+      "name": "browserFaceDescriptors",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 109,
+      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs; also takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "fontFeatureTags",
+      "file": "packages/core/src/text/font/features.ts",
+      "line": 9,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "shardCovers",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 39,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "glyphIndex",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 67,
+      "reason": "uses `HarfBuzzFont`, which mentions `HarfBuzzModule`, a class or library type"
+    },
+    {
+      "name": "hasGlyphOutlines",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 100,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "measureTextWithFont",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 128,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "fontDecorationMetricsSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 168,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "fontVerticalMetricsSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 196,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "fontGlyphCoverageSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 215,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "fontHasGlyphSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 225,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "getGlyphOutlineMetricsSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 233,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "shapedAdvancesSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 264,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "glyphOutlineSourceSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 309,
+      "reason": "uses `GlyphOutlineSource`, which has function members"
+    },
+    {
+      "name": "shardOutlineSources",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 322,
+      "reason": "uses `GlyphOutlineSource`, which has function members"
+    },
+    {
+      "name": "glyphAdvanceSync",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 356,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "probeGlyphOutlineCommands",
+      "file": "packages/core/src/text/font/glyphs.ts",
+      "line": 367,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "isHarfBuzzLoaded",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 26,
+      "reason": "reads the module-level HarfBuzz WASM module and font caches"
+    },
+    {
+      "name": "loadHarfBuzz",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 35,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "setHarfBuzzSubsetLocator",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 59,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "loadHarfBuzzSubsetter",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 116,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "harfBuzzFont",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 161,
+      "reason": "uses `HarfBuzzFont`, which mentions `HarfBuzzModule`, a class or library type"
+    },
+    {
+      "name": "fontInstance",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 180,
+      "reason": "uses `HarfBuzzFont`, which mentions `HarfBuzzModule`, a class or library type"
+    },
+    {
+      "name": "glyphCommands",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 224,
+      "reason": "uses `HarfBuzzFont`, which mentions `HarfBuzzModule`, a class or library type"
+    },
+    {
+      "name": "shapeText",
+      "file": "packages/core/src/text/font/harfbuzz.ts",
+      "line": 297,
+      "reason": "uses `HarfBuzzFont`, which mentions `HarfBuzzModule`, a class or library type"
+    },
+    {
+      "name": "fontInstanceVariations",
+      "file": "packages/core/src/text/font/instance.ts",
+      "line": 21,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "staticFontInstance",
+      "file": "packages/core/src/text/font/instance.ts",
+      "line": 38,
+      "reason": "runs the HarfBuzz subsetter WASM"
+    },
+    {
+      "name": "LocalFonts",
+      "file": "packages/core/src/text/font/local.ts",
+      "line": 7,
+      "reason": "class: async or generator method `requestAccess`"
+    },
+    {
+      "name": "FontManager",
+      "file": "packages/core/src/text/font/manager.ts",
+      "line": 92,
+      "reason": "class: async or generator method `requestLocalFontAccess`, async or generator method `listFamilies`, async or generator method `listFamilyOptions`, async or generator method `ensureNodeFont`, async or generator method `markLoaded`, async or generator method `ensureCJKFallback`"
+    },
+    {
+      "name": "faceStyleName",
+      "file": "packages/core/src/text/font/names.ts",
+      "line": 18,
+      "reason": "reads the fontManager singleton"
+    },
+    {
+      "name": "textStyleName",
+      "file": "packages/core/src/text/font/names.ts",
+      "line": 26,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "faceForStyle",
+      "file": "packages/core/src/text/font/names.ts",
+      "line": 53,
+      "reason": "uses `FamilyFace`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textFaceName",
+      "file": "packages/core/src/text/font/names.ts",
+      "line": 66,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "collectNamedNodeFontFaces",
+      "file": "packages/core/src/text/font/names.ts",
+      "line": 77,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "leaseFontProvider",
+      "file": "packages/core/src/text/font/provider.ts",
+      "line": 15,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readFontReadiness",
+      "file": "packages/core/src/text/font/readiness.ts",
+      "line": 123,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "SharedReads",
+      "file": "packages/core/src/text/font/reads.ts",
+      "line": 8,
+      "reason": "class: `read`: takes or returns a function"
+    },
+    {
+      "name": "sameFontFile",
+      "file": "packages/core/src/text/font/reads.ts",
+      "line": 29,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "withHarfBuzz",
+      "file": "packages/core/src/text/font/reads.ts",
+      "line": 39,
+      "reason": "generic over `T`: values of any shape, functions included"
+    },
+    {
+      "name": "UnsupportedFontFormatError",
+      "file": "packages/core/src/text/font/sources.ts",
+      "line": 30,
+      "reason": "class: extends another class, public field `reason`"
+    },
+    {
+      "name": "chooseLocalFontMatch",
+      "file": "packages/core/src/text/font/style.ts",
+      "line": 48,
+      "reason": "needs parseFontStyle/namesWeight/namesWidth/normalizeFontFamily from font-style (napi crate font-style-rs only)"
+    },
+    {
+      "name": "findLocalFont",
+      "file": "packages/core/src/text/font/style.ts",
+      "line": 104,
+      "reason": "needs font-style helpers via chooseLocalFontMatch and styleSpelling (napi crate font-style-rs only)"
+    },
+    {
+      "name": "fontTableView",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 34,
+      "reason": "uses `DataView`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isVariableFont",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 39,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "hasTrueTypeOutlines",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 47,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "fontAxes",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 141,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "hasNamedInstance",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 152,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {}); needs styleSpelling (font-style-rs only)"
+    },
+    {
+      "name": "namedInstances",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 159,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "namedInstanceVariations",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 179,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {}); needs styleSpelling/styleToWeight (font-style-rs only)"
+    },
+    {
+      "name": "sfntFontName",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 207,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "sfntFamilyNames",
+      "file": "packages/core/src/text/font/variation.ts",
+      "line": 219,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "isWOFF2",
+      "file": "packages/core/src/text/font/woff2.ts",
+      "line": 4,
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+    },
+    {
+      "name": "sfntFont",
+      "file": "packages/core/src/text/font/woff2.ts",
+      "line": 13,
+      "reason": "decodes WOFF2 through the woff2-encoder WASM module"
+    }
+  ],
+  "end_state": "scaffold"
+}

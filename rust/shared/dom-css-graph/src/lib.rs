@@ -7,6 +7,7 @@
 
 mod behaviour;
 mod border;
+mod controls;
 mod drawn;
 mod encode;
 mod flow;
@@ -15,6 +16,8 @@ mod js;
 mod num;
 mod position;
 mod read;
+mod references;
+mod stacking;
 mod text;
 
 use js_json::Json;
@@ -82,6 +85,66 @@ fn apply_paragraphs_op(g: &mut Graph, op: Op<'_>) -> R<String> {
         },
     )?;
     Ok(encode(&JsValue::Undefined))
+}
+
+/// The `applyStacking` op: `id` (the container), `style`, and `parts`, a list of `{ id, style }`.
+fn apply_stacking_op(g: &mut Graph, op: Op<'_>) -> R<String> {
+    let id = sg_script::read::text(op, "id")?;
+    read::node_named(g, &id)?;
+    let style = read::style(op)?;
+    let Some(Json::Arr(items)) = field(op, "parts") else {
+        return Err(invalid("\"parts\" must be a list"));
+    };
+    let mut parts = Vec::new();
+    for item in items {
+        let Json::Obj(entries) = item else {
+            return Err(invalid("\"parts\" must be a list of objects"));
+        };
+        let part_id = sg_script::read::text(entries, "id")?;
+        read::node_named(g, &part_id)?;
+        parts.push(stacking::Painted {
+            id: part_id,
+            style: read::style(entries)?,
+        });
+    }
+    stacking::apply_stacking(g, &id, &style, &parts)?;
+    Ok(encode(&JsValue::Undefined))
+}
+
+/// The `referencedLayers` op: `root`, `variants`, `references` and `taken` (element keys).
+fn referenced_layers_op(g: &Graph, op: Op<'_>) -> R<String> {
+    let text_list = |key: &str, items: &[Json]| -> R<Vec<Vec<u16>>> {
+        items
+            .iter()
+            .map(|item| match item {
+                Json::Str(text) => Ok(text.clone()),
+                _ => Err(invalid(format!("\"{key}\" must be a list of strings"))),
+            })
+            .collect()
+    };
+    let root = references::element(field(op, "root"))?;
+    let Some(Json::Arr(variants)) = field(op, "variants") else {
+        return Err(invalid("\"variants\" must be a list"));
+    };
+    let variants: Vec<scene_graph::types::JsString> = text_list("variants", variants)?
+        .into_iter()
+        .map(scene_graph::types::JsString)
+        .collect();
+    let Some(Json::Obj(entries)) = field(op, "references") else {
+        return Err(invalid("\"references\" must be an object"));
+    };
+    let mut models: Vec<(Vec<u16>, references::Component)> = Vec::new();
+    for (id, model) in entries {
+        models.push((id.clone(), references::component(Some(model))?));
+    }
+    let taken = match field(op, "taken") {
+        None | Some(Json::Null) => Vec::new(),
+        Some(Json::Arr(items)) => text_list("taken", items)?,
+        Some(_) => return Err(invalid("\"taken\" must be a list")),
+    };
+    Ok(encode(&references::referenced_layers(
+        g, root, &variants, &models, &taken,
+    )?))
 }
 
 /// `flowOf(op)`.
@@ -277,6 +340,23 @@ pub fn dom_css_ops(
             read::node(g, op, "id").map(|owner| encode(&ids(behaviour::owner_variants(g, owner))))
         }
         "collectionVariables" => Ok(encode(&ids(collection_variables(g)))),
+        "referenceValues" => (|| {
+            let instance = read::node(g, op, "instance")?;
+            let component = references::component(field(op, "component"))?;
+            Ok(encode(&references::reference_values(
+                g, instance, &component,
+            )?))
+        })(),
+        "placementOnly" => (|| {
+            let element = references::element(field(op, "element"))?;
+            Ok(encode(&references::placement_only_op(element)))
+        })(),
+        "referencedLayers" => referenced_layers_op(g, op),
+        "behaviourControls" => (|| {
+            let root = sg_script::read::text(op, "root")?;
+            Ok(encode(&controls::behaviour_controls(g, &root)?))
+        })(),
+        "applyStacking" => apply_stacking_op(g, op),
         _ => return None,
     })
 }

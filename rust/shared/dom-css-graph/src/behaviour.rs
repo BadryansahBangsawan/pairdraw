@@ -9,7 +9,7 @@ use scene_graph::scene::icons::read_icon;
 use scene_graph::types::{ComponentPropertyDefinition, ComponentPropertyType, JsString, SceneNode};
 
 /// `value[key]` of a record.
-fn member<'v>(value: &'v JsValue, key: &str) -> Option<&'v JsValue> {
+pub(crate) fn member<'v>(value: &'v JsValue, key: &str) -> Option<&'v JsValue> {
     match value {
         JsValue::Object(object) => object.get(key),
         _ => None,
@@ -17,7 +17,7 @@ fn member<'v>(value: &'v JsValue, key: &str) -> Option<&'v JsValue> {
 }
 
 /// A string member, as text units; `undefined` and absent are both `None`.
-fn string_member<'v>(value: &'v JsValue, key: &str) -> Option<&'v Vec<u16>> {
+pub(crate) fn string_member<'v>(value: &'v JsValue, key: &str) -> Option<&'v Vec<u16>> {
     match member(value, key) {
         Some(JsValue::String(text)) => Some(text),
         _ => None,
@@ -36,11 +36,11 @@ fn boolean_arg_name(kind: &[u16], value_id: &[u16]) -> Vec<u16> {
     })
 }
 
-fn string(text: &[u16]) -> JsValue {
+pub(crate) fn string(text: &[u16]) -> JsValue {
     JsValue::String(text.to_vec())
 }
 
-fn object(members: Vec<(&str, JsValue)>) -> JsValue {
+pub(crate) fn object(members: Vec<(&str, JsValue)>) -> JsValue {
     let mut out = JsObject::new();
     for (key, value) in members {
         out.insert(key, value);

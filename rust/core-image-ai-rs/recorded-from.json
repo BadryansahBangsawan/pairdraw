@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/tools/image-ai/",
+  "files": 4,
+  "fingerprint": "53cdd67a1f22d3fd",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 509,
+  "cases_hash": "eb8a167f08affee4",
+  "generated": 509,
+  "dropped": 0,
+  "inapplicable": 0
+}

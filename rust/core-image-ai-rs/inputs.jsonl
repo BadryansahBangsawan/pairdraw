@@ -1,0 +1,26 @@
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀b", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀bcd", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bccccc", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  bb  bb  bb", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["   ", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["  ﻿　", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["a\tb\nc\r\nd", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["x​y", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["ab", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["word word word word word word word word word word word word word word word word word word word word ", "Image"]}
+{"fn": "layerNameFromPrompt", "args": [" lead and trail ", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語日本語", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["ééééééééééééééééééééééééééééééééééééééééééééé", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbb", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa　　zz", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["a᠎b", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["a b c d", "Image"]}
+{"fn": "layerNameFromPrompt", "args": ["", ""]}
+{"fn": "layerNameFromPrompt", "args": ["  ", "😀"]}
+{"fn": "imageFill", "args": ["abc123"]}
+{"fn": "imageFill", "args": [""]}
+{"fn": "imageFill", "args": ["😀"]}

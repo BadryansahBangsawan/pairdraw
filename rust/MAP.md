@@ -89,9 +89,9 @@ estimates.
 | Slice | TS lines left | Needs | Rust lines (estimate) | Lanes | State |
 |---|---:|---|---:|---|---|
 | S1 graph core (no variables): typed nodes, tree, updates, restore, previews, scopes, events, source marks | 4,862 | S0 | 7,000-9,000 | 1 | done 2026-12-10: `sg-core-rs` 922/923 plus one owner-approved known difference, gate passed |
-| S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | open |
-| S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | open |
-| S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | open |
+| S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | in progress: `sg-spatial-rs` 643/643, gate passed; comments, visual bounds and guides open |
+| S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | in progress |
+| S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | in progress: part 1 `sg-features-rs` 574/574, gate passed; part 2 open |
 | S4 instances, components, slots | 2,560 | S1, S3 | ~4,000 | 1-2 | open |
 | S6 variations and scaling on instances | 345 | S4 | ~600 | with S4 | open |
 | S7 checkpoint, transfer, undo, mutation impact | 1,233 | S3, S4 | ~2,000 | 1 | open |

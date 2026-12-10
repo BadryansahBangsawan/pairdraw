@@ -10,21 +10,23 @@ Read `MAP.md` first. This file says where the last session stopped.
   row 1.6). S1 is done.
 - Shared crates (`rust/shared/`, ADR-021/026): `fflate` (0.8.3), `svgpath` (2.6.0), `culori`
   (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
-  recovery), `js-object`, `js-json`, `js-value`, `emit`, `destr` (2.0.5), `valibot` (1.5.0: the sync schemas, pipe actions, `safeParse`/`is` and
-  issues the ported exports use; no async, message stores, `lazy` or `minEntries`), `sg-css` (postcss-value-parser and
+  recovery), `js-object`, `js-json`, `js-value`, `emit`, `destr` (2.0.5), `valibot` (1.5.0: the sync schemas including `lazy`, the pipe actions including `minEntries` and
+  `maxLength`, `safeParse`/`is` and issues the ported exports use; no async or message stores), `sg-css` (postcss-value-parser and
   the scene-graph CSS helpers), `sg-parse-path`, `core-svg-paint`, `scene-graph` (the typed
   `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
-  `vector-network-rs` are now thin layers). `svgpath` also mirrors the transforms and `toString`. Check every change with
+  `vector-network-rs` are now thin layers). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
+  matches JS `toFixed`); `culori` also has the rgb-to-hsl/hwb/lab/lch/oklab converters;
+  `scene-graph` also spells the instance field lists (`instance_fields`, ADR-022). Check every change with
   `sh rust/tools/check-shared.sh rust/shared/<crate>`.
 - Holds closed and committed (each `diff` N/N, `Gate passed.`, `comparison: exact`): `fig-rs`,
   `inflate-rs`, `emit-jsx-rs`, `fig-font-rs`, `assets-rs` (removed inputs restored),
   `dom-css-react-rs`, `sg-parse-path-rs`, `read-rs`; new: `sg-color-rs`. `estree-rs`,
   `emit-jsx-rs` and `sg-css-rs` now build on shared crates and still pass. `write-rs` removed
   (ADR-025); the `ids-rs`, `sg-components-rs` and `sg-text-rs` scaffolds removed (ADR-024/025).
-- Still held: `fig-images-rs` (size 409 on `shared/js-value`, limit 368: about 165 lines are the
-  shader-paint Valibot schema) and `core-figma-api-rs` (gate `literals`, below).
+- No crate is held: `fig-images-rs` and `core-figma-api-rs` pass gate on `shared/valibot` and the
+  shared instance field lists.
 - Verification: `bun run check` exit 0 after the shared-crate and driver commits.
 - Later on 2026-12-10, up to ten Opus lanes (owner's cap since then: five) ported the plain-value
   helpers of `packages/core` (46 `core-*` crates) and the milestone-1 leftovers (`sg-formula-rs`,
@@ -39,6 +41,11 @@ Read `MAP.md` first. This file says where the last session stopped.
   layer into its own subtree makes TS overflow V8's stack at a depth that changes between runs,
   so only the events before the crash differ. The S0 spike is retired, and the op interpreter
   lives in `rust/shared/sg-script` for the slice drivers.
+- S2 partly done: `sg-spatial-rs` 643/643, gate passed (hit testing, coordinate readers, bounds,
+  snap, group bounds, draw order); comments and visual bounds are being ported; guides wait for
+  event deliveries in `sg-script`. S5 part 1 done: `sg-features-rs` 574/574, gate passed (plugin
+  data, statuses, design memory, behaviours, icon model, OkHCL payloads, FigJam readers); part 2
+  and the part 1b leftovers are being ported. S3 (variables) is running.
 
 
 ## State on 2026-12-09 (end of Phase 0)
@@ -151,7 +158,10 @@ been written, and nothing is wired or enabled.
 | `sg-parse-path-rs` | `scene-graph/src/parse-path.ts` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` | none | 1690/1690; gate passed; a thin layer over `shared/sg-parse-path` (on `shared/svgpath`) |
 | `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | `readDrawIORoot` (xmldom `Element`) | 511/511; gate passed |
 | `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1), a thin layer over `shared/sg-script` | — | 922/923 plus 1 owner-approved known difference (clone overflow); gate passed with `--accept-known-diffs 1 --node-arg=--import=$(sh rust/parity/node-tools.sh)`; recording and known difference are `.gz`; the export line in `rust-anything.json` (663) is set by hand because `refresh` keeps a stale one and gate's error-cases check then fails |
+| `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, `computeBounds`, `computeAbsoluteBounds`, `polygonVertices`, snap, group bounds and fitting, draw order | guides (need event deliveries from `sg-script`), comments, visual bounds | 643/643; gate passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
+| `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (readers and `withBehaviour`), the icon model, OkHCL payload read/clear, FigJam readers | part 2 (resize, scaling, layout, connectors, polygon) and the part 1b leftovers | 574/574; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
+| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages) |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
 | `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | `figmaStyleName` (takes a function) | 1508/1508; gate passed; `?raw` loader |
 | `assets-rs` | `pen/src/assets.ts` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` (on `shared/js-object`) | `penAssets` (`InferOutput`) | 1346/1346; gate passed |
@@ -217,8 +227,8 @@ been written, and nothing is wired or enabled.
 | `core-layout-rs` | `core/src/layout/` | `hitAutoLayoutHandle`, `autoLayoutDragValue` | Yoga layout and auto-layout changes (`SceneGraph`, Yoga) | 3313/3313; gate passed |
 | `core-svg-rs` | `core/src/io/formats/svg/` | 11 exports (`formatColor`, `formatSolidColor`, `solidFillOpacity`, `parseSVGViewBox`, ...) | SVG document readers and renderers (`SceneGraph`) | 3731/3731; gate passed; on `shared/xmldom` and `shared/sg-color` |
 | `core-design-tokens-rs` | `core/src/io/formats/design-tokens/` | 20 exports (`referencePath`, `decodeColor`, `colorTokenValue`, `shadowTokenValue`, ...) | token import/export (`SceneGraph`) | 4160/4160 with messages; gate passed; on `shared/valibot` and `shared/sg-color`; record and gate with the `?raw` loader and `--node-arg=--conditions=bun`; `tokenTree` keeps JS object identity, so a group that is also a placed token changes the caller's token as in TS |
-| `core-design-tokens-css-rs` | `core/src/io/formats/design-tokens/css/` | `namesFont` | stylesheet readers and patchers (css-tree); `formatCSSColor` (`--keep`: `shared/culori` lacks the rgb-to-hsl/hwb/lab/lch/oklab converters) | 252/252; gate passed |
-| `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown` | icon providers, placement and recolor (network, `SceneGraph`); `scalePathInfos` (`--keep`: needs svgpath's `round`, with JS `toFixed`, which `shared/svgpath` lacks); `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (`--keep`: walk xmldom `Element`s through helpers no crate ports yet, and need `parseSVGFragment`) | 772/772; gate passed; object-marker wire patch |
+| `core-design-tokens-css-rs` | `core/src/io/formats/design-tokens/css/` | `namesFont`, `formatCSSColor` (on `shared/culori`) | stylesheet readers and patchers (css-tree) | 473/473; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
+| `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown`, `scalePathInfos` (on `shared/svgpath` `round`) | icon providers, placement and recolor (network, `SceneGraph`); `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (`--keep`: walk xmldom `Element`s through helpers no crate ports yet, and need `parseSVGFragment`) | 1035/1035; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
 | `core-library-rs` | `core/src/library/` | 7 exports (`canonicalJSONString`, `contentHash`, `isValidLibraryId`, ...) | library publishing and manifest diffs (`SceneGraph`) | 2034/2034; gate passed; `contentHash` on sha2; both wire patches plus a local `read_dyn` patch that escapes marker-shaped plain-object arguments (re-apply after `refresh`) |
 | `core-fig-export-rs` | `core/src/io/formats/fig/export/` | `encodeFigFilePayload` | `.fig` export and record preparation (`SceneGraph`) | 203/203; gate passed; both wire patches; errors compared by class |
 | `core-history-rs` | `core/src/editor/history/` | `diffFields`, `writeRecord` | document change capture and replay (`SceneGraph`, editor) | 599/599; gate passed; bridged with `--as-json T`; errors compared by class |
@@ -229,6 +239,7 @@ been written, and nothing is wired or enabled.
 | `core-diff-rs` | `core/src/tools/analyze/diff/` | `formatOperations`, `parseOperations` | diff planning and application (`SceneGraph`); `jsxPatch` (`--keep`: jsdiff 8.0.4 has no shared Rust copy) | 584/584; gate passed; object-marker wire patch |
 | `core-tools-rs` | `core/src/tools/` | `buildDebugLog`, `nodeNotFound`, `parseToolColor`, `parseOptionalToolColor` | `textRangeError` (`--keep`: grapheme code in a napi crate), `nodeTraversalInput`, `nodeIdsField` (Valibot schemas) | 1118/1118; gate passed; record and gate with `--node-arg=--conditions=bun`; both wire patches |
 | `core-stock-photo-rs` | `core/src/tools/stock-photo/` | `parsePhotoRequests` (on `shared/destr`) | — | 244/244; gate passed |
+| `core-figma-api-rs` | `core/src/figma-api/` | the pure helpers, `isOverrideMarkerField` (on `shared/scene-graph` `instance_fields`), `parseFigmaEffects`, `tryParseFigmaEffects`, `parseFigmaPaints` (on `shared/valibot`) | 88 exports that take a `SceneGraph`, proxy internals, a function or a class | 3788/3788 with messages; gate passed; object-marker wire patch; every pre-Valibot input kept in `inputs.jsonl` (`--from-tests` replaces `test-inputs.jsonl`) |
 | `core-clipboard-rs` | `core/src/editor/clipboard/` | `addsRenamed`, `clipboardImportHasDependencies`, `clipboardImportHasConflicts` | paste and import (`SceneGraph`, editor) | 781/781; gate passed |
 | `core-editor-rs` | `core/src/editor/` | `scenePixelColor`, `opacityFromBuffer` | 66 editor exports (editor, `SceneGraph`) | 527/527; gate passed; `?raw` loader |
 | `core-image-ai-rs` | `core/src/tools/image-ai/` | `layerNameFromPrompt`, `imageFill` | `orientationFor` (bridge cannot read its return type), provider calls (network) | 509/509; gate passed; object-marker wire patch; `?raw` loader |
@@ -257,14 +268,12 @@ Held for the owner, not committed (crates stay in the worktree):
 |---|---|---|
 | `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
 | `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/`, `design-memory/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
-| `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (569 lines, limit 368) | uses `shared/js-json`; still holds about 150 lines of JS value semantics and the shader-paint Valibot schema (139 lines). Waits for the S1 shared value model and S5's shaders, not a `[[size]]` decision. Re-add `js-json` and `sha1` to `Cargo.toml` after `refresh` |
 | kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
 | fig `document/dependency-closure`, `document/replaced-layers`, `document/bindings/references` (its export returns a function), `instance-overrides/source-children`, `fields`, `occurrence/claims`, `scale/layout`, `style/inherited-text`, `node-change/instance/geometry`, `instance/linkage`, `export/assignments/nested` | not bridgeable now | every export takes `SceneGraph`/`SceneNode`/functions |
 | pen `text`, `imports`, `library`, `icons`, `instances`, `nodes`, `read`; draw.io `xml`, `model`; scene graph `bindings`, `events`, `guides`, `canvas-layout`, `constants` | not bridgeable now | SceneNode, SceneGraph, Valibot `InferOutput`, xmldom `Element`, function arguments, or no functions |
 | scene graph `group-bounds.ts` | kept in TS (owner to confirm) | `groupFitCount` returns a module-level counter; a Rust copy would return 0 and still match every case |
 | `zip.ts`, scene graph `variations/`, `slots/`, `statuses/`, `hit-test/` | not bridgeable now | exports return fflate's `Unzipped` or take `SceneGraph`/`SceneNode` |
 | `props-overrides.ts` (design JSX) | not bridged | every export takes CSS, color or `SceneNode` values; waits for those units |
-| `core-figma-api-rs` (`core/src/figma-api/`) | diff 3179/3179 with messages; gate fails only `literals` | `isOverrideMarkerField` needs scene-graph's `INSTANCE_OVERRIDE_FIELDS`, whose names (`gridTemplateColumns`, ...) are spelled only in scene-graph; move those field lists into `shared/scene-graph` (ADR-022) and gate again. `parseFigmaEffects`, `tryParseFigmaEffects`, `parseFigmaPaints` stay in TS (Valibot messages and issue order) |
 | core `kiwi/fig/session/archive/`, `kiwi/fig/population/`, `io/formats/fig/`, `figma-api/accessors/`, `pairdraw-api/`, `editor/structure/`, `editor/components/` (and `variants/`, `authoring/`), `editor/text/`, `editor/selection/`, `editor/bridges/`, `editor/clipboard/paste/`, `io/formats/svg/text/`, `vector/vectorize/`, `editor/shapes/`, `text/requirements/`, `io/formats/design-tokens/plan/`, `xpath.ts`, `kiwi/fig/parse/`, `editor/history/snapshot/`, `editor/state/`, `icons/material-symbols/` | not bridgeable now | every export takes an `Editor`, `EditorContext`, `SceneGraph`, `SceneNode`, proxy internals or a function, or bridge cannot read its types |
 | core `kiwi/fig/session/` | kept in TS (owner to confirm) | `openReaderSession` returns a session object with its `SceneGraph` and closures |
 | core `figma-api/fonts/` | kept in TS (owner to confirm) | `readVariationSettings`, `checkedVariation` read the module-level `fontManager`; a Rust copy returning `undefined` would match every case |
@@ -280,6 +289,12 @@ string, where TS returns the prototype's value, and `source-metadata-rs` `staleF
 In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
 In `sg-css-rs` and `sg-color-rs`, 14 of culori's 16 non-standard `color(--…)` profiles (`--hsv`, `--xyb`, `--okhsl`, ...; Jzazbz and Jzczhz are ported) return an error where TS returns a color (about 450-550 more lines in `shared/culori`); `parseOkHCLPayload` rejects `1e999` and lone-surrogate escapes that V8 accepts, and `serializeOkHCLPayload(undefined)` gives `"null"` where TS gives `undefined`; in `read-rs`, a style key holding a lone surrogate becomes U+FFFD, and a budget whose `remaining` is a `Date` gives NaN where TS uses the timestamp (as in `inflate-rs`); `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
+In `core-icons-rs`, `scalePathInfos` with a number or boolean `d` throws a TypeError where TS
+returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
+channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
+`minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
+In `sg-spatial-rs`, sorting spacing targets with NaN positions may order differently from V8, and
+parent cycles stop where TS loops forever in some walks.
 In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
 `fig-override-claims-rs`/`fig-source-index-rs` `mergeOverrides` throws a TypeError for a `Map`, `Set` or `Uint8Array` path where TS fails later or builds a key; `bySavedPosition` with a bigint returns 1.
 In `sg-snap-rs`, `sg-resize-rs` and `sg-geometry-rs`, a string in a number field is converted (`{x: "1", width: 2}` gives 3) where TS concatenates (`"12"`).
@@ -395,23 +410,16 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. S2, S3 and S5 in parallel, one lane each. Each writes its own TS driver in
-   `rust/parity/scene-graph/` on `runGraphScriptWith` and its own driver crate on
-   `sg_script::run_graph_script_with` (ADR-027). What `scene/` still lacks for them: several event
-   subscribers (`guides.ts:23`), public world-matrix and the other `coordinate.ts` readers
-   (`:50-290`), an absolute position that takes `&self`, a `geometry` module (`computeBounds`,
-   `containsPoint`, `maskContainsPoint`, `polygonVertices`), child draw order
-   (`layout/draw-order.ts`), and general plugin-data reads and writes (`plugin-data/`).
-2. `shared/svgpath`: add `round` (JS `toFixed`) for `scalePathInfos`; then a unit for the core-icons
-   SVG extractors (xmldom `Element` walkers plus `parseSVGFragment`).
-3. On `shared/valibot` (add `lazy` and `minEntries` first): `parseFigmaEffects`, `parseFigmaPaints`,
-   the fig-images shader schema, the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`; culori's
-   rgb-to-hsl/hwb/lab/lch/oklab converters for `formatCSSColor`.
-4. `core-figma-api-rs`: move scene-graph's instance field lists into `shared/scene-graph` (ADR-022).
-5. `fig-images-rs` after S5 (shader-paint schema).
-6. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
-7. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
-8. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+1. Finish S2 (comments, visual bounds, then guides once `sg-script` hands slice ops the event
+   deliveries), S3 (variables) and S5 (part 2 and the 1b leftovers); then S4 instances (needs S3)
+   and S6/S7. Slice drivers live in `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith`
+   with a crate on `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own
+   `scene/` module files, and only the S3 lane edits `scene/mod.rs`.
+2. A unit for the core-icons SVG extractors (xmldom `Element` walkers plus `parseSVGFragment`).
+3. On `shared/valibot`: the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`.
+4. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
+5. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
+6. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes
 

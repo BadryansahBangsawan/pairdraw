@@ -1,0 +1,248 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/analyze/overlaps/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-overlaps-rs",
+  "exports": [
+    {
+      "name": "parseNodeTypes",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 30,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Set<string> | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matchesParentOverflowScope",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "scope",
+          "ts_type": "('all' | 'same-parent' | 'cross-parent' | 'top-level' | 'inside-parent')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scoredSeverity",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 152,
+      "params": [
+        {
+          "name": "severity",
+          "ts_type": "('critical' | 'major' | 'minor' | 'info')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "passesThresholds",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 566,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "OverlapItem",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "minArea",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "minRatio",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "categoryFilter",
+          "ts_type": "('sibling-overlap' | 'parent-overflow' | 'overlay')[] | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "severityFilter",
+          "ts_type": "('critical' | 'major' | 'minor' | 'info') | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseOverlapScope",
+      "file": "packages/core/src/tools/analyze/overlaps/params.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('all' | 'same-parent' | 'cross-parent' | 'top-level' | 'inside-parent') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseOverlapCategories",
+      "file": "packages/core/src/tools/analyze/overlaps/params.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('sibling-overlap' | 'parent-overflow' | 'overlay')[] | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseOverlapSeverity",
+      "file": "packages/core/src/tools/analyze/overlaps/params.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('critical' | 'major' | 'minor' | 'info') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "visualBoundsArea",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 39,
+      "reason": "uses `VisualBounds`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "boundsToRect",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 45,
+      "reason": "uses `VisualBounds`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "toNodeSummary",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 54,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isEffectivelyHidden",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 71,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isEffectivelyLocked",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 80,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "findPageId",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 89,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "findPageIdByName",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 99,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "pairRelationship",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 105,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "matchesScope",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 132,
+      "reason": "uses `ReturnType`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "filterNodes",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 188,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "computeNodeBounds",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 367,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "buildParentOverflowResult",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 450,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "buildSiblingOverlapResult",
+      "file": "packages/core/src/tools/analyze/overlaps/helpers.ts",
+      "line": 519,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "computeOverlaps",
+      "file": "packages/core/src/tools/analyze/overlaps/index.ts",
+      "line": 237,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

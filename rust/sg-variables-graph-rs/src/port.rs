@@ -4,17 +4,28 @@
 #![forbid(unsafe_code)]
 
 use js_json::Json;
+use js_value::JsValue;
 use scene_graph::scene::Graph;
+use scene_graph::scene::token_sources::{
+    read_token_sources, rekey_token_sources, token_sources_plugin_data, token_sources_schema,
+};
+use scene_graph::scene::variables::formula::check::infer_type;
+use scene_graph::scene::variables::formula::evaluate::evaluate;
+use scene_graph::scene::variables::formula::print::DisplayName;
+use scene_graph::scene::variables::formula::schema::is_variable_formula;
+use scene_graph::scene::variables::formula::tokens::tokens;
 use scene_graph::scene::variables::model::{
-    enc_collection, enc_modes, enc_value, enc_variable, read_collection, read_value, read_variable,
+    enc_collection, enc_literal, enc_modes, enc_value, enc_variable, read_collection,
+    read_formula_node, read_value, read_variable,
 };
 use scene_graph::scene::variables::{
     Collection, Fallback, PaintList, VarType, VarValue, Variable, has_bound_paints,
     is_uniform_binding, modes_default_first, modes_in_listed_order, paint_binding_target,
 };
-use scene_graph::types::{Field, JsString, Val};
-use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_patch};
-use sg_script::read::{field, invalid, optional_text, text, text_list};
+use scene_graph::types::value::{dec_unknown, enc_unknown};
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, Slot, Val};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_patch, enc_str};
+use sg_script::read::{field, invalid, optional_num, optional_text, text, text_list};
 use sg_script::{Op, Script};
 
 type R<T> = Result<T, String>;
@@ -74,6 +85,34 @@ fn paint_list(op: Op<'_>) -> R<PaintList> {
 
 fn value_arg(op: Op<'_>, key: &str) -> R<VarValue> {
     read_value(decoded(op, key).unwrap_or(Val::Undefined), "(value)")
+}
+
+/// `encodeValue(text)`: a string, with a lone surrogate written as `{"$utf16":[...]}`.
+fn value_units(units: &[u16]) -> String {
+    let mut out = Vec::new();
+    scene_graph::types::value::enc_units(units, &mut out);
+    text_of(out)
+}
+
+fn to_unknown(value: Val) -> JsValue {
+    dec_unknown(value, &scene_graph::types::value::Path::Root, "unknown")
+        .unwrap_or(JsValue::Undefined)
+}
+
+/// `encode(values)` of plain values.
+fn enc_values(values: &[JsValue]) -> String {
+    let mut out = Vec::new();
+    enc_unknown(&JsValue::Array(values.to_vec()), &mut out);
+    text_of(out)
+}
+
+/// A script's `sources`: the links `tokenSourcesSchema` reads from it.
+fn token_sources_arg(op: Op<'_>) -> R<Vec<JsValue>> {
+    let value = to_unknown(decoded(op, "sources").unwrap_or(Val::Undefined));
+    match token_sources_schema(&value) {
+        Some(JsValue::Array(items)) => Ok(items),
+        _ => Err(invalid("\"sources\" must be an array")),
+    }
 }
 
 fn text_of(buffer: Vec<u16>) -> String {
@@ -479,6 +518,118 @@ fn apply(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
                 .map(|s| JsString::from(s.as_str()))
                 .collect();
             Ok(enc_ids(&g.subtree_nodes(&ids)))
+        }
+        "formulaTokens" => {
+            let source = text(op, "source")?;
+            let items: Vec<String> = tokens(&source.0)
+                .iter()
+                .map(|t| {
+                    format!(
+                        "{{\"from\":{},\"kind\":\"{}\",\"text\":{},\"to\":{}}}",
+                        t.from,
+                        t.kind.as_str(),
+                        value_units(&t.text),
+                        t.to
+                    )
+                })
+                .collect();
+            Ok(format!("[{}]", items.join(",")))
+        }
+        "parseVariableFormula" => {
+            let variable = text(op, "variableId")?;
+            let mode = text(op, "modeId")?;
+            let source = text(op, "source")?;
+            let (value, resolved) = g.parse_variable_formula(&variable, &mode, &source.0)?;
+            let mut resolved_text = Vec::new();
+            enc_literal(&resolved, &mut resolved_text);
+            let mut value_text = Vec::new();
+            enc_value(&value, &mut value_text);
+            Ok(format!(
+                "{{\"resolved\":{},\"value\":{}}}",
+                text_of(resolved_text),
+                text_of(value_text)
+            ))
+        }
+        "formatVariableFormula" => {
+            let value = value_arg(op, "value")?;
+            let width = optional_num(op, "width")?;
+            let names = |id: &JsString| {
+                g.vars()
+                    .variables()
+                    .get(id)
+                    .map_or_else(|| id.0.clone(), |v| v.name.0.clone())
+            };
+            let display: Option<DisplayName<'_>> =
+                if matches!(field(op, "display"), Some(Json::Bool(true))) {
+                    Some(&names)
+                } else {
+                    None
+                };
+            let printed = g.format_variable_formula(&value, width, display)?;
+            Ok(value_units(&printed))
+        }
+        "variableFormulaReference" => {
+            Ok(value_units(&g.variable_formula_reference(&text(op, "id")?)))
+        }
+        "inferFormulaType" => {
+            let node = read_formula_node(decoded(op, "node").unwrap_or(Val::Undefined), "(node)")?;
+            let types = |id: &JsString| g.vars().variables().get(id).map(|v| v.type_);
+            let none = |_: &JsString| None;
+            let reference: &dyn Fn(&JsString) -> Option<VarType> =
+                if matches!(field(op, "typed"), Some(Json::Bool(true))) {
+                    &types
+                } else {
+                    &none
+                };
+            Ok(infer_type(&node, reference)?
+                .map_or_else(|| UNDEFINED.to_owned(), |t| enc_str(t.as_str())))
+        }
+        "evaluateVariableFormula" => {
+            let node = read_formula_node(decoded(op, "node").unwrap_or(Val::Undefined), "(node)")?;
+            let mut resolve = |id: &JsString| {
+                Ok(g.resolve_variable(id, None, None)
+                    .and_then(|v| v.as_literal()))
+            };
+            let result = evaluate(&node, &mut resolve)?;
+            let mut out = Vec::new();
+            enc_literal(&result, &mut out);
+            Ok(text_of(out))
+        }
+        "isVariableFormula" => Ok(bool_text(is_variable_formula(
+            &decoded(op, "value").unwrap_or(Val::Undefined),
+        ))),
+        "readTokenSources" => Ok(enc_values(&read_token_sources(g))),
+        "rekeyTokenSources" => {
+            let sources = token_sources_arg(op)?;
+            Ok(enc_values(&rekey_token_sources(g, &sources)))
+        }
+        "setTokenSources" => {
+            let paths = match decoded(op, "paths") {
+                Some(value @ Val::Arr(_)) => match to_unknown(value) {
+                    JsValue::Array(items) => items,
+                    _ => Vec::new(),
+                },
+                _ => Vec::new(),
+            };
+            let sources: Vec<JsValue> = token_sources_arg(op)?
+                .into_iter()
+                .enumerate()
+                .map(|(index, source)| match (paths.get(index), source) {
+                    (None | Some(JsValue::Undefined | JsValue::Null), source) => source,
+                    (Some(path), JsValue::Object(mut fields)) => {
+                        fields.insert("path", path.clone());
+                        JsValue::Object(fields)
+                    }
+                    (_, source) => source,
+                })
+                .collect();
+            let entries = token_sources_plugin_data(g, &sources)?;
+            let root = g.root_id().clone();
+            g.update_node(
+                &root,
+                NodePatch(vec![NodeField::Plugindata(Slot::Value(entries))]),
+            )?;
+            Ok(UNDEFINED.to_owned())
         }
         "variablesState" => Ok(variables_state(g)),
         _ => Err(String::new()),

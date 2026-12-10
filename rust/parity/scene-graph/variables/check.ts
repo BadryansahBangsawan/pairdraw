@@ -15,6 +15,9 @@
  */
 import type { Color } from '../../../../packages/scene-graph/src/primitives/index.ts'
 import type {
+  VariableAlias,
+  VariableFormulaNode,
+  VariableFormulaOperator,
   Variable,
   VariableCollection,
   VariableCollectionMode,
@@ -22,6 +25,11 @@ import type {
   VariableValue
 } from '../../../../packages/scene-graph/src/types.ts'
 import { encode } from '../core/codec.ts'
+import {
+  formulaArity,
+  isFormulaOperator
+} from '../../../../packages/scene-graph/src/variables/formula/signatures.ts'
+import { MAX_FORMULA_DEPTH } from '../../../../packages/scene-graph/src/variables/formula/tree.ts'
 import { encodeValue } from '../types/check.ts'
 import { byUnits } from '../types/table.ts'
 
@@ -62,24 +70,134 @@ function deleted(value: unknown, path: string): void {
   if (value !== undefined && value !== true) expected(path, 'true')
 }
 
-/** A `VariableValue` a script gives: a literal or an alias. */
+/** The plain object's members by name, when its keys are exactly `names`. */
+function exactly(value: Record<string, unknown>, names: readonly string[]): unknown[] | undefined {
+  const keys = Object.keys(value)
+  if (keys.length !== names.length || !names.every((name) => Object.hasOwn(value, name)))
+    return undefined
+  return names.map((name) => value[name])
+}
+
+const PROTOTYPE_NAMES = [
+  'constructor',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  'toString',
+  'valueOf',
+  'toLocaleString'
+]
+
+/**
+ * Operators passed on to the evaluator: the table's, and any other ASCII word that is not a
+ * member of `Object.prototype` (reading those from the operator table would find a function).
+ */
+function isOperatorName(name: string): boolean {
+  return /^[A-Za-z]+$/.test(name) && !PROTOTYPE_NAMES.includes(name)
+}
+
+function aliasOf(value: unknown): VariableAlias | undefined {
+  if (!isPlainObject(value)) return undefined
+  const [id] = exactly(value, ['aliasId']) ?? []
+  return typeof id === 'string' ? { aliasId: id } : undefined
+}
+
+function colorOf(value: unknown, finite: boolean): Color | undefined {
+  if (!isPlainObject(value)) return undefined
+  const channels = exactly(value, ['r', 'g', 'b', 'a'])
+  if (!channels) return undefined
+  const [r, g, b, a] = channels
+  if (typeof r !== 'number' || typeof g !== 'number' || typeof b !== 'number' || typeof a !== 'number')
+    return undefined
+  if (finite && ![r, g, b, a].every(Number.isFinite)) return undefined
+  return { r, g, b, a }
+}
+
+/** A formula node; a tree deeper than `MAX_FORMULA_DEPTH` is refused, as the fold refuses it. */
+function nodeOf(value: unknown, depth: number): VariableFormulaNode | undefined {
+  if (depth > MAX_FORMULA_DEPTH) return undefined
+  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean')
+    return value
+  if (!isPlainObject(value)) return undefined
+  const alias = aliasOf(value)
+  if (alias) return alias
+  const operation = exactly(value, ['operator', 'operands'])
+  if (operation) {
+    const [operator, items] = operation
+    if (typeof operator !== 'string' || !Array.isArray(items) || !isOperatorName(operator))
+      return undefined
+    if (isFormulaOperator(operator) && formulaArity(operator) !== items.length) return undefined
+    const operands: VariableFormulaNode[] = []
+    for (const item of items) {
+      const operand = nodeOf(item, depth + 1)
+      if (operand === undefined) return undefined
+      operands.push(operand)
+    }
+    // An unknown operator is kept as the data spells it, for the evaluator's message.
+    return { operator: operator as VariableFormulaOperator, operands }
+  }
+  return colorOf(value, false)
+}
+
+function stringList(value: unknown): string[] | undefined {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : undefined
+}
+
+/** An expression value: `FORMULA`, `COMPOSE_COLOR` or `UNSUPPORTED`, each with exactly its keys. */
+function expressionOf(value: Record<string, unknown>): VariableValue | undefined {
+  switch (value['expression']) {
+    case 'FORMULA': {
+      const [, type, tree] = exactly(value, ['expression', 'type', 'value']) ?? []
+      const node = nodeOf(tree, 0)
+      return isVariableType(type) && node !== undefined
+        ? { expression: 'FORMULA', type, value: node }
+        : undefined
+    }
+    case 'COMPOSE_COLOR': {
+      const members = exactly(value, ['expression', 'color', 'opacity'])
+      if (!members) return undefined
+      const [, color, opacity] = members
+      const colorOperand = aliasOf(color) ?? colorOf(color, true)
+      const opacityOperand =
+        aliasOf(opacity) ??
+        (typeof opacity === 'number' && Number.isFinite(opacity) ? opacity : undefined)
+      return colorOperand && opacityOperand !== undefined
+        ? { expression: 'COMPOSE_COLOR', color: colorOperand, opacity: opacityOperand }
+        : undefined
+    }
+    case 'UNSUPPORTED': {
+      const members = exactly(value, ['expression', 'function', 'value', 'references', 'modes'])
+      if (!members) return undefined
+      const [, fn, payload, references, modes] = members
+      const refs =
+        Array.isArray(references) &&
+        references.every((item) => typeof item === 'string' || item === null)
+          ? references.map((item): string | null => (typeof item === 'string' ? item : null))
+          : undefined
+      const modeList = stringList(modes)
+      return typeof fn === 'string' && isPlainObject(payload) && refs && modeList
+        ? { expression: 'UNSUPPORTED', function: fn, value: payload, references: refs, modes: modeList }
+        : undefined
+    }
+    default:
+      return undefined
+  }
+}
+
+/** A `VariableValue` a script gives: a literal, an alias, or an expression. */
 export function checkValue(value: unknown, path: string): VariableValue {
   if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean')
     return value
   if (isPlainObject(value)) {
-    const keys = Object.keys(value)
-    const alias = value['aliasId']
-    if (keys.length === 1 && keys[0] === 'aliasId' && typeof alias === 'string')
-      return { aliasId: alias }
-    if (
-      keys.length === 4 &&
-      ['r', 'g', 'b', 'a'].every((k) => Object.hasOwn(value, k) && typeof value[k] === 'number')
-    ) {
-      // Checked just above: four own number members r, g, b and a.
-      return value as unknown as Color
-    }
+    const found = aliasOf(value) ?? colorOf(value, false) ?? expressionOf(value)
+    if (found !== undefined) return found
   }
   return expected(path, 'VariableValue')
+}
+
+/** A formula node a script gives, as `checkValue` reads one inside a `FORMULA`. */
+export function checkNode(value: unknown, path: string): VariableFormulaNode {
+  return nodeOf(value, 0) ?? expected(path, 'VariableFormulaNode')
 }
 
 function need(value: Record<string, unknown>, path: string, names: readonly string[]): void {
@@ -184,17 +302,37 @@ export function checkCollection(value: unknown): VariableCollection {
 
 // --- Canonical text ---------------------------------------------------------------------------
 
-function isColor(value: object): value is Color {
-  return 'r' in value
+/** A formula node with sorted keys: `{"operands":[...],"operator":...}` for an operation. */
+export function encodeNode(node: VariableFormulaNode): string {
+  if (typeof node !== 'object') return encodeValue(node)
+  if ('aliasId' in node) return `{"aliasId":${encodeValue(node.aliasId)}}`
+  if ('operator' in node)
+    return `{"operands":[${node.operands.map(encodeNode).join(',')}],"operator":${encodeValue(node.operator)}}`
+  return encodeColor(node)
 }
 
-/** A stored or resolved variable value. */
+function encodeColor(value: Color): string {
+  return `{"a":${encode(value.a)},"b":${encode(value.b)},"g":${encode(value.g)},"r":${encode(value.r)}}`
+}
+
+function encodeOperand(value: Color | VariableAlias | number): string {
+  if (typeof value === 'number') return encodeValue(value)
+  return 'aliasId' in value ? `{"aliasId":${encodeValue(value.aliasId)}}` : encodeColor(value)
+}
+
+/** A stored or resolved variable value; expression objects with sorted keys. */
 export function encodeVariableValue(value: VariableValue | undefined): string {
   if (value === undefined || typeof value !== 'object') return encodeValue(value)
   if ('aliasId' in value) return `{"aliasId":${encodeValue(value.aliasId)}}`
-  if (isColor(value))
-    return `{"a":${encode(value.a)},"b":${encode(value.b)},"g":${encode(value.g)},"r":${encode(value.r)}}`
-  return encodeValue(value)
+  if (!('expression' in value)) return encodeColor(value)
+  switch (value.expression) {
+    case 'FORMULA':
+      return `{"expression":"FORMULA","type":${encodeValue(value.type)},"value":${encodeNode(value.value)}}`
+    case 'COMPOSE_COLOR':
+      return `{"color":${encodeOperand(value.color)},"expression":"COMPOSE_COLOR","opacity":${encodeOperand(value.opacity)}}`
+    case 'UNSUPPORTED':
+      return `{"expression":"UNSUPPORTED","function":${encodeValue(value.function)},"modes":${encodeValue(value.modes)},"references":${encodeValue(value.references)},"value":${encodeValue(value.value)}}`
+  }
 }
 
 /** Typed members: known ones written by `known`, the rest as `encodeValue` writes them. */

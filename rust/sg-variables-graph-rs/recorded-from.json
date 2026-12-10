@@ -1,15 +1,15 @@
 {
   "unit": "variables.ts",
-  "files": 759,
-  "fingerprint": "49993e3b71aca4fa",
+  "files": 783,
+  "fingerprint": "d1d44f833fc09f38",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 1066,
-  "cases_hash": "735b8fe573f91048",
-  "generated": 1066,
+  "cases": 1198,
+  "cases_hash": "e02ee496ad3ab32f",
+  "generated": 1198,
   "dropped": 0,
   "inapplicable": 0
 }

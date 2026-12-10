@@ -2,6 +2,9 @@
  * Hand-written S3 driver scripts: every variable member and helper op, with its error paths
  * (missing arguments, unknown ids, refused values, wrong binding types, listeners that throw).
  */
+import { FORMULA_SCRIPTS } from './formulas.ts'
+import { TOKEN_SOURCE_SCRIPTS } from './token-sources.ts'
+
 type Op = Record<string, unknown>
 
 const RED = { r: 1, g: 0, b: 0, a: 1 }
@@ -401,5 +404,7 @@ export const HAND_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'applyImportedStateDuring', generator: 'taken', ops: [{ op: 'createCollection', name: 'x' }] },
     { op: 'createNodeWithId', id: '0:6', type: 'FRAME', parent: '0:2' },
     { op: 'entityIdMinter', count: 5 }
-  ])
+  ]),
+  ...FORMULA_SCRIPTS,
+  ...TOKEN_SOURCE_SCRIPTS
 ]

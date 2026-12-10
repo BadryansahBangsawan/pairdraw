@@ -1,15 +1,41 @@
 //! Reading variables in modes: `variables/resolution.ts` and the parts of `variables/resolver.ts`
-//! the graph members and the bound paints use. Formula expressions are out of S3's driver, so a
-//! definition is a literal or an alias.
+//! the graph members and the bound paints use, with formulas and color expressions evaluated.
+
+use std::collections::HashMap;
 
 use indexmap::IndexSet;
 
-use super::model::{VarType, VarValue};
+use super::formula::check::value_type;
+use super::formula::evaluate::evaluate;
+use super::formula::tree::{Literal, formula_error};
+use super::model::{Operand, VarType, VarValue};
 use crate::scene::{Graph, truthy_id};
 use crate::types::{Color, JsString, Record, SceneNode};
 
 /// `MAX_FORMULA_DEPTH` (formula/tree.ts:8).
 const MAX_DEPTH: usize = 64;
+
+/// One strict reader's mode context: `modeFor`, its memo of completed values, and a draft value
+/// standing in for one variable (`overrides`).
+pub(crate) struct Strict<'a> {
+    pub mode_for: &'a dyn Fn(&Graph, &JsString) -> JsString,
+    pub memo: HashMap<JsString, Literal>,
+    pub overrides: Option<(&'a JsString, &'a VarValue)>,
+}
+
+/// `new VariableResolutionError(code, id, message)` as the drivers print it.
+fn resolution_error(message: &str) -> String {
+    format!("VariableResolutionError: {message}")
+}
+
+/// `Math.min` / `Math.max` for the finite values a color expression clamps.
+fn js_min(a: f64, b: f64) -> f64 {
+    if a < b { a } else { b }
+}
+
+fn js_max(a: f64, b: f64) -> f64 {
+    if a > b { a } else { b }
+}
 
 /// `VariableModeFallback`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,9 +154,7 @@ impl Graph {
             };
             collections.insert(variable.collection_id.clone());
             for (_, value) in &variable.values_by_mode.0 {
-                if let VarValue::Alias(target) = value {
-                    pending.push(target.clone());
-                }
+                pending.extend(value.references());
             }
         }
         collections
@@ -169,7 +193,7 @@ impl Graph {
     }
 
     /// `resolveInModes(graph, variableId, modeFor, visiting)` (resolution.ts:190): what the
-    /// canvas draws, or nothing.
+    /// canvas draws, or nothing. An expression on the way takes the strict resolver.
     pub(crate) fn resolve_in_modes(
         &self,
         variable_id: &JsString,
@@ -191,8 +215,27 @@ impl Graph {
                 depth += 1;
                 continue;
             }
+            let result = match value {
+                Some(
+                    value @ (VarValue::Formula { .. }
+                    | VarValue::Compose { .. }
+                    | VarValue::Unsupported { .. }),
+                ) => {
+                    // resolveExpression: a fresh memo, the caller's visiting set, no diagnostics.
+                    let mut visiting = visiting.map(<[JsString]>::to_vec).unwrap_or_default();
+                    let mut ctx = Strict {
+                        mode_for,
+                        memo: HashMap::new(),
+                        overrides: None,
+                    };
+                    self.evaluate_definition(&id, &value, &mut ctx, &mut visiting)
+                        .ok()
+                        .map(VarValue::from_literal)
+                }
+                other => other,
+            };
             // drawable(value, initial.type) (resolution.ts:258)
-            let value = value?;
+            let value = result?;
             if !has_result_type(&value, initial.type_) {
                 return None;
             }
@@ -204,33 +247,114 @@ impl Graph {
         None
     }
 
-    /// `resolveVariableInModes(graph, variableId, modeFor, visiting)` (resolution.ts:115): the
-    /// strict resolution a resolver's reader runs; `None` where it throws.
+    /// `resolveVariableInModes(graph, variableId, modeFor, visiting, memo, overrides)`
+    /// (resolution.ts:121): the strict resolution, with `VariableResolutionError` messages.
     pub(crate) fn resolve_strict(
         &self,
         variable_id: &JsString,
-        mode_for: &dyn Fn(&Graph, &JsString) -> JsString,
+        ctx: &mut Strict<'_>,
         visiting: &mut Vec<JsString>,
-    ) -> Option<VarValue> {
-        if visiting.contains(variable_id) || visiting.len() >= MAX_DEPTH {
-            return None;
+    ) -> Result<Literal, String> {
+        if let Some(cached) = ctx.memo.get(variable_id) {
+            return Ok(cached.clone());
         }
-        let variable = self.vars.variables.get(variable_id)?;
-        let mode = mode_for(self, &variable.collection_id);
-        let value = self.variable_value_in_mode(variable_id, &mode)?;
-        visiting.push(variable_id.clone());
-        let result = match value {
-            VarValue::Alias(target) => self.resolve_strict(&target, mode_for, visiting),
-            literal => Some(literal),
+        if visiting.contains(variable_id) {
+            return Err(resolution_error("Circular variable reference"));
+        }
+        if visiting.len() >= MAX_DEPTH {
+            return Err(resolution_error("Too many linked variables"));
+        }
+        let Some(variable) = self.vars.variables.get(variable_id) else {
+            return Err(resolution_error(&format!(
+                "Missing variable: {}",
+                String::from_utf16_lossy(&variable_id.0)
+            )));
         };
+        let value = match ctx.overrides {
+            Some((id, value)) if id == variable_id => Some(value.clone()),
+            _ => {
+                let mode = (ctx.mode_for)(self, &variable.collection_id);
+                self.variable_value_in_mode(variable_id, &mode)
+            }
+        };
+        let Some(value) = value else {
+            return Err(resolution_error(&format!(
+                "Missing value: {}",
+                String::from_utf16_lossy(&variable.name.0)
+            )));
+        };
+        self.evaluate_definition(variable_id, &value, ctx, visiting)
+    }
+
+    /// `evaluateDefinition(...)` (resolution.ts:157).
+    fn evaluate_definition(
+        &self,
+        variable_id: &JsString,
+        value: &VarValue,
+        ctx: &mut Strict<'_>,
+        visiting: &mut Vec<JsString>,
+    ) -> Result<Literal, String> {
+        let Some(variable) = self.vars.variables.get(variable_id) else {
+            return Err(resolution_error("Missing variable"));
+        };
+        let name = String::from_utf16_lossy(&variable.name.0);
+        let type_ = variable.type_;
+        visiting.push(variable_id.clone());
+        let result = self.resolve_value(value, ctx, visiting);
         visiting.pop();
         let result = result?;
-        if !has_result_type(&result, variable.type_) {
-            return None;
+        let fits = result
+            .as_ref()
+            .is_some_and(|r| has_result_type(&VarValue::from_literal(r.clone()), type_));
+        let Some(result) = result.filter(|_| fits) else {
+            return Err(resolution_error(&format!("Wrong result type: {name}")));
+        };
+        if let Literal::Num(n) = result
+            && !n.is_finite()
+        {
+            return Err(resolution_error(&format!("Non-finite value: {name}")));
         }
-        match result {
-            VarValue::Num(n) if !n.is_finite() => None,
-            result => Some(result),
+        ctx.memo.insert(variable_id.clone(), result.clone());
+        Ok(result)
+    }
+
+    /// `resolveVariableValue(value, resolve)` (value.ts:61) with the strict resolver.
+    fn resolve_value(
+        &self,
+        value: &VarValue,
+        ctx: &mut Strict<'_>,
+        visiting: &mut Vec<JsString>,
+    ) -> Result<Option<Literal>, String> {
+        match value {
+            VarValue::Undefined | VarValue::Unsupported { .. } => Ok(None),
+            VarValue::Alias(id) => self.resolve_strict(id, ctx, visiting).map(Some),
+            VarValue::Formula { type_, node } => {
+                let mut resolve = |id: &JsString| self.resolve_strict(id, ctx, visiting).map(Some);
+                let result = evaluate(node, &mut resolve)?;
+                if value_type(&result)? != *type_ {
+                    return Err(formula_error("Wrong formula result type"));
+                }
+                Ok(Some(result))
+            }
+            VarValue::Compose { color, opacity } => {
+                let color = match color {
+                    Operand::Value(c) => Literal::Color(c.clone()),
+                    Operand::Alias(id) => self.resolve_strict(id, ctx, visiting)?,
+                };
+                let opacity = match opacity {
+                    Operand::Value(n) => Literal::Num(*n),
+                    Operand::Alias(id) => self.resolve_strict(id, ctx, visiting)?,
+                };
+                let (Literal::Color(c), Literal::Num(o)) = (color, opacity) else {
+                    return Ok(None);
+                };
+                if ![c.r, c.g, c.b, c.a].iter().all(|x| x.is_finite()) || !o.is_finite() {
+                    return Ok(None);
+                }
+                let a = js_min(1.0, js_max(0.0, o / 100.0));
+                Ok(Some(Literal::Color(Color { a, ..c })))
+            }
+            literal => Ok(literal.as_literal()),
         }
     }
 
@@ -239,8 +363,13 @@ impl Graph {
         let node = node_id.clone();
         let mode_for =
             move |g: &Graph, c: &JsString| g.get_node_variable_mode_id(&node, c, Fallback::Active);
-        match self.resolve_strict(variable_id, &mode_for, &mut Vec::new()) {
-            Some(VarValue::Color(color)) => Some(color),
+        let mut ctx = Strict {
+            mode_for: &mode_for,
+            memo: HashMap::new(),
+            overrides: None,
+        };
+        match self.resolve_strict(variable_id, &mut ctx, &mut Vec::new()) {
+            Ok(Literal::Color(color)) => Some(color),
             _ => None,
         }
     }

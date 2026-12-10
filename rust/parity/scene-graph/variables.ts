@@ -43,19 +43,41 @@ import {
 } from '../../../packages/scene-graph/src/variables/resolution.ts'
 import { paintBindingTarget } from '../../../packages/scene-graph/src/variables/fields.ts'
 import { subtreeNodes } from '../../../packages/scene-graph/src/variables/subtree.ts'
-import { canonicalNodeFields } from './types/check.ts'
+import { canonicalNodeFields, encodeValue } from './types/check.ts'
 import { decode, encode } from './core/codec.ts'
 import {
   type ExtraOps,
   InvalidOpError,
   type Op,
+  optionalNum,
   optionalText,
   runGraphScriptWith,
   text,
   textList
 } from './core.ts'
+import * as v from 'valibot'
+import {
+  readTokenSources,
+  rekeyTokenSources,
+  tokenSourcesPluginData
+} from '../../../packages/scene-graph/src/token-sources/document.ts'
+import {
+  tokenSourcesSchema,
+  type TokenSource
+} from '../../../packages/scene-graph/src/token-sources/schema.ts'
+
+import {
+  evaluateVariableFormula,
+  formatVariableFormula,
+  formulaTokens,
+  inferFormulaType,
+  parseVariableFormula,
+  variableFormulaReference
+} from '../../../packages/scene-graph/src/variables/formula/index.ts'
+import { variableFormulaSchema } from '../../../packages/scene-graph/src/variables/formula/schema.ts'
 import {
   checkCollection,
+  checkNode,
   checkValue,
   checkVariable,
   encodeCollection,
@@ -327,6 +349,55 @@ const variableOps: ExtraOps = (name, op, run) => {
       return canonicalNodeFields(shownPaintBindings(g, nodeOf(g, op)))
     case 'subtreeNodes':
       return ids(subtreeNodes(g, textList(op, 'ids')))
+    // Formulas
+    case 'formulaTokens': {
+      const tokens = formulaTokens(text(op, 'source')).map(
+        (token) =>
+          `{"from":${encode(token.from)},"kind":${encode(token.kind)},"text":${encodeValue(token.text)},"to":${encode(token.to)}}`
+      )
+      return `[${tokens.join(',')}]`
+    }
+    case 'parseVariableFormula': {
+      const variableId = text(op, 'variableId')
+      const modeId = text(op, 'modeId')
+      const { value, resolved } = parseVariableFormula(g, variableId, modeId, text(op, 'source'))
+      return `{"resolved":${encodeVariableValue(resolved)},"value":${encodeVariableValue(value)}}`
+    }
+    case 'formatVariableFormula': {
+      const value = checkValue(decode(op.value), '(value)')
+      const width = optionalNum(op, 'width')
+      const display =
+        op.display === true ? (id: string) => g.variables.get(id)?.name ?? id : undefined
+      return encodeValue(formatVariableFormula(g, value, { width, display }))
+    }
+    case 'variableFormulaReference':
+      return encodeValue(variableFormulaReference(g, text(op, 'id')))
+    case 'inferFormulaType': {
+      const node = checkNode(decode(op.node), '(node)')
+      const typed = op.typed === true
+      return encode(
+        inferFormulaType(node, typed ? (id) => g.variables.get(id)?.type : undefined)
+      )
+    }
+    case 'evaluateVariableFormula': {
+      const node = checkNode(decode(op.node), '(node)')
+      return encodeVariableValue(evaluateVariableFormula(node, (id) => g.resolveVariable(id)))
+    }
+    case 'isVariableFormula':
+      return encode(v.is(variableFormulaSchema, decode(op.value)))
+    case 'readTokenSources':
+      return encode(readTokenSources(g))
+    case 'rekeyTokenSources':
+      return encode(rekeyTokenSources(g, tokenSourcesArg(op.sources)))
+    case 'setTokenSources': {
+      const paths = Array.isArray(op.paths) ? (decode(op.paths) as unknown[]) : []
+      const sources = tokenSourcesArg(op.sources).map((source, index) => {
+        const path = paths[index]
+        return path === undefined || path === null ? source : { ...source, path: path as string }
+      })
+      g.updateNode(g.rootId, { pluginData: tokenSourcesPluginData(g, sources) })
+      return encode(undefined)
+    }
     case 'variablesState':
       return variablesState(g)
     default:
@@ -337,4 +408,11 @@ const variableOps: ExtraOps = (name, op, run) => {
 /** Runs `script` with the S1 and S3 operations on a fresh graph; see the file comment. */
 export function runVariablesScript(script: string): string {
   return runGraphScriptWith(script, variableOps)
+}
+
+/** A script's `sources`: the links `tokenSourcesSchema` reads from it. */
+function tokenSourcesArg(value: unknown): TokenSource[] {
+  const parsed = v.safeParse(tokenSourcesSchema, decode(value))
+  if (!parsed.success) throw new InvalidOpError('"sources" must be an array')
+  return parsed.output
 }

@@ -12,6 +12,7 @@ name = "scene_graph"
 [dependencies]
 indexmap = "2"
 ferrigura-jsmath = "0.11"
+icu_properties = "2"
 js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 url = "2.5.8"

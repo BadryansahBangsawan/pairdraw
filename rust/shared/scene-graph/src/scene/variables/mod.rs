@@ -8,10 +8,12 @@
 //!   replaced or deleted under an id drops its entry, as a new TS node object starts without one.
 
 mod commands;
+pub mod formula;
 pub mod model;
 mod order;
 mod paints;
 mod resolve;
+pub mod text;
 
 use std::collections::HashMap;
 

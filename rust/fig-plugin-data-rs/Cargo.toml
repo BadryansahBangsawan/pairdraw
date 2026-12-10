@@ -10,6 +10,7 @@ description = "Rust port of `packages/fig/src/node-change/plugin-data.ts`, gener
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+fig-import = { path = "../shared/fig-import" }
 napi = "3"
 napi-derive = "3"
 serde = "1"

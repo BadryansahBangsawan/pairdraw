@@ -11,6 +11,8 @@ name = "fig_graph"
 
 [dependencies]
 emit = { path = "../emit" }
+fig-import = { path = "../fig-import" }
+fig-paint = { path = "../fig-paint" }
 fig-image-walk = { path = "../fig-image-walk" }
 indexmap = "2"
 js-json = { path = "../js-json" }

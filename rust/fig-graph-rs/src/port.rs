@@ -19,6 +19,7 @@ use fig_graph::geometry::{definition_source, instance_export_address, snapshot_i
 use fig_graph::guid::{Guid, string_to_guid};
 use fig_graph::linkage::link_imported_instance_children;
 use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
+use fig_graph::materialize::{Occ, Options as MaterializeOptions, materialize_instance};
 use fig_graph::metadata::apply_document_metadata;
 use fig_graph::occurrence::{ComponentOccurrence, Occurrence};
 use fig_graph::paint_bindings::apply_document_paint_bindings;
@@ -26,7 +27,10 @@ use fig_graph::replaced_layers::sync_instances_of_replacing_components;
 use fig_graph::resolved_bindings::{
     apply_document_layout_bindings, apply_document_value_bindings, exported_node,
 };
-use fig_graph::source_children::reconcile_occurrence_structure;
+use fig_graph::source_children::{
+    link_instance_source_children, map_instance_source_children, map_materialized_component_nodes,
+    reconcile_occurrence_structure,
+};
 use fig_graph::variable_bindings::{
     build_asset_ref_to_var_guid_map, exported_variable_consumption_entries,
     override_variable_binding_entry, text_run_variable_entries, variable_alias,
@@ -40,6 +44,7 @@ use indexmap::IndexMap;
 use js_json::Json;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::types::decode_node_patch;
 use scene_graph::types::{
     ComponentPropertyType, JsString, NodeField, NodePatch, SceneNode, Slot, encode_node,
 };
@@ -47,6 +52,55 @@ use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_patch};
 use sg_script::{Op, Script, read};
 
 type R<T> = Result<T, String>;
+
+/// The blob table as `{"$bytes":[..]}` markers, or `None` when an entry is not a byte array.
+fn byte_blobs(blobs: &serde_json::Value) -> Option<serde_json::Value> {
+    let mut out = Vec::new();
+    for blob in blobs.as_array()? {
+        let entries = blob.as_object()?;
+        let (key, inner) = entries.iter().next()?;
+        if entries.len() != 1 || (key != "$bytes" && key != "$buffer") {
+            return None;
+        }
+        let bytes = inner
+            .as_array()?
+            .iter()
+            .map(|b| b.as_u64().and_then(|b| u8::try_from(b).ok()))
+            .collect::<Option<Vec<u8>>>()?;
+        out.push(serde_json::json!({ "$bytes": bytes }));
+    }
+    Some(serde_json::Value::Array(out))
+}
+
+/// A thrown error as the script runner prints it: `Name: message`, `Error` when none is named.
+fn thrown(message: String) -> String {
+    let named = message.split_once(": ").is_some_and(|(name, _)| {
+        !name.is_empty()
+            && name.bytes().all(|b| b.is_ascii_alphanumeric())
+            && name.ends_with("Error")
+    });
+    if named {
+        message
+    } else {
+        format!("Error: {message}")
+    }
+}
+
+fn units_str(units: &[u16]) -> String {
+    String::from_utf16_lossy(units)
+}
+
+fn json_of(value: &Json) -> R<serde_json::Value> {
+    let text = String::from_utf16_lossy(&js_json::stringify(value));
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+fn json_value(op: Op<'_>, key: &str) -> R<serde_json::Value> {
+    match read::field(op, key) {
+        Some(raw) => json_of(raw),
+        None => Err(read::invalid(format!("\"{key}\" must be an object"))),
+    }
+}
 
 fn node_ref<'g>(g: &'g Graph, op: Op<'_>, key: &str) -> R<&'g SceneNode> {
     let id = read::text(op, key)?;
@@ -397,9 +451,42 @@ fn write_tree(o: &Occurrence) -> JsValue {
     JsValue::Object(out)
 }
 
+/// `{"$num": s}` with an `s` the codec has no number for stays a plain record in the driver's
+/// decoder, where `js_value` reads it as `Number(s)`: wrap it so both read the record.
+fn keep_unknown_numbers(json: &Json) -> Json {
+    match json {
+        Json::Arr(items) => Json::Arr(items.iter().map(keep_unknown_numbers).collect()),
+        Json::Obj(entries) => {
+            let named = |units: &[u16], name: &str| units.iter().copied().eq(name.encode_utf16());
+            let unknown = match entries.as_slice() {
+                [(key, Json::Str(s))] if named(key, "$num") => {
+                    !["NaN", "Infinity", "-Infinity", "-0"]
+                        .iter()
+                        .any(|known| named(s, known))
+                }
+                _ => false,
+            };
+            let inner = Json::Obj(
+                entries
+                    .iter()
+                    .map(|(key, value)| (key.clone(), keep_unknown_numbers(value)))
+                    .collect(),
+            );
+            if unknown {
+                Json::Obj(vec![("$object".encode_utf16().collect(), inner)])
+            } else {
+                inner
+            }
+        }
+        other => other.clone(),
+    }
+}
+
 /// The value of an op key, decoded.
 fn op_value(op: Op<'_>, key: &str) -> R<Option<JsValue>> {
-    read::field(op, key).map(js_value::from_json).transpose()
+    read::field(op, key)
+        .map(|json| js_value::from_json(&keep_unknown_numbers(json)))
+        .transpose()
 }
 
 fn js_text_array(items: &[JsString]) -> JsValue {
@@ -482,6 +569,66 @@ fn parse_prop_type(s: &str) -> Option<ComponentPropertyType> {
         "SLOT" => Some(ComponentPropertyType::Slot),
         _ => None,
     }
+}
+
+/// The `[index, string]` pairs of an op key, each index naming an occurrence of the tree
+/// (`readPairs`).
+fn read_pairs(op: Op<'_>, key: &str, count: usize) -> R<Vec<(usize, JsString)>> {
+    let label = format!("\"{key}\"");
+    let Some(raw) = op_value(op, key)? else {
+        return Ok(Vec::new());
+    };
+    let JsValue::Array(items) = raw else {
+        return Err(read::invalid(format!("{label} must be an array")));
+    };
+    let mut out = Vec::new();
+    for item in &items {
+        let pair = match item {
+            JsValue::Array(p) => (p.first(), p.get(1)),
+            _ => (None, None),
+        };
+        let (Some(JsValue::Number(index)), Some(JsValue::String(id))) = pair else {
+            return Err(read::invalid(format!(
+                "{label} entries must be [index, string]"
+            )));
+        };
+        if index.fract() != 0.0 || *index < 0.0 || *index as usize >= count {
+            return Err(read::invalid(format!("{label} names a missing occurrence")));
+        }
+        out.push((*index as usize, JsString(id.clone())));
+    }
+    Ok(out)
+}
+
+fn occ_count(occ: &Occ) -> usize {
+    1 + occ.children.iter().map(occ_count).sum::<usize>()
+}
+
+fn pairs_js(pairs: impl Iterator<Item = (usize, JsString)>) -> String {
+    let items = pairs
+        .map(|(index, id)| {
+            JsValue::Array(vec![JsValue::Number(index as f64), JsValue::String(id.0)])
+        })
+        .collect();
+    js_value::to_marker_json(&JsValue::Array(items))
+}
+
+/// The occurrences of a component map (`readComponents`).
+fn read_components(g: &Graph, op: Op<'_>) -> R<IndexMap<JsString, ComponentOccurrence>> {
+    let Some(JsValue::Object(raw)) = op_value(op, "components")? else {
+        return Err(read::invalid("\"components\" must be an object"));
+    };
+    let mut components: IndexMap<JsString, ComponentOccurrence> = IndexMap::new();
+    for (id, entry) in raw.iter() {
+        let label = format!("components.{}", String::from_utf16_lossy(id));
+        components.insert(JsString(id.to_vec()), component_of(g, entry, &label)?);
+    }
+    Ok(components)
+}
+
+fn read_op_tree(op: Op<'_>, key: &str) -> R<Occurrence> {
+    let tree = op_value(op, key)?.unwrap_or(JsValue::Undefined);
+    read_tree(&tree, &format!("\"{key}\""))
 }
 
 fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
@@ -702,6 +849,77 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         })()),
 
         // Wave 4: Kiwi serializer
+        // Lane F3c: the instance materializer and the source-child functions.
+        "materializeInstance" => Some((|| {
+            let parent = read::text(op, "parentId")?;
+            let tree = op_value(op, "tree")?.unwrap_or(JsValue::Undefined);
+            let occ = Occ::read(&tree, "\"tree\"")?;
+            let Some(JsValue::Object(raw)) = op_value(op, "components")? else {
+                return Err(read::invalid("\"components\" must be an object"));
+            };
+            let mut components: HashMap<String, JsString> = HashMap::new();
+            for (id, value) in raw.iter() {
+                let name = String::from_utf16_lossy(id);
+                let JsValue::String(node) = value else {
+                    return Err(read::invalid(format!(
+                        "\"components.{name}\" must be a string"
+                    )));
+                };
+                components.insert(name, JsString(node.clone()));
+            }
+            let blobs = match read::field(op, "blobs") {
+                None => serde_json::json!([]),
+                Some(raw) => json_of(raw)?,
+            };
+            let blobs = byte_blobs(&blobs)
+                .ok_or_else(|| read::invalid("\"blobs\" must be a list of byte arrays"))?;
+            let count = occ_count(&occ);
+            let source_children = read_pairs(op, "sourceChildren", count)?;
+            let record_ids = read_pairs(op, "recordIds", count)?;
+            let mut existing_nodes = IndexMap::new();
+            for (index, id) in read_pairs(op, "existingNodes", count)? {
+                if g.node(&id).is_none() {
+                    return Err(read::invalid("\"existingNodes\" names a missing node"));
+                }
+                existing_nodes.insert(index, id);
+            }
+            let options = MaterializeOptions {
+                blobs: blobs.as_array().cloned().unwrap_or_default(),
+                source_children: source_children.into_iter().collect(),
+                existing_nodes,
+                record_ids: record_ids.into_iter().collect(),
+            };
+            let done = materialize_instance(g, &parent, &occ, &components, &options)?;
+            let mut out = JsObject::new();
+            out.insert("root", JsValue::String(done.root.0));
+            out.insert(
+                "nodes",
+                js_value::from_marker_json(&pairs_js(done.nodes.into_iter()))?,
+            );
+            Ok(js_value::to_marker_json(&JsValue::Object(out)))
+        })()),
+        "linkInstanceSourceChildren" => Some((|| {
+            let tree = read_op_tree(op, "tree")?;
+            let nodes = op_value(op, "nodes")?;
+            let nodes = read_tree_nodes(g, &tree, nodes.as_ref(), "\"nodes\"")?;
+            let components = read_components(g, op)?;
+            link_instance_source_children(g, &tree, &nodes, &components)?;
+            Ok("null".to_owned())
+        })()),
+        "mapInstanceSourceChildren" => Some((|| {
+            let tree = read_op_tree(op, "tree")?;
+            let components = read_components(g, op)?;
+            let mapped = map_instance_source_children(&tree, &components)?;
+            Ok(pairs_js(mapped.into_iter()))
+        })()),
+        "mapMaterializedComponentNodes" => Some((|| {
+            let tree = read_op_tree(op, "tree")?;
+            let entry = op_value(op, "component")?.unwrap_or(JsValue::Undefined);
+            let component = component_of(g, &entry, "components.component")?;
+            let mapped = map_materialized_component_nodes(&tree, &component)?;
+            Ok(pairs_js(mapped.into_iter()))
+        })()),
+
         "reconcileOccurrenceStructure" => Some((|| {
             let target = op_value(op, "target")?.unwrap_or(JsValue::Undefined);
             let mut target = read_tree(&target, "\"target\"")?;
@@ -750,6 +968,53 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 .collect();
             out.insert("nodes", JsValue::Array(nodes));
             Ok(js_value::to_marker_json(&JsValue::Object(out)))
+        })()),
+        "nodeChangeToProps" => Some((|| {
+            let record = json_value(op, "record")?;
+            if !record.is_object() {
+                return Err(read::invalid("\"record\" must be an object"));
+            }
+            let blobs = match read::field(op, "blobs") {
+                None => serde_json::json!([]),
+                Some(raw) => json_of(raw)?,
+            };
+            let blobs = byte_blobs(&blobs)
+                .ok_or_else(|| read::invalid("\"blobs\" must be a list of byte arrays"))?;
+            let metadata = match read::field(op, "metadata") {
+                Some(Json::Str(units)) if units_str(units) == "occurrence" => "occurrence",
+                _ => "source",
+            };
+            let placements = match read::field(op, "placements") {
+                None | Some(Json::Null) => None,
+                Some(Json::Obj(entries)) => {
+                    let mut map = HashMap::new();
+                    for (key, value) in entries {
+                        if let Json::Str(units) = value {
+                            map.insert(units_str(key), units_str(units));
+                        }
+                    }
+                    Some(map)
+                }
+                Some(_) => return Err(read::invalid("\"placements\" must be an object")),
+            };
+            let mut props = fig_import::convert::node_change_to_props(
+                &record,
+                &blobs,
+                metadata,
+                placements.as_ref(),
+            )
+            .map_err(thrown)?;
+            let node_type = props
+                .shift_remove("nodeType")
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_default();
+            let text = serde_json::to_string(&serde_json::Value::Object(props))
+                .map_err(|e| e.to_string())?;
+            let patch = decode_node_patch(&text)?;
+            Ok(format!(
+                "{{\"nodeType\":\"{node_type}\",\"fields\":{}}}",
+                enc_patch(&patch)
+            ))
         })()),
         "materializeVariableResources" => Some((|| {
             let resources = object_array(op, "resources", true)?;

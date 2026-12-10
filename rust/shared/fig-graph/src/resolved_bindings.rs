@@ -29,45 +29,8 @@ use scene_graph::types::{
 
 use crate::variable_bindings::{OPACITY_UNIT_PER_PERCENT, numeric_binding_unit};
 
-const NUMERIC_FIELDS: &[&str] = &[
-    "opacity",
-    "width",
-    "height",
-    "minWidth",
-    "maxWidth",
-    "minHeight",
-    "maxHeight",
-    "x",
-    "y",
-    "rotation",
-    "cornerRadius",
-    "topLeftRadius",
-    "topRightRadius",
-    "bottomLeftRadius",
-    "bottomRightRadius",
-    "strokeWeight",
-    "borderTopWeight",
-    "borderBottomWeight",
-    "borderLeftWeight",
-    "borderRightWeight",
-    "fontSize",
-    "fontWeight",
-    "letterSpacing",
-    "lineHeight",
-    "paddingLeft",
-    "paddingRight",
-    "paddingTop",
-    "paddingBottom",
-    "itemSpacing",
-    "counterAxisSpacing",
-    "gridRowGap",
-    "gridColumnGap",
-    "paragraphSpacing",
-    "paragraphIndent",
-];
-
 fn is_numeric_variable_binding_field(field: &str) -> bool {
-    NUMERIC_FIELDS.contains(&field)
+    fig_import::scales::is_numeric_variable_binding_field(field)
 }
 
 fn overridden_in_instance(graph: &Graph, node_id: &JsString, field: &str) -> bool {

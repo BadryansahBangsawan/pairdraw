@@ -25,10 +25,16 @@ import {
 } from '../../../packages/fig/src/document/component/checkpoint.ts'
 import type { InstanceOccurrence } from '../../../packages/fig/src/instance-overrides/occurrence/types.ts'
 import {
+  linkInstanceSourceChildren,
+  mapInstanceSourceChildren,
+  mapMaterializedComponentNodes,
   reconcileOccurrenceStructure,
   type MaterializedComponentOccurrence
 } from '../../../packages/fig/src/instance-overrides/source-children.ts'
-import type { MaterializedInstance } from '../../../packages/fig/src/instance-overrides/materialize-instance.ts'
+import {
+  materializeInstance,
+  type MaterializedInstance
+} from '../../../packages/fig/src/instance-overrides/materialize-instance.ts'
 import type { DerivedSymbolOverride } from '../../../packages/fig/src/instance-overrides/types.ts'
 import type { KiwiNodeChange } from '../../../packages/fig/src/node-change/export/context.ts'
 import {
@@ -54,6 +60,7 @@ import {
   variableAlias,
   variableBindingEntry
 } from '../../../packages/fig/src/node-change/variable/bindings.ts'
+import { nodeChangeToProps } from '../../../packages/fig/src/node-change/convert.ts'
 import { sceneNodeToKiwi } from '../../../packages/fig/src/node-change/serialize.ts'
 import type { NodeChange } from '../../../packages/kiwi/src/fig/codec.ts'
 import { stringToGuid } from '../../../packages/kiwi/src/fig/guid.ts'
@@ -72,7 +79,7 @@ import {
   textList
 } from '../scene-graph/core.ts'
 import { instanceOps } from '../scene-graph/instances.ts'
-import { canonicalNodeFields } from '../scene-graph/types/check.ts'
+import { canonicalNodeFields, checkNodeFields } from '../scene-graph/types/check.ts'
 import { variableOps } from '../scene-graph/variables.ts'
 
 function nodeOf(graph: Parameters<ExtraOps>[2]['graph'], op: Op, key: string): SceneNode {
@@ -298,6 +305,157 @@ function readTreeNodes(
   return nodes
 }
 
+
+const TREE_KEYS = ['overrideKey', 'mainComponentOverrideKey', 'sourceComponentOverrideKey', 'sourceComponentId'] as const
+
+function numberPair(value: unknown, label: string): { x: number; y: number } {
+  if (!isRecord(value) || typeof value.x !== 'number' || typeof value.y !== 'number') {
+    throw new InvalidOpError(`${label} must be {x, y} numbers`)
+  }
+  return { x: value.x, y: value.y }
+}
+
+/** A tree of full occurrences, with the records and claims `materializeInstance` reads. */
+function readFullTree(raw: unknown, label: string): BuiltTree {
+  const list: InstanceOccurrence[] = []
+  const build = (value: unknown): InstanceOccurrence => {
+    if (!isRecord(value)) throw new InvalidOpError(`${label} must be an occurrence object`)
+    if (typeof value.sourceId !== 'string') throw new InvalidOpError(`${label}.sourceId must be a string`)
+    const main = value.mainComponentId
+    if (main !== null && typeof main !== 'string') {
+      throw new InvalidOpError(`${label}.mainComponentId must be a string or null`)
+    }
+    if (!Array.isArray(value.children)) throw new InvalidOpError(`${label}.children must be an array`)
+    if (!isRecord(value.properties)) throw new InvalidOpError(`${label}.properties must be an object`)
+    const claims = value.propertyClaims === undefined ? [] : value.propertyClaims
+    if (!Array.isArray(claims)) throw new InvalidOpError(`${label}.propertyClaims must be an array`)
+    const bindingClaims = value.bindingClaims === undefined ? [] : value.bindingClaims
+    if (!Array.isArray(bindingClaims)) throw new InvalidOpError(`${label}.bindingClaims must be an array`)
+    const occurrence = {
+      sourceId: value.sourceId,
+      overrideKey: undefined,
+      mainComponentId: main,
+      properties: value.properties,
+      children: [] as InstanceOccurrence[],
+      propertyClaims: claims.map((claim, at) => {
+        if (!isRecord(claim) || !Array.isArray(claim.path) || !isRecord(claim.properties)) {
+          throw new InvalidOpError(`${label}.propertyClaims[${at}] must be {path, properties}`)
+        }
+        return { declaredBy: String(claim.declaredBy), path: claim.path, properties: claim.properties }
+      }),
+      bindingClaims: bindingClaims.map((claim, at) => {
+        if (!isRecord(claim) || typeof claim.field !== 'string' || typeof claim.origin !== 'string') {
+          throw new InvalidOpError(`${label}.bindingClaims[${at}] must be {field, origin}`)
+        }
+        return claim
+      }),
+      hasOwnName: false,
+      ...(typeof value.slotContentId === 'string' ? { slotContentId: value.slotContentId } : {})
+    } as unknown as InstanceOccurrence
+    for (const key of TREE_KEYS) {
+      const guid = value[key]
+      if (guid === undefined) continue
+      if (!isRecord(guid)) throw new InvalidOpError(`${label}.${key} must be a GUID object`)
+      ;(occurrence as unknown as Record<string, unknown>)[key] = guid
+    }
+    if (value.derivedSize !== undefined) {
+      occurrence.derivedSize = numberPair(value.derivedSize, `${label}.derivedSize`)
+    }
+    if (value.inheritedOutlineScale !== undefined) {
+      const scale = value.inheritedOutlineScale
+      if (!isRecord(scale)) throw new InvalidOpError(`${label}.inheritedOutlineScale must be an object`)
+      occurrence.inheritedOutlineScale = {
+        fill: numberPair(scale.fill, `${label}.inheritedOutlineScale.fill`),
+        stroke: numberPair(scale.stroke, `${label}.inheritedOutlineScale.stroke`)
+      }
+    }
+    if (value.layoutScale !== undefined) {
+      if (typeof value.layoutScale !== 'number') {
+        throw new InvalidOpError(`${label}.layoutScale must be a number`)
+      }
+      occurrence.layoutScale = value.layoutScale
+    }
+    if (value.variableBindingScales !== undefined) {
+      if (!isRecord(value.variableBindingScales)) {
+        throw new InvalidOpError(`${label}.variableBindingScales must be an object`)
+      }
+      occurrence.variableBindingScales = value.variableBindingScales as Record<string, number>
+    }
+    list.push(occurrence)
+    occurrence.children = value.children.map(build)
+    return occurrence
+  }
+  const root = build(raw)
+  return { root, list, index: new Map(list.map((o, i) => [o, i])) }
+}
+
+/** `[index, value]` pairs naming occurrences of a tree. */
+function readPairs(raw: unknown, built: BuiltTree, label: string): Array<[InstanceOccurrence, string]> {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) throw new InvalidOpError(`${label} must be an array`)
+  return raw.map((pair) => {
+    if (!Array.isArray(pair) || typeof pair[0] !== 'number' || typeof pair[1] !== 'string') {
+      throw new InvalidOpError(`${label} entries must be [index, string]`)
+    }
+    const occurrence = built.list[pair[0]]
+    if (!occurrence) throw new InvalidOpError(`${label} names a missing occurrence`)
+    return [occurrence, pair[1]]
+  })
+}
+
+function readComponents(
+  graph: Parameters<ExtraOps>[2]['graph'],
+  raw: unknown
+): Map<string, MaterializedComponentOccurrence> {
+  if (!isRecord(raw)) throw new InvalidOpError('"components" must be an object')
+  const components = new Map<string, MaterializedComponentOccurrence>()
+  for (const [id, entry] of Object.entries(raw)) {
+    if (!isRecord(entry)) throw new InvalidOpError(`"components.${id}" must be an object`)
+    const built = readTree(entry.tree, `"components.${id}.tree"`)
+    const nodes = readTreeNodes(graph, built, entry.nodes, `"components.${id}.nodes"`)
+    components.set(id, {
+      occurrence: built.root,
+      materialized: { root: nodes.get(built.root) as SceneNode, nodes }
+    })
+  }
+  return components
+}
+
+/** The graph's writers refuse a node field of the wrong type, as a script's own ops do. */
+function withTypedWrites<T>(graph: Parameters<ExtraOps>[2]['graph'], body: () => T): T {
+  const target = graph as unknown as Record<string, unknown>
+  const originals = {
+    createNode: graph.createNode,
+    createNodeWithId: graph.createNodeWithId,
+    updateNode: graph.updateNode
+  }
+  const check = (props: unknown): void => {
+    const problem = checkNodeFields(props as Record<string, unknown>)
+    if (problem !== null) {
+      throw Object.assign(new Error(problem.slice('InvalidField: '.length)), { name: 'InvalidField' })
+    }
+  }
+  target.createNode = (type: never, parent: never, props: Partial<SceneNode>) => {
+    check(props)
+    return originals.createNode.call(graph, type, parent, props)
+  }
+  target.createNodeWithId = (id: never, type: never, parent: never, props: Partial<SceneNode>) => {
+    check(props)
+    return originals.createNodeWithId.call(graph, id, type, parent, props)
+  }
+  target.updateNode = (id: never, props: Partial<SceneNode>) => {
+    check(props)
+    return originals.updateNode.call(graph, id, props)
+  }
+  try {
+    return body()
+  } finally {
+    delete target.createNode
+    delete target.createNodeWithId
+    delete target.updateNode
+  }
+}
+
 function writeTree(built: BuiltTree, current: InstanceOccurrence): unknown {
   return {
     index: built.index.get(current),
@@ -498,6 +656,95 @@ const figOps: ExtraOps = (name, op, run) => {
         blobs,
         ...(slotContentRecords ? { slotContentRecords } : {})
       })
+    }
+
+    // Lane F3c: a record as scene node props.
+    case 'nodeChangeToProps': {
+      const record = decode(op.record)
+      if (!isRecord(record)) throw new InvalidOpError('"record" must be an object')
+      const blobs = op.blobs === undefined ? [] : decode(op.blobs)
+      // Kiwi blobs are byte arrays: a list that holds anything else is not a blob table.
+      if (!Array.isArray(blobs) || !blobs.every((blob) => blob instanceof Uint8Array)) {
+        throw new InvalidOpError('"blobs" must be a list of byte arrays')
+      }
+      const metadata = op.metadata === 'occurrence' ? 'occurrence' : 'source'
+      const placements = optionalPlainObject<Record<string, string>>(op, 'placements')
+      const placementOf = placements
+        ? (id: string) => (Object.hasOwn(placements, id) ? placements[id] : undefined)
+        : undefined
+      const { nodeType, ...rest } = nodeChangeToProps(
+        record as NodeChange,
+        blobs as Uint8Array[],
+        metadata,
+        placementOf as never
+      )
+      // The props go through the same type check a script's `updateNode` fields do.
+      const problem = checkNodeFields(rest as Record<string, unknown>)
+      if (problem !== null) {
+        throw Object.assign(new Error(problem.slice('InvalidField: '.length)), { name: 'InvalidField' })
+      }
+      return `{"nodeType":${JSON.stringify(nodeType)},"fields":${canonicalNodeFields(rest as Record<string, unknown>)}}`
+    }
+
+
+    // Lane F3c: the instance materializer and the source-child functions.
+    case 'materializeInstance': {
+      const parentId = text(op, 'parentId')
+      const built = readFullTree(decode(op.tree), '"tree"')
+      const rawComponents = decode(op.components)
+      if (!isRecord(rawComponents)) throw new InvalidOpError('"components" must be an object')
+      const components = new Map<string, string>()
+      for (const [id, nodeId] of Object.entries(rawComponents)) {
+        if (typeof nodeId !== 'string') throw new InvalidOpError(`"components.${id}" must be a string`)
+        components.set(id, nodeId)
+      }
+      const blobs = op.blobs === undefined ? [] : decode(op.blobs)
+      if (!Array.isArray(blobs) || !blobs.every((blob) => blob instanceof Uint8Array)) {
+        throw new InvalidOpError('"blobs" must be a list of byte arrays')
+      }
+      const sourceChildren = new Map(readPairs(op.sourceChildren, built, '"sourceChildren"'))
+      const recordIds = new Map(readPairs(op.recordIds, built, '"recordIds"'))
+      const existingNodes = new Map<InstanceOccurrence, SceneNode>()
+      for (const [occurrence, id] of readPairs(op.existingNodes, built, '"existingNodes"')) {
+        const node = run.graph.getNode(id)
+        if (!node) throw new InvalidOpError('"existingNodes" names a missing node')
+        existingNodes.set(occurrence, node)
+      }
+      const result = withTypedWrites(run.graph, () =>
+        materializeInstance(run.graph, parentId, built.root, components, {
+          blobs: blobs as Uint8Array[],
+          sourceChildren,
+          existingNodes,
+          recordId: (occurrence) => recordIds.get(occurrence)
+        })
+      )
+      return encode({
+        root: result.root.id,
+        nodes: [...result.nodes].map(([occurrence, node]) => [built.index.get(occurrence), node.id])
+      })
+    }
+    case 'linkInstanceSourceChildren': {
+      const built = readTree(decode(op.tree), '"tree"')
+      const nodes = readTreeNodes(run.graph, built, decode(op.nodes), '"nodes"')
+      const components = readComponents(run.graph, decode(op.components))
+      linkInstanceSourceChildren(
+        built.root,
+        { root: nodes.get(built.root) as SceneNode, nodes },
+        components
+      )
+      return encode(null)
+    }
+    case 'mapInstanceSourceChildren': {
+      const built = readTree(decode(op.tree), '"tree"')
+      const components = readComponents(run.graph, decode(op.components))
+      const mapped = mapInstanceSourceChildren(built.root, components)
+      return encode([...mapped].map(([occurrence, id]) => [built.index.get(occurrence), id]))
+    }
+    case 'mapMaterializedComponentNodes': {
+      const built = readTree(decode(op.tree), '"tree"')
+      const component = readComponents(run.graph, { component: decode(op.component) }).get('component')
+      const mapped = mapMaterializedComponentNodes(built.root, component as MaterializedComponentOccurrence)
+      return encode([...mapped].map(([occurrence, node]) => [built.index.get(occurrence), node.id]))
     }
 
     // Wave 5: materializers

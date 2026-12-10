@@ -83,10 +83,61 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94e357379c8ef1a38407a4a989e598a6500526fa0fff06cc87ef036985817780"
 
 [[package]]
+name = "fig-font"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "js-object",
+ "serde_json",
+]
+
+[[package]]
 name = "fig-image-walk"
 version = "0.1.0"
 dependencies = [
  "js-value",
+]
+
+[[package]]
+name = "fig-import"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "ferrigura-jsmath",
+ "fig-font",
+ "fig-paint",
+ "fig-style-runs",
+ "fig-vector",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "fig-paint"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "serde_json",
+]
+
+[[package]]
+name = "fig-style-runs"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "fig-font",
+ "fig-paint",
+ "serde_json",
+]
+
+[[package]]
+name = "fig-vector"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "fig-paint",
+ "serde_json",
 ]
 
 [[package]]
@@ -298,6 +349,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "js-object"
+version = "0.1.0"
+
+[[package]]
 name = "js-value"
 version = "0.1.0"
 dependencies = [
@@ -328,6 +383,8 @@ version = "0.1.0"
 dependencies = [
  "emit",
  "fig-image-walk",
+ "fig-import",
+ "fig-paint",
  "indexmap",
  "js-json",
  "js-value",

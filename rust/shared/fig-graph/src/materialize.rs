@@ -1,0 +1,1088 @@
+//! Port of `materializeInstance` of `instance-overrides/materialize-instance.ts`, with the
+//! override recording of `bindings/variables.ts` and the claim resolution of
+//! `occurrence/path.ts` it runs.
+//!
+//! An occurrence is told apart by the `index` it had when the tree was read (pre-order, the
+//! root first), as in `occurrence.rs`. Layers are named by id; maps from occurrences to layers
+//! keep insertion order, as the `Map`s of the original do.
+//!
+//! Not ported: `shareUnchanged`, which swaps a layer's field for its source layer's equal object.
+//! Values here are copies, so the swap changes nothing a reader can see.
+
+use std::collections::HashMap;
+
+use indexmap::IndexMap;
+use js_value::{JsObject, JsValue};
+use scene_graph::scene::Graph;
+use scene_graph::scene::instances::set_instance_override;
+use scene_graph::types::{
+    JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node_patch,
+};
+use serde_json::{Map, Value, json};
+
+use fig_import::convert::{grid_position_from_anchors, map_grid_child_align, node_change_to_props};
+use fig_import::path_text::scale_geometry_paths;
+use fig_import::rec::{chain, get, gn, n, strict_eq, thrown, truthy};
+use fig_import::scales::{numeric_variable_assignment_scales, numeric_variable_binding_scales};
+use fig_import::variable::{scene_field_for, variable_consumption_entries};
+
+type R<T> = Result<T, String>;
+
+fn err<T>(message: impl AsRef<str>) -> R<T> {
+    Err(format!("Error: {}", message.as_ref()))
+}
+
+fn invalid<T>(message: String) -> R<T> {
+    Err(format!("InvalidOp: {message}"))
+}
+
+/// An explicit claim: a path from the owner to a layer and the record fields claimed there.
+#[derive(Clone, Debug)]
+pub struct Claim {
+    pub path: Vec<Value>,
+    pub properties: Value,
+}
+
+/// `InstanceOccurrence`, with what materializing reads.
+#[derive(Clone, Debug)]
+pub struct Occ {
+    pub index: usize,
+    pub source_id: String,
+    pub override_key: Option<Value>,
+    pub main_component_id: Option<String>,
+    pub main_component_override_key: Option<Value>,
+    pub source_component_override_key: Option<Value>,
+    pub source_component_id: Option<Value>,
+    pub properties: Value,
+    pub children: Vec<Occ>,
+    pub property_claims: Vec<Claim>,
+    /// `(origin, field)` of each binding claim.
+    pub binding_claims: Vec<(String, String)>,
+    pub derived_size: Option<(f64, f64)>,
+    pub inherited_outline_scale: Option<((f64, f64), (f64, f64))>,
+    pub layout_scale: Option<f64>,
+    pub variable_binding_scales: Option<Value>,
+    pub slot_content_id: Option<String>,
+}
+
+fn text_of(units: &[u16]) -> String {
+    String::from_utf16_lossy(units)
+}
+
+fn marker(value: &JsValue) -> R<Value> {
+    serde_json::from_str(&js_value::to_marker_json(value)).map_err(|e| e.to_string())
+}
+
+fn object<'a>(value: &'a JsValue, label: &str, what: &str) -> R<&'a JsObject> {
+    match value {
+        JsValue::Object(o) => Ok(o),
+        _ => invalid(format!("{label}{what}")),
+    }
+}
+
+fn pair(value: Option<&JsValue>, label: &str) -> R<(f64, f64)> {
+    match value {
+        Some(JsValue::Object(o)) => match (o.get("x"), o.get("y")) {
+            (Some(JsValue::Number(x)), Some(JsValue::Number(y))) => Ok((*x, *y)),
+            _ => invalid(format!("{label} must be {{x, y}} numbers")),
+        },
+        _ => invalid(format!("{label} must be {{x, y}} numbers")),
+    }
+}
+
+fn optional<'a>(o: &'a JsObject, key: &str) -> Option<&'a JsValue> {
+    o.get(key).filter(|v| !matches!(v, JsValue::Undefined))
+}
+
+fn read_claims(o: &JsObject, label: &str) -> R<Vec<Claim>> {
+    let claims: &[JsValue] = match optional(o, "propertyClaims") {
+        None => &[],
+        Some(JsValue::Array(list)) => list,
+        _ => return invalid(format!("{label}.propertyClaims must be an array")),
+    };
+    let mut out = Vec::new();
+    for (at, claim) in claims.iter().enumerate() {
+        let bad = || {
+            invalid(format!(
+                "{label}.propertyClaims[{at}] must be {{path, properties}}"
+            ))
+        };
+        let JsValue::Object(c) = claim else {
+            return bad();
+        };
+        let (Some(JsValue::Array(path)), Some(props @ JsValue::Object(_))) =
+            (c.get("path"), c.get("properties"))
+        else {
+            return bad();
+        };
+        out.push(Claim {
+            path: path.iter().map(marker).collect::<R<Vec<_>>>()?,
+            properties: marker(props)?,
+        });
+    }
+    Ok(out)
+}
+
+fn read_binding_claims(o: &JsObject, label: &str) -> R<Vec<(String, String)>> {
+    let claims: &[JsValue] = match optional(o, "bindingClaims") {
+        None => &[],
+        Some(JsValue::Array(list)) => list,
+        _ => return invalid(format!("{label}.bindingClaims must be an array")),
+    };
+    let mut out = Vec::new();
+    for (at, claim) in claims.iter().enumerate() {
+        let field = match claim {
+            JsValue::Object(c) => c.get("field"),
+            _ => None,
+        };
+        let origin = match claim {
+            JsValue::Object(c) => c.get("origin"),
+            _ => None,
+        };
+        let (Some(JsValue::String(field)), Some(JsValue::String(origin))) = (field, origin) else {
+            return invalid(format!(
+                "{label}.bindingClaims[{at}] must be {{field, origin}}"
+            ));
+        };
+        out.push((text_of(origin), text_of(field)));
+    }
+    Ok(out)
+}
+
+fn guid_key(o: &JsObject, key: &str, label: &str) -> R<Option<Value>> {
+    match optional(o, key) {
+        None => Ok(None),
+        Some(guid @ JsValue::Object(_)) => Ok(Some(marker(guid)?)),
+        Some(_) => invalid(format!("{label}.{key} must be a GUID object")),
+    }
+}
+
+impl Occ {
+    /// `readFullTree(raw, label)` of the parity driver.
+    pub fn read(value: &JsValue, label: &str) -> R<Occ> {
+        fn build(value: &JsValue, label: &str, next: &mut usize) -> R<Occ> {
+            let o = object(value, label, " must be an occurrence object")?;
+            let Some(JsValue::String(source_id)) = o.get("sourceId") else {
+                return invalid(format!("{label}.sourceId must be a string"));
+            };
+            let main = match o.get("mainComponentId") {
+                Some(JsValue::Null) => None,
+                Some(JsValue::String(id)) => Some(text_of(id)),
+                _ => return invalid(format!("{label}.mainComponentId must be a string or null")),
+            };
+            let Some(JsValue::Array(children)) = o.get("children") else {
+                return invalid(format!("{label}.children must be an array"));
+            };
+            let Some(properties @ JsValue::Object(_)) = o.get("properties") else {
+                return invalid(format!("{label}.properties must be an object"));
+            };
+            let property_claims = read_claims(o, label)?;
+            let binding_claims = read_binding_claims(o, label)?;
+            let override_key = guid_key(o, "overrideKey", label)?;
+            let main_component_override_key = guid_key(o, "mainComponentOverrideKey", label)?;
+            let source_component_override_key = guid_key(o, "sourceComponentOverrideKey", label)?;
+            let source_component_id = guid_key(o, "sourceComponentId", label)?;
+            let derived_size = match optional(o, "derivedSize") {
+                None => None,
+                v => Some(pair(v, &format!("{label}.derivedSize"))?),
+            };
+            let inherited_outline_scale = match optional(o, "inheritedOutlineScale") {
+                None => None,
+                Some(JsValue::Object(s)) => Some((
+                    pair(
+                        s.get("fill"),
+                        &format!("{label}.inheritedOutlineScale.fill"),
+                    )?,
+                    pair(
+                        s.get("stroke"),
+                        &format!("{label}.inheritedOutlineScale.stroke"),
+                    )?,
+                )),
+                Some(_) => {
+                    return invalid(format!("{label}.inheritedOutlineScale must be an object"));
+                }
+            };
+            let layout_scale = match optional(o, "layoutScale") {
+                None => None,
+                Some(JsValue::Number(v)) => Some(*v),
+                Some(_) => return invalid(format!("{label}.layoutScale must be a number")),
+            };
+            let variable_binding_scales = match optional(o, "variableBindingScales") {
+                None => None,
+                Some(v @ JsValue::Object(_)) => Some(marker(v)?),
+                Some(_) => {
+                    return invalid(format!("{label}.variableBindingScales must be an object"));
+                }
+            };
+            let slot_content_id = match o.get("slotContentId") {
+                Some(JsValue::String(id)) => Some(text_of(id)),
+                _ => None,
+            };
+            let index = *next;
+            *next += 1;
+            let children = children
+                .iter()
+                .map(|child| build(child, label, next))
+                .collect::<R<Vec<_>>>()?;
+            Ok(Occ {
+                index,
+                source_id: text_of(source_id),
+                override_key,
+                main_component_id: main,
+                main_component_override_key,
+                source_component_override_key,
+                source_component_id,
+                properties: marker(properties)?,
+                children,
+                property_claims,
+                binding_claims,
+                derived_size,
+                inherited_outline_scale,
+                layout_scale,
+                variable_binding_scales,
+                slot_content_id,
+            })
+        }
+        build(value, label, &mut 0)
+    }
+
+    /// `occurrences(root)`: this occurrence, then each child's, parents first.
+    pub fn walk<'a>(&'a self, out: &mut Vec<&'a Occ>) {
+        out.push(self);
+        for child in &self.children {
+            child.walk(out);
+        }
+    }
+}
+
+/// What an occurrence tree needs beyond the graph it is written into.
+#[derive(Default)]
+pub struct Options {
+    pub blobs: Vec<Value>,
+    /// Graph ids for occurrences a component definition already materialized.
+    pub source_children: HashMap<usize, JsString>,
+    /// Nodes to update in place rather than create.
+    pub existing_nodes: IndexMap<usize, JsString>,
+    /// The id to create a layer under that is a record of its own.
+    pub record_ids: HashMap<usize, JsString>,
+}
+
+/// `MaterializedInstance`: the root layer and the layer of each occurrence, in creation order.
+pub struct Materialized {
+    pub root: JsString,
+    pub nodes: IndexMap<usize, JsString>,
+}
+
+fn js(text: &str) -> JsString {
+    JsString::from(text)
+}
+
+fn type_name(graph: &Graph, id: &JsString) -> Option<&'static str> {
+    graph.node(id)?.type_.value().map(|t| t.as_str())
+}
+
+/// `setInstanceOverride(ownInstanceOverrides(owner), owner.id, node, field, value)`; an
+/// `undefined` value is the parameter's default, `true`.
+pub(crate) fn set_override(
+    graph: &mut Graph,
+    owner: &JsString,
+    node: &JsString,
+    field: &JsString,
+    value: JsValue,
+) -> R<()> {
+    let Some(mut state) = graph
+        .node(owner)
+        .and_then(|n| n.instance_overrides.value().cloned())
+    else {
+        return Err("TypeError: Cannot read properties of undefined (reading 'self')".to_owned());
+    };
+    let value = if matches!(value, JsValue::Undefined) {
+        JsValue::Bool(true)
+    } else {
+        value
+    };
+    set_instance_override(&mut state, owner, node, field, value);
+    graph.assign_in_place(
+        owner,
+        &NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(state))]),
+    )
+}
+
+/// The key order JavaScript gives a value: `template`'s keys first (the object the layer was
+/// written from), then the known small shapes (`{r, g, b, a}`, `{value, unit}`, `{x, y}`).
+/// Typed values hold their keys in the model's own order, which this undoes.
+fn in_js_order(value: JsValue, template: Option<&Value>) -> JsValue {
+    match value {
+        JsValue::Object(object) => {
+            let named = template.and_then(Value::as_object);
+            let mut rest: Vec<(Vec<u16>, JsValue)> = object
+                .iter()
+                .map(|(key, value)| (key.to_vec(), value.clone()))
+                .collect();
+            let mut ordered: Vec<(Vec<u16>, JsValue)> = Vec::new();
+            if let Some(named) = named {
+                for key in named.keys() {
+                    let units: Vec<u16> = key.encode_utf16().collect();
+                    if let Some(at) = rest.iter().position(|(k, _)| *k == units) {
+                        ordered.push(rest.remove(at));
+                    }
+                }
+            }
+            const SHAPES: [&[&str]; 5] = [
+                &["r", "g", "b", "a"],
+                &["value", "unit"],
+                &["x", "y"],
+                // A drop or inner shadow, a blur, then a paint, as `convert.ts` writes them.
+                &[
+                    "type",
+                    "color",
+                    "offset",
+                    "radius",
+                    "spread",
+                    "visible",
+                    "blendMode",
+                    "showShadowBehindNode",
+                ],
+                &["type", "color", "opacity", "visible", "blendMode"],
+            ];
+            let text = |k: &[u16]| String::from_utf16_lossy(k);
+            if let Some(shape) = SHAPES
+                .iter()
+                .find(|s| rest.iter().all(|(k, _)| s.contains(&text(k).as_str())))
+            {
+                rest.sort_by_key(|(k, _)| shape.iter().position(|s| *s == text(k)));
+            }
+            ordered.extend(rest);
+            let mut out = JsObject::new();
+            for (key, child) in ordered {
+                let child_template = named.and_then(|n| n.get(&text(&key)));
+                out.insert(key.as_slice(), in_js_order(child, child_template));
+            }
+            JsValue::Object(out)
+        }
+        JsValue::Array(items) => {
+            let listed = template.and_then(Value::as_array);
+            JsValue::Array(
+                items
+                    .into_iter()
+                    .enumerate()
+                    .map(|(at, item)| in_js_order(item, listed.and_then(|l| l.get(at))))
+                    .collect(),
+            )
+        }
+        other => other,
+    }
+}
+
+/// `target[name]` as an unknown value; `undefined` when the field is absent. `template` is the
+/// value the layer was written with, when this run wrote it.
+fn node_field_value(node: &SceneNode, name: &str, template: Option<&Value>) -> R<JsValue> {
+    let Some(field) = scene_graph::scene::fields::get(node, name) else {
+        return Ok(JsValue::Undefined);
+    };
+    let text = encode_node_patch(&NodePatch(vec![field]));
+    match js_value::from_marker_json(&text)? {
+        JsValue::Object(o) => Ok(in_js_order(
+            o.get(name).cloned().unwrap_or(JsValue::Undefined),
+            template,
+        )),
+        _ => Ok(JsValue::Undefined),
+    }
+}
+
+fn patch_of(props: &Map<String, Value>) -> R<NodePatch> {
+    decode_node_patch(&serde_json::to_string(props).map_err(|e| e.to_string())?)
+}
+
+/// `scaleInheritedOutlines(converted, occurrence)`.
+fn scale_inherited_outlines(converted: &mut Map<String, Value>, occ: &Occ) -> R<()> {
+    let Some((fill, stroke)) = occ.inherited_outline_scale else {
+        return Ok(());
+    };
+    for (key, (sx, sy)) in [("fillGeometry", fill), ("strokeGeometry", stroke)] {
+        if let Some(paths) = converted.get(key).filter(|p| truthy(p)) {
+            let scaled = scale_geometry_paths(paths, sx, sy).map_err(thrown)?;
+            converted.insert(key.to_owned(), scaled);
+        }
+    }
+    Ok(())
+}
+
+/// `assertMaterializableType`.
+fn assert_materializable(node_type: &str) -> R<()> {
+    if node_type == "DOCUMENT" || node_type == "VARIABLE" {
+        return err(format!(
+            "Cannot materialize {node_type} as an instance descendant"
+        ));
+    }
+    Ok(())
+}
+
+struct Run<'a> {
+    graph: &'a mut Graph,
+    root: &'a Occ,
+    components: &'a HashMap<String, JsString>,
+    options: &'a Options,
+    prepared: HashMap<usize, Map<String, Value>>,
+    /// The props each layer was last written with, by layer id.
+    written: HashMap<JsString, Map<String, Value>>,
+    nodes: IndexMap<usize, JsString>,
+}
+
+fn node_type_of(props: &Map<String, Value>) -> String {
+    props
+        .get("nodeType")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// `occurrenceMetadata(current, converted)`.
+fn metadata(current: &Occ, converted: &Map<String, Value>) -> Value {
+    let mut source = converted.get("source").cloned().unwrap_or(Value::Null);
+    let order = chain(Some(&current.properties), &["parentIndex", "position"])
+        .cloned()
+        .unwrap_or(Value::Null);
+    let uniform = chain(
+        Some(&current.properties),
+        &["symbolData", "uniformScaleFactor"],
+    )
+    .cloned()
+    .unwrap_or(Value::Null);
+    if let Value::Object(map) = &mut source {
+        map.insert("orderKey".into(), order);
+        if let Some(Value::Object(fig)) = map.get_mut("fig") {
+            fig.insert("uniformScaleFactor".into(), uniform);
+        }
+    }
+    source
+}
+
+/// `gridCell(occurrence, parent)`.
+fn grid_cell(current: &Occ, parent: Option<&Value>) -> R<Map<String, Value>> {
+    let mut cell = Map::new();
+    let Some(parent) = parent else {
+        return Ok(cell);
+    };
+    let position = grid_position_from_anchors(&current.properties, parent).map_err(thrown)?;
+    let mut aligns = Map::new();
+    for key in ["gridChildHorizontalAlign", "gridChildVerticalAlign"] {
+        if let Some(value) = get(&current.properties, key) {
+            aligns.insert(key.into(), json!(map_grid_child_align(value)));
+        }
+    }
+    if let Some(position) = position {
+        cell.insert("gridPosition".into(), position);
+    }
+    cell.extend(aligns);
+    Ok(cell)
+}
+
+impl Run<'_> {
+    fn validate(&mut self, current: &Occ) -> R<()> {
+        if self.prepared.contains_key(&current.index) {
+            return err("Repeated or cyclic instance occurrence");
+        }
+        let mut converted = node_change_to_props(
+            &current.properties,
+            &Value::Array(self.options.blobs.clone()),
+            "occurrence",
+            None,
+        )
+        .map_err(thrown)?;
+        scale_inherited_outlines(&mut converted, current)?;
+        let node_type = node_type_of(&converted);
+        if node_type == "TEXT"
+            && let Some((x, y)) = current.derived_size
+        {
+            converted.insert(
+                "derivedLayout".into(),
+                json!({ "width": n(x), "height": n(y) }),
+            );
+        }
+        assert_materializable(&node_type)?;
+        if let Some(existing) = self.options.existing_nodes.get(&current.index)
+            && type_name(self.graph, existing) != Some(node_type.as_str())
+        {
+            return err(format!(
+                "Invalid preallocated occurrence {}",
+                current.source_id
+            ));
+        }
+        self.prepared.insert(current.index, converted);
+        if let Some(source) = self.options.source_children.get(&current.index)
+            && type_name(self.graph, source) != Some(node_type.as_str())
+        {
+            return err(format!("Invalid source child for {}", current.source_id));
+        }
+        if let Some(main) = &current.main_component_id {
+            let id = self.components.get(main);
+            if id.is_none_or(|id| type_name(self.graph, id) != Some("COMPONENT")) {
+                return err(format!("Missing materialized component {main}"));
+            }
+        }
+        for child in &current.children {
+            self.validate(child)?;
+        }
+        Ok(())
+    }
+
+    /// The props `current` is written with: its converted record and its identity.
+    fn props_for(
+        &self,
+        current: &Occ,
+        converted: Map<String, Value>,
+        parent_record: Option<&Value>,
+    ) -> R<Map<String, Value>> {
+        let source = metadata(current, &converted);
+        let mut props = converted;
+        props.shift_remove("nodeType");
+        props.extend(grid_cell(current, parent_record)?);
+        let layout_scale = current.layout_scale.unwrap_or(1.0);
+        let assignment_scale = if current.main_component_id.is_some() {
+            layout_scale
+        } else {
+            1.0
+        };
+        props.insert(
+            "variableAssignmentScales".into(),
+            Value::Object(numeric_variable_assignment_scales(assignment_scale)),
+        );
+        props.insert("componentScale".into(), n(layout_scale));
+        let bound = props.get("boundVariables").filter(|b| !b.is_null());
+        props.insert(
+            "variableBindingScales".into(),
+            Value::Object(numeric_variable_binding_scales(
+                bound,
+                layout_scale,
+                current.variable_binding_scales.as_ref(),
+            )),
+        );
+        let component_id = match &current.main_component_id {
+            None => self
+                .options
+                .source_children
+                .get(&current.index)
+                .map_or(Value::Null, |id| json!(id.spelled())),
+            Some(main) => self
+                .components
+                .get(main)
+                .map_or_else(fig_import::js::undefined, |id| json!(id.spelled())),
+        };
+        props.insert("componentId".into(), component_id);
+        props.insert("source".into(), source);
+        Ok(props)
+    }
+
+    fn create(
+        &mut self,
+        current: &Occ,
+        parent: &JsString,
+        owner: Option<&JsString>,
+        parent_record: Option<&Value>,
+    ) -> R<JsString> {
+        let Some(converted) = self.prepared.get(&current.index).cloned() else {
+            return err("Missing prepared occurrence");
+        };
+        let node_type = node_type_of(&converted);
+        assert_materializable(&node_type)?;
+        let props = self.props_for(current, converted, parent_record)?;
+        let existing = self.options.existing_nodes.get(&current.index).cloned();
+        if let Some(existing) = &existing {
+            let parent_of = self
+                .graph
+                .node(existing)
+                .and_then(|n| n.parent_id.value().cloned().flatten());
+            if parent_of.as_ref() != Some(parent) {
+                return err(format!(
+                    "Preallocated occurrence has wrong parent {}",
+                    current.source_id
+                ));
+            }
+        }
+        let patch = patch_of(&props)?;
+        let id = match &existing {
+            Some(existing) => {
+                self.graph.update_node(existing, patch).map_err(thrown)?;
+                existing.clone()
+            }
+            None => {
+                let record = match owner {
+                    Some(_) => None,
+                    None => self
+                        .options
+                        .record_ids
+                        .get(&current.index)
+                        .filter(|id| !id.0.is_empty()),
+                };
+                match record {
+                    Some(id) => {
+                        self.graph
+                            .create_node_with_id(id, &node_type, Some(parent), &patch)
+                    }
+                    None => self.graph.create_node(&node_type, parent, &patch),
+                }
+                .map_err(thrown)?
+            }
+        };
+        self.nodes
+            .entry(current.index)
+            .or_insert_with(|| id.clone());
+        let created_type = type_name(self.graph, &id).unwrap_or_default();
+        if existing.is_some() && current.index != self.root.index && created_type == "COMPONENT" {
+            return Ok(id);
+        }
+        if let Some(owner) = owner {
+            for (origin, field) in &current.binding_claims {
+                if origin == "assignment" && field == "visible" {
+                    let visible = self
+                        .graph
+                        .node(&id)
+                        .and_then(|n| n.visible.value().copied())
+                        .map_or(JsValue::Undefined, JsValue::Bool);
+                    set_override(self.graph, owner, &id, &js("visible"), visible)?;
+                }
+            }
+        }
+        let source_child = self.options.source_children.get(&current.index).cloned();
+        if let Some(owner) = owner
+            && current.main_component_id.is_some()
+            && let Some(source_id) = &source_child
+        {
+            set_override(
+                self.graph,
+                owner,
+                &id,
+                &js("sourceComponentId"),
+                JsValue::String(source_id.0.clone()),
+            )?;
+            let component_of = |graph: &Graph, id: &JsString| {
+                graph.node(id).and_then(|n| n.component_id.value().cloned())
+            };
+            let source_component = component_of(self.graph, source_id);
+            let own_component = component_of(self.graph, &id);
+            if source_component != own_component {
+                let value = match own_component {
+                    Some(Some(id)) => JsValue::String(id.0),
+                    Some(None) => JsValue::Null,
+                    None => JsValue::Undefined,
+                };
+                set_override(self.graph, owner, &id, &js("componentId"), value)?;
+            }
+        }
+        let next_owner = if created_type == "INSTANCE" {
+            Some(id.clone())
+        } else {
+            owner.cloned()
+        };
+        let mut children = Vec::new();
+        for child in &current.children {
+            children.push(self.create(
+                child,
+                &id,
+                next_owner.as_ref(),
+                Some(&current.properties),
+            )?);
+        }
+        self.graph.assign_in_place(
+            &id,
+            &NodePatch(vec![NodeField::Childids(Slot::Value(children))]),
+        )?;
+        Ok(id)
+    }
+}
+
+/// `materializeInstance(graph, parentId, occurrence, components, options)`.
+pub fn materialize_instance(
+    graph: &mut Graph,
+    parent_id: &JsString,
+    occurrence: &Occ,
+    components: &HashMap<String, JsString>,
+    options: &Options,
+) -> R<Materialized> {
+    if graph.node(parent_id).is_none() {
+        return err("Missing materialization parent");
+    }
+    let mut run = Run {
+        graph,
+        root: occurrence,
+        components,
+        options,
+        prepared: HashMap::new(),
+        written: HashMap::new(),
+        nodes: options.existing_nodes.clone(),
+    };
+    run.validate(occurrence)?;
+    let root = run.create(occurrence, parent_id, None, None)?;
+    record_property_claims(&mut run, occurrence)?;
+    Ok(Materialized {
+        root,
+        nodes: run.nodes,
+    })
+}
+
+// ---- property claims ---------------------------------------------------------------------
+
+#[derive(PartialEq)]
+enum Kind {
+    Scalar,
+    Visible,
+    Text,
+    TextStyle,
+    Paint,
+    Size,
+    LayoutDistance,
+    LayoutMode,
+    Node,
+}
+
+/// `OVERRIDE_FIELDS`: raw field, scene fields, kind; in the table's order.
+const OVERRIDE_FIELDS: &[(&str, &[&str], Kind)] = &[
+    ("name", &["name"], Kind::Scalar),
+    ("opacity", &["opacity"], Kind::Scalar),
+    ("fontSize", &["fontSize"], Kind::Scalar),
+    ("visible", &["visible"], Kind::Visible),
+    ("variableModeBySetMap", &["variableModes"], Kind::Node),
+    (
+        "textData",
+        &["text", "styleRuns", "textParagraphs"],
+        Kind::Text,
+    ),
+    ("styleIdForText", &["textStyleId"], Kind::TextStyle),
+    ("fillPaints", &["fills"], Kind::Paint),
+    ("strokePaints", &["strokes"], Kind::Paint),
+    ("size", &["width", "height"], Kind::Size),
+    ("stackSpacing", &["itemSpacing"], Kind::LayoutDistance),
+    (
+        "stackCounterSpacing",
+        &["counterAxisSpacing"],
+        Kind::LayoutDistance,
+    ),
+    (
+        "stackHorizontalPadding",
+        &["paddingLeft"],
+        Kind::LayoutDistance,
+    ),
+    (
+        "stackVerticalPadding",
+        &["paddingTop"],
+        Kind::LayoutDistance,
+    ),
+    ("stackPaddingRight", &["paddingRight"], Kind::LayoutDistance),
+    (
+        "stackPaddingBottom",
+        &["paddingBottom"],
+        Kind::LayoutDistance,
+    ),
+    ("textAutoResize", &["textAutoResize"], Kind::LayoutMode),
+    ("stackChildPrimaryGrow", &["layoutGrow"], Kind::LayoutMode),
+    (
+        "stackPrimarySizing",
+        &["primaryAxisSizing"],
+        Kind::LayoutMode,
+    ),
+    (
+        "stackCounterSizing",
+        &["counterAxisSizing"],
+        Kind::LayoutMode,
+    ),
+    (
+        "stackChildAlignSelf",
+        &["layoutAlignSelf"],
+        Kind::LayoutMode,
+    ),
+    ("cornerRadius", &["cornerRadius"], Kind::Node),
+    (
+        "rectangleTopLeftCornerRadius",
+        &["topLeftRadius"],
+        Kind::Node,
+    ),
+    (
+        "rectangleTopRightCornerRadius",
+        &["topRightRadius"],
+        Kind::Node,
+    ),
+    (
+        "rectangleBottomRightCornerRadius",
+        &["bottomRightRadius"],
+        Kind::Node,
+    ),
+    (
+        "rectangleBottomLeftCornerRadius",
+        &["bottomLeftRadius"],
+        Kind::Node,
+    ),
+    (
+        "rectangleCornerRadiiIndependent",
+        &["independentCorners"],
+        Kind::Node,
+    ),
+    ("cornerSmoothing", &["cornerSmoothing"], Kind::Node),
+    ("strokeWeight", &["strokeWeight"], Kind::Node),
+    ("strokeAlign", &["strokeAlign"], Kind::Node),
+    ("borderTopWeight", &["borderTopWeight"], Kind::Node),
+    ("borderRightWeight", &["borderRightWeight"], Kind::Node),
+    ("borderBottomWeight", &["borderBottomWeight"], Kind::Node),
+    ("borderLeftWeight", &["borderLeftWeight"], Kind::Node),
+    (
+        "borderStrokeWeightsIndependent",
+        &["independentStrokeWeights"],
+        Kind::Node,
+    ),
+    ("strokeCap", &["strokeCap"], Kind::Node),
+    ("strokeJoin", &["strokeJoin"], Kind::Node),
+    ("miterLimit", &["strokeMiterLimit"], Kind::Node),
+    ("dashPattern", &["dashPattern"], Kind::Node),
+    ("blendMode", &["blendMode"], Kind::Node),
+    ("effects", &["effects"], Kind::Node),
+    ("locked", &["locked"], Kind::Node),
+    ("layoutGrids", &["layoutGrids"], Kind::Node),
+    ("styleIdForFill", &["fillStyleId"], Kind::Node),
+    ("styleIdForStrokeFill", &["strokeStyleId"], Kind::Node),
+    ("styleIdForEffect", &["effectStyleId"], Kind::Node),
+    ("stackPrimaryAlignItems", &["primaryAxisAlign"], Kind::Node),
+    ("stackCounterAlignItems", &["counterAxisAlign"], Kind::Node),
+    ("stackPositioning", &["layoutPositioning"], Kind::Node),
+    (
+        "fontName",
+        &["fontFamily", "fontWeight", "italic", "fontStyle"],
+        Kind::Node,
+    ),
+    ("fontVariations", &["fontVariations"], Kind::Node),
+    (
+        "detachOpticalSizeFromFontSize",
+        &["opticalSizeFromFontSize"],
+        Kind::Node,
+    ),
+    ("lineHeight", &["lineHeight"], Kind::Node),
+    ("letterSpacing", &["letterSpacing"], Kind::Node),
+    ("paragraphSpacing", &["paragraphSpacing"], Kind::Node),
+    ("textCase", &["textCase"], Kind::Node),
+    ("textDecoration", &["textDecoration"], Kind::Node),
+    ("textAlignHorizontal", &["textAlignHorizontal"], Kind::Node),
+    ("textAlignVertical", &["textAlignVertical"], Kind::Node),
+    ("textTruncation", &["textTruncation"], Kind::Node),
+    ("maxLines", &["maxLines"], Kind::Node),
+];
+
+/// `sameGuid(left, right)`: `left?.sessionID === right.sessionID && left.localID === right.localID`.
+fn same_guid(left: Option<&Value>, right: &Value) -> R<bool> {
+    if right.is_null() {
+        return Err("TypeError: Cannot read properties of null (reading 'sessionID')".to_owned());
+    }
+    let left = left.filter(|v| !v.is_null());
+    if left.is_none() {
+        // `left?.sessionID === right.sessionID && left.localID`: with no left, an undefined
+        // right session reaches the second read and throws.
+        let session = get(right, "sessionID").filter(|v| !fig_import::js::is_undefined(v));
+        return if session.is_none() {
+            Err("TypeError: Cannot read properties of undefined (reading 'localID')".to_owned())
+        } else {
+            Ok(false)
+        };
+    }
+    let part = |v: Option<&Value>, key: &str| v.and_then(|v| get(v, key)).cloned();
+    let same = |a: Option<Value>, b: Option<Value>| match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => strict_eq(&a, &b),
+        _ => false,
+    };
+    Ok(
+        same(part(left, "sessionID"), part(Some(right), "sessionID"))
+            && same(part(left, "localID"), part(Some(right), "localID")),
+    )
+}
+
+fn is_root_guid(owner: &Occ, guid: &Value) -> R<bool> {
+    let symbol = chain(Some(&owner.properties), &["symbolData", "symbolID"]);
+    Ok(same_guid(symbol, guid)?
+        || same_guid(owner.main_component_override_key.as_ref(), guid)?
+        || same_guid(owner.source_component_override_key.as_ref(), guid)?
+        || same_guid(owner.source_component_id.as_ref(), guid)?)
+}
+
+/// `findSegment(root, guid)`: through ordinary containers, never into an instance.
+fn find_segment<'a>(root: &'a Occ, guid: &Value) -> R<&'a Occ> {
+    fn visit<'a>(node: &'a Occ, guid: &Value, id: &str, found: &mut Vec<&'a Occ>) -> R<()> {
+        if same_guid(node.override_key.as_ref(), guid)? || node.source_id == id {
+            found.push(node);
+            return Ok(());
+        }
+        if node.main_component_id.is_some() {
+            return Ok(());
+        }
+        for child in &node.children {
+            visit(child, guid, id, found)?;
+        }
+        Ok(())
+    }
+    let id = fig_paint::guid_to_string(guid).map_err(thrown)?;
+    let mut found: Vec<&Occ> = Vec::new();
+    for child in &root.children {
+        visit(child, guid, &id, &mut found)?;
+    }
+    match found.as_slice() {
+        [one] => Ok(one),
+        _ => Err(format!(
+            "SegmentError: Expected one instance-path target for {id}; found {}",
+            found.len()
+        )),
+    }
+}
+
+/// `resolveOccurrencePath(owner, path)`.
+fn resolve_path<'a>(owner: &'a Occ, path: &[Value]) -> R<&'a Occ> {
+    let mut target = owner;
+    for (index, guid) in path.iter().enumerate() {
+        if index == 0 && is_root_guid(owner, guid)? {
+            continue;
+        }
+        target = find_segment(target, guid)?;
+    }
+    Ok(target)
+}
+
+/// `bindingOverrideField(field)`.
+fn binding_override_field(field: &str) -> JsString {
+    JsString::from(format!("boundVariables/{field}").as_str())
+}
+
+/// `target.boundVariables[field] ?? null`.
+fn bound_variable(graph: &Graph, target: &JsString, field: &str) -> JsValue {
+    graph
+        .node(target)
+        .and_then(|n| n.bound_variables.value())
+        .and_then(|record| record.0.iter().find(|(k, _)| k.spelled() == field))
+        .map_or(JsValue::Null, |(_, v)| JsValue::String(v.0.clone()))
+}
+
+/// `recordPaintBindingClaims(owner, target, scene, paints)`.
+fn record_paint_binding_claims(
+    graph: &mut Graph,
+    owner: &JsString,
+    target: &JsString,
+    scene: &str,
+    paints: &Value,
+) -> R<()> {
+    let Some(list) = paints.as_array() else {
+        return Ok(());
+    };
+    let mut declared = false;
+    for (index, paint) in list.iter().enumerate() {
+        if paint.is_null() || fig_import::js::is_undefined(paint) {
+            let name = if paint.is_null() { "null" } else { "undefined" };
+            return Err(format!(
+                "TypeError: Cannot read properties of {name} (reading 'colorVar')"
+            ));
+        }
+        let alias = chain(Some(paint), &["colorVar", "value", "alias"]);
+        if !alias.is_some_and(truthy) {
+            continue;
+        }
+        let key = format!("{scene}/{index}/color");
+        let value = bound_variable(graph, target, &key);
+        set_override(graph, owner, target, &binding_override_field(&key), value)?;
+        declared = true;
+    }
+    if declared {
+        set_override(
+            graph,
+            owner,
+            target,
+            &js("boundVariables"),
+            JsValue::Undefined,
+        )?;
+    }
+    Ok(())
+}
+
+/// `recordVariableBindingClaims(owner, target, patch)`.
+fn record_variable_binding_claims(
+    graph: &mut Graph,
+    owner: &JsString,
+    target: &JsString,
+    patch: &Value,
+) -> R<()> {
+    for entry in variable_consumption_entries(patch.clone())? {
+        if let Some(data) = get(&entry, "variableData").filter(|d| truthy(d)) {
+            let data_type = gn(data, "dataType").and_then(Value::as_str).unwrap_or("");
+            if data_type != "ALIAS" && data_type != "EXPRESSION" {
+                continue;
+            }
+        }
+        let Some(field) = get(&entry, "variableField")
+            .and_then(Value::as_str)
+            .and_then(scene_field_for)
+        else {
+            continue;
+        };
+        let value = bound_variable(graph, target, field);
+        set_override(graph, owner, target, &binding_override_field(field), value)?;
+        set_override(
+            graph,
+            owner,
+            target,
+            &js("boundVariables"),
+            JsValue::Undefined,
+        )?;
+    }
+    Ok(())
+}
+
+/// `claimApplies(field, value, target)`.
+fn claim_applies(kind: &Kind, value: &Value, graph: &Graph, target: &JsString) -> bool {
+    match kind {
+        Kind::Text => matches!(value, Value::Object(o) if o.contains_key("characters")),
+        Kind::TextStyle => graph
+            .node(target)
+            .and_then(|n| n.text_style_id.value().cloned().flatten())
+            .is_some_and(|id| !id.0.is_empty()),
+        _ => true,
+    }
+}
+
+/// `recordPropertyClaims(nodes)`.
+fn record_property_claims(run: &mut Run<'_>, root: &Occ) -> R<()> {
+    let mut all = Vec::new();
+    root.walk(&mut all);
+    let by_index: HashMap<usize, &Occ> = all.iter().map(|o| (o.index, *o)).collect();
+    let entries: Vec<(usize, JsString)> = run.nodes.iter().map(|(k, v)| (*k, v.clone())).collect();
+    for (owner_index, owner) in entries {
+        if type_name(run.graph, &owner) != Some("INSTANCE") {
+            continue;
+        }
+        let Some(owner_occ) = by_index.get(&owner_index) else {
+            continue;
+        };
+        for claim in &owner_occ.property_claims {
+            let target_occ = resolve_path(owner_occ, &claim.path)?;
+            let Some(target) = run.nodes.get(&target_occ.index).cloned() else {
+                return err("Unmaterialized property claim target");
+            };
+            for (raw, scenes, kind) in OVERRIDE_FIELDS {
+                let Value::Object(properties) = &claim.properties else {
+                    continue;
+                };
+                let Some(value) = properties.get(*raw) else {
+                    continue;
+                };
+                if !claim_applies(kind, value, run.graph, &target) {
+                    continue;
+                }
+                for scene in *scenes {
+                    let template = run.written.get(&target).and_then(|p| p.get(*scene));
+                    let current = match run.graph.node(&target) {
+                        Some(node) => node_field_value(node, scene, template)?,
+                        None => JsValue::Undefined,
+                    };
+                    set_override(run.graph, &owner, &target, &js(scene), current)?;
+                }
+                if *kind == Kind::Paint {
+                    record_paint_binding_claims(run.graph, &owner, &target, scenes[0], value)?;
+                }
+            }
+            record_variable_binding_claims(run.graph, &owner, &target, &claim.properties)?;
+        }
+    }
+    Ok(())
+}

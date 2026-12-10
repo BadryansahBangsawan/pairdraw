@@ -655,7 +655,7 @@ fn copy_fill(fill: &Value) -> Res<Value> {
     Ok(Value::Object(out))
 }
 
-fn copy_fills(fills: &Value) -> Res<Value> {
+pub fn copy_fills(fills: &Value) -> Res<Value> {
     let Some(Value::Array(items)) = defined(fills) else {
         return Err("TypeError: fills.map is not a function".into());
     };

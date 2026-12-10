@@ -300,7 +300,7 @@ fn nullish_or(value: Option<&Value>, fallback: Value) -> Value {
     }
 }
 
-fn convert_color(color: Option<&Value>) -> Result<Value, String> {
+pub fn convert_color(color: Option<&Value>) -> Result<Value, String> {
     let Some(color) = color.filter(|c| jsv::truthy(c)) else {
         return Ok(json!({ "r": 0, "g": 0, "b": 0, "a": 1 }));
     };

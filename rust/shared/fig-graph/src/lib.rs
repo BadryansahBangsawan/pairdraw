@@ -12,6 +12,7 @@ pub mod geometry;
 pub mod guid;
 pub mod linkage;
 pub mod live_edits;
+pub mod materialize;
 pub mod metadata;
 pub mod occurrence;
 pub mod paint_bindings;

@@ -10,6 +10,9 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { parseFigBuffer } from '../../../packages/fig/src/archive.ts'
+import { encode } from '../scene-graph/core/codec.ts'
+
 const ROOT = resolve(import.meta.dirname, '../../..')
 const FIXTURES_DIR = resolve(ROOT, 'rust/parity/scene-graph/types/fixtures')
 const OUT = resolve(import.meta.dirname, 'graph-inputs.jsonl')
@@ -2991,6 +2994,30 @@ function occFuzzScript(seed: number): unknown[] {
     if (chance(r, 0.1) && tree.children.length > 0) tree.children.shift()
     ops.push({ op: 'restoreComponentCheckpoint', tree, checkpoint })
   }
+  // Lane F3c: the source-child maps and links, on targets derived from the components.
+  const f3 = mulberry32(seed * 31 + 7)
+  for (let t = 0; t < 4; t++) {
+    const k = int(f3, 0, compCount - 1)
+    const target = derive(comps[k])
+    target.mainComponentId = chance(f3, 0.9) ? compIds[k] : null
+    const drop = chance(f3, 0.3) ? 0.25 : 0
+    const comps2 = components(drop)
+    ops.push({ op: 'mapInstanceSourceChildren', tree: target, components: comps2 })
+    ops.push({ op: 'mapMaterializedComponentNodes', tree: target, component: { tree: comps[k], nodes: nodesOf(k, drop) } })
+    const occs = preorder(target)
+    const made: Array<[number, string]> = []
+    occs.forEach((occ, i) => {
+      if (chance(f3, 0.08)) return
+      const id = `0:${nextNode++}`
+      ops.push({ op: 'createNode', type: occ.mainComponentId === null ? 'FRAME' : 'INSTANCE', parent: '0:1' })
+      if (occ.mainComponentId !== null && chance(f3, 0.6)) {
+        ops.push({ op: 'updateNode', id, changes: { componentId: chance(f3, 0.5) ? layerIds[k][0] : pick(f3, layerIds)[0] } })
+      }
+      made.push([i, id])
+    })
+    ops.push({ op: 'linkInstanceSourceChildren', tree: target, nodes: made, components: comps2 })
+    for (const [, id] of made.slice(0, 4)) ops.push({ op: 'getNode', id })
+  }
   return ops
 }
 
@@ -3030,6 +3057,969 @@ for (let seed = 1; seed <= 150; seed++) scripts.push(occFuzzScript(seed * 4421))
   ]
   scripts.push([...single, ...checkpoints.map((checkpoint) => ({ op: 'restoreComponentCheckpoint', tree, checkpoint }))])
 }
+
+
+// =============================================================================================
+// 23. nodeChangeToProps (lane F3c): real records from the five fixtures, then hand-built ones.
+// =============================================================================================
+
+const PROPS_FIXTURES = ['circle-text', 'design-system', 'gold-preview', 'slots', 'variable-override-precedence']
+
+type Marked = Record<string, unknown>
+
+/** The blobs a record names, as a compact list with the record's indexes pointing into it. */
+function compactBlobs(record: Marked, blobs: Uint8Array[]): { record: Marked; blobs: Marked[] } {
+  const kept: Uint8Array[] = []
+  const slot = new Map<number, number>()
+  const walk = (value: unknown): unknown => {
+    if (value instanceof Uint8Array) return value
+    if (Array.isArray(value)) return value.map(walk)
+    if (value && typeof value === 'object') {
+      const out: Record<string, unknown> = {}
+      for (const [key, child] of Object.entries(value)) {
+        if ((key === 'commandsBlob' || key === 'vectorNetworkBlob') && typeof child === 'number') {
+          if (!slot.has(child)) {
+            slot.set(child, kept.length)
+            kept.push(blobs[child])
+          }
+          out[key] = slot.get(child)
+        } else out[key] = walk(child)
+      }
+      return out
+    }
+    return value
+  }
+  const mapped = walk(record) as Marked
+  return {
+    record: JSON.parse(encode(mapped)) as Marked,
+    blobs: kept.map((blob) => JSON.parse(encode(blob)) as Marked)
+  }
+}
+
+const fixtureRecordOps: Array<Marked> = []
+const fixtureByName = new Map<string, { record: Marked; blobs: Marked[] }>()
+for (const name of PROPS_FIXTURES) {
+  const file = readFileSync(resolve(ROOT, `rust/parity/fixtures/${name}.fig`))
+  const parsed = parseFigBuffer(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))
+  parsed.nodeChanges.forEach((nc, i) => {
+    const { record, blobs } = compactBlobs(nc as unknown as Marked, parsed.blobs)
+    fixtureByName.set(`${name}:${i}`, { record, blobs })
+    // Every fourth record: the recording must stay under what `diff` can read as one string.
+    if (i % 4 === 0) fixtureRecordOps.push({ op: 'nodeChangeToProps', record, blobs, metadata: i % 5 === 4 ? 'occurrence' : 'source' })
+  })
+}
+{
+  let batch: Marked[] = []
+  let size = 0
+  for (const op of fixtureRecordOps) {
+    const bytes = JSON.stringify(op).length
+    if (batch.length > 0 && (batch.length >= 12 || size + bytes > 600_000)) {
+      scripts.push(batch)
+      batch = []
+      size = 0
+    }
+    batch.push(op)
+    size += bytes
+  }
+  if (batch.length > 0) scripts.push(batch)
+}
+
+// =============================================================================================
+// 24. nodeChangeToProps: hand-built records. Every case is one op; scripts hold 40 of them.
+// =============================================================================================
+
+const g = (sessionID: number, localID: number) => ({ sessionID, localID })
+const NAN = { $num: 'NaN' }
+const INF = { $num: 'Infinity' }
+const NEG0 = { $num: '-0' }
+const UNDEF = { $undefined: true }
+const UNSET = g(4294967295, 4294967295)
+
+const baseFrame = (): Marked => ({
+  guid: g(1, 9),
+  parentIndex: { guid: g(0, 1), position: 'a' },
+  type: 'FRAME',
+  name: 'F',
+  size: { x: 100, y: 50 },
+  transform: { m00: 1, m01: 0, m02: 10, m10: 0, m11: 1, m12: 20 },
+  visible: true
+})
+const baseText = (): Marked => ({
+  ...baseFrame(),
+  type: 'TEXT',
+  name: 'T',
+  fontSize: 16,
+  fontName: { family: 'Inter', style: 'Bold Italic', postscript: 'Inter-BoldItalic' },
+  textData: { characters: 'Hello' },
+  textAutoResize: 'WIDTH_AND_HEIGHT'
+})
+
+const handOps: Marked[] = []
+const push = (record: Marked, extra: Marked = {}) => handOps.push({ op: 'nodeChangeToProps', record, ...extra })
+const patchOf = (base: Marked, patch: Marked): Marked => {
+  const out = { ...base }
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === DELETE) delete out[k]
+    else out[k] = v
+  }
+  return out
+}
+const DELETE = Symbol('delete') as unknown as never
+
+// -- node types, plugin-data type overrides -------------------------------------------------
+for (const type of [undefined, 'DOCUMENT', 'VARIABLE', 'CANVAS', 'FRAME', 'RECTANGLE', 'ROUNDED_RECTANGLE', 'ELLIPSE', 'TEXT', 'LINE', 'STAR', 'REGULAR_POLYGON', 'VECTOR', 'BOOLEAN_OPERATION', 'GROUP', 'SECTION', 'COMPONENT', 'COMPONENT_SET', 'INSTANCE', 'SYMBOL', 'CONNECTOR', 'SHAPE_WITH_TEXT', 'STICKY', 'SLICE', 'TEXT_PATH', 'VARIABLE_SET', 'WHATEVER', '']) {
+  push(patchOf(baseFrame(), { type: type === undefined ? DELETE : type }))
+}
+const plug = (key: string, value: string, pluginID = 'pairdraw') => ({ pluginID, key, value })
+for (const [type, extra] of [
+  ['FRAME', { componentPropDefs: [{ id: g(1, 2), name: 'v', type: 'VARIANT' }] }],
+  ['FRAME', { componentPropDefs: [{ id: g(1, 2), name: 'v', type: 'TEXT' }] }],
+  ['FRAME', { pluginData: [plug('nodeType', 'COMPONENT_SET')] }],
+  ['FRAME', { pluginData: [plug('nodeType', 'SCRIPT')] }],
+  ['FRAME', { pluginData: [plug('nodeType', 'OTHER')] }],
+  ['FRAME', { pluginData: [plug('nodeType', 'COMPONENT_SET', 'open-pencil')] }],
+  ['RECTANGLE', { pluginData: [plug('nodeType', 'SCRIPT')] }],
+  ['FRAME', { pluginData: [plug('nodeType', 'SCRIPT'), plug('nodeType', 'COMPONENT_SET')] }],
+  ['FRAME', { resizeToFit: true }],
+  ['FRAME', { resizeToFit: true, stackMode: 'NONE' }],
+  ['FRAME', { resizeToFit: true, stackMode: 'HORIZONTAL' }],
+  ['FRAME', { resizeToFit: false }],
+  ['FRAME', { resizeToFit: true, componentPropDefs: [{ id: g(1, 2), name: 'v', type: 'VARIANT' }] }],
+  ['RECTANGLE', { resizeToFit: true }],
+  ['COMPONENT_SET', {}],
+  ['SYMBOL', { componentPropDefs: [{ id: g(1, 2), name: 'v', type: 'VARIANT' }] }]
+] as Array<[string, Marked]>) {
+  push(patchOf(baseFrame(), { type, ...extra }))
+}
+for (const operation of [undefined, 'UNION', 'SUBTRACT', 'INTERSECT', 'EXCLUDE', 'XOR', 'WEIRD', null]) {
+  push(patchOf(baseFrame(), { type: 'BOOLEAN_OPERATION', booleanOperation: operation === undefined ? DELETE : operation }))
+  push(patchOf(baseFrame(), { type: 'RECTANGLE', booleanOperation: operation === undefined ? DELETE : operation }))
+}
+
+// -- transforms -----------------------------------------------------------------------------
+const rot = (deg: number, tx = 10, ty = 20, flip = 1) => {
+  const r = (deg * Math.PI) / 180
+  return { m00: flip * Math.cos(r), m01: -Math.sin(r), m02: tx, m10: flip * Math.sin(r), m11: Math.cos(r), m12: ty }
+}
+const transforms: Array<Marked | null | undefined> = [
+  undefined, null, {}, { m00: 1, m01: 0, m02: 5, m10: 0, m11: 1, m12: 6 }, rot(30), rot(90), rot(-45), rot(180), rot(0, 10, 20, -1), rot(30, 10, 20, -1),
+  { m00: -1, m01: 0, m02: 100, m10: 0, m11: 1, m12: 0 }, { m00: 1, m01: 0, m02: 0, m10: 0, m11: -1, m12: 50 }, { m00: 0, m01: 0, m02: 1, m10: 0, m11: 0, m12: 2 },
+  { m00: NAN, m01: 0, m02: 1, m10: 0, m11: 1, m12: 2 }, { m00: 1, m01: 0, m02: NAN, m10: 0, m11: 1, m12: INF }, { m00: 2, m01: 1, m02: 3, m10: 1, m11: 2, m12: 4 },
+  { m02: 7, m12: 8 }, { m00: 1, m01: 0, m02: NEG0, m10: 0, m11: 1, m12: NEG0 }
+]
+for (const type of ['FRAME', 'LINE', 'DOCUMENT', 'VARIABLE', 'TEXT', 'VECTOR']) {
+  for (const transform of transforms) {
+    push(patchOf(baseFrame(), { type, transform: transform === undefined ? DELETE : transform }))
+  }
+}
+for (const size of [undefined, null, {}, { x: 0, y: 0 }, { x: -5, y: 10 }, { x: NAN, y: 3 }, { x: 1e9, y: 1e-9 }, { x: 5 }, { y: 5 }]) {
+  push(patchOf(baseFrame(), { size: size === undefined ? DELETE : size, transform: rot(30) }))
+  push(patchOf(baseFrame(), { type: 'LINE', size: size === undefined ? DELETE : size, transform: rot(30, 3, 4, -1) }))
+  push(patchOf(baseFrame(), { size: size === undefined ? DELETE : size }))
+}
+
+// -- scalar sweeps: each value alone on a frame, a few on text too --------------------------
+const sweeps: Record<string, unknown[]> = {
+  opacity: [0, 0.5, null, NAN, NEG0],
+  visible: [false, null, 0],
+  locked: [true, null],
+  internalOnly: [true, false, null],
+  blendMode: ['MULTIPLY', null],
+  name: ['', null, 'Name', 'Ünï'],
+  styleType: ['FILL', 'TEXT', 'EFFECT', 'GRID', 'NONE', null, 5],
+  strokeWeight: [0, 3.5, null, NAN],
+  strokeAlign: ['INSIDE', 'OUTSIDE', 'CENTER', 'weird', null],
+  strokeCap: ['ROUND', 'NONE', 'ARROW_LINES', null],
+  strokeJoin: ['BEVEL', 'ROUND', null],
+  dashPattern: [[2, 3], [], null],
+  miterLimit: [2, null],
+  borderTopWeight: [2], borderRightWeight: [3], borderBottomWeight: [4], borderLeftWeight: [5],
+  borderStrokeWeightsIndependent: [true, null],
+  mask: [true, null], maskType: ['OUTLINE', 'ALPHA', 'LUMINANCE', 'FOO', null], maskIsOutline: [true],
+  autoRename: [false, null],
+  frameMaskDisabled: [false, true], resizeToFit: [true, false, null],
+  scrollDirection: ['HORIZONTAL', 'VERTICAL', 'BOTH', 'NONE', 'x', null],
+  scrollBehavior: ['FIXED_WHEN_CHILD_OF_SCROLLING_FRAME', 'STICKY_SCROLLS', 'SCROLLS', 'x', null],
+  horizontalConstraint: ['CENTER', 'MAX', 'STRETCH', 'SCALE', 'MIN', 'x', null],
+  verticalConstraint: ['CENTER', 'MAX', 'STRETCH', 'SCALE', 'MIN', 'x', null],
+  cornerRadius: [0, 8, null, NAN],
+  rectangleTopLeftCornerRadius: [4, null], rectangleTopRightCornerRadius: [5], rectangleBottomRightCornerRadius: [6], rectangleBottomLeftCornerRadius: [7],
+  rectangleCornerRadiiIndependent: [true, null], cornerSmoothing: [0.6, null],
+  count: [2, 3, 5, 60, 100, NAN, null, -4], starInnerScale: [0, 0.5, 1, 2, -1, NAN, INF, null],
+  minSize: [{ value: { x: 10, y: 20 } }, { value: { x: 0, y: -1 } }, { value: { x: NAN } }, {}, null, { value: null }],
+  maxSize: [{ value: { x: 10, y: 20 } }, { value: { x: 0, y: -1 } }, { value: { x: INF, y: 5 } }, {}, null],
+  targetAspectRatio: [{ value: { x: 16, y: 9 } }, { value: { x: 1 } }, { value: null }, {}, null, { value: { x: 0, y: 0 } }],
+  styleIdForFill: [{ guid: g(1, 2) }, { guid: UNSET }, null, 5, {}, { guid: null }],
+  styleIdForStrokeFill: [{ guid: g(1, 3) }], styleIdForText: [{ guid: g(1, 4) }], styleIdForEffect: [{ guid: g(1, 5) }], styleIdForGrid: [{ guid: g(1, 6) }],
+  layoutGrids: [[{ type: 'GRID', pattern: 'GRID', visible: true, sectionSize: 10 }], [], null, {}, 'x'],
+  guides: [[{ axis: 'X', offset: 10, guid: g(2, 3) }, { axis: 'Y', offset: 20 }, { axis: 'Z', offset: 5 }, { axis: 'X', offset: NAN }, { axis: 'X', offset: 'a' }, null, 5, { axis: 'X', offset: 3, guid: { sessionID: 'a', localID: 1 } }, { axis: 'Y', offset: INF }], [], null, {}],
+  shapeWithTextType: ['ELLIPSE', 'SQUARE', 'WEIRD', null], shapeUserHeight: [40, -3, NAN, 0, null], shapeTruncates: [true, false],
+  componentKey: ['k1', null, 5], sourceLibraryKey: ['lib', 5], publishID: [g(2, 3), UNSET, null, { sessionID: 1 }, 'x'], overrideKey: [g(3, 4), UNSET],
+  sharedSymbolVersion: ['v1', 3], publishedVersion: ['p'], isPublishable: [true, 'yes'], isSymbolPublishable: [true], propsAreBubbled: [true], symbolDescription: ['desc', 5],
+  symbolLinks: [[{ uri: 'a', displayName: 'b', displayText: 'c' }, { uri: 5 }, { displayName: 'x' }], null, []],
+  version: ['1'], key: ['k'], description: ['d'], styleDescription: ['sd'], sortPosition: ['s'], derivedSymbolDataLayoutVersion: [3, 'x', null],
+  hyperlink: [{ url: 'https://x.y' }], lockMode: ['x'], documentColorProfile: ['SRGB'], backgroundColor: [{ r: 1, g: 0, b: 0, a: 1 }]
+}
+for (const [key, values] of Object.entries(sweeps)) {
+  for (const value of values) {
+    push(patchOf(baseFrame(), { [key]: value }))
+    if (['opacity', 'blendMode', 'strokeWeight', 'cornerRadius', 'count', 'starInnerScale', 'shapeWithTextType', 'shapeUserHeight', 'shapeTruncates'].includes(key)) {
+      push(patchOf(baseFrame(), { type: key.startsWith('shape') ? 'SHAPE_WITH_TEXT' : key === 'count' || key === 'starInnerScale' ? 'STAR' : 'RECTANGLE', [key]: value }))
+    }
+  }
+}
+for (const value of ['ELLIPSE', 'SQUARE', 'WEIRD', null, 5, 'DIAMOND']) {
+  for (const extra of [{}, { shapeUserHeight: 30 }, { shapeTruncates: true }]) {
+    push(patchOf(baseFrame(), { type: 'SHAPE_WITH_TEXT', shapeWithTextType: value, ...extra }))
+  }
+}
+
+// -- text -----------------------------------------------------------------------------------
+const textSweeps: Record<string, unknown[]> = {
+  fontSize: [12, null, 0],
+  fontName: [{ family: 'Roboto', style: 'Regular' }, { family: 'Roboto', style: '' }, { family: 'Roboto' }, null, { style: 'Light' }, { family: 'Inter', style: 'Black Italic' }, { family: 'Inter', style: 'Weird Style' }],
+  textData: [{ characters: 'abc' }, { characters: '' }, {}, null, { characters: 'a\nb', lines: [{ lineType: 'ORDERED_LIST', indentationLevel: 1 }, { lineType: 'PLAIN' }] }, { characters: 'ab', styleOverrideTable: [{ styleID: 1, lineHeight: { value: 20, units: 'PIXELS' } }], characterStyleIDs: [0, 1] }],
+  textAlignHorizontal: ['CENTER', 'RIGHT', 'JUSTIFIED', null],
+  textAlignVertical: ['CENTER', 'BOTTOM', null],
+  textAutoResize: ['NONE', 'HEIGHT', 'WIDTH_AND_HEIGHT', 'TRUNCATE', null],
+  textCase: ['UPPER', 'LOWER', 'TITLE', null],
+  textDecoration: ['UNDERLINE', 'STRIKETHROUGH', 'NONE', 'x', null],
+  textDecorationStyle: ['DOTTED', 'WAVY', null], textDecorationThickness: [{ value: 2, units: 'PIXELS' }, null, {}], textDecorationSkipInk: [false, null],
+  textUnderlineOffset: [{ value: 3, units: 'PIXELS' }, null], textDecorationFillPaints: [[{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }], null, []],
+  leadingTrim: ['CAP_HEIGHT', null], lineHeight: [{ value: 24, units: 'PIXELS' }, { value: 150, units: 'PERCENT' }, { value: 100, units: 'PERCENT' }, { value: 1.5, units: 'RAW' }, null, { value: 24, units: 'WHAT' }],
+  letterSpacing: [{ value: 2, units: 'PIXELS' }, { value: 5, units: 'PERCENT' }, null, { value: 0, units: 'PERCENT' }],
+  maxLines: [3, null], listSpacing: [4], paragraphSpacing: [8, null], paragraphIndent: [12], hangingList: [true],
+  detachOpticalSizeFromFontSize: [true, false, null], textTruncation: ['ENDING', 'DISABLED', null],
+  fontVariations: [[{ axisTag: 2003265652, value: 700 }], [], null], toggledOnOTFeatures: [['LIGA']], toggledOffOTFeatures: [['KERN']],
+  pluginData: [[plug('textDirection', 'RTL')], [plug('textDirection', 'LTR')], [plug('textDirection', 'AUTO')], [plug('textDirection', 'weird')], [plug('textDirection', 'RTL', 'open-pencil')], []],
+  textPathStart: [{ tValue: 0.5, forward: false }, null]
+}
+for (const [key, values] of Object.entries(textSweeps)) {
+  for (const value of values) push(patchOf(baseText(), { [key]: value }))
+}
+// A first line shorter than the text's line height, and a range that sets its own.
+const baselines = (lineHeight: number, first = 0, end = 5) => [{ position: { x: 0, y: 14 }, lineY: 0, lineHeight, lineAscent: 14, firstCharacter: first, endCharacter: end, width: 40 }]
+for (const lineHeightSpec of [{ value: 30, units: 'PIXELS' }, { value: 12, units: 'PIXELS' }, { value: 100, units: 'PERCENT' }, { value: 30, units: 'RAW' }]) {
+  for (const baseLine of [baselines(18), baselines(40), baselines(NAN), [], baselines(18, 0, 3)]) {
+    for (const autoResize of ['NONE', 'HEIGHT']) {
+      push(patchOf(baseText(), { textAutoResize: autoResize, lineHeight: lineHeightSpec, derivedTextData: { layoutSize: { x: 60, y: 40 }, baselines: baseLine } }))
+    }
+  }
+}
+for (const [ids, start, end, table] of [
+  [[0, 1, 1, 0, 2], 0, 5, [{ styleID: 1, lineHeight: { value: 10, units: 'PIXELS' } }]],
+  [[0, 0, 0, 0, 0], 0, 5, [{ styleID: 1, lineHeight: { value: 10, units: 'PIXELS' } }]],
+  [[0, 1, 1, 0, 2], 3, 5, [{ styleID: 1, lineHeight: { value: 10, units: 'PIXELS' } }]],
+  [[0, 1, 1, 0, 2], 0, 1, [{ styleID: 1, lineHeight: { value: 10, units: 'PIXELS' } }]],
+  [[0, 2], 0, 5, [{ styleID: 2, fontSize: 9 }]],
+  [[0, 2], 0, 5, [{ lineHeight: { value: 5, units: 'PIXELS' } }]],
+  [[5], -1, 5, [{ styleID: 5, lineHeight: { value: 5, units: 'PIXELS' } }]],
+  [[5, 0], 0, -1, [{ styleID: 5, lineHeight: { value: 5, units: 'PIXELS' } }]]
+] as Array<[number[], number, number, Marked[]]>) {
+  push(patchOf(baseText(), {
+    lineHeight: { value: 30, units: 'PIXELS' },
+    textData: { characters: 'Hello', characterStyleIDs: ids, styleOverrideTable: table },
+    derivedTextData: { layoutSize: { x: 60, y: 40 }, baselines: baselines(18, start, end) }
+  }))
+}
+// Fixed-size text with lines of its own: the saved height.
+for (const lines of [
+  [{ position: { x: 0, y: 14 }, lineY: -4, lineHeight: 20, lineAscent: 14, firstCharacter: 0, endCharacter: 3 }, { position: { x: 0, y: 34 }, lineHeight: 20, lineAscent: 14, firstCharacter: 3, endCharacter: 5 }],
+  [{ position: { x: 0, y: 14 }, lineHeight: 20, lineAscent: 14 }],
+  [{ position: { x: 0, y: 14 }, lineHeight: NAN, lineAscent: 14 }],
+  [{ lineHeight: 20 }]
+]) {
+  push(patchOf(baseText(), { textAutoResize: 'NONE', derivedTextData: { layoutSize: { x: 60, y: 40 }, baselines: lines } }))
+}
+for (const derived of [null, {}, { layoutSize: null }, { layoutSize: { x: 1 } }, { layoutSize: { x: 60, y: 40 } }]) {
+  push(patchOf(baseText(), { derivedTextData: derived }))
+}
+
+// -- layout ---------------------------------------------------------------------------------
+const stackSweeps: Record<string, unknown[]> = {
+  stackMode: ['HORIZONTAL', 'VERTICAL', 'GRID', 'NONE', null, 'x'],
+  stackPrimarySizing: ['RESIZE_TO_FIT', 'RESIZE_TO_FIT_WITH_IMPLICIT_SIZE', 'FIXED', null],
+  stackCounterSizing: ['RESIZE_TO_FIT', 'RESIZE_TO_FIT_WITH_IMPLICIT_SIZE', 'FIXED', null],
+  stackPrimaryAlignItems: ['CENTER', 'MAX', 'SPACE_BETWEEN', 'SPACE_EVENLY', 'MIN', 'x', null],
+  stackJustify: ['CENTER', 'MAX', 'SPACE_BETWEEN', 'SPACE_EVENLY'],
+  stackCounterAlignItems: ['CENTER', 'MAX', 'STRETCH', 'BASELINE', 'MIN', 'x', null],
+  stackCounterAlign: ['CENTER', 'MAX', 'STRETCH', 'BASELINE'],
+  stackWrap: ['WRAP', 'NO_WRAP', null], stackPositioning: ['ABSOLUTE', 'AUTO', null],
+  stackChildPrimaryGrow: [1, 0, null], stackChildAlignSelf: ['MIN', 'CENTER', 'MAX', 'STRETCH', 'BASELINE', 'AUTO', 'x', null],
+  stackCounterAlignContent: ['SPACE_BETWEEN', 'AUTO', 'x', null], stackReverseZIndex: [true, null], strokesIncludedInLayout: [true, null], bordersTakeSpace: [true],
+  stackSpacing: [8, null], stackCounterSpacing: [4, null],
+  stackPadding: [10, null], stackVerticalPadding: [1], stackHorizontalPadding: [2], stackPaddingBottom: [3], stackPaddingRight: [4],
+  gridChildHorizontalAlign: [0, 1, 2, 3, 4, -1, 1.5, 'MIN', 'CENTER', 'MAX', 'AUTO', 'x', null, true],
+  gridChildVerticalAlign: [0, 3, 'MAX', 'x', null],
+  pluginData: [[plug('layoutDirection', 'RTL')], [plug('layoutDirection', 'LTR')], [plug('layoutDirection', 'x')], [plug('primaryAxisAlign', 'SPACE_AROUND')], [plug('primaryAxisAlign', 'x')]]
+}
+for (const [key, values] of Object.entries(stackSweeps)) {
+  for (const value of values) {
+    push(patchOf(baseFrame(), { [key]: value }))
+    push(patchOf(baseFrame(), { stackMode: 'HORIZONTAL', [key]: value }))
+    push(patchOf(baseFrame(), { stackMode: 'VERTICAL', stackPrimarySizing: 'RESIZE_TO_FIT', [key]: value }))
+  }
+}
+for (const [mode, primary, counter, fills, strokes] of [
+  ['HORIZONTAL', 'RESIZE_TO_FIT', 'FIXED', [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }], undefined],
+  ['VERTICAL', 'FIXED', 'RESIZE_TO_FIT', [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: false }], undefined],
+  ['VERTICAL', 'FIXED', 'RESIZE_TO_FIT', [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: false }], [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1 }]],
+  ['HORIZONTAL', 'FIXED', 'FIXED', [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }], undefined],
+  ['NONE', 'RESIZE_TO_FIT', 'FIXED', [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }], undefined],
+  ['GRID', 'RESIZE_TO_FIT', 'FIXED', [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }], undefined],
+  ['HORIZONTAL', 'RESIZE_TO_FIT', 'FIXED', [], undefined],
+  ['HORIZONTAL', 'RESIZE_TO_FIT', 'FIXED', undefined, undefined]
+] as Array<[string, string, string, Marked[] | undefined, Marked[] | undefined]>) {
+  for (const transform of [rot(0), rot(20, 5, 6, -1)]) {
+    push(patchOf(baseFrame(), { stackMode: mode, stackPrimarySizing: primary, stackCounterSizing: counter, fillPaints: fills ?? DELETE, strokePaints: strokes ?? DELETE, transform }))
+  }
+}
+
+// -- grids ----------------------------------------------------------------------------------
+const track = (id: number, position: string) => ({ id: g(7, id), position })
+const sizing = (entries: Marked[]) => ({ entries })
+const gridBase = (): Marked => patchOf(baseFrame(), {
+  stackMode: 'GRID',
+  gridRows: { entries: [track(1, 'a'), track(2, 'b')] },
+  gridColumns: { entries: [track(3, 'a'), track(4, 'b'), track(5, 'c')] },
+  gridRowsSizing: sizing([{ id: g(7, 1), trackSize: { minSizing: { type: 'FIXED', value: 30 }, maxSizing: { type: 'FLEX', value: 2 } } }, { id: g(7, 2), trackSize: { maxSizing: { type: 'HUG' } } }]),
+  gridColumnsSizing: sizing([{ id: g(7, 3), trackSize: { minSizing: { type: 'FIXED', value: 40 } } }, { id: g(7, 4), trackSize: { maxSizing: { type: 'FIXED', value: -3 } } }, { id: g(7, 5), trackSize: { maxSizing: { type: 'HUG', value: 5 } } }]),
+  gridRowGap: 4, gridColumnGap: 6
+})
+push(gridBase())
+for (const patch of [
+  { gridRows: { entries: [track(2, 'b'), track(1, 'a')] } },
+  { gridRows: { entries: [track(2, 'z'), { position: 'a' }, track(1, 'a')] } },
+  { gridRows: { entries: [{ id: g(7, 1) }, { id: g(7, 2) }] } },
+  { gridRows: { entries: [] } }, { gridRows: {} }, { gridRows: null }, { gridColumns: DELETE },
+  { gridRowsSizing: DELETE }, { gridRowsSizing: null }, { gridColumnsSizing: sizing([]) },
+  { gridRowsSizing: sizing([{ trackSize: { maxSizing: { type: 'FLEX' } } }, { id: g(7, 2) }, { id: g(7, 1), trackSize: {} }]) },
+  { gridRowsSizing: sizing([{ id: g(7, 1), trackSize: { maxSizing: { type: 'FLEX', value: NAN } } }, { id: g(7, 2), trackSize: { maxSizing: { type: 'FLEX', value: -1 } } }]) },
+  { gridRowsSizing: sizing([{ id: g(7, 1), trackSize: { maxSizing: { type: 'FIXED', value: NAN } } }, { id: g(7, 2), trackSize: { maxSizing: { type: 'HUG', value: 3 } } }]) },
+  { gridRowsSizing: sizing([{ id: g(7, 1), trackSize: { maxSizing: { type: 'FIXED', value: INF } } }, { id: g(7, 2), trackSize: { maxSizing: { type: 'HUG', value: -1 } } }]) },
+  { gridRowGap: -1 }, { gridRowGap: NAN }, { gridColumnGap: INF }, { gridRowGap: DELETE, gridColumnGap: DELETE }, { gridRowGap: null }, { gridRowGap: NEG0 },
+  { stackMode: 'HORIZONTAL' }
+] as Marked[]) {
+  push(patchOf(gridBase(), patch))
+}
+
+// -- paints, effects, annotations, status, export, plugin data ------------------------------
+const solid = (a = 1, visible?: boolean) => ({ type: 'SOLID', color: { r: 1, g: 0.5, b: 0.25, a }, opacity: 1, ...(visible === undefined ? {} : { visible }) })
+for (const [fillPaints, strokePaints] of [
+  [[solid()], [solid()]], [[], []], [null, null], [undefined, undefined], [[solid(), solid(0.5, false)], [solid(1, false)]], [[solid(1, false)], undefined], [undefined, [solid()]]
+] as Array<[Marked[] | null | undefined, Marked[] | null | undefined]>) {
+  for (const extra of [{}, { strokeWeight: 2, strokeAlign: 'INSIDE', dashPattern: [1, 2], strokeCap: 'ROUND', strokeJoin: 'BEVEL' }]) {
+    push(patchOf(baseFrame(), { fillPaints: fillPaints === undefined ? DELETE : fillPaints, strokePaints: strokePaints === undefined ? DELETE : strokePaints, ...extra }))
+  }
+}
+const shadow = (extra: Marked = {}) => ({ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 1, y: 2 }, radius: 4, spread: 1, visible: true, blendMode: 'NORMAL', showShadowBehindNode: false, ...extra })
+for (const effects of [
+  [shadow()], [shadow({ type: 'INNER_SHADOW' })], [shadow({ type: 'LAYER_BLUR' })], [shadow({ type: 'BACKGROUND_BLUR' })], [shadow({ type: 'FOREGROUND_BLUR' })],
+  [shadow({ type: 'REPEAT' }), shadow({ radius: 9 })], [shadow({ offset: DELETE, radius: DELETE, spread: DELETE, visible: DELETE, blendMode: DELETE, showShadowBehindNode: DELETE, color: DELETE })],
+  [shadow({ offset: null, radius: null, spread: null, visible: null, blendMode: null, showShadowBehindNode: null })],
+  [{ type: 'NOISE' }], [{ type: 'NOISE', noiseType: 'DUOTONE', color: { r: 1, g: 0, b: 0, a: 1 }, secondaryColor: { r: 0, g: 1, b: 0, a: 1 } }], [{ type: 'NOISE', noiseType: 'DUOTONE', color: { r: 1, g: 0, b: 0, a: 1 } }],
+  [{ type: 'NOISE', noiseType: 'MULTITONE', opacity: 0.5, noiseSize: { x: 2, y: 500 }, density: 0.3, seed: 4 }], [{ type: 'NOISE', noiseType: 'MULTITONE', opacity: NAN, noiseSize: { x: NAN, y: -3 }, density: 4, seed: NAN }],
+  [{ type: 'NOISE', noiseType: 'MONOTONE', noiseSize: {}, density: null }], [{ type: 'NOISE', seed: 5 }], [{ type: 'GRAIN' }], [{ type: 'GRAIN', radius: 3, noiseSize: { x: 3, y: 4 }, clipToShape: false, seed: 2, blendMode: 'MULTIPLY' }], [{ type: 'GRAIN', noiseSize: { x: INF }, seed: INF }],
+  [], null, {}, [{}], [null], [{ type: 5 }], [{ type: 'constructor' }], [shadow({ type: '__proto__' })]
+] as unknown[]) {
+  push(patchOf(baseFrame(), { effects }))
+}
+for (const annotations of [
+  [{ label: 'a', labelV2: 'b', properties: [{ type: 'FILL' }, { type: 'WIDTH' }, { type: 'NOPE' }, {}], categoryId: g(2, 3) }], [{}], [{ label: '', labelV2: 'only' }], [{ label: 'only' }], [{ properties: null, categoryId: null }], [], null, [{ properties: [null] }], [null]
+] as unknown[]) {
+  push(patchOf(baseFrame(), { annotations }))
+}
+for (const measurements of [
+  [{ id: g(1, 1), fromNode: g(1, 2), toNode: g(1, 3), fromNodeSide: 'LEFT', toSameSide: true, innerOffsetRelative: 0.5, outerOffsetFixed: 3, freeText: 'hi' }], [{}], [], null, [null]
+] as unknown[]) {
+  push(patchOf(baseFrame(), { measurements }))
+}
+for (const sectionStatusInfo of [{ status: 'BUILD' }, { status: 'COMPLETED' }, { status: 'NONE' }, { status: 'x' }, {}, null, 'x', []]) {
+  push(patchOf(baseFrame(), { sectionStatusInfo }))
+  for (const stored of ['"ready-for-dev"', '"completed"', '"review"', '""', '5', 'nope']) {
+    push(patchOf(baseFrame(), { sectionStatusInfo, pluginData: [plug('status', stored)] }))
+  }
+}
+const exportEntry = (extra: Marked) => ({ scale: 2, format: 'png', ...extra })
+for (const stored of [
+  [exportEntry({})], [exportEntry({ scale: 5000 }), exportEntry({ scale: 0.001, format: 'webp', quality: 50.6 })], [exportEntry({ quality: 500 }), exportEntry({ quality: -5, format: 'jpg' })], [exportEntry({ format: 'gif' })],
+  [exportEntry({ scale: NAN })], [exportEntry({ scale: '2' })], [exportEntry({ quality: null })], [], {}, 'x', [exportEntry({}), null], [exportEntry({ format: 'drawio' }), exportEntry({ format: 'pptx' }), exportEntry({ format: 'html' }), exportEntry({ format: 'pdf' }), exportEntry({ format: 'svg' })]
+] as unknown[]) {
+  push(patchOf(baseFrame(), { pluginData: [plug('exportSettings', JSON.stringify(stored))] }))
+  push(patchOf(baseFrame(), { pluginData: [plug('exportSettings', JSON.stringify(stored))], exportSettings: [{ imageType: 'JPEG' }] }))
+}
+push(patchOf(baseFrame(), { pluginData: [plug('exportSettings', 'not json')], exportSettings: [{ imageType: 'PNG' }] }))
+for (const native of [
+  [{ imageType: 'PNG', constraint: { type: 'CONTENT_SCALE', value: 3 } }], [{ imageType: 'JPEG', constraint: { type: 'CONTENT_SCALE', value: 9999 } }], [{ imageType: 'SVG' }, { imageType: 'PDF', constraint: { type: 'CONTENT_WIDTH', value: 3 } }],
+  [{ imageType: 0 }, { imageType: 1 }, { imageType: 2 }, { imageType: 3 }, { imageType: 4 }, { imageType: 'WEBP' }], [{ imageType: 'PNG', constraint: { type: 0, value: 2 } }], [{ imageType: 'PNG', constraint: { type: 0, value: NAN } }],
+  [{ imageType: 'PNG', constraint: [] }], [{ imageType: 'PNG', constraint: 5 }], [null, 5, [], {}], [], null
+] as unknown[]) {
+  push(patchOf(baseFrame(), { exportSettings: native }))
+}
+const lib = (extra: Marked) => ({ identity: { libraryId: 'l', assetKey: 'a', revisionId: 'r' }, sourceNodeId: '1:2', readOnly: true, ...extra })
+for (const stored of [lib({}), lib({ sourceNodeId: 5, readOnly: 'x' }), lib({ sourceNodeId: DELETE, readOnly: DELETE }), { identity: { libraryId: 'l', assetKey: 'a' } }, { identity: { libraryId: 'l', assetKey: 'a', revisionId: 5 } }, {}, null, [], 'x', lib({ extra: 1 })] as unknown[]) {
+  push(patchOf(baseFrame(), { pluginData: [plug('librarySource', JSON.stringify(stored))] }))
+}
+push(patchOf(baseFrame(), { pluginData: [plug('librarySource', 'nope')] }))
+const mesh = (extra: Marked = {}) => ({ kind: 'fill', index: 0, columns: 1, rows: 1, points: Array.from({ length: 4 }, (_, i) => ({ position: { x: i % 2, y: i >> 1 }, color: { r: 1, g: 0, b: 0, a: 1 } })), ...extra })
+for (const stored of [
+  [mesh()], [mesh({ kind: 'stroke' })], [mesh({ index: 3 })], [mesh({ columns: 2 })], [mesh({ columns: 0 })], [mesh({ columns: 1.5 })], [mesh({ index: -1 })], [mesh({ kind: 'x' })], [mesh({ points: [] })], [mesh({ points: [null, null, null, null] })], [mesh({ points: DELETE })],
+  [mesh(), mesh({ kind: 'stroke', index: 0 }), { bad: 1 }], [], {}, 'x', [mesh({ columns: 2, rows: 1, points: Array.from({ length: 6 }, () => ({ position: { x: 0, y: 0 }, color: { r: 0, g: 0, b: 0, a: 1 } })) })]
+] as unknown[]) {
+  for (const [fills, strokes] of [[[solid()], [solid()]], [[solid()], undefined], [undefined, undefined]] as Array<[Marked[] | undefined, Marked[] | undefined]>) {
+    push(patchOf(baseFrame(), { pluginData: [plug('meshFills', JSON.stringify(stored))], fillPaints: fills ?? DELETE, strokePaints: strokes ?? DELETE }))
+  }
+}
+for (const stored of [{ x: 1, y: 2, width: 30, height: 40 }, { x: 1, y: 2, width: 0, height: 40 }, { x: NaN, y: 2, width: 3, height: 4 }, { x: 1, y: 2, width: 3 }, null, [], 'x', { x: 1e308, y: 1e308, width: 1e308, height: 1e308 }] as unknown[]) {
+  push(patchOf(baseFrame(), { type: 'TEXT_PATH', pluginData: [plug('textPathBox', JSON.stringify(stored))] }))
+}
+// A null where a number goes reads as 0 in arithmetic: transform entries, glyph positions and sizes.
+for (const key of ['m00', 'm01', 'm02', 'm10', 'm11', 'm12']) {
+  for (const bad of [null, DELETE, '5', true]) {
+    const transform: Marked = { m00: 1, m01: 0, m02: 10, m10: 0, m11: 1, m12: 20 }
+    if (bad === DELETE) delete transform[key]
+    else transform[key] = bad
+    push(patchOf(baseFrame(), { transform }))
+    push(patchOf(baseFrame(), { type: 'LINE', transform: { ...transform, m10: 0.5 } }))
+  }
+}
+for (const bad of [null, DELETE, '7', true]) {
+  const glyph = (i: number, position: Marked): Marked => ({ commandsBlob: i, position, fontSize: 40, firstCharacter: i, advance: 0.5, rotation: 0.3 })
+  const position: Marked = { x: -30, y: 20 }
+  if (bad === DELETE) delete position.x
+  else position.x = bad
+  const record = patchOf(baseText(), {
+    type: 'TEXT_PATH',
+    derivedTextData: { layoutSize: { x: 60, y: 40 }, glyphs: [glyph(0, { x: 5, y: 6 }), glyph(0, position)] }
+  })
+  push(record, { blobs: [{ $bytes: [1, 0, 0, 128, 63, 0, 0, 0, 64] }] })
+  push(patchOf(record, { derivedTextData: { layoutSize: { x: 60, y: 40 }, glyphs: [glyph(0, { x: 5, y: bad === DELETE ? undefined : bad })] } }), { blobs: [{ $bytes: [1, 0, 0, 128, 63, 0, 0, 0, 64] }] })
+}
+for (const stored of [
+  { url: 'https://example.com/', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'http://localhost:3000/a?b=c#d', width: 8192, height: 1, preset: 'p', refreshedAt: '2024-12-31T23:59:59.999Z' },
+  { url: 'file:///x', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 0, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 8193, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800.5, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 600, preset: '', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 600, preset: 'x'.repeat(41), refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 600, preset: 'desktop', refreshedAt: '2023-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T24:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00Z' },
+  { url: 'https://EXAMPLE.com/', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/' + 'a'.repeat(2000), width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: '', width: 800, height: 600, preset: 'desktop', refreshedAt: '2024-02-29T10:00:00.000Z' },
+  { url: 'https://example.com/', width: 800, height: 600, preset: 'desktop' }, [], null, 'x', {}
+] as unknown[]) {
+  push(patchOf(baseFrame(), { pluginData: [plug('browserNode', JSON.stringify(stored)), plug('other', 'keep'), { pluginID: 'someone', key: 'browserNode', value: 'x' }] }))
+  push(patchOf(baseFrame(), { pluginData: [{ pluginID: 'open-pencil', key: 'browserNode', value: JSON.stringify(stored) }, plug('browserNode', 'nope')] }))
+}
+push(patchOf(baseFrame(), { pluginData: [plug('browserNode', 'not json')] }))
+push(patchOf(baseFrame(), { pluginData: [{ pluginID: 'pairdraw', key: 'browserNode' }] }))
+push(patchOf(baseFrame(), { pluginData: [{ pluginID: 'x', key: 'k', value: 'v' }, { pluginID: 'y' }, {}], pluginRelaunchData: [{ pluginID: 'p', command: 'c', message: 'm', isDeleted: true }, {}] }))
+push(patchOf(baseFrame(), { pluginData: null, pluginRelaunchData: null }))
+
+// -- variables ------------------------------------------------------------------------------
+const alias = (s: number, l: number) => ({ value: { alias: { guid: g(s, l) } }, dataType: 'ALIAS', resolvedDataType: 'FLOAT' })
+const consume = (field: unknown, data: unknown) => ({ variableField: field, variableData: data })
+const expr = (fn: unknown, args: unknown[]) => ({ value: { expressionValue: { expressionFunction: fn, expressionArguments: args } }, dataType: 'EXPRESSION', resolvedDataType: 'FLOAT' })
+const lit = (n: number) => ({ value: { floatValue: n }, dataType: 'FLOAT', resolvedDataType: 'FLOAT' })
+const mulExpr = (n: number) => expr('MULTIPLY', [alias(1, 5), lit(n)])
+for (const entries of [
+  [consume('OPACITY', alias(1, 5))], [consume('CORNER_RADIUS', alias(1, 5)), consume('STACK_SPACING', alias(1, 6))], [consume('OPACITY', mulExpr(2))], [consume('WIDTH', mulExpr(0.5)), consume('FONT_SIZE', expr('ADDITION', [alias(1, 5), lit(1)]))],
+  [consume('OPACITY', lit(1))], [consume('OPACITY', { value: { floatValue: 1 }, dataType: 'FLOAT' }), consume('NO_SUCH_FIELD', alias(1, 5))], [consume(null, alias(1, 5)), consume('', alias(1, 5)), consume(5, alias(1, 5))],
+  [consume('OPACITY', expr('DIVIDE', [alias(1, 5), lit(4)]))], [consume('OPACITY', expr('SUBTRACTION', [alias(1, 5), lit(4)]))], [consume('OPACITY', expr('WHATEVER', [alias(1, 5)]))], [consume('OPACITY', expr('MULTIPLY', []))],
+  [consume('OPACITY', expr('MULTIPLY', [alias(1, 5), alias(1, 6)]))], [consume('OPACITY', expr('MULTIPLY', [lit(2), lit(3)]))], [consume('OPACITY', expr('NEGATE', [alias(1, 5)]))],
+  [consume('TEXT_DATA', { value: { alias: { guid: g(1, 9) } }, dataType: 'ALIAS', resolvedDataType: 'STRING' })], [consume('VISIBLE', { value: { alias: { guid: g(1, 9) } }, dataType: 'ALIAS', resolvedDataType: 'BOOLEAN' })],
+  [consume('OPACITY', null)], [consume('OPACITY', {})], [consume('OPACITY', { value: { alias: {} }, dataType: 'ALIAS' })], [consume('OPACITY', { value: { alias: { guid: UNSET } }, dataType: 'ALIAS' })], [consume('LINE_HEIGHT', alias(1, 5)), consume('LETTER_SPACING', alias(1, 6)), consume('PARAGRAPH_SPACING', alias(1, 7))],
+  [consume('STACK_PADDING_LEFT', alias(1, 5)), consume('STACK_PADDING_TOP', alias(1, 6)), consume('STACK_PADDING_RIGHT', alias(1, 7)), consume('STACK_PADDING_BOTTOM', alias(1, 8))],
+  [consume('STROKE_WEIGHT', alias(1, 5)), consume('BORDER_TOP_WEIGHT', alias(1, 6)), consume('BORDER_BOTTOM_WEIGHT', alias(1, 6)), consume('BORDER_LEFT_WEIGHT', alias(1, 6)), consume('BORDER_RIGHT_WEIGHT', alias(1, 6))],
+  [consume('GRID_ROW_GAP', alias(1, 5)), consume('GRID_COLUMN_GAP', alias(1, 5)), consume('STACK_COUNTER_SPACING', alias(1, 5)), consume('MIN_WIDTH', alias(1, 5)), consume('MAX_HEIGHT', alias(1, 5))],
+  [], null, {}
+] as unknown[]) {
+  const wrap = Array.isArray(entries) ? { entries } : entries
+  push(patchOf(baseFrame(), { variableConsumptionMap: wrap }))
+  push(patchOf(baseFrame(), { parameterConsumptionMap: wrap }))
+  push(patchOf(baseFrame(), { variableConsumptionMap: wrap, parameterConsumptionMap: wrap, pluginData: [plug('boundVariables', JSON.stringify({ 'fills/0/color': '1:1', opacity: '9:9', 'effects/0/radius': '3:3', cornerRadius: 5, '7': 'x' }))] }))
+  push(patchOf(baseText(), { variableConsumptionMap: wrap }))
+}
+const bound = (value: unknown) => ({ pluginData: [plug('boundVariables', typeof value === 'string' ? value : JSON.stringify(value))] })
+for (const value of [
+  { opacity: '1:1', 'fills/0/color': '1:2', 'fills/1/color': '1:3', 'strokes/0/color': '1:4', 'effects/0/color': '1:5', 'effects/1/radius': '1:6', 'effects/9/spread': '1:7', 'layoutGrids/0/count': '1:8', '3': '1:9', '1': 'a' },
+  { opacity: 5 }, {}, [], null, 'x', { 'effects/0/a\nb': '1:1' }
+] as unknown[]) {
+  for (const extra of [
+    {}, { fillPaints: [solid()] }, { strokePaints: [solid()] }, { fillPaints: [{ ...solid(), colorVar: { value: { alias: { guid: g(5, 5) } } } }], strokePaints: [{ ...solid(), colorVar: { value: { alias: { guid: g(5, 6) } } } }, solid()] },
+    { effects: [shadow({ type: 'REPEAT' }), shadow(), shadow({ radiusVar: { value: { alias: { guid: g(6, 1) } } }, spreadVar: { value: { alias: { guid: g(6, 2) } } }, xVar: { value: { alias: { guid: g(6, 3) } } }, yVar: { value: { alias: { guid: g(6, 4) } } }, colorVar: { value: { alias: { guid: g(6, 5) } } } })] },
+    { effects: [null, {}, 5] }, { effects: null }, { effects: [shadow({ type: 'GRAIN' }), shadow({ type: 'NOISE' }), shadow({ radiusVar: null })] },
+    { layoutGrids: [{ numSectionsVar: { value: { alias: { guid: g(7, 1) } } }, offsetVar: { value: { alias: { guid: g(7, 2) } } }, sectionSizeVar: { value: { alias: { guid: g(7, 3) } } }, gutterSizeVar: { value: { alias: { guid: g(7, 4) } } } }, null, {}] },
+    { layoutGrids: [{ numSectionsVar: null, offsetVar: {}, sectionSizeVar: { value: {} } }] }
+  ] as Marked[]) {
+    push(patchOf(baseFrame(), { ...bound(value), ...extra }))
+  }
+}
+push(patchOf(baseFrame(), { pluginData: [plug('boundVariables', 'nope')] }))
+for (const entries of [
+  [{ variableSetID: { guid: g(1, 6) }, variableModeID: g(1, 7) }, { variableSetID: { guid: g(1, 8) }, variableModeID: g(1, 9) }],
+  [{ variableSetID: { guid: g(1, 6) } }, { variableModeID: g(1, 7) }, { variableSetID: {}, variableModeID: g(1, 7) }, {}], [{ variableSetID: { guid: g(1, 6) }, variableModeID: g(1, 7) }, { variableSetID: { guid: g(1, 6) }, variableModeID: g(1, 10) }],
+  [], null
+] as unknown[]) {
+  push(patchOf(baseFrame(), { variableModeBySetMap: { entries } }))
+}
+push(patchOf(baseFrame(), { variableModeBySetMap: null }))
+push(patchOf(baseFrame(), { variableModeBySetMap: {} }))
+
+// -- components -----------------------------------------------------------------------------
+const def = (extra: Marked) => ({ id: g(0, 4), name: 'Variant', initialValue: { textValue: { characters: 'Primary' } }, type: 'VARIANT', preferredValues: { stringValues: ['Primary', 'Secondary'] }, ...extra })
+for (const defs of [
+  [def({})], [def({ type: 'TEXT' })], [def({ type: 'BOOL', initialValue: { boolValue: true } })], [def({ type: 'BOOLEAN', initialValue: { boolValue: false } })],
+  [def({ type: 'INSTANCE_SWAP', initialValue: { guidValue: g(3, 4) }, preferredValues: { instanceSwapValues: [{ key: 'k1' }, {}, { key: 'k2' }] } })],
+  [def({ type: 'SLOT', preferredValues: { instanceSwapValues: [] }, slotPropConfig: { stretchChildOnInsert: true, displayByDefault: true, minChildren: 1, maxChildren: 4, allowPreferredValuesOnly: true } })],
+  [def({ type: 'SLOT', slotPropConfig: {} }), def({ type: 'SLOT', slotPropConfig: { minChildren: 0 } }), def({ type: 'SLOT' })],
+  [def({ type: 'OTHER' }), def({ type: DELETE }), def({ type: null })], [def({ id: DELETE }), def({ name: DELETE }), def({ name: '' }), def({ id: null })],
+  [def({ description: 'desc' }), def({ description: '' })], [def({ initialValue: DELETE }), def({ initialValue: null }), def({ initialValue: 5 }), def({ initialValue: { boolValue: true } }), def({ initialValue: { textValue: 'plain' } }), def({ initialValue: { textValue: {} } }), def({ initialValue: { textValue: null, guidValue: g(1, 1) } }), def({ initialValue: {} })],
+  [def({ preferredValues: DELETE }), def({ preferredValues: null }), def({ preferredValues: {} })], [], null
+] as unknown[]) {
+  for (const type of ['COMPONENT', 'INSTANCE', 'FRAME', 'SYMBOL']) {
+    push(patchOf(baseFrame(), { type, componentPropDefs: defs }))
+  }
+}
+for (const refs of [
+  [{ defID: g(0, 4), componentPropNodeField: 'VISIBLE' }, { defID: g(0, 5), componentPropNodeField: 'TEXT_DATA' }, { defID: g(0, 6), componentPropNodeField: 'OVERRIDDEN_SYMBOL_ID' }, { defID: g(0, 7), componentPropNodeField: 'SLOT_CONTENT_ID' }],
+  [{ defID: g(0, 4), componentPropNodeField: 0 }, { defID: g(0, 5), componentPropNodeField: 1 }, { defID: g(0, 6), componentPropNodeField: 2 }, { defID: g(0, 7), componentPropNodeField: 4 }, { defID: g(0, 8), componentPropNodeField: 3 }],
+  [{ defID: g(0, 4), componentPropNodeField: 'VISIBLE', isDeleted: true }, { componentPropNodeField: 'VISIBLE' }, { defID: g(0, 4) }, { defID: g(0, 4), componentPropNodeField: 'OTHER' }, { defID: g(0, 4), componentPropNodeField: NAN }],
+  [], null
+] as unknown[]) {
+  push(patchOf(baseFrame(), { type: 'INSTANCE', componentPropRefs: refs }))
+}
+const assign = (extra: Marked) => ({ defID: g(0, 4), ...extra })
+for (const assignments of [
+  [assign({ value: { textValue: { characters: 'x' } } }), assign({ defID: g(0, 5), value: { boolValue: true } }), assign({ defID: g(0, 6), value: { guidValue: g(9, 9) } })],
+  [assign({ varValue: { value: { textValue: 'Pro' } } }), assign({ defID: g(0, 5), varValue: { value: { boolValue: false } } }), assign({ defID: g(0, 6), varValue: { value: { symbolIdValue: { guid: g(5, 6) } } } }), assign({ defID: g(0, 7), varValue: { value: { textDataValue: { characters: 'td' } } } })],
+  [assign({ value: {} , varValue: { value: { textValue: 'fallback' } } }), assign({ defID: g(0, 5), value: null }), assign({ defID: g(0, 6) }), assign({ defID: g(0, 7), varValue: {} }), assign({ defID: DELETE, value: { boolValue: true } })],
+  [assign({ value: { boolValue: false } }), assign({ value: { boolValue: true } })], [], null
+] as unknown[]) {
+  for (const type of ['INSTANCE', 'FRAME']) push(patchOf(baseFrame(), { type, componentPropAssignments: assignments }))
+}
+for (const [specs, defs, name] of [
+  [[{ propDefId: g(0, 4), value: 'Primary' }, { propDefId: g(0, 5), value: 'Large' }], [def({}), def({ id: g(0, 5), name: 'Size' })], 'x'],
+  [[{ propDefId: g(0, 4), value: 'Primary' }, { propDefId: g(0, 9) }, { value: 'v' }], [def({})], 'a=b'],
+  [[{ propDefId: g(0, 4), value: 'Primary' }], [], 'Type=Solid, Color=Dark'], [[{ propDefId: g(0, 4), value: 'Primary' }], DELETE, 'Type=Solid'], [DELETE, [def({})], 'Size = XS , Shape=Round=ed, , nokey, =v, 12=a, 3=b, k='],
+  [DELETE, DELETE, 'noequals'], [DELETE, DELETE, '='], [DELETE, DELETE, DELETE], [[], [def({})], 'A=1'], [DELETE, DELETE, null], [[{ propDefId: g(0, 4), value: 'a' }, { propDefId: g(0, 4), value: 'b' }], [def({}), def({})], 'q'],
+  [[{ propDefId: g(0, 4), value: 'Primary' }], [def({ name: '7' })], 'x']
+] as Array<[unknown, unknown, unknown]>) {
+  for (const type of ['COMPONENT', 'INSTANCE']) push(patchOf(baseFrame(), { type, variantPropSpecs: specs, componentPropDefs: defs, name }))
+}
+for (const symbolData of [{ symbolID: g(5, 6) }, { symbolID: g(5, 6), symbolOverrides: [{ guidPath: { guids: [g(1, 2)] }, fillGeometry: [{ commandsBlob: 0 }] }], uniformScaleFactor: 2 }, {}, null, { symbolID: UNSET }, { uniformScaleFactor: 'x' }, { symbolOverrides: null }]) {
+  push(patchOf(baseFrame(), { type: 'INSTANCE', symbolData }, ), { blobs: [{ $bytes: [1, 2, 3] }] })
+}
+push(patchOf(baseFrame(), { type: 'INSTANCE', derivedSymbolData: [{ guidPath: { guids: [g(1, 2)] }, vectorData: { vectorNetworkBlob: 0 } }], derivedSymbolDataLayoutVersion: 2 }), { blobs: [{ $bytes: [9] }] })
+push(patchOf(baseFrame(), { type: 'INSTANCE', derivedSymbolData: [{ vectorData: { vectorNetworkBlob: 5 } }, { commandsBlob: -1 }, { commandsBlob: 'x' }, { commandsBlob: 1.5 }, { commandsBlob: 0 }] }), { blobs: [{ $bytes: [9] }], metadata: 'source' })
+push(patchOf(baseFrame(), { type: 'INSTANCE', symbolData: { symbolID: g(1, 2) } }), { metadata: 'occurrence' })
+for (const metadata of ['occurrence', 'source', 'other', undefined]) push(patchOf(baseFrame(), { stackMode: 'HORIZONTAL', stackSpacing: 3, bordersTakeSpace: true }), metadata === undefined ? {} : { metadata })
+push(patchOf(baseFrame(), { guid: DELETE, parentIndex: DELETE }))
+push(patchOf(baseFrame(), { guid: null, parentIndex: { position: 'z' } }))
+push(patchOf(baseFrame(), { parentIndex: null }))
+push(baseFrame(), { blobs: DELETE })
+
+// -- prototype ------------------------------------------------------------------------------
+const act = (extra: Marked = {}): Marked => ({ connectionType: 'INTERNAL_NODE', navigationType: 'NAVIGATE', transitionNodeID: g(3, 4), transitionType: 'DISSOLVE', transitionDuration: 0.3, easingType: 'OUT_CUBIC', ...extra })
+const inter = (extra: Marked = {}, actions: unknown = [act()]): Marked => ({ id: g(8, 1), event: { interactionType: 'ON_CLICK' }, actions, ...extra })
+const protoCase = (interactions: unknown, extra: Marked = {}, op: Marked = {}) =>
+  push(patchOf(baseFrame(), { prototypeInteractions: interactions, ...extra }), op)
+for (const trigger of ['ON_CLICK', 'ON_HOVER', 'ON_PRESS', 'MOUSE_ENTER', 'MOUSE_LEAVE', 'AFTER_TIMEOUT', 'ON_DRAG', 'ON_KEY_DOWN', 'MOUSE_DOWN', '', null, 5]) {
+  protoCase([inter({ event: { interactionType: trigger, transitionTimeout: 1.5 } })])
+}
+for (const interaction of [
+  inter({ event: DELETE }), inter({ event: {} }), inter({ event: { interactionType: 'ON_CLICK', interactionMaintained: true, interactionDuration: 2 } }), inter({ isDeleted: true }), inter({ isDeleted: false }), inter({ id: DELETE }), inter({ id: UNSET }),
+  inter({}, []), inter({ actions: DELETE }), inter({}, [act(), act({ transitionNodeID: g(3, 5) })]), inter({ stateManagementVersion: 2 }), inter({ extraKey: { a: 1 } }), inter({ id: { sessionID: 'x', localID: 1 } }), inter({ id: { sessionID: NAN, localID: 1 } }),
+  inter({ isDeleted: 'yes' }), inter({ event: 5 }), inter({ actions: 'x' }), inter({}, [5]), inter({}, [null])
+] as Marked[]) {
+  protoCase([interaction])
+}
+for (const action of [
+  { connectionType: 'BACK' }, { connectionType: 'CLOSE' }, { connectionType: 'URL' }, { connectionType: 'NONE' }, { connectionType: DELETE }, { connectionType: null },
+  { navigationType: 'OVERLAY' }, { navigationType: 'SWAP_STATE' }, { navigationType: 'SCROLL_TO' }, { navigationType: 'SWAP' }, { navigationType: '' }, { navigationType: DELETE }, { navigationType: 'toString' }, { navigationType: null },
+  { transitionNodeID: DELETE }, { transitionNodeID: UNSET }, { transitionNodeID: null }, { transitionNodeID: { sessionID: 1 } },
+  { transitionType: 'SMART_ANIMATE' }, { transitionType: 'DISSOLVE' }, { transitionType: 'SCROLL_ANIMATE' }, { transitionType: 'SLIDE_IN' }, { transitionType: DELETE }, { transitionDuration: DELETE }, { transitionDuration: NAN }, { transitionDuration: 'x' },
+  ...['LINEAR', 'IN_CUBIC', 'OUT_CUBIC', 'INOUT_CUBIC', 'IN_BACK_CUBIC', 'OUT_BACK_CUBIC', 'INOUT_BACK_CUBIC', 'SPRING', 'GENTLE_SPRING', 'SPRING_PRESET_ONE', 'SPRING_PRESET_TWO', 'SPRING_PRESET_THREE', 'CUSTOM_CUBIC', 'CUSTOM_SPRING', 'BOUNCY', 'hasOwnProperty', '', DELETE].map((easingType) => ({ easingType })),
+  { easingType: 'CUSTOM_CUBIC', easingFunction: [0.1, 0.2, 0.3, 0.4] }, { easingType: 'CUSTOM_CUBIC', easingFunction: [0.1, 0.2, 0.3] }, { easingType: 'CUSTOM_CUBIC', easingFunction: [] }, { easingType: 'CUSTOM_CUBIC', easingFunction: [1, 2, 3, 4, 5] }, { easingType: 'CUSTOM_CUBIC', easingFunction: [0, 0, 0, 0] },
+  { easingType: 'CUSTOM_SPRING', easingFunction: [1, 200, 20, 0.5] }, { easingType: 'CUSTOM_SPRING', easingFunction: [1, 200, 20] }, { easingType: 'CUSTOM_SPRING', easingFunction: [1, 200] }, { easingType: 'CUSTOM_SPRING', easingFunction: DELETE }, { easingType: 'LINEAR', easingFunction: [1, 2, 3, 4] },
+  { easingType: 'CUSTOM_CUBIC', easingFunction: ['a'] }, { easingType: 'CUSTOM_CUBIC', easingFunction: 'abcd' }, { overlayRelativePosition: { x: 1, y: 2 } }, { overlayRelativePosition: { x: 1 } }, { extra: 1 }
+] as Marked[]) {
+  protoCase([inter({}, [act(action)])])
+}
+for (const [position, extra] of [['TOP_LEFT', {}], ['BOTTOM_CENTER', {}], ['CENTER', {}], ['SOMEWHERE', {}], ['TOP_RIGHT', { transitionNodeID: g(9, 9) }]] as Array<[string, Marked]>) {
+  protoCase([inter({}, [act({ navigationType: 'OVERLAY', ...extra })])], {}, { placements: { '3:4': position, '5:5': 'TOP_CENTER' } })
+}
+protoCase([inter({}, [act({ navigationType: 'OVERLAY' })])], {}, { placements: {} })
+protoCase([inter({}, [act({ navigationType: 'OVERLAY' })])], {}, { placements: null })
+const variableValue = (extra: Marked) => ({ value: extra, dataType: 'FLOAT', resolvedDataType: 'FLOAT' })
+for (const action of [
+  { connectionType: 'SET_VARIABLE', targetVariableID: g(4, 4), targetVariableValue: { boolValue: true } },
+  { connectionType: 'SET_VARIABLE', targetVariableID: g(4, 4), targetVariableValue: { floatValue: 3 } },
+  { connectionType: 'SET_VARIABLE', targetVariableID: g(4, 4), targetVariableValue: { textValue: 'hi' } },
+  { connectionType: 'SET_VARIABLE', targetVariableID: g(4, 4), targetVariableValue: { colorValue: { r: 1, g: 0, b: 0, a: 1 } } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { alias: { guid: g(4, 5) } } }, { connectionType: 'SET_VARIABLE', targetVariableValue: { alias: g(4, 6) } }, { connectionType: 'SET_VARIABLE', targetVariableValue: { floatValue: 1 } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { alias: {} } }, { connectionType: 'SET_VARIABLE', targetVariableValue: {} }, { connectionType: 'SET_VARIABLE', targetVariableValue: null }, { connectionType: 'SET_VARIABLE' }, { connectionType: 'SET_VARIABLE', targetVariableValue: 5 },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { floatValue: NAN } }, { connectionType: 'SET_VARIABLE', targetVariableID: UNSET, targetVariableValue: { floatValue: 1 } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 'ADDITION', expressionArguments: [variableValue({ floatValue: 1 }), variableValue({ alias: { guid: g(4, 7) } })] } } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 'WHATEVER', expressionArguments: [] } } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 'KEYFRAME', expressionArguments: [variableValue({}), variableValue({ floatValue: 1 })] } } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 'KEYFRAME', expressionArguments: [5] } } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 'NOT' } } }, { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 'NOT', expressionArguments: [null] } } },
+  { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: { expressionFunction: 5 } } }, { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: {} } }, { connectionType: 'SET_VARIABLE', targetVariableValue: { expressionValue: null, floatValue: 3 } },
+  { connectionType: 'SET_VARIABLE_MODE', targetVariableSetID: { guid: g(4, 8) }, targetVariableModeID: g(4, 9) }, { connectionType: 'SET_VARIABLE_MODE' }, { connectionType: 'SET_VARIABLE_MODE', targetVariableSetID: {}, targetVariableModeID: DELETE }, { connectionType: 'SET_VARIABLE_MODE', targetVariableSetID: 5 },
+  { connectionType: 'CONDITIONAL', conditionalActions: [{ condition: variableValue({ boolValue: true }), actions: [act(), { connectionType: 'BACK' }] }, { actions: [{ connectionType: 'CLOSE' }] }] },
+  { connectionType: 'CONDITIONAL', conditionalActions: [{ condition: null, actions: [] }] }, { connectionType: 'CONDITIONAL', conditionalActions: [{ condition: 5 }] }, { connectionType: 'CONDITIONAL', conditionalActions: [{ condition: {}, actions: [] }] },
+  { connectionType: 'CONDITIONAL', conditionalActions: [{ actions: [{ connectionType: 'URL' }] }] }, { connectionType: 'CONDITIONAL', conditionalActions: [{ actions: [null] }] }, { connectionType: 'CONDITIONAL', conditionalActions: [{ actions: 'x' }] }, { connectionType: 'CONDITIONAL', conditionalActions: [null] }, { connectionType: 'CONDITIONAL', conditionalActions: [] }, { connectionType: 'CONDITIONAL' },
+  { connectionType: 'CONDITIONAL', conditionalActions: [{ actions: [{ connectionType: 'CONDITIONAL', conditionalActions: [{ actions: [act({ transitionNodeID: g(3, 4), navigationType: 'OVERLAY' })] }] }] }] },
+  { connectionType: 'CONDITIONAL', conditionalActions: [{ condition: variableValue({ expressionValue: { expressionFunction: 'EQUALS', expressionArguments: [variableValue({ floatValue: 1 }), variableValue({ floatValue: 1 })] } }) }] }
+] as Marked[]) {
+  protoCase([inter({}, [action])], {}, { placements: { '3:4': 'TOP_LEFT' } })
+}
+protoCase(DELETE), protoCase(null), protoCase([]), protoCase({}), protoCase('x'), protoCase([null]), protoCase([5]), protoCase([inter(), inter({ id: g(8, 2) }, [act({ connectionType: 'URL' })]), inter({ id: g(8, 3) })])
+
+// -- text on a path -------------------------------------------------------------------------
+// Real records are derived from circle-text; their blobs ride along.
+const textPathBase = fixtureByName.get('circle-text:7')
+const vectorBase = fixtureByName.get('circle-text:6')
+const geomBase = fixtureByName.get('circle-text:3')
+function bytesOf(commands: Array<[number, ...number[]]>): number[] {
+  const out: number[] = []
+  for (const [command, ...coords] of commands) {
+    out.push(command)
+    const view = new DataView(new ArrayBuffer(4))
+    for (const c of coords) {
+      view.setFloat32(0, c, true)
+      for (let i = 0; i < 4; i++) out.push(view.getUint8(i))
+    }
+  }
+  return out
+}
+if (textPathBase && geomBase && vectorBase) {
+  const withBlobs = (base: { record: Marked; blobs: Marked[] }, patch: Marked, more: number[][] = []) => {
+    const blobs = [...base.blobs, ...more.map((b) => ({ $bytes: b }))]
+    return push(patchOf(base.record, patch), { blobs })
+  }
+  const extraAt = (base: { blobs: Marked[] }) => base.blobs.length
+  const n0 = extraAt(textPathBase)
+  push(textPathBase.record, { blobs: textPathBase.blobs })
+  for (const [x, y] of [[-50, -30], [500, 500], [-5, 10], [10, -5], [300, 10], [10, 300], [0, 0], [20, 20]]) {
+    const geometry = bytesOf([[1, x, y], [2, x + 40, y + 10], [3, x + 5, y + 5, x + 9, y + 9], [4, 1, 2, 3, 4, 5, 6], [0]])
+    for (const keys of [['fillGeometry'], ['strokeGeometry'], ['fillGeometry', 'strokeGeometry']]) {
+      const patch: Marked = {}
+      for (const k of keys) patch[k] = [{ windingRule: 'NONZERO', commandsBlob: n0 }]
+      withBlobs(textPathBase, patch, [geometry])
+    }
+  }
+  const bad = bytesOf([[1, -20, -20], [9, 1, 2]])
+  withBlobs(textPathBase, { fillGeometry: [{ windingRule: 'NONZERO', commandsBlob: n0 }] }, [bad])
+  withBlobs(textPathBase, { fillGeometry: [{ windingRule: 'NONZERO', commandsBlob: n0 }] }, [[1, 0, 0, 0, 0, 0, 0, 0]])
+  withBlobs(textPathBase, { fillGeometry: [{ windingRule: 'NONZERO', commandsBlob: n0 }] }, [[2, 0, 0, 0, 0, 0, 0, 0, 0, 3]])
+  withBlobs(textPathBase, { fillGeometry: [{ windingRule: 'EVENODD', commandsBlob: n0 }, { windingRule: 'NONZERO', commandsBlob: n0 + 1 }] }, [bytesOf([[1, -9, -9]]), bytesOf([[2, 99, 99]])])
+  withBlobs(textPathBase, { fillGeometry: [], strokeGeometry: [] })
+  // Glyphs that lie outside the box.
+  for (const [dx, dy] of [[-300, 0], [0, -300], [900, 0], [0, 900], [-30, -30], [3, 3]]) {
+    const record = structuredClone(textPathBase.record) as Marked
+    const derived = record.derivedTextData as { glyphs?: Array<{ position?: { x: number; y: number } }> } | undefined
+    for (const glyph of derived?.glyphs ?? []) if (glyph.position) { glyph.position.x += dx; glyph.position.y += dy }
+    push(record, { blobs: textPathBase.blobs })
+    for (const box of [{ x: 3, y: 4, width: 50, height: 60 }, { x: -3, y: -4, width: 5, height: 6 }]) {
+      push({ ...record, pluginData: [plug('textPathBox', JSON.stringify(box))] }, { blobs: textPathBase.blobs })
+    }
+  }
+  for (const patch of [
+    { vectorData: { ...(textPathBase.record.vectorData as Marked), normalizedSize: { x: 0, y: 5 } } }, { vectorData: { ...(textPathBase.record.vectorData as Marked), normalizedSize: { x: 5, y: -1 } } },
+    { vectorData: { ...(textPathBase.record.vectorData as Marked), normalizedSize: { x: NAN, y: 5 } } }, { vectorData: { ...(textPathBase.record.vectorData as Marked), normalizedSize: DELETE } }, { vectorData: { ...(textPathBase.record.vectorData as Marked), normalizedSize: { y: 5 } } },
+    { vectorData: { ...(textPathBase.record.vectorData as Marked), vectorNetworkBlob: -1 } }, { vectorData: { ...(textPathBase.record.vectorData as Marked), vectorNetworkBlob: 99 } }, { vectorData: { ...(textPathBase.record.vectorData as Marked), vectorNetworkBlob: 'a' } }, { vectorData: { ...(textPathBase.record.vectorData as Marked), vectorNetworkBlob: DELETE } },
+    { vectorData: { ...(textPathBase.record.vectorData as Marked), styleOverrideTable: DELETE } }, { vectorData: null }, { vectorData: DELETE }, { textPathStart: DELETE }, { textPathStart: { tValue: 0.3 } }, { textPathStart: { forward: false } }, { textPathStart: null },
+    { type: 'TEXT' }, { type: 'VECTOR' }
+  ] as Marked[]) {
+    withBlobs(textPathBase, patch)
+  }
+  // Vector networks: stroke joins from vertices.
+  push(vectorBase.record, { blobs: vectorBase.blobs })
+  for (const patch of [{ strokeJoin: DELETE }, { strokeJoin: 'ROUND' }, { vectorData: DELETE }, { fillGeometry: DELETE }, { strokeGeometry: DELETE }, { arcData: { startingAngle: 1 } }, { arcData: {} }, { arcData: null }, { arcData: { startingAngle: 0, endingAngle: 3, innerRadius: 0.5 } }] as Marked[]) {
+    withBlobs(vectorBase, patch)
+    withBlobs(geomBase, patch)
+  }
+}
+
+// -- real records with one field removed or nulled ------------------------------------------
+const MUTATION_BASES: Array<[string, number]> = [
+  ['circle-text', 3], ['circle-text', 6], ['circle-text', 7], ['design-system', 19], ['design-system', 20], ['design-system', 21], ['design-system', 29], ['design-system', 30],
+  ['slots', 5], ['slots', 7], ['slots', 12], ['slots', 25], ['gold-preview', 37], ['gold-preview', 38], ['gold-preview', 43], ['gold-preview', 78], ['gold-preview', 79],
+  ['gold-preview', 186], ['gold-preview', 192], ['gold-preview', 193], ['gold-preview', 194], ['variable-override-precedence', 3], ['variable-override-precedence', 5],
+  ['variable-override-precedence', 190], ['variable-override-precedence', 196], ['variable-override-precedence', 197], ['variable-override-precedence', 198]
+]
+for (const [name, index] of MUTATION_BASES) {
+  const base = fixtureByName.get(`${name}:${index}`)
+  if (!base) continue
+  for (const [key, value] of Object.entries(base.record)) {
+    if (key === 'type') continue
+    push(patchOf(base.record, { [key]: DELETE }), { blobs: base.blobs })
+    if (value !== null) push(patchOf(base.record, { [key]: null }), { blobs: base.blobs })
+    if (value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length <= 14) {
+      for (const inner of Object.keys(value)) {
+        push(patchOf(base.record, { [key]: patchOf(value as Marked, { [inner]: DELETE }) }), { blobs: base.blobs })
+      }
+    }
+  }
+}
+
+// Bad op arguments.
+handOps.push({ op: 'nodeChangeToProps' })
+handOps.push({ op: 'nodeChangeToProps', record: 5 })
+handOps.push({ op: 'nodeChangeToProps', record: [] })
+handOps.push({ op: 'nodeChangeToProps', record: null })
+handOps.push({ op: 'nodeChangeToProps', record: baseFrame(), placements: 5 })
+handOps.push({ op: 'nodeChangeToProps', record: baseFrame(), placements: [] })
+handOps.push({ op: 'nodeChangeToProps', record: baseFrame(), placements: { '3:4': 5 } })
+handOps.push({ op: 'nodeChangeToProps', record: baseFrame(), blobs: [] })
+for (const blobs of [5, null, 'x', {}, [5], [null], [{ $bytes: [300] }], [{ $bytes: [-1] }], [{ $bytes: [1.5] }], [{ $bytes: 'x' }], [{ $bytes: [1], extra: 1 }], [{ $buffer: [1, 2] }], [{ $bytes: [] }], [[1, 2]]]) {
+  handOps.push({ op: 'nodeChangeToProps', record: baseFrame(), blobs })
+  handOps.push({ op: 'nodeChangeToProps', record: patchOf(baseFrame(), { fillGeometry: [{ windingRule: 'NONZERO', commandsBlob: 0 }] }), blobs })
+}
+
+// Scripts hold 12 cases each, and at most 600 kB.
+{
+  let batch: Marked[] = []
+  let size = 0
+  for (const op of handOps) {
+    const bytes = JSON.stringify(op).length
+    if (batch.length > 0 && (batch.length >= 12 || size + bytes > 600_000)) {
+      scripts.push(batch)
+      batch = []
+      size = 0
+    }
+    batch.push(op)
+    size += bytes
+  }
+  if (batch.length > 0) scripts.push(batch)
+  console.log(`nodeChangeToProps: ${fixtureRecordOps.length} real records, ${handOps.length} hand-built cases`)
+}
+
+// =========================================================================
+// 25. `materializeInstance` and the source-child functions: a component's layers in the graph,
+//     an occurrence tree beside them, and the claims, scales and ids the materializer reads.
+// =========================================================================
+type Layer = { kiwi: string; scene: string; id: string; componentKey?: string; children: Layer[] }
+type Built = { occurrence: Marked; layer?: Layer }
+
+const LAYER_KINDS: Array<[string, string]> = [['FRAME', 'FRAME'], ['ELLIPSE', 'ELLIPSE'], ['TEXT', 'TEXT'], ['LINE', 'LINE'], ['ROUNDED_RECTANGLE', 'ROUNDED_RECTANGLE'], ['GROUP', 'GROUP']]
+
+const CLAIM_FIELDS: Array<[string, (r: Rng) => unknown]> = [
+  ['name', () => 'Renamed'], ['opacity', (r) => r()], ['fontSize', (r) => int(r, 8, 40)], ['visible', (r) => chance(r, 0.5)],
+  ['variableModeBySetMap', () => ({ entries: [{ variableSetID: { guid: g(1, 6) }, variableModeID: g(1, 7) }] })],
+  ['textData', () => ({ characters: 'Claimed' })], ['textData', () => ({ lines: [] })], ['styleIdForText', () => ({ guid: g(7, 7) })],
+  ['fillPaints', () => [solid()]], ['strokePaints', () => [solid(0.5)]], ['fillPaints', () => [{ ...solid(), colorVar: { value: { alias: { guid: g(5, 5) } } } }, solid()]],
+  ['size', () => ({ x: 33, y: 44 })], ['stackSpacing', () => 6], ['stackCounterSpacing', () => 2], ['stackHorizontalPadding', () => 3], ['stackVerticalPadding', () => 4],
+  ['stackPaddingRight', () => 5], ['stackPaddingBottom', () => 6], ['textAutoResize', () => 'HEIGHT'], ['stackChildPrimaryGrow', () => 1], ['stackPrimarySizing', () => 'RESIZE_TO_FIT'],
+  ['stackCounterSizing', () => 'FIXED'], ['stackChildAlignSelf', () => 'STRETCH'], ['cornerRadius', () => 4], ['rectangleTopLeftCornerRadius', () => 2], ['strokeWeight', () => 2],
+  ['strokeAlign', () => 'INSIDE'], ['effects', () => [shadow()]], ['locked', () => true], ['layoutGrids', () => []], ['blendMode', () => 'MULTIPLY'], ['dashPattern', () => [1, 2]],
+  ['fontName', () => ({ family: 'Inter', style: 'Bold', postscript: 'Inter-Bold' })], ['lineHeight', () => ({ value: 120, units: 'PERCENT' })], ['letterSpacing', () => ({ value: 1, units: 'PIXELS' })],
+  ['textCase', () => 'UPPER'], ['textAlignHorizontal', () => 'CENTER'], ['maxLines', () => 3], ['styleIdForFill', () => ({ guid: g(7, 8) })], ['miterLimit', () => 4],
+  ['variableConsumptionMap', () => ({ entries: [consume('OPACITY', alias(1, 5)), consume('STACK_SPACING', alias(1, 6)), consume('FONT_SIZE', alias(1, 7))] })],
+  ['fillPaints', () => null], ['fillPaints', () => [null]], ['size', () => undefined]
+]
+
+function materializeScript(seed: number): unknown[] {
+  const r = mulberry32(seed)
+  const ops: unknown[] = []
+  let nextNode = 3
+  let nextSource = 20
+  const newNode = (type: string, parent: string, extra: Marked = {}): string => {
+    const id = `0:${nextNode++}`
+    ops.push({ op: 'createNode', type, parent, ...extra })
+    return id
+  }
+  // Components, each with a layer tree in the graph; later ones may hold instances of earlier ones.
+  const componentCount = int(r, 1, 3)
+  const components: Array<{ key: string; id: string; tree: Layer }> = []
+  const growLayers = (parent: Layer, depth: number): void => {
+    const count = depth >= 2 ? 0 : int(r, depth === 0 ? 1 : 0, 3)
+    for (let i = 0; i < count; i++) {
+      if (components.length > 0 && chance(r, 0.22)) {
+        const used = pick(r, components)
+        const id = newNode('INSTANCE', parent.id)
+        ops.push({ op: 'updateNode', id, changes: { componentId: used.id } })
+        parent.children.push({ kiwi: 'INSTANCE', scene: 'INSTANCE', id, componentKey: used.key, children: [] })
+        continue
+      }
+      const [kiwi, scene] = pick(r, LAYER_KINDS)
+      const id = newNode(scene, parent.id)
+      const layer: Layer = { kiwi, scene, id, children: [] }
+      parent.children.push(layer)
+      if (scene === 'FRAME' || scene === 'GROUP') growLayers(layer, depth + 1)
+    }
+  }
+  for (let c = 0; c < componentCount; c++) {
+    const id = newNode('COMPONENT', '0:1')
+    const tree: Layer = { kiwi: 'SYMBOL', scene: 'COMPONENT', id, children: [] }
+    growLayers(tree, 0)
+    components.push({ key: `comp${c}`, id, tree })
+  }
+  const keyOf = (key: string) => components.find((c) => c.key === key) as (typeof components)[number]
+
+  // Occurrence tree for one use: the root, then a record per component layer.
+  let guidLocal = 100
+  const blobs: number[][] = []
+  const record = (kiwi: string, source: Layer | undefined): Marked => {
+    const local = guidLocal++
+    const rec: Marked = {
+      guid: g(1, local), parentIndex: { guid: g(0, 1), position: pick(r, ['a', 'b', '#', 'zz']) }, type: kiwi, name: `n${local}`,
+      size: { x: int(r, 10, 200), y: int(r, 10, 100) }, transform: { m00: 1, m01: 0, m02: int(r, 0, 50), m10: 0, m11: 1, m12: int(r, 0, 50) }, visible: chance(r, 0.9)
+    }
+    if (kiwi === 'TEXT') Object.assign(rec, { fontSize: int(r, 8, 30), textData: { characters: pick(r, ['Hi', '', 'Longer text']) }, fontName: { family: 'Inter', style: 'Regular', postscript: 'Inter-Regular' } })
+    if (chance(r, 0.25)) rec.fillPaints = [solid(r())]
+    if (chance(r, 0.15)) rec.effects = [shadow()]
+    if (chance(r, 0.15)) rec.opacity = r()
+    if (chance(r, 0.12)) rec.stackMode = pick(r, ['HORIZONTAL', 'VERTICAL', 'GRID'])
+    if (chance(r, 0.12)) rec.stackSpacing = int(r, 0, 12)
+    if (chance(r, 0.15)) rec.variableConsumptionMap = { entries: [consume(pick(r, ['OPACITY', 'WIDTH', 'STACK_SPACING', 'CORNER_RADIUS', 'FONT_SIZE', 'ROTATION', 'VISIBLE']), alias(1, int(r, 1, 9)))] }
+    if (chance(r, 0.1)) rec.boundVariablesJunk = 1
+    if (chance(r, 0.1)) rec.gridChildHorizontalAlign = pick(r, ['MIN', 'CENTER', 'MAX', 'AUTO', 5, null, 'x'])
+    if (chance(r, 0.1)) rec.gridChildVerticalAlign = pick(r, ['MIN', 'CENTER', 'MAX', 'AUTO', 5, null, 'x'])
+    return rec
+  }
+  // `gridRows`/`gridColumns` so children can anchor into a grid parent.
+  const gridTracks = (): Marked => ({ entries: [{ id: g(8, 1), position: 'a' }, { id: g(8, 2), position: 'b' }, { id: g(8, 3), position: 'c' }] })
+  const sourceChildren: Array<[number, string]> = []
+  const flat: Marked[] = []
+  const build = (kiwi: string, layer: Layer | undefined, expand: Layer | undefined, depth: number, mainKey: string | null): Marked => {
+    const occ: Marked = { sourceId: `1:${nextSource++}`, mainComponentId: mainKey, properties: record(kiwi, layer), children: [] }
+    if (kiwi === 'INSTANCE') (occ.properties as Marked).symbolData = { symbolID: g(1, 50), ...(chance(r, 0.3) ? { uniformScaleFactor: r() * 2 + 0.5 } : {}) }
+    if ((occ.properties as Marked).stackMode === 'GRID') Object.assign(occ.properties as Marked, { gridRows: gridTracks(), gridColumns: gridTracks() })
+    if (chance(r, 0.2)) occ.layoutScale = pick(r, [1, 2, 0.5, 1.5, NAN])
+    if (chance(r, 0.08)) occ.variableBindingScales = { opacity: 0.01, width: 2, cornerRadius: NAN }
+    if (kiwi === 'TEXT' && chance(r, 0.3)) occ.derivedSize = { x: int(r, 5, 99), y: int(r, 5, 99) }
+    if (chance(r, 0.08)) occ.inheritedOutlineScale = { fill: { x: pick(r, [1, 2, 0.5]), y: pick(r, [1, 3]) }, stroke: { x: 1, y: 1 } }
+    if (chance(r, 0.1)) occ.overrideKey = g(2, int(r, 1, 9))
+    if (chance(r, 0.08)) occ.slotContentId = `1:${int(r, 1, 50)}`
+    flat.push(occ)
+    const index = flat.length - 1
+    if (layer) sourceChildren.push([index, layer.id])
+    for (const child of expand?.children ?? []) {
+      const nested = child.componentKey ? keyOf(child.componentKey) : undefined
+      const childOcc = build(child.kiwi, child, nested?.tree ?? child, depth + 1, child.componentKey ?? null)
+      ;(occ.children as Marked[]).push(childOcc)
+      if (chance(r, 0.15) && (occ.properties as Marked).stackMode === 'GRID') Object.assign(childOcc.properties as Marked, { gridRowAnchor: g(8, int(r, 1, 4)), gridColumnAnchor: g(8, int(r, 1, 4)), gridRowSpan: pick(r, [1, 2, 0, NAN, null, '3']), gridColumnSpan: pick(r, [1, 2]) })
+    }
+    return occ
+  }
+  const used = pick(r, components)
+  const rootKind = pick(r, ['INSTANCE', 'INSTANCE', 'INSTANCE', 'FRAME', 'SYMBOL'])
+  let root: Marked
+  if (rootKind === 'INSTANCE') root = build('INSTANCE', undefined, used.tree, 0, used.key)
+  else {
+    // A layer of its own holding instances and layers.
+    root = build(rootKind, undefined, undefined, 0, null)
+    for (let i = int(r, 1, 3); i > 0; i--) {
+      const inner = pick(r, components)
+      const occ = build('INSTANCE', undefined, inner.tree, 1, inner.key)
+      ;(root.children as Marked[]).push(occ)
+    }
+  }
+  // Source children of the root-level layers belong to the component expansion, not to the layers.
+  const indexOf = new Map<Marked, number>(flat.map((o, i) => [o, i]))
+  // Claims: an instance reaches a descendant by its source id.
+  const descendants = (occ: Marked): Marked[] => (occ.children as Marked[]).flatMap((c) => (c.mainComponentId === null ? [c, ...descendants(c)] : [c]))
+  for (const occ of flat) {
+    if ((occ.properties as Marked).type !== 'INSTANCE' || !chance(r, 0.5)) continue
+    const claims: Marked[] = []
+    for (let k = int(r, 1, 3); k > 0; k--) {
+      const targets = descendants(occ)
+      const target = targets.length > 0 && chance(r, 0.85) ? pick(r, targets) : undefined
+      const properties: Marked = {}
+      for (let f = int(r, 1, 4); f > 0; f--) {
+        const [key, make] = pick(r, CLAIM_FIELDS)
+        properties[key] = make(r)
+      }
+      const [session, local] = target ? (target.sourceId as string).split(':').map(Number) : [9, 9]
+      const path = target ? [{ sessionID: session, localID: local }] : [g(9, 9)]
+      if (chance(r, 0.25)) path.unshift(g(1, 50))
+      if (!target && chance(r, 0.5)) path.length = 0
+      if (path.length > 0 && chance(r, 0.1)) path[path.length - 1] = pick(r, [{ localID: 3 }, { sessionID: 1 }, {}, null, '1:2', { sessionID: '1', localID: '2' }, { sessionID: 1, localID: NAN }]) as never
+      claims.push({ declaredBy: '1:1', path, properties })
+    }
+    occ.propertyClaims = claims
+  }
+  for (const occ of flat) {
+    if (chance(r, 0.12)) occ.bindingClaims = [{ definitionId: g(1, 1), field: 'visible', origin: pick(r, ['assignment', 'assignment', 'default']) }, ...(chance(r, 0.3) ? [{ definitionId: g(1, 1), field: 'textData', origin: 'assignment' }] : [])]
+  }
+  // Geometry for inherited outlines and blobs.
+  const withGeometry = flat.filter((o) => o.inheritedOutlineScale)
+  for (const occ of withGeometry) {
+    blobs.push([1, 0, 0, 128, 63, 0, 0, 0, 64, 2, 0, 0, 160, 64, 0, 0, 192, 64])
+    ;(occ.properties as Marked).fillGeometry = [{ windingRule: 'NONZERO', commandsBlob: blobs.length - 1 }]
+    if (chance(r, 0.5)) (occ.properties as Marked).strokeGeometry = [{ windingRule: 'EVENODD', commandsBlob: blobs.length - 1 }]
+  }
+  // Pre-built layers, to update in place.
+  const existing: Array<[number, string]> = []
+  let parentId = '0:1'
+  const preallocate = chance(r, 0.18)
+  if (preallocate) {
+    const rootScene = rootKind === 'SYMBOL' ? 'COMPONENT' : rootKind
+    const id = newNode(rootScene, '0:1')
+    existing.push([0, id])
+    ;(root.children as Marked[]).forEach((child, at) => {
+      if (!chance(r, 0.6)) return
+      const scene = child.mainComponentId !== null ? 'INSTANCE' : ((child.properties as Marked).type === 'ELLIPSE' ? 'ELLIPSE' : (child.properties as Marked).type === 'TEXT' ? 'TEXT' : (child.properties as Marked).type === 'LINE' ? 'LINE' : (child.properties as Marked).type === 'GROUP' ? 'GROUP' : (child.properties as Marked).type === 'ROUNDED_RECTANGLE' ? 'ROUNDED_RECTANGLE' : 'FRAME')
+      const childId = newNode(scene, id)
+      existing.push([indexOf.get(child) as number, childId])
+      void at
+    })
+  } else if (chance(r, 0.2)) {
+    parentId = newNode('FRAME', '0:1')
+  }
+  const recordIds: Array<[number, string]> = chance(r, 0.25) ? [[0, 'rec-0'], ...(flat.length > 2 && chance(r, 0.5) ? [[2, 'rec-2'] as [number, string]] : [])] : []
+  const compMap: Record<string, string> = Object.fromEntries(components.map((c) => [c.key, c.id]))
+  const op: Marked = { op: 'materializeInstance', parentId, tree: root, components: compMap, blobs: blobs.map((b) => ({ $bytes: b })) }
+  if (chance(r, 0.7)) op.sourceChildren = sourceChildren.filter(([idx]) => idx !== 0 || chance(r, 0.5))
+  if (existing.length > 0) op.existingNodes = existing
+  if (recordIds.length > 0) op.recordIds = recordIds
+  // Errors.
+  const fail = r()
+  if (fail < 0.04) op.parentId = '9:9'
+  else if (fail < 0.07) op.components = { ...compMap, [used.key]: '0:1' }
+  else if (fail < 0.09) delete op.components[used.key]
+  else if (fail < 0.12 && flat.length > 1) {
+    const [, layerId] = (op.sourceChildren as Array<[number, string]> | undefined)?.[0] ?? [0, '0:1']
+    op.sourceChildren = [[0, layerId === '0:1' ? '0:3' : '0:1']]
+  } else if (fail < 0.14) (flat[flat.length - 1].properties as Marked).type = pick(r, ['DOCUMENT', 'VARIABLE'])
+  else if (fail < 0.16) (flat[flat.length - 1].properties as Marked).opacity = 'x'
+  else if (fail < 0.18) (flat[flat.length - 1].properties as Marked).fillPaints = 5
+  void parentId
+  const firstNew = nextNode
+  ops.push(op)
+  // The first few layers the materializer made, in full; the rest of the graph is too large to keep.
+  for (let k = 0; k < 4; k++) ops.push({ op: 'getNode', id: `0:${firstNew + k}` })
+  return ops
+}
+// Argument shapes the generator leaves out: scales of other types, markers with no number, bad lists.
+{
+  const record = (local: number): Marked => ({ guid: g(1, local), parentIndex: { guid: g(0, 1), position: 'a' }, type: 'FRAME', name: 'n', size: { x: 10, y: 10 }, transform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }, visible: true })
+  const setup = [{ op: 'createNode', type: 'COMPONENT', parent: '0:1' }]
+  const tree = (extra: Marked): Marked => ({ sourceId: '1:20', mainComponentId: null, properties: record(100), children: [], ...extra })
+  const cases: Marked[] = []
+  for (const layoutScale of [{ $num: 'padded' }, { $num: '5' }, '2', null, NAN, { $num: 'Infinity' }, { $num: '-0' }, 0, -1, true]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({ layoutScale }), components: {} })
+  for (const derivedSize of [{ x: 1, y: 2 }, { x: NAN, y: 2 }, { x: 1 }, null, 5, { x: '1', y: '2' }]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({ derivedSize }), components: {} })
+  for (const sourceChildren of [[[0, '0:3']], [[0, '9:9']], [[1, '0:3']], [['0', '0:3']], [[0]], 'x', [[0, 5]], [null]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, sourceChildren })
+  for (const existingNodes of [[[0, '0:3']], [[0, '9:9']], [[0, '0:1']]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, existingNodes })
+  for (const recordIds of [[[0, 'x']], [[0, 5]], [[7, 'x']]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, recordIds })
+  for (const blobs of [[], [{ $bytes: [1, 2] }], 5, [5]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, blobs })
+  for (const components of [{ x: 5 }, { x: '9:9' }, { x: '0:3' }, 5, null, []]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({ mainComponentId: 'x' }), components })
+  for (const bad of [undefined, null, 5, 'x', [], { sourceId: 5 }, { sourceId: '1:1' }, { sourceId: '1:1', mainComponentId: 5, properties: {}, children: [] }, { sourceId: '1:1', mainComponentId: null, properties: [], children: [] }, { sourceId: '1:1', mainComponentId: null, properties: {}, children: 5 }]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: bad, components: {} })
+  for (const parentId of ['9:9', '', 5, undefined, '0:3']) cases.push({ op: 'materializeInstance', parentId, tree: tree({}), components: {} })
+  for (const c of cases) scripts.push([...setup, c, { op: 'getNode', id: '0:4' }])
+  for (const op of ['linkInstanceSourceChildren', 'mapInstanceSourceChildren', 'mapMaterializedComponentNodes'])
+    for (const extra of [{}, { tree: 5 }, { tree: tree({}) }, { tree: tree({}), components: 5 }, { tree: tree({}), components: {}, nodes: 5 }, { tree: tree({}), components: {}, nodes: [[0, '9:9']] }, { tree: tree({}), components: { c: 5 }, nodes: [] }, { tree: tree({}), component: 5 }, { tree: tree({}), component: { tree: tree({}), nodes: [[0, '0:3']] } }])
+      scripts.push([...setup, { op, ...extra }])
+}
+for (let seed = 1; seed <= 260; seed++) scripts.push(materializeScript(seed * 104729))
 
 writeFileSync(OUT, `${scripts.map(line).join('\n')}\n`)
 console.log(`Wrote ${scripts.length} scripts to ${OUT}`)

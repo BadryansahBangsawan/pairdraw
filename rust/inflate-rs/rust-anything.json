@@ -1,0 +1,76 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/drawio/src/inflate.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "inflate-rs",
+  "exports": [
+    {
+      "name": "inflateBudget",
+      "file": "packages/drawio/src/inflate.ts",
+      "line": 16,
+      "params": [
+        {
+          "name": "bytes",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "InflateBudget",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boundedInflate",
+      "file": "packages/drawio/src/inflate.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "budget",
+          "ts_type": "InflateBudget",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "mutates": [
+        "budget"
+      ]
+    },
+    {
+      "name": "percentDecoded",
+      "file": "packages/drawio/src/inflate.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

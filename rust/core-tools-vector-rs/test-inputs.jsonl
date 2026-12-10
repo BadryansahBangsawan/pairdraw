@@ -1,2 +1,14 @@
-{"fn":"boundedRasterScale","args":[100,100,1,1280]}
-{"fn":"boundedRasterScale","args":[120,80,1,1280]}
+{"fn":"boundedRasterScale","args":[100,60,1,1280]}
+{"fn":"boundedRasterScale","args":[100,60,2,1280]}
+{"fn":"boundedRasterScale","args":[100,60,4,64]}
+{"fn":"boundedRasterScale","args":[20,60,1,1280]}
+{"fn":"boundedRasterScale","args":[375,600,1,1280]}
+{"fn":"boundedRasterScale","args":[768,600,1,1280]}
+{"fn":"boundedRasterScale","args":[1280,600,1,1280]}
+{"fn":"boundedRasterScale","args":[320,100,1,1280]}
+{"fn":"parseVectorNetworkJSON","args":["{\"vertices\":[{\"x\":0,\"y\":0},{\"x\":10,\"y\":0}],\"segments\":[{\"start\":0,\"end\":1}]}"]}
+{"fn":"parseVectorNetworkJSON","args":["{\"vertices\": ["]}
+{"fn":"parseVectorNetworkJSON","args":["42"]}
+{"fn":"parseVectorNetworkJSON","args":["{\"vertices\":[{\"x\":0,\"y\":0}],\"segments\":[{\"start\":0,\"end\":4}]}"]}
+{"fn":"parseVectorNetworkJSON","args":["{\"vertices\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}],\"segments\":[{\"start\":0,\"end\":1,\"tangentStart\":{\"x\":\"a\",\"y\":0}}]}"]}
+{"fn":"parseVectorNetworkJSON","args":["{\"vertices\":[{\"x\":10,\"y\":10},{\"x\":40,\"y\":10},{\"x\":40,\"y\":30}],\"segments\":[{\"start\":0,\"end\":1},{\"start\":1,\"end\":2},{\"start\":2,\"end\":0}],\"regions\":[{\"windingRule\":\"NONZERO\",\"loops\":[[0,1,2]]}]}"]}

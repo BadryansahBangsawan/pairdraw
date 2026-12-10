@@ -3,6 +3,7 @@
 
 use napi_derive::napi;
 
+pub mod js;
 pub mod port;
 pub mod wire;
 
@@ -39,6 +40,16 @@ pub fn bounded_raster_scale(
     run(move || {
         let out = port::bounded_raster_scale(width, height, scale, max_edge)?;
         Ok(out)
+    })
+}
+
+/// `parseVectorNetworkJSON`.
+#[napi(js_name = "parseVectorNetworkJSON")]
+pub fn parse_vector_network_json(text: String) -> napi::Result<String> {
+    run(move || {
+        let text = crate::js::from_json(&text)?;
+        let out = port::parse_vector_network_json(text)?;
+        crate::js::to_json(&out)
     })
 }
 
@@ -157,6 +168,20 @@ pub fn bounded_raster_scale_wire() -> napi::Result<f64> {
         let max_edge: f64 = r.f64()?;
         let out = &port::bounded_raster_scale(width, height, scale, max_edge)?;
         w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_PARSE_VECTOR_NETWORK_JSON_0: wire::Schema = wire::Schema::Dyn;
+static S_PARSE_VECTOR_NETWORK_JSON_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `parseVectorNetworkJSON` over the binary wire.
+#[napi(js_name = "parseVectorNetworkJSONWire")]
+pub fn parse_vector_network_json_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let text: serde_json::Value = wire::read_value(r, &S_PARSE_VECTOR_NETWORK_JSON_0)?;
+        let out = &port::parse_vector_network_json(text)?;
+        wire::write_value(w, out, &S_PARSE_VECTOR_NETWORK_JSON_OUT)?;
         Ok(())
     })
 }

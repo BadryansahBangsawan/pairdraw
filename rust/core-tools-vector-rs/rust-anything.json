@@ -41,16 +41,28 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
+    },
     {
       "name": "parseVectorNetworkJSON",
       "file": "packages/core/src/tools/vector/network.ts",
       "line": 58,
-      "reason": "needs validateVectorNetwork, which lives only in the napi crate vector-network-rs, and Valibot's issue messages"
-    },
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ network: VectorNetwork } | { error: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
     {
       "name": "registerImageVectorizer",
       "file": "packages/core/src/tools/vector/vectorize.ts",
@@ -64,5 +76,6 @@
       "reason": "uses `ImageVectorizer`, which has function members"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

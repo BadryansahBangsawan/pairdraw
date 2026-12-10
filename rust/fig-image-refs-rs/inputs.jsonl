@@ -1,0 +1,10 @@
+{"fn":"collectImageReferences","args":[[]]}
+{"fn":"collectImageReferences","args":[null]}
+{"fn":"collectImageReferences","args":[{"$undefined":true}]}
+{"fn":"collectImageReferences","args":[[{"fillPaints":[{"type":"IMAGE","image":{"hash":{"$bytes":[255,216,255,224,1,2,3]},"dataBlob":0}}]}]]}
+{"fn":"collectImageReferences","args":[[{"fillPaints":[{"type":"IMAGE","image":{"hash":"aabbcc"},"imageThumbnail":{"hash":{"$bytes":[9,8]}},"animatedImage":{"hash":"anim"}}],"strokePaints":[{"type":"IMAGE","image":{"hash":{"$undefined":true},"dataBlob":2}}],"backgroundPaints":[{"type":"PATTERN","image":{"noHash":1}}],"pluginData":[{"pluginID":"pairdraw","key":"shader","value":"{\"image\":\"x\"}","image":{"hash":"skip-plugin-data"}}],"textData":{"characters":"hi","styleOverrideTable":[{"fillPaints":[{"image":{"hash":"deep-text"}}]}]},"vectorData":{"styleOverrideTable":[{"fillPaints":[{"imageThumbnail":{"hash":{"$bytes":[42]}}}]}]}}]]}
+{"fn":"collectImageReferences","args":[[{"2":{"image":{"hash":"2"}},"10":{"image":{"hash":"10"}},"z":{"image":{"hash":"z"}},"a":{"image":{"hash":"a"}}}]]}
+{"fn":"collectImageReferences","args":[[{"image":{"hash":"outer","animatedImage":{"hash":"nested-inside-image"}},"imageThumbnail":{"hash":"thumb"}}]]}
+{"fn":"collectImageReferences","args":[[{"image":{"$bytes":[1,2,3]},"imageThumbnail":null,"animatedImage":[1,2]}]]}
+{"fn":"collectImageReferences","args":[[{"$map":[["image",{"hash":"in-map"}]]}]]}
+{"fn":"collectImageReferences","args":[[{"derivedTextData":{"glyphs":[]},"symbolData":{"symbolOverrides":[{"fillPaints":[{"image":{"hash":"override"}}]}]}}]]}

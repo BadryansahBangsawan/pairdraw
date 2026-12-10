@@ -14,7 +14,6 @@ use serde_json::Value;
 use sha1::{Digest, Sha1};
 use valibot::{self as vb, Schema};
 
-const IMAGE_FIELDS: [&str; 3] = ["image", "imageThumbnail", "animatedImage"];
 const PAIRDRAW_PLUGIN_ID: &str = "pairdraw";
 const SHADER_KEY: &str = "shader";
 
@@ -166,23 +165,7 @@ impl Renamer<'_> {
     }
 
     fn walk(&mut self, value: &mut Js) -> Result<(), String> {
-        match value {
-            Js::Array(items) => items.iter_mut().try_for_each(|item| self.walk(item)),
-            Js::Object(record) => {
-                if record.contains_key("pluginID") && record.contains_key("key") {
-                    return self.plugin_data(record);
-                }
-                for field in IMAGE_FIELDS {
-                    if let Some(Js::Object(image)) = record.get_mut(field)
-                        && image.contains_key("hash")
-                    {
-                        self.image(image)?;
-                    }
-                }
-                record.values_mut().try_for_each(|child| self.walk(child))
-            }
-            _ => Ok(()),
-        }
+        fig_image_walk::walk_mut(value, self, Self::image, Self::plugin_data)
     }
 }
 

@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 napi = "3"
 napi-derive = "3"
 sha1 = "0.11"
+fig-image-walk = { path = "../shared/fig-image-walk" }
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
 valibot = { path = "../shared/valibot" }

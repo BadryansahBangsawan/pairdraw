@@ -1,0 +1,146 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/editor/scale/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-scale-rs",
+  "exports": [
+    {
+      "name": "scaleAroundPoint",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "origin",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "factor",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scaleFactorForSize",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "size",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "target",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseScaleFactor",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 79,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createScaleActions",
+      "file": "packages/core/src/editor/scale/actions.ts",
+      "line": 26,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "isScaleAnchor",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 36,
+      "reason": "uses `SCALE_ANCHORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scaleAnchorFraction",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 41,
+      "reason": "uses `SCALE_ANCHORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scaleAnchorPoint",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 46,
+      "reason": "uses `SCALE_ANCHORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scaledBounds",
+      "file": "packages/core/src/editor/scale/anchor.ts",
+      "line": 60,
+      "reason": "uses `SCALE_ANCHORS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "rescaleRoots",
+      "file": "packages/core/src/editor/scale/rescale.ts",
+      "line": 52,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "rescaleBounds",
+      "file": "packages/core/src/editor/scale/rescale.ts",
+      "line": 63,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "captureRescale",
+      "file": "packages/core/src/editor/scale/rescale.ts",
+      "line": 70,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "rescaleChanges",
+      "file": "packages/core/src/editor/scale/rescale.ts",
+      "line": 111,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "rescaleNodes",
+      "file": "packages/core/src/editor/scale/rescale.ts",
+      "line": 138,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

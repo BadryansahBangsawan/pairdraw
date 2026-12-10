@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/editor/scale/",
+  "files": 4,
+  "fingerprint": "3ff1710941579428",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 676,
+  "cases_hash": "2555551e5518714e",
+  "generated": 676,
+  "dropped": 0,
+  "inapplicable": 0
+}

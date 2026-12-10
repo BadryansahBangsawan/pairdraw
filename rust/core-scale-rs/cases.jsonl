@@ -1,0 +1,676 @@
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},2147483648],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":-1},{"x":9007199254740992,"y":{"$num":"-Infinity"}},1000],"ok":{"x":-8998192055486209000,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"NaN"},"y":{"$num":"-0"}},{"x":{"$num":"-0"},"y":-1},2147483648],"ok":{"x":{"$num":"NaN"},"y":2147483647},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":0.5},{"x":1000,"y":{"$num":"NaN"}},3],"ok":{"x":-2007.5,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":42},{"x":{"$num":"-Infinity"},"y":0.5},2],"ok":{"x":{"$num":"NaN"},"y":83.5},"post":true}
+{"fn":"scaleAroundPoint","args":[0,{"x":10,"y":1},3],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":-1},{"x":1000,"y":-2.5},{"$num":"-0"}],"ok":{"x":1000,"y":-2.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":-2.5},{"x":{"$num":"-Infinity"},"y":2147483648},-1],"ok":{"x":{"$num":"-Infinity"},"y":4294967298.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":0.5},true,0.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":2},{"x":42,"y":{"$num":"Infinity"}},100],"ok":{"x":-4158,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":0},{"x":0.5,"y":9007199254740992},42],"ok":{"x":41999979.5,"y":-369295169444380700},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":{"$num":"Infinity"}},{"x":2147483648,"y":9007199254740992},-2.5],"ok":{"x":7513692768,"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"-0"},"y":{"$num":"NaN"}},3],"ok":{"x":9,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":{"$num":"NaN"}},{"x":-2.5,"y":42},1],"ok":{"x":0.5,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":1},null,0],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":1000000},true,1000],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":0.5},{"x":3,"y":1000},1000],"ok":{"x":{"$num":"-Infinity"},"y":-998500},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":2},{"x":-2.5,"y":{"$num":"-Infinity"}},3],"ok":{"x":35,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":-2.5},{"x":3,"y":{"$num":"Infinity"}},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":-2.5},{"x":{"$num":"NaN"},"y":1},0.5],"ok":{"x":{"$num":"NaN"},"y":-0.75},"post":true}
+{"fn":"scaleAroundPoint","args":[null,true,{"$num":"NaN"}],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":-2.5},{"x":2,"y":2},10],"ok":{"x":-18,"y":-43},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":{"$num":"-Infinity"}},{"x":100,"y":2147483648},10],"ok":{"x":90071992547409020,"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":10},{"x":{"$num":"-0"},"y":10},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":1000},{"x":{"$num":"-0"},"y":{"$num":"-Infinity"}},0],"ok":{"x":0,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":-2.5},{"x":100,"y":100},3],"ok":{"x":2800,"y":-207.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":2147483648},{"x":-2.5,"y":100},{"$num":"-0"}],"ok":{"x":-2.5,"y":100},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":{"$num":"-Infinity"}},{"x":9007199254740992,"y":1},9007199254740992],"ok":{"x":-8.112961907179356e+31,"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":2147483648},{"x":9007199254740992,"y":1000},2],"ok":{"x":-9007199254740992,"y":4294966296},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-1,"y":100},{"x":9007199254740992,"y":100},2],"ok":{"x":-9007199254740992,"y":100},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":{"$num":"NaN"}},{"x":{"$num":"Infinity"},"y":2},3],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[0,{"x":{"$num":"-0"},"y":0},-1],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":0},{"x":{"$num":"-0"},"y":9007199254740992},1000000],"ok":{"x":10000000,"y":-9.007190247541737e+21},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":1000},0,{"$num":"Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-1,"y":{"$num":"-0"}},{"x":1000,"y":9007199254740992},{"$num":"-0"}],"ok":{"x":1000,"y":9007199254740992},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"Infinity"},"y":-1},{"x":2147483648,"y":2147483648},-1],"ok":{"x":{"$num":"-Infinity"},"y":4294967297},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":0.5},{"x":42,"y":9007199254740992},{"$num":"-0"}],"ok":{"x":42,"y":9007199254740992},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":9007199254740992},{"x":10,"y":0.5},100],"ok":{"x":900719925474098200,"y":900719925474099200},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":-2.5},{"x":3,"y":2147483648},0.5],"ok":{"x":2.5,"y":1073741822.75},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":42},{"x":{"$num":"Infinity"},"y":1},0.5],"ok":{"x":{"$num":"NaN"},"y":21.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":1000000},{"x":-1,"y":{"$num":"NaN"}},0.5],"ok":{"x":4503599627370495,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":10},{"x":{"$num":"NaN"},"y":1},-2.5],"ok":{"x":{"$num":"NaN"},"y":-21.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":3},{"x":0.5,"y":100},10],"ok":{"x":-4.5,"y":-870},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":-2.5},{"x":{"$num":"Infinity"},"y":0},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"NaN"},"y":9007199254740992},{"x":0,"y":100},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":100},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":-1},{"x":42,"y":{"$num":"Infinity"}},2147483648],"ok":{"x":-90194313174,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-1,"y":100},{"x":0,"y":1000},1000000],"ok":{"x":-1000000,"y":-899999000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":1000},{"x":-2.5,"y":{"$num":"NaN"}},100],"ok":{"x":100247.5,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":1},{"x":{"$num":"Infinity"},"y":{"$num":"-Infinity"}},9007199254740992],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":1000000},{"x":{"$num":"-Infinity"},"y":0.5},3],"ok":{"x":{"$num":"NaN"},"y":2999999},"post":true}
+{"fn":"scaleAroundPoint","args":[null,{"x":0,"y":{"$num":"-0"}},10],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":{"$num":"Infinity"}},{"x":{"$num":"-0"},"y":-2.5},-1],"ok":{"x":-42,"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":9007199254740992},{"x":100,"y":9007199254740992},1000000],"ok":{"x":-57999900,"y":9007199254740992},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":2147483648},{"x":-1,"y":1000000},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":9007199254740992},"x",0],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":3},0,-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":10},{"x":1,"y":{"$num":"Infinity"}},1000000],"ok":{"x":-999999,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":{"$num":"Infinity"}},{},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":1},{"x":-2.5,"y":3},0],"ok":{"x":-2.5,"y":3},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"Infinity"},"y":0.5},{"x":42,"y":100},0],"ok":{"x":{"$num":"NaN"},"y":100},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":-2.5},{"x":10,"y":42},9007199254740992],"ok":{"x":1.9342813023762074e+25,"y":-400820366835974100},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":2147483648},{"x":9007199254740992,"y":2147483648},0.5],"ok":{"x":4503599627370996,"y":2147483648},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-1,"y":{"$num":"-0"}},{"x":{"$num":"-Infinity"},"y":9007199254740992},1000],"ok":{"x":{"$num":"NaN"},"y":-8998192055486251000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":-1},{"x":{"$num":"-Infinity"},"y":-1},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":1000},{"x":{"$num":"-Infinity"},"y":0},1000],"ok":{"x":{"$num":"NaN"},"y":1000000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":{"$num":"-0"}},{"x":-2.5,"y":-1},2147483648],"ok":{"x":{"$num":"-Infinity"},"y":2147483647},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":2},{"x":1000000,"y":10},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":{"$num":"-0"}},{"x":9007199254740992,"y":3},1000000],"ok":{"x":-9.007190247541737e+21,"y":-2999997},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":42},{"x":0.5,"y":-2.5},10],"ok":{"x":-4.5,"y":442.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":{"$num":"Infinity"}},{"x":1,"y":9007199254740992},{"$num":"-Infinity"}],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":2147483648},{"x":42,"y":{"$num":"NaN"}},0],"ok":{"x":42,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":-1},[],100],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":1000000},{"x":-2.5,"y":10},-2.5],"ok":{"x":-16.25,"y":-2499965},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":1000000},{"x":1,"y":0.5},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"-0"}},{},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":0.5},{"x":{"$num":"Infinity"},"y":100},0.5],"ok":{"x":{"$num":"NaN"},"y":50.25},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":0},{"x":2,"y":3},1000000],"ok":{"x":-999998,"y":-2999997},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},{"x":1,"y":3},{"$num":"Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":10},{"x":100,"y":{"$num":"-0"}},42],"ok":{"x":-4100,"y":420},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":{"$num":"-Infinity"}},{"x":{"$num":"Infinity"},"y":1000000},{"$num":"-Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":{"$num":"-0"}},{"x":0.5,"y":2147483648},2147483648],"ok":{"x":1.9342813113834067e+25,"y":-4611686016279904000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":3},{},-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":-1},{"x":1,"y":2147483648},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":["x",{"x":{"$num":"NaN"},"y":{"$num":"-0"}},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":10},{},10],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[0,{"x":1000000,"y":0.5},1],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":1000},"x",-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":2147483648},{"x":{"$num":"NaN"},"y":3},10],"ok":{"x":{"$num":"NaN"},"y":21474836453},"post":true}
+{"fn":"scaleAroundPoint","args":[0,{"x":{"$num":"-0"},"y":2},42],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":0.5},{"x":3,"y":1000},9007199254740992],"ok":{"x":8980177656976769000,"y":-9002695655113620000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":{"$num":"-Infinity"}},{"x":{"$num":"-Infinity"},"y":0.5},100],"ok":{"x":{"$num":"NaN"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":{"$num":"-Infinity"}},{"x":2,"y":9007199254740992},2],"ok":{"x":-1,"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":{"$num":"NaN"}},{"x":-1,"y":1},2],"ok":{"x":4294967297,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":2147483648},{"x":{"$num":"-Infinity"},"y":0.5},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":0.5},"post":true}
+{"fn":"scaleAroundPoint","args":[null,{"x":10,"y":-2.5},1000000],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":1000},{"x":{"$num":"-0"},"y":-2.5},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[["a",1],{"a":{"b":"c"}},9007199254740992],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[null,{"x":1000000,"y":1},2147483648],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":["x",{"x":100,"y":1000000},{"$num":"-Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":{"$num":"Infinity"}},{"x":0.5,"y":-2.5},100],"ok":{"x":9950.5,"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":1000000},{"x":-1,"y":0},2],"ok":{"x":2001,"y":2000000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":10},{"x":0.5,"y":42},10],"ok":{"x":-4.5,"y":-278},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":-2.5},{"x":-1,"y":10},3],"ok":{"x":2,"y":-27.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":3},{"x":3,"y":0},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":0},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":2},true,10],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"a":"b"},{"x":10,"y":{"$num":"Infinity"}},9007199254740992],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":{"$num":"-0"}},{"x":3,"y":{"$num":"Infinity"}},9007199254740992],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":9007199254740992},{"x":-2.5,"y":2147483648},-2.5],"ok":{"x":-22517998136852490,"y":-22517990620659710},"post":true}
+{"fn":"scaleAroundPoint","args":[{"a":"b"},{"x":{"$num":"-0"},"y":100},42],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":42},{"x":100,"y":10},0],"ok":{"x":100,"y":10},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"Infinity"}},{"x":2147483648,"y":0.5},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":1000},{"x":0,"y":10},{"$num":"-Infinity"}],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[[],{"x":9007199254740992,"y":9007199254740992},{"$num":"Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[true,{"x":-2.5,"y":0},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":0},{"x":1000000,"y":10},1],"ok":{"x":10,"y":0},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":2147483648},{},2147483648],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":3},{"x":9007199254740992,"y":{"$num":"-Infinity"}},3],"ok":{"x":-18014398509481990,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":2},{"x":2,"y":{"$num":"Infinity"}},10],"ok":{"x":9999982,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":{"$num":"NaN"}},{"x":2,"y":10},-2.5],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":2},{"x":1000,"y":9007199254740992},-2.5],"ok":{"x":3500,"y":31525197391593468},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":-1,"y":{"$num":"Infinity"}},2147483648],"ok":{"x":8589934591,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":1000},{"x":{"$num":"NaN"},"y":{"$num":"-Infinity"}},10],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":-1},{"x":0,"y":2},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-1,"y":-1},{"x":100,"y":1},{"$num":"-0"}],"ok":{"x":100,"y":1},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":{"$num":"-0"}},{"x":1,"y":-2.5},0],"ok":{"x":1,"y":-2.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":{"$num":"-0"}},{"x":-2.5,"y":2},1],"ok":{"x":-2.5,"y":0},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":10},{"x":0,"y":0},1000000],"ok":{"x":500000,"y":10000000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"NaN"},"y":-1},{"x":42,"y":2147483648},3],"ok":{"x":{"$num":"NaN"},"y":-4294967299},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":3},{"a":{"b":"c"}},0.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":10},{"x":2,"y":-2.5},3],"ok":{"x":2999996,"y":35},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":0},{"x":{"$num":"Infinity"},"y":10},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":10},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":1},{"x":2147483648,"y":2},{"$num":"Infinity"}],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":1},{"x":-1,"y":3},0],"ok":{"x":-1,"y":3},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":{"$num":"NaN"}},{"x":100,"y":0.5},-2.5],"ok":{"x":347.5,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":{"$num":"-0"}},{"x":1,"y":{"$num":"-0"}},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000,"y":2147483648},{"a":{"b":"c"}},2],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[[],{"x":1,"y":10},42],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":9007199254740992},{"a":"b"},{"$num":"Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[null,{"x":100,"y":1000000},-1],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":-1},{"x":-2.5,"y":1},3],"ok":{"x":6442450949,"y":-5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":{"$num":"-Infinity"}},["a",1],3],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":2},{"x":-2.5,"y":{"$num":"-Infinity"}},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":100},{"x":-1,"y":{"$num":"-Infinity"}},10],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":1000},{"a":{"b":"c"}},-1],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":{"$num":"-0"}},"x",-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[true,{"x":42,"y":1000000},1000000],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":1},{"x":{"$num":"NaN"},"y":10},10],"ok":{"x":{"$num":"NaN"},"y":-80},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-1,"y":1},{"x":{"$num":"-0"},"y":42},42],"ok":{"x":-42,"y":-1680},"post":true}
+{"fn":"scaleAroundPoint","args":[["a",1],{"x":10,"y":2147483648},1],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[0,{"x":{"$num":"Infinity"},"y":-2.5},{"$num":"NaN"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":10},{"x":-2.5,"y":{"$num":"-0"}},{"$num":"Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{},{"x":1000000,"y":3},9007199254740992],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":1000000},["a",1],2],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":2},{"x":100,"y":10},-2.5],"ok":{"x":342.5,"y":30},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":9007199254740992},{"x":0,"y":1000000},2],"ok":{"x":18014398509481984,"y":18014398508481984},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":0.5},{"x":1000000,"y":0},{"$num":"-Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":0.5},{"x":100,"y":0.5},1],"ok":{"x":1000000,"y":0.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{},{"x":10,"y":0},1000],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":100},{"x":9007199254740992,"y":10},0.5],"ok":{"x":4503599627370498,"y":55},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":{"$num":"NaN"}},{"a":{"b":"c"}},-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[0,{"x":1000000,"y":{"$num":"-0"}},0],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":{"$num":"Infinity"}},{"x":1000000,"y":10},{"$num":"-0"}],"ok":{"x":1000000,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1,"y":9007199254740992},0,-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":2},{"x":2147483648,"y":0.5},2],"ok":{"x":-2147483448,"y":3.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":{"$num":"NaN"}},true,10],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[["a",1],{"x":{"$num":"-0"},"y":-1},0.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"a":"b"},{"x":2147483648,"y":2},10],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":1},{"x":-1,"y":0},0.5],"ok":{"x":49.5,"y":0.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":0.5},{"x":10,"y":10},2],"ok":{"x":-10,"y":-9},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":{"$num":"-0"}},{},42],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":{"$num":"NaN"}},{"x":2,"y":2},1],"ok":{"x":0,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"Infinity"},"y":100},{"x":10,"y":{"$num":"-Infinity"}},1000000],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-0"},"y":{"$num":"-0"}},{"x":10,"y":1},1000],"ok":{"x":-9990,"y":-999},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0.5,"y":3},{"x":-2.5,"y":{"$num":"NaN"}},1000],"ok":{"x":2997.5,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":{"$num":"Infinity"}},{"x":{"$num":"NaN"},"y":-1},-2.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"NaN"},"y":42},{"x":1000000,"y":0.5},{"$num":"-Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":{"$num":"NaN"}},{"x":1,"y":1000000},9007199254740992],"ok":{"x":9007199254740992,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":0.5},{"x":0.5,"y":1},1000],"ok":{"x":41500.5,"y":-499},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":2},{"x":{"$num":"NaN"},"y":2147483648},{"$num":"Infinity"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"Infinity"},"y":-2.5},{"x":1000,"y":0.5},1000000],"ok":{"x":{"$num":"Infinity"},"y":-2999999.5},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":-2.5,"y":{"$num":"-Infinity"}},{"x":1,"y":2147483648},10],"ok":{"x":-34,"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":9007199254740992,"y":42},{"x":2147483648,"y":{"$num":"NaN"}},0],"ok":{"x":2147483648,"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2147483648,"y":2147483648},{"x":{"$num":"-Infinity"},"y":1000},0],"ok":{"x":{"$num":"NaN"},"y":1000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":3},{"x":2147483648,"y":-1},{"$num":"-Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":0},{"x":100,"y":-1},10],"ok":{"x":9999100,"y":9},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"Infinity"},"y":0},{"x":1000000,"y":2},0.5],"ok":{"x":{"$num":"Infinity"},"y":1},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":2},{"x":{"$num":"Infinity"},"y":1000000},2],"ok":{"x":{"$num":"NaN"},"y":-999996},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":{"$num":"Infinity"}},{"x":1000000,"y":9007199254740992},0.5],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":1000000,"y":1000},null,0],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[null,{"x":10,"y":3},1000000],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":100},{"x":2147483648,"y":{"$num":"-0"}},0.5],"ok":{"x":1073741824,"y":50},"post":true}
+{"fn":"scaleAroundPoint","args":["x",{"x":-1,"y":0.5},100],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":2147483648},{"x":3,"y":1000},0],"ok":{"x":{"$num":"NaN"},"y":1000},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":0,"y":42},{"x":100,"y":1000000},{"$num":"Infinity"}],"ok":{"x":{"$num":"-Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":2,"y":1000000},{"x":2147483648,"y":1000000},42],"ok":{"x":-88046829484,"y":1000000},"post":true}
+{"fn":"scaleAroundPoint","args":[null,{"x":42,"y":9007199254740992},{"$num":"-0"}],"error":"Cannot read properties of null (reading 'x')","error_type":"TypeError","post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":0.5},{"x":10,"y":0},{"$num":"-Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"-Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":42,"y":2147483648},{"x":-1,"y":0},3],"ok":{"x":128,"y":6442450944},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":100,"y":42},{"x":10,"y":-1},2],"ok":{"x":190,"y":85},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":{"$num":"-Infinity"},"y":{"$num":"-0"}},{"x":-2.5,"y":10},{"$num":"-Infinity"}],"ok":{"x":{"$num":"Infinity"},"y":{"$num":"Infinity"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},-7.5],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},0.1],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},0.30000000000000004],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},1e+21],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},1e-7],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},5e-324],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},1.7976931348623157e+308],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},9007199254740992],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":3,"y":{"$num":"NaN"}},{"x":{"$num":"NaN"},"y":1000},{"$num":"-0"}],"ok":{"x":{"$num":"NaN"},"y":{"$num":"NaN"}},"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2,10],"ok":5,"post":true}
+{"fn":"scaleFactorForSize","args":[100,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[10,1000],"ok":100,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,0.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,9007199254740992],"ok":214457125112880.75,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},1000000],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,2147483648],"ok":2147483.648,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},10],"ok":0,"post":true}
+{"fn":"scaleFactorForSize","args":[0,2147483648],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},10],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,1000],"ok":4.6566128730773926e-7,"post":true}
+{"fn":"scaleFactorForSize","args":[10,10],"ok":1,"post":true}
+{"fn":"scaleFactorForSize","args":[10,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[10,100],"ok":10,"post":true}
+{"fn":"scaleFactorForSize","args":[0,10],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,10],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,10],"ok":4.6566128730773926e-9,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,1],"ok":1.1102230246251565e-16,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,100],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,42],"ok":84,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,100],"ok":200,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},42],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,2147483648],"ok":2147.483648,"post":true}
+{"fn":"scaleFactorForSize","args":[3,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,9007199254740992],"ok":3002399751580330.5,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},2147483648],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,1],"ok":0.023809523809523808,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,1],"ok":4.656612873077393e-10,"post":true}
+{"fn":"scaleFactorForSize","args":[0,{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2,{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,3],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,10],"ok":0.00001,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,0.5],"ok":5.551115123125783e-17,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0,100],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,2],"ok":0.002,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,2147483648],"ok":4294967296,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,9007199254740992],"ok":9007199254.740992,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,1000000],"ok":2000000,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,0.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,2147483648],"ok":21474836.48,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2,9007199254740992],"ok":4503599627370496,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,2],"ok":2.220446049250313e-16,"post":true}
+{"fn":"scaleFactorForSize","args":[2,3],"ok":1.5,"post":true}
+{"fn":"scaleFactorForSize","args":[0,2],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},1000000],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,10],"ok":0.23809523809523808,"post":true}
+{"fn":"scaleFactorForSize","args":[1,0.5],"ok":0.5,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,0.5],"ok":0.0005,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},10],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,42],"ok":0.000042,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},2],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,1000],"ok":333.3333333333333,"post":true}
+{"fn":"scaleFactorForSize","args":[2,1],"ok":0.5,"post":true}
+{"fn":"scaleFactorForSize","args":[42,3],"ok":0.07142857142857142,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,2],"ok":0.02,"post":true}
+{"fn":"scaleFactorForSize","args":[100,1],"ok":0.01,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,100],"ok":1.1102230246251565e-14,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,42],"ok":14,"post":true}
+{"fn":"scaleFactorForSize","args":[10,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0,0.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,1000000],"ok":1.1102230246251565e-10,"post":true}
+{"fn":"scaleFactorForSize","args":[0,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},100],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},100],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},2147483648],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,100],"ok":0.1,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,0.5],"ok":2.3283064365386963e-10,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,3],"ok":1.3969838619232178e-9,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,10],"ok":20,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,2],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,1000000],"ok":333333.3333333333,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,9007199254740992],"ok":18014398509481984,"post":true}
+{"fn":"scaleFactorForSize","args":[3,0.5],"ok":0.16666666666666666,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},9007199254740992],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,42],"ok":1.955777406692505e-8,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},2],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},42],"ok":0,"post":true}
+{"fn":"scaleFactorForSize","args":[1,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,9007199254740992],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[10,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0,1000000],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0,9007199254740992],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,3],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,42],"ok":1,"post":true}
+{"fn":"scaleFactorForSize","args":[1,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,2147483648],"ok":2.384185791015625e-7,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},0.5],"ok":0,"post":true}
+{"fn":"scaleFactorForSize","args":[42,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,2147483648],"ok":51130563.047619045,"post":true}
+{"fn":"scaleFactorForSize","args":[2,1000000],"ok":500000,"post":true}
+{"fn":"scaleFactorForSize","args":[2,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1,9007199254740992],"ok":9007199254740992,"post":true}
+{"fn":"scaleFactorForSize","args":[10,1000000],"ok":100000,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,1000000],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,0.5],"ok":0.005,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1,1000000],"ok":1000000,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,1],"ok":0.001,"post":true}
+{"fn":"scaleFactorForSize","args":[3,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,100],"ok":2.380952380952381,"post":true}
+{"fn":"scaleFactorForSize","args":[100,9007199254740992],"ok":90071992547409.92,"post":true}
+{"fn":"scaleFactorForSize","args":[2,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},42],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,2147483648],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},1000],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,100],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,10],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,0.5],"ok":5e-7,"post":true}
+{"fn":"scaleFactorForSize","args":[3,2147483648],"ok":715827882.6666666,"post":true}
+{"fn":"scaleFactorForSize","args":[1000,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1,1],"ok":1,"post":true}
+{"fn":"scaleFactorForSize","args":[10,42],"ok":4.2,"post":true}
+{"fn":"scaleFactorForSize","args":[10,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,{"$num":"NaN"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,3],"ok":3.3306690738754696e-16,"post":true}
+{"fn":"scaleFactorForSize","args":[0,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[9007199254740992,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[3,2],"ok":0.6666666666666666,"post":true}
+{"fn":"scaleFactorForSize","args":[10,2],"ok":0.2,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},1000],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1000000,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[10,0.5],"ok":0.05,"post":true}
+{"fn":"scaleFactorForSize","args":[100,1000],"ok":10,"post":true}
+{"fn":"scaleFactorForSize","args":[42,1000000],"ok":23809.52380952381,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"NaN"},0.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[10,9007199254740992],"ok":900719925474099.2,"post":true}
+{"fn":"scaleFactorForSize","args":[3,100],"ok":33.333333333333336,"post":true}
+{"fn":"scaleFactorForSize","args":[1,1000],"ok":1000,"post":true}
+{"fn":"scaleFactorForSize","args":[-1,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2,0.5],"ok":0.25,"post":true}
+{"fn":"scaleFactorForSize","args":[1,2],"ok":2,"post":true}
+{"fn":"scaleFactorForSize","args":[100,10],"ok":0.1,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,2],"ok":4,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},1000],"ok":0,"post":true}
+{"fn":"scaleFactorForSize","args":[100,100],"ok":1,"post":true}
+{"fn":"scaleFactorForSize","args":[100,3],"ok":0.03,"post":true}
+{"fn":"scaleFactorForSize","args":[3,10],"ok":3.3333333333333335,"post":true}
+{"fn":"scaleFactorForSize","args":[2,2],"ok":1,"post":true}
+{"fn":"scaleFactorForSize","args":[0,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,1000000],"ok":0.00046566128730773926,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,2147483648],"ok":1,"post":true}
+{"fn":"scaleFactorForSize","args":[0.5,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0,1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1,{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,-1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,-2.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[2147483648,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[42,{"$num":"-0"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-Infinity"},{"$num":"Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"Infinity"},2147483648],"ok":0,"post":true}
+{"fn":"scaleFactorForSize","args":[-7.5,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.1,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[0.30000000000000004,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1e+21,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1e-7,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[5e-324,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[1.7976931348623157e+308,{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[{"$num":"-0"},{"$num":"-Infinity"}],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,-7.5],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,0.1],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,0.30000000000000004],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,1e+21],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,1e-7],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,5e-324],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,1.7976931348623157e+308],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[-2.5,9007199254740992],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["emoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":a..b"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello world:"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["src/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.json"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["İstanbul"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello world"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.path"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["é  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["line1\nline2"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["HELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello worlda"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..b"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..bsrc/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.path:"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["éa:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[".leading"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a.b.ctrailing."],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a.b.c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello world.leading"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["😀"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparated"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["trailing."],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["straße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[".leadinghello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a.b.c{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} items﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1ΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["Hello World"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.jsona:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["é"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["emoji 👍🏽 mix.leading"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["İstanbul日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿bom😀"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1emoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  src/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["HELLOa😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["trailing.{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a.b.c😀"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[""],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["straße日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.jsoné"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿bomsrc/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["Hello Worldhello world"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello world﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["straßeab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΊΣΥΦΟΣstraße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ünïcödéHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..ba.b.c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello worldHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1ünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["emoji 👍🏽 mixa.b.c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":line1\nline2"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} items日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["HELLO﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ünïcödésrc/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a😀b😀c😀"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abckey_name-1"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..bemoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["😀日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.pathemoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparatedtab\tseparated"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} items  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:c./x/**/*.json"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["trailing.abc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello worldstraße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["aΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[".leadingkey_name-1"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} itemsΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["trailing.straße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.path  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿boma"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  HELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ahello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hellostraße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.jsonhello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["İstanbul{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["straßesrc/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿boma😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} itemsHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1ab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:cemoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..b﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["éhello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["src/a/b.tshello world"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparatedstraße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a.b.cé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["line1\nline2hello world"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparated﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} itemsünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["İstanbula:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[".leadingHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1a:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..b  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..ba"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["Hello Worlda😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["helloline1\nline2"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1trailing."],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abcünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ünïcödéns:key.path"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:ca😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["İstanbulé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a😀b😀cİstanbul"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abchello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ünïcödé日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["line1\nline2.leading"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["HELLOab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ünïcödéa:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":ab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.pathhello world"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..b{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ab{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abcΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a😀b😀cemoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  İstanbul"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparatedns:key.path"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["src/a/b.tsabc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparated日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["日本語のテキストHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿bomhello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  ünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:cHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  straße"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.json./x/**/*.json"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿bomé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} itemsHello World"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["İstanbulns:key.path"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["éa😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.pathsrc/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} itemsline1\nline2"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.path﻿bom"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["é日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  tab\tseparated"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["straßens:key.path"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΊΣΥΦΟΣns:key.path"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:cé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["key_name-1a.b.c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["src/a/b.ts:"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["hello worlda..b"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparatedab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abc  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abca"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["akey_name-1"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["helloİstanbul"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} items😀"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.patha😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["﻿bom:"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["helloa:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["  padded  a"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["emoji 👍🏽 mix日本語のテキスト"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["😀a"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["src/a/b.tsa"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["😀{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abab"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:c:"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":a"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["éünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["😀emoji 👍🏽 mix"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a.b.cabc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a..ba..b"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["aé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["straße{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["emoji 👍🏽 mixhello"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["src/a/b.tsHELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a:b:c.leading"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.patha"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a😀b😀c:"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["Hello Worldabc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΊΣΥΦΟΣa:b:c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[":HELLO"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ns:key.pathabc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["tab\tseparateda😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":[".leadingHello World"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["HELLO  padded  "],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abca😀b😀c"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["{name} has {count} itemsé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΊΣΥΦΟΣΣΊΣΥΦΟΣ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.jsonsrc/a/b.ts"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["aünïcödé"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["./x/**/*.json{name} has {count} items"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["héllo wörld"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["👍🏽 thumbs"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["日本語"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ılık ırmak"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["👨‍👩‍👧 family"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a b"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a😀b"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a²b x½ y①"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["aⅠb Ⅻ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a𐐀b 𝐀bc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["कि ٣٤"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["Iı İi"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["K K k"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ſ s S"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["x‍y 👨‍👩‍👧"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["a b c　d"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["١٢٣ ٤٥"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["𝟘𝟙 ²³"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["snake_case foo-bar o'neil"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ǅungla Ǆ"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["one\r\ntwo threefour"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["café café"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["ΣΑΣ σας ς"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["2"],"ok":2,"post":true}
+{"fn":"parseScaleFactor","args":["2x"],"ok":2,"post":true}
+{"fn":"parseScaleFactor","args":["0.5×"],"ok":0.5,"post":true}
+{"fn":"parseScaleFactor","args":["200%"],"ok":2,"post":true}
+{"fn":"parseScaleFactor","args":[" 50 % "],"ok":0.5,"post":true}
+{"fn":"parseScaleFactor","args":["1,5"],"ok":1.5,"post":true}
+{"fn":"parseScaleFactor","args":[".25X"],"ok":0.25,"post":true}
+{"fn":"parseScaleFactor","args":[""],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["x"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["0"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["-2"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["abc"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["2xx"],"ok":null,"post":true}
+{"fn":"parseScaleFactor","args":["0%"],"ok":null,"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":10,"y":20},2.5],"ok":{"x":10,"y":20},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":60,"y":20},2.5],"ok":{"x":-65,"y":20},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":110,"y":20},2.5],"ok":{"x":-140,"y":20},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":10,"y":40},2.5],"ok":{"x":10,"y":-10},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":60,"y":40},2.5],"ok":{"x":-65,"y":-10},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":110,"y":40},2.5],"ok":{"x":-140,"y":-10},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":10,"y":60},2.5],"ok":{"x":10,"y":-40},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":60,"y":60},2.5],"ok":{"x":-65,"y":-40},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":110,"y":60},2.5],"ok":{"x":-140,"y":-40},"post":true}
+{"fn":"scaleAroundPoint","args":[{"x":10,"y":20,"width":100,"height":40},{"x":0,"y":0},0.5],"ok":{"x":5,"y":10},"post":true}
+{"fn":"scaleFactorForSize","args":[100,250],"ok":2.5,"post":true}
+{"fn":"scaleFactorForSize","args":[0,250],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,0],"ok":null,"post":true}
+{"fn":"scaleFactorForSize","args":[100,{"$num":"NaN"}],"ok":null,"post":true}

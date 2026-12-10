@@ -272,3 +272,73 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   archive/record-pages exports listed in `HANDOFF.md`.
 - New dependencies approved: `ferrigura-jsmath`, `libm`, `regex`, `icu_collator`, `sha1`.
 - The `.gitleaks.toml` allowlist for Figma style asset keys in recordings is approved.
+
+## ADR-026: Shared crates are plain libraries with their own check
+
+- Status: Accepted, 2026-12-10 (follows ADR-021 and ADR-022)
+- Context: gate refuses a path dependency that has a `build.rs`, so a bridged napi crate cannot be
+  reused by another crate. Gate reads a path dependency only for `runtime` and through behaviour:
+  a recorded constant, an `unimplemented!`, an `unwrap()` on a hot path and a clippy warning
+  planted in `rust/shared/scene-graph` all passed gate (`research/scene-graph.md`).
+- Decision: code that more than one crate needs lives in a plain library crate under
+  `rust/shared/` (no bindings, no `build.rs`, `unsafe_code` forbidden). A bridged crate whose code
+  moves there keeps a thin `port.rs` and must still pass `diff` N/N and gate. Every shared crate
+  passes `rust/tools/check-shared.sh` (fmt, clippy with warnings as errors, no `unwrap`, `expect`,
+  `panic`, `todo` or `unimplemented` outside tests, its own tests) before a commit that changes it.
+- Consequences: gate's `literals` and `size` do not cover shared crates; the lead reviews both in
+  the diff of every change to them. ADR-022's "call the gated Rust port by path dependency" means
+  calling that port's shared crate (`rust/shared/emit` for the emit builders).
+
+## ADR-027: The SceneGraph is verified through parity drivers, slice by slice
+
+- Status: Proposed, 2026-12-10 (owner to approve)
+- Context: `rust-anything` bridges pure functions only; `SceneGraph` is a class with callbacks and
+  state, and 252 scene-graph exports take it. The runtime import graph of scene-graph has no cycle
+  (the tangle is type-only), and a spike passed: `sg-driver-rs` 674/674, gate passed
+  (`research/scene-graph.md`).
+- Decision: the Rust graph lives in `rust/shared/scene-graph`. Each slice (S1 core, S2 hit test,
+  S3 variables, S4 instances, S5 feature modules, S6 variations/scaling, S7 checkpoint, transfer,
+  undo) gets a pure TS driver in `rust/parity/scene-graph/` (`runGraphScript`: fresh graph, a JSON
+  op script, every result, the events in delivery order, the full final state) bridged as its own
+  root, and a driver crate gated like any unit. Every driver crate is re-diffed after every change
+  to the library. Scripts come from hand-written cases with every error path, a fixed-seed
+  generator, the scene-graph test traces that replay identically (589 graphs, ~40k calls), and
+  fixture state loaded with a `loadSnapshot` op. Graph-taking exports of fig, pen, dom-css and
+  design-jsx become `fn` ops of the slice that unblocks them. Nothing under `packages/` changes.
+- Consequences: behaviour is proven on the graph's state and events, not on how helpers call it.
+  Core's in-place node writes and whole-table replacement are covered only when the code doing them
+  is ported. Gate's "error cases" check is vacuous for drivers; error paths are recorded as results.
+
+## ADR-028: The Rust graph owns all its state and changes only through commands
+
+- Status: Proposed, 2026-12-10 (owner to approve)
+- Context: the TS graph has 97 members and 16 public mutable fields; core replaces whole tables in
+  9 files and writes node fields in place (~140 sites); module `WeakMap`s keyed by graph, node or
+  object identity hold state the graph's own fields do not show; observers are synchronous
+  callbacks, none of which changes the graph while notified.
+- Decision: `Graph` keeps every table private, including what the TS `WeakMap`s hold, keyed by id.
+  Writes go through commands (create, update with explicit absent fields, restore, reparent,
+  insert, delete, clone, instance, variable and mode commands, `replaceTables` for loaders); reads
+  through typed readers. Scopes are closures over `&mut Graph` with the TS depth counters. Observers
+  become a journal of events the caller drains, each tagged with the scope flags at emit time; the
+  graph records "before" images itself. Ids, randomness and time come from injected sources.
+- Consequences: the ~60 one-line TS forwards collapse into commands and readers. Undo, checkpoint
+  and `.fig` edit tracking become journal readers when core is ported.
+
+## ADR-029: Nodes are typed, and driver scripts are typed to match
+
+- Status: Proposed, 2026-12-10 (owner to approve)
+- Context: `SceneNode` has 176 fields. The spike stores fields as raw JS values, so it reproduces
+  JS coercion for any input (a string `x` plus a number gives `"50"`), at the cost of a JS object
+  emulator inside the core data model. TS callers are type-checked, so values of the wrong type
+  reach the graph only through untyped paths.
+- Decision: one flat `SceneNode` struct generated from a field table that mirrors `types.ts`, with
+  `undefined`/absent field sets, one shared `JsValue` for the untyped payloads (`rawNodeFields`,
+  `symbolOverrides`, ...), records that keep JS key order, and an ordered `NodePatch`. The TS
+  driver checks every field value in a script against the field's TS type before the graph sees it
+  and returns the same error the Rust driver returns, so both sides agree on ill-typed scripts.
+- Rejected: dynamic JS-valued nodes (faithful for ill-typed input, but untyped for the renderer,
+  layout and every later port).
+- Consequences: behaviour on values the TS types forbid is out of scope and listed per slice;
+  NaN, ±Infinity, -0 and `null` where the type allows them stay in scope. The spike's value model
+  is replaced in S1.

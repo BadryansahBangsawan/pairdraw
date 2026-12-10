@@ -2,6 +2,26 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
+## State on 2026-12-10 (milestone 1 holds closed; SceneGraph plan proposed)
+
+- The owner took the lead's recommendations on every hold (ADR-021 to ADR-025). ADR-026 records how
+  shared crates are checked. ADR-027 to ADR-029 propose the SceneGraph plan
+  (`../docs/specs/rust-scene-graph.md`, evidence in `research/scene-graph.md`, slices in `MAP.md`
+  row 1.6) and wait for the owner's yes. **Next: on that yes, start S1 with one lane.**
+- Shared crates (`rust/shared/`, ADR-021/026): `fflate` (0.8.3), `svgpath` (2.6.0), `culori`
+  (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
+  recovery), `js-object`, `js-json`, `emit`, `scene-graph` (the S0 spike). Check every change with
+  `sh rust/tools/check-shared.sh rust/shared/<crate>`.
+- Holds closed and committed (each `diff` N/N, `Gate passed.`, `comparison: exact`): `fig-rs`,
+  `inflate-rs`, `emit-jsx-rs`, `fig-font-rs`, `assets-rs` (removed inputs restored),
+  `dom-css-react-rs`, `sg-parse-path-rs`, `read-rs`; new: `sg-color-rs`, `sg-driver-rs`. `estree-rs`,
+  `emit-jsx-rs` and `sg-css-rs` now build on shared crates and still pass. `write-rs` removed
+  (ADR-025); the `ids-rs`, `sg-components-rs` and `sg-text-rs` scaffolds removed (ADR-024/025).
+- Still held: `fig-images-rs` (size 569, limit 368: about 150 lines of JS value semantics the S1
+  shared value model will hold, and the shader-paint schema S5 ports).
+- Verification: `bun run check` exit 0 after the shared-crate and driver commits.
+
+
 ## State on 2026-12-09 (end of Phase 0)
 
 Phase 0 is done and waits for the owner's approval. No port code exists yet: no `src/port.rs` has
@@ -81,8 +101,9 @@ been written, and nothing is wired or enabled.
 | `paints-rs` | `pen/src/paints.ts` | `mapBlendMode`, `strokeFields` | `convertPaints`, `applyStroke` | 1466/1466; gate passed; open difference below |
 | `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
 | `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | `drawioRoot` (xmldom `Element`) | 231/231; gate passed |
-| `write-rs` | `drawio/src/write.ts` | all exports | none | 216/216; gate passed; only 12 success cases; MAP row 1.4 is reader only, owner to say whether to keep it |
-| `estree-rs` | `emit/src/estree.ts` | node builders | acorn parsers, esrap printers, `fill` (`OMIT` symbol) | 2547/2547; gate passed |
+| `estree-rs` | `emit/src/estree.ts` | node builders (on `shared/emit`) | acorn parsers, esrap printers, `fill` (`OMIT` symbol) | 2547/2547; gate passed |
+| `emit-jsx-rs` | `emit/src/jsx.ts` | JSX node builders (on `shared/emit`) | `printJSX`, `printModule` (esrap) | 2428/2428; gate passed; recording is `cases.jsonl.gz` (ADR-023) |
+| `dom-css-react-rs` | `dom-css/src/export/components/react/` | bridged exports (on `shared/emit`) | `reactComponent`, `NUMBER_STATE`, `reactImport` (acorn/esrap) | 1057/1057; gate passed |
 | `emit-vue-rs` | `emit/src/vue.ts` | helpers | `printTemplate`, `componentElements`, `printComponent` (esrap) | 1755/1755; gate passed |
 | `design-jsx-definitions-rs` | `design-jsx/src/definitions.ts` | all exports | none | 604/604; gate passed |
 | `design-jsx-effects-rs` | `design-jsx/src/effects.ts` | helpers | shadows, `noise` (culori) | 469/469; gate passed |
@@ -106,7 +127,15 @@ been written, and nothing is wired or enabled.
 | `sg-gradient-rs` | `scene-graph/src/gradient.ts` | bridged exports | `defaultMeshGrid`, `resampleMeshPoints` (`--keep`: generated grid sizes made an 80 MB recording) | 2476/2476; gate passed |
 | `sg-effects-rs` | `scene-graph/src/effects.ts` | bridged exports | per bridge | 623/623; gate passed |
 | `sg-clipping-rs` | `scene-graph/src/clipping.ts` | bridged exports | per bridge | 564/564; gate passed |
-| `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3893/3893; gate passed; carries ports of postcss-value-parser, the culori parts it uses, and fdlibm `cbrt` |
+| `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3893/3893; gate passed; carries postcss-value-parser; culori and fdlibm `cbrt` come from `shared/culori` |
+| `sg-color-rs` | `scene-graph/src/color/` | 32 exports (on `shared/culori`) | `fitIntoProfile` (culori types), 9 okhcl/node functions (`SceneNode`) | 8043/8043; gate passed |
+| `sg-parse-path-rs` | `scene-graph/src/parse-path.ts` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` (on `shared/svgpath`) | none | 1690/1690; gate passed |
+| `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | `readDrawIORoot` (xmldom `Element`) | 511/511; gate passed |
+| `sg-driver-rs` | `rust/parity/scene-graph/driver.ts` (own root) | `runGraphScript` on `shared/scene-graph` | — | 674/674; gate passed; S0 spike (ADR-027) |
+| `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
+| `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
+| `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | `figmaStyleName` (takes a function) | 1508/1508; gate passed; `?raw` loader |
+| `assets-rs` | `pen/src/assets.ts` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` (on `shared/js-object`) | `penAssets` (`InferOutput`) | 1346/1346; gate passed |
 | `sg-layout-rs` | `scene-graph/src/layout/` | 9 pure helpers | per bridge | 1549/1549; gate passed |
 | `sg-connectors-rs` | `scene-graph/src/connectors/` | all 32 exports | none | 10910/10910; gate passed; object-marker wire patch |
 | `sg-variables-rs` | `scene-graph/src/variables/` | 10 pure helpers | per bridge | 2258/2258; gate passed |
@@ -153,21 +182,9 @@ Held for the owner, not committed (crates stay in the worktree):
 
 | Crate | State | Why |
 |---|---|---|
-| `fig-rs` (`kiwi/src/fig/`) | diff 4421/4421; gate fails only `runtime` | it `include_str!`s the shipped `fig.kiwi` schema, which holds recorded values; re-encoding it as Rust tables would dodge the check |
-| `inflate-rs` (`drawio/src/inflate.ts`) | diff 825/825; gate fails only `size` (718 lines for 46) | must match fflate 0.8.3's lax inflater and chunking; needs a `[[size]]` decision. `cases.jsonl` is 286 MB, too big for git |
-| `assets-rs` (`pen/src/assets.ts`) | diff 1313/1313; gate passed | it passes `literals` only because the lane removed the `Object.prototype` inputs (`iconName('constructor', ...)`) that made the check fail; the port reproduces them. Owner decides |
-| `ids-rs` (`scene-graph/src/ids.ts`) | not ported | session id from `crypto.getRandomValues` at module load, which `--pin-clock` does not pin |
-| `read-rs` (`drawio/src/read.ts`) | bridged, not ported | needs xmldom 0.9.12's error ordering, which no crate reproduces |
-| `emit-jsx-rs` (`emit/src/jsx.ts`) | diff 2428/2428; gate passed | `cases.jsonl` is 161 MB (14 cases of about 16 MB from the package's large-input tests), over GitHub's 100 MB file limit; needs Git LFS or a smaller recording, owner decides |
-| `dom-css-react-rs` (`dom-css/src/export/components/react/`) | diff 1057/1057; gate fails only `literals` | the port spells five ESTree/JSX node type names that `@pairdraw/emit` builds; fix by allowing `recorded-literal` for them (owner) or by depending on emit's builders as a plain Rust library. `reactComponent`, `NUMBER_STATE`, `reactImport` kept in TS (acorn/esrap) |
-| `fig-font-rs` (`fig/src/node-change/font/`) | diff 1508/1508; gate fails only `literals` | the port spells `constructor`, `toString`, `__proto__` to reproduce the recorded TypeError for `Object.prototype` keys; owner allows `recorded-literal` or accepts the failure |
-| `sg-parse-path-rs` (`scene-graph/src/parse-path.ts`) | diff 1690/1690; gate fails only `size` (781 lines, limit 644) | line-for-line svgpath 2.6.0 (exact parser errors, arc conversion); needs a `[[size]]` decision |
-| `scene-graph/src/color/` | not started | wraps culori 4.0.2; no crate matches it, a faithful port is about 2,400 to 3,000 lines (size limit about 1,940); owner decides how to handle it; `sg-css-rs` already carries the culori parse, convert and gamut parts css/ uses, a starting point. Blocks the culori-dependent exports of design JSX, pen and fig |
 | `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
-| `sg-text-rs` (`scene-graph/src/text/`) | bridged, no recording | `record` refuses: 2 generated `formatListNumber` inputs crash the original (likely a giant roman/letter string, not confirmed); owner allows `--allow-dropped 2` or keeps `formatListNumber` in TS |
-| `sg-components-rs` (`scene-graph/src/components/`) | bridged, not recorded | its only bridgeable export, `createComponentPropertyId`, uses `crypto.getRandomValues`, like `ids-rs` |
 | `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/`, `design-memory/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
-| `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (869 lines, limit 368) | inlines the shader Valibot schema, V8-exact `JSON.parse`/`stringify` and SHA-1 (`sha1` 0.11, re-add after `refresh`); `[[size]]` decision or keep `nameImagesForFigma`, `figImageEntries` in TS |
+| `fig-images-rs` (`fig/src/node-change/images.ts`) | diff 427/427; gate fails only `size` (569 lines, limit 368) | uses `shared/js-json`; still holds about 150 lines of JS value semantics and the shader-paint Valibot schema (139 lines). Waits for the S1 shared value model and S5's shaders, not a `[[size]]` decision. Re-add `js-json` and `sha1` to `Cargo.toml` after `refresh` |
 | kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
 | fig `document/dependency-closure`, `document/replaced-layers`, `document/bindings/references` (its export returns a function), `instance-overrides/source-children`, `fields`, `occurrence/claims`, `scale/layout`, `style/inherited-text`, `node-change/instance/geometry`, `instance/linkage`, `export/assignments/nested` | not bridgeable now | every export takes `SceneGraph`/`SceneNode`/functions |
 | pen `text`, `imports`, `library`, `icons`, `instances`, `nodes`, `read`; draw.io `xml`, `model`; scene graph `bindings`, `events`, `guides`, `canvas-layout`, `constants` | not bridgeable now | SceneNode, SceneGraph, Valibot `InferOutput`, xmldom `Element`, function arguments, or no functions |
@@ -180,7 +197,7 @@ Open differences no recorded case reaches: for `Object.prototype` keys such as `
 string, where TS returns the prototype's value, and `source-metadata-rs` `staleFigmaRawFields(["constructor"])` returns an empty set where TS holds `Object`. No caller passes such keys. `fig-fonts-rs` turns a lone surrogate in a family name into U+FFFD.
 In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
-In `sg-css-rs`, culori's 16 non-standard `color(--…)` profiles return an error where TS returns a color, `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
+In `sg-css-rs` and `sg-color-rs`, 14 of culori's 16 non-standard `color(--…)` profiles (`--hsv`, `--xyb`, `--okhsl`, ...; Jzazbz and Jzczhz are ported) return an error where TS returns a color (about 450-550 more lines in `shared/culori`); `parseOkHCLPayload` rejects `1e999` and lone-surrogate escapes that V8 accepts, and `serializeOkHCLPayload(undefined)` gives `"null"` where TS gives `undefined`; in `read-rs`, a style key holding a lone surrogate becomes U+FFFD, and a budget whose `remaining` is a `Date` gives NaN where TS uses the timestamp (as in `inflate-rs`); `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
 In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
 `fig-override-claims-rs`/`fig-source-index-rs` `mergeOverrides` throws a TypeError for a `Map`, `Set` or `Uint8Array` path where TS fails later or builds a key; `bySavedPosition` with a bigint returns 1.
 In `sg-snap-rs`, `sg-resize-rs` and `sg-geometry-rs`, a string in a number field is converted (`{x: "1", width: 2}` gives 3) where TS concatenates (`"12"`).
@@ -191,10 +208,11 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   `~/Library/Caches/rust-anything/target`, is on the Mac's internal disk, which has about 11 GB free.
 - Gate and record for TS units run the original under node with the tsx loader:
   `sh rust/ra.sh gate <crate> --node-arg="--import=$(sh rust/parity/node-tools.sh)"`.
-- Parallel lanes: six at once filled the internal disk (swap grew under 16 GB of RAM; likely, not
-  proven) and earlier hung every program launch while the SSD had linked at USB 1.1 speed. Check
+- Parallel lanes: earlier runs filled the internal disk (another project's build cache, 25 GB) and
+  hung every program launch while the SSD had linked at USB 1.1 speed. Check
   `system_profiler SPUSBHostDataType | grep "Link Speed"` (10 Gb/s) and `df -h /` before starting
-  lanes, and run at most three.
+  lanes. On 2026-12-10 seven lanes ran at once without trouble when every compiling command went
+  through `sh rust/tools/build-slot.sh` (at most two Rust builds at a time).
 - `schema-runtime-rs/inputs.jsonl` holds real inputs (the Figma schema `fig.kiwi`, the test
   schema, one schema text per parser and verify error, malformed encoder inputs), built from the
   TS original. Record with it plus `test-inputs.jsonl`.
@@ -219,6 +237,23 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
 - Units that import `fig.kiwi?raw` record and gate with one more loader:
   `--node-arg="--import=$PWD/rust/parity/raw/load.mjs"` (Vite `?raw` imports under node).
 - For a `T | undefined` return, return `Value` with `js::undefined()`, not `Option<Value>`: the generated bridges turn `None` into `null` or an object.
+- Code more than one crate needs goes in a plain crate under `rust/shared/` (ADR-026). Gate refuses
+  a path dependency with a `build.rs`, so a napi crate is never a dependency. Gate reads shared
+  crates only for `runtime` and through behaviour; `sh rust/tools/check-shared.sh` covers fmt,
+  clippy, panics and tests, and the lead reviews literals and size in the diff.
+- Recordings over 50 MB: `sh rust/tools/recordings.sh pack rust/<crate>`, commit `cases.jsonl.gz`,
+  add `rust/<crate>/cases.jsonl` to `.gitignore`; after a checkout run `sh rust/tools/recordings.sh
+  unpack` before `diff` or `gate` (ADR-023).
+- A TS file outside the analyzed units (the SceneGraph drivers) is bridged with its folder as its
+  own root: `sh rust/ra.sh bridge rust/parity/scene-graph <file>.ts --kind napi --end-state scaffold
+  --name <crate> --out rust/<crate>`. Change the absolute `root` it writes in
+  `rust-anything.json` to a path relative to the crate (`../parity/scene-graph`).
+- A shared crate's test must not `include_str!` a `.jsonl` fixture: gate's `runtime` reads it as
+  the recording. Inline the expected values or use a `.json` file.
+- Take expected values for Rust tests from Node, not Bun: Bun prints different last digits for some
+  culori conversions.
+- `rust/parity/scene-graph/trace/` traces SceneGraph calls in the TS tests and replays them; usage
+  in `research/scene-graph.md`.
 
 ## Obligations
 
@@ -230,10 +265,12 @@ not enumerate citty commands, so the CLI's commands and flags are not listed: wr
 `rust/obligations-source.toml` (`commands`, `flags`) before the CLI milestone. In-scope exports and
 error paths are covered unit by unit as milestone rows are ported.
 
-## Next steps (after the owner approves Phase 0)
+## Next steps
 
-1. Claim row 1.1 in `MAP.md`. `rust-anything rules .`, then port `schema-runtime-rs`.
-2. Continue milestone 1 in `plan.md` wave order; one crate per unit, gate before the next.
+1. The owner's yes on ADR-027 to ADR-029, then S1 (graph core, typed nodes, no variables) with one
+   lane: replace the spike's value model with the typed `SceneNode` and a shared JS value model,
+   seed scripts from the scene-graph test traces, gate, then S2, S3 and S5 in parallel.
+2. `fig-images-rs` after S1 (shared value model) and S5 (shader-paint schema).
 3. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
 4. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
 5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).

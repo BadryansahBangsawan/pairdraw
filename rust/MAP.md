@@ -14,14 +14,17 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-020) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-029; 027-029 proposed) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
 | `RULES.md` | Behaviour rules every port follows (`rust-anything rules`) |
 | `HANDOFF.md` | Where the last session stopped and what comes next |
 | `app-cases/` | Recorded TS CLI behaviour (trycmd cases, fixtures snapshot) |
-| `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references |
+| `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
+| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom), JS facts (`js-object`, `js-json`), emit builders, the Rust scene graph; checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
+| `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (two builds at once), `wire-patch.py` |
+| `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (proposed) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
 
 ## Decisions (index)
@@ -48,6 +51,15 @@ product.
 | 018 | Browser = wry child webview; Linux on XWayland |
 | 019 | One internal sandboxed QuickJS for render, Tailwind and ELK |
 | 020 | Render tolerance set by the owner after calibration |
+| 021 | npm libraries no crate reproduces are mirrored once in `rust/shared/` |
+| 022 | JS runtime facts and builder names come from shared crates, not literals |
+| 023 | Recordings over 50 MB are committed as `cases.jsonl.gz` |
+| 024 | Random ids are verified through the SceneGraph |
+| 025 | `formatListNumber` stays TS for now; draw.io writer removed; `--keep` list, new deps and gitleaks allowlist approved |
+| 026 | Shared crates are plain libraries checked by `rust/tools/check-shared.sh` |
+| 027 | Proposed: the SceneGraph is verified through parity drivers, slice by slice |
+| 028 | Proposed: the Rust graph owns all state; commands in, an event journal out |
+| 029 | Proposed: typed nodes, driver scripts checked against the TS types |
 
 ## Work, by milestone
 
@@ -59,14 +71,32 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder open; `fig-rs` waits on the owner (gate `runtime`) |
-| 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes wait on the owner (`literals`); paint, annotations, variable, plugin data, archive, generated, derived text gated; images waits on a size decision; zip not bridgeable; document fragment and variables, override source index and bindings, export slots/context/claims, record-patch slot content and pages, clipboard import gated; the rest takes SceneGraph/SceneNode |
-| 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets-rs` waits on the owner; SceneGraph exports stay TS |
-| 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded` gated (and `write`, outside this row); `inflate` waits on the owner (size); `read` open |
-| 1.5 emit | `packages/emit` | 4 | 373 | in progress: ESTree builders and Vue helpers gated; `emit-jsx-rs` passes but its 161 MB recording waits on the owner; printers stay TS (esrap) |
-| 1.6 scene graph | `packages/scene-graph` | 79 | 23,723 | in progress: 10 leaf units gated (order keys, font style, variant names, export format/scale, asset keys, ancestor turn, shared style kinds, arrow caps, vector network); `ids` blocked; gradient, effects, clipping gated; parse-path waits on a size decision; color/ (culori) open; css, layout, connectors, variables, comments, icons, shaders, instance overrides, transfer, shape-with-text, behaviours, stickies, FigJam, plugin data gated; mutation impact, images, coordinates, node defaults, snap, resize, geometry gated; text held; components blocked like ids; the rest needs the SceneGraph itself |
-| 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | in progress: runtime CSS, behaviour states, behaviours, tokens gated; React export waits on the owner (`literals`); css-tree parsing stays TS |
+| 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder open; `fig-rs` (`.fig` archive codec) gated |
+| 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes gated; paint, annotations, variable, plugin data, archive, generated, derived text gated; images waits on S1's shared value model and S5's shader schema (size); zip not bridgeable; document fragment and variables, override source index and bindings, export slots/context/claims, record-patch slot content and pages, clipboard import gated; the rest takes SceneGraph/SceneNode |
+| 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets` gated; SceneGraph exports stay TS |
+| 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded`, `inflate`, `read` gated (on shared fflate and xmldom); every pure export in Rust; `readDrawIORoot` and the model stay TS |
+| 1.5 emit | `packages/emit` | 4 | 373 | in progress: ESTree builders and Vue helpers gated; JSX builders gated (recording gzipped, ADR-023); builders shared in `rust/shared/emit`; printers stay TS (esrap) |
+| 1.6 scene graph | `packages/scene-graph` | 79 | 23,723 | in progress: 10 leaf units gated (order keys, font style, variant names, export format/scale, asset keys, ancestor turn, shared style kinds, arrow caps, vector network); `ids` verified through the SceneGraph (ADR-024); gradient, effects, clipping, parse-path, color (on shared culori) gated; css, layout, connectors, variables, comments, icons, shaders, instance overrides, transfer, shape-with-text, behaviours, stickies, FigJam, plugin data gated; mutation impact, images, coordinates, node defaults, snap, resize, geometry gated; text: `formatListNumber` stays TS (ADR-025); components with ids; the rest needs the SceneGraph itself: slices S1-S7 below, S0 driver spike gated |
+| 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | in progress: runtime CSS, behaviour states, behaviours, tokens gated; React export helpers gated (on shared emit); css-tree parsing stays TS |
 | 1.8 design JSX | `packages/design-jsx` (render on QuickJS, ADR-019) | 39 | 7,905 | in progress: definitions, effects, paints, tree, variables, overrides helpers gated; color/CSS/SceneNode parts wait on scene-graph |
+
+#### Row 1.6, SceneGraph slices (spec `../docs/specs/rust-scene-graph.md`, evidence `research/scene-graph.md`)
+
+Waits for the owner's yes on ADR-027 to ADR-029. Each slice adds ops to a parity driver in
+`parity/scene-graph/`, its own driver crate, and code to `shared/scene-graph`. Rust lines are
+estimates.
+
+| Slice | TS lines left | Needs | Rust lines (estimate) | Lanes | State |
+|---|---:|---|---:|---|---|
+| S0 driver spike | — | — | 1,883 | — | done: `sg-driver-rs` 674/674, gate passed |
+| S1 graph core (no variables): typed nodes, tree, updates, restore, previews, scopes, events, source marks | 4,862 | S0 | 7,000-9,000 | 1 | open |
+| S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | open |
+| S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | open |
+| S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | open |
+| S4 instances, components, slots | 2,560 | S1, S3 | ~4,000 | 1-2 | open |
+| S6 variations and scaling on instances | 345 | S4 | ~600 | with S4 | open |
+| S7 checkpoint, transfer, undo, mutation impact | 1,233 | S3, S4 | ~2,000 | 1 | open |
+| Other packages' graph-taking exports as `fn` ops: fig 29, pen 12, dom-css 32, design-jsx 51 | — | per slice | — | 2-3 | open |
 
 ### Milestone 2: engine, CLI and MCP (checkpoint 2)
 
@@ -108,6 +138,8 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 |---|---|---|
 | MCP surface details: old names as aliases, chained-tool failure (roll back or partial), `export_image` vs `export`, how `pairdraw-mcp` reaches PATH, settings over MCP, read/write marking | owner | row 2.3 |
 | `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
+| SceneGraph plan: parity drivers, graph-owned state with a journal, typed nodes (ADR-027 to ADR-029) | owner | before S1 |
+| 14 non-standard culori `color(--…)` profiles: port (about 500 lines) or leave unreached | owner | any time |
 | Layout differences list | owner | row 2.1 (layout unit) |
 | Render tolerance per fixture class | owner | row 3.1 |
 | The 6 CLI cases the TS original itself does not repeat (`.fig` clock and ids, SVG font runs; `HANDOFF.md`) and the 39 recorded cases of dropped or later features | owner | before row 2.2 |

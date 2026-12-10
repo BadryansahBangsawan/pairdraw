@@ -11,11 +11,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 core-editor = { path = "../shared/core-editor" }
-js-json = { path = "../shared/js-json" }
-pairdraw-scene-graph = { path = "../shared/scene-graph" }
-sg-instance-ops = { path = "../shared/sg-instance-ops" }
-sg-script = { path = "../shared/sg-script" }
-sg-variable-ops = { path = "../shared/sg-variable-ops" }
 napi = "3"
 napi-derive = "3"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

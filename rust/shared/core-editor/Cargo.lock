@@ -27,8 +27,13 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "js-json",
  "js-value",
  "pairdraw-scene-graph",
+ "sg-instance-ops",
+ "sg-script",
+ "sg-shaders",
+ "sg-variable-ops",
 ]
 
 [[package]]
@@ -385,6 +390,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "sg-instance-ops"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "sg-script",
+]
+
+[[package]]
+name = "sg-script"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "js-json",
+ "pairdraw-scene-graph",
+]
+
+[[package]]
 name = "sg-shaders"
 version = "0.1.0"
 dependencies = [
@@ -392,6 +416,16 @@ dependencies = [
  "js-value",
  "sha1",
  "valibot",
+]
+
+[[package]]
+name = "sg-variable-ops"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "sg-script",
 ]
 
 [[package]]

@@ -9,7 +9,7 @@
     {
       "name": "runEditorScript",
       "file": "editor.ts",
-      "line": 171,
+      "line": 10,
       "params": [
         {
           "name": "script",

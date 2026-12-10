@@ -8,13 +8,25 @@
 //! kept as `selection:changed` events the caller drains; `history:changed` is the undo manager's
 //! change count.
 //!
+//! Slice E1b adds the rest of E1 that needs no layout engine, path operations, text shaping or
+//! CanvasKit: the editor's view state, render requests, tools and profiles, read-only, document
+//! settings ([`view`]), canvas views ([`views`]), tree navigation and selecting at a point
+//! (`selection`), masks, visibility and moves to another page (`layers`), and the parity driver's
+//! operations ([`driver`]), which later slices chain.
+//!
 //! Not ported yet (each refused with an `Unported` error where TS would go on): laying out an
-//! auto-layout parent (slice E2) and claiming an untouched slot (slice E4).
+//! auto-layout parent (slice E2), claiming an untouched slot (slice E4), a visibility edit a
+//! component property drives (slice E4) and converting colours to another colour space.
 
 #![forbid(unsafe_code)]
 
+pub mod driver;
+mod layers;
+mod selection;
 mod structure;
 mod text;
+pub mod view;
+mod views;
 
 use std::rc::Rc;
 
@@ -47,6 +59,18 @@ pub enum Act {
     Ungroup(JsString),
     /// The undo of an ungroup (ungroup.ts:45).
     Regroup(Rc<structure::Regroup>),
+    /// A visibility edit's `show(shown)` (structure/state.ts:27).
+    Show(JsString, bool),
+    /// A visibility edit's `forward` (structure/state.ts:35).
+    ShowOverridden(JsString, bool),
+    /// A group fit's redo (`true`) or undo (`false`) (group/bounds.ts:30).
+    GroupFit(Rc<layers::Fit>, bool),
+    /// A move to another page (structure.ts:182).
+    Move(Rc<layers::Move>),
+    /// Its undo (structure.ts:193).
+    Unmove(Rc<layers::Move>),
+    /// `applyPositions(ctx, positions)` (history/position.ts:48): `(id, x, y)` in order.
+    Positions(Rc<Vec<(JsString, f64, f64)>>),
 }
 
 type Entry = UndoEntry<Act>;
@@ -67,6 +91,8 @@ pub struct Editor {
     pub undo: UndoManager<Act>,
     /// `selection:changed` events not drained yet: `(selected, previous)`.
     pub selection_events: Vec<(Vec<JsString>, Vec<JsString>)>,
+    /// The state slice E1b reads and writes: tools, views, overlays, versions, settings.
+    pub view: view::View,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -134,7 +160,7 @@ fn unique(ids: impl IntoIterator<Item = JsString>) -> Vec<JsString> {
 }
 
 /// `generatedFrameOwner(graph, node)` (generated/index.ts:42).
-fn generated_frame_owner(g: &Graph, node: &SceneNode) -> R<Option<JsString>> {
+pub(crate) fn generated_frame_owner(g: &Graph, node: &SceneNode) -> R<Option<JsString>> {
     let Some(parent) = truthy_parent(node) else {
         return Ok(None);
     };
@@ -162,6 +188,7 @@ impl Editor {
             },
             undo: UndoManager::new(None, true),
             selection_events: Vec::new(),
+            view: view::View::default(),
             live_wraps: Vec::new(),
         })
     }
@@ -181,6 +208,14 @@ impl Editor {
     /// `setSelectedIds(ids)` (create.ts:179).
     pub fn set_selected_ids(&mut self, ids: Vec<JsString>) {
         let previous = std::mem::replace(&mut self.state.selected_ids, ids);
+        if self.state.selected_ids.is_empty() {
+            self.view.measurement_mode = "off";
+        }
+        if let Some(spacing) = &self.view.layout_spacing_node_id
+            && !self.state.selected_ids.contains(spacing)
+        {
+            self.view.layout_spacing_node_id = None;
+        }
         if previous != self.state.selected_ids {
             self.selection_events
                 .push((self.state.selected_ids.clone(), previous));
@@ -337,6 +372,12 @@ impl Editor {
             Act::Unwrap(wrap) => self.undo_wrap(g, wrap),
             Act::Ungroup(id) => self.ungroup(g, id),
             Act::Regroup(regroup) => self.regroup(g, regroup),
+            Act::Show(id, shown) => self.show(g, id, *shown),
+            Act::ShowOverridden(id, shown) => self.show_overridden(g, id, *shown),
+            Act::GroupFit(fit, redo) => self.replay_group_fit(g, fit, *redo),
+            Act::Move(moved) => self.redo_move(g, moved),
+            Act::Unmove(moved) => self.undo_move(g, moved),
+            Act::Positions(positions) => Self::apply_positions(g, positions),
         }
     }
 
@@ -362,6 +403,7 @@ impl Editor {
             ran?;
         }
         self.validate_entered_container(g);
+        self.request_render();
         Ok(())
     }
 

@@ -4,14 +4,19 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
 publish = false
-description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1a): editor state, selection, structure commands and their undo steps"
+description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1): editor state, views, selection, structure commands, their undo steps, and the parity driver later slices chain"
 
 [lib]
 crate-type = ["rlib"]
 
 [dependencies]
+js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
+sg-instance-ops = { path = "../sg-instance-ops" }
+sg-script = { path = "../sg-script" }
+sg-shaders = { path = "../sg-shaders" }
+sg-variable-ops = { path = "../sg-variable-ops" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

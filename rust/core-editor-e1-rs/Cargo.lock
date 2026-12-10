@@ -42,8 +42,13 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "js-json",
  "js-value",
  "pairdraw-scene-graph",
+ "sg-instance-ops",
+ "sg-script",
+ "sg-shaders",
+ "sg-variable-ops",
 ]
 
 [[package]]
@@ -51,15 +56,10 @@ name = "core-editor-e1-rs"
 version = "0.1.0"
 dependencies = [
  "core-editor",
- "js-json",
  "napi",
  "napi-build",
  "napi-derive",
- "pairdraw-scene-graph",
  "serde_json",
- "sg-instance-ops",
- "sg-script",
- "sg-variable-ops",
 ]
 
 [[package]]

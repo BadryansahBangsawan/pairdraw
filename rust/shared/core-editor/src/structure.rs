@@ -195,6 +195,17 @@ impl Editor {
 
     /// `groupSelected()` and `frameSelection()`: `wrapSelectionInContainer` (container-wrap.ts:96).
     pub fn wrap_selection(&mut self, g: &mut Graph, ty: ContainerType) -> R<Option<JsString>> {
+        self.wrap_selection_with(g, ty, &NodePatch::default())
+    }
+
+    /// `wrapSelectionInContainer(ctx, type, selectedNodes, extraProps)`: `extra` is spread after
+    /// the numbered name.
+    pub(crate) fn wrap_selection_with(
+        &mut self,
+        g: &mut Graph,
+        ty: ContainerType,
+        extra: &NodePatch,
+    ) -> R<Option<JsString>> {
         let nodes = self.selected_nodes(g);
         let Some(parent_id) = self.wrap_parent_id(g, &nodes)? else {
             return Ok(None);
@@ -220,7 +231,7 @@ impl Editor {
             .fold(f64::NEG_INFINITY, f64::max);
         let index = top - (nodes.len() as f64 - 1.0);
         let name = next_numbered_name(g, &parent_id, ty.name());
-        let props = patch(vec![NodeField::Name(Slot::Value(name))]);
+        let props = patch(vec![NodeField::Name(Slot::Value(name))]).spread(extra);
         let container_id = wrap_nodes(g, ty, &nodes, &parent_id, index, &props)?;
         self.set_selected_ids(vec![container_id.clone()]);
         let label = format!("Create {}", ty.type_name().to_ascii_lowercase());
@@ -449,7 +460,9 @@ impl Editor {
             }
             g.insert_child_at(child, parent_id, index as f64)?;
         }
-        self.run_layout_for_parents(g, std::slice::from_ref(parent_id))
+        self.run_layout_for_parents(g, std::slice::from_ref(parent_id))?;
+        self.request_render();
+        Ok(())
     }
 
     /// `setChildOrder(parentId, order, label)` (reorder.ts:115).

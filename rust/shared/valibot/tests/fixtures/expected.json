@@ -1,0 +1,1295 @@
+{
+ "number_string": {
+  "success": false,
+  "typed": false,
+  "output": "1",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "1",
+    "expected": "number",
+    "received": "\"1\"",
+    "message": "Invalid type: Expected number but received \"1\"",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "number_nan": {
+  "success": false,
+  "typed": false,
+  "output": "<NaN>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<NaN>",
+    "expected": "number",
+    "received": "NaN",
+    "message": "Invalid type: Expected number but received NaN",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "number_ok": {
+  "success": true,
+  "typed": true,
+  "output": 5,
+  "issues": null
+ },
+ "string_number": {
+  "success": false,
+  "typed": false,
+  "output": 5,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": 5,
+    "expected": "string",
+    "received": "5",
+    "message": "Invalid type: Expected string but received 5",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "boolean_null": {
+  "success": false,
+  "typed": false,
+  "output": null,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "boolean",
+    "input": null,
+    "expected": "boolean",
+    "received": "null",
+    "message": "Invalid type: Expected boolean but received null",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "unknown_undefined": {
+  "success": true,
+  "typed": true,
+  "output": "<undefined>",
+  "issues": null
+ },
+ "stringify_quote": {
+  "success": false,
+  "typed": false,
+  "output": "a\"b",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "a\"b",
+    "expected": "number",
+    "received": "\"a\"b\"",
+    "message": "Invalid type: Expected number but received \"a\"b\"",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_object": {
+  "success": false,
+  "typed": false,
+  "output": {},
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": {},
+    "expected": "number",
+    "received": "Object",
+    "message": "Invalid type: Expected number but received Object",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_array": {
+  "success": false,
+  "typed": false,
+  "output": [],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": [],
+    "expected": "number",
+    "received": "Array",
+    "message": "Invalid type: Expected number but received Array",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_undefined": {
+  "success": false,
+  "typed": false,
+  "output": "<undefined>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<undefined>",
+    "expected": "number",
+    "received": "undefined",
+    "message": "Invalid type: Expected number but received undefined",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_bigint": {
+  "success": false,
+  "typed": false,
+  "output": "<10n>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<10n>",
+    "expected": "number",
+    "received": "10",
+    "message": "Invalid type: Expected number but received 10",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_true": {
+  "success": false,
+  "typed": false,
+  "output": true,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": true,
+    "expected": "number",
+    "received": "true",
+    "message": "Invalid type: Expected number but received true",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_map": {
+  "success": false,
+  "typed": false,
+  "output": "<Map>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<Map>",
+    "expected": "number",
+    "received": "Map",
+    "message": "Invalid type: Expected number but received Map",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_set": {
+  "success": false,
+  "typed": false,
+  "output": "<Set>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<Set>",
+    "expected": "number",
+    "received": "Set",
+    "message": "Invalid type: Expected number but received Set",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_bytes": {
+  "success": false,
+  "typed": false,
+  "output": "<Uint8Array>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<Uint8Array>",
+    "expected": "number",
+    "received": "Uint8Array",
+    "message": "Invalid type: Expected number but received Uint8Array",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_date": {
+  "success": false,
+  "typed": false,
+  "output": "<Date>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<Date>",
+    "expected": "number",
+    "received": "Date",
+    "message": "Invalid type: Expected number but received Date",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_big_number": {
+  "success": false,
+  "typed": false,
+  "output": 1e+21,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": 1e+21,
+    "expected": "string",
+    "received": "1e+21",
+    "message": "Invalid type: Expected string but received 1e+21",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "stringify_neg_zero": {
+  "success": false,
+  "typed": false,
+  "output": "<-0>",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": "<-0>",
+    "expected": "string",
+    "received": "0",
+    "message": "Invalid type: Expected string but received 0",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "object_issues": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": "x",
+   "b": 5,
+   "c": 7
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "a",
+      "x"
+     ]
+    ],
+    "issues": null
+   },
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": 5,
+    "expected": "string",
+    "received": "5",
+    "message": "Invalid type: Expected string but received 5",
+    "path": [
+     [
+      "object",
+      "value",
+      "b",
+      5
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "object_missing": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "c": 7
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "object",
+    "input": "<undefined>",
+    "expected": "\"a\"",
+    "received": "undefined",
+    "message": "Invalid key: Expected \"a\" but received undefined",
+    "path": [
+     [
+      "object",
+      "key",
+      "a",
+      "<undefined>"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "object_null": {
+  "success": false,
+  "typed": false,
+  "output": null,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "object",
+    "input": null,
+    "expected": "Object",
+    "received": "null",
+    "message": "Invalid type: Expected Object but received null",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "object_array_input": {
+  "success": false,
+  "typed": false,
+  "output": {},
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "object",
+    "input": "<undefined>",
+    "expected": "\"a\"",
+    "received": "undefined",
+    "message": "Invalid key: Expected \"a\" but received undefined",
+    "path": [
+     [
+      "object",
+      "key",
+      "a",
+      "<undefined>"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "strict_object": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": 1
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "strict_object",
+    "input": "z",
+    "expected": "never",
+    "received": "\"z\"",
+    "message": "Invalid key: Expected never but received \"z\"",
+    "path": [
+     [
+      "object",
+      "key",
+      "z",
+      2
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "loose_object": {
+  "success": true,
+  "typed": true,
+  "output": {
+   "a": 1,
+   "z": 2
+  },
+  "issues": null
+ },
+ "array_items": {
+  "success": false,
+  "typed": false,
+  "output": [
+   1,
+   "2",
+   null
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "2",
+    "expected": "number",
+    "received": "\"2\"",
+    "message": "Invalid type: Expected number but received \"2\"",
+    "path": [
+     [
+      "array",
+      "value",
+      1,
+      "2"
+     ]
+    ],
+    "issues": null
+   },
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": null,
+    "expected": "number",
+    "received": "null",
+    "message": "Invalid type: Expected number but received null",
+    "path": [
+     [
+      "array",
+      "value",
+      2,
+      null
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "nested_path": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "list": [
+    {
+     "v": 1
+    },
+    {
+     "v": "x"
+    }
+   ]
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "list",
+      [
+       {
+        "v": 1
+       },
+       {
+        "v": "x"
+       }
+      ]
+     ],
+     [
+      "array",
+      "value",
+      1,
+      {
+       "v": "x"
+      }
+     ],
+     [
+      "object",
+      "value",
+      "v",
+      "x"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "tuple_short": {
+  "success": false,
+  "typed": false,
+  "output": [
+   1,
+   "<undefined>"
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": "<undefined>",
+    "expected": "string",
+    "received": "undefined",
+    "message": "Invalid type: Expected string but received undefined",
+    "path": [
+     [
+      "array",
+      "value",
+      1,
+      "<undefined>"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "tuple_long": {
+  "success": true,
+  "typed": true,
+  "output": [
+   1,
+   "a"
+  ],
+  "issues": null
+ },
+ "union_untyped": {
+  "success": false,
+  "typed": false,
+  "output": "x",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": "x",
+    "expected": "(number | \"none\")",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected (number | \"none\") but received \"x\"",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": "x",
+      "expected": "number",
+      "received": "\"x\"",
+      "message": "Invalid type: Expected number but received \"x\"",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "literal",
+      "input": "x",
+      "expected": "\"none\"",
+      "received": "\"x\"",
+      "message": "Invalid type: Expected \"none\" but received \"x\"",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "union_ok": {
+  "success": true,
+  "typed": true,
+  "output": "none",
+  "issues": null
+ },
+ "union_typed": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": "x",
+   "b": 1
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": {
+     "a": "x",
+     "b": 1
+    },
+    "expected": "Object",
+    "received": "Object",
+    "message": "Invalid type: Expected Object but received Object",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": "x",
+      "expected": "number",
+      "received": "\"x\"",
+      "message": "Invalid type: Expected number but received \"x\"",
+      "path": [
+       [
+        "object",
+        "value",
+        "a",
+        "x"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "string",
+      "input": 1,
+      "expected": "string",
+      "received": "1",
+      "message": "Invalid type: Expected string but received 1",
+      "path": [
+       [
+        "object",
+        "value",
+        "b",
+        1
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "union_one_typed": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": "x"
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": {
+     "a": "x"
+    },
+    "expected": "(Object | string)",
+    "received": "Object",
+    "message": "Invalid type: Expected (Object | string) but received Object",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": "x",
+      "expected": "number",
+      "received": "\"x\"",
+      "message": "Invalid type: Expected number but received \"x\"",
+      "path": [
+       [
+        "object",
+        "value",
+        "a",
+        "x"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "string",
+      "input": {
+       "a": "x"
+      },
+      "expected": "string",
+      "received": "Object",
+      "message": "Invalid type: Expected string but received Object",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "variant_unknown": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "type": "c"
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "variant",
+    "input": "c",
+    "expected": "(\"a\" | \"b\")",
+    "received": "\"c\"",
+    "message": "Invalid type: Expected (\"a\" | \"b\") but received \"c\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "type",
+      "c"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "variant_option": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "type": "b",
+   "y": 1
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "string",
+    "input": 1,
+    "expected": "string",
+    "received": "1",
+    "message": "Invalid type: Expected string but received 1",
+    "path": [
+     [
+      "object",
+      "value",
+      "y",
+      1
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "variant_missing": {
+  "success": false,
+  "typed": false,
+  "output": {},
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "variant",
+    "input": "<undefined>",
+    "expected": "\"a\"",
+    "received": "undefined",
+    "message": "Invalid type: Expected \"a\" but received undefined",
+    "path": [
+     [
+      "object",
+      "value",
+      "type",
+      "<undefined>"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "picklist": {
+  "success": false,
+  "typed": false,
+  "output": "X",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "picklist",
+    "input": "X",
+    "expected": "(\"NONE\" | \"ANGLE\")",
+    "received": "\"X\"",
+    "message": "Invalid type: Expected (\"NONE\" | \"ANGLE\") but received \"X\"",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "record_values": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": 1,
+   "b": "x"
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "b",
+      "x"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "record_keys": {
+  "success": false,
+  "typed": true,
+  "output": {
+   "a": 1,
+   "bb": 2
+  },
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_length",
+    "input": "a",
+    "expected": ">=2",
+    "received": "1",
+    "message": "Invalid length: Expected >=2 but received 1",
+    "path": [
+     [
+      "object",
+      "key",
+      "a",
+      1
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "nullable_null": {
+  "success": true,
+  "typed": true,
+  "output": null,
+  "issues": null
+ },
+ "nullable_string": {
+  "success": false,
+  "typed": false,
+  "output": "x",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "optional_default": {
+  "success": true,
+  "typed": true,
+  "output": 3,
+  "issues": null
+ },
+ "min_max_low": {
+  "success": false,
+  "typed": true,
+  "output": -1,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_value",
+    "input": -1,
+    "expected": ">=0",
+    "received": "-1",
+    "message": "Invalid value: Expected >=0 but received -1",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "min_max_high": {
+  "success": false,
+  "typed": true,
+  "output": 11,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "max_value",
+    "input": 11,
+    "expected": "<=10",
+    "received": "11",
+    "message": "Invalid value: Expected <=10 but received 11",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "finite": {
+  "success": false,
+  "typed": true,
+  "output": "<Infinity>",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "finite",
+    "input": "<Infinity>",
+    "expected": null,
+    "received": "Infinity",
+    "message": "Invalid finite: Received Infinity",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "integer": {
+  "success": false,
+  "typed": true,
+  "output": 1.5,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "integer",
+    "input": 1.5,
+    "expected": null,
+    "received": "1.5",
+    "message": "Invalid integer: Received 1.5",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "pipe_continues": {
+  "success": false,
+  "typed": true,
+  "output": 1.5,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_value",
+    "input": 1.5,
+    "expected": ">=5",
+    "received": "1.5",
+    "message": "Invalid value: Expected >=5 but received 1.5",
+    "path": null,
+    "issues": null
+   },
+   {
+    "kind": "validation",
+    "type": "integer",
+    "input": 1.5,
+    "expected": null,
+    "received": "1.5",
+    "message": "Invalid integer: Received 1.5",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "pipe_breaks": {
+  "success": false,
+  "typed": false,
+  "output": "a",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_length",
+    "input": "a",
+    "expected": ">=3",
+    "received": "1",
+    "message": "Invalid length: Expected >=3 but received 1",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "min_length": {
+  "success": false,
+  "typed": true,
+  "output": "ab",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_length",
+    "input": "ab",
+    "expected": ">=3",
+    "received": "2",
+    "message": "Invalid length: Expected >=3 but received 2",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "length": {
+  "success": false,
+  "typed": true,
+  "output": [
+   1
+  ],
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "length",
+    "input": [
+     1
+    ],
+    "expected": "3",
+    "received": "1",
+    "message": "Invalid length: Expected 3 but received 1",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "length_after_issue": {
+  "success": false,
+  "typed": false,
+  "output": [
+   "x"
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "array",
+      "value",
+      0,
+      "x"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "non_empty": {
+  "success": false,
+  "typed": true,
+  "output": "",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "non_empty",
+    "input": "",
+    "expected": "!0",
+    "received": "0",
+    "message": "Invalid length: Expected !0 but received 0",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "non_empty_message": {
+  "success": false,
+  "typed": true,
+  "output": "",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "non_empty",
+    "input": "",
+    "expected": "!0",
+    "received": "0",
+    "message": "Expected text",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "trim_ok": {
+  "success": true,
+  "typed": true,
+  "output": "ab",
+  "issues": null
+ },
+ "trim_empty": {
+  "success": false,
+  "typed": true,
+  "output": "",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_length",
+    "input": "",
+    "expected": ">=1",
+    "received": "0",
+    "message": "Invalid length: Expected >=1 but received 0",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "transform": {
+  "success": true,
+  "typed": true,
+  "output": 3,
+  "issues": null
+ },
+ "check_message": {
+  "success": false,
+  "typed": true,
+  "output": 1,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "check",
+    "input": 1,
+    "expected": null,
+    "received": "1",
+    "message": "too small",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "check_default": {
+  "success": false,
+  "typed": true,
+  "output": 1,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "check",
+    "input": 1,
+    "expected": null,
+    "received": "1",
+    "message": "Invalid input: Received 1",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "raw_check": {
+  "success": false,
+  "typed": true,
+  "output": 5,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "raw_check",
+    "input": 5,
+    "expected": null,
+    "received": "5",
+    "message": "bad",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "raw_check_label": {
+  "success": false,
+  "typed": true,
+  "output": 5,
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "raw_check",
+    "input": 5,
+    "expected": "x",
+    "received": "5",
+    "message": "Invalid thing: Expected x but received 5",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "parse_json_shape": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "a": "x"
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "a",
+      "x"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "parse_json_marker": {
+  "success": true,
+  "typed": true,
+  "output": {
+   "$num": "NaN"
+  },
+  "issues": null
+ },
+ "description": {
+  "success": true,
+  "typed": true,
+  "output": "a",
+  "issues": null
+ },
+ "custom_type_message": {
+  "success": false,
+  "typed": false,
+  "output": "x",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "need a number",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "abort_early": {
+  "success": false,
+  "typed": false,
+  "output": {},
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "object",
+      "value",
+      "a",
+      "x"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "is_false": false,
+ "is_true": true,
+ "parse_json_error": [
+  [
+   "transformation",
+   "parse_json",
+   null
+  ]
+ ]
+}

@@ -1,0 +1,25 @@
+[package]
+name = "valibot"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+description = "The part of Valibot 1.5.0 the ported exports use: schemas, pipe actions, safeParse, is, and its issues"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

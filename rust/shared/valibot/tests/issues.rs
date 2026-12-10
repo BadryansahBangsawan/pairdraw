@@ -1,0 +1,371 @@
+//! Every case is checked against `fixtures/expected.json`, Valibot 1.5.0's own results under Node,
+//! written by `fixtures/generate.mjs` (run from the worktree root:
+//! `node rust/shared/valibot/tests/fixtures/generate.mjs > rust/shared/valibot/tests/fixtures/expected.json`).
+//! The case names and inputs here match that script's.
+
+use js_value::{JsObject, JsValue};
+use serde_json::{Value, json};
+use valibot::*;
+
+fn s(text: &str) -> JsValue {
+    JsValue::string(text)
+}
+
+fn n(x: f64) -> JsValue {
+    JsValue::Number(x)
+}
+
+fn obj(items: &[(&str, JsValue)]) -> JsValue {
+    JsValue::Object(items.iter().cloned().collect::<JsObject>())
+}
+
+fn arr(items: &[JsValue]) -> JsValue {
+    JsValue::Array(items.to_vec())
+}
+
+/// The script's `enc`.
+fn enc(value: &JsValue) -> Value {
+    match value {
+        JsValue::Undefined => json!("<undefined>"),
+        JsValue::Null => Value::Null,
+        JsValue::Bool(b) => json!(b),
+        JsValue::Number(x) if !x.is_finite() => {
+            json!(format!("<{}>", js_json::number_to_string(*x)))
+        }
+        JsValue::Number(x) if *x == 0.0 && x.is_sign_negative() => json!("<-0>"),
+        JsValue::Number(x) if x.fract() == 0.0 && x.abs() < 1e15 => json!(*x as i64),
+        JsValue::Number(x) => json!(x),
+        JsValue::String(u) => json!(String::from_utf16_lossy(u)),
+        JsValue::BigInt(d) => json!(format!("<{d}n>")),
+        JsValue::Array(items) => Value::Array(items.iter().map(enc).collect()),
+        JsValue::Object(o) => Value::Object(
+            o.iter()
+                .map(|(k, v)| (String::from_utf16_lossy(k), enc(v)))
+                .collect(),
+        ),
+        JsValue::Map(_) => json!("<Map>"),
+        JsValue::Set(_) => json!("<Set>"),
+        JsValue::Bytes(_) => json!("<Uint8Array>"),
+        JsValue::Buffer(_) => json!("<Buffer>"),
+        JsValue::Date(_) => json!("<Date>"),
+    }
+}
+
+fn issue(i: &Issue) -> Value {
+    let origin = |o: Origin| if o == Origin::Key { "key" } else { "value" };
+    json!({
+        "kind": i.kind,
+        "type": i.type_,
+        "input": enc(&i.input),
+        "expected": i.expected,
+        "received": i.received,
+        "message": i.message,
+        "path": i.path.as_ref().map(|p| p.iter().map(|p| json!([p.type_, origin(p.origin), enc(&p.key), enc(&p.value)])).collect::<Vec<_>>()),
+        "issues": i.issues.as_ref().map(|all| all.iter().map(issue).collect::<Vec<_>>()),
+    })
+}
+
+fn result(r: &SafeParse) -> Value {
+    json!({
+        "success": r.success,
+        "typed": r.typed,
+        "output": enc(&r.output),
+        "issues": r.issues.as_ref().map(|all| all.iter().map(issue).collect::<Vec<_>>()),
+    })
+}
+
+fn expected() -> Value {
+    serde_json::from_str(include_str!("fixtures/expected.json")).unwrap_or(Value::Null)
+}
+
+fn cases() -> Vec<(&'static str, Schema, JsValue)> {
+    let num = number;
+    let three = || {
+        object([
+            ("a", num()),
+            ("b", optional(string())),
+            ("c", optional_with(num(), n(7.0))),
+        ])
+    };
+    let variant_ab = || {
+        variant(
+            "type",
+            [
+                object([("type", literal(s("a"))), ("x", num())]),
+                object([("type", literal(s("b"))), ("y", string())]),
+            ],
+        )
+    };
+    let min_max = || pipe(num(), [min_value(0.0).into(), max_value(10.0).into()]);
+    let trimmed = || pipe(string(), [trim().into(), min_length(1.0).into()]);
+    vec![
+        ("number_string", num(), s("1")),
+        ("number_nan", num(), n(f64::NAN)),
+        ("number_ok", num(), n(5.0)),
+        ("string_number", string(), n(5.0)),
+        ("boolean_null", boolean(), JsValue::Null),
+        ("unknown_undefined", unknown(), JsValue::Undefined),
+        ("stringify_quote", num(), s("a\"b")),
+        ("stringify_object", num(), obj(&[])),
+        ("stringify_array", num(), arr(&[])),
+        ("stringify_undefined", num(), JsValue::Undefined),
+        ("stringify_bigint", num(), JsValue::BigInt("10".into())),
+        ("stringify_true", num(), JsValue::Bool(true)),
+        ("stringify_map", num(), JsValue::Map(Vec::new())),
+        ("stringify_set", num(), JsValue::Set(Vec::new())),
+        ("stringify_bytes", num(), JsValue::Bytes(vec![1])),
+        (
+            "stringify_date",
+            num(),
+            JsValue::Date("1970-01-01T00:00:00.000Z".into()),
+        ),
+        ("stringify_big_number", string(), n(1e21)),
+        ("stringify_neg_zero", string(), n(-0.0)),
+        (
+            "object_issues",
+            three(),
+            obj(&[("a", s("x")), ("b", n(5.0)), ("extra", n(1.0))]),
+        ),
+        ("object_missing", three(), obj(&[])),
+        ("object_null", object([("a", num())]), JsValue::Null),
+        ("object_array_input", object([("a", num())]), arr(&[])),
+        (
+            "strict_object",
+            strict_object([("a", num())]),
+            obj(&[("a", n(1.0)), ("z", n(2.0)), ("y", n(3.0))]),
+        ),
+        (
+            "loose_object",
+            loose_object([("a", num())]),
+            obj(&[("a", n(1.0)), ("z", n(2.0))]),
+        ),
+        (
+            "array_items",
+            array(num()),
+            arr(&[n(1.0), s("2"), JsValue::Null]),
+        ),
+        (
+            "nested_path",
+            object([("list", array(object([("v", num())])))]),
+            obj(&[("list", arr(&[obj(&[("v", n(1.0))]), obj(&[("v", s("x"))])]))]),
+        ),
+        ("tuple_short", tuple([num(), string()]), arr(&[n(1.0)])),
+        (
+            "tuple_long",
+            tuple([num(), string()]),
+            arr(&[n(1.0), s("a"), n(3.0)]),
+        ),
+        ("union_untyped", union([num(), literal(s("none"))]), s("x")),
+        ("union_ok", union([num(), literal(s("none"))]), s("none")),
+        (
+            "union_typed",
+            union([object([("a", num())]), object([("b", string())])]),
+            obj(&[("a", s("x")), ("b", n(1.0))]),
+        ),
+        (
+            "union_one_typed",
+            union([object([("a", num())]), string()]),
+            obj(&[("a", s("x"))]),
+        ),
+        ("variant_unknown", variant_ab(), obj(&[("type", s("c"))])),
+        (
+            "variant_option",
+            variant_ab(),
+            obj(&[("type", s("b")), ("y", n(1.0))]),
+        ),
+        (
+            "variant_missing",
+            variant("type", [object([("type", literal(s("a")))])]),
+            obj(&[]),
+        ),
+        ("picklist", picklist_str(["NONE", "ANGLE"]), s("X")),
+        (
+            "record_values",
+            record(string(), num()),
+            obj(&[("a", n(1.0)), ("b", s("x"))]),
+        ),
+        (
+            "record_keys",
+            record(pipe(string(), [min_length(2.0).into()]), num()),
+            obj(&[("a", n(1.0)), ("bb", n(2.0))]),
+        ),
+        ("nullable_null", nullable(num()), JsValue::Null),
+        ("nullable_string", nullable(num()), s("x")),
+        (
+            "optional_default",
+            optional_with(num(), n(3.0)),
+            JsValue::Undefined,
+        ),
+        ("min_max_low", min_max(), n(-1.0)),
+        ("min_max_high", min_max(), n(11.0)),
+        ("finite", pipe(num(), [finite().into()]), n(f64::INFINITY)),
+        ("integer", pipe(num(), [integer().into()]), n(1.5)),
+        (
+            "pipe_continues",
+            pipe(num(), [min_value(5.0).into(), integer().into()]),
+            n(1.5),
+        ),
+        (
+            "pipe_breaks",
+            pipe(
+                string(),
+                [
+                    min_length(3.0).into(),
+                    trim().into(),
+                    min_length(1.0).into(),
+                ],
+            ),
+            s("a"),
+        ),
+        (
+            "min_length",
+            pipe(string(), [min_length(3.0).into()]),
+            s("ab"),
+        ),
+        (
+            "length",
+            pipe(array(num()), [length(3.0).into()]),
+            arr(&[n(1.0)]),
+        ),
+        (
+            "length_after_issue",
+            pipe(array(num()), [length(3.0).into()]),
+            arr(&[s("x")]),
+        ),
+        ("non_empty", pipe(string(), [non_empty().into()]), s("")),
+        (
+            "non_empty_message",
+            pipe(string(), [non_empty().message("Expected text").into()]),
+            s(""),
+        ),
+        ("trim_ok", trimmed(), s("  ab ")),
+        ("trim_empty", trimmed(), s("   ")),
+        (
+            "transform",
+            pipe(
+                string(),
+                [transform(|v| match v {
+                    JsValue::String(u) => n(u.len() as f64),
+                    other => other,
+                })
+                .into()],
+            ),
+            s("abc"),
+        ),
+        (
+            "check_message",
+            pipe(
+                num(),
+                [check(|v| matches!(v, JsValue::Number(x) if *x > 2.0))
+                    .message("too small")
+                    .into()],
+            ),
+            n(1.0),
+        ),
+        (
+            "check_default",
+            pipe(
+                num(),
+                [check(|v| matches!(v, JsValue::Number(x) if *x > 2.0)).into()],
+            ),
+            n(1.0),
+        ),
+        (
+            "raw_check",
+            pipe(
+                unknown(),
+                [raw_check(|_| {
+                    vec![IssueInfo {
+                        message: Some("bad".into()),
+                        ..IssueInfo::default()
+                    }]
+                })
+                .into()],
+            ),
+            n(5.0),
+        ),
+        (
+            "raw_check_label",
+            pipe(
+                unknown(),
+                [raw_check(|_| {
+                    vec![IssueInfo {
+                        label: Some("thing".into()),
+                        expected: Some("x".into()),
+                        ..IssueInfo::default()
+                    }]
+                })
+                .into()],
+            ),
+            n(5.0),
+        ),
+        (
+            "parse_json_shape",
+            pipe(
+                string(),
+                [parse_json().into(), object([("a", num())]).into()],
+            ),
+            s("{\"a\":\"x\"}"),
+        ),
+        (
+            "parse_json_marker",
+            pipe(string(), [parse_json().into()]),
+            s("{\"$num\":\"NaN\"}"),
+        ),
+        (
+            "description",
+            pipe(string(), [description("text").into()]),
+            s("a"),
+        ),
+        (
+            "custom_type_message",
+            num().message("need a number"),
+            s("x"),
+        ),
+    ]
+}
+
+#[test]
+fn safe_parse_matches_valibot() {
+    let expected = expected();
+    for (name, schema, input) in cases() {
+        assert_eq!(
+            result(&safe_parse(&schema, input)),
+            expected[name],
+            "case {name}"
+        );
+    }
+}
+
+#[test]
+fn abort_early_and_is() {
+    let expected = expected();
+    let ab = object([("a", number()), ("b", number())]);
+    let config = Config {
+        abort_early: true,
+        abort_pipe_early: false,
+    };
+    let early = safe_parse_with(&ab, obj(&[("a", s("x")), ("b", s("y"))]), config);
+    assert_eq!(result(&early), expected["abort_early"]);
+    assert_eq!(
+        json!(is(&ab, &obj(&[("a", n(1.0)), ("b", s("y"))]))),
+        expected["is_false"]
+    );
+    assert_eq!(
+        json!(is(&ab, &obj(&[("a", n(1.0)), ("b", n(2.0))]))),
+        expected["is_true"]
+    );
+}
+
+#[test]
+fn parse_json_error_kind() {
+    let r = safe_parse(&pipe(string(), [parse_json().into()]), s("{"));
+    let issues = r.issues.unwrap_or_default();
+    let got: Vec<Value> = issues
+        .iter()
+        .map(|i| json!([i.kind, i.type_, i.expected]))
+        .collect();
+    assert_eq!(Value::Array(got), expected()["parse_json_error"]);
+    // V8's SyntaxError text is not mirrored.
+    assert_eq!(issues[0].received, "\"SyntaxError\"");
+}

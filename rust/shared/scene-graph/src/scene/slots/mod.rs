@@ -1,11 +1,16 @@
-//! The slot readers of `slots/` (frames.ts, limits.ts, authoring.ts): which frames are slots,
-//! whose content they hold, which main component defines them, and which limits their content
-//! breaks.
+//! Slots (`slots/`): which frames are slots, whose content they hold, which main component
+//! defines them, which limits their content breaks (frames.ts, limits.ts), authoring them
+//! (`authoring`) and the content writers and instance guard (`content`). Parking slot content
+//! while an instance is rebuilt lives with sync (`instances::sync`).
 //!
-//! Not ported: authoring and moving slot content (`createSlotProperty`, `updateSlotProperty`,
-//! `content.ts`, `owners.ts`) and parking slot content while an instance is rebuilt
-//! (`detachOwnedSlotContent`, `restoreOwnedSlotContent`), which belong to sync and swap.
+//! Not ported: `snapshotSlotClaim`/`restoreSlotClaim` (undo snapshots) and `owners.ts`
+//! (`dropDuplicateSlotContentAssignments`, a file-reader repair).
 
+mod authoring;
+mod content;
+
+pub use self::authoring::{SlotPropertyPatch, SlotSettingsPatch};
+pub use self::content::SlotScope;
 use super::instances::id_of;
 use super::{Graph, kind_of, truthy_id};
 use crate::types::{

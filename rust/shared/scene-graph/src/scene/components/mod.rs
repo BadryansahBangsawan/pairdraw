@@ -1,15 +1,15 @@
-//! The component readers of `components/` (properties.ts, exposure.ts, variants.ts and
-//! library-page.ts): who defines an instance's properties, which layers a property drives, which
-//! nested instances a component exposes, the component sets a prototype's Change to may show, and
-//! the hidden page library components live on.
+//! Components (`components/`: properties.ts, exposure.ts, variants.ts and library-page.ts): who
+//! defines an instance's properties, which layers a property drives, applying and removing
+//! properties (`properties`), which nested instances a component exposes, the component sets a
+//! prototype's Change to may show, and the hidden page library components live on.
 //!
-//! Not ported: applying, removing and creating properties (`applyComponentPropertyValue`,
-//! `removeComponentProperty`, `createComponentPropertyId`), which swap and sync instances, and the
-//! variant order (`compareCanvasPosition`, `defaultVariant`, `variantDefaultValue`,
-//! `restingVariant`), which sorts by `localeCompare`.
+//! Not ported: `createComponentPropertyId`, a random id (ADR-024): callers pass property ids in.
+
+mod properties;
 
 use super::fields::PatchExt;
 use super::instances::id_of;
+use super::values::num;
 use super::{Graph, GraphResult, kind_of, truthy_id};
 use crate::types::{
     ComponentPropertyDefinition, ComponentPropertyReferenceField, Field, JsString, NodeField,
@@ -43,6 +43,42 @@ impl InstanceExposureIssue {
             Self::NothingToExpose => "nothing-to-expose",
         }
     }
+}
+
+/// `a.localeCompare(b)` with V8's default (ICU root) collator: -1, 0 or 1.
+pub fn locale_compare(a: &[u16], b: &[u16]) -> f64 {
+    let order = match icu_collator::Collator::try_new(Default::default(), Default::default()) {
+        Ok(collator) => collator.compare_utf16(a, b),
+        Err(_) => a.cmp(b),
+    };
+    match order {
+        std::cmp::Ordering::Less => -1.0,
+        std::cmp::Ordering::Equal => 0.0,
+        std::cmp::Ordering::Greater => 1.0,
+    }
+}
+
+/// `compareCanvasPosition(a, b)` (variants.ts:6): top to bottom, then left to right, then by name.
+pub fn compare_canvas_position(a: &SceneNode, b: &SceneNode) -> f64 {
+    let truthy = |n: f64| n != 0.0 && !n.is_nan();
+    let dy = num(&a.y) - num(&b.y);
+    if truthy(dy) {
+        return dy;
+    }
+    let dx = num(&a.x) - num(&b.x);
+    if truthy(dx) {
+        return dx;
+    }
+    let name = |n: &SceneNode| n.name.value().map(|t| t.0.clone()).unwrap_or_default();
+    locale_compare(&name(a), &name(b))
+}
+
+/// A variant property as `variantDefaultValue` reads it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VariantProperty {
+    pub name: JsString,
+    pub default_value: JsString,
+    pub variant_options: Option<Vec<JsString>>,
 }
 
 const OWNER_TYPES: [&str; 3] = ["INSTANCE", "COMPONENT", "COMPONENT_SET"];
@@ -237,6 +273,68 @@ impl Graph {
                 })
             });
         (!exposes).then_some(InstanceExposureIssue::NothingToExpose)
+    }
+
+    /// `defaultVariant(graph, set)` (variants.ts:14): the variant in the set's top-left corner.
+    pub fn default_variant(&self, set: &JsString) -> Option<JsString> {
+        let mut variants: Vec<&SceneNode> = self
+            .get_children(set)
+            .iter()
+            .filter_map(|id| self.nodes.get(id))
+            .filter(|n| kind_of(n) == "COMPONENT")
+            .collect();
+        variants.sort_by(|a, b| {
+            compare_canvas_position(a, b)
+                .partial_cmp(&0.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        variants.first().map(|n| id_of(n))
+    }
+
+    /// `variantDefaultValue(graph, set, property)` (variants.ts:25).
+    pub fn variant_default_value(&self, set: &JsString, property: &VariantProperty) -> JsString {
+        if property
+            .variant_options
+            .as_ref()
+            .is_some_and(|options| options.contains(&property.default_value))
+        {
+            return property.default_value.clone();
+        }
+        self.default_variant(set)
+            .and_then(|id| self.nodes.get(&id))
+            .and_then(|variant| variant.component_property_values.value())
+            .and_then(|values| values.0.iter().find(|(k, _)| *k == property.name))
+            .map_or_else(|| property.default_value.clone(), |(_, v)| v.clone())
+    }
+
+    /// `restingVariant(graph, set)` (variants.ts:38): every property at its default value.
+    pub fn resting_variant(&self, set: &JsString) -> Option<JsString> {
+        let node = self.nodes.get(set)?;
+        let values: Vec<(JsString, JsString)> = definitions(node)
+            .iter()
+            .filter(|d| d.type_ == crate::types::ComponentPropertyType::Variant)
+            .map(|d| {
+                let property = VariantProperty {
+                    name: d.name.clone(),
+                    default_value: d.default_value.clone(),
+                    variant_options: d.variant_options.value().cloned(),
+                };
+                (d.name.clone(), self.variant_default_value(set, &property))
+            })
+            .collect();
+        let resting = self.get_children(set).into_iter().find(|id| {
+            self.nodes.get(id).is_some_and(|child| {
+                kind_of(child) == "COMPONENT"
+                    && values.iter().all(|(name, value)| {
+                        child
+                            .component_property_values
+                            .value()
+                            .and_then(|map| map.0.iter().find(|(k, _)| k == name))
+                            .is_some_and(|(_, v)| v == value)
+                    })
+            })
+        });
+        resting.or_else(|| self.default_variant(set))
     }
 
     /// `variantSetOf(graph, node)` (variants.ts:58): the set of a variant, or of the variant an

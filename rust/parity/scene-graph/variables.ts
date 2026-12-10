@@ -197,7 +197,7 @@ function variablesState(graph: SceneGraph): string {
 }
 
 // eslint-disable-next-line complexity -- one case per operation
-const variableOps: ExtraOps = (name, op, run) => {
+export const variableOps: ExtraOps = (name, op, run) => {
   const g = run.graph
   switch (name) {
     // Members of SceneGraph

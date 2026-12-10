@@ -358,18 +358,44 @@ impl Graph {
         }
     }
 
-    /// `reader.color(variableId)` of `createVariableResolver(graph).forNode(nodeId)`.
-    pub(crate) fn node_color(&self, node_id: &JsString, variable_id: &JsString) -> Option<Color> {
+    /// `reader.value(variableId)` of `createVariableResolver(graph).forNode(nodeId, fallback)`:
+    /// the strict resolution in the node's modes, or nothing when it fails. The resolver's
+    /// per-reader memo is left out: every caller reads within one unchanged graph state.
+    pub(crate) fn node_value(
+        &self,
+        node_id: &JsString,
+        variable_id: &JsString,
+        fallback: Fallback,
+    ) -> Option<Literal> {
         let node = node_id.clone();
         let mode_for =
-            move |g: &Graph, c: &JsString| g.get_node_variable_mode_id(&node, c, Fallback::Active);
+            move |g: &Graph, c: &JsString| g.get_node_variable_mode_id(&node, c, fallback);
         let mut ctx = Strict {
             mode_for: &mode_for,
             memo: HashMap::new(),
             overrides: None,
         };
-        match self.resolve_strict(variable_id, &mut ctx, &mut Vec::new()) {
-            Ok(Literal::Color(color)) => Some(color),
+        self.resolve_strict(variable_id, &mut ctx, &mut Vec::new())
+            .ok()
+    }
+
+    /// `reader.color(variableId)` of `createVariableResolver(graph).forNode(nodeId)`.
+    pub(crate) fn node_color(&self, node_id: &JsString, variable_id: &JsString) -> Option<Color> {
+        match self.node_value(node_id, variable_id, Fallback::Active) {
+            Some(Literal::Color(color)) => Some(color),
+            _ => None,
+        }
+    }
+
+    /// `reader.number(variableId)` of `createVariableResolver(graph).forNode(nodeId, fallback)`.
+    pub(crate) fn node_number(
+        &self,
+        node_id: &JsString,
+        variable_id: &JsString,
+        fallback: Fallback,
+    ) -> Option<f64> {
+        match self.node_value(node_id, variable_id, fallback) {
+            Some(Literal::Num(n)) => Some(n),
             _ => None,
         }
     }

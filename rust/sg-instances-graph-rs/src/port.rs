@@ -5,26 +5,35 @@
 
 use js_json::Json;
 use scene_graph::scene::Graph;
+use scene_graph::scene::components::{VariantProperty, compare_canvas_position};
 use scene_graph::scene::instances::{
-    CloneMode, copied_component_layer_id, copy_instance_component_props,
+    CloneMode, copied_component_layer_id, copy_instance_component_props, instance_override_fields,
 };
-use scene_graph::scene::slots::{is_preferred_component, slot_property_id};
+use scene_graph::scene::slots::{
+    SlotPropertyPatch, SlotScope, SlotSettingsPatch, is_preferred_component, slot_property_id,
+};
 use scene_graph::types::{
     ComponentPropertyDefinition, Field, JsString, NodeField, NodePatch, SceneNode, Slot,
 };
-use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_patch};
-use sg_script::read::{field, invalid, node_fields, optional_bool, optional_text, text, text_list};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_patch, enc_str};
+use sg_script::read::{
+    field, invalid, node_fields, optional_bool, optional_num, optional_text, text, text_list,
+};
 use sg_script::{Op, Script};
 
 type R<T> = Result<T, String>;
 
-/// Instance members whose closure (sync, swap) is not ported yet.
-const UNPORTED: [&str; 4] = [
-    "syncInstances",
-    "syncInstancesTogether",
-    "syncInstance",
-    "swapInstanceComponent",
-];
+/// `swapOptions(op)`: `options`, an object of optional booleans, with the swap's defaults.
+fn swap_options(op: Op<'_>) -> R<(bool, bool)> {
+    match field(op, "options") {
+        None => Ok((false, true)),
+        Some(Json::Obj(given)) => Ok((
+            optional_bool(given, "keepName")?.unwrap_or(false),
+            optional_bool(given, "restoreOverrides")?.unwrap_or(true),
+        )),
+        Some(_) => Err(invalid("\"options\" must be an object")),
+    }
+}
 
 fn undefined() -> R<String> {
     Ok(UNDEFINED.to_owned())
@@ -81,15 +90,63 @@ fn override_state(op: Op<'_>) -> R<scene_graph::types::InstanceOverrideState> {
     }
 }
 
-fn instance_ops(_: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
-    if UNPORTED.contains(&name) {
-        return Some(Err(format!(
-            "Unported: {name} is not ported yet (slice S4)"
-        )));
+/// `scopeList(scope)`: a slot scope as its kind, then the ids it names.
+fn scope_list(scope: Option<SlotScope>) -> String {
+    let words = |list: Vec<JsString>| enc_ids(&list);
+    match scope {
+        None => "null".to_owned(),
+        Some(SlotScope::Free) => words(vec![JsString::from("free")]),
+        Some(SlotScope::Locked { owner }) => words(vec![JsString::from("locked"), owner]),
+        Some(SlotScope::Slot {
+            frame,
+            instance,
+            property_id,
+        }) => words(vec![JsString::from("slot"), frame, instance, property_id]),
     }
+}
+
+/// `objectField(op, key)`: an object field of an op, or `{}` when it is left out.
+fn object_field<'a>(op: Op<'a>, key: &str) -> R<Op<'a>> {
+    match field(op, key) {
+        None => Ok(&[]),
+        Some(Json::Obj(given)) => Ok(given),
+        Some(_) => Err(invalid(format!("\"{key}\" must be an object"))),
+    }
+}
+
+/// `slotPatch(op)`: the slot property patch in `patch`, only the fields it gives.
+fn slot_patch(op: Op<'_>) -> R<SlotPropertyPatch> {
+    let given = object_field(op, "patch")?;
+    let mut patch = SlotPropertyPatch {
+        name: optional_text(given, "name")?,
+        description: optional_text(given, "description")?,
+        ..SlotPropertyPatch::default()
+    };
+    if field(given, "preferredValues").is_some() {
+        patch.preferred_values = Some(ids(text_list(given, "preferredValues")?));
+    }
+    if field(given, "slotSettings").is_some() {
+        let settings = object_field(given, "slotSettings")?;
+        patch.slot_settings = Some(SlotSettingsPatch {
+            allow_preferred_values_only: optional_bool(settings, "allowPreferredValuesOnly")?,
+            display_empty_by_default: optional_bool(settings, "displayEmptyByDefault")?,
+            stretch_child_on_insert: optional_bool(settings, "stretchChildOnInsert")?,
+            min_children: optional_num(settings, "minChildren")?,
+            max_children: optional_num(settings, "maxChildren")?,
+        });
+    }
+    Ok(patch)
+}
+
+fn nullable_text(text: Option<String>) -> String {
+    text.map_or_else(|| "null".to_owned(), |t| enc_str(&t))
+}
+
+fn instance_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
     let result = run(g, name, op);
     match &result {
-        Err(e) if e.is_empty() => None,
+        // Not an S4 operation: the S3 variable operations, then S1.
+        Err(e) if e.is_empty() => sg_variable_ops::variable_ops(script, g, name, op),
         _ => Some(result),
     }
 }
@@ -114,6 +171,30 @@ fn run(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             g.detach_instance(&text(op, "id")?)?;
             undefined()
         }
+        "syncInstances" => {
+            g.sync_instances(&text(op, "componentId")?)?;
+            undefined()
+        }
+        "syncInstancesTogether" => {
+            let ids: Vec<JsString> = text_list(op, "componentIds")?
+                .iter()
+                .map(|id| JsString(id.encode_utf16().collect()))
+                .collect();
+            g.sync_instances_together(&ids)?;
+            undefined()
+        }
+        "syncInstance" => {
+            g.sync_instance(&text(op, "id")?)?;
+            undefined()
+        }
+        "swapInstanceComponent" => {
+            let id = text(op, "id")?;
+            let component = text(op, "componentId")?;
+            let (keep_name, restore) = swap_options(op)?;
+            g.swap_instance_component(&id, &component, keep_name, restore)?;
+            undefined()
+        }
+        "restoreReplacedLayer" => Ok(bool_text(g.restore_replaced_layer(&text(op, "id")?)?)),
         "getMainComponent" => Ok(opt_id(g.get_main_component(&text(op, "id")?).as_ref())),
         "getInstances" => Ok(enc_ids(&g.get_instances(&text(op, "componentId")?))),
         // Helpers that take the graph
@@ -339,6 +420,31 @@ fn component_and_slot_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let set = text(op, "setId")?;
             Ok(opt_id(g.variant_instance_for(&id, &set).as_ref()))
         }
+        "compareCanvasPosition" => {
+            let a = node_ref(g, op, "a")?;
+            let b = node_ref(g, op, "b")?;
+            Ok(enc_num(compare_canvas_position(a, b)))
+        }
+        "defaultVariant" => {
+            let id = node_of(g, op, "id")?;
+            Ok(opt_id(g.default_variant(&id).as_ref()))
+        }
+        "variantDefaultValue" => {
+            let set = node_of(g, op, "id")?;
+            let property = VariantProperty {
+                name: text(op, "name")?,
+                default_value: text(op, "defaultValue")?,
+                variant_options: match field(op, "variantOptions") {
+                    None => None,
+                    Some(_) => Some(ids(text_list(op, "variantOptions")?)),
+                },
+            };
+            Ok(enc_js(&g.variant_default_value(&set, &property)))
+        }
+        "restingVariant" => {
+            let id = node_of(g, op, "id")?;
+            Ok(opt_id(g.resting_variant(&id).as_ref()))
+        }
         "libraryDefinitionsPage" => Ok(enc_js(&g.library_definitions_page()?)),
         // slots/
         "slotPropertyId" => Ok(opt_id(slot_property_id(node_ref(g, op, "id")?).as_ref())),
@@ -372,6 +478,121 @@ fn component_and_slot_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
         }
         "slotOwner" => Ok(opt_id(g.slot_owner(node_ref(g, op, "id")?).as_ref())),
         "canCreateSlot" => Ok(bool_text(g.can_create_slot(node_ref(g, op, "id")?))),
+        // Writers
+        "applyComponentPropertyValue" => {
+            let instance = node_of(g, op, "id")?;
+            let property = text(op, "propertyId")?;
+            let definition = g
+                .node(&instance)
+                .map(|node| g.component_property_definitions(node))
+                .unwrap_or_default()
+                .into_iter()
+                .find(|d| d.id == property)
+                .ok_or_else(|| invalid("no such definition"))?;
+            let value = text(op, "value")?;
+            Ok(nullable_id(
+                g.apply_component_property_value(&instance, &definition, &value)?
+                    .as_ref(),
+            ))
+        }
+        "removeComponentProperty" => {
+            let owner = text(op, "id")?;
+            let property = text(op, "propertyId")?;
+            Ok(bool_text(g.remove_component_property(&owner, &property)?))
+        }
+        "createSlotProperty" => {
+            let frame = text(op, "id")?;
+            let property = text(op, "propertyId")?;
+            Ok(match g.create_slot_property(&frame, &property)? {
+                Some(definition) => {
+                    enc_patch(&NodePatch(vec![NodeField::Componentpropertydefinitions(
+                        Slot::Value(vec![definition]),
+                    )]))
+                }
+                None => "null".to_owned(),
+            })
+        }
+        "updateSlotProperty" => {
+            let owner = text(op, "ownerId")?;
+            let property = text(op, "propertyId")?;
+            let patch = slot_patch(op)?;
+            Ok(bool_text(
+                g.update_slot_property(&owner, &property, &patch)?,
+            ))
+        }
+        "recordInstanceOverride" => {
+            let node = text(op, "id")?;
+            let fields = ids(text_list(op, "fields")?);
+            g.record_instance_override(&node, &fields)?;
+            undefined()
+        }
+        "instanceOverrideFields" => {
+            let node = node_ref(g, op, "id")?;
+            let changes = node_fields(op, "changes")?;
+            Ok(enc_ids(&instance_override_fields(node, &changes)))
+        }
+        "canReplaceInstanceLayer" => Ok(bool_text(g.can_replace_instance_layer(&text(op, "id")?))),
+        "slotScope" => Ok(scope_list(Some(g.slot_scope(&text(op, "id")?)))),
+        "enclosingSlotScope" => Ok(scope_list(g.enclosing_slot_scope(&text(op, "id")?).map(
+            |(frame, instance, property_id)| SlotScope::Slot {
+                frame,
+                instance,
+                property_id,
+            },
+        ))),
+        "claimSlotContent" | "resetSlotContent" | "clearSlotContent" => {
+            let SlotScope::Slot {
+                frame,
+                instance,
+                property_id,
+            } = g.slot_scope(&text(op, "id")?)
+            else {
+                return Ok(bool_text(false));
+            };
+            match name {
+                "claimSlotContent" => g.claim_slot_content(&frame, &instance, &property_id)?,
+                "resetSlotContent" => g.reset_slot_content(&frame, &instance, &property_id)?,
+                _ => g.clear_slot_content(&frame, &instance, &property_id)?,
+            }
+            Ok(bool_text(true))
+        }
+        "childPlacementRefusal" => {
+            let parent = text(op, "parentId")?;
+            let method = String::from_utf16_lossy(&text(op, "method")?.0);
+            Ok(nullable_text(g.child_placement_refusal(&parent, &method)))
+        }
+        "groupPlacementRefusal" => {
+            let parent = text(op, "parentId")?;
+            let members = ids(text_list(op, "memberIds")?);
+            let method = String::from_utf16_lossy(&text(op, "method")?.0);
+            Ok(nullable_text(
+                g.group_placement_refusal(&parent, &members, &method),
+            ))
+        }
+        "nodeMovementRefusal" => {
+            let node = text(op, "id")?;
+            let method = String::from_utf16_lossy(&text(op, "method")?.0);
+            Ok(nullable_text(g.node_movement_refusal(&node, &method)))
+        }
+        "assertChildPlacement" => {
+            let parent = text(op, "parentId")?;
+            let method = String::from_utf16_lossy(&text(op, "method")?.0);
+            g.assert_child_placement(&parent, &method)?;
+            undefined()
+        }
+        "assertGroupPlacement" => {
+            let parent = text(op, "parentId")?;
+            let members = ids(text_list(op, "memberIds")?);
+            let method = String::from_utf16_lossy(&text(op, "method")?.0);
+            g.assert_group_placement(&parent, &members, &method)?;
+            undefined()
+        }
+        "assertNodeMovable" => {
+            let node = text(op, "id")?;
+            let method = String::from_utf16_lossy(&text(op, "method")?.0);
+            g.assert_node_movable(&node, &method)?;
+            undefined()
+        }
         _ => Err(String::new()),
     }
 }
@@ -381,11 +602,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn creates_an_instance_and_refuses_sync() {
+    fn creates_and_syncs_an_instance() {
         let script = r#"[{"op":"createNode","type":"COMPONENT","parent":"0:2","overrides":{"name":"Btn"}},{"op":"createNode","type":"RECTANGLE","parent":"0:3"},{"op":"createInstance","componentId":"0:3","parent":"0:2"},{"op":"getInstances","componentId":"0:3"},{"op":"syncInstances","componentId":"0:3"}]"#;
         let out = run_instances_script(script.into()).unwrap_or_default();
         assert!(
-            out.starts_with(r#"{"results":[{"ok":"0:3"},{"ok":"0:4"},{"ok":"0:5"},{"ok":["0:5"]},{"error":"Unported: syncInstances is not ported yet (slice S4)"}]"#),
+            out.starts_with(r#"{"results":[{"ok":"0:3"},{"ok":"0:4"},{"ok":"0:5"},{"ok":["0:5"]},{"ok":{"$undefined":true}}]"#),
             "{out}"
         );
     }

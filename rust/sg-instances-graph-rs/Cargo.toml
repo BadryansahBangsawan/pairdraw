@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 js-json = { path = "../shared/js-json" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-script = { path = "../shared/sg-script" }
+sg-variable-ops = { path = "../shared/sg-variable-ops" }
 napi = "3"
 napi-derive = "3"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

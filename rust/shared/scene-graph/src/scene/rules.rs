@@ -139,7 +139,7 @@ pub fn grid_layout_changes(changes: NodePatch) -> NodePatch {
     changes.spread(&NodePatch(fixed))
 }
 
-const STROKE_LINE_FIELDS: [&str; 5] = [
+pub(crate) const STROKE_LINE_FIELDS: [&str; 5] = [
     "strokeWeight",
     "strokeAlign",
     "strokeCap",
@@ -149,7 +149,7 @@ const STROKE_LINE_FIELDS: [&str; 5] = [
 
 /// `strokeLine(first, key)` as the layer field it keeps; `None` when the stroke leaves it to the
 /// layer.
-fn stroke_line(stroke: &Stroke, field: &str) -> Option<NodeField> {
+pub(crate) fn stroke_line(stroke: &Stroke, field: &str) -> Option<NodeField> {
     Some(match field {
         "strokeWeight" => NodeField::Strokeweight(Slot::Value(stroke.weight)),
         "strokeAlign" => NodeField::Strokealign(Slot::Value(stroke.align)),
@@ -262,6 +262,73 @@ pub fn stroke_line_changes(node: &SceneNode, changes: &NodePatch) -> NodePatch {
     derived
 }
 
+/// `withStrokeLines(strokes, values)` (strokes.ts:37): each stroke with the line fields `lines`
+/// holds.
+pub fn with_stroke_lines(strokes: &[Stroke], lines: &NodePatch) -> Vec<Stroke> {
+    strokes
+        .iter()
+        .map(|stroke| {
+            let mut next = stroke.clone();
+            for field in &lines.0 {
+                set_stroke_line(&mut next, field);
+            }
+            next
+        })
+        .collect()
+}
+
+/// `changesMoreThanStrokeLines(node, changes)` (strokes.ts:103): whether the strokes `changes`
+/// writes draw differently from the layer's own with only its line fields applied.
+pub fn changes_more_than_stroke_lines(node: &SceneNode, changes: &NodePatch) -> bool {
+    let Some(NodeField::Strokes(Slot::Value(next))) = changes.field("strokes") else {
+        return false;
+    };
+    let current = node.strokes.value().map_or(&[][..], Vec::as_slice);
+    if next.len() != current.len() {
+        return true;
+    }
+    let lines = NodePatch(
+        STROKE_LINE_FIELDS
+            .iter()
+            .filter_map(|name| changes.field(name))
+            .filter(|field| !matches!(value_text(field).as_str(), r#"{"$undefined":true}"#))
+            .cloned()
+            .collect(),
+    );
+    let drawn = |strokes: &[Stroke]| -> NodeField {
+        strokes_field(
+            strokes
+                .iter()
+                .map(|stroke| {
+                    let mut next = stroke.clone();
+                    if next.cap.value().is_none() {
+                        next.cap = node
+                            .stroke_cap
+                            .value()
+                            .copied()
+                            .map_or(Field::Undefined, Field::Value);
+                    }
+                    if next.join.value().is_none() {
+                        next.join = node
+                            .stroke_join
+                            .value()
+                            .copied()
+                            .map_or(Field::Undefined, Field::Value);
+                    }
+                    if next.dash_pattern.value().is_none() {
+                        next.dash_pattern = Field::Value(Vec::new());
+                    }
+                    next
+                })
+                .collect(),
+        )
+    };
+    !deep_eq(
+        Some(&drawn(&with_stroke_lines(current, &lines))),
+        Some(&drawn(next)),
+    )
+}
+
 /// `withGeneratedFrameSize(node, changes)` (generated/index.ts:55); only a shape with text sizes
 /// anything (generated/shape-with-text.ts:111).
 pub fn with_generated_frame_size(node: &SceneNode, changes: NodePatch) -> NodePatch {
@@ -286,7 +353,7 @@ pub fn with_generated_frame_size(node: &SceneNode, changes: NodePatch) -> NodePa
     sized.spread(&changes)
 }
 
-const TEXT_SHAPING_FIELDS: [&str; 20] = [
+pub(crate) const TEXT_SHAPING_FIELDS: [&str; 20] = [
     "text",
     "fontSize",
     "fontFamily",

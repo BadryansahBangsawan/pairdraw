@@ -7,6 +7,7 @@
 //! - `applied` is `paints.ts`'s `appliedColors` `WeakMap`, keyed by node id: a node created,
 //!   replaced or deleted under an id drops its entry, as a new TS node object starts without one.
 
+mod bindings;
 mod commands;
 pub mod formula;
 pub mod model;
@@ -19,6 +20,10 @@ use std::collections::HashMap;
 
 use indexmap::IndexMap;
 
+pub(crate) use self::commands::{
+    effect_binding_target, effect_color_binding_target, is_numeric_field,
+    layout_grid_binding_target,
+};
 pub use self::commands::{is_uniform_binding, modes_default_first, modes_in_listed_order};
 pub use self::model::{Collection, Literal, Mode, VarType, VarValue, Variable};
 pub use self::paints::{PaintList, has_bound_paints, paint_binding_target};

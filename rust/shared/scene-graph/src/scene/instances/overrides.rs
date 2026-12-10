@@ -109,3 +109,63 @@ pub(super) fn state_of<'a>(
         )),
     }
 }
+
+fn prefixed(prefix: &str, rest: &str) -> JsString {
+    JsString(prefix.encode_utf16().chain(rest.encode_utf16()).collect())
+}
+
+/// `bindingOverrideField(field)` (overrides.ts:14).
+pub fn binding_override_field(field: &str) -> JsString {
+    prefixed("boundVariables/", field)
+}
+
+/// `overriddenBindingField(field)` (overrides.ts:19).
+pub fn overridden_binding_field(field: &str) -> Option<&str> {
+    field.strip_prefix("boundVariables/")
+}
+
+/// `variableModeOverrideField(collectionId)` (overrides.ts:27).
+pub fn variable_mode_override_field(collection: &str) -> JsString {
+    prefixed("variableModes/", collection)
+}
+
+/// `overriddenVariableModeCollection(field)` (overrides.ts:32).
+pub fn overridden_variable_mode_collection(field: &str) -> Option<&str> {
+    field.strip_prefix("variableModes/")
+}
+
+/// `isLayerReferenceOverride(field)` (overrides.ts:69).
+pub fn is_layer_reference_override(field: &str) -> bool {
+    matches!(field, "componentId" | "sourceComponentId") || field == REPLACED_LAYER_OVERRIDE
+}
+
+/// The field names `state` records for `node` of `instance`, in map order.
+pub(super) fn override_keys(
+    state: &InstanceOverrideState,
+    instance: &JsString,
+    node: &JsString,
+) -> Vec<JsString> {
+    fields_of(state, instance, node)
+        .map(|fields| fields.iter().map(|(k, _)| k.clone()).collect())
+        .unwrap_or_default()
+}
+
+/// The fields `state.descendants` records for `node` (`descendants.get(node)`).
+pub(super) fn descendant_fields<'a>(
+    state: &'a InstanceOverrideState,
+    node: &JsString,
+) -> Option<&'a JsMap<JsString, Unknown>> {
+    state
+        .descendants
+        .iter()
+        .find(|(k, _)| k == node)
+        .map(|(_, v)| v)
+}
+
+/// `createInstanceOverrideState()` (overrides.ts:75).
+pub(super) fn empty_state() -> InstanceOverrideState {
+    InstanceOverrideState {
+        descendants: Vec::new(),
+        self_: Vec::new(),
+    }
+}

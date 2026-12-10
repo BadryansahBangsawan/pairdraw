@@ -263,7 +263,7 @@ impl Graph {
     }
 
     /// `cloneChildInCoordinates(graph, src, sourceParent, targetParent, mode)` (sync.ts:356).
-    fn clone_child_in_coordinates(
+    pub(super) fn clone_child_in_coordinates(
         &mut self,
         src_id: &JsString,
         source_parent: &JsString,
@@ -289,7 +289,7 @@ impl Graph {
     }
 
     /// `cloneChildrenWithMapping(graph, sourceParentId, destParentId, mode)` (sync.ts:373).
-    pub(super) fn clone_children_with_mapping(
+    pub(crate) fn clone_children_with_mapping(
         &mut self,
         source_parent: &JsString,
         dest_parent: &JsString,

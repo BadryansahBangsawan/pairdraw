@@ -237,6 +237,8 @@ pub struct Graph {
     journal: Rc<RefCell<Vec<(Delivery, Flags)>>>,
     /// Variables, collections, active modes and applied bound-paint colors (slice S3).
     vars: variables::Tables,
+    /// The instance sync's per-graph state: components syncing, removed copies (slice S4).
+    sync: instances::SyncState,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -354,6 +356,7 @@ impl Graph {
             sink: Box::new(|_, _| Ok(())),
             journal: Rc::new(RefCell::new(Vec::new())),
             vars: variables::Tables::default(),
+            sync: instances::SyncState::default(),
         }
     }
 
@@ -1187,6 +1190,9 @@ impl Graph {
         let Some(node) = self.nodes.get(id) else {
             return Ok(());
         };
+        if changes.has("instanceOverrides") {
+            self.sync.wrote_overrides(id);
+        }
         let mut given = changes;
         given.0.retain(|f| !is_undefined(f));
         let given = r::grid_layout_changes(r::finite_geometry(given));

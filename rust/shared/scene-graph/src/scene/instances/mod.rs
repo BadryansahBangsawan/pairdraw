@@ -1,21 +1,25 @@
-//! Instances (slice S4, `instances/`): creating, populating and detaching instances, the
-//! component and instance readers, component cycles, replaced layers and assignment overrides.
-//! Syncing and swapping (`sync.ts`, `copies.ts`, `swap-overrides.ts` and what only they reach)
-//! are not ported yet.
+//! Instances (slice S4, `instances/`): creating, populating, detaching, syncing and swapping
+//! instances, the component and instance readers, component cycles, replaced layers, assignment
+//! overrides, and recording edits of instance layers as overrides (`record`).
 
 mod clone;
+mod copies;
 mod overrides;
+mod record;
+mod sync;
 
 use indexmap::{IndexMap, IndexSet};
 use js_value::JsValue;
 
 pub use self::clone::CloneMode;
 use self::clone::copy_prop;
+pub use self::copies::SyncState;
 pub use self::overrides::{
     REPLACED_LAYER_OVERRIDE, assignment_override_field, copied_component_layer_id,
     get_instance_override, has_instance_override, set_instance_override,
 };
 use self::overrides::{set_entry, state_of};
+pub use self::record::instance_override_fields;
 use super::fields::{PatchExt, get, undefined_field};
 use super::{Graph, GraphResult, child_ids, kind_of, truthy_id};
 use crate::instance_fields::{INSTANCE_FRAME_FOLLOWED_FIELDS, INSTANCE_SYNC_PROPS};

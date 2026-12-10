@@ -54,7 +54,7 @@ fn list<T>(field: &Field<Vec<T>>) -> GraphResult<&[T]> {
 
 /// `copyGeometryPaths` / `scaleGeometryPaths` (copy.ts:157, :213): each path keeps its winding,
 /// blob and fills only.
-fn paths(paths: &[GeometryPath], sx: f64, sy: f64) -> Vec<GeometryPath> {
+pub(crate) fn paths(paths: &[GeometryPath], sx: f64, sy: f64) -> Vec<GeometryPath> {
     paths
         .iter()
         .map(|path| GeometryPath {
@@ -380,13 +380,16 @@ fn axis(position: f64, size: f64) -> Axis {
     }
 }
 
-/// `constrainedAxis(...)` (resize.ts:65) with no scale step and flips allowed.
+/// `constrainedAxis(...)` (resize.ts:65): `scale_step` snaps a scaled position, and without
+/// `allow_flips` a stretched axis keeps its position and takes the absolute size.
 fn constrained_axis(
     position: f64,
     size: f64,
     before: f64,
     after: f64,
     constraint: Option<ConstraintType>,
+    scale_step: f64,
+    allow_flips: bool,
 ) -> Axis {
     let delta = js_round(after) - js_round(before);
     match constraint {
@@ -397,7 +400,9 @@ fn constrained_axis(
         ),
         Some(ConstraintType::Stretch) => {
             let stretched = size + delta;
-            if stretched == 0.0 {
+            if !allow_flips {
+                axis(position, stretched.abs())
+            } else if stretched == 0.0 {
                 axis(position, size)
             } else if stretched > 0.0 {
                 axis(position, stretched)
@@ -412,7 +417,13 @@ fn constrained_axis(
         }
         Some(ConstraintType::Scale) if before > 0.0 => {
             let scale = after / before;
-            axis(position * scale, size * scale)
+            let scaled = position * scale;
+            let position = if scale_step > 0.0 {
+                js_round(scaled / scale_step) * scale_step
+            } else {
+                scaled
+            };
+            axis(position, size * scale)
         }
         _ => axis(position, size),
     }
@@ -480,9 +491,38 @@ fn constrained_child_rect(
     ratio: Option<f64>,
     limits: Option<&SceneNode>,
 ) -> Placed {
+    placed_child_rect(
+        child, before, after, horizontal, vertical, ratio, limits, 0.0, true,
+    )
+}
+
+/// `childRectPlacer(scaleStep, allowFlips)` (resize.ts:171) applied to one child.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors childRectPlacer's parameters"
+)]
+fn placed_child_rect(
+    child: (f64, f64, f64, f64),
+    before: (f64, f64),
+    after: (f64, f64),
+    horizontal: Option<ConstraintType>,
+    vertical: Option<ConstraintType>,
+    ratio: Option<f64>,
+    limits: Option<&SceneNode>,
+    scale_step: f64,
+    allow_flips: bool,
+) -> Placed {
     let (cx, cy, cw, ch) = child;
-    let mut x = constrained_axis(cx, cw, before.0, after.0, horizontal);
-    let mut y = constrained_axis(cy, ch, before.1, after.1, vertical);
+    let mut x = constrained_axis(
+        cx,
+        cw,
+        before.0,
+        after.0,
+        horizontal,
+        scale_step,
+        allow_flips,
+    );
+    let mut y = constrained_axis(cy, ch, before.1, after.1, vertical, scale_step, allow_flips);
     let flexible_x = flexible(horizontal);
     if let Some(ratio) = ratio
         && flexible_x != flexible(vertical)
@@ -512,6 +552,45 @@ fn constrained_child_rect(
         flips_x: x.flipped,
         flips_y: y.flipped,
     }
+}
+
+/// `layoutConstrainedChildRect(child, before, after, h, v, ratio, limits)` (resize.ts:230): where
+/// layout places a child when it resizes the parent, a scaled position on 1/128 of a pixel and no
+/// turns. Gives `(x, y, width, height)`.
+pub fn layout_constrained_child_rect(
+    child: (f64, f64, f64, f64),
+    before: (f64, f64),
+    after: (f64, f64),
+    horizontal: Option<ConstraintType>,
+    vertical: Option<ConstraintType>,
+    ratio: Option<f64>,
+    limits: Option<&SceneNode>,
+) -> (f64, f64, f64, f64) {
+    let placed = placed_child_rect(
+        child,
+        before,
+        after,
+        horizontal,
+        vertical,
+        ratio,
+        limits,
+        1.0 / 128.0,
+        false,
+    );
+    (placed.x, placed.y, placed.width, placed.height)
+}
+
+/// `resizedChildRect(placed, size, horizontal, vertical)` (resize.ts:111): the box at `size`,
+/// keeping the edge or centre each constraint pins. Gives `(x, y, width, height)`.
+pub fn resized_child_rect(
+    placed: (f64, f64, f64, f64),
+    size: (f64, f64),
+    horizontal: Option<ConstraintType>,
+    vertical: Option<ConstraintType>,
+) -> (f64, f64, f64, f64) {
+    let x = resized_in_place(axis(placed.0, placed.2), size.0, horizontal);
+    let y = resized_in_place(axis(placed.1, placed.3), size.1, vertical);
+    (x.position, y.position, x.size, y.size)
 }
 
 /// `flipChanges(from, current, flipsX, flipsY)` (resize.ts:461).

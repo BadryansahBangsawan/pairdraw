@@ -2,8 +2,10 @@
  * Writes `instances/inputs.jsonl` for the S4 driver: one
  * `{"fn":"runInstancesScript","args":[script]}` per line, in this order:
  *
- * 1. the hand-written scripts (`hand.ts`), instances first, then components and slots;
- * 2. generated scripts (`generate.ts`, seed `SEED`);
+ * 1. the hand-written scripts (`hand.ts`): instances, components and slots, variables, syncing
+ *    and swapping, then the property, slot and override writers;
+ * 2. generated scripts (`generate.ts`): instance scripts (seed `SEED`), then sync scripts (seed
+ *    `SYNC_SEED`);
  * 3. every fixture snapshot script of `core/inputs.jsonl` (a `loadSnapshot` first), followed by
  *    the instance, component and slot readers, detaching and new instances on the components,
  *    frames and instances the snapshot holds;
@@ -23,12 +25,15 @@ import { join } from 'node:path'
 
 import { isRecord } from '../core/codec.ts'
 import { runInstancesScript } from '../instances.ts'
-import { generateInstanceScripts } from './generate.ts'
-import { COMPONENT_SCRIPTS, HAND_SCRIPTS } from './hand.ts'
+import { generateInstanceScripts, generateSyncScripts } from './generate.ts'
+import { COMPONENT_SCRIPTS, HAND_SCRIPTS, SYNC_SCRIPTS, VARIABLE_SCRIPTS, WRITER_SCRIPTS } from './hand.ts'
 
 const SEED = 20261212
 const GENERATED = 150
 const GENERATED_LENGTH = 30
+const SYNC_SEED = 20261213
+const SYNC_GENERATED = 100
+const SYNC_LENGTH = 40
 const S1_EVERY = 3
 const MAX_OUTPUT = 3_000_000
 const MAX_TRACE_BYTES = 10_000_000
@@ -138,10 +143,11 @@ function scriptOf(text: string): Op[] | null {
 }
 
 const out: string[] = []
-for (const script of [...HAND_SCRIPTS, ...COMPONENT_SCRIPTS]) out.push(line(JSON.stringify(script.ops)))
+for (const script of [...HAND_SCRIPTS, ...COMPONENT_SCRIPTS, ...VARIABLE_SCRIPTS, ...SYNC_SCRIPTS, ...WRITER_SCRIPTS]) out.push(line(JSON.stringify(script.ops)))
 const handCount = out.length
 
 for (const ops of generateInstanceScripts(SEED, GENERATED, GENERATED_LENGTH)) out.push(line(JSON.stringify(ops)))
+for (const ops of generateSyncScripts(SYNC_SEED, SYNC_GENERATED, SYNC_LENGTH)) out.push(line(JSON.stringify(ops)))
 const generatedCount = out.length - handCount
 
 let snapshots = 0

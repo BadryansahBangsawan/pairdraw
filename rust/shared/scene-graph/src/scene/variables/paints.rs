@@ -68,6 +68,29 @@ fn paint(node: &SceneNode, list: PaintList, index: f64) -> Option<(Color, f64)> 
 }
 
 /// `BoundPaint`.
+/// Sets the color and opacity of paint `index` of `list` in `updates`.
+fn set_paint(updates: &mut NodePatch, list: PaintList, index: usize, color: Color, opacity: f64) {
+    for field in &mut updates.0 {
+        match (list, field) {
+            (PaintList::Fills, NodeField::Fills(Slot::Value(paints))) => {
+                if let Some(p) = paints.get_mut(index) {
+                    p.color = color;
+                    p.opacity = opacity;
+                }
+                return;
+            }
+            (PaintList::Strokes, NodeField::Strokes(Slot::Value(paints))) => {
+                if let Some(p) = paints.get_mut(index) {
+                    p.color = color;
+                    p.opacity = opacity;
+                }
+                return;
+            }
+            _ => {}
+        }
+    }
+}
+
 struct Bound {
     field: JsString,
     list: PaintList,
@@ -185,6 +208,93 @@ impl Graph {
         match entries.iter_mut().find(|(f, _)| *f == bound.field) {
             Some(slot) => slot.1 = applied,
             None => entries.push((bound.field.clone(), applied)),
+        }
+    }
+
+    /// `keepCopyBoundPaints(graph, target, updates)` (paints.ts:415): the paints an instance sync
+    /// writes to a copy keep the copy's own color for each one still bound to the same variable,
+    /// and take the variable's color for the copy once it is stale or bound anew. Sets the paints
+    /// of `updates` in place.
+    pub(crate) fn keep_copy_bound_paints(&mut self, target_id: &JsString, updates: &mut NodePatch) {
+        let Some(target) = self.nodes.get(target_id).cloned() else {
+            return;
+        };
+        let own_bound = target.bound_variables.value().cloned().unwrap_or_default();
+        let bindings = match updates.field("boundVariables") {
+            Some(NodeField::Boundvariables(Slot::Value(record))) => record.clone(),
+            _ => own_bound.clone(),
+        };
+        for list in [PaintList::Fills, PaintList::Strokes] {
+            let own_len = match list {
+                PaintList::Fills => target.fills.value().map_or(0, Vec::len),
+                PaintList::Strokes => target.strokes.value().map_or(0, Vec::len),
+            };
+            let written = matches!(
+                updates.field(list.as_str()),
+                Some(NodeField::Fills(Slot::Value(_)) | NodeField::Strokes(Slot::Value(_)))
+            );
+            let rebound = (0..own_len).any(|index| {
+                let field = format!("{}/{index}/color", list.as_str());
+                bindings
+                    .get(&field)
+                    .is_some_and(|v| own_bound.get(&field) != Some(v))
+            });
+            if !written && rebound {
+                match list {
+                    PaintList::Fills => updates.put(NodeField::Fills(Slot::Value(
+                        target.fills.value().cloned().unwrap_or_default(),
+                    ))),
+                    PaintList::Strokes => updates.put(NodeField::Strokes(Slot::Value(
+                        target.strokes.value().cloned().unwrap_or_default(),
+                    ))),
+                }
+            }
+            let len = match updates.field(list.as_str()) {
+                Some(NodeField::Fills(Slot::Value(v))) => v.len(),
+                Some(NodeField::Strokes(Slot::Value(v))) => v.len(),
+                _ => 0,
+            };
+            for index in 0..len {
+                let field = format!("{}/{index}/color", list.as_str());
+                let Some(variable_id) = bindings.get(&field).filter(|v| !v.0.is_empty()).cloned()
+                else {
+                    continue;
+                };
+                #[expect(clippy::cast_precision_loss, reason = "a paint index")]
+                let bound = Bound {
+                    field: JsString(field.encode_utf16().collect()),
+                    list,
+                    index: index as f64,
+                    variable_id: variable_id.clone(),
+                };
+                #[expect(clippy::cast_precision_loss, reason = "a paint index")]
+                let own = paint(&target, list, index as f64);
+                let keeps = own.is_some() && own_bound.get(&field) == Some(&variable_id);
+                if keeps && let Some((color, opacity)) = &own {
+                    set_paint(updates, list, index, color.clone(), *opacity);
+                }
+                let Some(color) = self.node_color(target_id, &variable_id) else {
+                    continue;
+                };
+                let modes = self.explicit_modes(target_id, &variable_id);
+                let stale = match &own {
+                    Some(p) if keeps => self.stale_applied(target_id, &bound, p, &color, &modes),
+                    _ => true,
+                };
+                if stale {
+                    set_paint(
+                        updates,
+                        list,
+                        index,
+                        Color {
+                            a: 1.0,
+                            ..color.clone()
+                        },
+                        color.a,
+                    );
+                }
+                self.record_applied(target_id, &bound, &color, modes);
+            }
         }
     }
 

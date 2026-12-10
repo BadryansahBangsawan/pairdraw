@@ -538,11 +538,244 @@ export const COMPONENT_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'instanceExposureIssue', id: '0:17' },
     { op: 'exposableInstances', componentId: '0:4' }
   ]),
+  c('variant order', [
+    // 0:15 to 0:19: variants of 0:3 placed on ties, named so only collation orders them.
+    { op: 'createNode', type: 'COMPONENT', parent: '0:3', overrides: { name: 'b', x: 0, y: -5 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:3', overrides: { name: 'B', x: 0, y: -5 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:3', overrides: { name: 'ä', x: 0, y: -5 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:3', overrides: { name: 'a10', x: 0, y: -5 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:3', overrides: { name: 'a9', x: -1, y: { $num: 'NaN' } } },
+    { op: 'defaultVariant', id: '0:3' },
+    { op: 'restingVariant', id: '0:3' },
+    { op: 'compareCanvasPosition', a: '0:15', b: '0:16' },
+    { op: 'compareCanvasPosition', a: '0:16', b: '0:15' },
+    { op: 'compareCanvasPosition', a: '0:17', b: '0:18' },
+    { op: 'compareCanvasPosition', a: '0:18', b: '0:15' },
+    { op: 'compareCanvasPosition', a: '0:19', b: '0:15' },
+    { op: 'compareCanvasPosition', a: '0:4', b: '0:8' },
+    { op: 'compareCanvasPosition', a: '0:4', b: '0:4' },
+    { op: 'compareCanvasPosition', a: '0:4', b: 'nope' },
+    { op: 'variantDefaultValue', id: '0:3', name: 'State', defaultValue: 'Off', variantOptions: ['On', 'Off'] },
+    { op: 'variantDefaultValue', id: '0:3', name: 'State', defaultValue: '' },
+    { op: 'variantDefaultValue', id: '0:3', name: 'Missing', defaultValue: 'x', variantOptions: [] },
+    { op: 'variantDefaultValue', id: '0:3', name: 'State' },
+    { op: 'deleteNode', id: '0:18' },
+    { op: 'deleteNode', id: '0:19' },
+    { op: 'updateNode', id: '0:15', changes: { y: 100 } },
+    { op: 'updateNode', id: '0:16', changes: { y: 100 } },
+    { op: 'updateNode', id: '0:17', changes: { y: 100 } },
+    { op: 'defaultVariant', id: '0:3' },
+    { op: 'restingVariant', id: '0:3' },
+    { op: 'updateNode', id: '0:8', changes: { componentPropertyValues: {} } },
+    { op: 'restingVariant', id: '0:3' },
+    { op: 'defaultVariant', id: '0:4' },
+    { op: 'restingVariant', id: '0:9' },
+    { op: 'defaultVariant', id: 'nope' }
+  ]),
   c('library page', [
     { op: 'libraryDefinitionsPage' },
     { op: 'libraryDefinitionsPage' },
     { op: 'getNode', id: '0:15' },
     { op: 'updateNode', id: '0:15', changes: { internalOnly: false } },
     { op: 'libraryDefinitionsPage' }
+  ])
+]
+
+/** Variables bound in a component, then instanced and detached: the S3 operations through S4. */
+export const VARIABLE_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
+  s('variables in instances', [
+    { op: 'createCollection', name: 'Theme' },
+    { op: 'createVariable', name: 'brand', type: 'COLOR', collectionId: '0:13', value: { r: 0, g: 0, b: 1, a: 1 } },
+    { op: 'createVariable', name: 'radius', type: 'FLOAT', collectionId: '0:13', value: 8 },
+    { op: 'bindVariable', nodeId: '0:3', field: 'fills/0/color', variableId: '0:15' },
+    { op: 'bindVariable', nodeId: '0:3', field: 'cornerRadius', variableId: '0:16' },
+    { op: 'bindVariable', nodeId: '0:4', field: 'fills/0/color', variableId: 'nope' },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'copyInstanceComponentProps', id: '0:3' },
+    { op: 'detachInstance', id: '0:8' },
+    { op: 'getNode', id: '0:9' },
+    { op: 'getNode', id: '0:17' }
+  ])
+]
+
+/** A script on the empty document, without `SETUP`. */
+const bare = (name: string, ops: Op[]) => ({ name, ops })
+
+const paint = (r: number) => [{ type: 'SOLID', color: { r, g: 0.4, b: 0.2, a: 1 }, opacity: 1, visible: true }]
+
+/** Syncing and swapping: what copies follow, what overrides keep, and what comes back. */
+export const SYNC_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
+  bare('sync follows the component', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'Btn', width: 80, height: 30 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'bg', width: 80, height: 30, fills: paint(0.9), horizontalConstraint: 'STRETCH' } },
+    { op: 'createNode', type: 'TEXT', parent: '0:3', overrides: { name: 'label', text: 'Go', x: 10, y: 5, width: 40, height: 20, horizontalConstraint: 'CENTER' } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'getChildren', id: '0:6' },
+    { op: 'updateNode', id: '0:4', changes: { fills: paint(0.1) } },
+    { op: 'updateNode', id: '0:5', changes: { text: 'Stop' } },
+    { op: 'updateNode', id: '0:3', changes: { width: 120 } },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'updateNode', id: '0:6', changes: { instanceOverrides: { descendants: { $map: [['0:8', { $map: [['text', true]] }]] }, self: { $map: [] } } } },
+    { op: 'updateNode', id: '0:8', changes: { text: 'Mine' } },
+    { op: 'updateNode', id: '0:5', changes: { text: 'Again', fontSize: 20 } },
+    { op: 'syncInstance', id: '0:6' },
+    { op: 'updateNode', id: '0:6', changes: { componentScale: 2 } },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'reparentNode', id: '0:5', parent: '0:2' },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'getChildren', id: '0:6' },
+    { op: 'reparentNode', id: '0:5', parent: '0:3' },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'getChildren', id: '0:6' },
+    { op: 'syncInstancesTogether', componentIds: ['0:3', 'nope', '0:4'] },
+    { op: 'syncInstance', id: '0:4' },
+    { op: 'syncInstances', componentId: '0:6' }
+  ]),
+  bare('swap keeps overrides', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'A', width: 50, height: 50 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'r', width: 20, height: 20 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'B', width: 60, height: 40, fills: paint(0.5) } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:5', overrides: { name: 'r', width: 30, height: 10 } },
+    { op: 'createNode', type: 'ELLIPSE', parent: '0:5', overrides: { name: 'e', width: 5, height: 5 } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'getChildren', id: '0:8' },
+    { op: 'updateNode', id: '0:8', changes: { instanceOverrides: { descendants: { $map: [['0:9', { $map: [['opacity', true], ['componentId', '0:4']] }]] }, self: { $map: [['fills', true]] } } } },
+    { op: 'updateNode', id: '0:9', changes: { opacity: 0.3 } },
+    { op: 'swapInstanceComponent', id: '0:8', componentId: '0:5' },
+    { op: 'getChildren', id: '0:8' },
+    { op: 'swapInstanceComponent', id: '0:8', componentId: '0:3', options: { restoreOverrides: false } },
+    { op: 'swapInstanceComponent', id: '0:8', componentId: '0:5', options: { keepName: true } },
+    { op: 'swapInstanceComponent', id: '0:8', componentId: '0:8' },
+    { op: 'swapInstanceComponent', id: '0:3', componentId: '0:5' },
+    { op: 'swapInstanceComponent', id: '0:8', componentId: '0:5', options: 'yes' },
+    { op: 'swapInstanceComponent', id: '0:8', componentId: '0:5', options: { keepName: 1 } }
+  ]),
+  bare('restore replaced layer', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'C', width: 50, height: 50 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'r', width: 20, height: 20 } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'createNode', type: 'ELLIPSE', parent: '0:2', overrides: { name: 'mine' } },
+    { op: 'getChildren', id: '0:5' },
+    { op: 'replaceInstanceLayer', id: '0:6', replacement: '0:7' },
+    { op: 'getChildren', id: '0:5' },
+    { op: 'restoreReplacedLayer', id: '0:4' },
+    { op: 'restoreReplacedLayer', id: '0:7' },
+    { op: 'getChildren', id: '0:5' },
+    { op: 'restoreReplacedLayer', id: 'nope' }
+  ]),
+  bare('sync resolves bound numbers', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'C', width: 50, height: 50 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'r', width: 20, height: 20, effects: [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 1 }, offset: { x: 0, y: 2 }, radius: 2, spread: 0, visible: true }] } },
+    { op: 'createCollection', name: 'Theme' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:5', value: 33 },
+    { op: 'createVariable', name: 'ink', type: 'COLOR', collectionId: '0:5', value: { r: 1, g: 0, b: 0, a: 1 } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'bindVariable', nodeId: '0:4', field: 'width', variableId: '0:7' },
+    { op: 'bindVariable', nodeId: '0:4', field: 'effects/0/radius', variableId: '0:7' },
+    { op: 'bindVariable', nodeId: '0:4', field: 'effects/0/color', variableId: '0:8' },
+    { op: 'bindVariable', nodeId: '0:4', field: 'opacity', variableId: '0:7' },
+    { op: 'syncInstances', componentId: '0:3' }
+  ])
+]
+
+/** The component property, slot and override writers, and the instance guard. */
+export const WRITER_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
+  bare('component property writers', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'Card', width: 100, height: 60 } },
+    { op: 'createNode', type: 'TEXT', parent: '0:3', overrides: { name: 'title', text: 'Hi', width: 50, height: 20 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'badge', width: 10, height: 10 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'Icon', width: 16, height: 16 } },
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'Star', width: 16, height: 16 } },
+    { op: 'createInstance', componentId: '0:6', parent: '0:3' },
+    {
+      op: 'updateNode',
+      id: '0:3',
+      changes: {
+        componentPropertyDefinitions: [
+          { id: 'pT', name: 'Title', type: 'TEXT', defaultValue: 'Hi' },
+          { id: 'pB', name: 'Badge', type: 'BOOLEAN', defaultValue: 'true' },
+          { id: 'pS', name: 'Icon', type: 'INSTANCE_SWAP', defaultValue: '0:6' },
+          { id: 'pV', name: 'Size', type: 'VARIANT', defaultValue: 'S', variantOptions: ['S', 'L'] }
+        ]
+      }
+    },
+    { op: 'updateNode', id: '0:4', changes: { componentPropertyReferences: [{ propertyId: 'pT', field: 'TEXT' }] } },
+    { op: 'updateNode', id: '0:5', changes: { componentPropertyReferences: [{ propertyId: 'pB', field: 'VISIBLE' }] } },
+    { op: 'updateNode', id: '0:8', changes: { componentPropertyReferences: [{ propertyId: 'pS', field: 'INSTANCE_SWAP' }] } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'getChildren', id: '0:9' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'pT', value: 'Hello' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'pT', value: 'Hello' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'pB', value: 'false' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'pS', value: '0:7' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'pS', value: 'nope' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'pV', value: 'L' },
+    { op: 'applyComponentPropertyValue', id: '0:9', propertyId: 'missing', value: 'x' },
+    { op: 'applyComponentPropertyValue', id: '0:3', propertyId: 'pT', value: 'x' },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'removeComponentProperty', id: '0:9', propertyId: 'pT' },
+    { op: 'removeComponentProperty', id: '0:3', propertyId: 'pT' },
+    { op: 'removeComponentProperty', id: '0:3', propertyId: 'pB' },
+    { op: 'removeComponentProperty', id: 'nope', propertyId: 'pB' }
+  ]),
+  bare('slot authoring and content', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'Panel', width: 100, height: 80 } },
+    { op: 'createNode', type: 'FRAME', parent: '0:3', overrides: { name: '  Body  ', width: 80, height: 60 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:4', overrides: { name: 'filler', width: 10, height: 10 } },
+    { op: 'createNode', type: 'FRAME', parent: '0:3', overrides: { name: '', width: 10, height: 10 } },
+    { op: 'createSlotProperty', id: '0:4', propertyId: 'slot:a' },
+    { op: 'createSlotProperty', id: '0:4', propertyId: 'slot:b' },
+    { op: 'createSlotProperty', id: '0:6', propertyId: 'slot:c' },
+    { op: 'createSlotProperty', id: '0:5', propertyId: 'slot:d' },
+    { op: 'updateNode', id: '0:3', changes: { componentPropertyDefinitions: [{ id: 'slot:a', name: 'Body', type: 'SLOT', defaultValue: '', preferredValues: [], slotSettings: { allowPreferredValuesOnly: false, displayEmptyByDefault: false, stretchChildOnInsert: false } }, { id: 'slot:x', name: 'Body', type: 'SLOT', defaultValue: '' }] } },
+    { op: 'createNode', type: 'FRAME', parent: '0:3', overrides: { name: 'Body', width: 10, height: 10 } },
+    { op: 'createSlotProperty', id: '0:7', propertyId: 'slot:e' },
+    { op: 'updateSlotProperty', ownerId: '0:3', propertyId: 'slot:a', patch: { name: 'Main', description: 'd', preferredValues: ['0:3'], slotSettings: { minChildren: 1, maxChildren: 3, stretchChildOnInsert: true } } },
+    { op: 'updateSlotProperty', ownerId: '0:3', propertyId: 'slot:x', patch: { slotSettings: { displayEmptyByDefault: true } } },
+    { op: 'updateSlotProperty', ownerId: '0:3', propertyId: 'nope', patch: {} },
+    { op: 'updateSlotProperty', ownerId: '0:3', propertyId: 'slot:a', patch: 'x' },
+    { op: 'updateSlotProperty', ownerId: '0:3', propertyId: 'slot:a', patch: { slotSettings: { minChildren: 'x' } } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'getChildren', id: '0:8' },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'getChildren', id: '0:8' },
+    { op: 'slotScope', id: '0:9' },
+    { op: 'slotScope', id: '0:8' },
+    { op: 'slotScope', id: '0:2' },
+    { op: 'enclosingSlotScope', id: '0:9' },
+    { op: 'childPlacementRefusal', parentId: '0:8', method: 'appendChild' },
+    { op: 'childPlacementRefusal', parentId: '0:9', method: 'appendChild' },
+    { op: 'nodeMovementRefusal', id: '0:9', method: 'appendChild' },
+    { op: 'groupPlacementRefusal', parentId: '0:2', memberIds: ['0:9', 'nope'], method: 'group' },
+    { op: 'assertChildPlacement', parentId: '0:8', method: 'appendChild' },
+    { op: 'assertChildPlacement', parentId: '0:9', method: 'appendChild' },
+    { op: 'getNode', id: '0:8' },
+    { op: 'resetSlotContent', id: '0:9' },
+    { op: 'getChildren', id: '0:9' },
+    { op: 'clearSlotContent', id: '0:9' },
+    { op: 'getChildren', id: '0:9' },
+    { op: 'claimSlotContent', id: '0:2' },
+    { op: 'assertNodeMovable', id: '0:9', method: 'move' },
+    { op: 'assertGroupPlacement', parentId: '0:2', memberIds: ['0:9'], method: 'group' }
+  ]),
+  bare('record instance overrides', [
+    { op: 'createNode', type: 'COMPONENT', parent: '0:2', overrides: { name: 'C', width: 50, height: 50 } },
+    { op: 'createNode', type: 'RECTANGLE', parent: '0:3', overrides: { name: 'r', width: 20, height: 20, strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, align: 'CENTER', weight: 1 }] } },
+    { op: 'createInstance', componentId: '0:3', parent: '0:2' },
+    { op: 'getChildren', id: '0:5' },
+    { op: 'recordInstanceOverride', id: '0:6', fields: ['opacity', 'nope', 'componentPropertyAssignments/p', 'opacity'] },
+    { op: 'recordInstanceOverride', id: '0:6', fields: ['opacity'] },
+    { op: 'recordInstanceOverride', id: '0:5', fields: ['fills', 'variableModes'] },
+    { op: 'updateNode', id: '0:6', changes: { variableModes: { a: 'm1' } } },
+    { op: 'recordInstanceOverride', id: '0:6', fields: ['variableModes'] },
+    { op: 'recordInstanceOverride', id: '0:3', fields: ['opacity'] },
+    { op: 'recordInstanceOverride', id: 'nope', fields: ['opacity'] },
+    { op: 'instanceOverrideFields', id: '0:6', changes: { opacity: 0.5, strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, align: 'INSIDE', weight: 3 }] } },
+    { op: 'instanceOverrideFields', id: '0:6', changes: { strokes: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, align: 'CENTER', weight: 1 }] } },
+    { op: 'instanceOverrideFields', id: '0:6', changes: { name: 'x' } },
+    { op: 'canReplaceInstanceLayer', id: '0:6' },
+    { op: 'canReplaceInstanceLayer', id: '0:5' },
+    { op: 'canReplaceInstanceLayer', id: '0:4' },
+    { op: 'canReplaceInstanceLayer', id: 'nope' }
   ])
 ]

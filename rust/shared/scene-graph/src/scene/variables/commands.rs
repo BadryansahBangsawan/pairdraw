@@ -16,7 +16,7 @@ use crate::types::{
 };
 
 /// `NUMERIC_FIELDS` (fields.ts:3), in set order.
-const NUMERIC_FIELDS: [&str; 34] = [
+pub(super) const NUMERIC_FIELDS: [&str; 34] = [
     "opacity",
     "width",
     "height",
@@ -73,7 +73,7 @@ fn index_of(digits: &str) -> f64 {
 }
 
 /// `effectBindingTarget(field)` (fields.ts:54).
-fn effect_binding_target(field: &str) -> Option<(f64, &str)> {
+pub(crate) fn effect_binding_target(field: &str) -> Option<(f64, &str)> {
     list_target(
         field,
         "effects/",
@@ -83,12 +83,12 @@ fn effect_binding_target(field: &str) -> Option<(f64, &str)> {
 }
 
 /// `effectColorBindingTarget(field)` (fields.ts:42).
-fn effect_color_binding_target(field: &str) -> Option<f64> {
+pub(crate) fn effect_color_binding_target(field: &str) -> Option<f64> {
     list_target(field, "effects/", &["color"]).map(|(d, _)| index_of(d))
 }
 
 /// `layoutGridBindingTarget(field)` (fields.ts:68).
-fn layout_grid_binding_target(field: &str) -> Option<f64> {
+pub(crate) fn layout_grid_binding_target(field: &str) -> Option<f64> {
     list_target(
         field,
         "layoutGrids/",
@@ -122,7 +122,7 @@ pub fn is_uniform_binding(field: &str) -> bool {
 }
 
 /// `isNumericVariableBindingField(field)` (fields.ts:77).
-fn is_numeric_field(field: &str) -> bool {
+pub(crate) fn is_numeric_field(field: &str) -> bool {
     NUMERIC_FIELDS.contains(&field)
         || effect_binding_target(field).is_some()
         || layout_grid_binding_target(field).is_some()
@@ -189,7 +189,7 @@ fn check_binding_field_type(field: &str, type_: VarType) -> GraphResult<()> {
     Ok(())
 }
 
-fn effect_type(effect: &Effect) -> &'static str {
+pub(super) fn effect_type(effect: &Effect) -> &'static str {
     match effect {
         Effect::ShadowEffect(e) => e.type_.as_str(),
         Effect::NoiseEffect(e) => e.type_.as_str(),

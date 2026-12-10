@@ -1,0 +1,224 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/editor/clipboard/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-clipboard-rs",
+  "exports": [
+    {
+      "name": "addsRenamed",
+      "file": "packages/core/src/editor/clipboard/conflicts.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "choice",
+          "ts_type": "ClipboardImportChoice | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "sourceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clipboardImportHasDependencies",
+      "file": "packages/core/src/editor/clipboard/conflicts.ts",
+      "line": 168,
+      "params": [
+        {
+          "name": "plan",
+          "ts_type": "ClipboardImportPlan",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clipboardImportHasConflicts",
+      "file": "packages/core/src/editor/clipboard/conflicts.ts",
+      "line": 173,
+      "params": [
+        {
+          "name": "plan",
+          "ts_type": "ClipboardImportPlan",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createClipboardAssetActions",
+      "file": "packages/core/src/editor/clipboard/assets.ts",
+      "line": 54,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createCodePasteActions",
+      "file": "packages/core/src/editor/clipboard/code.ts",
+      "line": 33,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "matchClipboardComponents",
+      "file": "packages/core/src/editor/clipboard/component-matches.ts",
+      "line": 14,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "matchClipboardCollections",
+      "file": "packages/core/src/editor/clipboard/conflicts.ts",
+      "line": 69,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "matchClipboardStyles",
+      "file": "packages/core/src/editor/clipboard/conflicts.ts",
+      "line": 102,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "planClipboardImport",
+      "file": "packages/core/src/editor/clipboard/conflicts.ts",
+      "line": 131,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createClipboardCopyActions",
+      "file": "packages/core/src/editor/clipboard/copy.ts",
+      "line": 43,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "importClipboardDependenciesWithUndo",
+      "file": "packages/core/src/editor/clipboard/dependencies.ts",
+      "line": 40,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "importClipboardDependencies",
+      "file": "packages/core/src/editor/clipboard/dependencies.ts",
+      "line": 77,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolvedClipboardBindings",
+      "file": "packages/core/src/editor/clipboard/detach.ts",
+      "line": 14,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "detachClipboardNode",
+      "file": "packages/core/src/editor/clipboard/detach.ts",
+      "line": 46,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyExistingStyles",
+      "file": "packages/core/src/editor/clipboard/existing-styles.ts",
+      "line": 56,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createClipboardExportActions",
+      "file": "packages/core/src/editor/clipboard/export.ts",
+      "line": 7,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createClipboardFontActions",
+      "file": "packages/core/src/editor/clipboard/fonts.ts",
+      "line": 7,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "recreateSnapshots",
+      "file": "packages/core/src/editor/clipboard/history.ts",
+      "line": 15,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "deleteIds",
+      "file": "packages/core/src/editor/clipboard/history.ts",
+      "line": 24,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "restoreDeletedEntries",
+      "file": "packages/core/src/editor/clipboard/history.ts",
+      "line": 33,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "clipboardPlacement",
+      "file": "packages/core/src/editor/clipboard/placement.ts",
+      "line": 42,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "translateOnCanvas",
+      "file": "packages/core/src/editor/clipboard/placement.ts",
+      "line": 64,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createClipboardPlacementActions",
+      "file": "packages/core/src/editor/clipboard/placement.ts",
+      "line": 107,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "captureClipboardSnapshot",
+      "file": "packages/core/src/editor/clipboard/snapshot.ts",
+      "line": 50,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createStyledPasteActions",
+      "file": "packages/core/src/editor/clipboard/styled.ts",
+      "line": 19,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "captureClipboardVariables",
+      "file": "packages/core/src/editor/clipboard/variables.ts",
+      "line": 23,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "importClipboardVariables",
+      "file": "packages/core/src/editor/clipboard/variables.ts",
+      "line": 79,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "remapClipboardVariableBindings",
+      "file": "packages/core/src/editor/clipboard/variables.ts",
+      "line": 223,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

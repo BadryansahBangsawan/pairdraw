@@ -1,0 +1,164 @@
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, "c1"]}
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, "c2"]}
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, "0"]}
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, "length"]}
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, "toString"]}
+{"fn": "addsRenamed", "args": [{"mode": "import", "resolutions": {"c1": "add-renamed", "c2": "use-existing"}}, ""]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, "c1"]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, "c2"]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, "0"]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, "length"]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, "toString"]}
+{"fn": "addsRenamed", "args": [{"mode": "import"}, ""]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, "c1"]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, "c2"]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, "0"]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, "length"]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, "toString"]}
+{"fn": "addsRenamed", "args": [{"mode": "as-is", "resolutions": null}, ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": ["add-renamed"]}, ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": "add-renamed"}, ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"length": "add-renamed"}}, ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$map": [["c1", "add-renamed"]]}}, ""]}
+{"fn": "addsRenamed", "args": ["add-renamed", "c1"]}
+{"fn": "addsRenamed", "args": ["add-renamed", "c2"]}
+{"fn": "addsRenamed", "args": ["add-renamed", "0"]}
+{"fn": "addsRenamed", "args": ["add-renamed", "length"]}
+{"fn": "addsRenamed", "args": ["add-renamed", "constructor"]}
+{"fn": "addsRenamed", "args": ["add-renamed", "toString"]}
+{"fn": "addsRenamed", "args": ["add-renamed", ""]}
+{"fn": "addsRenamed", "args": [["x"], "c1"]}
+{"fn": "addsRenamed", "args": [["x"], "c2"]}
+{"fn": "addsRenamed", "args": [["x"], "0"]}
+{"fn": "addsRenamed", "args": [["x"], "length"]}
+{"fn": "addsRenamed", "args": [["x"], "constructor"]}
+{"fn": "addsRenamed", "args": [["x"], "toString"]}
+{"fn": "addsRenamed", "args": [["x"], ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"constructor": "add-renamed"}}, ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"0": "add-renamed"}}, ""]}
+{"fn": "addsRenamed", "args": [null, "c1"]}
+{"fn": "addsRenamed", "args": [null, "c2"]}
+{"fn": "addsRenamed", "args": [null, "0"]}
+{"fn": "addsRenamed", "args": [null, "length"]}
+{"fn": "addsRenamed", "args": [null, "constructor"]}
+{"fn": "addsRenamed", "args": [null, "toString"]}
+{"fn": "addsRenamed", "args": [null, ""]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, "c1"]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, "c2"]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, "0"]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, "length"]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, "toString"]}
+{"fn": "addsRenamed", "args": [{"$undefined": true}, ""]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, "c1"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, "c2"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, "0"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, "length"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, "constructor"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, "toString"]}
+{"fn": "addsRenamed", "args": [{"resolutions": {"$undefined": true}}, ""]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": null}], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": null}], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [], "styles": [{"id": "s1", "name": "Fill", "type": "FILL", "existing": {"id": "x", "name": "Fill"}}]}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [], "styles": [{"id": "s1", "name": "Fill", "type": "FILL", "existing": {"id": "x", "name": "Fill"}}]}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": null}, {"id": "c2", "name": "Colors", "variableCount": 3, "existing": {"id": "y", "name": "Colors"}}], "styles": [{"id": "s1", "name": "Fill", "type": "FILL", "existing": null}]}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": null}, {"id": "c2", "name": "Colors", "variableCount": 3, "existing": {"id": "y", "name": "Colors"}}], "styles": [{"id": "s1", "name": "Fill", "type": "FILL", "existing": null}]}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": null}], "styles": [{"id": "s", "name": "n", "type": "TEXT"}]}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": null}], "styles": [{"id": "s", "name": "n", "type": "TEXT"}]}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"existing": {"$undefined": true}}], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"existing": {"$undefined": true}}], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [null], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [null], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": {"id": "a", "name": "b"}}], "styles": "ab"}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": {"id": "a", "name": "b"}}], "styles": "ab"}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": {"id": "a", "name": "b"}}], "styles": null}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": {"id": "a", "name": "b"}}], "styles": null}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": {"id": "a", "name": "b"}}]}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c1", "name": "Colors", "variableCount": 3, "existing": {"id": "a", "name": "b"}}]}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": "", "styles": ""}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": "", "styles": ""}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": "x", "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": "x", "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": 2}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": 2}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": "3"}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": "3"}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"$set": [{"id": "c", "name": "Colors", "variableCount": 3, "existing": null}]}, "styles": {"$map": [["k", 1]]}}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"$set": [{"id": "c", "name": "Colors", "variableCount": 3, "existing": null}]}, "styles": {"$map": [["k", 1]]}}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"$set": []}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"$set": []}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"$map": []}, "styles": [0]}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"$map": []}, "styles": [0]}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"$bytes": [1]}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"$bytes": [1]}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [[1]], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [[1]], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"existing": 0}], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"existing": 0}], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [1], "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [1], "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [null]}
+{"fn": "clipboardImportHasConflicts", "args": [null]}
+{"fn": "clipboardImportHasDependencies", "args": ["ab"]}
+{"fn": "clipboardImportHasConflicts", "args": ["ab"]}
+{"fn": "clipboardImportHasDependencies", "args": [[]]}
+{"fn": "clipboardImportHasConflicts", "args": [[]]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": {"$bigint": "1"}}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": {"$bigint": "1"}}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": {"$bigint": "0"}}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": {"$bigint": "0"}}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": {"$date": "2024-01-01T00:00:00.000Z"}}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": {"$date": "2024-01-01T00:00:00.000Z"}}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": true}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": true}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": [2]}, "styles": []}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": [2]}, "styles": []}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": {"length": {"$num": "NaN"}}, "styles": {"length": -1}}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": {"length": {"$num": "NaN"}}, "styles": {"length": -1}}]}
+{"fn": "clipboardImportHasDependencies", "args": [{"collections": [{"id": "c", "name": "Colors", "variableCount": 3, "existing": null}], "styles": {"a": 1}}]}
+{"fn": "clipboardImportHasConflicts", "args": [{"collections": [{"id": "c", "name": "Colors", "variableCount": 3, "existing": null}], "styles": {"a": 1}}]}

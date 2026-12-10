@@ -226,6 +226,9 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   when it changes.
 - Update 2026-12-10: Valibot 1.5.0 is mirrored in `rust/shared/valibot` (the owner approved it),
   checked by `check-shared.sh` like every shared crate (ADR-026).
+- Update 2026-12-10: jsdiff 8.0.4 (only what `createTwoFilesPatch` reaches for `jsxPatch`) is
+  mirrored in `rust/shared/jsdiff`. A shared crate keeps fixtures of library output in its `tests/`
+  folder, so gate never reads them as values compiled into a unit.
 
 ## ADR-022: JS runtime facts and builder names come from shared crates, not literals
 

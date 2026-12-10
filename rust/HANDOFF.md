@@ -17,7 +17,7 @@ Read `MAP.md` first. This file says where the last session stopped.
   `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
-  `vector-network-rs` are now thin layers), and `sg-shaders` (the shader paint schemas and the pure model
+  `vector-network-rs` are now thin layers), `jsdiff` (jsdiff 8.0.4: line diffs and unified patches for `jsxPatch`), and `sg-shaders` (the shader paint schemas and the pure model
   helpers `fig-images-rs`, `sg-shaders-rs` and `design-jsx-paints-rs` share). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
   matches JS `toFixed`); `culori` also has the rgb-to-hsl/hwb/lab/lch/oklab converters;
   `scene-graph` also spells the instance field lists (`instance_fields`, ADR-022). Check every change with
@@ -246,7 +246,7 @@ been written, and nothing is wired or enabled.
 | `core-figma-accessors-text-rs` | `core/src/figma-api/accessors/text/` | `invalid`, `received`, `numberProblem` | text node proxy accessors (proxy internals) | 520/520; gate passed |
 | `core-figma-variables-rs` | `core/src/figma-api/variables/` | `variableAlias` | variable binding API (`SceneNode`, classes) | 235/235; gate passed |
 | `core-drawio-rs` | `core/src/io/formats/drawio/` | `labelPositionOf`, `dashOf`, `shapeName`, `lineColor`, `labelFormat` | draw.io scene conversion (`SceneGraph`); the export side is dropped (ADR-002/003) | 1220/1220; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch; local JS `parseFloat` |
-| `core-diff-rs` | `core/src/tools/analyze/diff/` | `formatOperations`, `parseOperations` | diff planning and application (`SceneGraph`); `jsxPatch` (`--keep`: jsdiff 8.0.4 has no shared Rust copy) | 584/584; gate passed; object-marker wire patch |
+| `core-diff-rs` | `core/src/tools/analyze/diff/` | `formatOperations`, `parseOperations`, `jsxPatch` (on `shared/jsdiff`) | diff planning and application (`SceneGraph`) | 953/953; gate passed; object-marker wire patch; record and gate need `--node-arg=--conditions=bun` and the `?raw` loader |
 | `core-tools-rs` | `core/src/tools/` | `buildDebugLog`, `nodeNotFound`, `parseToolColor`, `parseOptionalToolColor` | `textRangeError` (`--keep`: grapheme code in a napi crate), `nodeTraversalInput`, `nodeIdsField` (Valibot schemas) | 1118/1118; gate passed; record and gate with `--node-arg=--conditions=bun`; both wire patches |
 | `core-stock-photo-rs` | `core/src/tools/stock-photo/` | `parsePhotoRequests` (on `shared/destr`) | — | 244/244; gate passed |
 | `core-figma-api-rs` | `core/src/figma-api/` | the pure helpers, `isOverrideMarkerField` (on `shared/scene-graph` `instance_fields`), `parseFigmaEffects`, `tryParseFigmaEffects`, `parseFigmaPaints` (on `shared/valibot`) | 88 exports that take a `SceneGraph`, proxy internals, a function or a class | 3788/3788 with messages; gate passed; object-marker wire patch; every pre-Valibot input kept in `inputs.jsonl` (`--from-tests` replaces `test-inputs.jsonl`) |
@@ -440,7 +440,8 @@ error paths are covered unit by unit as milestone rows are ported.
    `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on
    `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own `scene/` module
    files, and one lane at a time edits `scene/mod.rs`.
-2. On `shared/valibot`: the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`.
+2. On `shared/valibot`: the design JSX gradients (needs `strictTuple`, running). `nodeTraversalInput` and
+   `nodeIdsField` return Valibot schema objects, so they move with the tools layer, not as units.
 3. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
 4. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
 5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).

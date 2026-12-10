@@ -49,9 +49,9 @@ Read `MAP.md` first. This file says where the last session stopped.
   keeps `-0` in node fields and gives slice ops node events (`Script::record_node_events`,
   `take_recorded`, `with_slice_state`). S5 done except `iconGlyph`/`isIconModified` (plugin
   data, statuses, design memory, behaviours, icon model, OkHCL, FigJam, shared styles, resize,
-  scaling, layout and guides, connectors with routing, polygons; `sg-features-rs` 844/844). S4 part
-  1 done: instances without sync and swap, components, slots (`sg-instances-graph-rs` 829/829, gate
-  passed); an empty `instanceOverrides` is the shared empty override state, as
+  scaling, layout and guides, connectors with routing, polygons; `sg-features-rs` 844/844). S4 done
+  except the slot claim undo snapshots and `slots/owners.ts`: instances with sync and swap, components,
+  slots with their writers (`sg-instances-graph-rs` 937/937, gate passed); an empty `instanceOverrides` is the shared empty override state, as
   `shareEmptyNodeValues` makes it. S3 done: the Graph owns the
   variable tables (`scene/variables/`), the core paths call the bound-paint hooks, and
   `sg-variables-graph-rs` reruns the S1 scripts with variables, formulas and token sources included
@@ -173,7 +173,7 @@ been written, and nothing is wired or enabled.
 | `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, bounds and visual bounds (`scene/geometry/`), `polygonVertices`, snap, group bounds and fitting, draw order, comments, guide owners (over recorded node events) | `listCommentThreads` (takes no graph; locale lowercasing) | 661/661; three gate runs passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; the generator does not emit `guideOwnersOnPage`, so only hand scripts test guides; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
 | `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (with properties and missing bindings), the icon model, OkHCL payloads and `setNode*OkHCL`, FigJam readers and field builders, shared styles, `webCitation`, resize, scaling, layout and layout guides, connector queries, routing, `layoutConnector`, `createConnector`, `hitsConnectorLine`, polygons | `iconGlyph`/`isIconModified` (the glyph hash stringifies vector regions in their stored key order, which the typed region does not keep; a port is parked in the lead's scratch), connector drag helpers, `connectorLabelPositionAt` | 844/844; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand; `webCitation` on the `url` crate with a fallback for the invalid Punycode hosts Node accepts; `localeCompare` on `icu_collator` |
 | `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution with formula, COMPOSE_COLOR and UNSUPPORTED values (the formula tokenizer, parser and evaluator in `scene/variables/formula/`), the variable commands, bound-paint hooks, `token-sources/`; 506 S1 scripts rerun with variables | shader uniform bindings | 1198/1198; three gate runs passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
-| `sg-instances-graph-rs` | `rust/parity/scene-graph/instances.ts` (own root) | `runInstancesScript` (slice S4) on `runGraphScriptWith`: creating, populating, detaching instances, their readers, cycles, replaced layers, assignment overrides, the source walk; component property owners, definitions, targets, exposure, variant sets, library definitions page; slot readers and limits | sync and swap (`syncInstances`, `syncInstancesTogether`, `syncInstance`, `swapInstanceComponent`, `restoreReplacedLayer`; refused as `Unported` on both sides), the component and slot writers, the `localeCompare` variant helpers (being ported) | 829/829; two gate runs passed; recording is `.gz`; inputs from `instances/build-inputs.ts` (reads `instances/traces.jsonl`) |
+| `sg-instances-graph-rs` | `rust/parity/scene-graph/instances.ts` (own root) | `runInstancesScript` (slice S4) on `runGraphScriptWith`, chained with S3's `variableOps` (`shared/sg-variable-ops`): creating, populating, detaching, syncing and swapping instances (removed-copy store, override capture and restore, slot parking), their readers, cycles, replaced layers, assignment overrides, the source walk; component properties with apply and remove, exposure, variant sets with the `localeCompare` helpers, library definitions page; slot readers, limits, property authoring and content claim/reset/clear | the slot claim undo snapshots (`snapshotSlotClaim`, `restoreSlotClaim`), `slots/owners.ts` (the file-reader repair of duplicate slot owners) | 937/937; two gate runs passed; recording is `.gz`; inputs from `instances/build-inputs.ts` (reads `instances/traces.jsonl`); property ids reach `createSlotProperty` as arguments (ADR-024) |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; decodes through `shared/kiwi`; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
 | `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
@@ -309,6 +309,10 @@ an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathI
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
+`reparentNode` of a layer out of a rotated frame gives rotation `45` in Rust where TS gives
+`44.99999999999999` (x/y differ in the last digit): an S1 port bug no recorded case held until S4
+found it; being fixed (S4 round 3). On a node without an `instanceOverrides` value the Rust override
+writers skip where TS throws a TypeError (no recorded case reaches it).
 In `kiwi-decode-rs`, a field named `__proto__` holding an object changes the result's prototype in TS
 while Rust drops the key, and nesting deep enough to overflow the JS stack is not reproduced (no
 recorded case reaches either).
@@ -442,9 +446,8 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. S4 part 2: sync and swap with what they need (`variables/bindings.ts`, `variables/resolver.ts`, the
-   `resize.ts` and `copy.ts` helpers), the component and slot writers and the `localeCompare` variant
-   helpers (running; S4 part 1 is done, `sg-instances-graph-rs` 829/829); then S6 variations/scaling on
+1. S4 is done except the slot claim undo snapshots and `slots/owners.ts`; the S1 `reparentNode`
+   float difference (below) is being fixed. Then S6 variations/scaling on
    instances and S7 checkpoint, transfer, undo. Also open: S5's `iconGlyph`/`isIconModified` (needs the
    typed vector region to keep its key order: an ADR-029 change for the owner); S3's shader uniform bindings. Slice drivers live in
    `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on

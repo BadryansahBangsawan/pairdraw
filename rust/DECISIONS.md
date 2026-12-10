@@ -261,6 +261,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Decision: no standalone `ids-rs` or `sg-components-rs` unit. The Rust graph takes an id source;
   its behaviour is verified through the SceneGraph driver with a deterministic source, and the
   random source is a small reviewed function using the OS RNG.
+- Update 2026-12-10: component property ids reach `createSlotProperty` and the other writers as
+  arguments, so the S4 driver passes them and `createComponentPropertyId` is never called in a
+  recording. Paint image names (`randomHex(20)` in design JSX `shader`/`shaderSource`) are not graph
+  ids: those two exports stay in TS until the owner decides how to verify them.
 
 ## ADR-025: Small holds closed
 

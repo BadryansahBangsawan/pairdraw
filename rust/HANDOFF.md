@@ -12,7 +12,8 @@ Read `MAP.md` first. This file says where the last session stopped.
   (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
   recovery), `js-object`, `js-json`, `js-value`, `emit`, `destr` (2.0.5), `valibot` (1.5.0: the sync schemas including `lazy`, the pipe actions including `minEntries` and
   `maxLength`, `safeParse`/`is` and issues the ported exports use; no async or message stores), `sg-css` (postcss-value-parser and
-  the scene-graph CSS helpers), `sg-parse-path`, `core-svg-paint`, `scene-graph` (the typed
+  the scene-graph CSS helpers), `sg-parse-path`, `core-svg-paint`, `core-svg-element` (the xmldom element walkers and
+  `parseSVGFragment`), `scene-graph` (the typed
   `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
@@ -210,7 +211,7 @@ been written, and nothing is wired or enabled.
 | `core-connectors-rs` | `core/src/editor/connectors/` | `magnetAt` | connector actions and routing (editor) | 265/265; gate passed |
 | `core-text-path-rs` | `core/src/text/path/` | 10 exports (`pathTextIndexAt`, `pathTextSelectionQuads`, `fitTextPathBoxToGlyphs`, ...) | `pathTextCaret`, `getTextPathData`; `sampleTextPath` (`--keep`: returns a `Float32Array`, which the bindings cannot carry) | 5029/5029; gate passed; both wire patches |
 | `core-figma-text-rs` | `core/src/figma-api/text/` | `lineHeightValue`, `letterSpacingValue`, `spacingProblem` | text range accessors (`SceneNode`, editor) | 136/136; gate passed; object-marker wire patch |
-| `core-icons-svg-rs` | `core/src/icons/svg/` | `presentationVisible`, `opacityValue`, `normalizeSVGPaint` (on `shared/core-svg-paint`) | element walkers (xmldom `Element`) | 683/683; gate passed; object-marker wire patch |
+| `core-icons-svg-rs` | `core/src/icons/svg/` | `presentationVisible`, `opacityValue`, `normalizeSVGPaint` (on `shared/core-svg-paint`) | the element walkers as exports (they take an xmldom `Element`, which the bindings cannot carry; their logic is in `shared/core-svg-element`) | 683/683; gate passed; object-marker wire patch |
 | `core-tools-css-rs` | `core/src/tools/css/` | `parseLengthShorthand` | `gradientFillFromCSS`; `lengthShorthandInput` (returns a Valibot schema) | 245/245; gate passed; object-marker wire patch |
 | `core-tools-vector-rs` | `core/src/tools/vector/` | `boundedRasterScale`, `parseVectorNetworkJSON` (on `shared/valibot` and `shared/sg-vector-network`) | the vectorizer registry (module state) | 724/724 with messages; gate passed; `?raw` loader |
 | `core-overlaps-rs` | `core/src/tools/analyze/overlaps/` | 7 exports (`parseNodeTypes`, `matchesParentOverflowScope`, `scoredSeverity`, ...) | node walkers (`SceneGraph`, `SceneNode`) | 2383/2383; gate passed; both wire patches |
@@ -228,7 +229,7 @@ been written, and nothing is wired or enabled.
 | `core-svg-rs` | `core/src/io/formats/svg/` | 11 exports (`formatColor`, `formatSolidColor`, `solidFillOpacity`, `parseSVGViewBox`, ...) | SVG document readers and renderers (`SceneGraph`) | 3731/3731; gate passed; on `shared/xmldom` and `shared/sg-color` |
 | `core-design-tokens-rs` | `core/src/io/formats/design-tokens/` | 20 exports (`referencePath`, `decodeColor`, `colorTokenValue`, `shadowTokenValue`, ...) | token import/export (`SceneGraph`) | 4160/4160 with messages; gate passed; on `shared/valibot` and `shared/sg-color`; record and gate with the `?raw` loader and `--node-arg=--conditions=bun`; `tokenTree` keeps JS object identity, so a group that is also a placed token changes the caller's token as in TS |
 | `core-design-tokens-css-rs` | `core/src/io/formats/design-tokens/css/` | `namesFont`, `formatCSSColor` (on `shared/culori`) | stylesheet readers and patchers (css-tree) | 473/473; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
-| `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown`, `scalePathInfos` (on `shared/svgpath` `round`) | icon providers, placement and recolor (network, `SceneGraph`); `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (`--keep`: walk xmldom `Element`s through helpers no crate ports yet, and need `parseSVGFragment`) | 1035/1035; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
+| `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown`, `scalePathInfos`, `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (on `shared/svgpath` and `shared/core-svg-element`) | icon providers, placement and recolor (network, `SceneGraph`), `pathStrokeLineStyle`, `buildIconData` | 2400/2400; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
 | `core-library-rs` | `core/src/library/` | 7 exports (`canonicalJSONString`, `contentHash`, `isValidLibraryId`, ...) | library publishing and manifest diffs (`SceneGraph`) | 2034/2034; gate passed; `contentHash` on sha2; both wire patches plus a local `read_dyn` patch that escapes marker-shaped plain-object arguments (re-apply after `refresh`) |
 | `core-fig-export-rs` | `core/src/io/formats/fig/export/` | `encodeFigFilePayload` | `.fig` export and record preparation (`SceneGraph`) | 203/203; gate passed; both wire patches; errors compared by class |
 | `core-history-rs` | `core/src/editor/history/` | `diffFields`, `writeRecord` | document change capture and replay (`SceneGraph`, editor) | 599/599; gate passed; bridged with `--as-json T`; errors compared by class |
@@ -289,7 +290,9 @@ string, where TS returns the prototype's value, and `source-metadata-rs` `staleF
 In `design-jsx-tree-rs`, `textLengthJSX` with a `Date` returns an error where TS formats the
 local date, and `plainTextOf` turns lone surrogates into U+FFFD where TS keeps them.
 In `sg-css-rs` and `sg-color-rs`, 14 of culori's 16 non-standard `color(--…)` profiles (`--hsv`, `--xyb`, `--okhsl`, ...; Jzazbz and Jzczhz are ported) return an error where TS returns a color (about 450-550 more lines in `shared/culori`); `parseOkHCLPayload` rejects `1e999` and lone-surrogate escapes that V8 accepts, and `serializeOkHCLPayload(undefined)` gives `"null"` where TS gives `undefined`; in `read-rs`, a style key holding a lone surrogate becomes U+FFFD, and a budget whose `remaining` is a `Date` gives NaN where TS uses the timestamp (as in `inflate-rs`); `genericFontFamilyClass('constructor')` returns null where TS returns a function; in `sg-layout-rs`, a numeric-string grid count is not Auto where TS compares it as a number.
-In `core-icons-rs`, `scalePathInfos` with a number or boolean `d` throws a TypeError where TS
+In `core-icons-rs`, an SVG clipPath that refers to itself recurses without end in both; TS
+likely throws a `RangeError` where Rust overflows the stack and aborts the process (not run), and
+an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathInfos` with a number or boolean `d` throws a TypeError where TS
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
@@ -415,11 +418,10 @@ error paths are covered unit by unit as milestone rows are ported.
    and S6/S7. Slice drivers live in `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith`
    with a crate on `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own
    `scene/` module files, and only the S3 lane edits `scene/mod.rs`.
-2. A unit for the core-icons SVG extractors (xmldom `Element` walkers plus `parseSVGFragment`).
-3. On `shared/valibot`: the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`.
-4. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
-5. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
-6. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+2. On `shared/valibot`: the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`.
+3. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
+4. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
+5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes
 

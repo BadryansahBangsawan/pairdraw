@@ -151,7 +151,8 @@ fn collection_of<'a>(g: &'a Graph, op: Op<'_>) -> R<&'a Collection> {
 
 /// `variableMutator(op)`.
 fn variable_mutator(op: Op<'_>) -> R<Mutator<Variable>> {
-    let name = units(&text(op, "mutator")?);
+    let given = text(op, "mutator")?;
+    let name = units(&given);
     Ok(match name.as_str() {
         "rename" => {
             let value = text(op, "name")?;
@@ -173,13 +174,14 @@ fn variable_mutator(op: Op<'_>) -> R<Mutator<Variable>> {
             Ok(())
         }),
         "throws" => Box::new(|_: &mut Variable| Err("Error: update threw".to_owned())),
-        _ => return Err(invalid(format!("unknown mutator \"{name}\""))),
+        _ => return Err(invalid(format!("unknown mutator \"{}\"", given.spelled()))),
     })
 }
 
 /// `collectionMutator(op)`.
 fn collection_mutator(op: Op<'_>) -> R<Mutator<Collection>> {
-    let name = units(&text(op, "mutator")?);
+    let given = text(op, "mutator")?;
+    let name = units(&given);
     Ok(match name.as_str() {
         "rename" => {
             let value = text(op, "name")?;
@@ -196,7 +198,7 @@ fn collection_mutator(op: Op<'_>) -> R<Mutator<Collection>> {
             })
         }
         "throws" => Box::new(|_: &mut Collection| Err("Error: update threw".to_owned())),
-        _ => return Err(invalid(format!("unknown mutator \"{name}\""))),
+        _ => return Err(invalid(format!("unknown mutator \"{}\"", given.spelled()))),
     })
 }
 

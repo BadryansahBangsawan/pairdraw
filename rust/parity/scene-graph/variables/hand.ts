@@ -401,6 +401,13 @@ export const HAND_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
       state
     ]
   },
+  s('unknown mutators quote lone surrogates', [
+    { op: 'updateVariable', id: '0:6', mutator: '\uD83D' },
+    { op: 'updateVariable', id: '0:6', mutator: 'a\uDC00b' },
+    { op: 'updateVariable', id: '0:6', mutator: '\uD83D\uDE00 \uFDD0 \uFDD00041' },
+    { op: 'updateVariableCollection', id: '0:3', mutator: '\uDFFFx\uD800' },
+    { op: 'updateVariableCollection', id: '0:3', mutator: '\uD83D\uDE00\uFDD0' }
+  ]),
   s('ids with variables', [
     { op: 'applyImportedStateDuring', generator: 'taken', ops: [{ op: 'createCollection', name: 'x' }] },
     { op: 'createNodeWithId', id: '0:6', type: 'FRAME', parent: '0:2' },

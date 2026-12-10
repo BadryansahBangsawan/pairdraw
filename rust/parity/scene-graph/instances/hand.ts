@@ -595,6 +595,14 @@ export const VARIABLE_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
     { op: 'detachInstance', id: '0:8' },
     { op: 'getNode', id: '0:9' },
     { op: 'getNode', id: '0:17' }
+  ]),
+  s('unknown variable mutators quote lone surrogates', [
+    { op: 'createCollection', name: 'Theme' },
+    { op: 'createVariable', name: 'brand', type: 'COLOR', collectionId: '0:13', value: { r: 0, g: 0, b: 1, a: 1 } },
+    { op: 'updateVariable', id: '0:14', mutator: '\uD83D' },
+    { op: 'updateVariable', id: '0:14', mutator: 'a\uDC00b \uFDD0' },
+    { op: 'updateVariableCollection', id: '0:13', mutator: '\uDFFFx\uD800' },
+    { op: 'updateVariableCollection', id: '0:13', mutator: '\uD83D\uDE00\uFDD0' }
   ])
 ]
 

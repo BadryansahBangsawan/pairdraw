@@ -29,6 +29,14 @@ const BASE: Op[] = [create({ overrides: { name: 'A' } }), create({ overrides: { 
 const b = (name: string, ops: Op[]) => ({ name, ops: [...BASE, ...ops] })
 
 export const HISTORY_SCRIPTS: Array<{ name: string; ops: Op[] }> = [
+  b('unknown variable mutators quote lone surrogates', [
+    { op: 'createCollection', name: 'Theme' },
+    { op: 'createVariable', name: 'brand', type: 'COLOR', collectionId: '0:5', value: { r: 0, g: 0, b: 1, a: 1 } },
+    { op: 'updateVariable', id: '0:6', mutator: '\uD83D' },
+    { op: 'updateVariable', id: '0:6', mutator: 'a\uDC00b \uFDD0' },
+    { op: 'updateVariableCollection', id: '0:5', mutator: '\uDFFFx\uD800' },
+    { op: 'updateVariableCollection', id: '0:5', mutator: '\uD83D\uDE00\uFDD0' }
+  ]),
   {
     name: 'no manager',
     ops: [

@@ -1,0 +1,56 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/fig",
+  "unit": "style-runs.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-style-runs-rs",
+  "exports": [
+    {
+      "name": "importStyleRunsWith",
+      "file": "style-runs.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "nc",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "colors",
+          "ts_type": "(Readonly<Record<string, DriverColor | null>> | null)",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textRunVariableBindingsOf",
+      "file": "style-runs.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "override",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

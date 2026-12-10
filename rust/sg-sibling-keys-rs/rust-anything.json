@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/scene-graph",
+  "unit": "sibling-keys.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-sibling-keys-rs",
+  "exports": [
+    {
+      "name": "siblingOrderKeysWith",
+      "file": "sibling-keys.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "sourceKeys",
+          "ts_type": "ReadonlyArray<string | null | undefined>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "suffix",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

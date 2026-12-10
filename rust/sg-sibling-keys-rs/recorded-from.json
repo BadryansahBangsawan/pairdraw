@@ -1,0 +1,15 @@
+{
+  "unit": "sibling-keys.ts",
+  "files": 2,
+  "fingerprint": "df2f734fbcdd1050",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 270,
+  "cases_hash": "240415ce2a1e8973",
+  "generated": 270,
+  "dropped": 0,
+  "inapplicable": 0
+}

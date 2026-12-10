@@ -1,0 +1,15 @@
+{
+  "unit": "paints.ts",
+  "files": 8,
+  "fingerprint": "9496f0b91808ce9b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 539,
+  "cases_hash": "29a0c2dabea5b2a6",
+  "generated": 539,
+  "dropped": 0,
+  "inapplicable": 0
+}

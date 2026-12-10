@@ -181,13 +181,13 @@
       "name": "shaderSource",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 156,
-      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible; how to verify it is an owner decision"
+      "reason": "its paint names a randomHex(20) image from crypto.getRandomValues, so recorded results are random; the port with the random source as an argument is verified with a seeded source in rust/design-jsx-shader-rs (driver rust/parity/design-jsx/paints.ts, ADR-024 update), and these bindings would need an OS RNG dependency that is not approved"
     },
     {
       "name": "shader",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 197,
-      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible; how to verify it is an owner decision"
+      "reason": "its paint names a randomHex(20) image from crypto.getRandomValues, so recorded results are random; the port with the random source as an argument is verified with a seeded source in rust/design-jsx-shader-rs (driver rust/parity/design-jsx/paints.ts, ADR-024 update), and these bindings would need an OS RNG dependency that is not approved"
     }
   ],
   "messages": true,

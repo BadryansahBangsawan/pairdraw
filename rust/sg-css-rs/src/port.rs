@@ -1,39 +1,16 @@
 //! The Rust port of `packages/scene-graph/src/css/`.
 //!
-//! `vp` is postcss-value-parser 4.2.0 and `culori` the parts of culori 4.0.2 the readers reach;
-//! both work on UTF-16 code units and JavaScript arithmetic, as the originals do.
+//! `vp` is postcss-value-parser 4.2.0, working on UTF-16 code units and JavaScript arithmetic as
+//! the original does; culori 4.0.2 comes from the shared `rust/shared/culori` crate.
 
 #![forbid(unsafe_code)]
 
-mod culori;
 mod gradient;
-mod named;
-mod regexes;
 mod vp;
 
 use crate::js;
 use serde_json::{Value, json};
 use vp::{Kind, Node};
-
-/// `color(--x …)` profiles culori registers for its non-CSS spaces. They are not ported.
-const CUSTOM_PROFILES: &[&str] = &[
-    "--cubehelix",
-    "--din99o-lab",
-    "--din99o-lch",
-    "--hsi",
-    "--hsv",
-    "--ictcp",
-    "--jzazbz",
-    "--jzczhz",
-    "--lab-d65",
-    "--lch-d65",
-    "--lchuv",
-    "--luv",
-    "--okhsl",
-    "--okhsv",
-    "--xyb",
-    "--yiq",
-];
 
 /// JavaScript's `String.prototype.trim` whitespace and line terminators.
 fn js_ws(c: char) -> bool {
@@ -684,5 +661,34 @@ mod tests {
             try_parse_color("#ff0000", false),
             Ok(Some([1.0, 0.0, 0.0, 1.0]))
         );
+    }
+
+    #[test]
+    fn wide_colors_fit_the_profile() {
+        // Values from tryParseColor('color(display-p3 1 0 0)') under Node (V8).
+        assert_eq!(
+            try_parse_color("color(display-p3 1 0 0)", false),
+            Ok(Some([
+                0.999_999_999_999_999_4,
+                0.043_490_927_705_857_99,
+                0.045_346_205_655_026_28,
+                1.0
+            ]))
+        );
+        assert_eq!(
+            try_parse_color("color(display-p3 1 0 0)", true),
+            Ok(Some([1.0, 0.0, 0.0, 1.0]))
+        );
+        assert_eq!(try_parse_color("rgb(1e999 0 0)", false), Ok(None));
+        assert!(try_parse_color("color(--xyb 0.1 0 0)", false).is_err());
+    }
+
+    #[test]
+    fn displayable_colors_clamp() {
+        assert_eq!(
+            parse_displayable_color("rgb(300 -20 0 / 50%)"),
+            Ok(Some([1.0, 0.0, 0.0, 0.5]))
+        );
+        assert_eq!(parse_displayable_color("nope"), Ok(None));
     }
 }

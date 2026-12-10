@@ -1,12 +1,12 @@
 //! `css/gradient.ts`: CSS `background-image` layers as gradient paints, with the transforms of
 //! `gradient.ts` it calls.
 
-use super::culori::{js_max, js_min};
 use super::vp::{self, Kind, Node};
 use super::{
     color_json, css_dimension, css_layers, js_trim, lower16, parse_displayable_color, s16,
 };
 use crate::js;
+use culori::{js_max, js_min};
 use ferrigura_jsmath::node::{atan2, cos, hypot, sin};
 use serde_json::{Value, json};
 use std::f64::consts::{PI, SQRT_2};

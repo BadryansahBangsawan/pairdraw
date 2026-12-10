@@ -9,8 +9,14 @@
  */
 import { toUint8Array } from 'js-base64'
 
+import { writeDesignMemory } from '../../../packages/scene-graph/src/design-memory/index.ts'
 import type { FontFamilyStyle } from '../../../packages/scene-graph/src/font-style.ts'
 import type { SceneGraph, SceneNode } from '../../../packages/scene-graph/src/graph.ts'
+import { writeStatusWorkflow } from '../../../packages/scene-graph/src/statuses/index.ts'
+import {
+  rekeyTokenSources,
+  tokenSourcesPluginData
+} from '../../../packages/scene-graph/src/token-sources/index.ts'
 import { applyAnnotation, createAnnotation } from '../../../packages/pen/src/annotations.ts'
 import { penAssets } from '../../../packages/pen/src/assets.ts'
 import {
@@ -19,7 +25,7 @@ import {
   writeLibraryLinks
 } from '../../../packages/pen/src/document-libraries.ts'
 import { convertEffects } from '../../../packages/pen/src/effects.ts'
-import { ellipseArc } from '../../../packages/pen/src/geometry.ts'
+import { ellipseArc, lineNetwork, pathNetwork } from '../../../packages/pen/src/geometry.ts'
 import {
   drawIcon,
   insideComponent,
@@ -59,6 +65,7 @@ import {
   readIconOrigin,
   writeIconOrigin
 } from '../../../packages/pen/src/plugin-data.ts'
+import { parsePenDocument } from '../../../packages/pen/src/read.ts'
 import type { PenDocument, PenImagePaint, PenNode, PenOverride } from '../../../packages/pen/src/schema.ts'
 import { claimSlot, createPenSlot } from '../../../packages/pen/src/slots.ts'
 import { applyTextProps } from '../../../packages/pen/src/text.ts'
@@ -150,6 +157,97 @@ function parseImports(raw: unknown): PenImports {
   return map
 }
 
+function parseReadPenImports(raw: unknown): PenImports {
+  const map = new Map<string, PenImport>()
+  if (raw === undefined) return map
+  if (!isRecord(raw)) throw new InvalidOpError('"imports" must be an object')
+  for (const [alias, entry] of Object.entries(raw)) {
+    if (!isRecord(entry) || typeof entry.path !== 'string' || typeof entry.text !== 'string')
+      throw new InvalidOpError('"imports" values must be {path, text} text')
+    map.set(alias, importedDocument(alias, entry.path, parsePenDocument(entry.text), new Map()))
+  }
+  return map
+}
+
+function collectComponents(nodes: PenNode[], components: Map<string, PenNode>): void {
+  for (const node of nodes) {
+    if (node.reusable) components.set(node.id, node)
+    if (node.children) collectComponents(node.children, components)
+  }
+}
+
+function drawAtFinalSize(build: Build): void {
+  for (const [id, pen] of build.effective) {
+    const node = build.graph.getNode(id)
+    if (!node) continue
+    if (pen.type === 'path') {
+      const network = pathNetwork(pen, node.width, node.height)
+      if (network) node.vectorNetwork = network
+    } else if (pen.type === 'line' && node.type === 'VECTOR') {
+      node.vectorNetwork = lineNetwork(node.width, node.height)
+    }
+  }
+}
+
+function buildPenOnGraph(
+  graph: SceneGraph,
+  doc: PenDocument,
+  options: {
+    images: Map<string, Uint8Array>
+    fonts: Map<string, FontFamilyStyle>
+    imports: PenImports
+    warn: (warning: [string, string]) => void
+  }
+): void {
+  for (const page of graph.getPages(true)) {
+    graph.deleteNode(page.id)
+  }
+  const build: Build = {
+    graph,
+    ctx: buildVarContext(graph, withImports(doc, options.imports), (name) =>
+      options.warn(['unknownVariable', name])
+    ),
+    images: createImageStore(graph, options.images),
+    shaders: undefined,
+    icons: undefined,
+    fonts: options.fonts,
+    components: new Map(),
+    effective: new Map(),
+    instances: new Map(),
+    placements: new Map(),
+    groupIds: new Set(),
+    iconComponents: new Map(),
+    iconPageId: null,
+    replaced: new Set(),
+    onUnknownNodeType: (type) => options.warn(['unknownNodeType', type])
+  }
+  collectComponents(doc.children, build.components)
+  for (const imported of options.imports.values())
+    collectComponents(imported.doc.children, build.components)
+
+  const page = graph.addPage(doc.name ?? doc.children[0]?.name ?? 'Page 1')
+  for (const child of doc.children) createSceneNode(child, page.id, build)
+  const libraryRoots = createLibraryRoots(doc, options.imports, build, createSceneNode)
+  populateInstances(build)
+
+  drawAtFinalSize(build)
+  placeLayers(graph, build.placements, [...build.groupIds])
+  removeUnusedIconComponents(build)
+  markLibraryRoots(graph, libraryRoots)
+
+  if (graph.getPages(true).length === 0) {
+    graph.addPage('Page 1')
+  }
+  if (doc.tokenSources && doc.tokenSources.length > 0) {
+    graph.updateNode(graph.rootId, {
+      pluginData: tokenSourcesPluginData(graph, rekeyTokenSources(graph, doc.tokenSources))
+    })
+  }
+  if (doc.designMemory) writeDesignMemory(graph, doc.designMemory)
+  if (doc.statuses) writeStatusWorkflow(graph, doc.statuses)
+  writeLibraryLinks(graph, doc)
+}
+
 function namedIconSource(name: unknown): PenIconSource | undefined {
   if (name === undefined || name === 'none') return undefined
   if (name === 'rect') {
@@ -204,6 +302,17 @@ function penOpsForRun(): ExtraOps {
   return (name, op, run) => {
     const graph = run.graph
     switch (name) {
+      case 'readPen': {
+        const readWarnings: [string, string][] = []
+        const options = {
+          images: parseFiles(op.images),
+          fonts: parseFonts(op.fonts),
+          imports: parseReadPenImports(op.imports)
+        }
+        const doc = parsePenDocument(text(op, 'text'))
+        buildPenOnGraph(graph, doc, { ...options, warn: (w) => readWarnings.push(w) })
+        return encode(readWarnings)
+      }
       case 'readPenImports':
         return encode(readPenImports(graph))
       case 'readSourceLibraryPublication':

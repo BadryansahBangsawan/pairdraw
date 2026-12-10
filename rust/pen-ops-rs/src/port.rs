@@ -14,7 +14,25 @@ use sg_script::{Op, Script, read};
 const PEN_ID_SESSION: u64 = 2;
 
 fn json_to_js(value: &Json) -> Result<JsValue, String> {
-    js_value::from_json(value)
+    Ok(match value {
+        Json::Null => JsValue::Null,
+        Json::Bool(b) => JsValue::Bool(*b),
+        Json::Num(x) => JsValue::Number(*x),
+        Json::Str(u) => JsValue::String(u.clone()),
+        Json::Arr(items) => JsValue::Array(
+            items
+                .iter()
+                .map(json_to_js)
+                .collect::<Result<Vec<_>, _>>()?,
+        ),
+        Json::Obj(entries) => {
+            let mut map = js_value::JsObject::new();
+            for (k, v) in entries {
+                map.insert(k.as_slice(), json_to_js(v)?);
+            }
+            JsValue::Object(map)
+        }
+    })
 }
 
 fn optional_record(op: Op<'_>, name: &str) -> Result<JsValue, String> {
@@ -139,6 +157,59 @@ fn parse_imports(op: Op<'_>) -> Result<Vec<(String, pen::imports::PenImport)>, S
     }
 }
 
+fn parse_read_pen_images(op: Op<'_>) -> Result<Vec<(String, Vec<u8>)>, String> {
+    match read::field(op, "images") {
+        None => Ok(Vec::new()),
+        Some(Json::Obj(entries)) => entries
+            .iter()
+            .map(|(url, data)| match data {
+                Json::Str(text) => Ok((
+                    String::from_utf16_lossy(url),
+                    pen::images::decode_base64(text)?,
+                )),
+                _ => Err(read::invalid("\"files\" values must be base64 text")),
+            })
+            .collect(),
+        Some(_) => Err(read::invalid("\"files\" must be an object")),
+    }
+}
+
+fn parse_read_pen_imports(op: Op<'_>) -> Result<Vec<(String, pen::imports::PenImport)>, String> {
+    match read::field(op, "imports") {
+        None => Ok(Vec::new()),
+        Some(Json::Obj(entries)) => entries
+            .iter()
+            .map(|(alias, entry)| match entry {
+                Json::Obj(fields) => {
+                    let path = fields
+                        .iter()
+                        .find_map(|(k, v)| (String::from_utf16_lossy(k) == "path").then_some(v));
+                    let text = fields
+                        .iter()
+                        .find_map(|(k, v)| (String::from_utf16_lossy(k) == "text").then_some(v));
+                    match (path, text) {
+                        (Some(Json::Str(p)), Some(Json::Str(t))) => {
+                            let alias_str = String::from_utf16_lossy(alias);
+                            let path_str = String::from_utf16_lossy(p);
+                            let doc = pen::parse_pen_document(t).map_err(|m| m.spelled())?;
+                            let imported =
+                                pen::imports::imported_document(&alias_str, &path_str, &doc, &[]);
+                            Ok((alias_str, imported))
+                        }
+                        _ => Err(read::invalid(
+                            "\"imports\" values must be {path, text} text",
+                        )),
+                    }
+                }
+                _ => Err(read::invalid(
+                    "\"imports\" values must be {path, text} text",
+                )),
+            })
+            .collect(),
+        Some(_) => Err(read::invalid("\"imports\" must be an object")),
+    }
+}
+
 fn rect_icon_draw(
     g: &mut Graph,
     parent_id: &str,
@@ -238,6 +309,27 @@ fn run_pen_op(
     op: Op<'_>,
 ) -> Option<Result<String, String>> {
     Some(match name {
+        "readPen" => (|| {
+            let options = pen::read::ReadPenOptions {
+                images: parse_read_pen_images(op)?,
+                fonts: parse_fonts(op)?,
+                imports: parse_read_pen_imports(op)?,
+            };
+            let text = read::text(op, "text")?;
+            let doc = pen::parse_pen_document(&text.0).map_err(|m| m.spelled())?;
+            let warnings = pen::read::read_pen_with_options(g, &doc, options)?;
+            let list: Vec<String> = warnings
+                .iter()
+                .map(|(kind, value)| {
+                    format!(
+                        "[{},{}]",
+                        pen::encode(&JsValue::String(pen::read::js::text_units(kind))),
+                        pen::encode(&JsValue::String(pen::read::js::text_units(value)))
+                    )
+                })
+                .collect();
+            Ok(format!("[{}]", list.join(",")))
+        })(),
         "readPenImports" => Ok(pen::encode(
             &pen::write::read_pen_imports(g).unwrap_or(JsValue::Undefined),
         )),

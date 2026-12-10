@@ -1,0 +1,318 @@
+{"fn":"geometryBlobToSVGPath","args":[{"$bytes":[1,0,0,0,0,0,0,0,0]}]}
+{"fn":"geometryBlobToSVGPath","args":[{"$bytes":[1,0,0,32,65,0,0,0,0]}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"127.58\" height=\"108.3\" viewBox=\"0 0 127.58 108.3\">\n  <defs>\n    <filter id=\"fx0\" x=\"0\" y=\"0\" width=\"130\" height=\"50\" filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\n      <feDropShadow in=\"SourceGraphic\" dx=\"30\" dy=\"10\" stdDeviation=\"0\" flood-color=\"#000000\" flood-opacity=\"1\" result=\"fx0_dropShadow1\"/>\n    </filter>\n  </defs>\n  <g transform=\"translate(3.3, 22.32) rotate(30, 50, 20)\" filter=\"url(#fx0)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF0000\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"127.58\" height=\"108.3\" viewBox=\"0 0 127.58 108.3\">\n  <defs>\n    <filter id=\"fx0\" x=\"0\" y=\"0\" width=\"130\" height=\"50\" filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\n      <feDropShadow in=\"SourceGraphic\" dx=\"30\" dy=\"10\" stdDeviation=\"0\" flood-color=\"#000000\" flood-opacity=\"1\" result=\"fx0_dropShadow1\"/>\n    </filter>\n  </defs>\n  <g transform=\"translate(3.3, 22.32) rotate(30, 50, 20)\" filter=\"url(#fx0)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF0000\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.6\" height=\"84.64\" viewBox=\"0 0 106.6 84.64\">\n  <g transform=\"translate(3.3, 22.32) translate(0, 40) scale(1, -1) translate(50, 20) rotate(-150) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#0080FF\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.6\" height=\"84.64\" viewBox=\"0 0 106.6 84.64\">\n  <g transform=\"translate(3.3, 22.32) translate(0, 40) scale(1, -1) translate(50, 20) rotate(-150) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#0080FF\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.95\" height=\"64.52\" viewBox=\"0 0 106.95 64.52\">\n  <g transform=\"translate(3.47, 12.26) translate(0, 40) scale(1, -1) translate(50, 20) rotate(165) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#00FF00\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.95\" height=\"64.52\" viewBox=\"0 0 106.95 64.52\">\n  <g transform=\"translate(3.47, 12.26) translate(0, 40) scale(1, -1) translate(50, 20) rotate(165) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#00FF00\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"98.99\" height=\"98.99\" viewBox=\"0 0 98.99 98.99\">\n  <g transform=\"translate(-0.5, 29.5) rotate(45, 50, 20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF00FF\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"98.99\" height=\"98.99\" viewBox=\"0 0 98.99 98.99\">\n  <g transform=\"translate(-0.5, 29.5) rotate(45, 50, 20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF00FF\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"8\" height=\"88\" viewBox=\"0 0 8 88\">\n  <g transform=\"translate(4, 4) rotate(90)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"8\" height=\"88\" viewBox=\"0 0 8 88\">\n  <g transform=\"translate(4, 4) rotate(90)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"88\" height=\"8\" viewBox=\"0 0 88 8\">\n  <g transform=\"translate(84, 4) translate(0, 0) scale(1, -1) rotate(-180)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"88\" height=\"8\" viewBox=\"0 0 88 8\">\n  <g transform=\"translate(84, 4) translate(0, 0) scale(1, -1) rotate(-180)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"41.81\" height=\"80.5\" viewBox=\"0 0 41.81 80.5\">\n  <g transform=\"translate(-42.19, 76.5) translate(80, 0) scale(-1, 1) rotate(-65)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"41.81\" height=\"80.5\" viewBox=\"0 0 41.81 80.5\">\n  <g transform=\"translate(-42.19, 76.5) translate(80, 0) scale(-1, 1) rotate(-65)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"73.53\" height=\"53.89\" viewBox=\"0 0 73.53 53.89\">\n  <g transform=\"translate(69.53, 4) rotate(145)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"73.53\" height=\"53.89\" viewBox=\"0 0 73.53 53.89\">\n  <g transform=\"translate(69.53, 4) rotate(145)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"87.7\" height=\"14.97\" viewBox=\"0 0 87.7 14.97\">\n  <g transform=\"translate(-76, 10.97) translate(80, 0) scale(-1, -1) rotate(175)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"87.7\" height=\"14.97\" viewBox=\"0 0 87.7 14.97\">\n  <g transform=\"translate(-76, 10.97) translate(80, 0) scale(-1, -1) rotate(175)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"35.36\" height=\"83.18\" viewBox=\"0 0 35.36 83.18\">\n  <g transform=\"translate(-48.64, 4) translate(80, 0) scale(-1, 1) rotate(70)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>",{"width":0,"height":0}]}
+{"fn":"parseSVGSize","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"35.36\" height=\"83.18\" viewBox=\"0 0 35.36 83.18\">\n  <g transform=\"translate(-48.64, 4) translate(80, 0) scale(-1, 1) rotate(70)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"127.58\" height=\"108.3\" viewBox=\"0 0 127.58 108.3\">\n  <defs>\n    <filter id=\"fx0\" x=\"0\" y=\"0\" width=\"130\" height=\"50\" filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\n      <feDropShadow in=\"SourceGraphic\" dx=\"30\" dy=\"10\" stdDeviation=\"0\" flood-color=\"#000000\" flood-opacity=\"1\" result=\"fx0_dropShadow1\"/>\n    </filter>\n  </defs>\n  <g transform=\"translate(3.3, 22.32) rotate(30, 50, 20)\" filter=\"url(#fx0)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF0000\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.6\" height=\"84.64\" viewBox=\"0 0 106.6 84.64\">\n  <g transform=\"translate(3.3, 22.32) translate(0, 40) scale(1, -1) translate(50, 20) rotate(-150) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#0080FF\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.95\" height=\"64.52\" viewBox=\"0 0 106.95 64.52\">\n  <g transform=\"translate(3.47, 12.26) translate(0, 40) scale(1, -1) translate(50, 20) rotate(165) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#00FF00\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"98.99\" height=\"98.99\" viewBox=\"0 0 98.99 98.99\">\n  <g transform=\"translate(-0.5, 29.5) rotate(45, 50, 20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF00FF\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"8\" height=\"88\" viewBox=\"0 0 8 88\">\n  <g transform=\"translate(4, 4) rotate(90)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"88\" height=\"8\" viewBox=\"0 0 88 8\">\n  <g transform=\"translate(84, 4) translate(0, 0) scale(1, -1) rotate(-180)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"41.81\" height=\"80.5\" viewBox=\"0 0 41.81 80.5\">\n  <g transform=\"translate(-42.19, 76.5) translate(80, 0) scale(-1, 1) rotate(-65)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"73.53\" height=\"53.89\" viewBox=\"0 0 73.53 53.89\">\n  <g transform=\"translate(69.53, 4) rotate(145)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"87.7\" height=\"14.97\" viewBox=\"0 0 87.7 14.97\">\n  <g transform=\"translate(-76, 10.97) translate(80, 0) scale(-1, -1) rotate(175)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"parseSVGViewBox","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"35.36\" height=\"83.18\" viewBox=\"0 0 35.36 83.18\">\n  <g transform=\"translate(-48.64, 4) translate(80, 0) scale(-1, 1) rotate(70)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":312,"height":12,"viewBox":"0 0 312 12"},"children":[{"tag":"g","attrs":{"transform":"translate(6, 6)"},"children":[{"tag":"line","attrs":{"x1":3,"y1":-3,"x2":297,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-linecap":"round"},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(6, 6)"},"children":[{"tag":"line","attrs":{"x1":3,"y1":-3,"x2":297,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-linecap":"round"},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"line","attrs":{"x1":3,"y1":-3,"x2":297,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-linecap":"round"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":312,"height":12,"viewBox":"0 0 312 12"},"children":[{"tag":"g","attrs":{"transform":"translate(6, 6)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-3,"x2":300,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-dasharray":"10 5","stroke-dashoffset":5},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(6, 6)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-3,"x2":300,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-dasharray":"10 5","stroke-dashoffset":5},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"line","attrs":{"x1":0,"y1":-3,"x2":300,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-dasharray":"10 5","stroke-dashoffset":5},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":112,"height":12,"viewBox":"0 0 112 12"},"children":[{"tag":"g","attrs":{"transform":"translate(6, 6)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-3,"x2":100,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-dasharray":"9.52 4.76","stroke-dashoffset":4.76},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(6, 6)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-3,"x2":100,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-dasharray":"9.52 4.76","stroke-dashoffset":4.76},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"line","attrs":{"x1":0,"y1":-3,"x2":100,"y2":-3,"fill":"none","stroke":"#000000","stroke-width":6,"stroke-dasharray":"9.52 4.76","stroke-dashoffset":4.76},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":120,"height":40,"viewBox":"0 0 120 40"},"children":[{"tag":"g","attrs":{},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0},"children":[]},{"tag":"g","attrs":{"transform":"translate(40, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4},"children":[]}]},{"tag":"g","attrs":{"transform":"translate(80, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000"},"children":[]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0},"children":[]},{"tag":"g","attrs":{"transform":"translate(40, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4},"children":[]}]},{"tag":"g","attrs":{"transform":"translate(80, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000"},"children":[]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(40, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4},"children":[]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4},"children":[]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(80, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000"},"children":[]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000"},"children":[]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":120,"height":40,"viewBox":"0 0 120 40"},"children":[{"tag":"g","attrs":{},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0)"},"children":[]},{"tag":"g","attrs":{"transform":"translate(40, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.4)"},"children":[]}]},{"tag":"g","attrs":{"transform":"translate(80, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0)"},"children":[]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0)"},"children":[]},{"tag":"g","attrs":{"transform":"translate(40, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.4)"},"children":[]}]},{"tag":"g","attrs":{"transform":"translate(80, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0)"},"children":[]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0)"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(40, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.4)"},"children":[]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.4)"},"children":[]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(80, 0)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0)"},"children":[]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0)"},"children":[]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.5},"children":[]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.5},"children":[]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.5)"},"children":[]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.5)"},"children":[]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000"},"children":[]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000"},"children":[]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":41,"height":41,"viewBox":"0 0 41 41"},"children":[{"tag":"g","attrs":{"transform":"translate(0.5, 0.5)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4,"stroke":"#FF0000","stroke-width":1},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(0.5, 0.5)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4,"stroke":"#FF0000","stroke-width":1},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.4,"stroke":"#FF0000","stroke-width":1},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":42,"height":42,"viewBox":"0 0 42 42"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#FF0000","fill-opacity":0.4},"children":[]},{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#0000FF","stroke":"#000000","stroke-width":2,"stroke-opacity":0.5},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#FF0000","fill-opacity":0.4},"children":[]},{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#0000FF","stroke":"#000000","stroke-width":2,"stroke-opacity":0.5},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#FF0000","fill-opacity":0.4},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#0000FF","stroke":"#000000","stroke-width":2,"stroke-opacity":0.5},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":42,"height":42,"viewBox":"0 0 42 42"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"#000000","stroke-width":2,"stroke-opacity":0.4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"#000000","stroke-width":2,"stroke-opacity":0.4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"#000000","stroke-width":2,"stroke-opacity":0.4},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":42,"height":42,"viewBox":"0 0 42 42"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"#000000","stroke-width":2},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"#000000","stroke-width":2},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"#000000","stroke-width":2},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":42,"height":42,"viewBox":"0 0 42 42"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"color(display-p3 0 0 0)","stroke-width":2,"stroke-opacity":0.4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"color(display-p3 0 0 0)","stroke-width":2,"stroke-opacity":0.4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"none","stroke":"color(display-p3 0 0 0)","stroke-width":2,"stroke-opacity":0.4},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":20,"viewBox":"0 0 40 20"},"children":[{"tag":"g","attrs":{},"children":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"#000000","fill-opacity":0.4,"xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"#FF0000","fill-opacity":1},"children":["b"]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{},"children":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"#000000","fill-opacity":0.4,"xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"#FF0000","fill-opacity":1},"children":["b"]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"#000000","fill-opacity":0.4,"xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"#FF0000","fill-opacity":1},"children":["b"]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"tspan","attrs":{},"children":["A"]}]}
+{"fn":"renderSVGNode","args":[{"tag":"tspan","attrs":{"fill":"#FF0000","fill-opacity":1},"children":["b"]}]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":20,"viewBox":"0 0 40 20"},"children":[{"tag":"g","attrs":{},"children":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"#000000","xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"#000000","fill-opacity":0.2},"children":["b"]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{},"children":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"#000000","xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"#000000","fill-opacity":0.2},"children":["b"]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"#000000","xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"#000000","fill-opacity":0.2},"children":["b"]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"tspan","attrs":{"fill":"#000000","fill-opacity":0.2},"children":["b"]}]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":20,"viewBox":"0 0 40 20"},"children":[{"tag":"g","attrs":{},"children":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"color(display-p3 0 0 0)","xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"color(display-p3 0 0 0 / 0.2)"},"children":["b"]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{},"children":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"color(display-p3 0 0 0)","xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"color(display-p3 0 0 0 / 0.2)"},"children":["b"]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"text","attrs":{"x":0,"y":14,"font-family":"Inter","font-size":14,"fill":"color(display-p3 0 0 0)","xml:space":"preserve"},"children":[{"tag":"tspan","attrs":{},"children":["A"]},{"tag":"tspan","attrs":{"fill":"color(display-p3 0 0 0 / 0.2)"},"children":["b"]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"tspan","attrs":{"fill":"color(display-p3 0 0 0 / 0.2)"},"children":["b"]}]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":42,"height":42,"viewBox":"0 0 42 42"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.5,"stroke":"#000000","stroke-width":2,"stroke-opacity":0.5},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.5,"stroke":"#000000","stroke-width":2,"stroke-opacity":0.5},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"#000000","fill-opacity":0.5,"stroke":"#000000","stroke-width":2,"stroke-opacity":0.5},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":42,"height":42,"viewBox":"0 0 42 42"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.5)","stroke":"color(display-p3 0 0 0)","stroke-width":2,"stroke-opacity":0.5},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.5)","stroke":"color(display-p3 0 0 0)","stroke-width":2,"stroke-opacity":0.5},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.5)","stroke":"color(display-p3 0 0 0)","stroke-width":2,"stroke-opacity":0.5},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"currentColor","fill-opacity":0.4},"children":[]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"currentColor","fill-opacity":0.4},"children":[]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.4)"},"children":[]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"color(display-p3 0 0 0 / 0.4)"},"children":[]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"currentColor"},"children":[]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":40,"height":40,"fill":"currentColor"},"children":[]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":40,"height":40,"viewBox":"0 0 40 40"},"children":[{"tag":"g","attrs":{},"children":[{"tag":"path","attrs":{"d":"M0 0","fill":"#000000","fill-opacity":0.5,"stroke":"none"},"children":[]},{"tag":"path","attrs":{"d":"M0 0","fill":"#0000FF"},"children":[]},{"tag":"path","attrs":{"d":"M10 0","fill":"#FF0000","fill-opacity":0.4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{},"children":[{"tag":"path","attrs":{"d":"M0 0","fill":"#000000","fill-opacity":0.5,"stroke":"none"},"children":[]},{"tag":"path","attrs":{"d":"M0 0","fill":"#0000FF"},"children":[]},{"tag":"path","attrs":{"d":"M10 0","fill":"#FF0000","fill-opacity":0.4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M0 0","fill":"#000000","fill-opacity":0.5,"stroke":"none"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M0 0","fill":"#0000FF"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M10 0","fill":"#FF0000","fill-opacity":0.4},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":122,"height":82,"viewBox":"0 0 122 82"},"children":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"path","attrs":{"d":"M55.01 3.33C57.76 1.49 62.24 1.49 64.99 3.33L115.01 36.67C117.76 38.51 117.76 41.49 115.01 43.33L64.99 76.67C62.24 78.51 57.76 78.51 55.01 76.67L4.99 43.33C2.24 41.49 2.24 38.51 4.99 36.67Z","fill":"none","stroke":"#000000","stroke-width":2},"children":[]},{"tag":"g","attrs":{"transform":"translate(34, 24)"},"children":[{"tag":"text","attrs":{"x":26,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"path","attrs":{"d":"M55.01 3.33C57.76 1.49 62.24 1.49 64.99 3.33L115.01 36.67C117.76 38.51 117.76 41.49 115.01 43.33L64.99 76.67C62.24 78.51 57.76 78.51 55.01 76.67L4.99 43.33C2.24 41.49 2.24 38.51 4.99 36.67Z","fill":"none","stroke":"#000000","stroke-width":2},"children":[]},{"tag":"g","attrs":{"transform":"translate(34, 24)"},"children":[{"tag":"text","attrs":{"x":26,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M55.01 3.33C57.76 1.49 62.24 1.49 64.99 3.33L115.01 36.67C117.76 38.51 117.76 41.49 115.01 43.33L64.99 76.67C62.24 78.51 57.76 78.51 55.01 76.67L4.99 43.33C2.24 41.49 2.24 38.51 4.99 36.67Z","fill":"none","stroke":"#000000","stroke-width":2},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(34, 24)"},"children":[{"tag":"text","attrs":{"x":26,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"text","attrs":{"x":26,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":122,"height":82,"viewBox":"0 0 122 82"},"children":[{"tag":"defs","attrs":{},"children":[{"tag":"clipPath","attrs":{"id":"clip0"},"children":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z"},"children":[]}]}]},{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z","fill":"none","stroke":"#000000","stroke-width":2},"children":[]},{"tag":"path","attrs":{"d":"M0 20C0 31.05 26.86 40 60 40C93.14 40 120 31.05 120 20","fill":"none","stroke":"#000000","stroke-width":2,"clip-path":"url(#clip0)"},"children":[]},{"tag":"g","attrs":{"transform":"translate(8, 48)"},"children":[{"tag":"text","attrs":{"x":52,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]}]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"defs","attrs":{},"children":[{"tag":"clipPath","attrs":{"id":"clip0"},"children":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z"},"children":[]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"clipPath","attrs":{"id":"clip0"},"children":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z"},"children":[]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z"},"children":[]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(1, 1)"},"children":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z","fill":"none","stroke":"#000000","stroke-width":2},"children":[]},{"tag":"path","attrs":{"d":"M0 20C0 31.05 26.86 40 60 40C93.14 40 120 31.05 120 20","fill":"none","stroke":"#000000","stroke-width":2,"clip-path":"url(#clip0)"},"children":[]},{"tag":"g","attrs":{"transform":"translate(8, 48)"},"children":[{"tag":"text","attrs":{"x":52,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M0 20C0 8.95 26.86 0 60 0C93.14 0 120 8.95 120 20L120 60C120 71.05 93.14 80 60 80C26.86 80 0 71.05 0 60Z","fill":"none","stroke":"#000000","stroke-width":2},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"path","attrs":{"d":"M0 20C0 31.05 26.86 40 60 40C93.14 40 120 31.05 120 20","fill":"none","stroke":"#000000","stroke-width":2,"clip-path":"url(#clip0)"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(8, 48)"},"children":[{"tag":"text","attrs":{"x":52,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"text","attrs":{"x":52,"y":16,"font-family":"Inter","font-size":16,"font-weight":500,"fill":"#000000","fill-opacity":0.8,"text-anchor":"middle","letter-spacing":-0.18},"children":[""]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":127.58,"height":108.3,"viewBox":"0 0 127.58 108.3"},"children":[{"tag":"defs","attrs":{},"children":[{"tag":"filter","attrs":{"id":"fx0","x":0,"y":0,"width":130,"height":50,"filterUnits":"userSpaceOnUse","color-interpolation-filters":"sRGB"},"children":[{"tag":"feDropShadow","attrs":{"in":"SourceGraphic","dx":30,"dy":10,"stdDeviation":0,"flood-color":"#000000","flood-opacity":1,"result":"fx0_dropShadow1"},"children":[]}]}]},{"tag":"g","attrs":{"transform":"translate(3.3, 22.32) rotate(30, 50, 20)","filter":"url(#fx0)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#FF0000"},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"defs","attrs":{},"children":[{"tag":"filter","attrs":{"id":"fx0","x":0,"y":0,"width":130,"height":50,"filterUnits":"userSpaceOnUse","color-interpolation-filters":"sRGB"},"children":[{"tag":"feDropShadow","attrs":{"in":"SourceGraphic","dx":30,"dy":10,"stdDeviation":0,"flood-color":"#000000","flood-opacity":1,"result":"fx0_dropShadow1"},"children":[]}]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"filter","attrs":{"id":"fx0","x":0,"y":0,"width":130,"height":50,"filterUnits":"userSpaceOnUse","color-interpolation-filters":"sRGB"},"children":[{"tag":"feDropShadow","attrs":{"in":"SourceGraphic","dx":30,"dy":10,"stdDeviation":0,"flood-color":"#000000","flood-opacity":1,"result":"fx0_dropShadow1"},"children":[]}]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"feDropShadow","attrs":{"in":"SourceGraphic","dx":30,"dy":10,"stdDeviation":0,"flood-color":"#000000","flood-opacity":1,"result":"fx0_dropShadow1"},"children":[]},3]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(3.3, 22.32) rotate(30, 50, 20)","filter":"url(#fx0)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#FF0000"},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#FF0000"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":106.6,"height":84.64,"viewBox":"0 0 106.6 84.64"},"children":[{"tag":"g","attrs":{"transform":"translate(3.3, 22.32) translate(0, 40) scale(1, -1) translate(50, 20) rotate(-150) translate(-50, -20)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#0080FF"},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(3.3, 22.32) translate(0, 40) scale(1, -1) translate(50, 20) rotate(-150) translate(-50, -20)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#0080FF"},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#0080FF"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":106.95,"height":64.52,"viewBox":"0 0 106.95 64.52"},"children":[{"tag":"g","attrs":{"transform":"translate(3.47, 12.26) translate(0, 40) scale(1, -1) translate(50, 20) rotate(165) translate(-50, -20)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#00FF00"},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(3.47, 12.26) translate(0, 40) scale(1, -1) translate(50, 20) rotate(165) translate(-50, -20)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#00FF00"},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#00FF00"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":98.99,"height":98.99,"viewBox":"0 0 98.99 98.99"},"children":[{"tag":"g","attrs":{"transform":"translate(-0.5, 29.5) rotate(45, 50, 20)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#FF00FF"},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(-0.5, 29.5) rotate(45, 50, 20)"},"children":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#FF00FF"},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"rect","attrs":{"width":100,"height":40,"fill":"#FF00FF"},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":8,"height":88,"viewBox":"0 0 8 88"},"children":[{"tag":"g","attrs":{"transform":"translate(4, 4) rotate(90)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(4, 4) rotate(90)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]},2]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":88,"height":8,"viewBox":"0 0 88 8"},"children":[{"tag":"g","attrs":{"transform":"translate(84, 4) translate(0, 0) scale(1, -1) rotate(-180)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(84, 4) translate(0, 0) scale(1, -1) rotate(-180)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":41.81,"height":80.5,"viewBox":"0 0 41.81 80.5"},"children":[{"tag":"g","attrs":{"transform":"translate(-42.19, 76.5) translate(80, 0) scale(-1, 1) rotate(-65)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(-42.19, 76.5) translate(80, 0) scale(-1, 1) rotate(-65)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":73.53,"height":53.89,"viewBox":"0 0 73.53 53.89"},"children":[{"tag":"g","attrs":{"transform":"translate(69.53, 4) rotate(145)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(69.53, 4) rotate(145)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":87.7,"height":14.97,"viewBox":"0 0 87.7 14.97"},"children":[{"tag":"g","attrs":{"transform":"translate(-76, 10.97) translate(80, 0) scale(-1, -1) rotate(175)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(-76, 10.97) translate(80, 0) scale(-1, -1) rotate(175)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]},1]}
+{"fn":"renderSVGNode","args":[{"tag":"svg","attrs":{"xmlns":"http://www.w3.org/2000/svg","xmlns:xlink":"http://www.w3.org/1999/xlink","width":35.36,"height":83.18,"viewBox":"0 0 35.36 83.18"},"children":[{"tag":"g","attrs":{"transform":"translate(-48.64, 4) translate(80, 0) scale(-1, 1) rotate(70)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]}]}]}
+{"fn":"renderSVGNode","args":[{"tag":"g","attrs":{"transform":"translate(-48.64, 4) translate(80, 0) scale(-1, 1) rotate(70)"},"children":[{"tag":"line","attrs":{"x1":0,"y1":-2,"x2":80,"y2":-2,"fill":"none","stroke":"#000000","stroke-width":4},"children":[]}]},1]}
+{"fn":"round","args":[312]}
+{"fn":"round","args":[12]}
+{"fn":"round","args":[6]}
+{"fn":"round","args":[0]}
+{"fn":"round","args":[3]}
+{"fn":"round","args":[-3]}
+{"fn":"round","args":[297]}
+{"fn":"round","args":[10]}
+{"fn":"round","args":[5]}
+{"fn":"round","args":[300]}
+{"fn":"round","args":[112]}
+{"fn":"round","args":[100]}
+{"fn":"round","args":[9.523809523809524]}
+{"fn":"round","args":[4.761904761904762]}
+{"fn":"round","args":[120]}
+{"fn":"round","args":[40]}
+{"fn":"round","args":[0.4]}
+{"fn":"round","args":[80]}
+{"fn":"round","args":[1]}
+{"fn":"round","args":[0.5]}
+{"fn":"round","args":[41]}
+{"fn":"round","args":[42]}
+{"fn":"round","args":[2]}
+{"fn":"round","args":[20]}
+{"fn":"round","args":[0.2]}
+{"fn":"round","args":[0.5019607843137255]}
+{"fn":"round","args":[0,2]}
+{"fn":"round","args":[10,2]}
+{"fn":"round","args":[122]}
+{"fn":"round","args":[82]}
+{"fn":"round","args":[55.00769823397294]}
+{"fn":"round","args":[3.328201177351375]}
+{"fn":"round","args":[57.76487036574929]}
+{"fn":"round","args":[1.4900864228338055]}
+{"fn":"round","args":[62.23512963425071]}
+{"fn":"round","args":[64.99230176602707]}
+{"fn":"round","args":[115.00769823397293]}
+{"fn":"round","args":[36.671798822648626]}
+{"fn":"round","args":[117.76487036574929]}
+{"fn":"round","args":[38.509913577166195]}
+{"fn":"round","args":[41.490086422833805]}
+{"fn":"round","args":[43.328201177351374]}
+{"fn":"round","args":[76.67179882264863]}
+{"fn":"round","args":[78.50991357716619]}
+{"fn":"round","args":[4.9923017660270625]}
+{"fn":"round","args":[2.235129634250708]}
+{"fn":"round","args":[34]}
+{"fn":"round","args":[24]}
+{"fn":"round","args":[0.8]}
+{"fn":"round","args":[-0.17600000000000002]}
+{"fn":"round","args":[26]}
+{"fn":"round","args":[8.954305004]}
+{"fn":"round","args":[26.862915012000002]}
+{"fn":"round","args":[60]}
+{"fn":"round","args":[93.137084988]}
+{"fn":"round","args":[71.045694996]}
+{"fn":"round","args":[31.045694996]}
+{"fn":"round","args":[8]}
+{"fn":"round","args":[48]}
+{"fn":"round","args":[52]}
+{"fn":"round","args":[127.58330249197917]}
+{"fn":"round","args":[108.30127018922242]}
+{"fn":"round","args":[3.3012701892219383]}
+{"fn":"round","args":[22.32050807568877]}
+{"fn":"round","args":[29.999999999999996]}
+{"fn":"round","args":[3.3]}
+{"fn":"round","args":[22.32]}
+{"fn":"round","args":[30]}
+{"fn":"round","args":[50]}
+{"fn":"round","args":[130]}
+{"fn":"round","args":[106.60254037844386]}
+{"fn":"round","args":[84.64101615137756]}
+{"fn":"round","args":[3.30127018922191]}
+{"fn":"round","args":[22.320508075688757]}
+{"fn":"round","args":[-150.00000000000003]}
+{"fn":"round","args":[-150]}
+{"fn":"round","args":[106.94534443300728]}
+{"fn":"round","args":[64.51893756181474]}
+{"fn":"round","args":[3.4726722165034545]}
+{"fn":"round","args":[12.259468780907518]}
+{"fn":"round","args":[165.00000000000003]}
+{"fn":"round","args":[3.47]}
+{"fn":"round","args":[12.26]}
+{"fn":"round","args":[165]}
+{"fn":"round","args":[98.99494936611666]}
+{"fn":"round","args":[-0.5025253169416644]}
+{"fn":"round","args":[29.497474683058325]}
+{"fn":"round","args":[44.99999999999999]}
+{"fn":"round","args":[-0.5]}
+{"fn":"round","args":[29.5]}
+{"fn":"round","args":[45]}
+{"fn":"round","args":[88]}
+{"fn":"round","args":[4]}
+{"fn":"round","args":[90]}
+{"fn":"round","args":[-2]}
+{"fn":"round","args":[84]}
+{"fn":"round","args":[-180]}
+{"fn":"round","args":[41.809460939255956]}
+{"fn":"round","args":[80.50462296293199]}
+{"fn":"round","args":[-42.190539060744044]}
+{"fn":"round","args":[76.50462296293199]}
+{"fn":"round","args":[-65]}
+{"fn":"round","args":[-42.19]}
+{"fn":"round","args":[76.5]}
+{"fn":"round","args":[73.53216354311934]}
+{"fn":"round","args":[53.8861149080837]}
+{"fn":"round","args":[69.53216354311934]}
+{"fn":"round","args":[145.00000000000003]}
+{"fn":"round","args":[69.53]}
+{"fn":"round","args":[145]}
+{"fn":"round","args":[87.69557584734034]}
+{"fn":"round","args":[14.972459419812807]}
+{"fn":"round","args":[-76]}
+{"fn":"round","args":[10.972459419812807]}
+{"fn":"round","args":[175.00000000000003]}
+{"fn":"round","args":[10.97]}
+{"fn":"round","args":[175]}
+{"fn":"round","args":[35.361611466054086]}
+{"fn":"round","args":[83.17540966287316]}
+{"fn":"round","args":[-48.638388533945914]}
+{"fn":"round","args":[70]}
+{"fn":"round","args":[-48.64]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0,"visible":true},"display-p3"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0,"visible":true},"display-p3",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"display-p3"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"display-p3",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"display-p3"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"display-p3",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":0.5,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":0.5,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":0.5,"visible":true},"display-p3"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":0.5,"visible":true},"display-p3",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":1,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":1,"a":1},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5019607843137255},"opacity":0.5019607843137255,"visible":true,"blendMode":{"$undefined":true}},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5019607843137255},"opacity":0.5019607843137255,"visible":true,"blendMode":{"$undefined":true}},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5019607843137255},"opacity":0.5019607843137255,"visible":true,"blendMode":{"$undefined":true}},"display-p3"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5019607843137255},"opacity":0.5019607843137255,"visible":true,"blendMode":{"$undefined":true}},"display-p3",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"display-p3",true]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.4,"visible":true},"srgb",true]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"display-p3",true]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"opacity":0.8,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":1},"opacity":1,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0.5,"b":1,"a":1},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":0.5,"b":1,"a":1},"opacity":1,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":1,"b":0,"a":1},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":0,"g":1,"b":0,"a":1},"opacity":1,"visible":true},"srgb",false]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":1,"a":1},"opacity":1,"visible":true},"srgb"]}
+{"fn":"solidFillOpacity","args":[{"type":"SOLID","color":{"r":1,"g":0,"b":1,"a":1},"opacity":1,"visible":true},"srgb",false]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"127.58\" height=\"108.3\" viewBox=\"0 0 127.58 108.3\">\n  <defs>\n    <filter id=\"fx0\" x=\"0\" y=\"0\" width=\"130\" height=\"50\" filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\n      <feDropShadow in=\"SourceGraphic\" dx=\"30\" dy=\"10\" stdDeviation=\"0\" flood-color=\"#000000\" flood-opacity=\"1\" result=\"fx0_dropShadow1\"/>\n    </filter>\n  </defs>\n  <g transform=\"translate(3.3, 22.32) rotate(30, 50, 20)\" filter=\"url(#fx0)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF0000\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.6\" height=\"84.64\" viewBox=\"0 0 106.6 84.64\">\n  <g transform=\"translate(3.3, 22.32) translate(0, 40) scale(1, -1) translate(50, 20) rotate(-150) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#0080FF\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"106.95\" height=\"64.52\" viewBox=\"0 0 106.95 64.52\">\n  <g transform=\"translate(3.47, 12.26) translate(0, 40) scale(1, -1) translate(50, 20) rotate(165) translate(-50, -20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#00FF00\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"98.99\" height=\"98.99\" viewBox=\"0 0 98.99 98.99\">\n  <g transform=\"translate(-0.5, 29.5) rotate(45, 50, 20)\">\n    <rect width=\"100\" height=\"40\" fill=\"#FF00FF\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"8\" height=\"88\" viewBox=\"0 0 8 88\">\n  <g transform=\"translate(4, 4) rotate(90)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"88\" height=\"8\" viewBox=\"0 0 88 8\">\n  <g transform=\"translate(84, 4) translate(0, 0) scale(1, -1) rotate(-180)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"41.81\" height=\"80.5\" viewBox=\"0 0 41.81 80.5\">\n  <g transform=\"translate(-42.19, 76.5) translate(80, 0) scale(-1, 1) rotate(-65)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"73.53\" height=\"53.89\" viewBox=\"0 0 73.53 53.89\">\n  <g transform=\"translate(69.53, 4) rotate(145)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"87.7\" height=\"14.97\" viewBox=\"0 0 87.7 14.97\">\n  <g transform=\"translate(-76, 10.97) translate(80, 0) scale(-1, -1) rotate(175)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}
+{"fn":"svgRootId","args":["<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"35.36\" height=\"83.18\" viewBox=\"0 0 35.36 83.18\">\n  <g transform=\"translate(-48.64, 4) translate(80, 0) scale(-1, 1) rotate(70)\">\n    <line x1=\"0\" y1=\"-2\" x2=\"80\" y2=\"-2\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\"/>\n  </g>\n</svg>"]}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/io/formats/svg/",
+  "files": 17,
+  "fingerprint": "b52a44d75f37307b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 2145,
+  "cases_hash": "30cf0e720d068795",
+  "generated": 2145,
+  "dropped": 0,
+  "inapplicable": 0
+}

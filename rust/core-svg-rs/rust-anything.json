@@ -1,0 +1,416 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/svg/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-svg-rs",
+  "exports": [
+    {
+      "name": "solidFillOpacity",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 109,
+      "params": [
+        {
+          "name": "fill",
+          "ts_type": "Fill",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "colorSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "separate",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noiseDensityTable",
+      "file": "packages/core/src/io/formats/svg/grain.ts",
+      "line": 30,
+      "params": [
+        {
+          "name": "density",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "mirrored",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseSVGViewBox",
+      "file": "packages/core/src/io/formats/svg/metadata.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "svg",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseSVGSize",
+      "file": "packages/core/src/io/formats/svg/metadata.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "svg",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallback",
+          "ts_type": "Size",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Size",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "svgRootId",
+      "file": "packages/core/src/io/formats/svg/metadata.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "svg",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSVGMarkup",
+      "file": "packages/core/src/io/formats/svg/metadata.ts",
+      "line": 50,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSVGNode",
+      "file": "packages/core/src/io/formats/svg/node.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "node",
+          "ts_type": "SVGNode",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "indent",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "round",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "n",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "decimals",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "geometryBlobToSVGPath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "blob",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "decimals",
+          "ts_type": "number | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "openPathElements",
+      "file": "packages/core/src/io/formats/svg/arrows.ts",
+      "line": 63,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "arrowHeadElements",
+      "file": "packages/core/src/io/formats/svg/arrows.ts",
+      "line": 128,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "vectorArrowHeads",
+      "file": "packages/core/src/io/formats/svg/arrows.ts",
+      "line": 141,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "nextDefId",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 69,
+      "reason": "uses `SVGExportContext`, which has function members"
+    },
+    {
+      "name": "formatColor",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 73,
+      "reason": "needs convertColor, colorToProfileCSS and colorToHex, ported only in the napi crate sg-color-rs"
+    },
+    {
+      "name": "formatSolidColor",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 92,
+      "reason": "calls formatColor, which needs sg-color-rs code"
+    },
+    {
+      "name": "resolveFill",
+      "file": "packages/core/src/io/formats/svg/defs.ts",
+      "line": 259,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "parseSVGDocument",
+      "file": "packages/core/src/io/formats/svg/document.ts",
+      "line": 19,
+      "reason": "uses `Document`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "parseSVGFragment",
+      "file": "packages/core/src/io/formats/svg/document.ts",
+      "line": 27,
+      "reason": "uses `Document`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createFilterDef",
+      "file": "packages/core/src/io/formats/svg/effects.ts",
+      "line": 110,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "renderRegionSVG",
+      "file": "packages/core/src/io/formats/svg/export.ts",
+      "line": 1220,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderNodesToSVG",
+      "file": "packages/core/src/io/formats/svg/export.ts",
+      "line": 1266,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderNodeSVGElement",
+      "file": "packages/core/src/io/formats/svg/export.ts",
+      "line": 1323,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "FilterBuilder",
+      "file": "packages/core/src/io/formats/svg/filter.ts",
+      "line": 20,
+      "reason": "class: public field `primitives`, accessor `colorSpace`, accessor `documentColorSpace`, method `push` takes a rest parameter"
+    },
+    {
+      "name": "floodColor",
+      "file": "packages/core/src/io/formats/svg/filter.ts",
+      "line": 11,
+      "reason": "uses `SVGExportContext`, which has function members"
+    },
+    {
+      "name": "noiseFilter",
+      "file": "packages/core/src/io/formats/svg/grain.ts",
+      "line": 46,
+      "reason": "uses `FilterBuilder`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "textureFilter",
+      "file": "packages/core/src/io/formats/svg/grain.ts",
+      "line": 120,
+      "reason": "uses `FilterBuilder`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareSVGImport",
+      "file": "packages/core/src/io/formats/svg/import.ts",
+      "line": 43,
+      "reason": "uses `SVGVectorizeResult`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createSVGNodesFromImport",
+      "file": "packages/core/src/io/formats/svg/import.ts",
+      "line": 175,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createSVGNodes",
+      "file": "packages/core/src/io/formats/svg/import.ts",
+      "line": 208,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "svg",
+      "file": "packages/core/src/io/formats/svg/node.ts",
+      "line": 25,
+      "reason": "takes a rest parameter"
+    },
+    {
+      "name": "roundedPolygonPath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 83,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "makePolygonPoints",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 87,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "roundedRectPath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 108,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "arcPath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 140,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "svgPathSink",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 185,
+      "reason": "uses `PathSink`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "boxOutlinePath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 215,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "nodeOutlinePath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 232,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeWithTextOutlinePath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 251,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeWithTextDetailsPath",
+      "file": "packages/core/src/io/formats/svg/paths.ts",
+      "line": 267,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "alignedStroke",
+      "file": "packages/core/src/io/formats/svg/strokes.ts",
+      "line": 40,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "alignedStrokeElement",
+      "file": "packages/core/src/io/formats/svg/strokes.ts",
+      "line": 49,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeWithTextDetailElements",
+      "file": "packages/core/src/io/formats/svg/strokes.ts",
+      "line": 88,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

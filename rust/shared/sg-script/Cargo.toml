@@ -1,0 +1,23 @@
+[package]
+name = "sg-script"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The scene-graph parity script interpreter (rust/parity/scene-graph/core.ts) over pairdraw-scene-graph, with an extension point for slice drivers"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+indexmap = "2"
+js-json = { path = "../js-json" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

@@ -19,6 +19,10 @@
  *
  * Values use the markers of `core/codec.ts` both ways. Members that forward into `Variables.*`,
  * `Instances.*` or `HitTest.*` belong to slices S3, S4 and S2 and fail with `InvalidOp`.
+ *
+ * A slice driver reuses all of this through `runGraphScriptWith(script, extraOps)`: its
+ * `ExtraOps` function handles the slice's own operations and the op readers exported here parse
+ * their arguments. The Rust counterpart is `sg_script::run_graph_script_with`.
  */
 import * as v from 'valibot'
 
@@ -36,7 +40,7 @@ import { canonicalNode, canonicalNodeFields, checkNode, checkNodeFields } from '
 // Integration points: the typed node model of ADR-029 (`types/check.ts`).
 
 /** One node as the output and the events show it: its canonical text (`canonicalNode`). */
-function encodeNode(node: SceneNode): string {
+export function encodeNode(node: SceneNode): string {
   return canonicalNode(node)
 }
 
@@ -68,7 +72,7 @@ function isSceneNode(value: unknown): value is SceneNode {
 
 // ---------------------------------------------------------------------------------------------
 
-class InvalidOpError extends Error {
+export class InvalidOpError extends Error {
   override name = 'InvalidOp'
 }
 
@@ -166,58 +170,58 @@ type NodeEvent = (typeof NODE_EVENTS)[number]
 const CHANGE_HOOKS = ['before', 'created', 'beforeVariables', 'pause', 'resume'] as const
 type ChangeHook = (typeof CHANGE_HOOKS)[number]
 
-type Op = Record<string, unknown>
+export type Op = Record<string, unknown>
 
 // ---------------------------------------------------------------------------------------------
 // Reading operation fields.
 
-function text(op: Op, key: string): string {
+export function text(op: Op, key: string): string {
   const value = op[key]
   if (typeof value !== 'string') throw new InvalidOpError(`"${key}" must be a string`)
   return value
 }
 
-function optionalText(op: Op, key: string): string | undefined {
+export function optionalText(op: Op, key: string): string | undefined {
   return op[key] === undefined ? undefined : text(op, key)
 }
 
-function textOrNull(op: Op, key: string): string | null {
+export function textOrNull(op: Op, key: string): string | null {
   return op[key] === null ? null : text(op, key)
 }
 
 /** A number, with the `$num` markers for NaN, the infinities and -0. */
-function num(op: Op, key: string): number {
+export function num(op: Op, key: string): number {
   const value = decode(op[key])
   if (typeof value !== 'number') throw new InvalidOpError(`"${key}" must be a number`)
   return value
 }
 
-function optionalNum(op: Op, key: string): number | undefined {
+export function optionalNum(op: Op, key: string): number | undefined {
   return op[key] === undefined ? undefined : num(op, key)
 }
 
-function optionalBool(op: Op, key: string): boolean | undefined {
+export function optionalBool(op: Op, key: string): boolean | undefined {
   const value = op[key]
   if (value === undefined) return undefined
   if (typeof value !== 'boolean') throw new InvalidOpError(`"${key}" must be a boolean`)
   return value
 }
 
-function textList(op: Op, key: string): string[] {
+export function textList(op: Op, key: string): string[] {
   const value = op[key] ?? []
   if (!Array.isArray(value) || !value.every((item) => typeof item === 'string'))
     throw new InvalidOpError(`"${key}" must be a list of strings`)
   return value
 }
 
-function opList(op: Op): unknown[] {
+export function opList(op: Op): unknown[] {
   const value = op.ops ?? []
   if (!Array.isArray(value)) throw new InvalidOpError('"ops" must be a list')
   return value
 }
 
 /** Node fields from a script, checked against the TS types (`checkFields`). */
-function nodeFields(op: Op, key: string): Partial<SceneNode> {
+export function nodeFields(op: Op, key: string): Partial<SceneNode> {
   const value = decode(op[key] ?? {})
   if (!isRecord(value)) throw new InvalidOpError(`"${key}" must be an object`)
   const problem = checkFields(value)
@@ -242,14 +246,33 @@ function errorText(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error)
 }
 
-class Run {
+/** The run a slice driver's extra ops see: its graph, and nested lists run as a scope runs them. */
+export interface ScriptRun {
+  readonly graph: SceneGraph
+  /** Runs nested `ops`: each records its result, and the first error ends the list and is thrown. */
+  runNested(ops: unknown[]): void
+}
+
+/**
+ * A slice driver's own operations: the encoded result (`encode`, `encodeNode`) when it handles the
+ * op named `name`, or `undefined` to leave the op to S1. It sees each op before S1 does, so it may
+ * also take an op S1 leaves to a later slice. Errors it throws become the op's error result.
+ */
+export type ExtraOps = (name: string, op: Op, run: ScriptRun) => string | undefined
+
+const noExtraOps: ExtraOps = () => undefined
+
+class Run implements ScriptRun {
   readonly graph: SceneGraph
   readonly results: string[] = []
   readonly events: string[] = []
   private readonly unbinds = new Map<string, () => void>()
   private importedCounter = 0
 
-  constructor() {
+  private readonly extraOps: ExtraOps
+
+  constructor(extraOps: ExtraOps) {
+    this.extraOps = extraOps
     let counter = 0
     this.graph = new SceneGraph(() => `0:${++counter}`)
     this.subscribeEvents('main', NODE_EVENTS, undefined)
@@ -371,6 +394,10 @@ class Run {
     }
   }
 
+  runNested(ops: unknown[]): void {
+    this.nested(ops)()
+  }
+
   runOne(op: unknown, rethrow: boolean): void {
     try {
       this.results.push(`{"ok":${this.apply(op)}}`)
@@ -417,6 +444,10 @@ class Run {
     const op: Op = raw
     const g = this.graph
     const name = op.op
+    if (typeof name === 'string') {
+      const result = this.extraOps(name, op, this)
+      if (result !== undefined) return result
+    }
     if (typeof name === 'string' && name in LATER_SLICES)
       throw new InvalidOpError(`${name} belongs to slice ${LATER_SLICES[name]}`)
     switch (name) {
@@ -616,11 +647,19 @@ class Run {
 
 const scriptSchema = v.pipe(v.string(), v.parseJson(), v.array(v.unknown()))
 
-/** Runs `script`, a JSON array of operations, on a fresh graph; see the file comment. */
-export function runGraphScript(script: string): string {
+/**
+ * Runs `script` with every S1 operation plus the ones `extraOps` handles: the entry a slice
+ * driver (S2, S3, S5) calls instead of copying this file.
+ */
+export function runGraphScriptWith(script: string, extraOps: ExtraOps): string {
   const parsed = v.safeParse(scriptSchema, script)
   if (!parsed.success) return '{"error":"script is not a JSON list"}'
-  const run = new Run()
+  const run = new Run(extraOps)
   for (const op of parsed.output) run.runOne(op, false)
   return run.output()
+}
+
+/** Runs `script`, a JSON array of operations, on a fresh graph; see the file comment. */
+export function runGraphScript(script: string): string {
+  return runGraphScriptWith(script, noExtraOps)
 }

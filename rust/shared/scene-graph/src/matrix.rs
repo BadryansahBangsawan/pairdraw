@@ -1,9 +1,6 @@
-//! Row-major 3x3 matrices (`matrix.ts`) and the node transforms built on them (`coordinate.ts`).
+//! Row-major 3x3 matrices (`matrix.ts`); the node transforms built on them are in `scene::coordinate`.
 
-use ferrigura_jsmath::node::{atan2, cos, sin};
-
-use crate::js::Js;
-use crate::node::{Node, field, type_is};
+use ferrigura_jsmath::node::{cos, sin};
 
 pub type Mat3 = [f64; 9];
 
@@ -79,98 +76,6 @@ pub fn map_point(m: &Mat3, x: f64, y: f64) -> (f64, f64) {
 
 pub fn is_translation_only(m: &Mat3) -> bool {
     m[0] == 1.0 && m[1] == 0.0 && m[3] == 0.0 && m[4] == 1.0
-}
-
-/// What places a layer: the fields `getNodeLocalMatrix` reads.
-pub struct Placement<'a> {
-    pub node: &'a Node,
-    pub rotation: Js,
-    pub flip_x: Js,
-    pub flip_y: Js,
-}
-
-impl<'a> Placement<'a> {
-    pub fn of(node: &'a Node) -> Self {
-        Placement {
-            node,
-            rotation: field(node, "rotation").clone(),
-            flip_x: field(node, "flipX").clone(),
-            flip_y: field(node, "flipY").clone(),
-        }
-    }
-
-    /// `getNodeLocalMatrix(n, position)`. The translation is coerced here; every caller
-    /// multiplies it, which coerces it in JavaScript too.
-    pub fn local_matrix(&self, x: f64, y: f64) -> Mat3 {
-        let mut matrix = [1.0, 0.0, x, 0.0, 1.0, y, 0.0, 0.0, 1.0];
-        let width = field(self.node, "width").to_number();
-        let height = field(self.node, "height").to_number();
-        let (flip_x, flip_y) = (self.flip_x.truthy(), self.flip_y.truthy());
-        if flip_x || flip_y {
-            let sx = if flip_x { -1.0 } else { 1.0 };
-            let sy = if flip_y { -1.0 } else { 1.0 };
-            matrix = multiply(&matrix, &scaled(sx, sy, width / 2.0, height / 2.0));
-        }
-        if self.rotation.truthy() {
-            let (px, py) = if type_is(self.node, "LINE") {
-                (0.0, 0.0)
-            } else {
-                (width / 2.0, height / 2.0)
-            };
-            let radians = (self.rotation.to_number() * std::f64::consts::PI) / 180.0;
-            matrix = multiply(&matrix, &rotated(radians, px, py));
-        }
-        matrix
-    }
-}
-
-/// `getNodeLocalMatrix(node)` at the node's own position.
-pub fn node_local_matrix(node: &Node) -> Mat3 {
-    Placement::of(node).local_matrix(field(node, "x").to_number(), field(node, "y").to_number())
-}
-
-/// The fields `localTransformFromWorld` returns.
-pub struct LocalTransform {
-    pub rotation: f64,
-    pub flip_x: bool,
-    pub flip_y: bool,
-    pub x: f64,
-    pub y: f64,
-}
-
-/// `localTransformFromWorld(node, world, parentWorld)`.
-pub fn local_transform_from_world(
-    node: &Node,
-    world: &Mat3,
-    parent_world: &Mat3,
-) -> Option<LocalTransform> {
-    let parent_inverse = invert(parent_world)?;
-    let local = multiply(&parent_inverse, world);
-    let (a, b, c, d) = (local[0], local[1], local[3], local[4]);
-    let sx: f64 = if field(node, "flipX").truthy() {
-        -1.0
-    } else {
-        1.0
-    };
-    let sy = if a * d - b * c < 0.0 { -sx } else { sx };
-    let mut rotation = (atan2(sy * c, sx * a) * 180.0) / std::f64::consts::PI;
-    if rotation.abs() < 1e-9 {
-        rotation = 0.0;
-    }
-    let placement = Placement {
-        node,
-        rotation: Js::Num(rotation),
-        flip_x: Js::Bool(sx < 0.0),
-        flip_y: Js::Bool(sy < 0.0),
-    };
-    let origin = placement.local_matrix(0.0, 0.0);
-    Some(LocalTransform {
-        rotation,
-        flip_x: sx < 0.0,
-        flip_y: sy < 0.0,
-        x: local[2] - origin[2],
-        y: local[5] - origin[5],
-    })
 }
 
 #[cfg(test)]

@@ -14,8 +14,27 @@ use scene_graph::types::{
 use super::encode::{UNDEFINED, enc_id_field, enc_ids, enc_js, enc_num, enc_str, enc_units};
 use super::{CHANGE_HOOKS, Kind, Listener, Listeners, NODE_EVENTS, own};
 
-type Op<'a> = &'a [(Vec<u16>, Json)];
+/// One operation's members, in script order.
+pub type Op<'a> = &'a [(Vec<u16>, Json)];
 type R<T> = Result<T, String>;
+
+/// A slice driver's own operations (`extraOps` in `core.ts`): `Some(result)` when it handles the
+/// op named `name`, the result being the encoded value or the error text; `None` leaves the op to
+/// S1. It runs before S1 looks at the name, and may run nested lists through [`Script::nested`].
+pub type ExtraOps = fn(&mut Script, &mut Graph, &str, Op<'_>) -> Option<R<String>>;
+
+/// The [`ExtraOps`] of the plain S1 driver: none.
+pub fn no_extra_ops(_: &mut Script, _: &mut Graph, _: &str, _: Op<'_>) -> Option<R<String>> {
+    None
+}
+
+/// The op argument readers S1 uses, with S1's error texts, for slice drivers.
+pub mod read {
+    pub use super::{
+        field, invalid, node_fields, num, op_list, optional_bool, optional_num, optional_text,
+        text, text_list, text_or_null, units_text,
+    };
+}
 
 /// Members of `SceneGraph` left to a later slice (`LATER_SLICES`).
 const LATER_SLICES: [(&str, &str); 45] = [
@@ -109,36 +128,36 @@ const NODE_TYPES: [&str; 21] = [
     "SCRIPT",
 ];
 
-fn invalid(message: impl std::fmt::Display) -> String {
+pub fn invalid(message: impl std::fmt::Display) -> String {
     format!("InvalidOp: {message}")
 }
 
-fn field<'a>(op: Op<'a>, key: &str) -> Option<&'a Json> {
+pub fn field<'a>(op: Op<'a>, key: &str) -> Option<&'a Json> {
     op.iter()
         .find(|(k, _)| k.iter().copied().eq(key.encode_utf16()))
         .map(|(_, v)| v)
 }
 
-fn units_text(units: &[u16]) -> String {
+pub fn units_text(units: &[u16]) -> String {
     String::from_utf16_lossy(units)
 }
 
 /// `text(op, key)`.
-fn text(op: Op<'_>, key: &str) -> R<JsString> {
+pub fn text(op: Op<'_>, key: &str) -> R<JsString> {
     match field(op, key) {
         Some(Json::Str(s)) => Ok(JsString(s.clone())),
         _ => Err(invalid(format!("\"{key}\" must be a string"))),
     }
 }
 
-fn optional_text(op: Op<'_>, key: &str) -> R<Option<JsString>> {
+pub fn optional_text(op: Op<'_>, key: &str) -> R<Option<JsString>> {
     match field(op, key) {
         None => Ok(None),
         Some(_) => text(op, key).map(Some),
     }
 }
 
-fn text_or_null(op: Op<'_>, key: &str) -> R<Option<JsString>> {
+pub fn text_or_null(op: Op<'_>, key: &str) -> R<Option<JsString>> {
     match field(op, key) {
         Some(Json::Null) => Ok(None),
         _ => text(op, key).map(Some),
@@ -167,18 +186,18 @@ fn number(value: Option<&Json>) -> Option<f64> {
     }
 }
 
-fn num(op: Op<'_>, key: &str) -> R<f64> {
+pub fn num(op: Op<'_>, key: &str) -> R<f64> {
     number(field(op, key)).ok_or_else(|| invalid(format!("\"{key}\" must be a number")))
 }
 
-fn optional_num(op: Op<'_>, key: &str) -> R<Option<f64>> {
+pub fn optional_num(op: Op<'_>, key: &str) -> R<Option<f64>> {
     match field(op, key) {
         None => Ok(None),
         Some(_) => num(op, key).map(Some),
     }
 }
 
-fn optional_bool(op: Op<'_>, key: &str) -> R<Option<bool>> {
+pub fn optional_bool(op: Op<'_>, key: &str) -> R<Option<bool>> {
     match field(op, key) {
         None => Ok(None),
         Some(Json::Bool(b)) => Ok(Some(*b)),
@@ -187,7 +206,7 @@ fn optional_bool(op: Op<'_>, key: &str) -> R<Option<bool>> {
 }
 
 /// `textList(op, key)`: missing or null reads as an empty list.
-fn text_list(op: Op<'_>, key: &str) -> R<Vec<String>> {
+pub fn text_list(op: Op<'_>, key: &str) -> R<Vec<String>> {
     match field(op, key) {
         None | Some(Json::Null) => Ok(Vec::new()),
         Some(Json::Arr(items)) => items
@@ -217,7 +236,7 @@ fn check_node_keys(op: Op<'_>, key: &str) -> R<()> {
     Ok(())
 }
 
-fn op_list<'a>(op: Op<'a>) -> R<&'a [Json]> {
+pub fn op_list<'a>(op: Op<'a>) -> R<&'a [Json]> {
     match field(op, "ops") {
         None | Some(Json::Null) => Ok(&[]),
         Some(Json::Arr(items)) => Ok(items),
@@ -247,7 +266,7 @@ fn json_text(value: &Json) -> String {
 }
 
 /// `nodeFields(op, key)` (core.ts:186): the fields, checked against the node types.
-fn node_fields(op: Op<'_>, key: &str) -> R<NodePatch> {
+pub fn node_fields(op: Op<'_>, key: &str) -> R<NodePatch> {
     let value = match field(op, key) {
         None | Some(Json::Null) => return Ok(NodePatch::default()),
         Some(value) => value,
@@ -277,15 +296,26 @@ fn bool_text(b: bool) -> String {
     if b { "true" } else { "false" }.to_owned()
 }
 
-pub struct Ctx {
-    pub results: Vec<String>,
-    pub listeners: Rc<RefCell<Listeners>>,
-    pub imported: Rc<RefCell<u64>>,
+/// A script run: its results so far, the listeners the script holds and the slice's extra ops.
+pub struct Script {
+    results: Vec<String>,
+    listeners: Rc<RefCell<Listeners>>,
+    imported: Rc<RefCell<u64>>,
+    extra: ExtraOps,
 }
 
-impl Ctx {
+impl Script {
+    pub(crate) fn new(listeners: Rc<RefCell<Listeners>>, extra: ExtraOps) -> Self {
+        Script {
+            results: Vec::new(),
+            listeners,
+            imported: Rc::new(RefCell::new(0)),
+            extra,
+        }
+    }
+
     /// `runOne(op, rethrow)` (core.ts:323).
-    pub fn run_one(&mut self, graph: &mut Graph, op: &Json, rethrow: bool) -> R<()> {
+    pub(crate) fn run_one(&mut self, graph: &mut Graph, op: &Json, rethrow: bool) -> R<()> {
         match self.apply(graph, op) {
             Ok(value) => {
                 self.results.push(format!("{{\"ok\":{value}}}"));
@@ -299,7 +329,9 @@ impl Ctx {
         }
     }
 
-    fn nested(&mut self, graph: &mut Graph, ops: &[Json]) -> R<()> {
+    /// Runs a scope's nested `ops`: each records its result, and the first error ends the list and
+    /// is returned (`nested(ops)` in `core.ts`).
+    pub fn nested(&mut self, graph: &mut Graph, ops: &[Json]) -> R<()> {
         for op in ops {
             self.run_one(graph, op, true)?;
         }
@@ -377,6 +409,11 @@ impl Ctx {
             Some(Json::Str(s)) => Some(units_text(s)),
             _ => None,
         };
+        if let Some(name) = &name
+            && let Some(result) = (self.extra)(self, g, name, op)
+        {
+            return result;
+        }
         if let Some(name) = &name {
             if let Some((_, slice)) = LATER_SLICES.iter().find(|(n, _)| n == name) {
                 return Err(invalid(format!("{name} belongs to slice {slice}")));
@@ -642,7 +679,7 @@ impl Ctx {
     }
 
     /// `output()` (core.ts:584).
-    pub fn output(&self, g: &Graph) -> String {
+    pub(crate) fn output(&self, g: &Graph) -> String {
         let index: Vec<String> = g
             .instance_index()
             .iter()

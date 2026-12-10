@@ -1,13 +1,7 @@
-//! The Pairdraw SceneGraph in Rust: node fields and defaults, tree edits, the events they
-//! deliver, and absolute coordinates, matching `packages/scene-graph/src/graph.ts`.
+//! The Pairdraw SceneGraph in Rust: the typed node model (`types`), the graph with its commands,
+//! readers and deliveries (`scene`), and the matrices behind absolute coordinates (`matrix`),
+//! matching `packages/scene-graph/src/`.
 
-pub mod graph;
-pub mod js;
 pub mod matrix;
-pub mod node;
 pub mod scene;
 pub mod types;
-
-pub use graph::{GraphError, GraphEvent, GraphResult, SceneGraph};
-pub use js::{Js, Obj};
-pub use node::Node;

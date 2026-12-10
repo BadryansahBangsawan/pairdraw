@@ -1,0 +1,242 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/geometry/handles/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-geometry-handles-rs",
+  "exports": [
+    {
+      "name": "isWholeArc",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "arc",
+          "ts_type": "ArcData",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "arcFieldValue",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 164,
+      "params": [
+        {
+          "name": "arc",
+          "ts_type": "ArcData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "('start' | 'sweep' | 'ratio')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "arcWithField",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 177,
+      "params": [
+        {
+          "name": "arc",
+          "ts_type": "ArcData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "('start' | 'sweep' | 'ratio')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ArcData",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hitTestShapeHandles",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 200,
+      "params": [
+        {
+          "name": "handles",
+          "ts_type": "readonly ShapeHandle[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "screen",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(('topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft' | 'point') | 'count' | 'ratio' | ('arcStart' | 'arcEnd' | 'arcRatio')) | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isArcHandle",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 211,
+      "params": [
+        {
+          "name": "handle",
+          "ts_type": "(('topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft' | 'point') | 'count' | 'ratio' | ('arcStart' | 'arcEnd' | 'arcRatio'))",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "handle is ('arcStart' | 'arcEnd' | 'arcRatio')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isRadiusHandle",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 215,
+      "params": [
+        {
+          "name": "handle",
+          "ts_type": "(('topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft' | 'point') | 'count' | 'ratio' | ('arcStart' | 'arcEnd' | 'arcRatio'))",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "handle is ('topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft' | 'point')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "arcOf",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 30,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "arcHandles",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 64,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "unitOffset",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 85,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "arcAtPoint",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 108,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "arcHandleValue",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 137,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "arcChanges",
+      "file": "packages/core/src/geometry/handles/arc.ts",
+      "line": 148,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hasShapeHandles",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 70,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "cornerRadii",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 79,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "cornerRadiusOf",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 93,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "dragsSingleCorner",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 102,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeHandleLayout",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 173,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeHandleValue",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 220,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "pointCountAtPoint",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 231,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "starRatioAtPoint",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 240,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "cornerRadiusAtPoint",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 249,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "cornerRadiusChanges",
+      "file": "packages/core/src/geometry/handles/shape.ts",
+      "line": 264,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -377,10 +377,6 @@
       "digest": "b2b7f9de0494b00815d1abe05c48d8216ebfdea52dff553ed3ecf96b1cf49f4a",
       "wild": []
     },
-    "example-010-export": {
-      "digest": "6f0c9cda670d086346ca4b55fe1daf61091f8d243bbb1141c331ba8077c309c5",
-      "wild": []
-    },
     "example-011-convert": {
       "digest": "277660c508e3b38a72d5e43921d113c638c917cfd6233d133d8a94fd9b08d2d8",
       "wild": []
@@ -403,10 +399,6 @@
     },
     "example-016-variables": {
       "digest": "728418bac8834c60302ef5c4b0ea2ce7da699ad62d97454a12d2697a9addfae2",
-      "wild": []
-    },
-    "example-017-eval": {
-      "digest": "2996c67b318a2f4cdb542736dddb723c099a4e9874755d03e1250e56006f2e9b",
       "wild": []
     },
     "example-018-tree": {
@@ -433,10 +425,6 @@
       "digest": "cd66a9b69820b8998eea40c39b193c172924701daaa1c828e370b4c8bdb87958",
       "wild": []
     },
-    "example-024-eval": {
-      "digest": "c24d4f04c67751b95ee24b06a9487a617ff97bc8d4deb5333d5ebf9670be2937",
-      "wild": []
-    },
     "example-025-tokens": {
       "digest": "a6d6122a6114f89dc2cde4aa8a5ddfa2f6d419f6e4d2f364bed1a0b4fa946847",
       "wild": []
@@ -457,10 +445,6 @@
     },
     "example-029-analyze": {
       "digest": "9a7e67c285a8e285880994c013fcaeaca5d5393d6adeaec7c17010b7d87c701e",
-      "wild": []
-    },
-    "example-030-eval": {
-      "digest": "66fec54abee7fefbf4e926755ae514b77f3d24241af14cfb4fb88a19058d89f0",
       "wild": []
     },
     "example-031-export": {
@@ -511,18 +495,6 @@
       "digest": "6e2d5c056f3b3498b321219ac14479167df0b7fee5835d32d426dc662b47fee6",
       "wild": []
     },
-    "example-043-export": {
-      "digest": "6796a6be3a708f6db515e1fc580e320c4316bf246f53c6d47097095483daff3c",
-      "wild": []
-    },
-    "example-044-export": {
-      "digest": "65d9de7457da21478dab90674302a626f9e5d2724ca82a56432e8c4764236c32",
-      "wild": []
-    },
-    "example-045-export": {
-      "digest": "564e94153a30b5de0aad0679ec46ef9a4e9d97df5955187c8c2cc76056ca8d25",
-      "wild": []
-    },
     "example-046-libraries": {
       "digest": "0bdca681177b6ee7c4bfc2d9e20d65926635ae0aa6e6aa7e6bf46266dd9f7147",
       "wild": []
@@ -541,10 +513,6 @@
     },
     "example-050-import": {
       "digest": "03f17b318d7671d07b17380f14e427b354193ae093efeac3ea20f8ccb1f72cb2",
-      "wild": []
-    },
-    "example-051-eval": {
-      "digest": "81d4016d331886bb1a0d44d3bb59bddf412a3c829c7907b71fd4c8cbd7c31115",
       "wild": []
     },
     "example-052-design-memory": {
@@ -593,14 +561,6 @@
     },
     "example-063-formats": {
       "digest": "b6b523b2eef39933ad5d3d12c575234c0507eb0593bdd47de4bb19b538f33149",
-      "wild": []
-    },
-    "example-064-agent": {
-      "digest": "b7b53e5b5bdbb129e35ff842b1c060bb9e8ffddcd0698f5a300ffe64a15ba80b",
-      "wild": []
-    },
-    "example-065-agent": {
-      "digest": "0521668873dcb0b70d2539a2616f56124cbab83d3bdb7596e1f36d7e8985b4bb",
       "wild": []
     },
     "example-066-query": {
@@ -719,20 +679,8 @@
       "digest": "ae62432fe0e11316412981544a17f2e3243764a9ebecfe2293a00a6b6a6819e8",
       "wild": []
     },
-    "example-095-export": {
-      "digest": "7bc79ee9bf0b9b34968e23fd5feede33fcdcc078cba9ef5d353cc1418dfa5013",
-      "wild": []
-    },
-    "example-096-export": {
-      "digest": "8dff3e25e87d9daa2057463186c049b563363464166b5c18804517f3cf4bb07c",
-      "wild": []
-    },
     "example-097-export": {
       "digest": "207b1511d1c09cb2c9c793b498e232f5858de3d45a0e8e2299c6f794f4e38ff9",
-      "wild": []
-    },
-    "example-098-export": {
-      "digest": "bb8b44e5cb6fb3749b15cbd85ad2a3cd68e1e1f0aeb1a938eb2bb7935aea8f75",
       "wild": []
     },
     "example-099-export": {
@@ -775,36 +723,8 @@
       "digest": "bc3af2c580e4ed96d45ba469bbdd383acd51d00bcf11591ee37c4a6574f54159",
       "wild": []
     },
-    "example-109-eval": {
-      "digest": "4d1ba9f444e1ee5906db375e193e03c963ecc08b65fae711d468b627f984cb77",
-      "wild": []
-    },
-    "example-110-eval": {
-      "digest": "8d150b1fbf558ae6ca39d798206985fcea338040e27d280521ecb08959caaf2f",
-      "wild": []
-    },
-    "example-111-eval": {
-      "digest": "18dc51dc3597288293a79eafabff6316b26cad232c66ad1ef73495d4277fdb98",
-      "wild": []
-    },
-    "example-112-eval": {
-      "digest": "6774bfbbe461b406f9aa8a82a6c9dc5d69967a5472816eb40b393f37e192fa07",
-      "wild": []
-    },
-    "example-113-eval": {
-      "digest": "31bf82458ee5f29eff8fdbd7e3e1ae092cc9fb779dc8dea88f1f4377969aba72",
-      "wild": []
-    },
-    "example-114-eval": {
-      "digest": "80e2ab23026b4264f642a675361e88ea23a1c243245b815f78cfcce943731d4e",
-      "wild": []
-    },
     "example-115-design-memory": {
       "digest": "86fef85686d6b089c2eb60136e677fb8b34b8689048c4b436b52c3f395689f89",
-      "wild": []
-    },
-    "example-116-eval": {
-      "digest": "67543796e0bb7382217be1ae420f65fb9f046b70a25710141741413b7c70f3a7",
       "wild": []
     },
     "example-117-tool": {
@@ -895,10 +815,6 @@
       "digest": "f83532a8b90a560348ea43c88e84b8c1dc7f1836a5d9c65412b5e3fe128fb9a9",
       "wild": []
     },
-    "example-139-models": {
-      "digest": "008db6bf97fe0b480dca3bef81fc04ea3fb184c4b0dcffc46b4ad77a4d916a9f",
-      "wild": []
-    },
     "example-140-tool": {
       "digest": "1c0caf8613ca49920c51d2a43327d6ed98f8349f9da3b4fe90e5af06cb520dbe",
       "wild": []
@@ -908,10 +824,8 @@
       "wild": []
     },
     "export-fig-from-pen": {
-      "digest": "9ea977b5eede03bc0ff99ec23983385d5783cb469d58c2592bd25dcb85d824fa",
-      "wild": [
-        "file out/simple.fig"
-      ]
+      "digest": "1fe62a0f7745dec49f3e9ad554a5ee75013870716ef4872ecb8a7a4cf0fd4eef",
+      "wild": []
     },
     "export-help": {
       "digest": "7d61fa21531c5e8a7ced47691bc050de975667c6c04a30a39904f9365992b42a",
@@ -1142,32 +1056,24 @@
       "wild": []
     },
     "import-html": {
-      "digest": "e4826457d2ba69f797452c24b4cf3d53daa7d435d1e8e593ba851857451f9835",
-      "wild": [
-        "file out/changelog.fig"
-      ]
+      "digest": "3475cf5234a19a31f0c8f466d8ab3745e0cff24eda008e29021623a1f785f999",
+      "wild": []
     },
     "import-html-json": {
       "digest": "bb09d8027f5d6fa0fd8ccf5c2203204de37073c89e13de122d197b7834535e48",
       "wild": []
     },
     "import-prose": {
-      "digest": "c1b2d638d56e76168401313692a73fd29372e80d3d574932dc8cb39c6f8440f0",
-      "wild": [
-        "file out/prose.fig"
-      ]
+      "digest": "b6176e33a0a40f773dfcd506c10e56f7c8cd5eb04232dc7f75c986cec0ffe632",
+      "wild": []
     },
     "import-tsx": {
-      "digest": "28ae2a8408f40863989237619efad3a756424c69ba58e409f9889d7db5b3e932",
-      "wild": [
-        "file out/login.fig"
-      ]
+      "digest": "dd2bc9002518a0ad96da6e3a5ede7b71f69eb6ea0f7d38473801faca52b1fd2d",
+      "wild": []
     },
     "import-tsx-tailwind": {
-      "digest": "8f563d31331d9ede04883e39786ad10d16fdec31e3cb9c0549481f0a88296be4",
-      "wild": [
-        "file out/paper.fig"
-      ]
+      "digest": "a99925706b643c1f2b6049f0264d7fd0df9996efce6b00dbd431c2eea1142492",
+      "wild": []
     },
     "info-circle": {
       "digest": "8244c00a87a3fceac8b22474bc776957c962588f3b3baad91bdf98b41007787f",
@@ -1649,10 +1555,6 @@
       "digest": "434af185e11d0aaecc789b1ec4b77c97d2fdc197959f9eb695143a4dedff7a01",
       "wild": []
     },
-    "trap-010-export": {
-      "digest": "decbf911f09365432a702ae422210735f7a8f5c649b2b20d114f784104358ee5",
-      "wild": []
-    },
     "trap-011-convert": {
       "digest": "0185e0741f713024fa8e452b6f000db6b6e518fb7c39f29026983da882b46550",
       "wild": []
@@ -1677,10 +1579,6 @@
       "digest": "edcf8366791cc47539602d93462bc88253bf948f586792cd4989f65d1f538602",
       "wild": []
     },
-    "trap-017-eval": {
-      "digest": "9c8991061a6883db14f24a1ea0872009ec2e747baea051ea8af944d559eb90b9",
-      "wild": []
-    },
     "trap-018-documents": {
       "digest": "7c4f4dd62288d9b8ad13f0474448b51d69da086745f7d5ee4238a425afdb8c70",
       "wild": []
@@ -1691,10 +1589,6 @@
     },
     "trap-020-settings": {
       "digest": "7ab619a06a822b76095b4aec0ea449111408b7da7b6195fa54a39cde1e40d832",
-      "wild": []
-    },
-    "trap-021-eval": {
-      "digest": "91b83ad6d9ad02e2de21b1ae4ae0755f200816ee486617764a966231646b6145",
       "wild": []
     },
     "trap-022-tokens": {
@@ -1715,10 +1609,6 @@
     },
     "trap-026-analyze": {
       "digest": "671dfcb201fd37abeaba852c49a7baf7bf284291fa7691c174835546b7230973",
-      "wild": []
-    },
-    "trap-027-eval": {
-      "digest": "2604408aafd43280532c1826d1f03d75debff43a3c23304c72da60b2eaa61227",
       "wild": []
     },
     "trap-028-export": {
@@ -1769,16 +1659,8 @@
       "digest": "df25a19341ee900163a73bf3baf45407847fa068a3413a01948b8d7730425ee4",
       "wild": []
     },
-    "trap-040-export": {
-      "digest": "197fb7b75f00ece77b6d6ffc0bc3b3f90da516401506a335237807731fe1a62b",
-      "wild": []
-    },
     "trap-041-export": {
       "digest": "a40de8de7c15a8eeeb849d0297c662580cb3d5c5fd7d9ba4fec14cada7f9506d",
-      "wild": []
-    },
-    "trap-042-export": {
-      "digest": "c6c2e1ad60fbb5056d09520e8a382bd9c40ad9809e20f2af87ff1d19235201c6",
       "wild": []
     },
     "trap-043-libraries": {
@@ -1799,10 +1681,6 @@
     },
     "trap-047-import": {
       "digest": "48f09b1736d5a0af92a4b30d5fc1ec3e3932e7391f14ea06ee859638e7684217",
-      "wild": []
-    },
-    "trap-048-eval": {
-      "digest": "6bc903c928668ecfad86aab68ba8fd2a6f32f01bd3098afef9acbf20553fce13",
       "wild": []
     },
     "trap-049-design-memory": {
@@ -1851,14 +1729,6 @@
     },
     "trap-060-formats": {
       "digest": "f4869dc54bf8240dc6d204e0027dd89bf24fd240a6181f326fe1256fee5c976e",
-      "wild": []
-    },
-    "trap-061-agent": {
-      "digest": "4ce1066b03873577c4c660d4162b1870fc669fb370c2502e4750e23515820311",
-      "wild": []
-    },
-    "trap-062-agent": {
-      "digest": "f430c84b8ca303afbdc373293830e6f332dff5af51cc9095387d7e1bd8a40734",
       "wild": []
     },
     "trap-063-query": {
@@ -1973,14 +1843,6 @@
       "digest": "b6ddb6288b379d8bb796f5be63c78bee1094018660ea2f76e4e22fa171d4343e",
       "wild": []
     },
-    "trap-091-export": {
-      "digest": "5ad61cb3bdb7efd034efd25cbe76f6b2359031f51eaa2d947db32c54e8adafa6",
-      "wild": []
-    },
-    "trap-092-export": {
-      "digest": "baa11a23085bd782c7718159a5b504236557cad3973cafcfe705e22df0743ab3",
-      "wild": []
-    },
     "trap-093-export": {
       "digest": "0cfea3c20049401d2015fce8bbb121c56cb12f12e4ff893941c70a9ed348148a",
       "wild": []
@@ -2025,36 +1887,8 @@
       "digest": "caf9fa238504f2a3f8bc790a355c9b708e0c8f7b9eca43fac1a4b61ce3bcb167",
       "wild": []
     },
-    "trap-104-eval": {
-      "digest": "208791ffadac9979d6fffb872c15cbace398a29a5c69301a85e1a44fdbd7b7b5",
-      "wild": []
-    },
-    "trap-105-eval": {
-      "digest": "f06d5c5194f6e70a86d931b7d3746b6ee61a6d92e7ef59d61fc66d762262b5da",
-      "wild": []
-    },
-    "trap-106-eval": {
-      "digest": "84c34339850676bf00095004925209b0075edee5f29cb55575b552fa85b3063a",
-      "wild": []
-    },
-    "trap-107-eval": {
-      "digest": "d59e71def8fba31c07dd32991c9014f7f595567e3c3472d6109d36d8c9264928",
-      "wild": []
-    },
-    "trap-108-eval": {
-      "digest": "ab9b92178e498db1603726554d30c6bcabcc8511daf94b12b22b3f16dc88ecae",
-      "wild": []
-    },
-    "trap-109-eval": {
-      "digest": "8eb59d2ecc7e73af50fb66418b4b883406df5a8a24007ad205a80c3712cd2ba1",
-      "wild": []
-    },
     "trap-110-design-memory": {
       "digest": "ea14496072c4d047fa4bfe359f3b1aacd6ed0d8f4e9b13e35e3e078a650b98b4",
-      "wild": []
-    },
-    "trap-111-eval": {
-      "digest": "199c742d3cf062569f5162c3087d46850b46975cdf8d49a3e0b1b4de7ab7ad25",
       "wild": []
     },
     "trap-112-tool": {

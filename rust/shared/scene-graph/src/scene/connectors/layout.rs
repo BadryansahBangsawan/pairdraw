@@ -8,7 +8,9 @@ use super::pieces::{Piece, Pt, connector_network, is_straight, pieces_bounds, po
 use super::route::{RouteControls, elbow_control_points, route_connector};
 use super::sides::{RouteEnd, Side, connector_sides};
 use crate::matrix::{IDENTITY, invert, map_point, multiply};
-use crate::scene::coordinate::{Bounds, js_max, js_min};
+use indexmap::IndexMap;
+
+use crate::scene::coordinate::{Bounds, js_max, js_min, world_matrix_in};
 use crate::scene::geometry::compute_bounds;
 use crate::scene::{Graph, GraphResult, fields, kind_of};
 use crate::types::{
@@ -478,16 +480,46 @@ impl Graph {
         py: f64,
         pad: f64,
     ) -> GraphResult<bool> {
-        let Some(line) = self
-            .connector_sublayers(connector)
-            .and_then(|parts| self.nodes.get(&parts.line))
-        else {
+        hits_connector_line_in(&self.nodes, connector, px, py, pad)
+    }
+}
+
+/// The line of a connector whose children are a vector, a plate and a text
+/// (`connectorSublayers(graph, connector)?.line`, sublayers.ts:89), from the graph's nodes.
+fn line_in<'n>(
+    nodes: &'n IndexMap<JsString, SceneNode>,
+    connector: &SceneNode,
+) -> Option<&'n SceneNode> {
+    let children: Vec<&SceneNode> = connector
+        .child_ids
+        .value()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .filter_map(|id| nodes.get(id))
+        .collect();
+    let [line, _, label] = children.as_slice() else {
+        return None;
+    };
+    (kind_of(line) == "VECTOR" && kind_of(label) == "TEXT").then_some(*line)
+}
+
+/// [`Graph::hits_connector_line`] over the graph's nodes, for walks that hold them apart from the
+/// graph (hit testing).
+pub(crate) fn hits_connector_line_in(
+    nodes: &IndexMap<JsString, SceneNode>,
+    connector: &SceneNode,
+    px: f64,
+    py: f64,
+    pad: f64,
+) -> GraphResult<bool> {
+    {
+        let Some(line) = line_in(nodes, connector) else {
             return Ok(false);
         };
         let Field::Value(Some(network)) = &line.vector_network else {
             return Ok(false);
         };
-        let Some(inverse) = invert(&self.world_matrix_of(line)) else {
+        let Some(inverse) = invert(&world_matrix_in(nodes, line)) else {
             return Ok(false);
         };
         let (x, y) = map_point(&inverse, px, py);

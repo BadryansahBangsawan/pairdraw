@@ -10,6 +10,7 @@ mod route;
 mod sides;
 
 pub use label::{CONNECTOR_LABEL_PADDING, LabelLayout, place_connector_label};
+pub(crate) use layout::hits_connector_line_in;
 pub use layout::{CONNECTOR_NAME, ConnectorRoute};
 pub use pieces::{Piece, Pt, connector_network};
 pub use route::{RouteControls, elbow_control_points, route_connector};

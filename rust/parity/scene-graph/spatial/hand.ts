@@ -609,5 +609,33 @@ export const HAND_SCRIPTS: HandScript[] = [
       { op: 'readComments' },
       { op: 'writeComments', threads: [{ id: 'c_11', pageId: PAGE }] }
     ]
+  },
+  {
+    name: 'a connector line without strokes throws, as hitsConnectorLine reads strokes[0]',
+    ops: [
+      create('CONNECTOR', PAGE, { x: 0, y: 0, width: 100, height: 100 }),
+      create('VECTOR', '0:3', {
+        width: 100,
+        height: 100,
+        strokeWeight: 2,
+        vectorNetwork: {
+          vertices: [{ x: 0, y: 0 }, { x: 100, y: 0 }],
+          segments: [{ start: 0, end: 1, tangentStart: { x: 0, y: 0 }, tangentEnd: { x: 0, y: 0 } }],
+          regions: []
+        }
+      }),
+      create('FRAME', '0:3'),
+      create('TEXT', '0:3'),
+      { op: 'hitTest', px: 50, py: 1 },
+      { op: 'updateNode', id: '0:4', changes: { strokes: [] } },
+      { op: 'hitTest', px: 50, py: 1 },
+      { op: 'hitTestDeep', px: 50, py: 4, pad: 2 },
+      // `updateNode` drops an `undefined` value; restoring the field as absent removes it.
+      { op: 'restoreNodeProperties', id: '0:4', changes: {}, absent: ['strokes'] },
+      { op: 'hitTest', px: 50, py: 1 },
+      { op: 'hitTestDeep', px: 50, py: 1, pad: 3 },
+      { op: 'hitTestSelectable', px: 50, py: 1, scopeId: PAGE },
+      { op: 'hitTest', px: 500, py: 500 }
+    ]
   }
 ]

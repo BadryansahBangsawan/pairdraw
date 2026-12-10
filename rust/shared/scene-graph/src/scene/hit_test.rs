@@ -7,13 +7,14 @@ use std::collections::HashMap;
 use ferrigura_jsmath::node::hypot;
 use indexmap::IndexSet;
 
+use super::connectors::hits_connector_line_in;
 use super::coordinate::{Bounds, Spatial, axis_aligned_bounds_at, js_max, js_min};
 use super::draw_order::drawn_child_ids;
 use super::geometry::{compute_bounds, geometry_blob_polylines, polygon_vertices};
 use super::values::{bool_truthy, num};
 use super::{Graph, GraphResult, kind_of, truthy_id};
 use crate::matrix::{Mat3, invert, map_point, multiply};
-use crate::types::{Color, Field, GradientStop, JsString, SceneNode, Vector};
+use crate::types::{Color, Field, GradientStop, JsString, SceneNode};
 
 use super::coordinate::node_local_matrix;
 
@@ -30,11 +31,7 @@ const CONTAINER_TYPES: [&str; 7] = [
 ];
 /// `DEGENERATE_AXIS_SLOP` (hit-test/geometry.ts:13).
 const DEGENERATE_AXIS_SLOP: f64 = 4.0;
-/// `CONNECTOR_HIT_SLOP` and `CURVE_SAMPLES` (connectors/hit.ts:10).
-const CONNECTOR_HIT_SLOP: f64 = 4.0;
-const CURVE_SAMPLES: u32 = 24;
 const STACK_OVERFLOW: &str = "RangeError: Maximum call stack size exceeded";
-const UNDEFINED_X: &str = "TypeError: Cannot read properties of undefined (reading 'x')";
 
 fn is_container(node: &SceneNode) -> bool {
     CONTAINER_TYPES.contains(&kind_of(node))
@@ -219,30 +216,6 @@ fn inside_polyline(polyline: &[(f64, f64)], x: f64, y: f64) -> bool {
     inside
 }
 
-fn distance_to_segment(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let length_squared = dx * dx + dy * dy;
-    let t = if length_squared == 0.0 {
-        0.0
-    } else {
-        js_max(
-            0.0,
-            js_min(1.0, ((p.0 - a.0) * dx + (p.1 - a.1) * dy) / length_squared),
-        )
-    };
-    hypot(p.0 - (a.0 + t * dx), p.1 - (a.1 + t * dy))
-}
-
-/// `pointAt(piece, t)` of a curved piece (connectors/pieces.ts:46).
-fn curve_point(a: (f64, f64), b: (f64, f64), h0: &Vector, h1: &Vector, t: f64) -> (f64, f64) {
-    let (c1, c2) = ((a.0 + h0.x, a.1 + h0.y), (b.0 + h1.x, b.1 + h1.y));
-    let u = 1.0 - t;
-    (
-        u * u * u * a.0 + 3.0 * u * u * t * c1.0 + 3.0 * u * t * t * c2.0 + t * t * t * b.0,
-        u * u * u * a.1 + 3.0 * u * u * t * c1.1 + 3.0 * u * t * t * c2.1 + t * t * t * b.1,
-    )
-}
-
 /// `rectsTouch` and `rectOverlap` (hit-test.ts:406).
 fn rects_touch(a: &Bounds, b: &Bounds) -> bool {
     a.x + a.width > b.x && a.x < b.x + b.width && a.y + a.height > b.y && a.y < b.y + b.height
@@ -425,7 +398,7 @@ impl<'a> Spatial<'a> {
         Ok(true)
     }
 
-    /// `hitsConnectorLine` (connectors/hit.ts:31).
+    /// `hitsConnectorLine` (connectors/hit.ts:31), as `Graph::hits_connector_line` runs it.
     fn hits_connector_line(
         &self,
         connector: &SceneNode,
@@ -433,64 +406,7 @@ impl<'a> Spatial<'a> {
         py: f64,
         pad: f64,
     ) -> GraphResult<bool> {
-        let children: Vec<&SceneNode> = child_ids(connector)
-            .iter()
-            .filter_map(|id| self.node(id))
-            .collect();
-        let [line, _, label] = children[..] else {
-            return Ok(false);
-        };
-        if kind_of(line) != "VECTOR" || kind_of(label) != "TEXT" {
-            return Ok(false);
-        }
-        let Some(Some(network)) = line.vector_network.value() else {
-            return Ok(false);
-        };
-        let Some(inverse) = invert(&self.world_matrix(line)) else {
-            return Ok(false);
-        };
-        let point = map_point(&inverse, px, py);
-        let weight = match line.strokes.value().and_then(|s| s.first()) {
-            Some(stroke) => stroke.weight,
-            None => num(&line.stroke_weight),
-        };
-        let reach = weight / 2.0 + CONNECTOR_HIT_SLOP + pad;
-        let vertex = |index: f64| -> GraphResult<(f64, f64)> {
-            if index >= 0.0 && index.fract() == 0.0 {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "a whole non-negative index"
-                )]
-                if let Some(v) = network.vertices.get(index as usize) {
-                    return Ok((v.x, v.y));
-                }
-            }
-            Err(UNDEFINED_X.into())
-        };
-        for segment in &network.segments {
-            let (h0, h1) = (&segment.tangent_start, &segment.tangent_end);
-            let straight = h0.x == 0.0 && h0.y == 0.0 && h1.x == 0.0 && h1.y == 0.0;
-            let to = vertex(segment.end);
-            let from = vertex(segment.start);
-            let (from, to) = (from?, to?);
-            if straight {
-                if distance_to_segment(point, from, to) <= reach {
-                    return Ok(true);
-                }
-                continue;
-            }
-            let mut previous = from;
-            for step in 1..=CURVE_SAMPLES {
-                let current =
-                    curve_point(from, to, h0, h1, f64::from(step) / f64::from(CURVE_SAMPLES));
-                if distance_to_segment(point, previous, current) <= reach {
-                    return Ok(true);
-                }
-                previous = current;
-            }
-        }
-        Ok(false)
+        hits_connector_line_in(self.nodes, connector, px, py, pad)
     }
 
     fn is_top_level(&self, node: &SceneNode) -> bool {

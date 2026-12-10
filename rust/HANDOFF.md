@@ -211,8 +211,9 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
 - Parallel lanes: earlier runs filled the internal disk (another project's build cache, 25 GB) and
   hung every program launch while the SSD had linked at USB 1.1 speed. Check
   `system_profiler SPUSBHostDataType | grep "Link Speed"` (10 Gb/s) and `df -h /` before starting
-  lanes. On 2026-12-10 seven lanes ran at once without trouble when every compiling command went
-  through `sh rust/tools/build-slot.sh` (at most two Rust builds at a time).
+  lanes. On 2026-12-10 eight lanes ran at once when every compiling command went through
+  `sh rust/tools/build-slot.sh`. The owner raised the limit from two to three Rust builds at a time
+  that day, on the condition that it goes back to two if swap passes 6 GB or the Mac slows down.
 - `schema-runtime-rs/inputs.jsonl` holds real inputs (the Figma schema `fig.kiwi`, the test
   schema, one schema text per parser and verify error, malformed encoder inputs), built from the
   TS original. Record with it plus `test-inputs.jsonl`.
@@ -279,6 +280,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 - Run rust-anything as `sh rust/ra.sh ...` from the worktree root; the workspace pins 1.99.1 in
   `rust/rust-toolchain.toml`. Global default stays 1.90.
-- At most two Rust builds at once (16 GB Mac); skia-safe from git builds Skia from source.
+- At most three Rust builds at once (16 GB Mac, owner's limit since 2026-12-10; back to two if swap
+  passes 6 GB); skia-safe from git builds Skia from source.
 - The external SSD can unmount mid-session: commit and push to `mine` often.
 - Record the TS app only through `parity/ts-cli.sh`.

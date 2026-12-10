@@ -23,6 +23,7 @@
 #![forbid(unsafe_code)]
 
 pub mod driver;
+pub mod e7;
 mod layers;
 pub mod layout;
 mod selection;
@@ -76,6 +77,8 @@ pub enum Act {
     Positions(Rc<Vec<(JsString, f64, f64)>>),
     /// A nudge's `applyOrder(parentId, order)` per parent (nudge.ts:59), in order (slice E2).
     Orders(Rc<Vec<(JsString, Vec<JsString>)>>),
+    /// A step of slice E7: variables and design memory.
+    E7(e7::Act),
 }
 
 type Entry = UndoEntry<Act>;
@@ -389,6 +392,7 @@ impl Editor {
             Act::Orders(orders) => orders
                 .iter()
                 .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
+            Act::E7(act) => self.run_e7_act(g, act),
         }
     }
 

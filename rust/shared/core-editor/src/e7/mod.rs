@@ -1,0 +1,408 @@
+//! Slice E7 of the Core engine (`MAP.md` row 2.1): the editor's variable actions
+//! (`editor/variables.ts`) and design memory action (`editor/design-memory.ts`), and the parity
+//! driver's operations for them (`rust/parity/core-engine/e7.ts`).
+//!
+//! The slice keeps no state of its own, so `Editor` has no field for it; its undo steps are the
+//! [`Act`]s below.
+
+mod bindings;
+mod icons;
+mod lint;
+mod memory;
+mod variables;
+
+use js_json::Json;
+use js_value::JsValue;
+use scene_graph::scene::Graph;
+use scene_graph::scene::variables::model::{read_collection, read_value, read_variable};
+use scene_graph::types::value::{Path, dec_unknown, enc_unknown};
+use scene_graph::types::{Color, JsString, Val};
+use sg_script::encode::{UNDEFINED, enc_js};
+use sg_script::read::{field, invalid, num, optional_text, text};
+use sg_script::{Op, Script};
+
+use crate::driver::with_editor;
+use crate::{Editor, R};
+
+pub use bindings::Scope;
+pub use variables::TokenFields;
+
+/// What an undo step of this slice does.
+#[derive(Clone, Debug)]
+pub enum Act {
+    Variable(variables::Act),
+    Memory(memory::Act),
+    Icon(icons::Act),
+}
+
+impl Editor {
+    pub(crate) fn run_e7_act(&mut self, g: &mut Graph, act: &Act) -> R<()> {
+        match act {
+            Act::Variable(a) => self.run_variable_act(g, a),
+            Act::Memory(a) => self.run_memory_act(g, a),
+            Act::Icon(a) => self.run_icon_act(g, a),
+        }
+    }
+}
+
+/// `decode(op[key])` for a field that may be missing.
+fn decoded(op: Op<'_>, key: &str) -> Val {
+    field(op, key).map_or(Val::Undefined, |json| Val::revive(json.clone()))
+}
+
+/// `textList(op, key)`, keeping every UTF-16 unit of each id.
+fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
+    let bad = || invalid(format!("\"{key}\" must be a list of strings"));
+    match field(op, key) {
+        None | Some(Json::Null) => Ok(Vec::new()),
+        Some(Json::Arr(items)) => items
+            .iter()
+            .map(|item| match item {
+                Json::Str(units) => Ok(JsString(units.clone())),
+                _ => Err(bad()),
+            })
+            .collect(),
+        Some(_) => Err(bad()),
+    }
+}
+
+fn unknown_of(value: Val) -> JsValue {
+    dec_unknown(value, &Path::Root, "unknown").unwrap_or(JsValue::Undefined)
+}
+
+/// `tokenPatch(op)`: the six token fields, each of the type it holds.
+fn token_patch(op: Op<'_>) -> R<TokenFields> {
+    let bad = |what: String| invalid(format!("\"patch\" {what}"));
+    let Val::Obj(entries) = decoded(op, "patch") else {
+        return Err(bad("must be an object".to_owned()));
+    };
+    let mut patch = TokenFields {
+        fields: Vec::new(),
+        description: None,
+        hidden: None,
+    };
+    for (key, value) in entries {
+        let key_text = String::from_utf16_lossy(&key);
+        let known: Option<&'static str> = ["unit", "expressions", "scopes", "codeSyntax"]
+            .into_iter()
+            .find(|k| *k == key_text);
+        match key_text.as_str() {
+            "unit" | "description" => match &value {
+                Val::Undefined => {}
+                Val::Str(_) => {}
+                _ => return Err(bad(format!(".{key_text} must be a string or undefined"))),
+            },
+            "scopes" => {
+                if !matches!(value, Val::Undefined | Val::Arr(_)) {
+                    return Err(bad(".scopes must be a list or undefined".to_owned()));
+                }
+            }
+            "expressions" | "codeSyntax" => {
+                if !matches!(value, Val::Undefined | Val::Obj(_)) {
+                    return Err(bad(format!(".{key_text} must be an object or undefined")));
+                }
+            }
+            "hiddenFromPublishing" => {
+                let Val::Bool(flag) = value else {
+                    return Err(bad(".hiddenFromPublishing must be a boolean".to_owned()));
+                };
+                patch.hidden = Some(flag);
+                continue;
+            }
+            _ => return Err(bad(format!(".{key_text} is not a token field"))),
+        }
+        if key_text == "description" {
+            patch.description = Some(match value {
+                Val::Str(s) => Some(JsString(s)),
+                _ => None,
+            });
+        } else if let Some(name) = known {
+            let stored = match unknown_of(value) {
+                JsValue::Undefined => None,
+                other => Some(other),
+            };
+            patch.fields.push((name, stored));
+        }
+    }
+    Ok(patch)
+}
+
+/// `bindingScope(op)`.
+fn binding_scope(op: Op<'_>) -> R<Scope> {
+    if field(op, "variables").is_some() && field(op, "subtrees").is_some() {
+        return Err(invalid("give \"variables\" or \"subtrees\", not both"));
+    }
+    if field(op, "subtrees").is_some() {
+        return Ok(Scope::Subtrees(id_list(op, "subtrees")?));
+    }
+    Ok(Scope::Variables(id_list(op, "variables")?))
+}
+
+fn opt_id(id: Option<&JsString>) -> String {
+    id.map_or_else(|| UNDEFINED.to_owned(), enc_js)
+}
+
+/// The operations of this slice (`e7Ops` of `e7.ts`).
+const OPS: [&str; 24] = [
+    "editorAddCollection",
+    "editorRenameCollection",
+    "editorRemoveCollection",
+    "editorAddVariable",
+    "editorRemoveVariable",
+    "editorSetVariableOrder",
+    "editorDuplicateVariable",
+    "editorRenameVariable",
+    "editorAddMode",
+    "editorRemoveMode",
+    "editorRenameMode",
+    "editorSetDefaultMode",
+    "editorDuplicateMode",
+    "editorSetActiveMode",
+    "editorUpdateVariableValue",
+    "editorUpdateVariableToken",
+    "editorSetModeCondition",
+    "editorSetModeAttribute",
+    "editorRefreshVariables",
+    "editorVariableCounts",
+    "editorSetDesignMemory",
+    "editorDesignMemory",
+    "editorSetIconColor",
+    "lint",
+];
+
+/// The parity driver's E7 operations, as a slice's `ExtraOps` (`recipe`: `core_editor::e7::ops`).
+pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    if !OPS.contains(&name) {
+        return None;
+    }
+    Some(call(script, g, name, op))
+}
+
+fn undefined() -> R<String> {
+    Ok(UNDEFINED.to_owned())
+}
+
+#[expect(clippy::too_many_lines, reason = "one case per operation, as in e7.ts")]
+fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
+    match name {
+        "editorAddCollection" => {
+            let collection = read_collection(decoded(op, "collection"))?;
+            with_editor(script, |e| {
+                e.guard("addCollection")?;
+                e.add_collection(g, collection)?;
+                undefined()
+            })
+        }
+        "editorRenameCollection" => {
+            let (id, new_name) = (text(op, "id")?, text(op, "name")?);
+            with_editor(script, |e| {
+                e.guard("renameCollection")?;
+                e.rename_collection(g, &id, &new_name)?;
+                undefined()
+            })
+        }
+        "editorRemoveCollection" => {
+            let id = text(op, "id")?;
+            with_editor(script, |e| {
+                e.guard("removeCollection")?;
+                e.remove_collection(g, &id)?;
+                undefined()
+            })
+        }
+        "editorAddVariable" => {
+            let variable = read_variable(decoded(op, "variable"))?;
+            with_editor(script, |e| {
+                e.guard("addVariable")?;
+                e.add_variable(g, variable)?;
+                undefined()
+            })
+        }
+        "editorRemoveVariable" => {
+            let id = text(op, "id")?;
+            with_editor(script, |e| {
+                e.guard("removeVariable")?;
+                e.remove_variable(g, &id)?;
+                undefined()
+            })
+        }
+        "editorSetVariableOrder" => {
+            let collection_id = text(op, "collectionId")?;
+            let order = id_list(op, "order")?;
+            with_editor(script, |e| {
+                e.guard("setVariableOrder")?;
+                e.set_variable_order(g, &collection_id, &order)?;
+                undefined()
+            })
+        }
+        "editorDuplicateVariable" => {
+            let (id, new_name) = (text(op, "id")?, text(op, "name")?);
+            with_editor(script, |e| {
+                e.guard("duplicateVariable")?;
+                Ok(opt_id(e.duplicate_variable(g, &id, &new_name)?.as_ref()))
+            })
+        }
+        "editorRenameVariable" => {
+            let (id, new_name) = (text(op, "id")?, text(op, "name")?);
+            with_editor(script, |e| {
+                e.guard("renameVariable")?;
+                e.rename_variable(g, &id, &new_name)?;
+                undefined()
+            })
+        }
+        "editorAddMode" => {
+            let collection_id = text(op, "collectionId")?;
+            let mode_name = optional_text(op, "name")?;
+            with_editor(script, |e| {
+                e.guard("addMode")?;
+                Ok(opt_id(
+                    e.add_mode(g, &collection_id, mode_name.as_ref())?.as_ref(),
+                ))
+            })
+        }
+        "editorRemoveMode" | "editorSetDefaultMode" | "editorSetActiveMode" => {
+            let (collection_id, mode_id) = (text(op, "collectionId")?, text(op, "modeId")?);
+            with_editor(script, |e| match name {
+                "editorRemoveMode" => {
+                    e.guard("removeMode")?;
+                    e.remove_mode(g, &collection_id, &mode_id)?;
+                    undefined()
+                }
+                "editorSetDefaultMode" => {
+                    e.guard("setDefaultMode")?;
+                    e.set_default_mode(g, &collection_id, &mode_id)?;
+                    undefined()
+                }
+                _ => {
+                    e.guard("setActiveMode")?;
+                    e.set_active_mode(g, &collection_id, &mode_id)?;
+                    undefined()
+                }
+            })
+        }
+        "editorRenameMode" => {
+            let collection_id = text(op, "collectionId")?;
+            let mode_id = text(op, "modeId")?;
+            let new_name = text(op, "name")?;
+            with_editor(script, |e| {
+                e.guard("renameMode")?;
+                e.rename_mode(g, &collection_id, &mode_id, &new_name)?;
+                undefined()
+            })
+        }
+        "editorDuplicateMode" => {
+            let (collection_id, mode_id) = (text(op, "collectionId")?, text(op, "modeId")?);
+            with_editor(script, |e| {
+                e.guard("duplicateMode")?;
+                Ok(opt_id(
+                    e.duplicate_mode(g, &collection_id, &mode_id)?.as_ref(),
+                ))
+            })
+        }
+        "editorUpdateVariableValue" => {
+            let (id, mode_id) = (text(op, "id")?, text(op, "modeId")?);
+            let value = read_value(decoded(op, "value"), "(value)")?;
+            let coalesce_key = optional_text(op, "coalesceKey")?;
+            with_editor(script, |e| {
+                e.guard("updateVariableValue")?;
+                e.update_variable_value(g, &id, &mode_id, value, coalesce_key)?;
+                undefined()
+            })
+        }
+        "editorUpdateVariableToken" => {
+            let id = text(op, "id")?;
+            let patch = token_patch(op)?;
+            with_editor(script, |e| {
+                e.guard("updateVariableToken")?;
+                e.update_variable_token(g, &id, patch)?;
+                undefined()
+            })
+        }
+        "editorSetModeCondition" => {
+            let (collection_id, mode_id) = (text(op, "collectionId")?, text(op, "modeId")?);
+            let condition = optional_text(op, "condition")?;
+            with_editor(script, |e| {
+                e.guard("setModeCondition")?;
+                e.set_mode_condition(g, &collection_id, &mode_id, condition.as_ref())?;
+                undefined()
+            })
+        }
+        "lint" => {
+            let mut options = lint::LintOptions {
+                preset: optional_text(op, "preset")?.map(|p| String::from_utf16_lossy(&p.0)),
+                ..lint::LintOptions::default()
+            };
+            if !matches!(field(op, "rules"), None | Some(Json::Null)) {
+                options.rules = Some(
+                    id_list(op, "rules")?
+                        .iter()
+                        .map(|id| String::from_utf16_lossy(&id.0))
+                        .collect(),
+                );
+            }
+            lint::read_config(decoded(op, "config"), &mut options)?;
+            options.root_ids = id_list(op, "rootIds")?;
+            lint::lint(g, &options)
+        }
+        "editorSetIconColor" => {
+            let frame_id = text(op, "frameId")?;
+            let color = Color {
+                r: num(op, "r")?,
+                g: num(op, "g")?,
+                b: num(op, "b")?,
+                a: num(op, "a")?,
+            };
+            with_editor(script, |e| {
+                e.guard("setIconColor")?;
+                e.set_icon_color(g, &frame_id, &color)?;
+                undefined()
+            })
+        }
+        "editorSetModeAttribute" => {
+            let collection_id = text(op, "collectionId")?;
+            let attribute = optional_text(op, "name")?;
+            with_editor(script, |e| {
+                e.guard("setModeAttribute")?;
+                e.set_mode_attribute(g, &collection_id, attribute.as_ref())?;
+                undefined()
+            })
+        }
+        "editorRefreshVariables" => {
+            let scope = binding_scope(op)?;
+            with_editor(script, |e| {
+                e.guard("refreshVariables")?;
+                e.refresh_variables(g, &scope)?;
+                undefined()
+            })
+        }
+        "editorVariableCounts" => with_editor(script, |e| {
+            e.guard("getCollectionCount")?;
+            let (collections, variables) = Editor::variable_counts(g);
+            Ok(format!("[{collections},{variables}]"))
+        }),
+        "editorSetDesignMemory" => {
+            let memory = match decoded(op, "memory") {
+                Val::Null => None,
+                Val::Obj(entries) => Some(unknown_of(Val::Obj(entries))),
+                _ => return Err(invalid("\"memory\" must be an object or null")),
+            };
+            let label = optional_text(op, "label")?;
+            with_editor(script, |e| {
+                e.guard("setDesignMemory")?;
+                e.set_design_memory(g, memory, label)?;
+                undefined()
+            })
+        }
+        // "editorDesignMemory"
+        _ => with_editor(script, |e| {
+            e.guard("designMemory")?;
+            Ok(match Editor::design_memory(g) {
+                None => UNDEFINED.to_owned(),
+                Some(memory) => {
+                    let mut out = Vec::new();
+                    enc_unknown(&memory, &mut out);
+                    String::from_utf16_lossy(&out)
+                }
+            })
+        }),
+    }
+}

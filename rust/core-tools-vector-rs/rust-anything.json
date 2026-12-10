@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/vector/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-tools-vector-rs",
+  "exports": [
+    {
+      "name": "boundedRasterScale",
+      "file": "packages/core/src/tools/vector/export.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scale",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "maxEdge",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseVectorNetworkJSON",
+      "file": "packages/core/src/tools/vector/network.ts",
+      "line": 58,
+      "reason": "needs validateVectorNetwork, which lives only in the napi crate vector-network-rs, and Valibot's issue messages"
+    },
+    {
+      "name": "registerImageVectorizer",
+      "file": "packages/core/src/tools/vector/vectorize.ts",
+      "line": 28,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "getImageVectorizer",
+      "file": "packages/core/src/tools/vector/vectorize.ts",
+      "line": 36,
+      "reason": "uses `ImageVectorizer`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

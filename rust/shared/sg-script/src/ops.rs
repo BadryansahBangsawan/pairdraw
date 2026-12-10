@@ -578,7 +578,7 @@ impl Script {
             "isApplyingComponentDerived" => Ok(bool_text(g.flags().component_derived)),
             "isApplyingDerivedLayout" => Ok(bool_text(g.flags().derived_layout)),
             "isApplyingLayout" => Ok(bool_text(g.flags().layout)),
-            "addPage" => Ok(enc_js(&g.add_page(&units_text(&text(op, "name")?.0))?)),
+            "addPage" => Ok(enc_js(&g.add_page(&text(op, "name")?)?)),
             "createNode" => {
                 let kind = node_type(op)?;
                 let parent = text(op, "parent")?;

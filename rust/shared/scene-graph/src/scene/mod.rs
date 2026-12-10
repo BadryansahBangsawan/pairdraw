@@ -232,6 +232,8 @@ pub struct Graph {
     buffers: Vec<Vec<Pending>>,
     sink: Sink,
     journal: Rc<RefCell<Vec<(Delivery, Flags)>>>,
+    /// Variables, collections, active modes and applied bound-paint colors (slice S3).
+    vars: variables::Tables,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -325,7 +327,7 @@ impl Graph {
             ..Self::placeholder()
         };
         graph.nodes.insert(root_key, root);
-        graph.add_page("Page 1")?;
+        graph.add_page(&JsString::from("Page 1"))?;
         Ok(graph)
     }
 
@@ -348,6 +350,7 @@ impl Graph {
             buffers: Vec::new(),
             sink: Box::new(|_, _| Ok(())),
             journal: Rc::new(RefCell::new(Vec::new())),
+            vars: variables::Tables::default(),
         }
     }
 
@@ -476,9 +479,14 @@ impl Graph {
             .flatten()
     }
 
-    /// `isEntityIdTaken(id)` without variables (graph.ts:488).
+    /// `isEntityIdTaken(id)` (graph.ts:487): a node, variable, collection or mode has this id.
     pub fn is_entity_id_taken(&self, id: &JsString) -> bool {
-        self.nodes.contains_key(id)
+        self.nodes.contains_key(id) || self.vars.holds_id(id)
+    }
+
+    /// The variable tables (slice S3).
+    pub fn vars(&self) -> &variables::Tables {
+        &self.vars
     }
 
     /// `getWorldMatrix(node)` (coordinate.ts:7).
@@ -668,7 +676,7 @@ impl Graph {
             if self.is_entity_id_taken(&id) || issued_has {
                 if limit.is_infinite() {
                     let size = issued.as_ref().map_or(0, |set| set.len());
-                    limit = (self.nodes.len() + size + 1) as f64;
+                    limit = (self.nodes.len() + self.vars.entity_count() + size + 1) as f64;
                 }
                 attempt += 1.0;
                 continue;
@@ -692,9 +700,9 @@ impl Graph {
     // --- Creation ------------------------------------------------------------------------------
 
     /// `addPage(name)` (graph.ts:120).
-    pub fn add_page(&mut self, name: &str) -> GraphResult<JsString> {
+    pub fn add_page(&mut self, name: &JsString) -> GraphResult<JsString> {
         let overrides = NodePatch(vec![
-            NodeField::Name(Slot::Value(name.into())),
+            NodeField::Name(Slot::Value(name.clone())),
             NodeField::Width(Slot::Value(0.0)),
             NodeField::Height(Slot::Value(0.0)),
         ]);
@@ -761,6 +769,7 @@ impl Graph {
         let id = node.id.value().cloned().unwrap_or_default();
         let kind = kind_of(&node);
         let component = truthy_id(&node.component_id).cloned();
+        self.vars.forget(&id);
         self.nodes.insert(id.clone(), node);
         if kind == "CONNECTOR" {
             self.connector_ids.insert(id.clone());
@@ -1263,9 +1272,20 @@ impl Graph {
         ) {
             r::remove_stale_bindings(node, "strokes", &mut changes);
         }
-        // `Variables.recordWrittenBoundPaints` records nothing without variables (slice S3).
-        for key in absent {
-            remove(node, key);
+        let written = matches!(
+            changes.field("fills"),
+            Some(NodeField::Fills(Slot::Value(_)))
+        ) || matches!(
+            changes.field("strokes"),
+            Some(NodeField::Strokes(Slot::Value(_)))
+        );
+        if written && self.depths.imported_state == 0 {
+            self.record_written_bound_paints(id, &changes);
+        }
+        if let Some(node) = self.nodes.get_mut(id) {
+            for key in absent {
+                remove(node, key);
+            }
         }
         if self.layout_writes.is_none() {
             self.emit(NodeEvent::Updated(id.clone(), changes))?;
@@ -1390,12 +1410,14 @@ impl Graph {
             .map(|(k, _)| (*k).to_owned())
             .collect();
         self.mark_edited(id, &changed)?;
+        let previous = old_parent_arg.value().cloned().flatten();
         self.emit(NodeEvent::Reparented(
             id.clone(),
             old_parent_arg,
             new_parent.clone(),
-        ))
-        // `Variables.refreshMovedBoundPaints` returns early without collections (slice S3).
+        ))?;
+        // Bound paints show their variables in the modes the layer now sits in.
+        self.refresh_moved_bound_paints(id, previous.as_ref())
     }
 
     /// `insertChildAt(childId, parentId, index)` (graph.ts:896).
@@ -1436,12 +1458,18 @@ impl Graph {
             node.parent_id = Field::Value(Some(parent.clone()));
         }
         self.abs_pos_cache.clear();
+        let moved = previous.value().cloned().flatten();
+        let other_parent = !matches!(&previous, Field::Value(Some(p)) if p == parent);
         self.emit(NodeEvent::Reordered(
             id.clone(),
             parent.clone(),
             at,
             previous,
-        ))
+        ))?;
+        if other_parent {
+            self.refresh_moved_bound_paints(id, moved.as_ref())?;
+        }
+        Ok(())
     }
 
     /// `deleteNode(id)` (graph.ts:919).
@@ -1516,6 +1544,7 @@ impl Graph {
         self.connector_ids.shift_remove(id);
         self.snapshot_pending(Some(id));
         self.nodes.shift_remove(id);
+        self.vars.forget(id);
         self.emit(NodeEvent::Deleted(id.clone(), parent_arg))
     }
 
@@ -1529,7 +1558,14 @@ impl Graph {
         let mut copies: IndexMap<JsString, JsString> = IndexMap::new();
         let clone = self.clone_subtree(source, parent, overrides, &mut copies)?;
         self.retarget_copied_overrides(&copies)?;
-        // `Variables.refreshMovedBoundPaints` returns early without collections (slice S3).
+        // A copy placed in other modes than its source shows its bound paints there.
+        if let Some(clone) = &clone {
+            let previous = self
+                .nodes
+                .get(source)
+                .and_then(|n| n.parent_id.value().cloned().flatten());
+            self.refresh_moved_bound_paints(clone, previous.as_ref())?;
+        }
         Ok(clone)
     }
 
@@ -1599,6 +1635,7 @@ impl Graph {
         props.put(NodeField::Status(Slot::Value(None)));
         r::without_variation_stand_in(&mut props);
         let clone = self.create_node(kind, parent, &props.spread(overrides))?;
+        self.copy_applied_bound_paints(&src_id, &clone);
         copies.insert(src_id, clone.clone());
         if marked {
             self.mark_source_fields_edited(&clone, &["status".to_owned()], false)?;
@@ -1662,6 +1699,7 @@ impl Graph {
         self.nodes = nodes;
         self.root_id = root_id;
         self.abs_pos_cache.clear();
+        self.vars.forget_all();
     }
 }
 

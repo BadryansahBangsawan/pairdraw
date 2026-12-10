@@ -1,0 +1,84 @@
+//! Variables, collections, modes and bound paints (`variables/`, slice S3): the graph's variable
+//! tables (ADR-028), the commands that change them, the readers that resolve them, and the
+//! bound-paint cache the core paths refresh (`variables/paints.ts`).
+//!
+//! - `variables`, `collections` and `active_mode` are the TS graph's `variables`,
+//!   `variableCollections` and `activeMode` maps, in map order.
+//! - `applied` is `paints.ts`'s `appliedColors` `WeakMap`, keyed by node id: a node created,
+//!   replaced or deleted under an id drops its entry, as a new TS node object starts without one.
+
+mod commands;
+pub mod model;
+mod order;
+mod paints;
+mod resolve;
+
+use std::collections::HashMap;
+
+use indexmap::IndexMap;
+
+pub use self::commands::{is_uniform_binding, modes_default_first, modes_in_listed_order};
+pub use self::model::{Collection, Literal, Mode, VarType, VarValue, Variable};
+pub use self::paints::{PaintList, has_bound_paints, paint_binding_target};
+pub use self::resolve::Fallback;
+use crate::types::{Color, JsString};
+
+/// `AppliedColor` (paints.ts:21): what a binding last gave its paint.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Applied {
+    pub variable_id: JsString,
+    pub color: Color,
+    /// The mode set for the layer, or null, per collection the variable resolves through.
+    pub modes: Vec<(JsString, Option<JsString>)>,
+}
+
+/// The variable state a `Graph` owns.
+#[derive(Default)]
+pub struct Tables {
+    pub(super) variables: IndexMap<JsString, Variable>,
+    pub(super) collections: IndexMap<JsString, Collection>,
+    pub(super) active_mode: IndexMap<JsString, JsString>,
+    pub(super) applied: HashMap<JsString, Vec<(JsString, Applied)>>,
+}
+
+impl Tables {
+    pub fn variables(&self) -> &IndexMap<JsString, Variable> {
+        &self.variables
+    }
+    pub fn collections(&self) -> &IndexMap<JsString, Collection> {
+        &self.collections
+    }
+    pub fn active_mode(&self) -> &IndexMap<JsString, JsString> {
+        &self.active_mode
+    }
+
+    /// `entityIdCount()` beyond the nodes (graph.ts:481).
+    pub(super) fn entity_count(&self) -> usize {
+        self.variables.len()
+            + self.collections.len()
+            + self
+                .collections
+                .values()
+                .map(|c| c.modes.len())
+                .sum::<usize>()
+    }
+
+    /// `isEntityIdTaken(id)` beyond the nodes (graph.ts:487).
+    pub(super) fn holds_id(&self, id: &JsString) -> bool {
+        self.variables.contains_key(id)
+            || self.collections.contains_key(id)
+            || self
+                .collections
+                .values()
+                .any(|c| c.modes.iter().any(|m| &m.mode_id == id))
+    }
+
+    /// A node object under `id` is gone or new: it has no applied colors.
+    pub(super) fn forget(&mut self, id: &JsString) {
+        self.applied.remove(id);
+    }
+
+    pub(super) fn forget_all(&mut self) {
+        self.applied.clear();
+    }
+}

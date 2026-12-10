@@ -1,0 +1,1358 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/vector/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-vector-rs",
+  "exports": [
+    {
+      "name": "bendSegment",
+      "file": "packages/core/src/vector/bend.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "delta",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "BendSegmentOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "splitSegmentAt",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ network: VectorNetwork; newVertexIndex: number }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "removeVertex",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deleteVertex",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 326,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mirrorHandle",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 436,
+      "params": [
+        {
+          "name": "handle",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "mode",
+          "ts_type": "'NONE' | 'ANGLE' | 'ANGLE_AND_LENGTH'",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "oppositeLength",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Vector | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findOppositeHandle",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 462,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ segmentIndex: number; tangentField: 'tangentStart' | 'tangentEnd' } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findAllHandles",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 481,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ segmentIndex: number; tangentField: 'tangentStart' | 'tangentEnd'; neighborIndex: number }[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fitCircleArc",
+      "file": "packages/core/src/vector/centerline.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "pts",
+          "ts_type": "Vector[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ cx: number; cy: number; r: number; startAngleDeg: number; sweepDeg: number } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isClosedThinCrescent",
+      "file": "packages/core/src/vector/centerline.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ ordered: number[] } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findConnectedComponents",
+      "file": "packages/core/src/vector/connectivity.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractSubNetwork",
+      "file": "packages/core/src/vector/connectivity.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndices",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isOpenVectorNetwork",
+      "file": "packages/core/src/vector/connectivity.ts",
+      "line": 97,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "evalCubic",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "p0x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p0y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p1x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p1y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p2x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p2y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p3x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p3y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "splitCubicAt",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "p0",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cp1",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cp2",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p3",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ left: CubicPoints; right: CubicPoints }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "segmentToAbsolute",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 104,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CubicPoints",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isLineSegment",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 117,
+      "params": [
+        {
+          "name": "seg",
+          "ts_type": "VectorSegment",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cubicExtrema",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "p0",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p1",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p2",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p3",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "computeAccurateBounds",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 168,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nearestPointOnCubic",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 215,
+      "params": [
+        {
+          "name": "px",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "py",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p0",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cp1",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cp2",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "p3",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "coarseSamples",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "NearestResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nearestPointOnNetwork",
+      "file": "packages/core/src/vector/curve-math.ts",
+      "line": 292,
+      "params": [
+        {
+          "name": "px",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "py",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "threshold",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "NetworkNearestResult | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cutAtVertex",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorEditResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "breakAtVertex",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cutSegmentAt",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorEditResult",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "joinEndpoints",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 124,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "a",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tolerance",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorEditResult | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "straightenSegment",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 247,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSmoothVertex",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 260,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toggleVertexSmooth",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 273,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "regenerateFillGeometry",
+      "file": "packages/core/src/vector/fill-geometry.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "existing",
+          "ts_type": "GeometryPath[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cornerRadius",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "GeometryPath[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "simplifyFreehand",
+      "file": "packages/core/src/vector/freehand.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "points",
+          "ts_type": "readonly Vector[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tolerance",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "closed",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Vector[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "freehandNetwork",
+      "file": "packages/core/src/vector/freehand.ts",
+      "line": 98,
+      "params": [
+        {
+          "name": "controls",
+          "ts_type": "readonly Vector[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "closed",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorNetwork",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vectorHandleId",
+      "file": "packages/core/src/vector/handle-selection.ts",
+      "line": 3,
+      "params": [
+        {
+          "name": "segmentIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tangentField",
+          "ts_type": "('tangentStart' | 'tangentEnd')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vectorHandleParts",
+      "file": "packages/core/src/vector/handle-selection.ts",
+      "line": 7,
+      "params": [
+        {
+          "name": "handleId",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ segmentIndex: number; tangentField: ('tangentStart' | 'tangentEnd') } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findChainStart",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "chain",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segments",
+          "ts_type": "VectorSegment[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildChains",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 233,
+      "params": [
+        {
+          "name": "segments",
+          "ts_type": "VectorSegment[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "strokeRuns",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 294,
+      "params": [
+        {
+          "name": "segments",
+          "ts_type": "VectorSegment[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "StrokeRun[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "transformBoxPoints",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "{ vertices: readonly Vector[]; segments: readonly VectorSegment[] }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vertexIndices",
+          "ts_type": "ReadonlySet<number>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segmentIndices",
+          "ts_type": "ReadonlySet<number>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vectorPointsBox",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "vertices",
+          "ts_type": "readonly Vector[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "points",
+          "ts_type": "readonly number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boxCorners",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 67,
+      "params": [
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "matrix",
+          "ts_type": "number[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Vector[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rotationAbout",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 175,
+      "params": [
+        {
+          "name": "center",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "snapDegrees",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rotateBoxMatrix",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 184,
+      "params": [
+        {
+          "name": "center",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "angle",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rebaseVectorNetwork",
+      "file": "packages/core/src/vector/rebase.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "empty",
+          "ts_type": "VectorNetwork",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "RebasedVector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "regionAtPoint",
+      "file": "packages/core/src/vector/region-hit.ts",
+      "line": 103,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tolerance",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "regionVertexIndices",
+      "file": "packages/core/src/vector/region-hit.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "network",
+          "ts_type": "VectorNetwork",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "regionIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "regionHatchPeriod",
+      "file": "packages/core/src/vector/region-hit.ts",
+      "line": 135,
+      "params": [
+        {
+          "name": "zoom",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "remapRegions",
+      "file": "packages/core/src/vector/regions.ts",
+      "line": 3,
+      "params": [
+        {
+          "name": "regions",
+          "ts_type": "VectorRegion[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "indexMap",
+          "ts_type": "Map<number, number | null>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "VectorRegion[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "reindexRegionLoops",
+      "file": "packages/core/src/vector/regions.ts",
+      "line": 32,
+      "params": [
+        {
+          "name": "regions",
+          "ts_type": "VectorRegion[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "oldSegIndex",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "newSegIndices",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segments",
+          "ts_type": "VectorSegment[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "VectorRegion[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "deleteVectorParts",
+      "file": "packages/core/src/vector/bezier.ts",
+      "line": 364,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "vectorNetworkToCenterlinePath",
+      "file": "packages/core/src/vector/centerline.ts",
+      "line": 193,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "duplicateVectorParts",
+      "file": "packages/core/src/vector/edit.ts",
+      "line": 181,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "vectorNetworkToPath",
+      "file": "packages/core/src/vector/index.ts",
+      "line": 62,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "geometryBlobToPath",
+      "file": "packages/core/src/vector/index.ts",
+      "line": 103,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "addSegmentDirected",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 12,
+      "reason": "uses `PathSink`, which has function members"
+    },
+    {
+      "name": "addLoopToPath",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 42,
+      "reason": "uses `PathSink`, which has function members"
+    },
+    {
+      "name": "addOpenSegmentsToPath",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 210,
+      "reason": "uses `PathSink`, which has function members"
+    },
+    {
+      "name": "addStrokeRunToPath",
+      "file": "packages/core/src/vector/path-helpers.ts",
+      "line": 341,
+      "reason": "uses `PathSink`, which has function members"
+    },
+    {
+      "name": "vectorChangesFromPagePath",
+      "file": "packages/core/src/vector/placement.ts",
+      "line": 19,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "selectedVectorPoints",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 15,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "transformVectorPoints",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 86,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scalesBox",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 131,
+      "reason": "uses `HandlePosition`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scaleBoxMatrix",
+      "file": "packages/core/src/vector/point-transform.ts",
+      "line": 142,
+      "reason": "uses `HandlePosition`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

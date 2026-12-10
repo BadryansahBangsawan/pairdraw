@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/vector/",
+  "files": 24,
+  "fingerprint": "9cff8e1d6c897c76",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 9400,
+  "cases_hash": "0432a622de7a2400",
+  "generated": 9428,
+  "dropped": 0,
+  "inapplicable": 0
+}

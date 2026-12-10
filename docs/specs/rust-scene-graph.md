@@ -10,6 +10,10 @@
 - **Shape:** the graph owns all state, changes through commands, and reports events through a
   journal the caller drains (ADR-028). Nodes are typed; scripts are checked against the TS types
   on both sides (ADR-029).
+- **Driver contract:** nodes and event payloads are encoded canonically (typed objects sorted by
+  UTF-16 code units, ordered patches, records in JS order); a field the TS types reject fails the
+  op with the checker's error (`InvalidField: <path>: ...`) on both sides; both codecs revive the
+  same marker forms and leave every other marker-shaped value a plain object.
 - **Order:** S1 core (no variables) → S2 hit test, S3 variables (S1 scripts rerun with variables)
   and S5 feature modules in parallel → S4 instances → S6 variations/scaling, S7 checkpoint,
   transfer, undo. The fig, pen, dom-css and design-jsx exports each slice unblocks follow it

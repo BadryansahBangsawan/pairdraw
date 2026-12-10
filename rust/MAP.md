@@ -22,7 +22,7 @@ product.
 | `HANDOFF.md` | Where the last session stopped and what comes next |
 | `app-cases/` | Recorded TS CLI behaviour (trycmd cases, fixtures snapshot) |
 | `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
-| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom), JS facts (`js-object`, `js-json`), emit builders, the Rust scene graph; checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
+| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (two builds at once), `wire-patch.py` |
 | `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
@@ -73,12 +73,12 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 |---|---|---:|---:|---|
 | 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder open; `fig-rs` (`.fig` archive codec) gated |
 | 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes gated; paint, annotations, variable, plugin data, archive, generated, derived text gated; images waits on S1's shared value model and S5's shader schema (size); zip not bridgeable; document fragment and variables, override source index and bindings, export slots/context/claims, record-patch slot content and pages, clipboard import gated; the rest takes SceneGraph/SceneNode |
-| 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets` gated; SceneGraph exports stay TS |
+| 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets` gated; `write` warning text gated; SceneGraph exports stay TS |
 | 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded`, `inflate`, `read` gated (on shared fflate and xmldom); every pure export in Rust; `readDrawIORoot` and the model stay TS |
 | 1.5 emit | `packages/emit` | 4 | 373 | in progress: ESTree builders and Vue helpers gated; JSX builders gated (recording gzipped, ADR-023); builders shared in `rust/shared/emit`; printers stay TS (esrap) |
-| 1.6 scene graph | `packages/scene-graph` | 79 | 23,723 | in progress: 10 leaf units gated (order keys, font style, variant names, export format/scale, asset keys, ancestor turn, shared style kinds, arrow caps, vector network); `ids` verified through the SceneGraph (ADR-024); gradient, effects, clipping, parse-path, color (on shared culori) gated; css, layout, connectors, variables, comments, icons, shaders, instance overrides, transfer, shape-with-text, behaviours, stickies, FigJam, plugin data gated; mutation impact, images, coordinates, node defaults, snap, resize, geometry gated; text: `formatListNumber` stays TS (ADR-025); components with ids; the rest needs the SceneGraph itself: slices S1-S7 below, S0 driver spike gated |
+| 1.6 scene graph | `packages/scene-graph` | 79 | 23,723 | in progress: 10 leaf units gated (order keys, font style, variant names, export format/scale, asset keys, ancestor turn, shared style kinds, arrow caps, vector network); `ids` verified through the SceneGraph (ADR-024); gradient, effects, clipping, parse-path, color (on shared culori) gated; css, layout, connectors, variables, comments, icons, shaders, instance overrides, transfer, shape-with-text, behaviours, stickies, FigJam, plugin data gated; mutation impact, images, coordinates, node defaults, snap, resize, geometry gated; text: `formatListNumber` stays TS (ADR-025); components with ids; the rest needs the SceneGraph itself: slices S1-S7 below, S0 driver spike gated; formula tokenizer gated; color, font style, gradient and vector network ports moved into shared crates |
 | 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | in progress: runtime CSS, behaviour states, behaviours, tokens gated; React export helpers gated (on shared emit); css-tree parsing stays TS |
-| 1.8 design JSX | `packages/design-jsx` (render on QuickJS, ADR-019) | 39 | 7,905 | in progress: definitions, effects, paints, tree, variables, overrides helpers gated; color/CSS/SceneNode parts wait on scene-graph |
+| 1.8 design JSX | `packages/design-jsx` (render on QuickJS, ADR-019) | 39 | 7,905 | in progress: definitions, effects, paints, tree, variables, overrides, connectors, elements, behaviours, text content, streaming literal helpers gated; `transform.ts` (sucrase), `helpers.ts`, `order.ts` not bridgeable; color/CSS/SceneNode parts wait on scene-graph |
 
 #### Row 1.6, SceneGraph slices (spec `../docs/specs/rust-scene-graph.md`, evidence `research/scene-graph.md`)
 
@@ -89,7 +89,7 @@ estimates.
 | Slice | TS lines left | Needs | Rust lines (estimate) | Lanes | State |
 |---|---:|---|---:|---|---|
 | S0 driver spike | — | — | 1,883 | — | done: `sg-driver-rs` 674/674, gate passed |
-| S1 graph core (no variables): typed nodes, tree, updates, restore, previews, scopes, events, source marks | 4,862 | S0 | 7,000-9,000 | 1 | open |
+| S1 graph core (no variables): typed nodes, tree, updates, restore, previews, scopes, events, source marks | 4,862 | S0 | 7,000-9,000 | 1 | done 2026-12-10: `sg-core-rs` 922/923 plus one owner-approved known difference, gate passed |
 | S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | open |
 | S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | open |
 | S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | open |
@@ -102,7 +102,7 @@ estimates.
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | open |
+| 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates, HANDOFF Ports); every export that takes the editor, `SceneGraph` or `SceneNode` waits for the graph (row 1.6 slices) |
 | 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | open |
 | 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | open |
 | 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | open |

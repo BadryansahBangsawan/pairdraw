@@ -270,6 +270,78 @@ pub fn presses_tiny_layer(point: String, rect: String, zoom: f64) -> napi::Resul
     })
 }
 
+/// `gradientHandles`.
+#[napi(js_name = "gradientHandles")]
+pub fn gradient_handles(
+    r#type: String,
+    t: String,
+    width: f64,
+    height: f64,
+) -> napi::Result<String> {
+    run(move || {
+        let r#type = crate::js::from_json(&r#type)?;
+        let t = crate::js::from_json(&t)?;
+        let out = port::gradient_handles(r#type, t, width, height)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `gradientStopPoint`.
+#[napi(js_name = "gradientStopPoint")]
+pub fn gradient_stop_point(
+    r#type: String,
+    t: String,
+    width: f64,
+    height: f64,
+    position: f64,
+) -> napi::Result<String> {
+    run(move || {
+        let r#type = crate::js::from_json(&r#type)?;
+        let t = crate::js::from_json(&t)?;
+        let out = port::gradient_stop_point(r#type, t, width, height, position)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `gradientStopPosition`.
+#[napi(js_name = "gradientStopPosition")]
+pub fn gradient_stop_position(
+    r#type: String,
+    t: String,
+    width: f64,
+    height: f64,
+    local: String,
+) -> napi::Result<f64> {
+    run(move || {
+        let r#type = crate::js::from_json(&r#type)?;
+        let t = crate::js::from_json(&t)?;
+        let local = crate::js::from_json(&local)?;
+        let out = port::gradient_stop_position(r#type, t, width, height, local)?;
+        Ok(out)
+    })
+}
+
+/// `moveGradientHandle`.
+#[napi(js_name = "moveGradientHandle")]
+pub fn move_gradient_handle(
+    r#type: String,
+    original: String,
+    width: f64,
+    height: f64,
+    handle: String,
+    position: String,
+    snap: Option<bool>,
+) -> napi::Result<String> {
+    run(move || {
+        let r#type = crate::js::from_json(&r#type)?;
+        let original = crate::js::from_json(&original)?;
+        let position = crate::js::from_json(&position)?;
+        let out =
+            port::move_gradient_handle(r#type, original, width, height, handle, position, snap)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -742,6 +814,113 @@ pub fn presses_tiny_layer_wire() -> napi::Result<f64> {
         let zoom: f64 = r.f64()?;
         let out = &port::presses_tiny_layer(point, rect, zoom)?;
         w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_GRADIENT_HANDLES_0: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_HANDLES_1: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_HANDLES_OUT: wire::Schema = wire::Schema::Obj(&[
+    (
+        "start",
+        wire::Schema::Obj(&[("x", wire::Schema::Num), ("y", wire::Schema::Num)]),
+    ),
+    (
+        "end",
+        wire::Schema::Obj(&[("x", wire::Schema::Num), ("y", wire::Schema::Num)]),
+    ),
+    (
+        "center",
+        wire::Schema::Obj(&[("x", wire::Schema::Num), ("y", wire::Schema::Num)]),
+    ),
+    (
+        "radiusY",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+]);
+
+/// `gradientHandles` over the binary wire.
+#[napi(js_name = "gradientHandlesWire")]
+pub fn gradient_handles_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#type: serde_json::Value = wire::read_value(r, &S_GRADIENT_HANDLES_0)?;
+        let t: serde_json::Value = wire::read_value(r, &S_GRADIENT_HANDLES_1)?;
+        let width: f64 = r.f64()?;
+        let height: f64 = r.f64()?;
+        let out = &port::gradient_handles(r#type, t, width, height)?;
+        wire::write_value(w, out, &S_GRADIENT_HANDLES_OUT)?;
+        Ok(())
+    })
+}
+
+static S_GRADIENT_STOP_POINT_0: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_STOP_POINT_1: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_STOP_POINT_OUT: wire::Schema =
+    wire::Schema::Obj(&[("x", wire::Schema::Num), ("y", wire::Schema::Num)]);
+
+/// `gradientStopPoint` over the binary wire.
+#[napi(js_name = "gradientStopPointWire")]
+pub fn gradient_stop_point_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#type: serde_json::Value = wire::read_value(r, &S_GRADIENT_STOP_POINT_0)?;
+        let t: serde_json::Value = wire::read_value(r, &S_GRADIENT_STOP_POINT_1)?;
+        let width: f64 = r.f64()?;
+        let height: f64 = r.f64()?;
+        let position: f64 = r.f64()?;
+        let out = &port::gradient_stop_point(r#type, t, width, height, position)?;
+        wire::write_value(w, out, &S_GRADIENT_STOP_POINT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_GRADIENT_STOP_POSITION_0: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_STOP_POSITION_1: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_STOP_POSITION_4: wire::Schema = wire::Schema::Dyn;
+
+/// `gradientStopPosition` over the binary wire.
+#[napi(js_name = "gradientStopPositionWire")]
+pub fn gradient_stop_position_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#type: serde_json::Value = wire::read_value(r, &S_GRADIENT_STOP_POSITION_0)?;
+        let t: serde_json::Value = wire::read_value(r, &S_GRADIENT_STOP_POSITION_1)?;
+        let width: f64 = r.f64()?;
+        let height: f64 = r.f64()?;
+        let local: serde_json::Value = wire::read_value(r, &S_GRADIENT_STOP_POSITION_4)?;
+        let out = &port::gradient_stop_position(r#type, t, width, height, local)?;
+        w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_MOVE_GRADIENT_HANDLE_0: wire::Schema = wire::Schema::Dyn;
+static S_MOVE_GRADIENT_HANDLE_1: wire::Schema = wire::Schema::Dyn;
+static S_MOVE_GRADIENT_HANDLE_5: wire::Schema = wire::Schema::Dyn;
+static S_MOVE_GRADIENT_HANDLE_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("m00", wire::Schema::Num),
+    ("m01", wire::Schema::Num),
+    ("m02", wire::Schema::Num),
+    ("m10", wire::Schema::Num),
+    ("m11", wire::Schema::Num),
+    ("m12", wire::Schema::Num),
+]);
+
+/// `moveGradientHandle` over the binary wire.
+#[napi(js_name = "moveGradientHandleWire")]
+pub fn move_gradient_handle_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let r#type: serde_json::Value = wire::read_value(r, &S_MOVE_GRADIENT_HANDLE_0)?;
+        let original: serde_json::Value = wire::read_value(r, &S_MOVE_GRADIENT_HANDLE_1)?;
+        let width: f64 = r.f64()?;
+        let height: f64 = r.f64()?;
+        let handle: String = r.string16()?;
+        let position: serde_json::Value = wire::read_value(r, &S_MOVE_GRADIENT_HANDLE_5)?;
+        let snap: Option<bool> = r.opt_js(|r| r.bool())?;
+        let out =
+            &port::move_gradient_handle(r#type, original, width, height, handle, position, snap)?;
+        wire::write_value(w, out, &S_MOVE_GRADIENT_HANDLE_OUT)?;
         Ok(())
     })
 }

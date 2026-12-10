@@ -6,7 +6,8 @@
 
 mod v;
 
-use ferrigura_jsmath::{atan2, hypot};
+use ferrigura_jsmath::{hypot, node};
+use js_value::JsObject;
 use scene_graph::matrix::{Mat3, invert, map_point, multiply};
 use serde_json::Value;
 
@@ -30,7 +31,8 @@ fn entry(matrix: &[f64], i: usize) -> f64 {
 
 /// Port of `figmaRotation` (`packages/core/src/geometry/figma.ts:20`).
 pub fn figma_rotation(matrix: Vec<f64>) -> Result<f64, String> {
-    let degrees = (atan2(-entry(&matrix, 3), entry(&matrix, 0)) * 180.0) / std::f64::consts::PI;
+    let degrees =
+        (node::atan2(-entry(&matrix, 3), entry(&matrix, 0)) * 180.0) / std::f64::consts::PI;
     let rounded = js::math_round(degrees * 1e6) / 1e6;
     Ok(if (degrees - rounded).abs() < 1e-9 {
         rounded + 0.0
@@ -642,7 +644,7 @@ pub fn dragged_line_ends(
     let (mut rx, mut ry) = (rx, ry);
     if v::truthy(&modifiers, "shift")? {
         let step = std::f64::consts::PI / 4.0;
-        let angle = js::math_round(atan2(ry, rx) / step) * step;
+        let angle = js::math_round(node::atan2(ry, rx) / step) * step;
         let (cos, sin) = (ferrigura_jsmath::cos(angle), ferrigura_jsmath::sin(angle));
         let reach = rx * cos + ry * sin;
         (rx, ry) = (cos * reach, sin * reach);
@@ -842,6 +844,265 @@ pub fn presses_tiny_layer(
     Ok((across(x, width) && within(y, height)) || (within(x, width) && across(y, height)))
 }
 
+/// The fields of a `GradientTransform`, as arithmetic converts them.
+fn gradient_fields(t: &V) -> R<sg_gradient::GradientTransform> {
+    let mut out = [0.0; 6];
+    for (slot, key) in out.iter_mut().zip(sg_gradient::KEYS) {
+        *slot = num(t, key)?;
+    }
+    Ok(out)
+}
+
+fn gradient_value(t: &sg_gradient::GradientTransform) -> V {
+    V::Object(
+        sg_gradient::KEYS
+            .iter()
+            .zip(t)
+            .map(|(k, x)| (*k, n(*x)))
+            .collect(),
+    )
+}
+
+/// `x + value` as JS `+` runs it: a value whose primitive is a string concatenates.
+fn plus(x: f64, value: &V) -> R<f64> {
+    match value {
+        V::Undefined | V::Null | V::Bool(_) | V::Number(_) | V::BigInt(_) => {
+            Ok(x + js_value::ops::to_number(value)?)
+        }
+        _ => {
+            let mut text = js_value::units(&js::number_to_string(x));
+            text.extend(js_value::ops::to_js_string(value)?);
+            Ok(js_value::ops::string_to_number(&text))
+        }
+    }
+}
+
+/// `point` in gradient.ts: a point of gradient space in a `width` x `height` layer.
+fn layer_point(
+    to_layer: sg_gradient::GradientTransform,
+    w: f64,
+    h: f64,
+    x: f64,
+    y: f64,
+) -> (f64, f64) {
+    let (ux, uy) = sg_gradient::apply_gradient_transform(to_layer, (x, y));
+    (ux * w, uy * h)
+}
+
+/// `gradientHandles`: start, end, center and the optional second axis.
+type Handles = ((f64, f64), (f64, f64), (f64, f64), Option<(f64, f64)>);
+
+fn handles_of(ty: &V, t: &V, w: f64, h: f64) -> R<Handles> {
+    let to_layer = sg_gradient::invert_gradient_transform(gradient_fields(t)?);
+    if js_value::ops::strict_equals(ty, &s("GRADIENT_LINEAR")) {
+        let start = layer_point(to_layer, w, h, 0.0, 0.5);
+        let end = layer_point(to_layer, w, h, 1.0, 0.5);
+        let center = ((start.0 + end.0) / 2.0, (start.1 + end.1) / 2.0);
+        return Ok((start, end, center, None));
+    }
+    let center = layer_point(to_layer, w, h, 0.5, 0.5);
+    let end = layer_point(to_layer, w, h, 1.0, 0.5);
+    Ok((
+        center,
+        end,
+        center,
+        Some(layer_point(to_layer, w, h, 0.5, 1.0)),
+    ))
+}
+
+fn pt(p: (f64, f64)) -> V {
+    obj(vec![("x", n(p.0)), ("y", n(p.1))])
+}
+
+/// Port of `gradientHandles` (`packages/core/src/geometry/gradient.ts:36`).
+pub fn gradient_handles(
+    r#type: serde_json::Value,
+    t: serde_json::Value,
+    width: f64,
+    height: f64,
+) -> Result<serde_json::Value, String> {
+    let (start, end, center, radius_y) = handles_of(&arg(&r#type)?, &arg(&t)?, width, height)?;
+    let mut fields = vec![
+        ("start", pt(start)),
+        ("end", pt(end)),
+        ("center", pt(center)),
+    ];
+    if let Some(r) = radius_y {
+        fields.push(("radiusY", pt(r)));
+    }
+    out(&obj(fields))
+}
+
+fn stop_point(ty: &V, t: &V, w: f64, h: f64, position: f64) -> R<(f64, f64)> {
+    if js_value::ops::strict_equals(ty, &s("GRADIENT_ANGULAR")) {
+        let angle = position * 2.0 * std::f64::consts::PI;
+        let to_layer = sg_gradient::invert_gradient_transform(gradient_fields(t)?);
+        let (x, y) = (0.5 + 0.5 * node::cos(angle), 0.5 + 0.5 * node::sin(angle));
+        return Ok(layer_point(to_layer, w, h, x, y));
+    }
+    let (start, end, _, _) = handles_of(ty, t, w, h)?;
+    Ok((
+        start.0 + (end.0 - start.0) * position,
+        start.1 + (end.1 - start.1) * position,
+    ))
+}
+
+/// Port of `gradientStopPoint` (`packages/core/src/geometry/gradient.ts:58`).
+pub fn gradient_stop_point(
+    r#type: serde_json::Value,
+    t: serde_json::Value,
+    width: f64,
+    height: f64,
+    position: f64,
+) -> Result<serde_json::Value, String> {
+    out(&pt(stop_point(
+        &arg(&r#type)?,
+        &arg(&t)?,
+        width,
+        height,
+        position,
+    )?))
+}
+
+/// Port of `gradientStopPosition` (`packages/core/src/geometry/gradient.ts:80`).
+pub fn gradient_stop_position(
+    r#type: serde_json::Value,
+    t: serde_json::Value,
+    width: f64,
+    height: f64,
+    local: serde_json::Value,
+) -> Result<f64, String> {
+    let (ty, t, local) = (arg(&r#type)?, arg(&t)?, arg(&local)?);
+    if js_value::ops::strict_equals(&ty, &s("GRADIENT_ANGULAR")) {
+        if width <= 0.0 || height <= 0.0 {
+            return Ok(0.0);
+        }
+        let (x, y) = (num(&local, "x")? / width, num(&local, "y")? / height);
+        let gx = plus(num(&t, "m00")? * x + num(&t, "m01")? * y, &get(&t, "m02")?)?;
+        let gy = plus(num(&t, "m10")? * x + num(&t, "m11")? * y, &get(&t, "m12")?)?;
+        let turn = node::atan2(gy - 0.5, gx - 0.5) / (2.0 * std::f64::consts::PI);
+        return Ok(if turn < 0.0 { turn + 1.0 } else { turn });
+    }
+    let (start, end, _, _) = handles_of(&ty, &t, width, height)?;
+    let (dx, dy) = (end.0 - start.0, end.1 - start.1);
+    let length = dx * dx + dy * dy;
+    if length < 1e-12 {
+        return Ok(0.0);
+    }
+    let along = ((num(&local, "x")? - start.0) * dx + (num(&local, "y")? - start.1) * dy) / length;
+    Ok(min(1.0, max(0.0, along)))
+}
+
+fn snap_direction(origin: (f64, f64), position: (f64, f64), snap: bool) -> (f64, f64) {
+    if !snap {
+        return position;
+    }
+    let step = std::f64::consts::PI / 12.0;
+    let (dx, dy) = (position.0 - origin.0, position.1 - origin.1);
+    let angle = js::math_round(node::atan2(dy, dx) / step) * step;
+    let length = hypot(dx, dy);
+    (
+        origin.0 + node::cos(angle) * length,
+        origin.1 + node::sin(angle) * length,
+    )
+}
+
+/// `{ ...value }`: the own enumerable properties a spread copies.
+fn spread(value: &V) -> JsObject {
+    let indexed = |items: Vec<V>| -> JsObject {
+        let mut object = JsObject::new();
+        for (i, item) in items.into_iter().enumerate() {
+            object.insert(i.to_string().as_str(), item);
+        }
+        object
+    };
+    match value {
+        V::Object(o) => o.clone(),
+        V::Array(items) => indexed(items.clone()),
+        V::String(units) => indexed(units.iter().map(|u| V::String(vec![*u])).collect()),
+        V::Bytes(b) | V::Buffer(b) => indexed(b.iter().map(|x| n(f64::from(*x))).collect()),
+        _ => JsObject::new(),
+    }
+}
+
+/// Port of `moveGradientHandle` (`packages/core/src/geometry/gradient.ts:119`).
+pub fn move_gradient_handle(
+    r#type: serde_json::Value,
+    original: serde_json::Value,
+    width: f64,
+    height: f64,
+    handle: String,
+    position: serde_json::Value,
+    snap: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    let snap = snap.unwrap_or(false);
+    if width <= 0.0 || height <= 0.0 {
+        return Ok(original);
+    }
+    let (ty, t, position) = (arg(&r#type)?, arg(&original)?, arg(&position)?);
+    let (start, end, center, radius_y) = handles_of(&ty, &t, width, height)?;
+    let p = || -> R<(f64, f64)> { Ok((num(&position, "x")?, num(&position, "y")?)) };
+    let unit = |q: (f64, f64)| (q.0 / width, q.1 / height);
+    if handle == "center" {
+        let mut moved = spread(&t);
+        let p = p()?;
+        let (dx, dy) = ((p.0 - center.0) / width, (p.1 - center.1) / height);
+        let m02 = num(&t, "m02")? - (num(&t, "m00")? * dx + num(&t, "m01")? * dy);
+        moved.insert("m02", n(m02));
+        let m12 = num(&t, "m12")? - (num(&t, "m10")? * dx + num(&t, "m11")? * dy);
+        moved.insert("m12", n(m12));
+        return out(&V::Object(moved));
+    }
+    if js_value::ops::strict_equals(&ty, &s("GRADIENT_LINEAR")) {
+        let a = if handle == "start" {
+            snap_direction(end, p()?, snap)
+        } else {
+            start
+        };
+        let b = if handle == "end" {
+            snap_direction(start, p()?, snap)
+        } else {
+            end
+        };
+        if hypot(a.0 - b.0, a.1 - b.1) < 0.001 {
+            return Ok(original);
+        }
+        let to_layer = sg_gradient::invert_gradient_transform(gradient_fields(&t)?);
+        let along = hypot(to_layer[0] * width, to_layer[3] * height);
+        let across = hypot(to_layer[1] * width, to_layer[4] * height);
+        let ratio = if along > 1e-9 {
+            across / along
+        } else {
+            height / width
+        };
+        let m =
+            sg_gradient::linear_gradient_transform(unit(a), unit(b), width, height, Some(ratio));
+        return out(&gradient_value(&m));
+    }
+    let mut radius_x = end;
+    let mut radius_y = radius_y.unwrap_or(center);
+    if handle == "radius-x" || handle == "end" {
+        radius_x = snap_direction(center, p()?, snap);
+        let angle = node::atan2(radius_x.1 - center.1, radius_x.0 - center.0)
+            - node::atan2(end.1 - center.1, end.0 - center.0);
+        let (dx, dy) = (radius_y.0 - center.0, radius_y.1 - center.1);
+        radius_y = (
+            center.0 + dx * node::cos(angle) - dy * node::sin(angle),
+            center.1 + dx * node::sin(angle) + dy * node::cos(angle),
+        );
+    } else if handle == "radius-y" {
+        radius_y = snap_direction(center, p()?, snap);
+    }
+    let (ax, ay) = (radius_x.0 - center.0, radius_x.1 - center.1);
+    let (bx, by) = (radius_y.0 - center.0, radius_y.1 - center.1);
+    if (ax * by - ay * bx).abs() < 1e-6 {
+        return Ok(original);
+    }
+    let m =
+        sg_gradient::elliptical_gradient_transform(unit(center), unit(radius_x), unit(radius_y));
+    out(&gradient_value(&m))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -879,5 +1140,20 @@ mod tests {
         );
         assert_eq!(rect, Ok(json!({ "x": 0, "y": 0, "width": 5, "height": 4 })));
         assert!(resized_crop_rect("x".into(), 1.0, 1.0, json!({}), json!({})).is_err());
+    }
+
+    #[test]
+    fn gradient_handles_follow_the_transform() {
+        let identity = json!({ "m00": 1, "m01": 0, "m02": 0, "m10": 0, "m11": 1, "m12": 0 });
+        let handles = gradient_handles(json!("GRADIENT_LINEAR"), identity.clone(), 200.0, 140.0);
+        let expected = json!({
+            "start": { "x": 0, "y": 70 },
+            "end": { "x": 200, "y": 70 },
+            "center": { "x": 100, "y": 70 }
+        });
+        assert_eq!(handles, Ok(expected));
+        let local = json!({ "x": 100, "y": 130 });
+        let turn = gradient_stop_position(json!("GRADIENT_ANGULAR"), identity, 200.0, 140.0, local);
+        assert_eq!(turn, Ok(0.25));
     }
 }

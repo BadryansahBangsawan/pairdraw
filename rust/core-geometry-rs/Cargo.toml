@@ -14,6 +14,7 @@ napi = "3"
 napi-derive = "3"
 ferrigura-jsmath = "0.11"
 js-value = { path = "../shared/js-value" }
+sg-gradient = { path = "../shared/sg-gradient" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

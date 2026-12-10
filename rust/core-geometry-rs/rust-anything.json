@@ -43,6 +43,180 @@
       "uses_instanceof": false
     },
     {
+      "name": "gradientHandles",
+      "file": "packages/core/src/geometry/gradient.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(Extract<\n  Fill['type'],\n  'GRADIENT_LINEAR' | 'GRADIENT_RADIAL' | 'GRADIENT_ANGULAR' | 'GRADIENT_DIAMOND'\n>)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GradientHandles",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gradientStopPoint",
+      "file": "packages/core/src/geometry/gradient.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(Extract<\n  Fill['type'],\n  'GRADIENT_LINEAR' | 'GRADIENT_RADIAL' | 'GRADIENT_ANGULAR' | 'GRADIENT_DIAMOND'\n>)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "position",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gradientStopPosition",
+      "file": "packages/core/src/geometry/gradient.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(Extract<\n  Fill['type'],\n  'GRADIENT_LINEAR' | 'GRADIENT_RADIAL' | 'GRADIENT_ANGULAR' | 'GRADIENT_DIAMOND'\n>)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "t",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "local",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moveGradientHandle",
+      "file": "packages/core/src/geometry/gradient.ts",
+      "line": 119,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "(Extract<\n  Fill['type'],\n  'GRADIENT_LINEAR' | 'GRADIENT_RADIAL' | 'GRADIENT_ANGULAR' | 'GRADIENT_DIAMOND'\n>)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "original",
+          "ts_type": "Matrix",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "width",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "height",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "handle",
+          "ts_type": "('start' | 'end' | 'center' | 'radius-x' | 'radius-y')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "position",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "snap",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Matrix",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "hitTestGradientHandles",
       "file": "packages/core/src/geometry/gradient.ts",
       "line": 280,
@@ -602,30 +776,6 @@
       "file": "packages/core/src/geometry/figma.ts",
       "line": 78,
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
-    },
-    {
-      "name": "gradientHandles",
-      "file": "packages/core/src/geometry/gradient.ts",
-      "line": 36,
-      "reason": "needs scene-graph gradient helpers (invertGradientTransform, applyGradientTransform, linearGradientTransform, ellipticalGradientTransform) that live only in the napi crate sg-gradient-rs"
-    },
-    {
-      "name": "gradientStopPoint",
-      "file": "packages/core/src/geometry/gradient.ts",
-      "line": 58,
-      "reason": "needs scene-graph gradient helpers (invertGradientTransform, applyGradientTransform, linearGradientTransform, ellipticalGradientTransform) that live only in the napi crate sg-gradient-rs"
-    },
-    {
-      "name": "gradientStopPosition",
-      "file": "packages/core/src/geometry/gradient.ts",
-      "line": 80,
-      "reason": "needs scene-graph gradient helpers (invertGradientTransform, applyGradientTransform, linearGradientTransform, ellipticalGradientTransform) that live only in the napi crate sg-gradient-rs"
-    },
-    {
-      "name": "moveGradientHandle",
-      "file": "packages/core/src/geometry/gradient.ts",
-      "line": 119,
-      "reason": "needs scene-graph gradient helpers (invertGradientTransform, applyGradientTransform, linearGradientTransform, ellipticalGradientTransform) that live only in the napi crate sg-gradient-rs"
     },
     {
       "name": "gradientHandleLayout",

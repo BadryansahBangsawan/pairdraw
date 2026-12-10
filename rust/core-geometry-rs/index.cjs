@@ -77,6 +77,10 @@ const specs = {
   viewportMatrix: [[1], 'json', false],
   transformZoneAt: [[1, 1, 0], 'json', false],
   pressesTinyLayer: [[1, 1, 0], 'raw', false],
+  gradientHandles: [[1, 1, 0, 0], 'json', false],
+  gradientStopPoint: [[1, 1, 0, 0, 0], 'json', false],
+  gradientStopPosition: [[1, 1, 0, 0, 1], 'raw', false],
+  moveGradientHandle: [[1, 1, 0, 0, 0, 1, 0], 'json', false],
 }
 const classes = {
 
@@ -1283,6 +1287,378 @@ module.exports.pressesTinyLayer = function pressesTinyLayer (a0, a1, a2) {
       busy = true
       try {
         if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `gradientHandles`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.gradientHandles
+const call = native.gradientHandlesWire
+const encode = (a0, a1, a2, a3) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (typeof a2 !== 'number') return false
+wF64(a2)
+if (typeof a3 !== 'number') return false
+wF64(a3)
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["x"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["y"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+o0["start"] = v0
+break
+}
+case 1: {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["x"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["y"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+o0["end"] = v0
+break
+}
+case 2: {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["x"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["y"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+o0["center"] = v0
+break
+}
+case 3: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["x"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["y"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v0 = o2
+}
+}
+}
+o0["radiusY"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.gradientHandles = function gradientHandles (a0, a1, a2, a3) {
+  try {
+    if (arguments.length <= 4 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `gradientStopPoint`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.gradientStopPoint
+const call = native.gradientStopPointWire
+const encode = (a0, a1, a2, a3, a4) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (typeof a2 !== 'number') return false
+wF64(a2)
+if (typeof a3 !== 'number') return false
+wF64(a3)
+if (typeof a4 !== 'number') return false
+wF64(a4)
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rF64()
+o0["x"] = v0
+break
+}
+case 1: {
+let v0
+v0 = rF64()
+o0["y"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.gradientStopPoint = function gradientStopPoint (a0, a1, a2, a3, a4) {
+  try {
+    if (arguments.length <= 5 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3, a4) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `gradientStopPosition`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.gradientStopPosition
+const call = native.gradientStopPositionWire
+const encode = (a0, a1, a2, a3, a4) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (typeof a2 !== 'number') return false
+wF64(a2)
+if (typeof a3 !== 'number') return false
+wF64(a3)
+if (!wDyn(a4)) return false
+return true
+}
+const decode = () => {
+let t
+t = rF64()
+return t
+}
+module.exports.gradientStopPosition = function gradientStopPosition (a0, a1, a2, a3, a4) {
+  try {
+    if (arguments.length <= 5 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3, a4) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `moveGradientHandle`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.moveGradientHandle
+const call = native.moveGradientHandleWire
+const encode = (a0, a1, a2, a3, a4, a5, a6) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (typeof a2 !== 'number') return false
+wF64(a2)
+if (typeof a3 !== 'number') return false
+wF64(a3)
+if (typeof a4 !== 'string') return false
+wStr(a4)
+if (!wDyn(a5)) return false
+if (a6 === undefined) {
+wU8(0)
+} else if (a6 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a6 !== 'boolean') return false
+wU8(a6 ? 1 : 0)
+}
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rF64()
+o0["m00"] = v0
+break
+}
+case 1: {
+let v0
+v0 = rF64()
+o0["m01"] = v0
+break
+}
+case 2: {
+let v0
+v0 = rF64()
+o0["m02"] = v0
+break
+}
+case 3: {
+let v0
+v0 = rF64()
+o0["m10"] = v0
+break
+}
+case 4: {
+let v0
+v0 = rF64()
+o0["m11"] = v0
+break
+}
+case 5: {
+let v0
+v0 = rF64()
+o0["m12"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.moveGradientHandle = function moveGradientHandle (a0, a1, a2, a3, a4, a5, a6) {
+  if (illFormed(a4)) throw new TypeError('argument 5 of moveGradientHandle has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 7 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3, a4, a5, a6) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

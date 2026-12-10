@@ -1,0 +1,98 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/analyze/diff/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-diff-rs",
+  "exports": [
+    {
+      "name": "formatOperations",
+      "file": "packages/core/src/tools/analyze/diff/format.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "operations",
+          "ts_type": "(| {\n      kind: 'update'\n      path: string\n      id: string\n      /** Attribute sources the node has now and loses. */\n      removed: string[]\n      /** Attribute sources the node gains. */\n      added: string[]\n    }\n  | { kind: 'remove'; path: string; id: string }\n  | { kind: 'move'; path: string; id: string; index: number }\n  | { kind: 'add'; path: string; parentId: string; index: number; jsx: string })[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseOperations",
+      "file": "packages/core/src/tools/analyze/diff/format.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| {\n      kind: 'update'\n      path: string\n      id: string\n      /** Attribute sources the node has now and loses. */\n      removed: string[]\n      /** Attribute sources the node gains. */\n      added: string[]\n    }\n  | { kind: 'remove'; path: string; id: string }\n  | { kind: 'move'; path: string; id: string; index: number }\n  | { kind: 'add'; path: string; parentId: string; index: number; jsx: string })[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "planOperations",
+      "file": "packages/core/src/tools/analyze/diff/apply.ts",
+      "line": 198,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "applyOperations",
+      "file": "packages/core/src/tools/analyze/diff/apply.ts",
+      "line": 266,
+      "reason": "uses `FigmaAPI`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "diffDocuments",
+      "file": "packages/core/src/tools/analyze/diff/documents.ts",
+      "line": 52,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "jsxPatch",
+      "file": "packages/core/src/tools/analyze/diff/jsx.ts",
+      "line": 7,
+      "reason": "needs jsdiff 8.0.4 (createTwoFilesPatch); no Rust mirror exists and library mirrors belong in rust/shared (ADR-021)"
+    },
+    {
+      "name": "diffPageLayersJSX",
+      "file": "packages/core/src/tools/analyze/diff/jsx.ts",
+      "line": 40,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "deltaOperations",
+      "file": "packages/core/src/tools/analyze/diff/operations.ts",
+      "line": 111,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "projectTree",
+      "file": "packages/core/src/tools/analyze/diff/projection.ts",
+      "line": 62,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "diffProjections",
+      "file": "packages/core/src/tools/analyze/diff/projection.ts",
+      "line": 90,
+      "reason": "uses `Delta`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

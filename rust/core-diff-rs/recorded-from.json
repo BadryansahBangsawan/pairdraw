@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/tools/analyze/diff/",
+  "files": 10,
+  "fingerprint": "0be39142721610c4",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 584,
+  "cases_hash": "1fdf707ffbc5ee3e",
+  "generated": 584,
+  "dropped": 0,
+  "inapplicable": 0
+}

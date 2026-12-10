@@ -1,0 +1,45 @@
+{"fn": "parseOperations", "args": ["@@ /Card #1:2\n-rounded={12}\n+rounded={16}\n@@ /Card/Badge #1:5 moved to 0\n@@ /Card/Note #1:8 removed\n@@ /Card/Price added to #1:2 at 3\n+<Text name=\"Price\" size={24}>$9</Text>"]}
+{"fn": "parseOperations", "args": ["@@ /Card #1:2\r\n-a\r\n+b\r\n"]}
+{"fn": "parseOperations", "args": ["\n\n@@ /A #0:1\n\n  \n+x={1}\n"]}
+{"fn": "parseOperations", "args": ["@@ /Name with #hash removed #2:3 removed"]}
+{"fn": "parseOperations", "args": ["@@ /A b #c moved to 12 #9:9 moved to 007"]}
+{"fn": "parseOperations", "args": ["@@ /A added to #1:2 at 3 added to #4:5 at 6\n+\n+<Frame>\n+</Frame>"]}
+{"fn": "parseOperations", "args": ["@@ /A added to #1:2 at 3\n+\n+"]}
+{"fn": "parseOperations", "args": ["@@ /A #1:2\n x"]}
+{"fn": "parseOperations", "args": ["@@ /A #1:2 removed\n-x"]}
+{"fn": "parseOperations", "args": ["@@ /A #1:2 moved to 0\n+x"]}
+{"fn": "parseOperations", "args": ["@@ /A #\n"]}
+{"fn": "parseOperations", "args": ["@@ #1"]}
+{"fn": "parseOperations", "args": ["@@  #1"]}
+{"fn": "parseOperations", "args": ["@@ /A\u2028B #1:2"]}
+{"fn": "parseOperations", "args": ["@@ /A\rB #1:2"]}
+{"fn": "parseOperations", "args": ["@@ /A #1\u00a02"]}
+{"fn": "parseOperations", "args": ["@@ /A #1\ufeff2"]}
+{"fn": "parseOperations", "args": ["@@ /A #1\u00852"]}
+{"fn": "parseOperations", "args": ["@@ /A added to #1 at \u0661"]}
+{"fn": "parseOperations", "args": ["@@ /A added to #1 at 99999999999999999999999"]}
+{"fn": "parseOperations", "args": ["@@ /A moved to 3"]}
+{"fn": "parseOperations", "args": ["+orphan"]}
+{"fn": "parseOperations", "args": ["-orphan"]}
+{"fn": "parseOperations", "args": ["@@x"]}
+{"fn": "parseOperations", "args": ["@@"]}
+{"fn": "parseOperations", "args": [" @@ /A #1"]}
+{"fn": "parseOperations", "args": ["\u3000\t\n@@ /A #1:2\n-\n+"]}
+{"fn": "parseOperations", "args": ["@@ /\u00dcn\u00ef #\u0131:2\n-\ud83d\ude00=1\n+\ud83d\ude00=2"]}
+{"fn": "parseOperations", "args": ["@@ /A #1:2 removed\r\r\n"]}
+{"fn": "formatOperations", "args": [[{"kind": "update", "path": "/Card", "id": "1:2", "removed": ["rounded={12}"], "added": ["rounded={16}"]}, {"kind": "move", "path": "/Card/Badge", "id": "1:5", "index": 0}, {"kind": "remove", "path": "/Card/Note", "id": "1:8"}, {"kind": "add", "path": "/Card/Price", "parentId": "1:2", "index": 3, "jsx": "<Text name=\"Price\">\n$9\n</Text>"}]]}
+{"fn": "formatOperations", "args": [[{"kind": "add", "path": "/A", "parentId": "0:1", "index": 0, "jsx": ""}]]}
+{"fn": "formatOperations", "args": [[{"kind": "update", "path": "/A", "id": "1", "removed": [], "added": []}]]}
+{"fn": "formatOperations", "args": [[{"kind": "update", "path": "/A", "id": "1", "removed": [1, null, true, [1, [2]], {"a": 1}], "added": ["x"]}]]}
+{"fn": "formatOperations", "args": [[{"kind": "move", "path": null, "id": 5, "index": -0.0}]]}
+{"fn": "formatOperations", "args": [[{"kind": "move", "path": "/A", "id": "1", "index": 1e+21}]]}
+{"fn": "formatOperations", "args": [[{"kind": "move", "path": "/A", "id": "1", "index": 0.1}]]}
+{"fn": "formatOperations", "args": [[{"kind": "other", "path": "/A", "parentId": "1", "index": 2, "jsx": "a\nb"}]]}
+{"fn": "formatOperations", "args": [[{"path": "/A", "jsx": "x"}]]}
+{"fn": "formatOperations", "args": [[{"kind": "add", "path": "/A", "parentId": "1", "index": 2, "jsx": 5}]]}
+{"fn": "formatOperations", "args": [[{"kind": "update", "path": "/A", "id": "1", "removed": "x", "added": []}]]}
+{"fn": "formatOperations", "args": [[{"kind": "update", "path": "/A", "id": "1", "removed": []}]]}
+{"fn": "formatOperations", "args": [[{"kind": "remove"}]]}
+{"fn": "formatOperations", "args": [[null]]}
+{"fn": "formatOperations", "args": [[]]}
+{"fn": "formatOperations", "args": [[{"kind": "update", "path": "/A\nB", "id": "1", "removed": ["a\nb"], "added": ["c"]}]]}

@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/behaviours/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-behaviours-rs",
+  "exports": [
+    {
+      "name": "containerPart",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "namesComponent",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "props",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "rekaRole",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 86,
+      "reason": "uses `BEHAVIOUR_KINDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "wrapRepeatedParts",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 120,
+      "reason": "uses `BEHAVIOUR_KINDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createScope",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 153,
+      "reason": "uses `BEHAVIOUR_KINDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindPart",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 158,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindInput",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 166,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "finishRoot",
+      "file": "packages/design-jsx/src/behaviours/index.ts",
+      "line": 240,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "renderRekaNode",
+      "file": "packages/design-jsx/src/behaviours/render.ts",
+      "line": 70,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

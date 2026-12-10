@@ -1,0 +1,15 @@
+{
+  "unit": "packages/design-jsx/src/behaviours/",
+  "files": 5,
+  "fingerprint": "700e83043e68cf30",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 426,
+  "cases_hash": "3a75566ce9453e56",
+  "generated": 426,
+  "dropped": 0,
+  "inapplicable": 0
+}

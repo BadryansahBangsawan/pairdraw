@@ -1,0 +1,527 @@
+{"fn":"scenePixelColor","args":[{"a":"b"},42,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[104]}},1,{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[]}},0.5,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},{"$num":"Infinity"},{"$num":"NaN"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[245]}},{"$num":"-0"},0],"ok":{"r":0.9607843137254902,"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"NaN"},"data":{"$bytes":[181]}},0.5,-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[null,{"$num":"-Infinity"},-1],"error":"Cannot read properties of null (reading 'size')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[76,30]}},10,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[119,65]}},{"$num":"-Infinity"},{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{},{"$num":"-Infinity"},1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[187,19,62,120,63]}},{"$num":"-0"},-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[]}},9007199254740992,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[166,61,181,51]}},2,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[222,37,222]}},-1,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[]}},0,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[22,70,49,130,121]}},9007199254740992,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[165,102,15,217,58]}},1000000,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[68,23,154]}},0.5,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[77,27,213,78,173]}},{"$num":"Infinity"},2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[]}},-1,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[]}},{"$num":"NaN"},2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[160,163,254,8,211]}},1000000,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[91,54,154,242,213]}},{"$num":"-Infinity"},1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[115,129]}},{"$num":"Infinity"},3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[254,193]}},10,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[true,{"$num":"-Infinity"},0],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[112,71]}},{"$num":"Infinity"},1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[227,203,175,86]}},1000000,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"NaN"},"data":{"$bytes":[55,0,167]}},0,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[116,61,72,79]}},2,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[181]}},{"$num":"NaN"},{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[27,163,239,37]}},-2.5,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[0,-2.5,42],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[19]}},3,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[14,115]}},0.5,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[186]}},3,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[]}},0.5,10],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[164,102]}},100,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[[],{"$num":"-Infinity"},{"$num":"-0"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[201,156,13,65,180]}},-1,2],"ok":{"r":0.7058823529411765,"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":["x",{"$num":"Infinity"},1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":0,"data":{"$bytes":[207,228]}},0,{"$num":"-0"}],"ok":{"r":0.8117647058823529,"g":0.8941176470588236,"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[59,156,19,36]}},-2.5,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[147]}},1000,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[126,161,169]}},1000000,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},2147483648,0.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[]}},9007199254740992,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0,"data":{"$bytes":[58,180,219,71]}},{"$num":"NaN"},42],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0,"data":{"$bytes":[240,21,3,124,237]}},{"$num":"Infinity"},1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[147,65,8,51]}},1000,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[83,128,149,59,129]}},100,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[154,187,22]}},2,-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[35,230,198,198]}},{"$num":"-0"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-Infinity"},"data":{"$bytes":[119]}},0.5,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[189]}},{"$num":"-Infinity"},{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[131,53]}},{"$num":"-0"},{"$num":"-0"}],"ok":{"r":0.5137254901960784,"g":0.20784313725490197,"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[]}},{"$num":"-0"},1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-Infinity"},"data":{"$bytes":[174,185]}},{"$num":"-Infinity"},{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[105,49]}},{"$num":"-Infinity"},100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[40,213,32,33]}},{"$num":"NaN"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[156]}},2147483648,42],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[]}},{"$num":"-Infinity"},2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[20,211]}},3,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[38,152,47,100,233]}},100,-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[238,67,64,125]}},2147483648,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-Infinity"},"data":{"$bytes":[70,103,136,8]}},0,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[]}},0.5,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[236,222,109]}},2,{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[61,186]}},{"$num":"Infinity"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[148]}},1000000,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[60,18,36,178,199]}},1000,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[47,38,50]}},0,1],"ok":{"r":0.19607843137254902,"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[19,190,89,27,85]}},0,10],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[]}},3,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[81]}},100,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[109,217]}},10,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[[],0,2],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":10,"data":{"$bytes":[249,101,72,28]}},1000,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[0,100,100],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[11,33,203,59]}},{"$num":"NaN"},100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[[],{"$num":"Infinity"},{"$num":"Infinity"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":10,"data":{"$bytes":[53,122,124]}},9007199254740992,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":["x",0.5,{"$num":"NaN"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[48,136,100,240,225]}},10,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[85]}},3,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[190,234,140,97]}},42,1000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{},{"$num":"Infinity"},-2.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[78,100]}},0,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[]}},1000,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[["a",1],1,3],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[160,224,81,54]}},0.5,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[154,243,66]}},{"$num":"Infinity"},42],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[37]}},{"$num":"-0"},{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[123,99,56,170]}},2147483648,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":["x",9007199254740992,42],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[[],1,{"$num":"-0"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[20]}},2,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"NaN"},"data":{"$bytes":[189,2]}},{"$num":"Infinity"},{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{},{"$num":"-0"},{"$num":"-Infinity"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},9007199254740992,0.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[true,3,10],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[25,120,219,18,99]}},{"$num":"NaN"},{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[]}},-1,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[214,128]}},{"$num":"Infinity"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[true,1000,2147483648],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[]}},42,-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[]}},{"$num":"NaN"},1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[]}},-1,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[117,78,181,120]}},2,{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[28,185,76]}},{"$num":"Infinity"},{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[201,118]}},-1,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},2147483648,2147483648],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},42,2147483648],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":10,"data":{"$bytes":[]}},42,42],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[[],1,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[]}},1000000,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[]}},1,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[77,178]}},-2.5,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":0.30196078431372547,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[67,21,232,84,231]}},2,10],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[]}},{"$num":"NaN"},9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[]}},{"$num":"-0"},-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[0,2,0],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[81,72,232]}},2,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[227,167,24,7]}},1000000,42],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[52,231,94,110]}},0.5,-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":10,"data":{"$bytes":[]}},{"$num":"-0"},42],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[36,213,102,129,25]}},{"$num":"Infinity"},{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[206,137,197,126]}},100,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[77,236]}},0,0],"ok":{"r":0.30196078431372547,"g":0.9254901960784314,"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[null,{"$num":"Infinity"},0],"error":"Cannot read properties of null (reading 'size')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[220,144,85,88,249]}},42,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[91,116]}},100,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[246]}},0,{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[185,227,251,124]}},0,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"NaN"},"data":{"$bytes":[227]}},2,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[137,9]}},42,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[105]}},1000000,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[124,104,64,165]}},3,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":100,"data":{"$bytes":[242]}},1000000,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-Infinity"},"data":{"$bytes":[]}},1,-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[80,232,232]}},{"$num":"NaN"},1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},-1,{"$num":"NaN"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[169]}},{"$num":"NaN"},3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[]}},1000,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[67]}},1,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[]}},42,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[["a",1],1,2],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},{"$num":"NaN"},-2.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[["a",1],100,{"$num":"Infinity"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[224,10,101,7,212]}},2,{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[242,29,206,16]}},{"$num":"Infinity"},1000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[210,63]}},2147483648,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[19,97,23]}},0,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0,"data":{"$bytes":[16,239,137,245,220]}},0,-2.5],"ok":{"r":0.06274509803921569,"g":0.9372549019607843,"b":0.5372549019607843,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[]}},42,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[147,57]}},{"$num":"-0"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[199,93,45]}},{"$num":"-0"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[9,95,243,92,11]}},2,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[175,199,134,190,49]}},{"$num":"-0"},{"$num":"-0"}],"ok":{"r":0.6862745098039216,"g":0.7803921568627451,"b":0.5254901960784314,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[0,0.5,-2.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[239,92]}},-2.5,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[100]}},1000000,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[198,100,64,121]}},{"$num":"-Infinity"},{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[168,92,116]}},0,0],"ok":{"r":0.6588235294117647,"g":0.3607843137254902,"b":0.4549019607843137,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[177,137,139,27]}},3,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[38,11]}},10,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},{"$num":"Infinity"},{"$num":"-Infinity"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-0"},"data":{"$bytes":[164,108]}},1,100],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[]}},{"$num":"NaN"},{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[0,100,-2.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[20,89,150]}},2147483648,-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[214,104]}},1000000,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000000,"data":{"$bytes":[179,147,232,159,202]}},1000,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[39,116,85,41]}},{"$num":"Infinity"},1000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[20]}},1,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0,"data":{"$bytes":[218,59,77,235]}},{"$num":"Infinity"},{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[]}},0.5,2147483648],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[66,34]}},2147483648,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[91,93]}},0,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0.5,"data":{"$bytes":[233]}},1000,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[214,174]}},{"$num":"-Infinity"},-1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":10,"data":{"$bytes":[158]}},1000,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[15,129,151,241]}},42,9007199254740992],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[92]}},0.5,0.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[225,116]}},-2.5,1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[null,1000,{"$num":"-Infinity"}],"error":"Cannot read properties of null (reading 'size')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[230,139]}},{"$num":"Infinity"},1],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"-Infinity"},"data":{"$bytes":[]}},{"$num":"Infinity"},{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[58,249,28,195]}},1000,{"$num":"-0"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":42,"data":{"$bytes":[14,162,226,113]}},{"$num":"NaN"},-2.5],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":9007199254740992,"data":{"$bytes":[199,117,175,87]}},42,3],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-2.5,"data":{"$bytes":[121]}},10,{"$num":"NaN"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1000,"data":{"$bytes":[]}},1000000,{"$num":"-Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2147483648,"data":{"$bytes":[70]}},1000000,1000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":-1,"data":{"$bytes":[]}},2,1000000],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[166]}},1000,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$num":"Infinity"},"data":{"$bytes":[]}},3,{"$num":"Infinity"}],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":0,"data":{"$bytes":[61,173,104,126,32]}},1,2147483648],"ok":{"r":0.12549019607843137,"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[]}},1,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"a":{"b":"c"}},10,0],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},-7.5,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},0.1,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},0.30000000000000004,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},1e+21,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},1e-7,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},5e-324,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},1.7976931348623157e+308,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},9007199254740992,1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},{"$num":"-0"},1000000],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,-7.5],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,0.1],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,0.30000000000000004],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,1e+21],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,1e-7],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,5e-324],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,1.7976931348623157e+308],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,9007199254740992],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"a":"b"},42,{"$num":"-0"}],"error":"Cannot read properties of undefined (reading 'NaN')","error_type":"TypeError","post":true}
+{"fn":"opacityFromBuffer","args":["trailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straße"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a..b"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["HELLO"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["src/a/b.ts"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bomİstanbul"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[":"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["é"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀cHELLO"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["key_name-1"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödéΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["İstanbul"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["emoji 👍🏽 mix"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[""],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello world"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} items"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödéns:key.path"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.path"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣ﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leading"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["src/a/b.ts日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["helloab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["./x/**/*.json日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bomkey_name-1"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["aba"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.chello"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2{name} has {count} items"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["emoji 👍🏽 mixa.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparateda.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["  padded  "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} itemsline1\nline2"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["src/a/b.tsa😀b😀c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödé﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.path./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.ckey_name-1"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2key_name-1"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["HELLOkey_name-1"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abc:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bom日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2trailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a..b😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödéabc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀ctab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:b:cab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:b:ctrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.path:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["  padded  abc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2a"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["éHello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leading﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["aé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} itemsHello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["HELLO﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[":trailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:b:c﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello World  padded  "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀c./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["é./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.path﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["helloHello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["İstanbultrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2ünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.cHello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a..bünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀cline1\nline2"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["./x/**/*.jsontab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["İstanbul./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀cstraße"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello world  padded  "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparated﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} itemsHELLO"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leadingΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["line1\nline2﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣa.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödéa:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a..btab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣkey_name-1"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello Worldemoji 👍🏽 mix"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["trailing.a"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello worldhello"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["😀HELLO"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.patha:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["日本語のテキストa..b"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} items﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["éa"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.cstraße"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bom{name} has {count} items"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello world:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["éHELLO"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿boma.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["aünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straßeΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["HELLOsrc/a/b.ts"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿boma:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["key_name-1Hello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.ca.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["emoji 👍🏽 mixtrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀csrc/a/b.ts"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello worlda..b"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abca:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["étab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello worldtrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leadingİstanbul"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["src/a/b.ts:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["absrc/a/b.ts"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ab日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["key_name-1hello world"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abcns:key.path"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straßeünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a..bsrc/a/b.ts"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.cemoji 👍🏽 mix"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leadingHELLO"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["éabc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparatedstraße"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["trailing.hello"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["éns:key.path"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["  padded  .leading"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödéa😀b😀c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ab😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["emoji 👍🏽 mixünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straße日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bom😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["étrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello Worldtab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straße./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödé{name} has {count} items"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["é  padded  "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["日本語のテキストab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.cns:key.path"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["emoji 👍🏽 mixé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello world.leading"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparatedΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀ca:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straßeline1\nline2"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abcstraße"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello Worlda"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bomab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} itemsa"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello WorldHello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["trailing.a:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["key_name-1İstanbul"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["{name} has {count} items日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["İstanbul.leading"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["src/a/b.tstrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello World😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:b:ca:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.ctrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣHello World"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello WorldΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["﻿bom.leading"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparatedline1\nline2"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b😀chello world"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["straßehello"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abns:key.path"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leading.leading"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödéemoji 👍🏽 mix"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["İstanbulab"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["😀a"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ünïcödétrailing."],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a.b.c  padded  "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello worldemoji 👍🏽 mix"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.pathΣΊΣΥΦΟΣ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello Worlda..b"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ab﻿bom"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abc  padded  "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello Worlda:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[".leadingünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abca.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["aabc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["trailing.tab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[":tab\tseparated"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello./x/**/*.json"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ns:key.path😀"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[":ünïcödé"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["hello worlda:b:c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a:b:c日本語のテキスト"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Hello Worlda.b.c"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["tab\tseparatedhello"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΊΣΥΦΟΣ:"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["héllo wörld"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["👍🏽 thumbs"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["日本語"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ılık ırmak"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["👨‍👩‍👧 family"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a b"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a😀b"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a²b x½ y①"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["aⅠb Ⅻ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a𐐀b 𝐀bc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["कि ٣٤"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["Iı İi"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["K K k"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ſ s S"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["x‍y 👨‍👩‍👧"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["a b c　d"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["١٢٣ ٤٥"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["𝟘𝟙 ²³"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["snake_case foo-bar o'neil"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ǅungla Ǆ"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["one\r\ntwo threefour"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["café café"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["ΣΑΣ σας ς"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["0"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["00"],"ok":0,"post":true}
+{"fn":"opacityFromBuffer","args":["000"],"ok":0,"post":true}
+{"fn":"opacityFromBuffer","args":["1"],"ok":0.1,"post":true}
+{"fn":"opacityFromBuffer","args":["9"],"ok":0.9,"post":true}
+{"fn":"opacityFromBuffer","args":["10"],"ok":0.1,"post":true}
+{"fn":"opacityFromBuffer","args":["50"],"ok":0.5,"post":true}
+{"fn":"opacityFromBuffer","args":["99"],"ok":0.99,"post":true}
+{"fn":"opacityFromBuffer","args":["100"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["101"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["150"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["999"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["007"],"ok":0.07,"post":true}
+{"fn":"opacityFromBuffer","args":["0050"],"ok":0.5,"post":true}
+{"fn":"opacityFromBuffer","args":["9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["9007199254740993"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["1e3"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["-5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["+5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[" 5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["5 "],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["5\n"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["\n5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["٣"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["５"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["1.5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[""],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["12a"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["0x1"],"ok":1,"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},0,0],"ok":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},1,0],"ok":{"r":0.1568627450980392,"g":0.19607843137254902,"b":0.23529411764705882,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},0,1],"ok":{"r":0.27450980392156865,"g":0.3137254901960784,"b":0.35294117647058826,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},1,1],"ok":{"r":0.39215686274509803,"g":0.43137254901960786,"b":0.47058823529411764,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},2,0],"ok":{"r":0.27450980392156865,"g":0.3137254901960784,"b":0.35294117647058826,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},0,2],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},-1,1],"ok":{"r":0.1568627450980392,"g":0.19607843137254902,"b":0.23529411764705882,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},0.5,0],"ok":{"r":0.11764705882352941,"g":1,"b":0.1568627450980392,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":2,"data":{"$bytes":[10,20,30,255,40,50,60,255,70,80,90,255,100,110,120,255]}},1,{"$num":"-0"}],"ok":{"r":0.1568627450980392,"g":0.19607843137254902,"b":0.23529411764705882,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":[255,"128",null,true]},0,0],"ok":{"r":1,"g":0.5019607843137255,"b":0,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":[{"a":1},[51],"x",{"$bigint":"1"}]},0,0],"ok":{"r":{"$num":"NaN"},"g":0.2,"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":[{"$bigint":"1"},1,1]},0,0],"error":"Cannot mix BigInt and other types, use explicit conversions","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"0":255,"1":0,"2":"51"}},0,0],"ok":{"r":1,"g":0,"b":0.2,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":"2","data":[1,2,3,4,5,6,7,8,9,10,11,12]},1,0],"ok":{"r":0.0196078431372549,"g":0.023529411764705882,"b":0.027450980392156862,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":{"$bigint":"1"},"data":[1]},0,0],"error":"Cannot mix BigInt and other types, use explicit conversions","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":true,"data":[1,2,3,4,5,6,7,8]},1,0],"ok":{"r":0.0196078431372549,"g":0.023529411764705882,"b":0.027450980392156862,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":null,"data":[1,2,3,4,5,6,7,8]},1,0],"ok":{"r":0.0196078431372549,"g":0.023529411764705882,"b":0.027450980392156862,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":[1],"data":[1,2,3,4,5,6,7,8]},1,0],"ok":{"r":0.0196078431372549,"g":0.023529411764705882,"b":0.027450980392156862,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"$map":[["size",1]]},0,0],"error":"Cannot read properties of undefined (reading '0')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":"abcd"},0,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":null},0,0],"error":"Cannot read properties of null (reading '0')","error_type":"TypeError","post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$buffer":[1,2,3,4]}},0,0],"ok":{"r":0.00392156862745098,"g":0.00784313725490196,"b":0.011764705882352941,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$map":[[0,1]]}},0,0],"ok":{"r":{"$num":"NaN"},"g":{"$num":"NaN"},"b":{"$num":"NaN"},"a":1},"post":true}
+{"fn":"scenePixelColor","args":[null,0,0],"error":"Cannot read properties of null (reading 'size')","error_type":"TypeError","post":true}
+{"fn":"opacityFromBuffer","args":["0"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["5"],"ok":0.5,"post":true}
+{"fn":"opacityFromBuffer","args":["2"],"ok":0.2,"post":true}
+{"fn":"opacityFromBuffer","args":["9"],"ok":0.9,"post":true}
+{"fn":"opacityFromBuffer","args":["28"],"ok":0.28,"post":true}
+{"fn":"opacityFromBuffer","args":["35"],"ok":0.35,"post":true}
+{"fn":"opacityFromBuffer","args":["00"],"ok":0,"post":true}
+{"fn":"opacityFromBuffer","args":["05"],"ok":0.05,"post":true}
+{"fn":"opacityFromBuffer","args":["100"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["150"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[""],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["abc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["12x"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["5abc"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["3.5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["1e2"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":["-5"],"ok":1,"post":true}
+{"fn":"opacityFromBuffer","args":[" 5"],"ok":1,"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[255,0,0,255]}},0,0],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[0,255,0,255]}},0,0],"ok":{"r":0,"g":1,"b":0,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[0,0,255,255]}},0,0],"ok":{"r":0,"g":0,"b":1,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[255,255,255,255]}},0,0],"ok":{"r":1,"g":1,"b":1,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[245,245,245,255]}},0,0],"ok":{"r":0.9607843137254902,"g":0.9607843137254902,"b":0.9607843137254902,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":1,"data":{"$bytes":[127,0,128,255]}},0,0],"ok":{"r":0.4980392156862745,"g":0,"b":0.5019607843137255,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,0,255,0,255,245,245,245,255,0,0,255,255,255,255,255,255]}},1,1],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,0,255,0,255,245,245,245,255,0,0,255,255,255,255,255,255]}},2,1],"ok":{"r":0,"g":1,"b":0,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,0,255,0,255,245,245,245,255,0,0,255,255,255,255,255,255]}},1,2],"ok":{"r":0,"g":0,"b":1,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,0,255,0,255,245,245,245,255,0,0,255,255,255,255,255,255]}},2,2],"ok":{"r":1,"g":1,"b":1,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,0,255,0,255,245,245,245,255,0,0,255,255,255,255,255,255]}},0,0],"ok":{"r":0.9607843137254902,"g":0.9607843137254902,"b":0.9607843137254902,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,255,0,0,255,245,245,245,255,255,0,0,255,255,0,0,255]}},0,1],"ok":{"r":0.9607843137254902,"g":0.9607843137254902,"b":0.9607843137254902,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,255,0,0,255,245,245,245,255,255,0,0,255,255,0,0,255]}},1,1],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"scenePixelColor","args":[{"size":3,"data":{"$bytes":[245,245,245,255,245,245,245,255,245,245,245,255,245,245,245,255,255,0,0,255,255,0,0,255,245,245,245,255,255,0,0,255,255,0,0,255]}},2,1],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}

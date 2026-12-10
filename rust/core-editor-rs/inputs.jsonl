@@ -1,0 +1,54 @@
+{"fn": "opacityFromBuffer", "args": ["0"]}
+{"fn": "opacityFromBuffer", "args": ["00"]}
+{"fn": "opacityFromBuffer", "args": ["000"]}
+{"fn": "opacityFromBuffer", "args": ["1"]}
+{"fn": "opacityFromBuffer", "args": ["9"]}
+{"fn": "opacityFromBuffer", "args": ["10"]}
+{"fn": "opacityFromBuffer", "args": ["50"]}
+{"fn": "opacityFromBuffer", "args": ["99"]}
+{"fn": "opacityFromBuffer", "args": ["100"]}
+{"fn": "opacityFromBuffer", "args": ["101"]}
+{"fn": "opacityFromBuffer", "args": ["150"]}
+{"fn": "opacityFromBuffer", "args": ["999"]}
+{"fn": "opacityFromBuffer", "args": ["007"]}
+{"fn": "opacityFromBuffer", "args": ["0050"]}
+{"fn": "opacityFromBuffer", "args": ["9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "opacityFromBuffer", "args": ["9007199254740993"]}
+{"fn": "opacityFromBuffer", "args": ["1e3"]}
+{"fn": "opacityFromBuffer", "args": ["-5"]}
+{"fn": "opacityFromBuffer", "args": ["+5"]}
+{"fn": "opacityFromBuffer", "args": [" 5"]}
+{"fn": "opacityFromBuffer", "args": ["5 "]}
+{"fn": "opacityFromBuffer", "args": ["5\n"]}
+{"fn": "opacityFromBuffer", "args": ["\n5"]}
+{"fn": "opacityFromBuffer", "args": ["٣"]}
+{"fn": "opacityFromBuffer", "args": ["５"]}
+{"fn": "opacityFromBuffer", "args": ["1.5"]}
+{"fn": "opacityFromBuffer", "args": [""]}
+{"fn": "opacityFromBuffer", "args": ["abc"]}
+{"fn": "opacityFromBuffer", "args": ["12a"]}
+{"fn": "opacityFromBuffer", "args": ["0x1"]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 1, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 0, 1]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 1, 1]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 2, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 0, 2]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, -1, 1]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 0.5, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 2, "data": {"$bytes": [10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]}}, 1, {"$num": "-0"}]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": [255, "128", null, true]}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": [{"a": 1}, [51], "x", {"$bigint": "1"}]}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": [{"$bigint": "1"}, 1, 1]}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": {"0": 255, "1": 0, "2": "51"}}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": "2", "data": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}, 1, 0]}
+{"fn": "scenePixelColor", "args": [{"size": {"$bigint": "1"}, "data": [1]}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": true, "data": [1, 2, 3, 4, 5, 6, 7, 8]}, 1, 0]}
+{"fn": "scenePixelColor", "args": [{"size": null, "data": [1, 2, 3, 4, 5, 6, 7, 8]}, 1, 0]}
+{"fn": "scenePixelColor", "args": [{"size": [1], "data": [1, 2, 3, 4, 5, 6, 7, 8]}, 1, 0]}
+{"fn": "scenePixelColor", "args": [{"$map": [["size", 1]]}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": "abcd"}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": null}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": {"$buffer": [1, 2, 3, 4]}}, 0, 0]}
+{"fn": "scenePixelColor", "args": [{"size": 1, "data": {"$map": [[0, 1]]}}, 0, 0]}
+{"fn": "scenePixelColor", "args": [null, 0, 0]}

@@ -1,0 +1,458 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/editor/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-editor-rs",
+  "exports": [
+    {
+      "name": "scenePixelColor",
+      "file": "packages/core/src/editor/eyedropper.ts",
+      "line": 98,
+      "params": [
+        {
+          "name": "pixels",
+          "ts_type": "ScenePixels",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "column",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "row",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "opacityFromBuffer",
+      "file": "packages/core/src/editor/nodes.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "buffer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createAlignmentActions",
+      "file": "packages/core/src/editor/alignment.ts",
+      "line": 174,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "ReadOnlyLibraryDefinitionError",
+      "file": "packages/core/src/editor/capabilities.ts",
+      "line": 12,
+      "reason": "class: extends another class, public field `libraryId`, public field `assetKey`"
+    },
+    {
+      "name": "getNodeEditCapability",
+      "file": "packages/core/src/editor/capabilities.ts",
+      "line": 33,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assertNodeEditable",
+      "file": "packages/core/src/editor/capabilities.ts",
+      "line": 46,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "duplicateNode",
+      "file": "packages/core/src/editor/clipboard.ts",
+      "line": 81,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createClipboardActions",
+      "file": "packages/core/src/editor/clipboard.ts",
+      "line": 95,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "createColorSpaceActions",
+      "file": "packages/core/src/editor/color-space.ts",
+      "line": 76,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "syncComponentsHolding",
+      "file": "packages/core/src/editor/component-sync.ts",
+      "line": 66,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "syncEditedComponents",
+      "file": "packages/core/src/editor/component-sync.ts",
+      "line": 82,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createComponentSyncScheduler",
+      "file": "packages/core/src/editor/component-sync.ts",
+      "line": 96,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createComponentActions",
+      "file": "packages/core/src/editor/components.ts",
+      "line": 20,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createEditor",
+      "file": "packages/core/src/editor/create.ts",
+      "line": 95,
+      "reason": "uses `EditorOptions`, which has function members"
+    },
+    {
+      "name": "createDesignMemoryActions",
+      "file": "packages/core/src/editor/design-memory.ts",
+      "line": 11,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createDesignTokenActions",
+      "file": "packages/core/src/editor/design-tokens.ts",
+      "line": 22,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "documentColors",
+      "file": "packages/core/src/editor/document-colors.ts",
+      "line": 27,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createDocumentGraph",
+      "file": "packages/core/src/editor/document-settings.ts",
+      "line": 15,
+      "reason": "uses `InterfaceTheme`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createDocumentSettingsActions",
+      "file": "packages/core/src/editor/document-settings.ts",
+      "line": 34,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "sampleScenePixels",
+      "file": "packages/core/src/editor/eyedropper.ts",
+      "line": 42,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "sampleSceneColor",
+      "file": "packages/core/src/editor/eyedropper.ts",
+      "line": 105,
+      "reason": "uses `CanvasKit`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "eyedropperChanges",
+      "file": "packages/core/src/editor/eyedropper.ts",
+      "line": 141,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applySampledColor",
+      "file": "packages/core/src/editor/eyedropper.ts",
+      "line": 189,
+      "reason": "uses `EyedropperEditor`, which has function members"
+    },
+    {
+      "name": "createFigCompressionActions",
+      "file": "packages/core/src/editor/fig-compression.ts",
+      "line": 9,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createFontActions",
+      "file": "packages/core/src/editor/fonts.ts",
+      "line": 10,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "editedGradient",
+      "file": "packages/core/src/editor/gradient-edit.ts",
+      "line": 15,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "editedGradientLayout",
+      "file": "packages/core/src/editor/gradient-edit.ts",
+      "line": 24,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "rendererInvalidationForChanges",
+      "file": "packages/core/src/editor/graph-events.ts",
+      "line": 50,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "createGraphEventSubscription",
+      "file": "packages/core/src/editor/graph-events.ts",
+      "line": 82,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createGraphReadActions",
+      "file": "packages/core/src/editor/graph-reads.ts",
+      "line": 3,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createGuideActions",
+      "file": "packages/core/src/editor/guides.ts",
+      "line": 52,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createIconActions",
+      "file": "packages/core/src/editor/icons.ts",
+      "line": 25,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "loadBoundIcons",
+      "file": "packages/core/src/editor/icons.ts",
+      "line": 187,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "editableImageFillIndex",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 82,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "imageEditCrops",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 93,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "imageCropTransform",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 105,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "editedImage",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 130,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "editedImageLayout",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 152,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "imageEditChanges",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 187,
+      "reason": "uses `EditedImage`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hasEditableImage",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 238,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createImageEditActions",
+      "file": "packages/core/src/editor/image-edit.ts",
+      "line": 252,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createDesignIssueActions",
+      "file": "packages/core/src/editor/issues.ts",
+      "line": 19,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createLayoutModeActions",
+      "file": "packages/core/src/editor/layout-mode.ts",
+      "line": 6,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createLineEndActions",
+      "file": "packages/core/src/editor/line-ends.ts",
+      "line": 22,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createNodePreviewActions",
+      "file": "packages/core/src/editor/node-preview.ts",
+      "line": 26,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createNodeActions",
+      "file": "packages/core/src/editor/nodes.ts",
+      "line": 68,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createNudgeActions",
+      "file": "packages/core/src/editor/nudge.ts",
+      "line": 51,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createPageViewportStore",
+      "file": "packages/core/src/editor/page-viewports.ts",
+      "line": 6,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "componentSetsUsed",
+      "file": "packages/core/src/editor/pages.ts",
+      "line": 77,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createPageActions",
+      "file": "packages/core/src/editor/pages.ts",
+      "line": 97,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createRenderRequests",
+      "file": "packages/core/src/editor/render-requests.ts",
+      "line": 15,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createSelectionActions",
+      "file": "packages/core/src/editor/selection.ts",
+      "line": 10,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createShapeActions",
+      "file": "packages/core/src/editor/shapes.ts",
+      "line": 27,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createStatusActions",
+      "file": "packages/core/src/editor/statuses.ts",
+      "line": 17,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createStickyActions",
+      "file": "packages/core/src/editor/stickies.ts",
+      "line": 28,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createStructureActions",
+      "file": "packages/core/src/editor/structure.ts",
+      "line": 24,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createStyleNode",
+      "file": "packages/core/src/editor/styles.ts",
+      "line": 21,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "supportsStyleKind",
+      "file": "packages/core/src/editor/styles.ts",
+      "line": 51,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "createStyleActions",
+      "file": "packages/core/src/editor/styles.ts",
+      "line": 111,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createTextActions",
+      "file": "packages/core/src/editor/text.ts",
+      "line": 111,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "pushCreatedSubtreesUndo",
+      "file": "packages/core/src/editor/undo.ts",
+      "line": 54,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createUndoActions",
+      "file": "packages/core/src/editor/undo.ts",
+      "line": 86,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createVariableBindingActions",
+      "file": "packages/core/src/editor/variable-bindings.ts",
+      "line": 27,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "createVariableActions",
+      "file": "packages/core/src/editor/variables.ts",
+      "line": 70,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "createVariationActions",
+      "file": "packages/core/src/editor/variations.ts",
+      "line": 32,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createVectorizeActions",
+      "file": "packages/core/src/editor/vectorize.ts",
+      "line": 5,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "visibleCanvas",
+      "file": "packages/core/src/editor/viewport.ts",
+      "line": 20,
+      "reason": "uses `EditorContext`, which has function members"
+    },
+    {
+      "name": "createViewportActions",
+      "file": "packages/core/src/editor/viewport.ts",
+      "line": 32,
+      "reason": "uses `EditorContext`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

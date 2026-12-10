@@ -1,0 +1,19 @@
+[package]
+name = "sg-gradient"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Rust port of the gradient transform math in packages/scene-graph/src/gradient.ts"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

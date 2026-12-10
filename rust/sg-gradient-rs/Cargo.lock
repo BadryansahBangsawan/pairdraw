@@ -327,6 +327,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "sg-gradient"
+version = "0.1.0"
+
+[[package]]
 name = "sg-gradient-rs"
 version = "0.1.0"
 dependencies = [
@@ -335,6 +339,7 @@ dependencies = [
  "napi-derive",
  "serde",
  "serde_json",
+ "sg-gradient",
 ]
 
 [[package]]

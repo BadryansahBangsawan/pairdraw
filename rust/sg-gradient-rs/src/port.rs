@@ -10,9 +10,7 @@ use serde_json::{Value, json};
 
 use crate::js;
 
-const KEYS: [&str; 6] = ["m00", "m01", "m02", "m10", "m11", "m12"];
-const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-const DEFAULT_GRADIENT_SHADE: f64 = 0.6;
+use sg_gradient::{DEFAULT_GRADIENT_SHADE, IDENTITY, KEYS};
 
 fn transform(m: [f64; 6]) -> Value {
     let mut o = serde_json::Map::new();
@@ -26,24 +24,15 @@ fn point(x: J, y: J) -> Value {
     json!({ "x": x.to_value(), "y": y.to_value() })
 }
 
-/// `invertGradientTransform` on a transform read field by field.
+/// `invertGradientTransform` on a transform read field by field; the translation is read only
+/// when the map is not singular.
 fn invert(t: &J) -> Result<[f64; 6], String> {
     let (a, d, b, c) = (t.num("m00")?, t.num("m11")?, t.num("m01")?, t.num("m10")?);
-    let det = a * d - b * c;
-    if det.abs() < 1e-12 {
+    if (a * d - b * c).abs() < 1e-12 {
         return Ok(IDENTITY);
     }
-    let m00 = d / det;
-    let m01 = -b / det;
-    let m10 = -c / det;
-    let m11 = a / det;
-    let m02 = -(m00 * t.num("m02")? + m01 * t.num("m12")?);
-    let m12 = -(m10 * t.num("m02")? + m11 * t.num("m12")?);
-    Ok([m00, m01, m02, m10, m11, m12])
-}
-
-fn invert_numbers(m: [f64; 6]) -> Result<[f64; 6], String> {
-    invert(&J::Obj(transform(m)))
+    let (e, f) = (t.num("m02")?, t.num("m12")?);
+    Ok(sg_gradient::invert_gradient_transform([a, b, e, c, d, f]))
 }
 
 fn apply(t: &J, p: &J) -> Result<Value, String> {
@@ -64,7 +53,7 @@ fn color_copy(color: &J) -> Value {
 
 /// Port of `meshPointCount` (`packages/scene-graph/src/gradient.ts:18`).
 pub fn mesh_point_count(columns: f64, rows: f64) -> Result<f64, String> {
-    Ok((columns + 1.0) * (rows + 1.0))
+    Ok(sg_gradient::mesh_point_count(columns, rows))
 }
 
 /// Port of `isMeshFill` (`packages/scene-graph/src/gradient.ts:23`).
@@ -167,14 +156,19 @@ pub fn gradient_point(
     apply(&inverse, &J::from(&point))
 }
 
+fn xy(v: &J) -> Result<(f64, f64), String> {
+    Ok((v.num("x")?, v.num("y")?))
+}
+
+/// The three points read in the order the TS reads them first: `end`, `start`, `across`.
 fn from_axes(start: &J, end: &J, across: &J) -> Result<Value, String> {
-    let m00 = end.num("x")? - start.num("x")?;
-    let m01 = across.num("x")?;
-    let m02 = start.num("x")? - across.num("x")? / 2.0;
-    let m10 = end.num("y")? - start.num("y")?;
-    let m11 = across.num("y")?;
-    let m12 = start.num("y")? - across.num("y")? / 2.0;
-    Ok(transform(invert_numbers([m00, m01, m02, m10, m11, m12])?))
+    let (ex, sx, cx) = (end.num("x")?, start.num("x")?, across.num("x")?);
+    let (ey, sy, cy) = (end.num("y")?, start.num("y")?, across.num("y")?);
+    Ok(transform(sg_gradient::linear_gradient_transform_from_axes(
+        (sx, sy),
+        (ex, ey),
+        (cx, cy),
+    )))
 }
 
 /// Port of `linearGradientTransformFromAxes` (`packages/scene-graph/src/gradient.ts:222`).
@@ -200,13 +194,15 @@ pub fn linear_gradient_transform(
         J::Undef => height / width,
         other => other.to_num(),
     };
-    let ax = end.num("x")? - start.num("x")?;
-    let ay = end.num("y")? - start.num("y")?;
-    let across = json!({
-        "x": js::number((-ay * height * ratio) / width),
-        "y": js::number((ax * width * ratio) / height),
-    });
-    from_axes(&start, &end, &J::Obj(across))
+    let (ex, sx) = (end.num("x")?, start.num("x")?);
+    let (ey, sy) = (end.num("y")?, start.num("y")?);
+    Ok(transform(sg_gradient::linear_gradient_transform(
+        (sx, sy),
+        (ex, ey),
+        width,
+        height,
+        Some(ratio),
+    )))
 }
 
 /// Port of `ellipticalGradientTransform` (`packages/scene-graph/src/gradient.ts:261`).
@@ -216,19 +212,14 @@ pub fn elliptical_gradient_transform(
     radius_y: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
     let (c, rx, ry) = (J::from(&center), J::from(&radius_x), J::from(&radius_y));
-    let xx = 2.0 * (rx.num("x")? - c.num("x")?);
-    let xy = 2.0 * (rx.num("y")? - c.num("y")?);
-    let yx = 2.0 * (ry.num("x")? - c.num("x")?);
-    let yy = 2.0 * (ry.num("y")? - c.num("y")?);
-    let m = [
-        xx,
-        yx,
-        c.num("x")? - (xx + yx) / 2.0,
-        xy,
-        yy,
-        c.num("y")? - (xy + yy) / 2.0,
-    ];
-    Ok(transform(invert_numbers(m)?))
+    let (rxx, cx) = (rx.num("x")?, c.num("x")?);
+    let (rxy, cy) = (rx.num("y")?, c.num("y")?);
+    let ry = xy(&ry)?;
+    Ok(transform(sg_gradient::elliptical_gradient_transform(
+        (cx, cy),
+        (rxx, rxy),
+        ry,
+    )))
 }
 
 #[cfg(test)]

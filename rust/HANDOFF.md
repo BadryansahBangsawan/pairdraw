@@ -51,7 +51,8 @@ Read `MAP.md` first. This file says where the last session stopped.
   scaling, layout and guides, connectors with routing, polygons); part 2
   and the part 1b leftovers are done too (`sg-features-rs` 721/721). S3 done: the Graph owns the
   variable tables (`scene/variables/`), the core paths call the bound-paint hooks, and
-  `sg-variables-graph-rs` reruns the S1 scripts with variables (1066/1066, gate passed).
+  `sg-variables-graph-rs` reruns the S1 scripts with variables, formulas and token sources included
+  (1198/1198, gate passed).
   `Graph::add_page` takes a `JsString`.
 
 
@@ -167,7 +168,7 @@ been written, and nothing is wired or enabled.
 | `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1), a thin layer over `shared/sg-script` | — | 922/923 plus 1 owner-approved known difference (clone overflow); gate passed with `--accept-known-diffs 1 --node-arg=--import=$(sh rust/parity/node-tools.sh)`; recording and known difference are `.gz`; the export line in `rust-anything.json` (663) is set by hand because `refresh` keeps a stale one and gate's error-cases check then fails |
 | `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, bounds and visual bounds (`scene/geometry/`), `polygonVertices`, snap, group bounds and fitting, draw order, comments, guide owners (over recorded node events) | `listCommentThreads` (takes no graph; locale lowercasing) | 661/661; three gate runs passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; the generator does not emit `guideOwnersOnPage`, so only hand scripts test guides; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
 | `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (with properties and missing bindings), the icon model, OkHCL payloads and `setNode*OkHCL`, FigJam readers and field builders, shared styles, `webCitation`, resize, scaling, layout and layout guides, connector queries, routing, `layoutConnector`, `createConnector`, `hitsConnectorLine`, polygons | `iconGlyph`/`isIconModified` (the glyph hash stringifies vector regions in their stored key order, which the typed region does not keep; a port is parked in the lead's scratch), connector drag helpers, `connectorLabelPositionAt` | 844/844; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand; `webCitation` on the `url` crate with a fallback for the invalid Punycode hosts Node accepts; `localeCompare` on `icu_collator` |
-| `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution, the variable commands, bound-paint hooks; 506 S1 scripts rerun with variables | formula and expression values (no evaluator port), shader uniform bindings, `token-sources/` | 1066/1066; two gate runs passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
+| `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution with formula, COMPOSE_COLOR and UNSUPPORTED values (the formula tokenizer, parser and evaluator in `scene/variables/formula/`), the variable commands, bound-paint hooks, `token-sources/`; 506 S1 scripts rerun with variables | shader uniform bindings | 1198/1198; three gate runs passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
 | `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages) |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
@@ -303,9 +304,9 @@ an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathI
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
-In `sg-spatial-rs`, S2's private connector-line check in `hit_test.rs` falls back to
-`strokeWeight` when a line's `strokes` is undefined, where TS throws a TypeError (being switched to
-`Graph::hits_connector_line`).
+In `sg-variables-graph-rs`, a bound-paint color lookup starts a fresh resolution memo where TS
+shares one (it matters only at the nesting-depth limit), and a token-source collection named like
+an `Object.prototype` member reads differently in TS.
 In the slice drivers, a lone surrogate in an error message is lost (errors are Rust `String`s).
 `sg-features-rs` sorts with `icu_collator` where V8 uses ICU4C; the recorded strings agree, other
 scripts may not.
@@ -434,7 +435,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 1. S4 instances, components and slots (needs S1 and S3, both done); then S6 variations/scaling on
    instances and S7 checkpoint, transfer, undo. Also open: S5's `iconGlyph`/`isIconModified` (needs the
-   typed vector region to keep its key order: an ADR-029 change for the owner); S3's `token-sources/` and a formula evaluator. Slice drivers live in
+   typed vector region to keep its key order: an ADR-029 change for the owner); S3's shader uniform bindings. Slice drivers live in
    `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on
    `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own `scene/` module
    files, and one lane at a time edits `scene/mod.rs`.

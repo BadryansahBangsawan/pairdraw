@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/fig/src/node-change/images.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-images-rs",
+  "exports": [
+    {
+      "name": "nameImagesForFigma",
+      "file": "packages/fig/src/node-change/images.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "changes",
+          "ts_type": "readonly NodeChange[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "images",
+          "ts_type": "ReadonlyMap<string, Uint8Array>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Map<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "figImageEntries",
+      "file": "packages/fig/src/node-change/images.ts",
+      "line": 113,
+      "params": [
+        {
+          "name": "images",
+          "ts_type": "ReadonlyMap<string, Uint8Array>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "names",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Array<{ name: string; data: Uint8Array }>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "forEachImageReference",
+      "file": "packages/fig/src/node-change/images.ts",
+      "line": 56,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

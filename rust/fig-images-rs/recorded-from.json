@@ -1,0 +1,15 @@
+{
+  "unit": "packages/fig/src/node-change/images.ts",
+  "files": 2,
+  "fingerprint": "1f448277c98ce733",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 427,
+  "cases_hash": "04c7da198757f4cb",
+  "generated": 427,
+  "dropped": 0,
+  "inapplicable": 0
+}

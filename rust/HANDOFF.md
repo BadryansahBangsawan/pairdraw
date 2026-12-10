@@ -11,17 +11,24 @@ Read `MAP.md` first. This file says where the last session stopped.
 - Shared crates (`rust/shared/`, ADR-021/026): `fflate` (0.8.3), `svgpath` (2.6.0), `culori`
   (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
   recovery), `js-object`, `js-json`, `js-value`, `emit`, `destr` (2.0.5), `valibot` (1.5.0: the sync schemas including `lazy`, the pipe actions including `minEntries` and
-  `maxLength`, `strictTuple`, message functions on schemas, `safeParse`/`is` and issues the ported exports use; no async or message stores), `sg-css` (postcss-value-parser and
+  `maxLength`, `strictTuple`, message functions on schemas, `safeParse`/`is` and issues the ported exports use; object keys are UTF-16, so a lone-surrogate key survives; no async or message stores), `sg-css` (postcss-value-parser and
   the scene-graph CSS helpers), `sg-parse-path`, `core-svg-paint`, `core-svg-element` (the xmldom element walkers and
   `parseSVGFragment`), `scene-graph` (the typed
-  `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
+  `SceneNode` and the typed `Graph`; it depends on `sg-shaders` and `valibot` for shader uniform
+  bindings), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
   `vector-network-rs` are now thin layers), `kiwi` (the Kiwi decoder: binary schemas, compiled message decoding, `decodeWhole`), `jsdiff` (jsdiff 8.0.4: line diffs and unified patches for `jsxPatch`), `sg-shaders` (the shader paint schemas and the pure model
   helpers `fig-images-rs`, `sg-shaders-rs` and `design-jsx-paints-rs` share), `sg-variable-ops`
-  (the S3 driver ops, chained by later slice drivers), `core-tool-color` (`parseToolColor` and
-  `parseOptionalToolColor`, shared by `core-tools-rs` and `core-gradient-css-rs`), and `pen` (`.pen`
-  comment stripping, V8's `JSON.parse` messages and the `.pen` document schema). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
+  (the S3 driver ops, chained by later slice drivers), `sg-instance-ops` (the S4 and S6 driver
+  ops, chained the same way), `fig-image-walk` (the image-reference walk of `fig-images-rs`),
+  `sg-order-keys` (the order-key code of `order-keys-rs`), `drawio-read` (the reader of
+  `read-rs`), `fig-paint` (the paint conversion of `fig-paint-rs`), `fig-vector` (the vector code
+  of `fig-vector-rs`), `core-tool-color` (`parseToolColor` and
+  `parseOptionalToolColor`, shared by `core-tools-rs` and `core-gradient-css-rs`), `pen` (`.pen`
+  comment stripping, V8's `JSON.parse` messages, the `.pen` document schema, `readPen` into the
+  graph, `writePen`, the icon helpers `assets-rs` uses), and `sg-images` (the image-header reader
+  `sg-images-rs` and `pen` share). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
   matches JS `toFixed`); `culori` also has the rgb-to-hsl/hwb/lab/lch/oklab converters;
   `scene-graph` also spells the instance field lists (`instance_fields`, ADR-022). Check every change with
   `sh rust/tools/check-shared.sh rust/shared/<crate>`.
@@ -52,20 +59,42 @@ Read `MAP.md` first. This file says where the last session stopped.
   `take_recorded`, `with_slice_state`). S5 done (plugin data, statuses, design memory, behaviours,
   icon model with `iconGlyph`/`isIconModified`, OkHCL, FigJam, shared styles, resize, scaling,
   layout and guides, connectors with routing, polygons; `sg-features-rs` 846/846); vector regions
-  keep their stored key order (ADR-029). S4 done except the slot claim undo snapshots and
-  `slots/owners.ts`: instances with sync and swap, components, slots with their writers; S6 adds
-  variations and scaling on instances (`sg-instances-graph-rs` 1038/1038, gate passed twice); an empty `instanceOverrides` is the shared empty override state, as
+  keep their stored key order (ADR-029). S4 done: instances with sync and swap, components, slots with their writers, the slot claim
+  undo snapshots and `slots/owners.ts`; S6 adds variations and scaling on instances
+  (`sg-instances-graph-rs` 1039/1039, gate passed twice); an empty `instanceOverrides` is the shared empty override state, as
   `shareEmptyNodeValues` makes it. S3 done: the Graph owns the
   variable tables (`scene/variables/`), the core paths call the bound-paint hooks, and
   `sg-variables-graph-rs` reruns the S1 scripts with variables, formulas and token sources included
-  (1206/1206, gate passed). S7 done: `UndoManager` (`scene/undo.rs`) and the mutation impact
+  (1256/1256 with shader uniform bindings, gate passed). S7 done: `UndoManager` (`scene/undo.rs`) and the mutation impact
   recorder (`scene/mutation_impact.rs`), `sg-history-graph-rs` 767/767; checkpoints, transfer and
   `collectSceneMutation` stay in TS. Since S6 the Rust default node key order is hard-coded from
   `createDefaultNode`; a key TS deletes and re-adds moves to the end there (no recorded case).
-- Pen adapter started: `pen-graph-rs` proves `.pen` parsing (969/969, gate passed). Reading into
-  the graph and writing `.pen` text are in progress (lane pen-graph); `scene/assign.rs` and
-  `scene/sticky.rs` are reserved for that reader.
-  `Graph::add_page` takes a `JsString`.
+- Exports kept in TS for a callback, an xmldom `Element` or module state now run in Rust through
+  own-root data-only drivers (lane AL, which finished the agy lanes CB and FP): `forEachImageReference`
+  (`fig-image-refs-rs`), `figmaStyleName` (`fig-style-name-rs`), `ancestorTurnOf`
+  (`sg-ancestor-turn-of-rs`), `siblingOrderKeys` with its option (`sg-sibling-keys-rs`),
+  `drawioRoot` and `readDrawIORoot` (`drawio-root-rs`), `convertFills` and `convertStrokes` with
+  the variable color resolver (`fig-convert-paints-rs`), `resolveStyleOverrideFills`
+  (`fig-style-fills-rs`), `resolveVectorStyleOverrideFills` and `resolveGeometryPaths`
+  (`fig-vector-fills-rs`). Each moved its body into a shared crate the old crate now uses; every
+  old crate still diffs N/N and passes gate. `importStyleRuns` is not started: it needs
+  `savedFace`, `convertFontVariations` and `convertFontFeatures` out of `fig-font-rs` into a shared
+  crate, and `textRunVariableBindings`, which no crate ports yet.
+- Pen adapter done in its driver: `pen-graph-rs` 1678/1678, three gate runs passed. It proves
+  `parsePen`, `readPen` into the Rust graph (stickies through `scene/sticky.rs`, field assignment
+  through `scene/assign.rs`, icons and icon swap, the `penImports` and
+  `sourceLibraryPublication` root plugin data, token sources, mesh paints, images, slots with
+  content claims, refs with their own children, swap and detach) and `writePen`, chained with
+  `instanceOps` and then `variableOps` as `runInstancesScript` does. `Graph` holds `images` and
+  `enabled_libraries` (ADR-028). Still refused as `Unported`, with no recorded script reaching
+  them: `readPen`'s `fonts` and `imports` options, `createLibraryRoots`, and writing components
+  resolved through imports; the driver's graph is always sRGB, so the Display P3 warning never
+  shows. `Graph::add_page` takes a `JsString`.
+- Error messages keep lone surrogates: an error `String` spells a lone surrogate, and the mark
+  itself, as U+FDD0 plus four hex digits (`scene_graph::types` `spell_units`, `read_spelled`,
+  `JsString::spelled()`), and the driver encoders read it back, so V8's
+  `Unexpected token '\ud83d'` reaches the result as in TS. `sg-script`, the scene-graph id and
+  name errors and `pen` use it.
 
 
 ## State on 2026-12-09 (end of Phase 0)
@@ -118,7 +147,7 @@ been written, and nothing is wired or enabled.
 - The recorder runs originals under node; files that import types without `import type` need the
   tsx loader: `--node-arg="--import=$(sh rust/parity/node-tools.sh)"` (installs tsx 4.23.15 into the
   ignored `rust/target/node-tools`).
-- `order-keys-rs` coverage: 90 of 155 lines; `siblingOrderKeys` stays in TS (function-typed options).
+- `order-keys-rs` coverage: 90 of 155 lines; `siblingOrderKeys` (function-typed options) runs through `sg-sibling-keys-rs` since 2026-12-10.
 - Units with clocks or randomness: record with `--pin-clock`.
 
 ## Ports
@@ -127,13 +156,13 @@ been written, and nothing is wired or enabled.
 |---|---|---|---|---|
 | `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (in Rust through `kiwi-decode-rs`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
 | `kiwi-decode-rs` | `rust/parity/kiwi/decode.ts` (own root, a data-only seam over the unchanged TS decoder) | `decodeSchema`, `decodeMessage` (with `decodeWhole` of each header-decoded part): `ByteBuffer`, `decodeBinarySchema`, the compiled decoder, in `shared/kiwi` | — | 1933/1933; two gate runs passed; `cases.jsonl` and `inputs.jsonl` are `.gz`; `--dyn` wire patch; inputs from `parity/kiwi/build-inputs.ts` plus the kiwi tests' decoder calls caught by `capture-preload.ts` |
-| `order-keys-rs` | `scene-graph/src/order-keys.ts` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | `siblingOrderKeys` (function option) | 1757/1757; gate passed |
+| `order-keys-rs` | `scene-graph/src/order-keys.ts` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | none (`siblingOrderKeys` through `sg-sibling-keys-rs`) | 1757/1757; gate passed; order-key code in `shared/sg-order-keys` |
 | `font-style-rs` | `scene-graph/src/font-style.ts` | 9 exports (`parseFontStyle`, `styleToWeight`, ...) | `FONT_WEIGHT_NAMES` constant | 1825/1825; gate passed; thin napi layer over `shared/sg-font-style` |
 | `variant-name-rs` | `scene-graph/src/variant-name.ts` | `parseVariantName`, `buildVariantName` | none | 411/411; gate passed |
 | `export-format-rs` | `scene-graph/src/export-format.ts` | `clampExportQuality` | `isExportFormatId` | 25/25; gate passed |
 | `export-scale-rs` | `scene-graph/src/export-scale.ts` | `clampExportScale`, `isValidExportScale` | none | 50/50; gate passed |
 | `asset-keys-rs` | `scene-graph/src/asset-keys.ts` | `derivedAssetKey`, `derivedAssetVersion` | none | 422/422; gate passed |
-| `ancestor-turn-rs` | `scene-graph/src/ancestor-turn.ts` | 8 exports (`rotatePoint`, `transformedLocalBounds`, ...) | `ancestorTurnOf` (takes a function) | 7525/7525; gate passed |
+| `ancestor-turn-rs` | `scene-graph/src/ancestor-turn.ts` | 8 exports (`rotatePoint`, `transformedLocalBounds`, ...) | none (`ancestorTurnOf` through `sg-ancestor-turn-of-rs`) | 7525/7525; gate passed |
 | `shared-styles-rs` | `scene-graph/src/shared-styles.ts` | `sharedStyleTypeForKind` | `rangeFontStyle`, `styleDetachmentChanges`, `sharedStyleRefKey` | 149/149; gate passed; held-out tried nothing new; open difference below |
 | `arrow-caps-rs` | `scene-graph/src/arrow-caps.ts` | all 11 exports | none | 2928/2928; gate passed |
 | `vector-network-rs` | `scene-graph/src/vector-network.ts` | all 10 exports | none | 1934/1934; gate passed; thin napi layer over `shared/sg-vector-network` |
@@ -147,7 +176,7 @@ been written, and nothing is wired or enabled.
 | `placeholders-rs` | `pen/src/placeholders.ts` | `isPlaceholder`, `placeholderLabel` | `applyPlaceholderLook` | 2090/2090; gate passed |
 | `paints-rs` | `pen/src/paints.ts` | `mapBlendMode`, `strokeFields` | `convertPaints`, `applyStroke` | 1466/1466; gate passed; open difference below |
 | `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
-| `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | `drawioRoot` (xmldom `Element`) | 231/231; gate passed |
+| `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | none (`drawioRoot` through `drawio-root-rs`) | 231/231; gate passed |
 | `estree-rs` | `emit/src/estree.ts` | node builders (on `shared/emit`) | acorn parsers, esrap printers, `fill` (`OMIT` symbol) | 2547/2547; gate passed |
 | `emit-jsx-rs` | `emit/src/jsx.ts` | JSX node builders (on `shared/emit`) | `printJSX`, `printModule` (esrap) | 2428/2428; gate passed; recording is `cases.jsonl.gz` (ADR-023) |
 | `dom-css-react-rs` | `dom-css/src/export/components/react/` | bridged exports (on `shared/emit`) | `reactComponent`, `NUMBER_STATE`, `reactImport` (acorn/esrap) | 1057/1057; gate passed |
@@ -170,8 +199,8 @@ been written, and nothing is wired or enabled.
 | `fig-path-rs` | `fig/src/node-change/path/` | bridged exports (wire patch) | per bridge | 1163/1163; gate passed |
 | `fig-component-rs` | `fig/src/document/component/` | bridged exports (wire patch) | per bridge | 408/408; gate passed; held-out tried nothing new |
 | `fig-fonts-rs` | `fig/src/fonts.ts` | bridged exports (wire patch) | per bridge | 614/614; gate passed |
-| `fig-vector-rs` | `fig/src/node-change/vector/` | bridged exports (wire patch) | `resolveVectorStyleOverrideFills`, `resolveGeometryPaths` (kept with `--keep`: call `convertFills`, `copyFills`) | 1977/1977; gate passed |
-| `fig-style-rs` | `fig/src/node-change/style/` | bridged exports | `resolveStyleOverrideFills` (`--keep`: calls `convertFills`) | 95/95; gate passed; held-out tried nothing new; needs the `?raw` loader |
+| `fig-vector-rs` | `fig/src/node-change/vector/` | bridged exports (wire patch) | none (`resolveVectorStyleOverrideFills`, `resolveGeometryPaths` through `fig-vector-fills-rs`) | 1977/1977; gate passed; vector code in `shared/fig-vector` |
+| `fig-style-rs` | `fig/src/node-change/style/` | bridged exports | `importStyleRuns` (not started: needs `fig-font-rs` helpers in a shared crate and `textRunVariableBindings`); `resolveStyleOverrideFills` lives in `vector/geometry.ts` and runs through `fig-style-fills-rs` | 95/95; gate passed; held-out tried nothing new; needs the `?raw` loader |
 | `fig-text-rs` | `fig/src/node-change/text/` | bridged exports | `importStyleRuns` (`--keep`: calls `convertFills`, text values, variable bindings) | 1199/1199; gate passed; needs the `?raw` loader |
 | `sg-gradient-rs` | `scene-graph/src/gradient.ts` | bridged exports | `defaultMeshGrid`, `resampleMeshPoints` (`--keep`: generated grid sizes made an 80 MB recording) | 2476/2476; gate passed; thin napi layer over `shared/sg-gradient` |
 | `sg-effects-rs` | `scene-graph/src/effects.ts` | bridged exports | per bridge | 623/623; gate passed |
@@ -179,21 +208,29 @@ been written, and nothing is wired or enabled.
 | `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3893/3893; gate passed; a thin layer over `shared/sg-css` (postcss-value-parser; culori and fdlibm `cbrt` from `shared/culori`) |
 | `sg-color-rs` | `scene-graph/src/color/` | 32 exports | 9 okhcl/node functions (`SceneNode`); `fitIntoProfile` is in Rust through `sg-color-fit-rs` | 8043/8043; gate passed; thin napi layer over `shared/sg-color` |
 | `sg-parse-path-rs` | `scene-graph/src/parse-path.ts` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` | none | 1690/1690; gate passed; a thin layer over `shared/sg-parse-path` (on `shared/svgpath`) |
-| `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | `readDrawIORoot` (xmldom `Element`) | 511/511; gate passed |
+| `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | none (`readDrawIORoot` through `drawio-root-rs`) | 511/511; gate passed; reader in `shared/drawio-read` |
 | `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1), a thin layer over `shared/sg-script` | — | 930/930; gate passed twice with `--node-arg="--import=$(sh rust/parity/node-tools.sh)"` and no `--accept-*`; cloning into the source's own subtree is refused (ADR-030); recording is `.gz`; the export line in `rust-anything.json` (663) is set by hand because `refresh` keeps a stale one and gate's error-cases check then fails |
 | `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, bounds and visual bounds (`scene/geometry/`), `polygonVertices`, snap, group bounds and fitting, draw order, comments, guide owners (over recorded node events) | `listCommentThreads` (takes no graph; locale lowercasing) | 661/661; three gate runs passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; the generator does not emit `guideOwnersOnPage`, so only hand scripts test guides; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
 | `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (with properties and missing bindings), the icon model, OkHCL payloads and `setNode*OkHCL`, FigJam readers and field builders, shared styles, `webCitation`, resize, scaling, layout and layout guides, connector queries, routing, `layoutConnector`, `createConnector`, `hitsConnectorLine`, polygons | connector drag helpers, `connectorLabelPositionAt` | 846/846 with `iconGlyph`, `isIconModified`, `stampIconGlyph` (regions keep their key order, ADR-029); gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand; `webCitation` on the `url` crate with a fallback for the invalid Punycode hosts Node accepts; `localeCompare` on `icu_collator` |
-| `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution with formula, COMPOSE_COLOR and UNSUPPORTED values (the formula tokenizer, parser and evaluator in `scene/variables/formula/`), the variable commands, bound-paint hooks, `token-sources/`; 506 S1 scripts rerun with variables | shader uniform bindings | 1206/1206; gate passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
-| `sg-instances-graph-rs` | `rust/parity/scene-graph/instances.ts` (own root) | `runInstancesScript` (slice S4) on `runGraphScriptWith`, chained with S3's `variableOps` (`shared/sg-variable-ops`): creating, populating, detaching, syncing and swapping instances (removed-copy store, override capture and restore, slot parking), their readers, cycles, replaced layers, assignment overrides, the source walk; component properties with apply and remove, exposure, variant sets with the `localeCompare` helpers, library definitions page; slot readers, limits, property authoring and content claim/reset/clear | the slot claim undo snapshots (`snapshotSlotClaim`, `restoreSlotClaim`), `slots/owners.ts` (the file-reader repair of duplicate slot owners) | 1038/1038 with S6 variations and scaling (`instances/variations.ts`, `variation-scripts.ts`); two gate runs passed; recording is `.gz`; inputs from `instances/build-inputs.ts` (reads `instances/traces.jsonl`); property ids reach `createSlotProperty` as arguments (ADR-024); `copyVersion` into its own subtree is refused (ADR-030) |
+| `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution with formula, COMPOSE_COLOR and UNSUPPORTED values (the formula tokenizer, parser and evaluator in `scene/variables/formula/`), the variable commands, bound-paint hooks, `token-sources/`, shader uniform bindings (`scene/variables/uniforms.rs`); 506 S1 scripts rerun with variables | none | 1256/1256; gate passed twice; uniform inputs from `variables/uniforms.ts`; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
+| `sg-instances-graph-rs` | `rust/parity/scene-graph/instances.ts` (own root) | `runInstancesScript` (slice S4) on `runGraphScriptWith`: S4 and S6 ops in `shared/sg-instance-ops` (`instanceOps`), chained with S3's `variableOps` (`shared/sg-variable-ops`): creating, populating, detaching, syncing and swapping instances (removed-copy store, override capture and restore, slot parking), their readers, cycles, replaced layers, assignment overrides, the source walk; component properties with apply and remove, exposure, variant sets with the `localeCompare` helpers, library definitions page; slot readers, limits, property authoring and content claim/reset/clear, the slot claim undo snapshots (`snapshotSlotClaim`, `restoreSlotClaim`, which runs nested ops between snapshot and restore), `slots/owners.ts` | restoring a claim on an instance whose `source` became `undefined` mid-undo (TS writes a partial object; Rust returns `Unported`, no input reaches it) | 1039/1039 with S6 variations and scaling (`instances/variations.ts`, `variation-scripts.ts`); two gate runs passed; recording is `.gz`; inputs from `instances/build-inputs.ts` (reads `instances/traces.jsonl`); property ids reach `createSlotProperty` as arguments (ADR-024); `copyVersion` into its own subtree is refused (ADR-030) |
 | `sg-history-graph-rs` | `rust/parity/scene-graph/history.ts` (own root) | `runHistoryScript` (slice S7): `UndoManager`, the mutation impact recorder | checkpoints (object identity), transfer (two graphs, `crypto.randomUUID`), `collectSceneMutation` (async) | 767/767; two gate runs passed; recording is `.gz`; inputs from `history/build-inputs.ts` (22 hand scripts, 150 generated, 13 traces in `history/traces.jsonl`, every third S1 script) |
-| `pen-graph-rs` | `rust/parity/pen/graph.ts` (own root) | `runPenScript`, chained with S3's `variableOps`: `parsePen` (on `shared/pen`) | `readPen`, `writePen` (in progress) | 969/969; gate passed |
+| `fig-image-refs-rs` | `rust/parity/fig/image-refs.ts` (own root) | `forEachImageReference`, its callback calls collected into a list, on `shared/fig-image-walk` | — | 22/22; gate passed; hand-written inputs only (no package tests or `.fig` fixture inputs), weaker evidence than the other rows |
+| `fig-style-name-rs` | `rust/parity/fig/style-name.ts` (own root) | `figmaStyleName` with the callback the app passes | — | 324/324; gate passed |
+| `sg-ancestor-turn-of-rs` | `rust/parity/scene-graph/ancestor-turn-of.ts` (own root) | `ancestorTurnOf` with the callback the app passes | — | 211/211; gate passed |
+| `sg-sibling-keys-rs` | `rust/parity/scene-graph/sibling-keys.ts` (own root) | `siblingOrderKeys` with and without its option, on `shared/sg-order-keys` | — | 270/270; gate passed; one fixed suffix per call |
+| `drawio-root-rs` | `rust/parity/drawio/root.ts` (own root) | `drawioRoot`, `readDrawIORoot` (bytes and a budget in, the `readDrawIORoot` result out), on `shared/drawio-read` | — | 224/224; gate passed; wire patch (bytes) |
+| `fig-convert-paints-rs` | `rust/parity/fig/paints.ts` (own root, resolver table in `resolver.ts`) | `convertFills`, `convertStrokes` with the variable color resolver set from a plain alias-to-color table or `null`, on `shared/fig-paint` | — | 841/841; gate passed |
+| `fig-style-fills-rs` | `rust/parity/fig/style-fills.ts` (own root) | `resolveStyleOverrideFills`, on `shared/fig-vector` | — | 214/214; gate passed |
+| `fig-vector-fills-rs` | `rust/parity/fig/vector-fills.ts` (own root) | `resolveVectorStyleOverrideFills`, `resolveGeometryPaths`, on `shared/fig-vector` | — | 763/763; gate passed |
+| `pen-graph-rs` | `rust/parity/pen/graph.ts` (own root) | `runPenScript`, chained with `instanceOps` and S3's `variableOps`: `parsePen`, `readPen`, `writePen` (on `shared/pen`) | `readPen`'s `fonts` and `imports` options, `createLibraryRoots`, writing components resolved through imports (no recorded script reaches them) | 1678/1678 (969 parse scripts, 690 read scripts, 7 instance-op scripts on a read graph, broken-JSON, surrogate and CJK inputs); three gate runs passed; gate needs `--node-arg=--conditions=bun`, the tsx loader and the ids hook (`rust/parity/ids/load.mjs`, see the crate README); `cases.jsonl` (43.8 MB) is not packed |
 | `sg-color-fit-rs` | `rust/parity/scene-graph/color-fit.ts` (own root: plain culori color objects) | `fitColorIntoProfile` (`fitIntoProfile`) | — | 389/389; gate passed; object-marker wire patch |
 | `core-gradient-css-rs` | `rust/parity/core/gradient.ts` (own root: wires core's `parseToolColor`) | `parseCSSGradientFill` (`gradientFillFromCSS`) on `shared/core-tool-color` and `shared/sg-gradient` | — | 359/359; gate passed; `--conditions=bun`; object-marker wire patch |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; decodes through `shared/kiwi`; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
-| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
+| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | none (`forEachImageReference` through `fig-image-refs-rs`) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
-| `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | `figmaStyleName` (takes a function) | 1508/1508; gate passed; `?raw` loader |
-| `assets-rs` | `pen/src/assets.ts` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` (on `shared/js-object`) | `penAssets` (`InferOutput`) | 1346/1346; gate passed |
+| `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | none (`figmaStyleName` through `fig-style-name-rs`) | 1508/1508; gate passed; `?raw` loader |
+| `assets-rs` | `pen/src/assets.ts` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` (on `shared/js-object`) | `penAssets` (`InferOutput`) | 1346/1346; gate passed; icon helpers in `shared/pen` |
 | `sg-layout-rs` | `scene-graph/src/layout/` | 9 pure helpers | per bridge | 1549/1549; gate passed |
 | `sg-connectors-rs` | `scene-graph/src/connectors/` | all 32 exports | none | 10910/10910; gate passed; object-marker wire patch |
 | `sg-variables-rs` | `scene-graph/src/variables/` | 10 pure helpers | per bridge | 2258/2258; gate passed |
@@ -208,14 +245,14 @@ been written, and nothing is wired or enabled.
 | `sg-figjam-rs` | `scene-graph/src/figjam/` | `figJamFillMode` | per bridge | 201/201; gate passed |
 | `sg-plugin-data-rs` | `scene-graph/src/plugin-data/` | `isPluginDataEntry`, `hasPluginData`, `withoutPluginData` | `contentPluginData` (`--keep`: ICU sort over the whole table; owner to confirm) | 685/685; gate passed |
 | `sg-mutation-impact-rs` | `scene-graph/src/mutation-impact.ts` | bridged exports | per bridge | 215/215; gate passed; `--dyn` wire patch |
-| `sg-images-rs` | `scene-graph/src/images.ts` | bridged exports | per bridge | 1168/1168; gate passed |
+| `sg-images-rs` | `scene-graph/src/images.ts` | bridged exports | per bridge | 1168/1168; gate passed; image-header reader in `shared/sg-images` |
 | `sg-coordinate-rs` | `scene-graph/src/coordinate.ts` | bridged exports | per bridge | 214/214; gate passed |
 | `sg-node-defaults-rs` | `scene-graph/src/node-defaults.ts` | bridged exports | per bridge | 471/471; gate passed |
 | `sg-snap-rs` | `scene-graph/src/snap.ts` | bridged exports | per bridge | 661/661; gate passed |
 | `sg-resize-rs` | `scene-graph/src/resize.ts` | bridged exports | per bridge | 722/722; gate passed |
 | `sg-geometry-rs` | `scene-graph/src/geometry.ts` | bridged exports | `polygonVertices` (`--keep`: 2^31 point counts crash the original; owner to confirm) | 3751/3751; gate passed; object-marker wire patch |
 | `pen-annotations-rs` | `pen/src/annotations.ts` | bridged exports | per bridge | 44/44; gate passed; held-out tried nothing new |
-| `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | `convertFills`, `convertStrokes` (`--keep`: read module-level `variableColorResolver`) | 1034/1034; gate passed; wire patch |
+| `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | none (`convertFills`, `convertStrokes` through `fig-convert-paints-rs`) | 1034/1034; gate passed; wire patch; paint code in `shared/fig-paint` |
 | `fig-annotations-rs` | `fig/src/node-change/annotations.ts` | bridged exports | per bridge | 1048/1048; gate passed |
 | `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 1302/1302; gate passed |
 | `fig-plugin-data-rs` | `fig/src/node-change/plugin-data.ts` | bridged exports | 4 exports (`--keep`: call unported scene-graph plugin data and variables) | 1225/1225; gate passed |
@@ -336,7 +373,20 @@ recorded case reaches either).
 In `sg-variables-graph-rs`, a bound-paint color lookup starts a fresh resolution memo where TS
 shares one (it matters only at the nesting-depth limit), and a token-source collection named like
 an `Object.prototype` member reads differently in TS.
-In the slice drivers, a lone surrogate in an error message is lost (errors are Rust `String`s).
+In the slice drivers, errors built with `format!` instead of the U+FDD0 spelling still lose a lone
+surrogate they quote: `sg-variable-ops` `unknown mutator` (`lib.rs:176`, `:199`), and possibly
+`sg-instance-ops` (`lib.rs:398`, not checked).
+In `sg-sibling-keys-rs` the driver passes one fixed suffix per call; the app's one caller with the
+option (`src/app/collab/shared-tree/sync.ts:237`) passes `randomKeySuffix`, a new random suffix per
+call, so a Rust caller still needs a suffix source. `fig-style-name-rs` returns a non-string
+`fontStyle` as a string where TS returns it unchanged, and turns lone surrogates into U+FFFD.
+`fig-convert-paints-rs` turns a non-string stroke `align` into absent before the call (no recorded
+or held-out case showed a difference). In the app only a test
+(`packages/fig/tests/node-change/index.test.ts:308`) installs `setVariableColorResolver`, so
+production runs `convertFills` with no resolver. `shared/fig-paint` and `shared/fig-vector` each
+carry their own JS-value helper module (`jsv.rs`), copies from before the move.
+`sg-variables-graph-rs`: binding a stroke shader uniform drops the fill shader entries and the
+other way round, as TS does (a TS bug, ported as is).
 In `core-gradient-css-rs`, a lone surrogate in a stop becomes U+FFFD or is refused by the napi string guard.
 In `design-jsx-overrides-rs` and `design-jsx-props-overrides-rs`, `props` and `style` read own
 properties only, so inherited `Object.prototype` members read as `undefined` (no caller passes them).
@@ -466,9 +516,10 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Running: lane S-left (S4's slot claim undo snapshots and `slots/owners.ts`, S3's shader
-   uniform bindings, the S4 ops moved into `shared/sg-instance-ops`) and lane pen-graph (`readPen`
-   into the graph and `writePen`). Slice drivers live in
+1. Next pieces: the remaining `format!` errors in `sg-variable-ops` and `sg-instance-ops` onto the
+   U+FDD0 spelling; `importStyleRuns` (move `savedFace`, `convertFontVariations` and
+   `convertFontFeatures` out of `fig-font-rs` into a shared crate, port `textRunVariableBindings`);
+   other packages' graph-taking exports as `fn` ops (`MAP.md` row 1.6, last line). Slice drivers live in
    `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on
    `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own `scene/` module
    files, and one lane at a time edits `scene/mod.rs`.

@@ -341,6 +341,8 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   graph records "before" images itself. Ids, randomness and time come from injected sources.
 - Consequences: the ~60 one-line TS forwards collapse into commands and readers. Undo, checkpoint
   and `.fig` edit tracking become journal readers when core is ported.
+- Update 2026-12-10: `Graph` gained `images` and `enabled_libraries`, which the `.pen` reader and
+  writer use, because TS keeps both on the graph; the pen driver keeps no per-script stores.
 
 ## ADR-029: Nodes are typed, and driver scripts are typed to match
 

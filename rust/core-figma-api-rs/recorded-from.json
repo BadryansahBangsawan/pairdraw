@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/figma-api/",
+  "files": 61,
+  "fingerprint": "39a0a59944b7df4b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 3788,
+  "cases_hash": "fa305e31864bfa8a",
+  "generated": 3788,
+  "dropped": 0,
+  "inapplicable": 0
+}

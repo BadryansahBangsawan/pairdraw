@@ -1,0 +1,927 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/figma-api/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-figma-api-rs",
+  "exports": [
+    {
+      "name": "firstTextureOnly",
+      "file": "packages/core/src/figma-api/effects.ts",
+      "line": 160,
+      "params": [
+        {
+          "name": "effects",
+          "ts_type": "readonly ({ readonly type: string })[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ readonly type: string })[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseFigmaEffects",
+      "file": "packages/core/src/figma-api/effects.ts",
+      "line": 169,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tryParseFigmaEffects",
+      "file": "packages/core/src/figma-api/effects.ts",
+      "line": 185,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "invalidSetterValue",
+      "file": "packages/core/src/figma-api/finite.ts",
+      "line": 2,
+      "params": [
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "problem",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Error",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "finiteNumber",
+      "file": "packages/core/src/figma-api/finite.ts",
+      "line": 10,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "finiteOrNull",
+      "file": "packages/core/src/figma-api/finite.ts",
+      "line": 17,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "layoutGrowChoice",
+      "file": "packages/core/src/figma-api/finite.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "0 | 1",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dashPatternValues",
+      "file": "packages/core/src/figma-api/finite.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "finiteTransform",
+      "file": "packages/core/src/figma-api/finite.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "TransformRows",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "overrideRecordedKeys",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 625,
+      "params": [
+        {
+          "name": "fields",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isOverrideMarkerField",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 634,
+      "params": [
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseFigmaPaints",
+      "file": "packages/core/src/figma-api/paints.ts",
+      "line": 362,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "method",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "property",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mergeSlotSettings",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "current",
+          "ts_type": "SlotSettings | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "changes",
+          "ts_type": "FigmaSlotSettings",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SlotSettings",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "figmaSlotSettings",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "settings",
+          "ts_type": "SlotSettings",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FigmaSlotSettings",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withFigmaRotation",
+      "file": "packages/core/src/figma-api/transform.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "matrix",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "degrees",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withOrigin",
+      "file": "packages/core/src/figma-api/transform.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "matrix",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "nodeId",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 24,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "graph",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 28,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "raw",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 32,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "strokeOwner",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 45,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "assertProxyEditable",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 55,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "prepareFollowedFieldEdit",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 66,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "fitGroupsAround",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 102,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "hostFitOptions",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 114,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "updateNode",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 118,
+      "reason": "takes or returns a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "editNode",
+      "file": "packages/core/src/figma-api/accessor-utils.ts",
+      "line": 136,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "assertComponentSourceScope",
+      "file": "packages/core/src/figma-api/component-scope.ts",
+      "line": 9,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "exposeInstanceSwap",
+      "file": "packages/core/src/figma-api/components.ts",
+      "line": 60,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installComponentPropertyAccessors",
+      "file": "packages/core/src/figma-api/components.ts",
+      "line": 329,
+      "reason": "uses `NodeProxyInternals`, which contains a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "componentFromNode",
+      "file": "packages/core/src/figma-api/components.ts",
+      "line": 556,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installDevStatusAccessors",
+      "file": "packages/core/src/figma-api/dev-status.ts",
+      "line": 37,
+      "reason": "uses `NodeProxyInternals`, which contains a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "issuePath",
+      "file": "packages/core/src/figma-api/effects.ts",
+      "line": 122,
+      "reason": "uses `IssuePathItem`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "toFigmaEffect",
+      "file": "packages/core/src/figma-api/effects.ts",
+      "line": 247,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "flattenSceneNodes",
+      "file": "packages/core/src/figma-api/flatten.ts",
+      "line": 22,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "freshRead",
+      "file": "packages/core/src/figma-api/fresh-read.ts",
+      "line": 29,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "freshReadGraph",
+      "file": "packages/core/src/figma-api/fresh-read.ts",
+      "line": 38,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "registerFreshGraph",
+      "file": "packages/core/src/figma-api/graph-ref.ts",
+      "line": 6,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "underlyingGraph",
+      "file": "packages/core/src/figma-api/graph-ref.ts",
+      "line": 11,
+      "reason": "generic over `T`: values of any shape, functions included"
+    },
+    {
+      "name": "ImageTooLargeError",
+      "file": "packages/core/src/figma-api/images.ts",
+      "line": 105,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "storeImage",
+      "file": "packages/core/src/figma-api/images.ts",
+      "line": 61,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createImage",
+      "file": "packages/core/src/figma-api/images.ts",
+      "line": 72,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "imageByHash",
+      "file": "packages/core/src/figma-api/images.ts",
+      "line": 86,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readBoundedImage",
+      "file": "packages/core/src/figma-api/images.ts",
+      "line": 117,
+      "reason": "uses `Response`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "fetchImage",
+      "file": "packages/core/src/figma-api/images.ts",
+      "line": 150,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "FigmaAPI",
+      "file": "packages/core/src/figma-api/index.ts",
+      "line": 272,
+      "reason": "class: public field `graph`, public field `annotations`, public field `theme`, public field `mixed`, public field `util`, public field `variables`, public field `clientStorage`, accessor `groupFitOptions`, accessor `currentPageId`, accessor `root`, accessor `currentPage`, accessor `currentPage`, accessor `viewport`, accessor `viewport`, public field `ui`, public field `exportImage`, public field `exportGraphImage`, public field `icons`, public field `rasterCodec`, public field `changeBaseline`, async or generator method `getNodeByIdAsync`, async or generator method `loadFontAsync`, async or generator method `loadAllPagesAsync`"
+    },
+    {
+      "name": "instanceOverrides",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 360,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "canPushInstanceOverrides",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 534,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "pushInstanceOverrides",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 559,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "resetInstanceOverrideFields",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 653,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resetInstanceOverrides",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 708,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installInstanceOverrideAccessors",
+      "file": "packages/core/src/figma-api/overrides.ts",
+      "line": 737,
+      "reason": "uses `NodeProxyInternals`, which contains a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "getPageBackgrounds",
+      "file": "packages/core/src/figma-api/page-backgrounds.ts",
+      "line": 25,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "getPageColor",
+      "file": "packages/core/src/figma-api/page-backgrounds.ts",
+      "line": 34,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "hasStoredBackground",
+      "file": "packages/core/src/figma-api/page-backgrounds.ts",
+      "line": 42,
+      "reason": "uses `SceneNode`, which mentions `ShaderUniformValue`, a class or library type"
+    },
+    {
+      "name": "setDefaultPageBackground",
+      "file": "packages/core/src/figma-api/page-backgrounds.ts",
+      "line": 48,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setPageBackgrounds",
+      "file": "packages/core/src/figma-api/page-backgrounds.ts",
+      "line": 59,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "toFigmaPaint",
+      "file": "packages/core/src/figma-api/paints.ts",
+      "line": 427,
+      "reason": "uses `GRADIENT_TYPES`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "startPendingLayout",
+      "file": "packages/core/src/figma-api/pending-layout.ts",
+      "line": 36,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "flushPendingLayout",
+      "file": "packages/core/src/figma-api/pending-layout.ts",
+      "line": 46,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "flushPendingLayoutBefore",
+      "file": "packages/core/src/figma-api/pending-layout.ts",
+      "line": 99,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "startPendingComponentSync",
+      "file": "packages/core/src/figma-api/pending-sync.ts",
+      "line": 20,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "flushPendingComponentSync",
+      "file": "packages/core/src/figma-api/pending-sync.ts",
+      "line": 58,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isPairdrawPluginData",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 15,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getPluginData",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 43,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setPluginData",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 49,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getPluginDataKeys",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 64,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getSharedPluginData",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 70,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setSharedPluginData",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 76,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getSharedPluginDataKeys",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 92,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "installPluginDataMethods",
+      "file": "packages/core/src/figma-api/plugin-data.ts",
+      "line": 109,
+      "reason": "uses `NodeProxyInternals`, which contains a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "FigmaNodeProxy",
+      "file": "packages/core/src/figma-api/proxy.ts",
+      "line": 120,
+      "reason": "class: public field ``, public field ``, public field ``, public field `id`, public field `type`, public field `name`, public field `removed`, public field `x`, public field `y`, public field `width`, public field `height`, public field `rotation`, public field `relativeTransform`, public field `resize`, public field `resizeWithoutConstraints`, public field `rescale`, public field `absoluteTransform`, public field `absoluteBoundingBox`, public field `absoluteRenderBounds`, public field `fills`, public field `strokes`, public field `effects`, public field `opacity`, public field `visible`, public field `locked`, public field `devStatus`, public field `blendMode`, public field `clipsContent`, public field `overflowDirection`, public field `scrollBehavior`, public field `cornerRadius`, public field `topLeftRadius`, public field `topRightRadius`, public field `bottomLeftRadius`, public field `bottomRightRadius`, public field `cornerSmoothing`, public field `layoutMode`, public field `layoutGrids`, public field `primaryAxisAlignItems`, public field `counterAxisAlignItems`, public field `itemSpacing`, public field `counterAxisSpacing`, public field `paddingTop`, public field `paddingRight`, public field `paddingBottom`, public field `paddingLeft`, public field `layoutWrap`, public field `primaryAxisSizingMode`, public field `counterAxisSizingMode`, public field `counterAxisAlignContent`, public field `itemReverseZIndex`, public field `strokesIncludedInLayout`, public field `layoutPositioning`, public field `layoutGrow`, public field `layoutAlign`, public field `layoutSizingHorizontal`, public field `layoutSizingVertical`, public field `constraints`, public field `minWidth`, public field `maxWidth`, public field `minHeight`, public field `maxHeight`, public field `targetAspectRatio`, public field `constrainProportions`, public field `lockAspectRatio`, public field `unlockAspectRatio`, public field `pointCount`, public field `innerRadius`, public field `arcData`, public field `vectorPaths`, public field `vectorNetwork`, public field `setVectorNetworkAsync`, public field `handleMirroring`, public field `getPluginData`, public field `setPluginData`, public field `getPluginDataKeys`, public field `getSharedPluginData`, public field `setSharedPluginData`, public field `getSharedPluginDataKeys`, public field `explicitVariableModes`, public field `resolvedVariableModes`, public field `setExplicitVariableModeForCollection`, public field `clearExplicitVariableModeForCollection`, public field `boundVariables`, public field `setBoundVariable`, public field `overrides`, public field `reactions`, public field `text`, public field `authorName`, public field `authorVisible`, public field `isWideWidth`, public field `shapeType`, public field `loadAsync`, public field `resetOverrides`, public field `strokeWeight`, public field `strokeAlign`, public field `dashPattern`, public field `strokeCap`, public field `strokeJoin`, public field `strokeMiterLimit`, public field `strokeTopWeight`, public field `strokeBottomWeight`, public field `strokeLeftWeight`, public field `strokeRightWeight`, public field `characters`, public field `fontSize`, public field `fontName`, public field `fontWeight`, public field `textAlignHorizontal`, public field `textAlignVertical`, public field `textAutoResize`, public field `letterSpacing`, public field `lineHeight`, public field `textCase`, public field `hyperlink`, public field `textStyleId`, public field `fillStyleId`, public field `textDecoration`, public field `openTypeFeatures`, public field `maxLines`, public field `listSpacing`, public field `paragraphSpacing`, public field `paragraphIndent`, public field `hangingList`, public field `textTruncation`, public field `autoRename`, public field `getStyledTextSegments`, public field `getRangeAllFontNames`, public field `getRangeFontSize`, public field `setRangeFontSize`, public field `getRangeFontName`, public field `setRangeFontName`, public field `getRangeFontWeight`, public field `getRangeFills`, public field `setRangeFills`, public field `getRangeLetterSpacing`, public field `setRangeLetterSpacing`, public field `getRangeLineHeight`, public field `setRangeLineHeight`, public field `getRangeTextDecoration`, public field `setRangeTextDecoration`, public field `getRangeTextDecorationStyle`, public field `setRangeTextDecorationStyle`, public field `getRangeTextDecorationOffset`, public field `setRangeTextDecorationOffset`, public field `getRangeTextDecorationThickness`, public field `setRangeTextDecorationThickness`, public field `getRangeTextDecorationColor`, public field `setRangeTextDecorationColor`, public field `getRangeTextDecorationSkipInk`, public field `setRangeTextDecorationSkipInk`, public field `getRangeOpenTypeFeatures`, public field `getRangeListOptions`, public field `setRangeListOptions`, public field `getRangeIndentation`, public field `setRangeIndentation`, public field `getRangeListSpacing`, public field `setRangeListSpacing`, public field `getRangeParagraphSpacing`, public field `setRangeParagraphSpacing`, public field `getRangeParagraphIndent`, public field `setRangeParagraphIndent`, public field `getRangeTextCase`, public field `setRangeTextCase`, public field `getRangeHyperlink`, public field `setRangeHyperlink`, public field `getRangeTextStyleId`, public field `setRangeTextStyleId`, public field `setRangeTextStyleIdAsync`, public field `getRangeFillStyleId`, public field `setRangeFillStyleId`, public field `setRangeFillStyleIdAsync`, public field `getRangeBoundVariable`, public field `setRangeBoundVariable`, accessor `isMask`, accessor `isMask`, accessor `maskType`, accessor `maskType`, accessor `booleanOperation`, accessor `booleanOperation`, accessor `expanded`, accessor `expanded`, accessor `backgrounds`, accessor `backgrounds`, accessor `mainComponent`, accessor `parent`, accessor `children`, computed method name, async or generator method `getMainComponentAsync`, method `getMainComponentAsync` returns an instance, method `clone` returns an instance, method `findAll` returns an instance, method `findOne` returns an instance, method `findChild` returns an instance, method `findChildren` returns an instance, method `findAllWithCriteria` returns an instance"
+    },
+    {
+      "name": "setPageHost",
+      "file": "packages/core/src/figma-api/proxy.ts",
+      "line": 87,
+      "reason": "uses `NodeProxyHost`, which has function members"
+    },
+    {
+      "name": "loadPage",
+      "file": "packages/core/src/figma-api/proxy.ts",
+      "line": 91,
+      "reason": "uses `NodeProxyHost`, which has function members"
+    },
+    {
+      "name": "pageOfNode",
+      "file": "packages/core/src/figma-api/proxy.ts",
+      "line": 96,
+      "reason": "uses `NodeProxyHost`, which has function members"
+    },
+    {
+      "name": "toFigmaReaction",
+      "file": "packages/core/src/figma-api/reactions.ts",
+      "line": 203,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "parseFigmaReactions",
+      "file": "packages/core/src/figma-api/reactions.ts",
+      "line": 281,
+      "reason": "uses `ReactionContext`, which mentions `SceneGraph`, a class or library type"
+    },
+    {
+      "name": "computeAbsoluteRenderBounds",
+      "file": "packages/core/src/figma-api/render-bounds.ts",
+      "line": 289,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "nodeProxyToJSON",
+      "file": "packages/core/src/figma-api/serialization.ts",
+      "line": 39,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "shapeDetailFields",
+      "file": "packages/core/src/figma-api/shape-details.ts",
+      "line": 24,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "newShapeWithText",
+      "file": "packages/core/src/figma-api/shape-with-text.ts",
+      "line": 33,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installShapeWithTextAccessors",
+      "file": "packages/core/src/figma-api/shape-with-text.ts",
+      "line": 45,
+      "reason": "uses `NodeProxyInternals`, which contains a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "assertSlotSettings",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 63,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "prepareSlotMove",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 75,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareSlotInsertion",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 90,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareNodeClone",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 95,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "prepareSlotRemoval",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 104,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "installSlotAccessors",
+      "file": "packages/core/src/figma-api/slots.ts",
+      "line": 123,
+      "reason": "uses `NodeProxyInternals`, which contains a symbol: its identity does not survive the bridge"
+    },
+    {
+      "name": "setStrokeWeight",
+      "file": "packages/core/src/figma-api/strokes.ts",
+      "line": 9,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setStrokeAlign",
+      "file": "packages/core/src/figma-api/strokes.ts",
+      "line": 15,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setDashPattern",
+      "file": "packages/core/src/figma-api/strokes.ts",
+      "line": 21,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "setIndependentStrokeWeight",
+      "file": "packages/core/src/figma-api/strokes.ts",
+      "line": 30,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "containerTransform",
+      "file": "packages/core/src/figma-api/transform.ts",
+      "line": 16,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setContainerTransform",
+      "file": "packages/core/src/figma-api/transform.ts",
+      "line": 21,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "findAll",
+      "file": "packages/core/src/figma-api/traversal.ts",
+      "line": 6,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "findOne",
+      "file": "packages/core/src/figma-api/traversal.ts",
+      "line": 24,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "findChild",
+      "file": "packages/core/src/figma-api/traversal.ts",
+      "line": 42,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "findChildren",
+      "file": "packages/core/src/figma-api/traversal.ts",
+      "line": 55,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "findAllWithCriteria",
+      "file": "packages/core/src/figma-api/traversal.ts",
+      "line": 66,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "combineComponentsAsVariants",
+      "file": "packages/core/src/figma-api/variants.ts",
+      "line": 40,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "switchVariant",
+      "file": "packages/core/src/figma-api/variants.ts",
+      "line": 68,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "addVariantAxis",
+      "file": "packages/core/src/figma-api/variants.ts",
+      "line": 100,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "editVariantAxis",
+      "file": "packages/core/src/figma-api/variants.ts",
+      "line": 121,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "variantPropertiesOf",
+      "file": "packages/core/src/figma-api/variants.ts",
+      "line": 141,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "syncVariantName",
+      "file": "packages/core/src/figma-api/variants.ts",
+      "line": 157,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

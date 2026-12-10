@@ -1,0 +1,780 @@
+{"fn":"isOverrideMarkerField","args":["fills"]}
+{"fn":"isOverrideMarkerField","args":["strokes"]}
+{"fn":"isOverrideMarkerField","args":["effects"]}
+{"fn":"isOverrideMarkerField","args":["text"]}
+{"fn":"isOverrideMarkerField","args":["size"]}
+{"fn":"isOverrideMarkerField","args":["corners"]}
+{"fn":"isOverrideMarkerField","args":["autoLayout"]}
+{"fn":"isOverrideMarkerField","args":["layoutGrids"]}
+{"fn":"isOverrideMarkerField","args":["clip"]}
+{"fn":"isOverrideMarkerField","args":["appearance"]}
+{"fn":"isOverrideMarkerField","args":["opacity"]}
+{"fn":"isOverrideMarkerField","args":["width"]}
+{"fn":"isOverrideMarkerField","args":["height"]}
+{"fn":"isOverrideMarkerField","args":["targetAspectRatio"]}
+{"fn":"isOverrideMarkerField","args":["blendMode"]}
+{"fn":"isOverrideMarkerField","args":["strokeWeight"]}
+{"fn":"isOverrideMarkerField","args":["strokeAlign"]}
+{"fn":"isOverrideMarkerField","args":["strokeCap"]}
+{"fn":"isOverrideMarkerField","args":["strokeJoin"]}
+{"fn":"isOverrideMarkerField","args":["strokeMiterLimit"]}
+{"fn":"isOverrideMarkerField","args":["dashPattern"]}
+{"fn":"isOverrideMarkerField","args":["independentStrokeWeights"]}
+{"fn":"isOverrideMarkerField","args":["borderTopWeight"]}
+{"fn":"isOverrideMarkerField","args":["borderRightWeight"]}
+{"fn":"isOverrideMarkerField","args":["borderBottomWeight"]}
+{"fn":"isOverrideMarkerField","args":["borderLeftWeight"]}
+{"fn":"isOverrideMarkerField","args":["cornerRadius"]}
+{"fn":"isOverrideMarkerField","args":["topLeftRadius"]}
+{"fn":"isOverrideMarkerField","args":["topRightRadius"]}
+{"fn":"isOverrideMarkerField","args":["bottomRightRadius"]}
+{"fn":"isOverrideMarkerField","args":["bottomLeftRadius"]}
+{"fn":"isOverrideMarkerField","args":["independentCorners"]}
+{"fn":"isOverrideMarkerField","args":["cornerSmoothing"]}
+{"fn":"isOverrideMarkerField","args":["layoutMode"]}
+{"fn":"isOverrideMarkerField","args":["layoutDirection"]}
+{"fn":"isOverrideMarkerField","args":["layoutWrap"]}
+{"fn":"isOverrideMarkerField","args":["primaryAxisAlign"]}
+{"fn":"isOverrideMarkerField","args":["counterAxisAlign"]}
+{"fn":"isOverrideMarkerField","args":["primaryAxisSizing"]}
+{"fn":"isOverrideMarkerField","args":["counterAxisSizing"]}
+{"fn":"isOverrideMarkerField","args":["itemSpacing"]}
+{"fn":"isOverrideMarkerField","args":["counterAxisSpacing"]}
+{"fn":"isOverrideMarkerField","args":["paddingTop"]}
+{"fn":"isOverrideMarkerField","args":["paddingRight"]}
+{"fn":"isOverrideMarkerField","args":["paddingBottom"]}
+{"fn":"isOverrideMarkerField","args":["paddingLeft"]}
+{"fn":"isOverrideMarkerField","args":["strokesIncludedInLayout"]}
+{"fn":"isOverrideMarkerField","args":["gridTemplateColumns"]}
+{"fn":"isOverrideMarkerField","args":["gridTemplateRows"]}
+{"fn":"isOverrideMarkerField","args":["gridColumnGap"]}
+{"fn":"isOverrideMarkerField","args":["gridRowGap"]}
+{"fn":"isOverrideMarkerField","args":["layoutAlignSelf"]}
+{"fn":"isOverrideMarkerField","args":["itemReverseZIndex"]}
+{"fn":"isOverrideMarkerField","args":["gridPosition"]}
+{"fn":"isOverrideMarkerField","args":["clipsContent"]}
+{"fn":"isOverrideMarkerField","args":["overflowDirection"]}
+{"fn":"isOverrideMarkerField","args":["scrollBehavior"]}
+{"fn":"isOverrideMarkerField","args":["boundVariables"]}
+{"fn":"isOverrideMarkerField","args":["variableModes"]}
+{"fn":"isOverrideMarkerField","args":["fillStyleId"]}
+{"fn":"isOverrideMarkerField","args":["strokeStyleId"]}
+{"fn":"isOverrideMarkerField","args":["textStyleId"]}
+{"fn":"isOverrideMarkerField","args":["effectStyleId"]}
+{"fn":"isOverrideMarkerField","args":["gridStyleId"]}
+{"fn":"isOverrideMarkerField","args":["name"]}
+{"fn":"isOverrideMarkerField","args":["fontFamily"]}
+{"fn":"isOverrideMarkerField","args":["fontSize"]}
+{"fn":"isOverrideMarkerField","args":["fontWeight"]}
+{"fn":"isOverrideMarkerField","args":["italic"]}
+{"fn":"isOverrideMarkerField","args":["lineHeight"]}
+{"fn":"isOverrideMarkerField","args":["letterSpacing"]}
+{"fn":"isOverrideMarkerField","args":["paragraphSpacing"]}
+{"fn":"isOverrideMarkerField","args":["paragraphIndent"]}
+{"fn":"isOverrideMarkerField","args":["textAlignHorizontal"]}
+{"fn":"isOverrideMarkerField","args":["textAlignVertical"]}
+{"fn":"isOverrideMarkerField","args":["textCase"]}
+{"fn":"isOverrideMarkerField","args":["textDecoration"]}
+{"fn":"isOverrideMarkerField","args":["textDecorationStyle"]}
+{"fn":"isOverrideMarkerField","args":["textDecorationThickness"]}
+{"fn":"isOverrideMarkerField","args":["textUnderlineOffset"]}
+{"fn":"isOverrideMarkerField","args":["textDecorationFills"]}
+{"fn":"isOverrideMarkerField","args":["textDecorationSkipInk"]}
+{"fn":"isOverrideMarkerField","args":["fontFeatures"]}
+{"fn":"isOverrideMarkerField","args":["fontVariations"]}
+{"fn":"isOverrideMarkerField","args":["opticalSizeFromFontSize"]}
+{"fn":"isOverrideMarkerField","args":["textDirection"]}
+{"fn":"isOverrideMarkerField","args":["textAutoResize"]}
+{"fn":"isOverrideMarkerField","args":["textTruncation"]}
+{"fn":"isOverrideMarkerField","args":["maxLines"]}
+{"fn":"isOverrideMarkerField","args":["leadingTrim"]}
+{"fn":"isOverrideMarkerField","args":["listSpacing"]}
+{"fn":"isOverrideMarkerField","args":["hangingList"]}
+{"fn":"isOverrideMarkerField","args":["styleRuns"]}
+{"fn":"isOverrideMarkerField","args":["textParagraphs"]}
+{"fn":"isOverrideMarkerField","args":["layoutGrow"]}
+{"fn":"isOverrideMarkerField","args":["locked"]}
+{"fn":"isOverrideMarkerField","args":["visible"]}
+{"fn":"isOverrideMarkerField","args":["x"]}
+{"fn":"isOverrideMarkerField","args":["y"]}
+{"fn":"isOverrideMarkerField","args":["rotation"]}
+{"fn":"isOverrideMarkerField","args":["flipX"]}
+{"fn":"isOverrideMarkerField","args":["flipY"]}
+{"fn":"isOverrideMarkerField","args":["minWidth"]}
+{"fn":"isOverrideMarkerField","args":["maxWidth"]}
+{"fn":"isOverrideMarkerField","args":["minHeight"]}
+{"fn":"isOverrideMarkerField","args":["maxHeight"]}
+{"fn":"isOverrideMarkerField","args":["horizontalConstraint"]}
+{"fn":"isOverrideMarkerField","args":["verticalConstraint"]}
+{"fn":"isOverrideMarkerField","args":["layoutPositioning"]}
+{"fn":"isOverrideMarkerField","args":["counterAxisAlignContent"]}
+{"fn":"isOverrideMarkerField","args":["isMask"]}
+{"fn":"isOverrideMarkerField","args":["maskType"]}
+{"fn":"isOverrideMarkerField","args":["arcData"]}
+{"fn":"isOverrideMarkerField","args":["pointCount"]}
+{"fn":"isOverrideMarkerField","args":["starInnerRadius"]}
+{"fn":"isOverrideMarkerField","args":["booleanOperation"]}
+{"fn":"isOverrideMarkerField","args":["shapeWithTextType"]}
+{"fn":"isOverrideMarkerField","args":["shapeUserHeight"]}
+{"fn":"isOverrideMarkerField","args":["shapeTruncates"]}
+{"fn":"isOverrideMarkerField","args":["constructor"]}
+{"fn":"isOverrideMarkerField","args":["toString"]}
+{"fn":"isOverrideMarkerField","args":["__proto__"]}
+{"fn":"isOverrideMarkerField","args":["hasOwnProperty"]}
+{"fn":"isOverrideMarkerField","args":["valueOf"]}
+{"fn":"isOverrideMarkerField","args":["id"]}
+{"fn":"isOverrideMarkerField","args":["type"]}
+{"fn":"isOverrideMarkerField","args":["children"]}
+{"fn":"isOverrideMarkerField","args":["Fills"]}
+{"fn":"isOverrideMarkerField","args":["fills "]}
+{"fn":"isOverrideMarkerField","args":[""]}
+{"fn":"overrideRecordedKeys","args":[["fills","strokes","effects","text","size","corners","autoLayout","layoutGrids","clip","appearance","opacity","width","height","targetAspectRatio","blendMode","strokeWeight","strokeAlign","strokeCap","strokeJoin","strokeMiterLimit","dashPattern","independentStrokeWeights","borderTopWeight","borderRightWeight","borderBottomWeight","borderLeftWeight","cornerRadius","topLeftRadius","topRightRadius","bottomRightRadius","bottomLeftRadius","independentCorners","cornerSmoothing","layoutMode","layoutDirection","layoutWrap","primaryAxisAlign","counterAxisAlign","primaryAxisSizing","counterAxisSizing","itemSpacing","counterAxisSpacing","paddingTop","paddingRight","paddingBottom","paddingLeft","strokesIncludedInLayout","gridTemplateColumns","gridTemplateRows","gridColumnGap","gridRowGap","layoutAlignSelf","itemReverseZIndex","gridPosition","clipsContent","overflowDirection","scrollBehavior","boundVariables","variableModes","fillStyleId","strokeStyleId","textStyleId","effectStyleId","gridStyleId","name","fontFamily","fontSize","fontWeight","italic","lineHeight","letterSpacing","paragraphSpacing","paragraphIndent","textAlignHorizontal","textAlignVertical","textCase","textDecoration","textDecorationStyle","textDecorationThickness","textUnderlineOffset","textDecorationFills","textDecorationSkipInk","fontFeatures","fontVariations","opticalSizeFromFontSize","textDirection","textAutoResize","textTruncation","maxLines","leadingTrim","listSpacing","hangingList","styleRuns","textParagraphs","layoutGrow","locked","visible","x","y","rotation","flipX","flipY","minWidth","maxWidth","minHeight","maxHeight","horizontalConstraint","verticalConstraint","layoutPositioning","counterAxisAlignContent","isMask","maskType","arcData","pointCount","starInnerRadius","booleanOperation","shapeWithTextType","shapeUserHeight","shapeTruncates","constructor","toString","__proto__","hasOwnProperty","valueOf","id","type","children","Fills","fills ",""]]}
+{"fn":"overrideRecordedKeys","args":[["fills"]]}
+{"fn":"overrideRecordedKeys","args":[["strokes"]]}
+{"fn":"overrideRecordedKeys","args":[["effects"]]}
+{"fn":"overrideRecordedKeys","args":[["text"]]}
+{"fn":"overrideRecordedKeys","args":[["size"]]}
+{"fn":"overrideRecordedKeys","args":[["corners"]]}
+{"fn":"overrideRecordedKeys","args":[["autoLayout"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutGrids"]]}
+{"fn":"overrideRecordedKeys","args":[["clip"]]}
+{"fn":"overrideRecordedKeys","args":[["appearance"]]}
+{"fn":"overrideRecordedKeys","args":[["opacity"]]}
+{"fn":"overrideRecordedKeys","args":[["width"]]}
+{"fn":"overrideRecordedKeys","args":[["height"]]}
+{"fn":"overrideRecordedKeys","args":[["targetAspectRatio"]]}
+{"fn":"overrideRecordedKeys","args":[["blendMode"]]}
+{"fn":"overrideRecordedKeys","args":[["strokeWeight"]]}
+{"fn":"overrideRecordedKeys","args":[["strokeAlign"]]}
+{"fn":"overrideRecordedKeys","args":[["strokeCap"]]}
+{"fn":"overrideRecordedKeys","args":[["strokeJoin"]]}
+{"fn":"overrideRecordedKeys","args":[["strokeMiterLimit"]]}
+{"fn":"overrideRecordedKeys","args":[["dashPattern"]]}
+{"fn":"overrideRecordedKeys","args":[["independentStrokeWeights"]]}
+{"fn":"overrideRecordedKeys","args":[["borderTopWeight"]]}
+{"fn":"overrideRecordedKeys","args":[["borderRightWeight"]]}
+{"fn":"overrideRecordedKeys","args":[["borderBottomWeight"]]}
+{"fn":"overrideRecordedKeys","args":[["borderLeftWeight"]]}
+{"fn":"overrideRecordedKeys","args":[["cornerRadius"]]}
+{"fn":"overrideRecordedKeys","args":[["topLeftRadius"]]}
+{"fn":"overrideRecordedKeys","args":[["topRightRadius"]]}
+{"fn":"overrideRecordedKeys","args":[["bottomRightRadius"]]}
+{"fn":"overrideRecordedKeys","args":[["bottomLeftRadius"]]}
+{"fn":"overrideRecordedKeys","args":[["independentCorners"]]}
+{"fn":"overrideRecordedKeys","args":[["cornerSmoothing"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutMode"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutDirection"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutWrap"]]}
+{"fn":"overrideRecordedKeys","args":[["primaryAxisAlign"]]}
+{"fn":"overrideRecordedKeys","args":[["counterAxisAlign"]]}
+{"fn":"overrideRecordedKeys","args":[["primaryAxisSizing"]]}
+{"fn":"overrideRecordedKeys","args":[["counterAxisSizing"]]}
+{"fn":"overrideRecordedKeys","args":[["itemSpacing"]]}
+{"fn":"overrideRecordedKeys","args":[["counterAxisSpacing"]]}
+{"fn":"overrideRecordedKeys","args":[["paddingTop"]]}
+{"fn":"overrideRecordedKeys","args":[["paddingRight"]]}
+{"fn":"overrideRecordedKeys","args":[["paddingBottom"]]}
+{"fn":"overrideRecordedKeys","args":[["paddingLeft"]]}
+{"fn":"overrideRecordedKeys","args":[["strokesIncludedInLayout"]]}
+{"fn":"overrideRecordedKeys","args":[["gridTemplateColumns"]]}
+{"fn":"overrideRecordedKeys","args":[["gridTemplateRows"]]}
+{"fn":"overrideRecordedKeys","args":[["gridColumnGap"]]}
+{"fn":"overrideRecordedKeys","args":[["gridRowGap"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutAlignSelf"]]}
+{"fn":"overrideRecordedKeys","args":[["itemReverseZIndex"]]}
+{"fn":"overrideRecordedKeys","args":[["gridPosition"]]}
+{"fn":"overrideRecordedKeys","args":[["clipsContent"]]}
+{"fn":"overrideRecordedKeys","args":[["overflowDirection"]]}
+{"fn":"overrideRecordedKeys","args":[["scrollBehavior"]]}
+{"fn":"overrideRecordedKeys","args":[["boundVariables"]]}
+{"fn":"overrideRecordedKeys","args":[["variableModes"]]}
+{"fn":"overrideRecordedKeys","args":[["fillStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["strokeStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["textStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["effectStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["gridStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["name"]]}
+{"fn":"overrideRecordedKeys","args":[["fontFamily"]]}
+{"fn":"overrideRecordedKeys","args":[["fontSize"]]}
+{"fn":"overrideRecordedKeys","args":[["fontWeight"]]}
+{"fn":"overrideRecordedKeys","args":[["italic"]]}
+{"fn":"overrideRecordedKeys","args":[["lineHeight"]]}
+{"fn":"overrideRecordedKeys","args":[["letterSpacing"]]}
+{"fn":"overrideRecordedKeys","args":[["paragraphSpacing"]]}
+{"fn":"overrideRecordedKeys","args":[["paragraphIndent"]]}
+{"fn":"overrideRecordedKeys","args":[["textAlignHorizontal"]]}
+{"fn":"overrideRecordedKeys","args":[["textAlignVertical"]]}
+{"fn":"overrideRecordedKeys","args":[["textCase"]]}
+{"fn":"overrideRecordedKeys","args":[["textDecoration"]]}
+{"fn":"overrideRecordedKeys","args":[["textDecorationStyle"]]}
+{"fn":"overrideRecordedKeys","args":[["textDecorationThickness"]]}
+{"fn":"overrideRecordedKeys","args":[["textUnderlineOffset"]]}
+{"fn":"overrideRecordedKeys","args":[["textDecorationFills"]]}
+{"fn":"overrideRecordedKeys","args":[["textDecorationSkipInk"]]}
+{"fn":"overrideRecordedKeys","args":[["fontFeatures"]]}
+{"fn":"overrideRecordedKeys","args":[["fontVariations"]]}
+{"fn":"overrideRecordedKeys","args":[["opticalSizeFromFontSize"]]}
+{"fn":"overrideRecordedKeys","args":[["textDirection"]]}
+{"fn":"overrideRecordedKeys","args":[["textAutoResize"]]}
+{"fn":"overrideRecordedKeys","args":[["textTruncation"]]}
+{"fn":"overrideRecordedKeys","args":[["maxLines"]]}
+{"fn":"overrideRecordedKeys","args":[["leadingTrim"]]}
+{"fn":"overrideRecordedKeys","args":[["listSpacing"]]}
+{"fn":"overrideRecordedKeys","args":[["hangingList"]]}
+{"fn":"overrideRecordedKeys","args":[["styleRuns"]]}
+{"fn":"overrideRecordedKeys","args":[["textParagraphs"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutGrow"]]}
+{"fn":"overrideRecordedKeys","args":[["locked"]]}
+{"fn":"overrideRecordedKeys","args":[["visible"]]}
+{"fn":"overrideRecordedKeys","args":[["x"]]}
+{"fn":"overrideRecordedKeys","args":[["y"]]}
+{"fn":"overrideRecordedKeys","args":[["rotation"]]}
+{"fn":"overrideRecordedKeys","args":[["flipX"]]}
+{"fn":"overrideRecordedKeys","args":[["flipY"]]}
+{"fn":"overrideRecordedKeys","args":[["minWidth"]]}
+{"fn":"overrideRecordedKeys","args":[["maxWidth"]]}
+{"fn":"overrideRecordedKeys","args":[["minHeight"]]}
+{"fn":"overrideRecordedKeys","args":[["maxHeight"]]}
+{"fn":"overrideRecordedKeys","args":[["horizontalConstraint"]]}
+{"fn":"overrideRecordedKeys","args":[["verticalConstraint"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutPositioning"]]}
+{"fn":"overrideRecordedKeys","args":[["counterAxisAlignContent"]]}
+{"fn":"overrideRecordedKeys","args":[["isMask"]]}
+{"fn":"overrideRecordedKeys","args":[["maskType"]]}
+{"fn":"overrideRecordedKeys","args":[["arcData"]]}
+{"fn":"overrideRecordedKeys","args":[["pointCount"]]}
+{"fn":"overrideRecordedKeys","args":[["starInnerRadius"]]}
+{"fn":"overrideRecordedKeys","args":[["booleanOperation"]]}
+{"fn":"overrideRecordedKeys","args":[["shapeWithTextType"]]}
+{"fn":"overrideRecordedKeys","args":[["shapeUserHeight"]]}
+{"fn":"overrideRecordedKeys","args":[["shapeTruncates"]]}
+{"fn":"overrideRecordedKeys","args":[["constructor"]]}
+{"fn":"overrideRecordedKeys","args":[["toString"]]}
+{"fn":"overrideRecordedKeys","args":[["__proto__"]]}
+{"fn":"overrideRecordedKeys","args":[["hasOwnProperty"]]}
+{"fn":"overrideRecordedKeys","args":[["valueOf"]]}
+{"fn":"overrideRecordedKeys","args":[["id"]]}
+{"fn":"overrideRecordedKeys","args":[["type"]]}
+{"fn":"overrideRecordedKeys","args":[["children"]]}
+{"fn":"overrideRecordedKeys","args":[["Fills"]]}
+{"fn":"overrideRecordedKeys","args":[["fills "]]}
+{"fn":"overrideRecordedKeys","args":[[""]]}
+{"fn":"overrideRecordedKeys","args":[["fills","fillStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["strokes","strokeWeight","strokeAlign","strokeJoin","strokeMiterLimit","dashPattern","strokeStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["effects","effectStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["text","fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","italic","textAlignHorizontal","textAlignVertical","textCase","textDecoration","fontVariations","fontFeatures","textAutoResize","textTruncation","maxLines","leadingTrim","listSpacing","hangingList","textDirection","styleRuns","textParagraphs","textStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["width","height"]]}
+{"fn":"overrideRecordedKeys","args":[["cornerRadius","topLeftRadius","topRightRadius","bottomLeftRadius","bottomRightRadius","cornerSmoothing"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutMode","layoutDirection","layoutWrap","primaryAxisAlign","counterAxisAlign","primaryAxisSizing","counterAxisSizing","itemSpacing","counterAxisSpacing","paddingTop","paddingRight","paddingBottom","paddingLeft","strokesIncludedInLayout","gridTemplateColumns","gridTemplateRows","gridColumnGap","gridRowGap","itemReverseZIndex","layoutAlignSelf","layoutGrow"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutGrids","gridStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["clipsContent"]]}
+{"fn":"overrideRecordedKeys","args":[["visible"]]}
+{"fn":"overrideRecordedKeys","args":[["opacity","blendMode"]]}
+{"fn":"overrideRecordedKeys","args":[["styleRuns","text","fills","text","fillStyleId"]]}
+{"fn":"overrideRecordedKeys","args":[["layoutGrids","effects","strokes"]]}
+{"fn":"finiteTransform","args":[{"0":[1,0,5],"1":{"0":0,"1":1,"2":7}}]}
+{"fn":"finiteTransform","args":[{"0":[1,0,5]}]}
+{"fn":"finiteTransform","args":[[[1,0,5],[0,1,"x"]],"set_x","x"]}
+{"fn":"finiteTransform","args":[[[1,0],[0,1,2]]]}
+{"fn":"finiteTransform","args":[[[1,0,2,9],[0,1,2]]]}
+{"fn":"finiteTransform","args":[[[1,0,2]]]}
+{"fn":"finiteTransform","args":[[[1,0,2],[0,1,2],[0,0,1]]]}
+{"fn":"finiteTransform","args":[[[1,0,null],[0,1,2]]]}
+{"fn":"finiteTransform","args":[[[1,0,{"a":1}],[0,1,2]]]}
+{"fn":"finiteTransform","args":[[[1,0,[1,2]],[0,1,2]]]}
+{"fn":"finiteTransform","args":[[[1,0,true],[0,1,2]]]}
+{"fn":"finiteTransform","args":[[null,[0,1,2]]]}
+{"fn":"finiteTransform","args":["ab"]}
+{"fn":"finiteNumber","args":[[1,[2,3]],"x"]}
+{"fn":"finiteNumber","args":[{"a":1},"x","m"]}
+{"fn":"finiteNumber","args":[[],"x"]}
+{"fn":"finiteNumber","args":[[null],"x"]}
+{"fn":"finiteNumber","args":[{"$num":"-0"},"x"]}
+{"fn":"dashPatternValues","args":[[1,2,null,4]]}
+{"fn":"dashPatternValues","args":[[1,[2],4],"m","p"]}
+{"fn":"dashPatternValues","args":[[1,{},4]]}
+{"fn":"dashPatternValues","args":[[{"$num":"-0"},1e21,1.5e-7]]}
+{"fn":"layoutGrowChoice","args":[{"$num":"-0"}]}
+{"fn":"layoutGrowChoice","args":[1]}
+{"fn":"layoutGrowChoice","args":["1"]}
+{"fn":"mergeSlotSettings","args":[{"minChildren":2,"maxChildren":5,"stretchChildOnInsert":true},{"minChildren":null,"maxChildren":3}]}
+{"fn":"mergeSlotSettings","args":[null,{"displayEmptyByDefault":true,"minChildren":0}]}
+{"fn":"mergeSlotSettings","args":[{"allowPreferredValuesOnly":true,"extra":1},{"allowPreferredValuesOnly":null,"maxChildren":null}]}
+{"fn":"mergeSlotSettings","args":[{"minChildren":1},{"stretchChildOnInsert":false,"other":2}]}
+{"fn":"figmaSlotSettings","args":[{"minChildren":0,"stretchChildOnInsert":true,"maxChildren":null}]}
+{"fn":"figmaSlotSettings","args":[{"maxChildren":3,"a":1}]}
+{"fn":"firstTextureOnly","args":[[{"type":"TEXTURE","a":1},{"type":"NOISE"},{"type":"TEXTURE","a":2},{"type":"TEXTURE"}]]}
+{"fn":"withFigmaRotation","args":[[1,0,10,0,1,20,0,0,1],90]}
+{"fn":"withFigmaRotation","args":[[-1,0,10,0,1,20,0,0,1],45]}
+{"fn":"withFigmaRotation","args":[[0.7071067811865476,0.7071067811865476,3,-0.7071067811865476,0.7071067811865476,4,0,0,1],-30]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}, {"type": "INNER_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL"}, {"type": "LAYER_BLUR", "radius": 3, "visible": true}, {"type": "BACKGROUND_BLUR", "radius": 3, "visible": false, "blurType": "NORMAL", "boundVariables": {}}, {"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE"}, {"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "DUOTONE", "secondaryColor": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE", "opacity": 0.3}, {"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}, {"type": "INNER_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL"}, {"type": "LAYER_BLUR", "radius": 3, "visible": true}, {"type": "BACKGROUND_BLUR", "radius": 3, "visible": false, "blurType": "NORMAL", "boundVariables": {}}, {"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE"}, {"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "DUOTONE", "secondaryColor": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE", "opacity": 0.3}, {"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "INNER_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "INNER_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "BACKGROUND_BLUR", "radius": 3, "visible": false, "blurType": "NORMAL", "boundVariables": {}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "BACKGROUND_BLUR", "radius": 3, "visible": false, "blurType": "NORMAL", "boundVariables": {}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "DUOTONE", "secondaryColor": {"r": 1, "g": 0, "b": 0, "a": 1}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "DUOTONE", "secondaryColor": {"r": 1, "g": 0, "b": 0, "a": 1}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE", "opacity": 0.3}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE", "opacity": 0.3}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "PASS_THROUGH", "showShadowBehindNode": false}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "PASS_THROUGH", "showShadowBehindNode": false}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "showShadowBehindNode": true, "boundVariables": {}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "showShadowBehindNode": true, "boundVariables": {}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true}, {"type": "TEXTURE", "visible": true, "radius": 7, "noiseSize": 3, "clipToShape": true}, {"type": "LAYER_BLUR", "radius": 3, "visible": true}, {"type": "TEXTURE", "visible": true, "radius": 1, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true}, {"type": "TEXTURE", "visible": true, "radius": 7, "noiseSize": 3, "clipToShape": true}, {"type": "LAYER_BLUR", "radius": 3, "visible": true}, {"type": "TEXTURE", "visible": true, "radius": 1, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 150, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 150, "y": 300}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 150, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 150, "y": 300}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 3, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 4, "y": 3}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 3, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 4, "y": 3}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 3, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 3, "y": 9}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 3, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 3, "y": 9}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 500, "noiseSize": 101, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 500, "noiseSize": 101, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true, "noiseSizeVector": {"x": 3, "y": 1}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true, "noiseSizeVector": {"x": 3, "y": 1}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}, {"type": "GLASS"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}, {"type": "GLASS"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "SHADER", "x": 1}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "SHADER", "x": 1}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true, "blurType": "PROGRESSIVE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true, "blurType": "PROGRESSIVE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"blurType": "PROGRESSIVE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"blurType": "PROGRESSIVE"}]]}
+{"fn": "parseFigmaEffects", "args": [null]}
+{"fn": "tryParseFigmaEffects", "args": [null]}
+{"fn": "parseFigmaEffects", "args": [{"$undefined": true}]}
+{"fn": "tryParseFigmaEffects", "args": [{"$undefined": true}]}
+{"fn": "parseFigmaEffects", "args": [5]}
+{"fn": "tryParseFigmaEffects", "args": [5]}
+{"fn": "parseFigmaEffects", "args": ["x"]}
+{"fn": "tryParseFigmaEffects", "args": ["x"]}
+{"fn": "parseFigmaEffects", "args": [{}]}
+{"fn": "tryParseFigmaEffects", "args": [{}]}
+{"fn": "parseFigmaEffects", "args": [{"type": "DROP_SHADOW"}]}
+{"fn": "tryParseFigmaEffects", "args": [{"type": "DROP_SHADOW"}]}
+{"fn": "parseFigmaEffects", "args": [true]}
+{"fn": "tryParseFigmaEffects", "args": [true]}
+{"fn": "parseFigmaEffects", "args": [{"$num": "NaN"}]}
+{"fn": "tryParseFigmaEffects", "args": [{"$num": "NaN"}]}
+{"fn": "parseFigmaEffects", "args": [{"$map": []}]}
+{"fn": "tryParseFigmaEffects", "args": [{"$map": []}]}
+{"fn": "parseFigmaEffects", "args": [{"$bigint": "3"}]}
+{"fn": "tryParseFigmaEffects", "args": [{"$bigint": "3"}]}
+{"fn": "parseFigmaEffects", "args": [[null]]}
+{"fn": "tryParseFigmaEffects", "args": [[null]]}
+{"fn": "parseFigmaEffects", "args": [[5]]}
+{"fn": "tryParseFigmaEffects", "args": [[5]]}
+{"fn": "parseFigmaEffects", "args": [["x"]]}
+{"fn": "tryParseFigmaEffects", "args": [["x"]]}
+{"fn": "parseFigmaEffects", "args": [[[]]]}
+{"fn": "tryParseFigmaEffects", "args": [[[]]]}
+{"fn": "parseFigmaEffects", "args": [[{}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": 5}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": 5}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "FOO"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "FOO"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "noiseType": "X"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "noiseType": "X"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "noiseType": 5}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "noiseType": 5}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": null, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": null, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 2, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 2, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": -1, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": -1, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": {"$num": "NaN"}, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": {"$num": "NaN"}, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": {"$num": "Infinity"}, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": {"$num": "Infinity"}, "g": 0, "b": 0, "a": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 1, "z": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 1, "z": 1}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": "1", "y": 0}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": "1", "y": 0}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": {"$num": "-Infinity"}, "y": 0}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": {"$num": "-Infinity"}, "y": 0}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": -1, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": -1, "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": "4", "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": "4", "spread": 1, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": {"$num": "NaN"}, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": {"$num": "NaN"}, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": 1, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": 1, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "FOO"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "FOO"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "boundVariables": {"color": {}}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "boundVariables": {"color": {}}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "boundVariables": null}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "boundVariables": null}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "extra": 1}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "extra": 1}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "showShadowBehindNode": "yes"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL", "showShadowBehindNode": "yes"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "INNER_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL", "showShadowBehindNode": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "INNER_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "visible": true, "blendMode": "NORMAL", "showShadowBehindNode": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true, "blurType": "X"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true, "blurType": "X"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "visible": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "visible": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": -0.5, "visible": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": -0.5, "visible": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true, "extra": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "LAYER_BLUR", "radius": 3, "visible": true, "extra": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 2, "noiseType": "MONOTONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 2, "noiseType": "MONOTONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "noiseType": "MONOTONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "noiseType": "MONOTONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": -1, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": -1, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 1}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": {"x": 1}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": null}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "noiseSizeVector": null}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "DUOTONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "DUOTONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE", "opacity": -0.1}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE", "opacity": -0.1}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MULTITONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "opacity": 1}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "visible": true, "noiseSize": 2, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "density": 0.5, "noiseType": "MONOTONE", "opacity": 1}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": {"$num": "NaN"}, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": {"$num": "NaN"}, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": {"$num": "Infinity"}, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": {"$num": "Infinity"}, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "TEXTURE", "visible": true, "radius": 5, "noiseSize": 3, "clipToShape": true, "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}, {"type": "LAYER_BLUR", "radius": -1, "visible": true}, {"type": "TEXTURE", "visible": 0, "radius": 5, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": 4, "spread": 1, "visible": true, "blendMode": "NORMAL"}, {"type": "LAYER_BLUR", "radius": -1, "visible": true}, {"type": "TEXTURE", "visible": 0, "radius": 5, "noiseSize": 3, "clipToShape": true}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": -1, "spread": 1, "visible": 2, "blendMode": "NORMAL", "extra": 1}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": -1, "spread": 1, "visible": 2, "blendMode": "NORMAL", "extra": 1}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "x": 1}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "x": 1}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "NOISE", "noiseType": "DUOTONE"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "NOISE", "noiseType": "DUOTONE"}]]}
+{"fn": "parseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": {"$num": "-0"}, "spread": {"$num": "-0"}, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "tryParseFigmaEffects", "args": [[{"type": "DROP_SHADOW", "color": {"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.5}, "offset": {"x": 1, "y": 2}, "radius": {"$num": "-0"}, "spread": {"$num": "-0"}, "visible": true, "blendMode": "NORMAL"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}}, {"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}, {"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL"}, {"type": "VIDEO", "videoHash": "0123456789abcdef0123456789ABCDEF01234567", "scaleMode": "TILE"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0, "g": 0, "b": 0, "a": 0.4}}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0, "g": 0, "b": 0, "a": 0.4}, "opacity": 0.9}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "visible": false, "opacity": 0.2, "blendMode": "MULTIPLY", "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "x"}}}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "blendMode": "PASS_THROUGH"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "boundVariables": {}}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_RADIAL", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}, {"type": "GRADIENT_ANGULAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}, {"type": "GRADIENT_DIAMOND", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": null, "scaleMode": "FILL", "imageTransform": [[2, 0, 1], [0, 2, 3]], "rotation": 90, "scalingFactor": 0.5, "filters": {"exposure": 0.5, "contrast": 0, "tint": -1}}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "filters": {}}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "filters": {"exposure": 0}}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "VIDEO", "videoHash": null, "scaleMode": "TILE", "videoTransform": [[1, 0, 0], [0, 1, 0]]}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "VIDEO", "videoHash": "nothex", "scaleMode": "TILE"}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "VIDEO", "videoHash": "", "scaleMode": "TILE"}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [null]}
+{"fn": "parseFigmaPaints", "args": [{"$undefined": true}, "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [5, "setFills"]}
+{"fn": "parseFigmaPaints", "args": ["x", {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [{}, "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [true]}
+{"fn": "parseFigmaPaints", "args": [{"$num": "NaN"}, "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [{"$bigint": "1"}, "setFills"]}
+{"fn": "parseFigmaPaints", "args": [{"$map": []}, {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [{"$bytes": [1]}, "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SHADER"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}}, {"type": "PATTERN"}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": 5}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[null], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[5]]}
+{"fn": "parseFigmaPaints", "args": [["x"], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[[1]], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "NOISE"}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}}, {"type": "SHADER"}, {"type": "FOO"}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "FOO"}, {"type": "SHADER"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"color": 1}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID"}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": null}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 2, "g": -1, "b": "x"}}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0, "g": 0, "b": 0, "z": 1, "q": 2}}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": {"$num": "NaN"}, "g": 0, "b": 0}}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": {"$num": "Infinity"}, "g": 0, "b": 0}}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "opacity": 1.5}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "opacity": -1}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "opacity": "1"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "visible": "no"}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "blendMode": "FOO"}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "blendMode": 5}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "boundVariables": {"color": {"type": "X", "id": 1}}}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "boundVariables": {"color": {"id": "x"}}}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "boundVariables": {"fill": 1}}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "boundVariables": null}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "extra": 1, "other": 2}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": null, "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": 5, "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": "x", "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0], [0, 1]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, {"$num": "NaN"}], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, "0"], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": {}, "gradientStops": [{"position": 0, "color": {"r": 1, "g": 0, "b": 0, "a": 1}}, {"position": 1, "color": {"r": 0, "g": 0, "b": 1, "a": 0.5}, "boundVariables": {"color": {"type": "VARIABLE_ALIAS", "id": "V:1"}}}]}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]]}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": 5}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [{"position": 2, "color": {"r": 0, "g": 0, "b": 0}}]}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [5, null]}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "GRADIENT_LINEAR", "gradientTransform": [[1, 0, 0], [0, 1, 0]], "gradientStops": [{"position": 0, "color": {"r": 0, "g": 0, "b": 0, "a": 1}, "extra": 1}]}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc"}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "STRETCH"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "scaleMode": "FILL"}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": 5, "scaleMode": "FILL"}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "imageTransform": [[1]]}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "imageTransform": null}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "rotation": "x"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "scalingFactor": {"$num": "NaN"}}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "filters": {"exposure": 2, "shadows": -2, "glow": 1}}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "filters": null}], {"$undefined": true}, "fills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "IMAGE", "imageHash": "abc", "scaleMode": "FILL", "filters": {"tint": "x"}}], "m", {"$undefined": true}]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "VIDEO"}]]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "VIDEO", "videoHash": "0123456789abcdef0123456789ABCDEF01234567", "scaleMode": "TILE", "videoTransform": 5}], "set_strokes", "strokes"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "VIDEO", "videoHash": "0123456789abcdef0123456789ABCDEF01234567", "scaleMode": "TILE", "imageHash": "x"}], "setFills"]}
+{"fn": "parseFigmaPaints", "args": [[{"type": "SOLID", "color": {"r": 0.5, "g": 0.25, "b": 1}, "opacity": 2}, {"type": "IMAGE", "imageHash": "abc"}, {"type": "SOLID"}], {"$undefined": true}, "fills"]}
+{"fn":"dashPatternValues","args":[[4,{"$num":"NaN"}]]}
+{"fn":"dashPatternValues","args":[[4,{"$num":"Infinity"}]]}
+{"fn":"figmaSlotSettings","args":[{"allowPreferredValuesOnly":false,"displayEmptyByDefault":false,"stretchChildOnInsert":false}]}
+{"fn":"figmaSlotSettings","args":[{"stretchChildOnInsert":false,"displayEmptyByDefault":false,"allowPreferredValuesOnly":false,"minChildren":2,"maxChildren":3}]}
+{"fn":"figmaSlotSettings","args":[{"stretchChildOnInsert":false,"displayEmptyByDefault":false,"allowPreferredValuesOnly":false,"maxChildren":1}]}
+{"fn":"finiteNumber","args":[3,"strokeWeight"]}
+{"fn":"finiteNumber","args":[4,"cornerRadius"]}
+{"fn":"finiteNumber","args":[7,"itemSpacing"]}
+{"fn":"finiteNumber","args":[0.5,"opacity"]}
+{"fn":"finiteNumber","args":[5,"x"]}
+{"fn":"finiteNumber","args":[5,"y"]}
+{"fn":"finiteNumber","args":[10,"rotation"]}
+{"fn":"finiteNumber","args":[4,"strokeWeight"]}
+{"fn":"finiteNumber","args":[40,"x"]}
+{"fn":"finiteNumber","args":[12,"x"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"x"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"y"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"rotation"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"opacity"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"strokeWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"strokeTopWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"strokeRightWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"strokeBottomWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"strokeLeftWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"strokeMiterLimit"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"cornerRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"topLeftRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"topRightRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"bottomLeftRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"bottomRightRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"cornerSmoothing"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"itemSpacing"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"counterAxisSpacing"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"minWidth","set_minWidth"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"maxWidth","set_maxWidth"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"minHeight","set_minHeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"maxHeight","set_maxHeight"]}
+{"fn":"finiteNumber","args":[{"$num":"NaN"},"scale","rescale"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"x"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"y"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"rotation"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"opacity"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"strokeWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"strokeTopWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"strokeRightWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"strokeBottomWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"strokeLeftWeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"strokeMiterLimit"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"cornerRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"topLeftRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"topRightRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"bottomLeftRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"bottomRightRadius"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"cornerSmoothing"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"itemSpacing"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"counterAxisSpacing"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"minWidth","set_minWidth"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"maxWidth","set_maxWidth"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"minHeight","set_minHeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"maxHeight","set_maxHeight"]}
+{"fn":"finiteNumber","args":[{"$num":"Infinity"},"scale","rescale"]}
+{"fn":"finiteNumber","args":[10,"minWidth","set_minWidth"]}
+{"fn":"finiteNumber","args":[100,"x"]}
+{"fn":"finiteNumber","args":[100,"y"]}
+{"fn":"finiteNumber","args":[30,"rotation"]}
+{"fn":"finiteNumber","args":[-45,"rotation"]}
+{"fn":"finiteNumber","args":[200,"rotation"]}
+{"fn":"finiteNumber","args":[0,"x"]}
+{"fn":"finiteNumber","args":[90,"rotation"]}
+{"fn":"finiteNumber","args":[500,"x"]}
+{"fn":"finiteNumber","args":[40,"y"]}
+{"fn":"finiteNumber","args":[10,"x"]}
+{"fn":"finiteNumber","args":[20,"y"]}
+{"fn":"finiteNumber","args":[800,"x"]}
+{"fn":"finiteNumber","args":[15,"rotation"]}
+{"fn":"finiteNumber","args":[30,"x"]}
+{"fn":"finiteNumber","args":[200,"y"]}
+{"fn":"finiteNumber","args":[2,"scale","rescale"]}
+{"fn":"finiteNumber","args":[12,"itemSpacing"]}
+{"fn":"finiteNumber","args":[50,"minWidth","set_minWidth"]}
+{"fn":"finiteNumber","args":[400,"maxWidth","set_maxWidth"]}
+{"fn":"finiteNumber","args":[30,"minHeight","set_minHeight"]}
+{"fn":"finiteNumber","args":[600,"maxHeight","set_maxHeight"]}
+{"fn":"finiteNumber","args":[50,"x"]}
+{"fn":"finiteNumber","args":[45,"rotation"]}
+{"fn":"finiteNumber","args":[5,"itemSpacing"]}
+{"fn":"finiteNumber","args":[7,"cornerRadius"]}
+{"fn":"finiteNumber","args":[11,"x"]}
+{"fn":"finiteNumber","args":[13,"y"]}
+{"fn":"finiteNumber","args":[1,"scale","rescale"]}
+{"fn":"finiteNumber","args":[0.009,"scale","rescale"]}
+{"fn":"finiteNumber","args":[5,"strokeWeight"]}
+{"fn":"finiteNumber","args":[2,"strokeWeight"]}
+{"fn":"finiteNumber","args":[5,"strokeTopWeight"]}
+{"fn":"finiteNumber","args":[1,"strokeTopWeight"]}
+{"fn":"finiteNumber","args":[2,"strokeRightWeight"]}
+{"fn":"finiteNumber","args":[3,"strokeBottomWeight"]}
+{"fn":"finiteNumber","args":[4,"strokeLeftWeight"]}
+{"fn":"finiteNumber","args":[8,"strokeMiterLimit"]}
+{"fn":"finiteNumber","args":[10,"y"]}
+{"fn":"finiteOrNull","args":[{"$num":"NaN"},"minWidth"]}
+{"fn":"finiteOrNull","args":[{"$num":"NaN"},"maxWidth"]}
+{"fn":"finiteOrNull","args":[{"$num":"NaN"},"minHeight"]}
+{"fn":"finiteOrNull","args":[{"$num":"NaN"},"maxHeight"]}
+{"fn":"finiteOrNull","args":[{"$num":"Infinity"},"minWidth"]}
+{"fn":"finiteOrNull","args":[{"$num":"Infinity"},"maxWidth"]}
+{"fn":"finiteOrNull","args":[{"$num":"Infinity"},"minHeight"]}
+{"fn":"finiteOrNull","args":[{"$num":"Infinity"},"maxHeight"]}
+{"fn":"finiteOrNull","args":[10,"minWidth"]}
+{"fn":"finiteOrNull","args":[null,"minWidth"]}
+{"fn":"finiteOrNull","args":[50,"minWidth"]}
+{"fn":"finiteOrNull","args":[400,"maxWidth"]}
+{"fn":"finiteOrNull","args":[30,"minHeight"]}
+{"fn":"finiteOrNull","args":[600,"maxHeight"]}
+{"fn":"finiteTransform","args":[[[1,0,3],[0,1,3]]]}
+{"fn":"finiteTransform","args":[[[1,0,{"$num":"NaN"}],[0,1,0]]]}
+{"fn":"finiteTransform","args":[[[1,0,{"$num":"Infinity"}],[0,1,0]]]}
+{"fn":"finiteTransform","args":[[{"0":1,"1":0,"2":7},[0,1,3]]]}
+{"fn":"finiteTransform","args":[[[0.8660254037844387,0.49999999999999994,10],[-0.49999999999999994,0.8660254037844387,20]]]}
+{"fn":"firstTextureOnly","args":[[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":8,"visible":true,"blendMode":"NORMAL"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":8,"spread":2,"visible":true,"blendMode":"NORMAL","showShadowBehindNode":false}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":8,"visible":true,"blendMode":"PASS_THROUGH"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"INNER_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":8,"visible":true,"blendMode":"PASS_THROUGH"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"LAYER_BLUR","radius":4,"visible":true,"blurType":"NORMAL"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"BACKGROUND_BLUR","radius":4,"visible":true,"blurType":"NORMAL"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":8,"visible":true,"blendMode":"NORMAL"},{"type":"LAYER_BLUR","radius":4,"visible":true,"blurType":"NORMAL"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":0.25},"offset":{"x":0,"y":4},"radius":8,"spread":0,"visible":true,"blendMode":"NORMAL","boundVariables":{},"showShadowBehindNode":true},{"type":"LAYER_BLUR","radius":4,"visible":true,"blurType":"NORMAL","boundVariables":{}}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"NOISE","visible":true,"boundVariables":{},"noiseSize":0.5,"noiseSizeVector":{"x":0.5,"y":0.5},"color":{"r":0,"g":0,"b":0,"a":0.25},"density":1,"noiseType":"MONOTONE"}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"NOISE","visible":true,"boundVariables":{},"noiseSize":0.5,"noiseSizeVector":{"x":0.5,"y":0.5},"color":{"r":0,"g":0,"b":0,"a":0.25},"density":1,"noiseType":"DUOTONE","secondaryColor":{"r":1,"g":1,"b":1,"a":1}}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"NOISE","visible":true,"boundVariables":{},"noiseSize":0.5,"noiseSizeVector":{"x":0.5,"y":0.5},"color":{"r":0,"g":0,"b":0,"a":0.25},"density":1,"noiseType":"MULTITONE","opacity":0.5}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"TEXTURE","visible":true,"radius":100,"boundVariables":{},"noiseSize":100,"noiseSizeVector":{"x":100,"y":100},"clipToShape":false}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"TEXTURE","visible":true,"radius":4,"boundVariables":{},"noiseSize":4,"noiseSizeVector":{"x":4,"y":4},"clipToShape":false},{"type":"TEXTURE","visible":true,"radius":8,"boundVariables":{},"noiseSize":4,"noiseSizeVector":{"x":4,"y":4},"clipToShape":false}]]}
+{"fn":"firstTextureOnly","args":[[{"type":"DROP_SHADOW","color":{"r":0,"g":0,"b":0,"a":1},"offset":{"x":5,"y":-3},"radius":2,"spread":1,"visible":true,"blendMode":"NORMAL"}]]}
+{"fn":"invalidSetterValue","args":["set_x","x","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_y","y","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_rotation","rotation","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_opacity","opacity","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_strokeWeight","strokeWeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_strokeTopWeight","strokeTopWeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_strokeRightWeight","strokeRightWeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_strokeBottomWeight","strokeBottomWeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_strokeLeftWeight","strokeLeftWeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_strokeMiterLimit","strokeMiterLimit","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_cornerRadius","cornerRadius","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_topLeftRadius","topLeftRadius","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_topRightRadius","topRightRadius","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_bottomLeftRadius","bottomLeftRadius","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_bottomRightRadius","bottomRightRadius","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_cornerSmoothing","cornerSmoothing","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_itemSpacing","itemSpacing","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_counterAxisSpacing","counterAxisSpacing","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_minWidth","minWidth","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_maxWidth","maxWidth","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_minHeight","minHeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_maxHeight","maxHeight","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_dashPattern","dashPattern","Expected number, received NaN at index 1"]}
+{"fn":"invalidSetterValue","args":["set_relativeTransform","relativeTransform","Expected number, received NaN at [0][2]"]}
+{"fn":"invalidSetterValue","args":["rescale","scale","Expected number, received NaN"]}
+{"fn":"invalidSetterValue","args":["set_x","x","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_y","y","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_rotation","rotation","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_opacity","opacity","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_strokeWeight","strokeWeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_strokeTopWeight","strokeTopWeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_strokeRightWeight","strokeRightWeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_strokeBottomWeight","strokeBottomWeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_strokeLeftWeight","strokeLeftWeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_strokeMiterLimit","strokeMiterLimit","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_cornerRadius","cornerRadius","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_topLeftRadius","topLeftRadius","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_topRightRadius","topRightRadius","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_bottomLeftRadius","bottomLeftRadius","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_bottomRightRadius","bottomRightRadius","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_cornerSmoothing","cornerSmoothing","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_itemSpacing","itemSpacing","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_counterAxisSpacing","counterAxisSpacing","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_minWidth","minWidth","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_maxWidth","maxWidth","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_minHeight","minHeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_maxHeight","maxHeight","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_dashPattern","dashPattern","Expected number, received Infinity at index 1"]}
+{"fn":"invalidSetterValue","args":["set_relativeTransform","relativeTransform","Expected number, received Infinity at [0][2]"]}
+{"fn":"invalidSetterValue","args":["rescale","scale","Expected number, received Infinity"]}
+{"fn":"invalidSetterValue","args":["set_layoutGrow","layoutGrow","Expected one of the following, but none matched:\n  Invalid input: expected 0\n  Invalid input: expected 1"]}
+{"fn":"layoutGrowChoice","args":[1]}
+{"fn":"layoutGrowChoice","args":[0.5]}
+{"fn":"mergeSlotSettings","args":[{"allowPreferredValuesOnly":false,"displayEmptyByDefault":false,"stretchChildOnInsert":false},{"minChildren":2,"maxChildren":3}]}
+{"fn":"mergeSlotSettings","args":[{"$undefined":true},{"maxChildren":1}]}
+{"fn":"withFigmaRotation","args":[[1,0,100,0,1,100,0,0,1],30]}
+{"fn":"withFigmaRotation","args":[[0.8660254037844387,0.49999999999999994,100,-0.49999999999999994,0.8660254037844387,100,0,0,1],-45]}
+{"fn":"withFigmaRotation","args":[[0.7071067811865474,-0.7071067811865477,100,0.7071067811865477,0.7071067811865474,100,0,0,1],200]}
+{"fn":"withFigmaRotation","args":[[1,0,0,0,1,0,0,0,1],90]}
+{"fn":"withFigmaRotation","args":[[1,0,800,0,1,0,0,0,1],90]}
+{"fn":"withFigmaRotation","args":[[1,0,10,0,1,20,0,0,1],15]}
+{"fn":"withFigmaRotation","args":[[1,0,10,0,1,20,0,0,1],90]}
+{"fn":"withFigmaRotation","args":[[1,0,0,0,1,0,0,0,1],45]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],40,0]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],12,0]}
+{"fn":"withOrigin","args":[[1,0,10,0,1,10,0,0,1],40,10]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],100,0]}
+{"fn":"withOrigin","args":[[1,0,100,0,1,0,0,0,1],100,100]}
+{"fn":"withOrigin","args":[[0.8660254037844387,0.49999999999999994,100,-0.49999999999999994,0.8660254037844387,100,0,0,1],0,100]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],500,0]}
+{"fn":"withOrigin","args":[[1,0,500,0,1,0,0,0,1],500,40]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],10,0]}
+{"fn":"withOrigin","args":[[1,0,10,0,1,0,0,0,1],10,20]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],800,0]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],30,0]}
+{"fn":"withOrigin","args":[[1,0,30,0,1,0,0,0,1],30,40]}
+{"fn":"withOrigin","args":[[1,0,100,0,1,0,0,0,1],100,200]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],50,0]}
+{"fn":"withOrigin","args":[[1,0,50,0,1,0,0,0,1],50,100]}
+{"fn":"withOrigin","args":[[1,0,0,0,1,0,0,0,1],11,0]}
+{"fn":"withOrigin","args":[[1,0,11,0,1,0,0,0,1],11,13]}
+{"fn":"withOrigin","args":[[1,0,10,0,1,0,0,0,1],10,10]}

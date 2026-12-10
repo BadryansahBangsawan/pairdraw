@@ -16,7 +16,7 @@ use scene_graph::types::{InstanceOverrideState, JsString, NodeField, SceneNode, 
 use crate::structure::ContainerType;
 use crate::{
     Act, Editor, R, assert_node_editable, child_ids, index_of, kind, node_id, patch, slot,
-    truthy_parent, unported,
+    truthy_parent,
 };
 
 /// What a move to another page puts back (structure.ts:180).
@@ -178,11 +178,13 @@ impl Editor {
             return Ok(());
         };
         let owner = g.find_instance_ancestor(id);
-        if owner.is_some() && binds_visibility(node) {
-            return Err(unported(
-                "visibility a boolean component property drives (slice E4)",
-            ));
+        let binds = binds_visibility(node);
+        if owner.is_some() && binds && self.apply_bound_visibility_edit(g, id, shown)? {
+            return Ok(());
         }
+        let Some(node) = g.node(id) else {
+            return Ok(());
+        };
         if visible(node) == Some(shown) {
             return Ok(());
         }

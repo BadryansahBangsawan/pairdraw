@@ -1,0 +1,567 @@
+//! The undo records the component actions share: subtree snapshots (`history/subtree.ts`,
+//! `components/slots/history.ts`) and `recordEdit` (`history/edit.ts`) with the document change it
+//! stores (`history/document-change.ts`).
+//!
+//! `recordEdit`'s TS recorder watches the graph while the edit runs and copies a layer the first
+//! time the edit is about to change it. Here the edit's changes are read by comparing the graph
+//! before and after, which gives the same copies for an edit nothing else writes beside (the only
+//! kind a synchronous headless editor runs). The change keeps what differs: layers created and
+//! deleted (parents first), the fields that changed on the others, the child lists that differ,
+//! and the document's source metadata as a whole. Variables and collections are not compared (no
+//! edit of this slice writes them).
+
+use std::rc::Rc;
+
+use indexmap::IndexMap;
+use scene_graph::scene::Graph;
+use scene_graph::scene::fields::{FIELD_NAMES, PatchExt, get, to_patch, undefined_field};
+use scene_graph::scene::undo::Program;
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode};
+
+use super::key_order::NODE_KEY_ORDER;
+use crate::{Act, Editor, R, child_ids, kind, node_id, truthy_parent, unported};
+
+/// `snapshotSubtree(graph, rootId)`: copies of a layer and its layers by id, in walk order.
+#[derive(Clone, Debug, Default)]
+pub struct Subtree(pub IndexMap<JsString, SceneNode>);
+
+/// `snapshotSubtree(graph, rootId)`.
+pub fn snapshot_subtree(g: &Graph, root: &JsString) -> Subtree {
+    let mut index = IndexMap::new();
+    let mut stack = vec![root.clone()];
+    // The TS walk is a depth-first recursion in child order.
+    fn walk(g: &Graph, id: &JsString, index: &mut IndexMap<JsString, SceneNode>) {
+        let Some(node) = g.node(id) else { return };
+        index.insert(id.clone(), node.clone());
+        for child in child_ids(node) {
+            walk(g, child, index);
+        }
+    }
+    if let Some(id) = stack.pop() {
+        walk(g, &id, &mut index);
+    }
+    Subtree(index)
+}
+
+/// `restoreSubtree(graph, snapshot, parentId, index)`: the layer under `parent`, then its layers
+/// in order.
+pub fn restore_subtree(
+    g: &mut Graph,
+    snapshot: &SceneNode,
+    parent: &JsString,
+    index: &Subtree,
+) -> R<()> {
+    let mut props = to_patch(snapshot);
+    props.drop_key("parentId");
+    props.drop_key("childIds");
+    props.put(NodeField::Id(scene_graph::types::Slot::Value(node_id(
+        snapshot,
+    ))));
+    g.create_node(kind(snapshot), parent, &props)?;
+    for child in child_ids(snapshot) {
+        if let Some(child_node) = index.0.get(child) {
+            restore_subtree(g, child_node, &node_id(snapshot), index)?;
+        }
+    }
+    Ok(())
+}
+
+/// A slot edit's undo step: the subtrees it changed, before and after.
+#[derive(Debug)]
+pub struct SubtreeStep {
+    pub roots: Vec<JsString>,
+    pub before: Vec<Subtree>,
+    pub after: Vec<Subtree>,
+}
+
+/// One layer's fields on both sides of an edit.
+#[derive(Clone, Debug)]
+pub struct Update {
+    id: JsString,
+    before: NodePatch,
+    after: NodePatch,
+    absent_before: Vec<String>,
+    absent_after: Vec<String>,
+}
+
+/// `DocumentChange`: what one edit did to the document.
+#[derive(Debug, Default)]
+pub struct Change {
+    page_ids: Vec<JsString>,
+    created: Vec<SceneNode>,
+    deleted: Vec<SceneNode>,
+    updated: Vec<Update>,
+    children_before: Vec<(JsString, Vec<JsString>)>,
+    children_after: Vec<(JsString, Vec<JsString>)>,
+}
+
+impl Change {
+    /// `isEmptyDocumentChange`.
+    fn is_empty(&self) -> bool {
+        self.created.is_empty()
+            && self.deleted.is_empty()
+            && self.updated.is_empty()
+            && self.children_before.is_empty()
+            && self.children_after.is_empty()
+    }
+}
+
+/// Which side of a change an undo step puts back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Before,
+    After,
+}
+
+/// The `parentId` chain depth of a layer in `nodes` (`depthIn`): the layers above it that have a
+/// parent.
+fn depth_in(nodes: &dyn Fn(&JsString) -> Option<SceneNode>, id: &JsString, size: usize) -> usize {
+    let mut depth = 0;
+    let mut node = nodes(id);
+    let mut steps = 0;
+    while let Some(n) = node {
+        if steps >= size {
+            break;
+        }
+        if let Some(parent) = truthy_parent(&n) {
+            depth += 1;
+            node = nodes(parent);
+        } else {
+            node = None;
+        }
+        steps += 1;
+    }
+    depth
+}
+
+/// The page a layer is on in `nodes` (`pageOf`).
+fn page_in(
+    nodes: &dyn Fn(&JsString) -> Option<SceneNode>,
+    id: &JsString,
+    size: usize,
+) -> Option<JsString> {
+    let mut node = nodes(id);
+    let mut steps = 0;
+    while let Some(n) = node {
+        if steps >= size {
+            break;
+        }
+        if kind(&n) == "CANVAS" {
+            return Some(node_id(&n));
+        }
+        node = truthy_parent(&n).and_then(nodes);
+        steps += 1;
+    }
+    None
+}
+
+fn diff_layer(previous: &SceneNode, current: &SceneNode) -> Option<Update> {
+    let mut update = Update {
+        id: node_id(current),
+        before: NodePatch::default(),
+        after: NodePatch::default(),
+        absent_before: Vec::new(),
+        absent_after: Vec::new(),
+    };
+    let rest = FIELD_NAMES.iter().filter(|n| !NODE_KEY_ORDER.contains(n));
+    // `restoreLayer` adds the source metadata, compared a level down, after the other fields.
+    for name in NODE_KEY_ORDER
+        .iter()
+        .chain(rest)
+        .filter(|n| **n != "source")
+        .chain(&["source"])
+    {
+        if matches!(*name, "childIds" | "parentId") {
+            continue;
+        }
+        let (was, is) = (get(previous, name), get(current, name));
+        if was == is {
+            continue;
+        }
+        match was {
+            Some(field) => update.before.put(field),
+            None => {
+                if let Some(field) = undefined_field(name) {
+                    update.before.put(field);
+                }
+                update.absent_before.push((*name).to_owned());
+            }
+        }
+        match is {
+            Some(field) => update.after.put(field),
+            None => {
+                if let Some(field) = undefined_field(name) {
+                    update.after.put(field);
+                }
+                update.absent_after.push((*name).to_owned());
+            }
+        }
+    }
+    (!update.after.0.is_empty()).then_some(update)
+}
+
+/// `SceneMutationImpact`: the layers and parents the graph events of an open edit touched, in the
+/// order the events came (`recordSceneMutations`, mutation-impact.ts).
+#[derive(Default)]
+struct Impact {
+    changed: Vec<JsString>,
+    previous_parents: Vec<JsString>,
+    current_parents: Vec<JsString>,
+}
+
+fn add(list: &mut Vec<JsString>, id: &JsString) {
+    if !list.contains(id) {
+        list.push(id.clone());
+    }
+}
+
+thread_local! {
+    /// The impacts of the edits open now, innermost last; every event reaches each of them.
+    static OPEN: std::cell::RefCell<Vec<Impact>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The check of the script's recorder for this slice: feeds the open edits' impacts.
+pub(crate) fn note_event(event: &scene_graph::scene::NodeEvent) -> R<()> {
+    use scene_graph::scene::NodeEvent;
+    let parent = |p: &scene_graph::scene::ParentArg| {
+        p.value().cloned().flatten().filter(|p| !p.0.is_empty())
+    };
+    OPEN.with(|open| {
+        for impact in open.borrow_mut().iter_mut() {
+            match event {
+                NodeEvent::Created(node) => {
+                    add(&mut impact.changed, &node_id(node));
+                    if let Some(p) = truthy_parent(node) {
+                        add(&mut impact.current_parents, p);
+                    }
+                }
+                NodeEvent::Updated(id, _) => add(&mut impact.changed, id),
+                NodeEvent::Deleted(id, p) => {
+                    if let Some(p) = parent(p) {
+                        add(&mut impact.previous_parents, &p);
+                    }
+                    add(&mut impact.changed, id);
+                }
+                NodeEvent::Reparented(id, old, new) => {
+                    add(&mut impact.changed, id);
+                    if let Some(p) = parent(old) {
+                        add(&mut impact.previous_parents, &p);
+                    }
+                    add(&mut impact.current_parents, new);
+                }
+                NodeEvent::Reordered(id, p, _, previous) => {
+                    add(&mut impact.changed, id);
+                    if let Some(previous) = parent(previous)
+                        && previous != *p
+                    {
+                        add(&mut impact.previous_parents, &previous);
+                    }
+                    add(&mut impact.current_parents, p);
+                }
+                NodeEvent::PreviewUpdated(..) => {}
+            }
+        }
+    });
+    Ok(())
+}
+
+/// The document before an edit.
+pub struct Recording {
+    nodes: IndexMap<JsString, SceneNode>,
+}
+
+impl Recording {
+    /// `recordDocumentChange(graph, pageId)`.
+    pub fn start(g: &Graph) -> Self {
+        OPEN.with(|open| open.borrow_mut().push(Impact::default()));
+        Recording {
+            nodes: g
+                .nodes()
+                .map(|n| (node_id(n), n.clone()))
+                .collect::<IndexMap<_, _>>(),
+        }
+    }
+
+    /// `finish()`: what the edit changed.
+    fn finish(self, g: &Graph) -> Change {
+        let impact = OPEN
+            .with(|open| open.borrow_mut().pop())
+            .unwrap_or_default();
+        let mut change = Change::default();
+        let size_before = self.nodes.len();
+        let size_after = g.nodes().count();
+        let before = |id: &JsString| self.nodes.get(id).cloned();
+        let after = |id: &JsString| g.node(id).cloned();
+        let mut touched: Vec<JsString> = Vec::new();
+        // The layers the edit's events touched, in the order they came; a layer changed without
+        // telling observers has no state to go back to.
+        let mut ids: Vec<JsString> = Vec::new();
+        for id in impact
+            .changed
+            .iter()
+            .chain(&impact.previous_parents)
+            .chain(&impact.current_parents)
+        {
+            add(&mut ids, id);
+        }
+        for id in ids {
+            let (previous, current) = (self.nodes.get(&id), g.node(&id));
+            let differs = match (previous, current) {
+                (None, None) => false,
+                (Some(a), Some(b)) => a != b,
+                _ => true,
+            };
+            if !differs {
+                continue;
+            }
+            touched.push(id.clone());
+            let prev_children: Vec<JsString> =
+                previous.map(|n| child_ids(n).to_vec()).unwrap_or_default();
+            let cur_children: Vec<JsString> =
+                current.map(|n| child_ids(n).to_vec()).unwrap_or_default();
+            if previous.is_some() && prev_children != cur_children {
+                change
+                    .children_before
+                    .push((id.clone(), prev_children.clone()));
+            }
+            if current.is_some() && cur_children != prev_children {
+                change
+                    .children_after
+                    .push((id.clone(), cur_children.clone()));
+            }
+            match (previous, current) {
+                (None, Some(cur)) => change.created.push(cur.clone()),
+                (Some(prev), None) => change.deleted.push(prev.clone()),
+                (Some(prev), Some(cur)) => {
+                    if let Some(update) = diff_layer(prev, cur) {
+                        change.updated.push(update);
+                    }
+                }
+                (None, None) => {}
+            }
+        }
+        let mut pages: Vec<JsString> = Vec::new();
+        for id in &touched {
+            for page in [
+                page_in(&before, id, size_before),
+                page_in(&after, id, size_after),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if !pages.contains(&page) {
+                    pages.push(page);
+                }
+            }
+        }
+        change.page_ids = pages;
+        let depth_after = |id: &JsString| depth_in(&after, id, size_after);
+        let depth_before = |id: &JsString| depth_in(&before, id, size_before);
+        change.created.sort_by_key(|n| depth_after(&node_id(n)));
+        change.children_after.sort_by_key(|(id, _)| depth_after(id));
+        change.deleted.sort_by_key(|n| depth_before(&node_id(n)));
+        change
+            .children_before
+            .sort_by_key(|(id, _)| depth_before(id));
+        change
+    }
+}
+
+impl Editor {
+    /// `applyDocumentChange(graph, change, side)`.
+    fn apply_document_change(g: &mut Graph, change: &Change, side: Side) -> R<()> {
+        let (restored, removed) = match side {
+            Side::Before => (&change.deleted, &change.created),
+            Side::After => (&change.created, &change.deleted),
+        };
+        let lists = match side {
+            Side::Before => &change.children_before,
+            Side::After => &change.children_after,
+        };
+        let root = g.root_id().clone();
+        if change.updated.iter().any(|u| u.id == root) {
+            return Err(unported(
+                "undoing an edit that changed the document node (its comments are never undone)",
+            ));
+        }
+        g.preserve_source_metadata_during(|g| -> R<()> {
+            for node in restored {
+                let Some(parent) = truthy_parent(node).cloned() else {
+                    continue;
+                };
+                if g.node(&parent).is_none() {
+                    continue;
+                }
+                let mut fields = to_patch(node);
+                fields.drop_key("parentId");
+                fields.put(NodeField::Childids(scene_graph::types::Slot::Value(
+                    Vec::new(),
+                )));
+                g.create_node(kind(node), &parent, &fields)?;
+            }
+            for (id, ids) in lists {
+                for (index, child) in ids.iter().enumerate() {
+                    let at = g.node(id).and_then(|n| child_ids(n).get(index));
+                    if at != Some(child) {
+                        g.insert_child_at(child, id, index as f64)?;
+                    }
+                }
+            }
+            for node in removed {
+                g.delete_node(&node_id(node))?;
+            }
+            for update in &change.updated {
+                if g.node(&update.id).is_none() {
+                    continue;
+                }
+                let (fields, absent) = match side {
+                    Side::Before => (&update.before, &update.absent_before),
+                    Side::After => (&update.after, &update.absent_after),
+                };
+                g.restore_node_properties(&update.id, fields.clone(), absent)?;
+            }
+            Ok(())
+        })?;
+        g.clear_abs_pos_cache();
+        Ok(())
+    }
+
+    /// `restoreDocumentChange(ctx, change, side, options)`.
+    fn restore_document_change(
+        &mut self,
+        g: &mut Graph,
+        change: &Change,
+        side: Side,
+        keep_selection: bool,
+    ) -> R<()> {
+        Self::apply_document_change(g, change, side)?;
+        for page in &change.page_ids {
+            if g.node(page).is_some() {
+                crate::layout::compute_all_layouts(&mut self.layout, g, Some(page))?;
+            }
+        }
+        if keep_selection {
+            let live: Vec<JsString> = self
+                .state
+                .selected_ids
+                .iter()
+                .filter(|id| g.node(id).is_some())
+                .cloned()
+                .collect();
+            if live.len() != self.state.selected_ids.len() {
+                self.set_selected_ids(live);
+            }
+        } else if change.page_ids.contains(&self.state.current_page_id) {
+            self.set_selected_ids(Vec::new());
+        }
+        self.request_render();
+        Ok(())
+    }
+
+    /// `recordEdit(ctx, { label, rollbackOnThrow }, run)`: the edit's changes are one undo step,
+    /// also when it throws part way (`rollbackOnThrow` puts them back instead).
+    pub(crate) fn record_edit<T>(
+        &mut self,
+        g: &mut Graph,
+        label: &str,
+        rollback_on_throw: bool,
+        run: impl FnOnce(&mut Self, &mut Graph) -> R<T>,
+    ) -> R<T> {
+        let recording = Recording::start(g);
+        let result = run(self, g);
+        let change = recording.finish(g);
+        let failed = result.is_err();
+        if failed && rollback_on_throw && !change.is_empty() {
+            return Err(unported(
+                "rolling back a failed edit (it emits history:changed outside the undo manager)",
+            ));
+        }
+        if !change.is_empty() {
+            let change = Rc::new(change);
+            let step = |side| Program::Run(Act::E4(super::Act::Change(change.clone(), side)));
+            self.push(
+                g,
+                &JsString::from(label),
+                step(Side::After),
+                step(Side::Before),
+            );
+        }
+        result
+    }
+
+    /// `replaceSubtree(ctx, rootId, snapshot)` (slots/history.ts:9).
+    fn replace_subtree(g: &mut Graph, root_id: &JsString, snapshot: &Subtree) -> R<()> {
+        let Some(root) = snapshot.0.get(root_id) else {
+            return Ok(());
+        };
+        let Some(parent) = truthy_parent(root).cloned() else {
+            return Ok(());
+        };
+        let index = g
+            .node(&parent)
+            .map(|p| child_ids(p).iter().position(|c| c == root_id));
+        g.delete_node(root_id)?;
+        restore_subtree(g, root, &parent, snapshot)?;
+        if let Some(Some(at)) = index {
+            g.insert_child_at(root_id, &parent, at as f64)?;
+        }
+        Ok(())
+    }
+
+    /// `apply(snapshots)` of `recordSubtreeEdit` (slots/history.ts:30).
+    pub(super) fn apply_subtrees(
+        &mut self,
+        g: &mut Graph,
+        step: &SubtreeStep,
+        redo: bool,
+    ) -> R<()> {
+        let snapshots = if redo { &step.after } else { &step.before };
+        for (root, snapshot) in step.roots.iter().zip(snapshots) {
+            Self::replace_subtree(g, root, snapshot)?;
+        }
+        for root in &step.roots {
+            self.run_layout_for_node(g, root)?;
+        }
+        self.request_render();
+        Ok(())
+    }
+
+    /// `recordSubtreeEdit(ctx, label, rootIds, mutate)` (slots/history.ts:19).
+    pub(crate) fn record_subtree_edit(
+        &mut self,
+        g: &mut Graph,
+        label: &str,
+        roots: &[JsString],
+        mutate: impl FnOnce(&mut Self, &mut Graph) -> R<()>,
+    ) -> R<()> {
+        let before: Vec<Subtree> = roots.iter().map(|id| snapshot_subtree(g, id)).collect();
+        mutate(self, g)?;
+        let after: Vec<Subtree> = roots.iter().map(|id| snapshot_subtree(g, id)).collect();
+        for root in roots {
+            self.run_layout_for_node(g, root)?;
+        }
+        self.request_render();
+        let step = Rc::new(SubtreeStep {
+            roots: roots.to_vec(),
+            before,
+            after,
+        });
+        self.push(
+            g,
+            &JsString::from(label),
+            Program::Run(Act::E4(super::Act::Subtrees(step.clone(), true))),
+            Program::Run(Act::E4(super::Act::Subtrees(step, false))),
+        );
+        Ok(())
+    }
+
+    pub(super) fn run_change(&mut self, g: &mut Graph, change: &Change, side: Side) -> R<()> {
+        self.restore_document_change(g, change, side, false)
+    }
+}
+
+/// Whether a node's field is the value `Field::Absent`.
+#[allow(dead_code)]
+fn is_absent<T>(field: &Field<T>) -> bool {
+    matches!(field, Field::Absent)
+}

@@ -636,10 +636,12 @@ fn settle(script: &mut Script, g: &Graph) {
     let Some(handle) = script.with_slice_state(|_, s: &mut Slot| s.recorder) else {
         return;
     };
-    let events = script.take_recorded(handle).len();
+    let recorded = script.take_recorded(handle);
+    let events = recorded.len();
     let flags = g.flags();
     script.with_slice_state(|_, s: &mut Slot| {
         if let Some(editor) = s.editor.as_mut() {
+            editor.schedule_component_syncs(&recorded);
             for _ in 0..events {
                 editor.request_render_for(editor.view.op_flags);
             }
@@ -667,7 +669,7 @@ pub fn editor_ops(
             editor.view.op_flags = g.flags();
             let recorder = script.record_node_events(
                 &["created", "updated", "deleted", "reparented", "reordered"],
-                |_| Ok(()),
+                crate::e4::note_event,
             );
             script.with_slice_state(|_, s: &mut Slot| {
                 s.editor = Some(editor);

@@ -16,13 +16,16 @@
 //!
 //! Slice E2 adds auto layout on taffy ([`layout`]) and arrow-key nudges.
 //!
-//! Not ported yet (each refused with an `Unported` error where TS would go on): claiming an
-//! untouched slot (slice E4), a visibility edit a component property drives (slice E4) and
+//! Slice E4 adds components, instances, variants, variations, statuses and play ([`e4`]).
+//!
+//! Not ported yet (each refused with an `Unported` error where TS would go on): measuring text a
+//! component property changed (text engine), undoing an edit that changed the document node and
 //! converting colours to another colour space.
 
 #![forbid(unsafe_code)]
 
 pub mod driver;
+pub mod e4;
 pub mod e7;
 mod layers;
 pub mod layout;
@@ -79,6 +82,8 @@ pub enum Act {
     Orders(Rc<Vec<(JsString, Vec<JsString>)>>),
     /// A committed node preview's redo (`true`) or undo (`false`) (node-preview.ts:150, slice E2).
     Preview(Rc<layout::PreviewStep>, bool),
+    /// A step of slice E4: components, instances, variants, variations and statuses.
+    E4(e4::Act),
     /// A step of slice E7: variables and design memory.
     E7(e7::Act),
 }
@@ -105,6 +110,8 @@ pub struct Editor {
     pub view: view::View,
     /// Slice E2's layout state.
     pub layout: layout::State,
+    /// Slice E4's state: component sync, minted property ids.
+    pub e4: e4::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -202,6 +209,7 @@ impl Editor {
             selection_events: Vec::new(),
             view: view::View::default(),
             layout: Default::default(),
+            e4: Default::default(),
             live_wraps: Vec::new(),
         })
     }
@@ -395,6 +403,7 @@ impl Editor {
                 .iter()
                 .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
             Act::Preview(step, redo) => self.run_preview_act(g, step, *redo),
+            Act::E4(act) => self.run_e4_act(g, act),
             Act::E7(act) => self.run_e7_act(g, act),
         }
     }

@@ -14,7 +14,7 @@ use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
 use crate::text::{default_node_name, js_trim, named_by_text, next_numbered_name};
 use crate::{
     Act, Editor, R, assert_node_editable, child_ids, index_of, kind, node_id, parent_or, patch,
-    slot, truthy_parent, unported,
+    slot, truthy_parent,
 };
 
 /// The containers the canvas wraps layers in (`WrapContainerType`, this slice's two).
@@ -22,6 +22,10 @@ use crate::{
 pub enum ContainerType {
     Group,
     Frame,
+    /// Slice E4: `COMPONENT`.
+    Component,
+    /// Slice E4: `COMPONENT_SET`.
+    ComponentSet,
 }
 
 impl ContainerType {
@@ -29,6 +33,8 @@ impl ContainerType {
         match self {
             ContainerType::Group => "GROUP",
             ContainerType::Frame => "FRAME",
+            ContainerType::Component => "COMPONENT",
+            ContainerType::ComponentSet => "COMPONENT_SET",
         }
     }
 
@@ -37,6 +43,8 @@ impl ContainerType {
         match self {
             ContainerType::Group => "Group",
             ContainerType::Frame => "Frame",
+            ContainerType::Component => "Component",
+            ContainerType::ComponentSet => "Component Set",
         }
     }
 }
@@ -118,11 +126,11 @@ fn wrap_nodes(
     let stacked = in_stack_order(g, nodes, parent_id);
     let refs: Vec<&SceneNode> = match ty {
         ContainerType::Group => stacked.iter().collect(),
-        ContainerType::Frame => nodes.iter().collect(),
+        _ => nodes.iter().collect(),
     };
     let bounds = match ty {
         ContainerType::Group => g.group_bounds(&refs, parent_id, (0.0, 0.0)),
-        ContainerType::Frame => g.axis_aligned_bounds_in_parent(&refs, parent_id),
+        _ => g.axis_aligned_bounds_in_parent(&refs, parent_id),
     };
     let base = patch(vec![
         NodeField::Name(Slot::Value(JsString::from(ty.name()))),
@@ -141,10 +149,10 @@ fn wrap_nodes(
 }
 
 impl Editor {
-    /// `prepareSlotEdits(ctx, parentIds)` (slots/index.ts:21). Claiming an untouched slot is
-    /// slice E4's.
-    pub(crate) fn prepare_slot_edits(&self, g: &Graph, parents: &[JsString]) -> R<bool> {
-        let mut slots: Vec<(JsString, JsString)> = Vec::new();
+    /// `prepareSlotEdits(ctx, parentIds)` (slots/index.ts:21): false when a parent is a locked
+    /// part of an instance, else each untouched slot is claimed first, as its own undo step.
+    pub(crate) fn prepare_slot_edits(&mut self, g: &mut Graph, parents: &[JsString]) -> R<bool> {
+        let mut slots: Vec<(JsString, JsString, JsString)> = Vec::new();
         for parent in parents {
             if g.node(parent).is_some_and(|n| kind(n) == "SLICE") {
                 return Ok(false);
@@ -152,42 +160,54 @@ impl Editor {
             match g.slot_scope(parent) {
                 SlotScope::Locked { .. } => return Ok(false),
                 SlotScope::Slot {
-                    frame, property_id, ..
-                } => {
-                    if !slots.iter().any(|(f, _)| *f == frame) {
-                        slots.push((frame, property_id));
-                    }
-                }
+                    frame,
+                    instance,
+                    property_id,
+                } => match slots.iter_mut().find(|(f, _, _)| *f == frame) {
+                    Some(entry) => *entry = (frame, instance, property_id),
+                    None => slots.push((frame, instance, property_id)),
+                },
                 SlotScope::Free => {}
             }
         }
-        for (frame, property_id) in &slots {
+        for (frame, instance, property_id) in &slots {
             let owned = g
                 .node(frame)
                 .is_some_and(|f| g.owns_slot_content(f, Some(property_id)));
-            if !owned {
-                return Err(unported("claiming slot content (slice E4)"));
+            if owned {
+                continue;
             }
+            self.record_subtree_edit(g, "Edit slot", std::slice::from_ref(instance), |_, g| {
+                g.claim_slot_content(frame, instance, property_id)
+            })?;
         }
         Ok(true)
     }
 
-    /// `wrappableParentId` then `wrapParentId` (container-wrap.ts:29, :43).
-    fn wrap_parent_id(&self, g: &Graph, nodes: &[SceneNode]) -> R<Option<JsString>> {
-        let Some(first) = nodes.first() else {
-            return Ok(None);
-        };
+    /// `wrappableParentId(ctx, nodes)` (container-wrap.ts:29): the parent these layers share when
+    /// a new container may go there. Reads only.
+    pub(crate) fn wrappable_parent_id(&self, g: &Graph, nodes: &[SceneNode]) -> Option<JsString> {
+        let first = nodes.first()?;
         let current = &self.state.current_page_id;
         let parent_id = parent_or(first, current);
         if nodes.iter().any(|n| parent_or(n, current) != parent_id) {
-            return Ok(None);
+            return None;
         }
         if g.node(&parent_id).is_some_and(|n| kind(n) == "SLICE") {
-            return Ok(None);
+            return None;
         }
         if matches!(g.slot_scope(&parent_id), SlotScope::Locked { .. }) {
-            return Ok(None);
+            return None;
         }
+        Some(parent_id)
+    }
+
+    /// `wrapParentId(ctx, nodes)` (container-wrap.ts:43): that parent, claiming an untouched slot
+    /// first.
+    fn wrap_parent_id(&mut self, g: &mut Graph, nodes: &[SceneNode]) -> R<Option<JsString>> {
+        let Some(parent_id) = self.wrappable_parent_id(g, nodes) else {
+            return Ok(None);
+        };
         Ok(self
             .prepare_slot_edits(g, std::slice::from_ref(&parent_id))?
             .then_some(parent_id))
@@ -207,6 +227,17 @@ impl Editor {
         extra: &NodePatch,
     ) -> R<Option<JsString>> {
         let nodes = self.selected_nodes(g);
+        self.wrap_nodes_with(g, ty, nodes, extra)
+    }
+
+    /// `wrapSelectionInContainer(ctx, type, nodes, extraProps)` for given layers.
+    pub(crate) fn wrap_nodes_with(
+        &mut self,
+        g: &mut Graph,
+        ty: ContainerType,
+        nodes: Vec<SceneNode>,
+        extra: &NodePatch,
+    ) -> R<Option<JsString>> {
         let Some(parent_id) = self.wrap_parent_id(g, &nodes)? else {
             return Ok(None);
         };
@@ -230,11 +261,19 @@ impl Editor {
             .map(|n| index_of(&siblings, &node_id(n)))
             .fold(f64::NEG_INFINITY, f64::max);
         let index = top - (nodes.len() as f64 - 1.0);
-        let name = next_numbered_name(g, &parent_id, ty.name());
-        let props = patch(vec![NodeField::Name(Slot::Value(name))]).spread(extra);
+        let props = if ty == ContainerType::ComponentSet {
+            // `NUMBERED_WHEN_WRAPPED` leaves a set unnamed here: `wrapNodes` names it.
+            extra.clone()
+        } else {
+            let name = next_numbered_name(g, &parent_id, ty.name());
+            patch(vec![NodeField::Name(Slot::Value(name))]).spread(extra)
+        };
         let container_id = wrap_nodes(g, ty, &nodes, &parent_id, index, &props)?;
         self.set_selected_ids(vec![container_id.clone()]);
-        let label = format!("Create {}", ty.type_name().to_ascii_lowercase());
+        let label = match ty {
+            ContainerType::ComponentSet => "Combine as variants".to_owned(),
+            _ => format!("Create {}", ty.type_name().to_ascii_lowercase()),
+        };
         let wrap = Rc::new(Wrap {
             container_type: ty,
             origs,

@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/profiler/frame/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-profiler-frame-rs",
+  "exports": [
+    {
+      "name": "toSpeedscopeJSON",
+      "file": "packages/core/src/profiler/frame/capture.ts",
+      "line": 97,
+      "params": [
+        {
+          "name": "capture",
+          "ts_type": "FrameCapture",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "CaptureStack",
+      "file": "packages/core/src/profiler/frame/capture.ts",
+      "line": 33,
+      "reason": "class: begin/end read performance.now(), a real clock --pin-clock does not pin"
+    },
+    {
+      "name": "FrameStats",
+      "file": "packages/core/src/profiler/frame/stats.ts",
+      "line": 5,
+      "reason": "class: public field `frameTime`, public field `cpuTime`, public field `gpuTime`, public field `minFrameTime`, public field `maxFrameTime`, public field `avgFrameTime`, public field `minCpuTime`, public field `maxCpuTime`, public field `avgCpuTime`, public field `minGpuTime`, public field `maxGpuTime`, public field `avgGpuTime`, public field `smoothedFps`, public field `totalNodes`, public field `culledNodes`, public field `drawCalls`, public field `scenePictureCacheHit`, public field `scenePictureMode`, public field `scenePictureMissReason`, public field `scenePictureDrawTime`, public field `scenePictureRecordTime`, public field `flushTime`"
+    }
+  ],
+  "end_state": "scaffold"
+}

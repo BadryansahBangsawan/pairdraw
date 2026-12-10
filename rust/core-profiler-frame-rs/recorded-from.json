@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/profiler/frame/",
+  "files": 2,
+  "fingerprint": "7a95bdaa70d6c427",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 235,
+  "cases_hash": "5ba7eb5a55f48950",
+  "generated": 235,
+  "dropped": 0,
+  "inapplicable": 0
+}

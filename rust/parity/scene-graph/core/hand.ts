@@ -972,6 +972,60 @@ function wellTyped(value: unknown): unknown {
   return out
 }
 
+/**
+ * Reparenting out of and into rotated frames: the layer keeps its place on the page, so its
+ * rotation and position come from the world matrices of both parents.
+ */
+const ROTATED_REPARENTS: HandScript[] = [
+  ...[45, 30, 90, -45].map((rotation) => ({
+    name: `reparentNode out of a frame rotated ${rotation}`,
+    ops: [
+      create('FRAME', PAGE, { x: 10, y: 5, width: 100, height: 60, layoutMode: 'HORIZONTAL', itemSpacing: 4 }),
+      create('FRAME', '0:3', { x: 33, y: 17, width: 15, height: 30 }),
+      update('0:3', { rotation }),
+      create('VECTOR', '0:3', { x: 7, y: 14, width: 34, height: 20 }),
+      { op: 'reparentNode', id: '0:5', parent: PAGE },
+      get('0:5'),
+      pos('0:5')
+    ]
+  })),
+  {
+    name: 'reparentNode out of a plain rotated frame',
+    ops: [
+      create('FRAME', PAGE, { x: 10, y: 5, width: 100, height: 60, rotation: 45 }),
+      create('RECTANGLE', '0:3', { x: 7, y: 14, width: 34, height: 20, rotation: 15 }),
+      { op: 'reparentNode', id: '0:4', parent: PAGE },
+      get('0:4')
+    ]
+  },
+  {
+    name: 'reparentNode into a rotated frame',
+    ops: [
+      create('FRAME', PAGE, { x: 10, y: 5, width: 100, height: 60, rotation: 30 }),
+      create('RECTANGLE', PAGE, { x: 70, y: 40, width: 20, height: 10 }),
+      { op: 'reparentNode', id: '0:4', parent: '0:3' },
+      get('0:4'),
+      pos('0:4')
+    ]
+  },
+  {
+    name: 'reparentNode between nested rotated frames',
+    ops: [
+      create('FRAME', PAGE, { x: 10, y: 5, width: 200, height: 160, rotation: 30 }),
+      create('FRAME', '0:3', { x: 20, y: 15, width: 80, height: 60, rotation: -45 }),
+      create('FRAME', PAGE, { x: 300, y: 50, width: 90, height: 90, rotation: 90 }),
+      create('ELLIPSE', '0:4', { x: 5, y: 7, width: 13, height: 11, rotation: 20 }),
+      { op: 'reparentNode', id: '0:6', parent: '0:5' },
+      get('0:6'),
+      { op: 'reparentNode', id: '0:6', parent: '0:3' },
+      get('0:6'),
+      { op: 'reparentNode', id: '0:6', parent: PAGE },
+      get('0:6'),
+      bounds('0:6')
+    ]
+  }
+]
+
 export const HAND_SCRIPTS: HandScript[] = [
   ...WRITTEN,
   ...WRITTEN.filter((script) => ILL_TYPED.has(script.name)).map((script) => ({
@@ -1030,7 +1084,8 @@ export const HAND_SCRIPTS: HandScript[] = [
       { op: 'restoreNodeProperties', id: '0:3', changes: { x: 2 }, absent: ['opacity'] },
       get('0:3')
     ]
-  }
+  },
+  ...ROTATED_REPARENTS
 ]
 
 /** Scripts that are not a JSON list of operations. */

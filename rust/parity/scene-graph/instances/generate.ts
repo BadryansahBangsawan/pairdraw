@@ -220,6 +220,7 @@ export function generateSyncScripts(seed: number, count: number, length: number)
           { visible: random() < 0.5 },
           { text: `T${i}` },
           { cornerRadius: int(12) },
+          { rotation: int(4) * 15 },
           { effects: shadow(int(8)) },
           { horizontalConstraint: pick(CONSTRAINTS), verticalConstraint: pick(CONSTRAINTS) },
           { layoutPositioning: 'ABSOLUTE' },

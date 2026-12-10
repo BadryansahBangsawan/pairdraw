@@ -1,0 +1,141 @@
+{"fn": "iconName", "args": ["lucide", "house"]}
+{"fn": "iconOptions", "args": ["lucide", 400]}
+{"fn": "iconOptions", "args": ["lucide"]}
+{"fn": "iconName", "args": ["feather", "house"]}
+{"fn": "iconOptions", "args": ["feather", 400]}
+{"fn": "iconOptions", "args": ["feather"]}
+{"fn": "iconName", "args": ["phosphor", "house"]}
+{"fn": "iconOptions", "args": ["phosphor", 400]}
+{"fn": "iconOptions", "args": ["phosphor"]}
+{"fn": "iconName", "args": ["Material Symbols Outlined", "house"]}
+{"fn": "iconOptions", "args": ["Material Symbols Outlined", 400]}
+{"fn": "iconOptions", "args": ["Material Symbols Outlined"]}
+{"fn": "iconName", "args": ["Material Symbols Rounded", "house"]}
+{"fn": "iconOptions", "args": ["Material Symbols Rounded", 400]}
+{"fn": "iconOptions", "args": ["Material Symbols Rounded"]}
+{"fn": "iconName", "args": ["Material Symbols Sharp", "house"]}
+{"fn": "iconOptions", "args": ["Material Symbols Sharp", 400]}
+{"fn": "iconOptions", "args": ["Material Symbols Sharp"]}
+{"fn": "iconName", "args": ["material symbols outlined", "house"]}
+{"fn": "iconOptions", "args": ["material symbols outlined", 400]}
+{"fn": "iconOptions", "args": ["material symbols outlined"]}
+{"fn": "iconName", "args": ["Lucide", "house"]}
+{"fn": "iconOptions", "args": ["Lucide", 400]}
+{"fn": "iconOptions", "args": ["Lucide"]}
+{"fn": "iconName", "args": ["", "house"]}
+{"fn": "iconOptions", "args": ["", 400]}
+{"fn": "iconOptions", "args": [""]}
+{"fn": "isDocumentAssetPath", "args": ["./images/hero.png"]}
+{"fn": "isDataURL", "args": ["./images/hero.png"]}
+{"fn": "parseImportedImageURL", "args": ["./images/hero.png"]}
+{"fn": "isDocumentAssetPath", "args": ["images/hero.png"]}
+{"fn": "isDataURL", "args": ["images/hero.png"]}
+{"fn": "parseImportedImageURL", "args": ["images/hero.png"]}
+{"fn": "isDocumentAssetPath", "args": ["a/../b.png"]}
+{"fn": "isDataURL", "args": ["a/../b.png"]}
+{"fn": "parseImportedImageURL", "args": ["a/../b.png"]}
+{"fn": "isDocumentAssetPath", "args": ["..\\up.png"]}
+{"fn": "isDataURL", "args": ["..\\up.png"]}
+{"fn": "parseImportedImageURL", "args": ["..\\up.png"]}
+{"fn": "isDocumentAssetPath", "args": ["/abs.png"]}
+{"fn": "isDataURL", "args": ["/abs.png"]}
+{"fn": "parseImportedImageURL", "args": ["/abs.png"]}
+{"fn": "isDocumentAssetPath", "args": ["\\\\server\\x.png"]}
+{"fn": "isDataURL", "args": ["\\\\server\\x.png"]}
+{"fn": "parseImportedImageURL", "args": ["\\\\server\\x.png"]}
+{"fn": "isDocumentAssetPath", "args": ["C:\\x.png"]}
+{"fn": "isDataURL", "args": ["C:\\x.png"]}
+{"fn": "parseImportedImageURL", "args": ["C:\\x.png"]}
+{"fn": "isDocumentAssetPath", "args": ["https://example.com/a.png"]}
+{"fn": "isDataURL", "args": ["https://example.com/a.png"]}
+{"fn": "parseImportedImageURL", "args": ["https://example.com/a.png"]}
+{"fn": "isDocumentAssetPath", "args": ["HTTP://x"]}
+{"fn": "isDataURL", "args": ["HTTP://x"]}
+{"fn": "parseImportedImageURL", "args": ["HTTP://x"]}
+{"fn": "isDocumentAssetPath", "args": ["data:image/png;base64,iVBORw0KGgo="]}
+{"fn": "isDataURL", "args": ["data:image/png;base64,iVBORw0KGgo="]}
+{"fn": "parseImportedImageURL", "args": ["data:image/png;base64,iVBORw0KGgo="]}
+{"fn": "isDocumentAssetPath", "args": ["DATA:image/svg+xml,<svg/>"]}
+{"fn": "isDataURL", "args": ["DATA:image/svg+xml,<svg/>"]}
+{"fn": "parseImportedImageURL", "args": ["DATA:image/svg+xml,<svg/>"]}
+{"fn": "isDocumentAssetPath", "args": ["data"]}
+{"fn": "isDataURL", "args": ["data"]}
+{"fn": "parseImportedImageURL", "args": ["data"]}
+{"fn": "isDocumentAssetPath", "args": ["pen-import:ui/images/a.png"]}
+{"fn": "isDataURL", "args": ["pen-import:ui/images/a.png"]}
+{"fn": "parseImportedImageURL", "args": ["pen-import:ui/images/a.png"]}
+{"fn": "isDocumentAssetPath", "args": ["pen-import:/a.png"]}
+{"fn": "isDataURL", "args": ["pen-import:/a.png"]}
+{"fn": "parseImportedImageURL", "args": ["pen-import:/a.png"]}
+{"fn": "isDocumentAssetPath", "args": ["pen-import:ui"]}
+{"fn": "isDataURL", "args": ["pen-import:ui"]}
+{"fn": "parseImportedImageURL", "args": ["pen-import:ui"]}
+{"fn": "isDocumentAssetPath", "args": ["pen-import:"]}
+{"fn": "isDataURL", "args": ["pen-import:"]}
+{"fn": "parseImportedImageURL", "args": ["pen-import:"]}
+{"fn": "isDocumentAssetPath", "args": ["pen-import:a/b/c.png"]}
+{"fn": "isDataURL", "args": ["pen-import:a/b/c.png"]}
+{"fn": "parseImportedImageURL", "args": ["pen-import:a/b/c.png"]}
+{"fn": "isDocumentAssetPath", "args": ["pen-importx:ui/a.png"]}
+{"fn": "isDataURL", "args": ["pen-importx:ui/a.png"]}
+{"fn": "parseImportedImageURL", "args": ["pen-importx:ui/a.png"]}
+{"fn": "isDocumentAssetPath", "args": ["file:///tmp/x.png"]}
+{"fn": "isDataURL", "args": ["file:///tmp/x.png"]}
+{"fn": "parseImportedImageURL", "args": ["file:///tmp/x.png"]}
+{"fn": "isDocumentAssetPath", "args": ["blob:abc"]}
+{"fn": "isDataURL", "args": ["blob:abc"]}
+{"fn": "parseImportedImageURL", "args": ["blob:abc"]}
+{"fn": "isDocumentAssetPath", "args": ["my file.png"]}
+{"fn": "isDataURL", "args": ["my file.png"]}
+{"fn": "parseImportedImageURL", "args": ["my file.png"]}
+{"fn": "isDocumentAssetPath", "args": ["9abc:x"]}
+{"fn": "isDataURL", "args": ["9abc:x"]}
+{"fn": "parseImportedImageURL", "args": ["9abc:x"]}
+{"fn": "isDocumentAssetPath", "args": ["a+b.c-d:e"]}
+{"fn": "isDataURL", "args": ["a+b.c-d:e"]}
+{"fn": "parseImportedImageURL", "args": ["a+b.c-d:e"]}
+{"fn": "isDocumentAssetPath", "args": ["img/..png"]}
+{"fn": "isDataURL", "args": ["img/..png"]}
+{"fn": "parseImportedImageURL", "args": ["img/..png"]}
+{"fn": "isDocumentAssetPath", "args": ["img/.../x.png"]}
+{"fn": "isDataURL", "args": ["img/.../x.png"]}
+{"fn": "parseImportedImageURL", "args": ["img/.../x.png"]}
+{"fn": "isDocumentAssetPath", "args": ["\u65e5\u672c/\u753b\u50cf.png"]}
+{"fn": "isDataURL", "args": ["\u65e5\u672c/\u753b\u50cf.png"]}
+{"fn": "parseImportedImageURL", "args": ["\u65e5\u672c/\u753b\u50cf.png"]}
+{"fn":"iconName","args":["constructor","house"]}
+{"fn":"iconName","args":["constructor",""]}
+{"fn":"iconOptions","args":["constructor",400]}
+{"fn":"iconName","args":["__defineGetter__","house"]}
+{"fn":"iconName","args":["__defineGetter__",""]}
+{"fn":"iconOptions","args":["__defineGetter__",400]}
+{"fn":"iconName","args":["__defineSetter__","house"]}
+{"fn":"iconName","args":["__defineSetter__",""]}
+{"fn":"iconOptions","args":["__defineSetter__",400]}
+{"fn":"iconName","args":["hasOwnProperty","house"]}
+{"fn":"iconName","args":["hasOwnProperty",""]}
+{"fn":"iconOptions","args":["hasOwnProperty",400]}
+{"fn":"iconName","args":["__lookupGetter__","house"]}
+{"fn":"iconName","args":["__lookupGetter__",""]}
+{"fn":"iconOptions","args":["__lookupGetter__",400]}
+{"fn":"iconName","args":["__lookupSetter__","house"]}
+{"fn":"iconName","args":["__lookupSetter__",""]}
+{"fn":"iconOptions","args":["__lookupSetter__",400]}
+{"fn":"iconName","args":["isPrototypeOf","house"]}
+{"fn":"iconName","args":["isPrototypeOf",""]}
+{"fn":"iconOptions","args":["isPrototypeOf",400]}
+{"fn":"iconName","args":["propertyIsEnumerable","house"]}
+{"fn":"iconName","args":["propertyIsEnumerable",""]}
+{"fn":"iconOptions","args":["propertyIsEnumerable",400]}
+{"fn":"iconName","args":["toString","house"]}
+{"fn":"iconName","args":["toString",""]}
+{"fn":"iconOptions","args":["toString",400]}
+{"fn":"iconName","args":["valueOf","house"]}
+{"fn":"iconName","args":["valueOf",""]}
+{"fn":"iconOptions","args":["valueOf",400]}
+{"fn":"iconName","args":["__proto__","house"]}
+{"fn":"iconName","args":["__proto__",""]}
+{"fn":"iconOptions","args":["__proto__",400]}
+{"fn":"iconName","args":["toLocaleString","house"]}
+{"fn":"iconName","args":["toLocaleString",""]}
+{"fn":"iconOptions","args":["toLocaleString",400]}

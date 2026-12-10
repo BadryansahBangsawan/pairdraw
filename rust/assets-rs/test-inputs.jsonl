@@ -1,0 +1,40 @@
+{"fn":"iconName","args":["lucide","heart"]}
+{"fn":"iconName","args":["Material Symbols Rounded","settings"]}
+{"fn":"iconName","args":["phosphor","house"]}
+{"fn":"iconName","args":["lucide","star"]}
+{"fn":"iconName","args":["Material Symbols Rounded","star"]}
+{"fn":"iconName","args":["phosphor","star"]}
+{"fn":"iconName","args":["Material Symbols Rounded","home"]}
+{"fn":"iconName","args":["lucide","sun"]}
+{"fn":"iconName","args":["lucide","moon"]}
+{"fn":"iconName","args":["feather","star"]}
+{"fn":"iconName","args":["phosphor","airplane"]}
+{"fn":"iconName","args":["Material Symbols Outlined","dark_mode"]}
+{"fn":"iconName","args":["unknown","home"]}
+{"fn":"iconName","args":["feather","moon"]}
+{"fn":"iconName","args":["lucide","zap"]}
+{"fn":"iconName","args":["lucide","plus"]}
+{"fn":"iconOptions","args":["lucide",{"$undefined":true}]}
+{"fn":"iconOptions","args":["Material Symbols Rounded",300]}
+{"fn":"iconOptions","args":["phosphor",{"$undefined":true}]}
+{"fn":"iconOptions","args":["lucide",300]}
+{"fn":"iconOptions","args":["Material Symbols Rounded",{"$undefined":true}]}
+{"fn":"iconOptions","args":["phosphor",300]}
+{"fn":"iconOptions","args":["Material Symbols Rounded",0]}
+{"fn":"iconOptions","args":["Material Symbols Sharp",{"$undefined":true}]}
+{"fn":"iconOptions","args":["Material Symbols Sharp",650]}
+{"fn":"iconOptions","args":["lucide",650]}
+{"fn":"iconOptions","args":["Material Symbols Rounded",650]}
+{"fn":"iconOptions","args":["feather",{"$undefined":true}]}
+{"fn":"isDataURL","args":["../secret.png"]}
+{"fn":"isDataURL","args":["https://example.com/a.png"]}
+{"fn":"isDataURL","args":["/etc/a.png"]}
+{"fn":"isDataURL","args":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADElEQVR4nGP8zwACAAYIAQFazwZIAAAAAElFTkSuQmCC"]}
+{"fn":"isDocumentAssetPath","args":["./photo.png"]}
+{"fn":"isDocumentAssetPath","args":["../secret.png"]}
+{"fn":"isDocumentAssetPath","args":["https://example.com/a.png"]}
+{"fn":"isDocumentAssetPath","args":["/etc/a.png"]}
+{"fn":"isDocumentAssetPath","args":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADElEQVR4nGP8zwACAAYIAQFazwZIAAAAAElFTkSuQmCC"]}
+{"fn":"parseImportedImageURL","args":["../secret.png"]}
+{"fn":"parseImportedImageURL","args":["https://example.com/a.png"]}
+{"fn":"parseImportedImageURL","args":["/etc/a.png"]}

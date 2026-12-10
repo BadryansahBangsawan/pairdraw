@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/analyze/responsive/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-responsive-rs",
+  "exports": [
+    {
+      "name": "widthVariants",
+      "file": "packages/core/src/tools/analyze/responsive/widths.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "frameWidth",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "layoutFrameAtWidth",
+      "file": "packages/core/src/tools/analyze/responsive/widths.ts",
+      "line": 41,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

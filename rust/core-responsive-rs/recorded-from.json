@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/tools/analyze/responsive/",
+  "files": 2,
+  "fingerprint": "4caee971c3b8c48f",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 42,
+  "cases_hash": "8660cf3ebe730e46",
+  "generated": 42,
+  "dropped": 0,
+  "inapplicable": 0
+}

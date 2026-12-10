@@ -2,7 +2,7 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
-## State on 2026-12-10 (milestone 1 holds closed; SceneGraph S1 done, S2, S3, S5 running)
+## State on 2026-12-10 (milestone 1 holds closed; SceneGraph S1, S2, S3 done, S5 nearly)
 
 - The owner took the lead's recommendations on every hold (ADR-021 to ADR-025). ADR-026 records how
   shared crates are checked. ADR-027 to ADR-029 (accepted 2026-12-10) set the SceneGraph plan
@@ -46,9 +46,13 @@ Read `MAP.md` first. This file says where the last session stopped.
   visual bounds, snap, group bounds, draw order, comments, guides); `sg-geometry-rs`,
   `arrow-caps-rs` and `ancestor-turn-rs` take their arithmetic from `scene/geometry/`. `sg-script`
   keeps `-0` in node fields and gives slice ops node events (`Script::record_node_events`,
-  `take_recorded`, `with_slice_state`). S5 part 1 done: `sg-features-rs` 574/574, gate passed (plugin
-  data, statuses, design memory, behaviours, icon model, OkHCL payloads, FigJam readers); part 2
-  and the part 1b leftovers are being ported. S3 (variables) is running.
+  `take_recorded`, `with_slice_state`). S5 done except connector routing, `iconGlyph` and layout guides (plugin
+  data, statuses, design memory, behaviours, icon model, OkHCL, FigJam, shared styles, resize,
+  scaling, layout, connector queries, polygons); part 2
+  and the part 1b leftovers are done too (`sg-features-rs` 721/721). S3 done: the Graph owns the
+  variable tables (`scene/variables/`), the core paths call the bound-paint hooks, and
+  `sg-variables-graph-rs` reruns the S1 scripts with variables (1066/1066, gate passed).
+  `Graph::add_page` takes a `JsString`.
 
 
 ## State on 2026-12-09 (end of Phase 0)
@@ -162,7 +166,8 @@ been written, and nothing is wired or enabled.
 | `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | `readDrawIORoot` (xmldom `Element`) | 511/511; gate passed |
 | `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1), a thin layer over `shared/sg-script` | — | 922/923 plus 1 owner-approved known difference (clone overflow); gate passed with `--accept-known-diffs 1 --node-arg=--import=$(sh rust/parity/node-tools.sh)`; recording and known difference are `.gz`; the export line in `rust-anything.json` (663) is set by hand because `refresh` keeps a stale one and gate's error-cases check then fails |
 | `sg-spatial-rs` | `rust/parity/scene-graph/spatial.ts` (own root) | `runSpatialScript` (slice S2) on `runGraphScriptWith`: hit testing, 14 coordinate readers, bounds and visual bounds (`scene/geometry/`), `polygonVertices`, snap, group bounds and fitting, draw order, comments, guide owners (over recorded node events) | `listCommentThreads` (takes no graph; locale lowercasing) | 661/661; three gate runs passed; recording is `.gz`; `root` and the export line in `rust-anything.json` set by hand; the generator does not emit `guideOwnersOnPage`, so only hand scripts test guides; both drivers refuse polygons over 10,000 points (node's `Array.from` would hang) |
-| `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (readers and `withBehaviour`), the icon model, OkHCL payload read/clear, FigJam readers | part 2 (resize, scaling, layout, connectors, polygon) and the part 1b leftovers | 574/574; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand |
+| `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (with properties and missing bindings), the icon model, OkHCL payloads and `setNode*OkHCL`, FigJam readers and field builders, shared styles, `webCitation`, resize, scaling, layout, connector queries, polygons | connector routing (`routeConnector`, `layoutConnector`, `createConnector`, `hitsConnectorLine`), `iconGlyph`/`isIconModified` (key-order risk on regions and paints), layout guides | 721/721; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand; `webCitation` on the `url` crate with a fallback for the invalid Punycode hosts Node accepts; `localeCompare` on `icu_collator` |
+| `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution, the variable commands, bound-paint hooks; 506 S1 scripts rerun with variables | formula and expression values (no evaluator port), shader uniform bindings, `token-sources/` | 1066/1066; two gate runs passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
 | `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages) |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
@@ -298,8 +303,9 @@ an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathI
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
-In the slice drivers, a lone surrogate in an error message is lost (errors are Rust `String`s),
-and `Graph::add_page` takes `&str`, so a lone surrogate in a page name is lost (S3 is fixing it).
+In the slice drivers, a lone surrogate in an error message is lost (errors are Rust `String`s).
+`sg-features-rs` sorts with `icu_collator` where V8 uses ICU4C; the recorded strings agree, other
+scripts may not.
 In `sg-spatial-rs`, sorting spacing targets with NaN positions may order differently from V8, and
 parent cycles stop where TS loops forever in some walks.
 In `sg-connectors-rs`, a side or cap named `constructor` throws where TS gives NaN, and a string coordinate (`{x: "5"}`) is converted to a number where TS's `+` concatenates. fig lookup tables read own keys only. `sg-shaders-rs` does not resolve `Object.prototype` names (`@toString`); hex literals wider than 128 bits round differently in shaders, behaviours and figjam.
@@ -417,12 +423,12 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Finish S3 (variables) and commit S5 part 2 after it (its `scaling.rs` calls S3's
-   `find_instance_ancestor`); then S5's leftovers (connector routing, `iconGlyph`/`isIconModified`,
-   layout guides); then S4 instances (needs S3)
-   and S6/S7. Slice drivers live in `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith`
-   with a crate on `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own
-   `scene/` module files, and only the S3 lane edits `scene/mod.rs`.
+1. S4 instances, components and slots (needs S1 and S3, both done); then S6 variations/scaling on
+   instances and S7 checkpoint, transfer, undo. Also open: S5's connector routing, `iconGlyph` and
+   layout guides; S3's `token-sources/` and a formula evaluator. Slice drivers live in
+   `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on
+   `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own `scene/` module
+   files, and one lane at a time edits `scene/mod.rs`.
 2. On `shared/valibot`: the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`.
 3. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
 4. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.

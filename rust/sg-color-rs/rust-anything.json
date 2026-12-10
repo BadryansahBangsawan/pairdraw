@@ -1,0 +1,799 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/scene-graph/src/color/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-color-rs",
+  "exports": [
+    {
+      "name": "compositeOver",
+      "file": "packages/scene-graph/src/color/contrast.ts",
+      "line": 7,
+      "params": [
+        {
+          "name": "foreground",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "background",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "alpha",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "contrastRatio",
+      "file": "packages/scene-graph/src/color/contrast.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "Pick<Color, 'r' | 'g' | 'b'>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "Pick<Color, 'r' | 'g' | 'b'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "darkenForContrast",
+      "file": "packages/scene-graph/src/color/contrast.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "background",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "text",
+          "ts_type": "Pick<Color, 'r' | 'g' | 'b'>",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "ratio",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readableForeground",
+      "file": "packages/scene-graph/src/color/contrast.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "background",
+          "ts_type": "Pick<Color, 'r' | 'g' | 'b'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tryParseColor",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseColor",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 39,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToHex",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToHex8",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "alpha",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToHexRaw",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 53,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToRgba255",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToCSS",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 66,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToCSSCompact",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToDocumentCSS",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToPreviewCSS",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rgba255ToColor",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "r",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "g",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "a",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToFill",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "string | Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorDistance",
+      "file": "packages/scene-graph/src/color/index.ts",
+      "line": 113,
+      "params": [
+        {
+          "name": "c1",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "c2",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveOkHCLForPreview",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 105,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "OkHCLColor",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "ColorPreviewOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ResolvedRenderColor",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseDisplayableColor",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 211,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveRGBAForPreview",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 225,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "ColorPreviewOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ResolvedRenderColor",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToDisplayCSS",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 263,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "ColorPreviewOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getDefaultRenderColorSpace",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 267,
+      "params": [],
+      "returns": "('srgb' | 'display-p3')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeColor",
+      "file": "packages/scene-graph/src/color/normalize.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Partial<Color>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "okhclToRGBA",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "OkHCLColor",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "colorSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rgbaToOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "colorSpace",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "OkHCLColor",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "serializeOkHCLPayload",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "payload",
+          "ts_type": "OkHCLPayload",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseOkHCLPayload",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 100,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "OkHCLPayload | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fitsGamut",
+      "file": "packages/scene-graph/src/color/profile.ts",
+      "line": 34,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Pick<Color, 'r' | 'g' | 'b'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertColor",
+      "file": "packages/scene-graph/src/color/profile.ts",
+      "line": 53,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "gamut",
+          "ts_type": "('extend' | 'map')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorToProfileCSS",
+      "file": "packages/scene-graph/src/color/profile.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "linearSRGBMatrix",
+      "file": "packages/scene-graph/src/color/profile.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toExtendedSRGB",
+      "file": "packages/scene-graph/src/color/profile.ts",
+      "line": 103,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "fitIntoProfile",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 182,
+      "reason": "uses `CuloriColor`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveNodeFillColor",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 241,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveNodeStrokeColor",
+      "file": "packages/scene-graph/src/color/management.ts",
+      "line": 252,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setNodeFillOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 131,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "setNodeStrokeOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 153,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "clearNodeFillOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 175,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "clearNodeStrokeOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 179,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getNodeOkHCLPayloads",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 183,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getFillOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 187,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getStrokeOkHCL",
+      "file": "packages/scene-graph/src/color/okhcl.ts",
+      "line": 195,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

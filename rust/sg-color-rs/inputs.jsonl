@@ -1,0 +1,1794 @@
+{"fn": "tryParseColor", "args": [""]}
+{"fn": "parseColor", "args": [""]}
+{"fn": "colorToFill", "args": [""]}
+{"fn": "tryParseColor", "args": ["", "srgb"]}
+{"fn": "parseColor", "args": ["", "srgb"]}
+{"fn": "colorToFill", "args": ["", "srgb"]}
+{"fn": "tryParseColor", "args": ["", "display-p3"]}
+{"fn": "parseColor", "args": ["", "display-p3"]}
+{"fn": "colorToFill", "args": ["", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": [""]}
+{"fn": "tryParseColor", "args": ["  #FF8800  "]}
+{"fn": "parseColor", "args": ["  #FF8800  "]}
+{"fn": "colorToFill", "args": ["  #FF8800  "]}
+{"fn": "tryParseColor", "args": ["  #FF8800  ", "srgb"]}
+{"fn": "parseColor", "args": ["  #FF8800  ", "srgb"]}
+{"fn": "colorToFill", "args": ["  #FF8800  ", "srgb"]}
+{"fn": "tryParseColor", "args": ["  #FF8800  ", "display-p3"]}
+{"fn": "parseColor", "args": ["  #FF8800  ", "display-p3"]}
+{"fn": "colorToFill", "args": ["  #FF8800  ", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["  #FF8800  "]}
+{"fn": "tryParseColor", "args": ["#0000"]}
+{"fn": "parseColor", "args": ["#0000"]}
+{"fn": "colorToFill", "args": ["#0000"]}
+{"fn": "tryParseColor", "args": ["#0000", "srgb"]}
+{"fn": "parseColor", "args": ["#0000", "srgb"]}
+{"fn": "colorToFill", "args": ["#0000", "srgb"]}
+{"fn": "tryParseColor", "args": ["#0000", "display-p3"]}
+{"fn": "parseColor", "args": ["#0000", "display-p3"]}
+{"fn": "colorToFill", "args": ["#0000", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#0000"]}
+{"fn": "tryParseColor", "args": ["#0d99ff"]}
+{"fn": "parseColor", "args": ["#0d99ff"]}
+{"fn": "colorToFill", "args": ["#0d99ff"]}
+{"fn": "tryParseColor", "args": ["#0d99ff", "srgb"]}
+{"fn": "parseColor", "args": ["#0d99ff", "srgb"]}
+{"fn": "colorToFill", "args": ["#0d99ff", "srgb"]}
+{"fn": "tryParseColor", "args": ["#0d99ff", "display-p3"]}
+{"fn": "parseColor", "args": ["#0d99ff", "display-p3"]}
+{"fn": "colorToFill", "args": ["#0d99ff", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#0d99ff"]}
+{"fn": "tryParseColor", "args": ["#12345678"]}
+{"fn": "parseColor", "args": ["#12345678"]}
+{"fn": "colorToFill", "args": ["#12345678"]}
+{"fn": "tryParseColor", "args": ["#12345678", "srgb"]}
+{"fn": "parseColor", "args": ["#12345678", "srgb"]}
+{"fn": "colorToFill", "args": ["#12345678", "srgb"]}
+{"fn": "tryParseColor", "args": ["#12345678", "display-p3"]}
+{"fn": "parseColor", "args": ["#12345678", "display-p3"]}
+{"fn": "colorToFill", "args": ["#12345678", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#12345678"]}
+{"fn": "tryParseColor", "args": ["#14ae5c"]}
+{"fn": "parseColor", "args": ["#14ae5c"]}
+{"fn": "colorToFill", "args": ["#14ae5c"]}
+{"fn": "tryParseColor", "args": ["#14ae5c", "srgb"]}
+{"fn": "parseColor", "args": ["#14ae5c", "srgb"]}
+{"fn": "colorToFill", "args": ["#14ae5c", "srgb"]}
+{"fn": "tryParseColor", "args": ["#14ae5c", "display-p3"]}
+{"fn": "parseColor", "args": ["#14ae5c", "display-p3"]}
+{"fn": "colorToFill", "args": ["#14ae5c", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#14ae5c"]}
+{"fn": "tryParseColor", "args": ["#8a8a8a"]}
+{"fn": "parseColor", "args": ["#8a8a8a"]}
+{"fn": "colorToFill", "args": ["#8a8a8a"]}
+{"fn": "tryParseColor", "args": ["#8a8a8a", "srgb"]}
+{"fn": "parseColor", "args": ["#8a8a8a", "srgb"]}
+{"fn": "colorToFill", "args": ["#8a8a8a", "srgb"]}
+{"fn": "tryParseColor", "args": ["#8a8a8a", "display-p3"]}
+{"fn": "parseColor", "args": ["#8a8a8a", "display-p3"]}
+{"fn": "colorToFill", "args": ["#8a8a8a", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#8a8a8a"]}
+{"fn": "tryParseColor", "args": ["#9747ff"]}
+{"fn": "parseColor", "args": ["#9747ff"]}
+{"fn": "colorToFill", "args": ["#9747ff"]}
+{"fn": "tryParseColor", "args": ["#9747ff", "srgb"]}
+{"fn": "parseColor", "args": ["#9747ff", "srgb"]}
+{"fn": "colorToFill", "args": ["#9747ff", "srgb"]}
+{"fn": "tryParseColor", "args": ["#9747ff", "display-p3"]}
+{"fn": "parseColor", "args": ["#9747ff", "display-p3"]}
+{"fn": "colorToFill", "args": ["#9747ff", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#9747ff"]}
+{"fn": "tryParseColor", "args": ["#ABCDEF80"]}
+{"fn": "parseColor", "args": ["#ABCDEF80"]}
+{"fn": "colorToFill", "args": ["#ABCDEF80"]}
+{"fn": "tryParseColor", "args": ["#ABCDEF80", "srgb"]}
+{"fn": "parseColor", "args": ["#ABCDEF80", "srgb"]}
+{"fn": "colorToFill", "args": ["#ABCDEF80", "srgb"]}
+{"fn": "tryParseColor", "args": ["#ABCDEF80", "display-p3"]}
+{"fn": "parseColor", "args": ["#ABCDEF80", "display-p3"]}
+{"fn": "colorToFill", "args": ["#ABCDEF80", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#ABCDEF80"]}
+{"fn": "tryParseColor", "args": ["#abc"]}
+{"fn": "parseColor", "args": ["#abc"]}
+{"fn": "colorToFill", "args": ["#abc"]}
+{"fn": "tryParseColor", "args": ["#abc", "srgb"]}
+{"fn": "parseColor", "args": ["#abc", "srgb"]}
+{"fn": "colorToFill", "args": ["#abc", "srgb"]}
+{"fn": "tryParseColor", "args": ["#abc", "display-p3"]}
+{"fn": "parseColor", "args": ["#abc", "display-p3"]}
+{"fn": "colorToFill", "args": ["#abc", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#abc"]}
+{"fn": "tryParseColor", "args": ["#abcd"]}
+{"fn": "parseColor", "args": ["#abcd"]}
+{"fn": "colorToFill", "args": ["#abcd"]}
+{"fn": "tryParseColor", "args": ["#abcd", "srgb"]}
+{"fn": "parseColor", "args": ["#abcd", "srgb"]}
+{"fn": "colorToFill", "args": ["#abcd", "srgb"]}
+{"fn": "tryParseColor", "args": ["#abcd", "display-p3"]}
+{"fn": "parseColor", "args": ["#abcd", "display-p3"]}
+{"fn": "colorToFill", "args": ["#abcd", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#abcd"]}
+{"fn": "tryParseColor", "args": ["#b3b3b3"]}
+{"fn": "parseColor", "args": ["#b3b3b3"]}
+{"fn": "colorToFill", "args": ["#b3b3b3"]}
+{"fn": "tryParseColor", "args": ["#b3b3b3", "srgb"]}
+{"fn": "parseColor", "args": ["#b3b3b3", "srgb"]}
+{"fn": "colorToFill", "args": ["#b3b3b3", "srgb"]}
+{"fn": "tryParseColor", "args": ["#b3b3b3", "display-p3"]}
+{"fn": "parseColor", "args": ["#b3b3b3", "display-p3"]}
+{"fn": "colorToFill", "args": ["#b3b3b3", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#b3b3b3"]}
+{"fn": "tryParseColor", "args": ["#f24822"]}
+{"fn": "parseColor", "args": ["#f24822"]}
+{"fn": "colorToFill", "args": ["#f24822"]}
+{"fn": "tryParseColor", "args": ["#f24822", "srgb"]}
+{"fn": "parseColor", "args": ["#f24822", "srgb"]}
+{"fn": "colorToFill", "args": ["#f24822", "srgb"]}
+{"fn": "tryParseColor", "args": ["#f24822", "display-p3"]}
+{"fn": "parseColor", "args": ["#f24822", "display-p3"]}
+{"fn": "colorToFill", "args": ["#f24822", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#f24822"]}
+{"fn": "tryParseColor", "args": ["#ff0000"]}
+{"fn": "parseColor", "args": ["#ff0000"]}
+{"fn": "colorToFill", "args": ["#ff0000"]}
+{"fn": "tryParseColor", "args": ["#ff0000", "srgb"]}
+{"fn": "parseColor", "args": ["#ff0000", "srgb"]}
+{"fn": "colorToFill", "args": ["#ff0000", "srgb"]}
+{"fn": "tryParseColor", "args": ["#ff0000", "display-p3"]}
+{"fn": "parseColor", "args": ["#ff0000", "display-p3"]}
+{"fn": "colorToFill", "args": ["#ff0000", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["#ff0000"]}
+{"fn": "tryParseColor", "args": ["RebeccaPurple"]}
+{"fn": "parseColor", "args": ["RebeccaPurple"]}
+{"fn": "colorToFill", "args": ["RebeccaPurple"]}
+{"fn": "tryParseColor", "args": ["RebeccaPurple", "srgb"]}
+{"fn": "parseColor", "args": ["RebeccaPurple", "srgb"]}
+{"fn": "colorToFill", "args": ["RebeccaPurple", "srgb"]}
+{"fn": "tryParseColor", "args": ["RebeccaPurple", "display-p3"]}
+{"fn": "parseColor", "args": ["RebeccaPurple", "display-p3"]}
+{"fn": "colorToFill", "args": ["RebeccaPurple", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["RebeccaPurple"]}
+{"fn": "tryParseColor", "args": ["TRANSPARENT"]}
+{"fn": "parseColor", "args": ["TRANSPARENT"]}
+{"fn": "colorToFill", "args": ["TRANSPARENT"]}
+{"fn": "tryParseColor", "args": ["TRANSPARENT", "srgb"]}
+{"fn": "parseColor", "args": ["TRANSPARENT", "srgb"]}
+{"fn": "colorToFill", "args": ["TRANSPARENT", "srgb"]}
+{"fn": "tryParseColor", "args": ["TRANSPARENT", "display-p3"]}
+{"fn": "parseColor", "args": ["TRANSPARENT", "display-p3"]}
+{"fn": "colorToFill", "args": ["TRANSPARENT", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["TRANSPARENT"]}
+{"fn": "tryParseColor", "args": ["color("]}
+{"fn": "parseColor", "args": ["color("]}
+{"fn": "colorToFill", "args": ["color("]}
+{"fn": "tryParseColor", "args": ["color(", "srgb"]}
+{"fn": "parseColor", "args": ["color(", "srgb"]}
+{"fn": "colorToFill", "args": ["color(", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(", "display-p3"]}
+{"fn": "parseColor", "args": ["color(", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color("]}
+{"fn": "tryParseColor", "args": ["color(--jzazbz 0.1 0 0)"]}
+{"fn": "parseColor", "args": ["color(--jzazbz 0.1 0 0)"]}
+{"fn": "colorToFill", "args": ["color(--jzazbz 0.1 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(--jzazbz 0.1 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["color(--jzazbz 0.1 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(--jzazbz 0.1 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(--jzazbz 0.1 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(--jzazbz 0.1 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(--jzazbz 0.1 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(--jzazbz 0.1 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(a98-rgb 0.2 0.8 0.3)"]}
+{"fn": "parseColor", "args": ["color(a98-rgb 0.2 0.8 0.3)"]}
+{"fn": "colorToFill", "args": ["color(a98-rgb 0.2 0.8 0.3)"]}
+{"fn": "tryParseColor", "args": ["color(a98-rgb 0.2 0.8 0.3)", "srgb"]}
+{"fn": "parseColor", "args": ["color(a98-rgb 0.2 0.8 0.3)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(a98-rgb 0.2 0.8 0.3)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(a98-rgb 0.2 0.8 0.3)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(a98-rgb 0.2 0.8 0.3)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(a98-rgb 0.2 0.8 0.3)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(a98-rgb 0.2 0.8 0.3)"]}
+{"fn": "tryParseColor", "args": ["color(a98-rgb 1 0 0)"]}
+{"fn": "parseColor", "args": ["color(a98-rgb 1 0 0)"]}
+{"fn": "colorToFill", "args": ["color(a98-rgb 1 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(a98-rgb 1 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["color(a98-rgb 1 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(a98-rgb 1 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(a98-rgb 1 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(a98-rgb 1 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(a98-rgb 1 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(a98-rgb 1 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(constructor 1 2 3)"]}
+{"fn": "parseColor", "args": ["color(constructor 1 2 3)"]}
+{"fn": "colorToFill", "args": ["color(constructor 1 2 3)"]}
+{"fn": "tryParseColor", "args": ["color(constructor 1 2 3)", "srgb"]}
+{"fn": "parseColor", "args": ["color(constructor 1 2 3)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(constructor 1 2 3)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(constructor 1 2 3)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(constructor 1 2 3)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(constructor 1 2 3)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(constructor 1 2 3)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 0 1 0 / 0.4)"]}
+{"fn": "parseColor", "args": ["color(display-p3 0 1 0 / 0.4)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 0 1 0 / 0.4)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 0 1 0 / 0.4)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 0 1 0 / 0.4)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 0 1 0 / 0.4)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 0 1 0 / 0.4)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 0 1 0 / 0.4)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 0 1 0 / 0.4)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 0 1 0 / 0.4)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)"]}
+{"fn": "parseColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 0.1 0.9 0.2 / 0.4)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1 0 0"]}
+{"fn": "parseColor", "args": ["color(display-p3 1 0 0"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1 0 0"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1 0 0", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 1 0 0", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1 0 0", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1 0 0", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 1 0 0", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1 0 0", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 1 0 0"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "parseColor", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 1 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 1 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1e999 0 0)"]}
+{"fn": "parseColor", "args": ["color(display-p3 1e999 0 0)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1e999 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1e999 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 1e999 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1e999 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 1e999 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 1e999 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 1e999 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 1e999 0 0)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 2 2 2)"]}
+{"fn": "parseColor", "args": ["color(display-p3 2 2 2)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 2 2 2)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 2 2 2)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 2 2 2)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 2 2 2)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 2 2 2)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 2 2 2)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 2 2 2)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 2 2 2)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 50% none 20%)"]}
+{"fn": "parseColor", "args": ["color(display-p3 50% none 20%)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 50% none 20%)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 50% none 20%)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 50% none 20%)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 50% none 20%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 50% none 20%)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 50% none 20%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 50% none 20%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 50% none 20%)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 none 0.5 1)"]}
+{"fn": "parseColor", "args": ["color(display-p3 none 0.5 1)"]}
+{"fn": "colorToFill", "args": ["color(display-p3 none 0.5 1)"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 none 0.5 1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(display-p3 none 0.5 1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(display-p3 none 0.5 1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(display-p3 none 0.5 1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(display-p3 none 0.5 1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(display-p3 none 0.5 1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(display-p3 none 0.5 1)"]}
+{"fn": "tryParseColor", "args": ["color(foo 1 2 3)"]}
+{"fn": "parseColor", "args": ["color(foo 1 2 3)"]}
+{"fn": "colorToFill", "args": ["color(foo 1 2 3)"]}
+{"fn": "tryParseColor", "args": ["color(foo 1 2 3)", "srgb"]}
+{"fn": "parseColor", "args": ["color(foo 1 2 3)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(foo 1 2 3)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(foo 1 2 3)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(foo 1 2 3)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(foo 1 2 3)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(foo 1 2 3)"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.01 0.02 1)"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.01 0.02 1)"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.01 0.02 1)"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.01 0.02 1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.01 0.02 1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.01 0.02 1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.01 0.02 1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.01 0.02 1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.01 0.02 1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(prophoto-rgb 0.01 0.02 1)"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.4 0.5 0.6)"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "srgb"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.4 0.5 0.6)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(prophoto-rgb 0.4 0.5 0.6)"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.4 0.8 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.4 0.8 0.1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(prophoto-rgb 0.4 0.8 0.1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(prophoto-rgb 0.4 0.8 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 0.001 0.5 0.5)"]}
+{"fn": "parseColor", "args": ["color(rec2020 0.001 0.5 0.5)"]}
+{"fn": "colorToFill", "args": ["color(rec2020 0.001 0.5 0.5)"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 0.001 0.5 0.5)", "srgb"]}
+{"fn": "parseColor", "args": ["color(rec2020 0.001 0.5 0.5)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(rec2020 0.001 0.5 0.5)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 0.001 0.5 0.5)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(rec2020 0.001 0.5 0.5)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(rec2020 0.001 0.5 0.5)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(rec2020 0.001 0.5 0.5)"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 0.9 0.1 0.1)"]}
+{"fn": "parseColor", "args": ["color(rec2020 0.9 0.1 0.1)"]}
+{"fn": "colorToFill", "args": ["color(rec2020 0.9 0.1 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 0.9 0.1 0.1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(rec2020 0.9 0.1 0.1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(rec2020 0.9 0.1 0.1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(rec2020 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(rec2020 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(rec2020 0.9 0.1 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 1 0 1)"]}
+{"fn": "parseColor", "args": ["color(rec2020 1 0 1)"]}
+{"fn": "colorToFill", "args": ["color(rec2020 1 0 1)"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 1 0 1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(rec2020 1 0 1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(rec2020 1 0 1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(rec2020 1 0 1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(rec2020 1 0 1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(rec2020 1 0 1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(rec2020 1 0 1)"]}
+{"fn": "tryParseColor", "args": ["color(srgb 0.5 0.2 0.1)"]}
+{"fn": "parseColor", "args": ["color(srgb 0.5 0.2 0.1)"]}
+{"fn": "colorToFill", "args": ["color(srgb 0.5 0.2 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(srgb 0.5 0.2 0.1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(srgb 0.5 0.2 0.1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(srgb 0.5 0.2 0.1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(srgb 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(srgb 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(srgb 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(srgb 0.5 0.2 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(srgb 1.2 -0.1 0.5)"]}
+{"fn": "parseColor", "args": ["color(srgb 1.2 -0.1 0.5)"]}
+{"fn": "colorToFill", "args": ["color(srgb 1.2 -0.1 0.5)"]}
+{"fn": "tryParseColor", "args": ["color(srgb 1.2 -0.1 0.5)", "srgb"]}
+{"fn": "parseColor", "args": ["color(srgb 1.2 -0.1 0.5)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(srgb 1.2 -0.1 0.5)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(srgb 1.2 -0.1 0.5)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(srgb 1.2 -0.1 0.5)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(srgb 1.2 -0.1 0.5)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(srgb 1.2 -0.1 0.5)"]}
+{"fn": "tryParseColor", "args": ["color(srgb-linear 0.5 0.2 0.1)"]}
+{"fn": "parseColor", "args": ["color(srgb-linear 0.5 0.2 0.1)"]}
+{"fn": "colorToFill", "args": ["color(srgb-linear 0.5 0.2 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(srgb-linear 0.5 0.2 0.1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(srgb-linear 0.5 0.2 0.1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(srgb-linear 0.5 0.2 0.1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(srgb-linear 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(srgb-linear 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(srgb-linear 0.5 0.2 0.1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(srgb-linear 0.5 0.2 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(xyz 0.3 0.4 0.5)"]}
+{"fn": "parseColor", "args": ["color(xyz 0.3 0.4 0.5)"]}
+{"fn": "colorToFill", "args": ["color(xyz 0.3 0.4 0.5)"]}
+{"fn": "tryParseColor", "args": ["color(xyz 0.3 0.4 0.5)", "srgb"]}
+{"fn": "parseColor", "args": ["color(xyz 0.3 0.4 0.5)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(xyz 0.3 0.4 0.5)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(xyz 0.3 0.4 0.5)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(xyz 0.3 0.4 0.5)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(xyz 0.3 0.4 0.5)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(xyz 0.3 0.4 0.5)"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d50 0.2 0.1 0.6)"]}
+{"fn": "parseColor", "args": ["color(xyz-d50 0.2 0.1 0.6)"]}
+{"fn": "colorToFill", "args": ["color(xyz-d50 0.2 0.1 0.6)"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d50 0.2 0.1 0.6)", "srgb"]}
+{"fn": "parseColor", "args": ["color(xyz-d50 0.2 0.1 0.6)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(xyz-d50 0.2 0.1 0.6)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d50 0.2 0.1 0.6)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(xyz-d50 0.2 0.1 0.6)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(xyz-d50 0.2 0.1 0.6)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(xyz-d50 0.2 0.1 0.6)"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d50 0.3 0.4 0.2)"]}
+{"fn": "parseColor", "args": ["color(xyz-d50 0.3 0.4 0.2)"]}
+{"fn": "colorToFill", "args": ["color(xyz-d50 0.3 0.4 0.2)"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d50 0.3 0.4 0.2)", "srgb"]}
+{"fn": "parseColor", "args": ["color(xyz-d50 0.3 0.4 0.2)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(xyz-d50 0.3 0.4 0.2)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d50 0.3 0.4 0.2)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(xyz-d50 0.3 0.4 0.2)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(xyz-d50 0.3 0.4 0.2)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(xyz-d50 0.3 0.4 0.2)"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d65 0.9 0.1 0.1)"]}
+{"fn": "parseColor", "args": ["color(xyz-d65 0.9 0.1 0.1)"]}
+{"fn": "colorToFill", "args": ["color(xyz-d65 0.9 0.1 0.1)"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d65 0.9 0.1 0.1)", "srgb"]}
+{"fn": "parseColor", "args": ["color(xyz-d65 0.9 0.1 0.1)", "srgb"]}
+{"fn": "colorToFill", "args": ["color(xyz-d65 0.9 0.1 0.1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["color(xyz-d65 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "parseColor", "args": ["color(xyz-d65 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["color(xyz-d65 0.9 0.1 0.1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["color(xyz-d65 0.9 0.1 0.1)"]}
+{"fn": "tryParseColor", "args": ["display-p3"]}
+{"fn": "parseColor", "args": ["display-p3"]}
+{"fn": "colorToFill", "args": ["display-p3"]}
+{"fn": "tryParseColor", "args": ["display-p3", "srgb"]}
+{"fn": "parseColor", "args": ["display-p3", "srgb"]}
+{"fn": "colorToFill", "args": ["display-p3", "srgb"]}
+{"fn": "tryParseColor", "args": ["display-p3", "display-p3"]}
+{"fn": "parseColor", "args": ["display-p3", "display-p3"]}
+{"fn": "colorToFill", "args": ["display-p3", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["display-p3"]}
+{"fn": "tryParseColor", "args": ["hsl(-60 100% 50%)"]}
+{"fn": "parseColor", "args": ["hsl(-60 100% 50%)"]}
+{"fn": "colorToFill", "args": ["hsl(-60 100% 50%)"]}
+{"fn": "tryParseColor", "args": ["hsl(-60 100% 50%)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(-60 100% 50%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(-60 100% 50%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(-60 100% 50%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(-60 100% 50%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(-60 100% 50%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(-60 100% 50%)"]}
+{"fn": "tryParseColor", "args": ["hsl(120 100% 50% / 0.25)"]}
+{"fn": "parseColor", "args": ["hsl(120 100% 50% / 0.25)"]}
+{"fn": "colorToFill", "args": ["hsl(120 100% 50% / 0.25)"]}
+{"fn": "tryParseColor", "args": ["hsl(120 100% 50% / 0.25)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(120 100% 50% / 0.25)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(120 100% 50% / 0.25)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(120 100% 50% / 0.25)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(120 100% 50% / 0.25)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(120 100% 50% / 0.25)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(120 100% 50% / 0.25)"]}
+{"fn": "tryParseColor", "args": ["hsl(120deg 100% 25%)"]}
+{"fn": "parseColor", "args": ["hsl(120deg 100% 25%)"]}
+{"fn": "colorToFill", "args": ["hsl(120deg 100% 25%)"]}
+{"fn": "tryParseColor", "args": ["hsl(120deg 100% 25%)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(120deg 100% 25%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(120deg 100% 25%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(120deg 100% 25%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(120deg 100% 25%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(120deg 100% 25%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(120deg 100% 25%)"]}
+{"fn": "tryParseColor", "args": ["hsl(200 50% 40%)"]}
+{"fn": "parseColor", "args": ["hsl(200 50% 40%)"]}
+{"fn": "colorToFill", "args": ["hsl(200 50% 40%)"]}
+{"fn": "tryParseColor", "args": ["hsl(200 50% 40%)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(200 50% 40%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(200 50% 40%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(200 50% 40%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(200 50% 40%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(200 50% 40%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(200 50% 40%)"]}
+{"fn": "tryParseColor", "args": ["hsl(200, 50%, 40%)"]}
+{"fn": "parseColor", "args": ["hsl(200, 50%, 40%)"]}
+{"fn": "colorToFill", "args": ["hsl(200, 50%, 40%)"]}
+{"fn": "tryParseColor", "args": ["hsl(200, 50%, 40%)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(200, 50%, 40%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(200, 50%, 40%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(200, 50%, 40%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(200, 50%, 40%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(200, 50%, 40%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(200, 50%, 40%)"]}
+{"fn": "tryParseColor", "args": ["hsl(400deg 50% 50%)"]}
+{"fn": "parseColor", "args": ["hsl(400deg 50% 50%)"]}
+{"fn": "colorToFill", "args": ["hsl(400deg 50% 50%)"]}
+{"fn": "tryParseColor", "args": ["hsl(400deg 50% 50%)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(400deg 50% 50%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(400deg 50% 50%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(400deg 50% 50%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(400deg 50% 50%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(400deg 50% 50%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(400deg 50% 50%)"]}
+{"fn": "tryParseColor", "args": ["hsl(400grad 100% 50% / 20%)"]}
+{"fn": "parseColor", "args": ["hsl(400grad 100% 50% / 20%)"]}
+{"fn": "colorToFill", "args": ["hsl(400grad 100% 50% / 20%)"]}
+{"fn": "tryParseColor", "args": ["hsl(400grad 100% 50% / 20%)", "srgb"]}
+{"fn": "parseColor", "args": ["hsl(400grad 100% 50% / 20%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsl(400grad 100% 50% / 20%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsl(400grad 100% 50% / 20%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsl(400grad 100% 50% / 20%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsl(400grad 100% 50% / 20%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsl(400grad 100% 50% / 20%)"]}
+{"fn": "tryParseColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)"]}
+{"fn": "parseColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)"]}
+{"fn": "colorToFill", "args": ["hsla(1.5rad, 20%, 80%, 0.3)"]}
+{"fn": "tryParseColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "srgb"]}
+{"fn": "parseColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "srgb"]}
+{"fn": "colorToFill", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "display-p3"]}
+{"fn": "parseColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hsla(1.5rad, 20%, 80%, 0.3)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hsla(1.5rad, 20%, 80%, 0.3)"]}
+{"fn": "tryParseColor", "args": ["hwb(120 20% 30%)"]}
+{"fn": "parseColor", "args": ["hwb(120 20% 30%)"]}
+{"fn": "colorToFill", "args": ["hwb(120 20% 30%)"]}
+{"fn": "tryParseColor", "args": ["hwb(120 20% 30%)", "srgb"]}
+{"fn": "parseColor", "args": ["hwb(120 20% 30%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hwb(120 20% 30%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hwb(120 20% 30%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hwb(120 20% 30%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hwb(120 20% 30%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hwb(120 20% 30%)"]}
+{"fn": "tryParseColor", "args": ["hwb(200 30% 40%)"]}
+{"fn": "parseColor", "args": ["hwb(200 30% 40%)"]}
+{"fn": "colorToFill", "args": ["hwb(200 30% 40%)"]}
+{"fn": "tryParseColor", "args": ["hwb(200 30% 40%)", "srgb"]}
+{"fn": "parseColor", "args": ["hwb(200 30% 40%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hwb(200 30% 40%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hwb(200 30% 40%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hwb(200 30% 40%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hwb(200 30% 40%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hwb(200 30% 40%)"]}
+{"fn": "tryParseColor", "args": ["hwb(30deg 60% 60%)"]}
+{"fn": "parseColor", "args": ["hwb(30deg 60% 60%)"]}
+{"fn": "colorToFill", "args": ["hwb(30deg 60% 60%)"]}
+{"fn": "tryParseColor", "args": ["hwb(30deg 60% 60%)", "srgb"]}
+{"fn": "parseColor", "args": ["hwb(30deg 60% 60%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hwb(30deg 60% 60%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hwb(30deg 60% 60%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hwb(30deg 60% 60%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hwb(30deg 60% 60%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hwb(30deg 60% 60%)"]}
+{"fn": "tryParseColor", "args": ["hwb(90 70% 60%)"]}
+{"fn": "parseColor", "args": ["hwb(90 70% 60%)"]}
+{"fn": "colorToFill", "args": ["hwb(90 70% 60%)"]}
+{"fn": "tryParseColor", "args": ["hwb(90 70% 60%)", "srgb"]}
+{"fn": "parseColor", "args": ["hwb(90 70% 60%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hwb(90 70% 60%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hwb(90 70% 60%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hwb(90 70% 60%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hwb(90 70% 60%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hwb(90 70% 60%)"]}
+{"fn": "tryParseColor", "args": ["hwb(none 10% 10%)"]}
+{"fn": "parseColor", "args": ["hwb(none 10% 10%)"]}
+{"fn": "colorToFill", "args": ["hwb(none 10% 10%)"]}
+{"fn": "tryParseColor", "args": ["hwb(none 10% 10%)", "srgb"]}
+{"fn": "parseColor", "args": ["hwb(none 10% 10%)", "srgb"]}
+{"fn": "colorToFill", "args": ["hwb(none 10% 10%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["hwb(none 10% 10%)", "display-p3"]}
+{"fn": "parseColor", "args": ["hwb(none 10% 10%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["hwb(none 10% 10%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["hwb(none 10% 10%)"]}
+{"fn": "tryParseColor", "args": ["lab(1e999 0 0)"]}
+{"fn": "parseColor", "args": ["lab(1e999 0 0)"]}
+{"fn": "colorToFill", "args": ["lab(1e999 0 0)"]}
+{"fn": "tryParseColor", "args": ["lab(1e999 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["lab(1e999 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["lab(1e999 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lab(1e999 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["lab(1e999 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lab(1e999 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lab(1e999 0 0)"]}
+{"fn": "tryParseColor", "args": ["lab(50 40 -20)"]}
+{"fn": "parseColor", "args": ["lab(50 40 -20)"]}
+{"fn": "colorToFill", "args": ["lab(50 40 -20)"]}
+{"fn": "tryParseColor", "args": ["lab(50 40 -20)", "srgb"]}
+{"fn": "parseColor", "args": ["lab(50 40 -20)", "srgb"]}
+{"fn": "colorToFill", "args": ["lab(50 40 -20)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lab(50 40 -20)", "display-p3"]}
+{"fn": "parseColor", "args": ["lab(50 40 -20)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lab(50 40 -20)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lab(50 40 -20)"]}
+{"fn": "tryParseColor", "args": ["lab(50% 40% -20% / 0.5)"]}
+{"fn": "parseColor", "args": ["lab(50% 40% -20% / 0.5)"]}
+{"fn": "colorToFill", "args": ["lab(50% 40% -20% / 0.5)"]}
+{"fn": "tryParseColor", "args": ["lab(50% 40% -20% / 0.5)", "srgb"]}
+{"fn": "parseColor", "args": ["lab(50% 40% -20% / 0.5)", "srgb"]}
+{"fn": "colorToFill", "args": ["lab(50% 40% -20% / 0.5)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lab(50% 40% -20% / 0.5)", "display-p3"]}
+{"fn": "parseColor", "args": ["lab(50% 40% -20% / 0.5)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lab(50% 40% -20% / 0.5)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lab(50% 40% -20% / 0.5)"]}
+{"fn": "tryParseColor", "args": ["lab(90 -120 100)"]}
+{"fn": "parseColor", "args": ["lab(90 -120 100)"]}
+{"fn": "colorToFill", "args": ["lab(90 -120 100)"]}
+{"fn": "tryParseColor", "args": ["lab(90 -120 100)", "srgb"]}
+{"fn": "parseColor", "args": ["lab(90 -120 100)", "srgb"]}
+{"fn": "colorToFill", "args": ["lab(90 -120 100)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lab(90 -120 100)", "display-p3"]}
+{"fn": "parseColor", "args": ["lab(90 -120 100)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lab(90 -120 100)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lab(90 -120 100)"]}
+{"fn": "tryParseColor", "args": ["lab(90 -120 90)"]}
+{"fn": "parseColor", "args": ["lab(90 -120 90)"]}
+{"fn": "colorToFill", "args": ["lab(90 -120 90)"]}
+{"fn": "tryParseColor", "args": ["lab(90 -120 90)", "srgb"]}
+{"fn": "parseColor", "args": ["lab(90 -120 90)", "srgb"]}
+{"fn": "colorToFill", "args": ["lab(90 -120 90)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lab(90 -120 90)", "display-p3"]}
+{"fn": "parseColor", "args": ["lab(90 -120 90)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lab(90 -120 90)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lab(90 -120 90)"]}
+{"fn": "tryParseColor", "args": ["lch(30 140 300)"]}
+{"fn": "parseColor", "args": ["lch(30 140 300)"]}
+{"fn": "colorToFill", "args": ["lch(30 140 300)"]}
+{"fn": "tryParseColor", "args": ["lch(30 140 300)", "srgb"]}
+{"fn": "parseColor", "args": ["lch(30 140 300)", "srgb"]}
+{"fn": "colorToFill", "args": ["lch(30 140 300)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lch(30 140 300)", "display-p3"]}
+{"fn": "parseColor", "args": ["lch(30 140 300)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lch(30 140 300)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lch(30 140 300)"]}
+{"fn": "tryParseColor", "args": ["lch(40% 50 none / 0.7)"]}
+{"fn": "parseColor", "args": ["lch(40% 50 none / 0.7)"]}
+{"fn": "colorToFill", "args": ["lch(40% 50 none / 0.7)"]}
+{"fn": "tryParseColor", "args": ["lch(40% 50 none / 0.7)", "srgb"]}
+{"fn": "parseColor", "args": ["lch(40% 50 none / 0.7)", "srgb"]}
+{"fn": "colorToFill", "args": ["lch(40% 50 none / 0.7)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lch(40% 50 none / 0.7)", "display-p3"]}
+{"fn": "parseColor", "args": ["lch(40% 50 none / 0.7)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lch(40% 50 none / 0.7)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lch(40% 50 none / 0.7)"]}
+{"fn": "tryParseColor", "args": ["lch(60 130 300)"]}
+{"fn": "parseColor", "args": ["lch(60 130 300)"]}
+{"fn": "colorToFill", "args": ["lch(60 130 300)"]}
+{"fn": "tryParseColor", "args": ["lch(60 130 300)", "srgb"]}
+{"fn": "parseColor", "args": ["lch(60 130 300)", "srgb"]}
+{"fn": "colorToFill", "args": ["lch(60 130 300)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lch(60 130 300)", "display-p3"]}
+{"fn": "parseColor", "args": ["lch(60 130 300)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lch(60 130 300)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lch(60 130 300)"]}
+{"fn": "tryParseColor", "args": ["lch(60 200 30)"]}
+{"fn": "parseColor", "args": ["lch(60 200 30)"]}
+{"fn": "colorToFill", "args": ["lch(60 200 30)"]}
+{"fn": "tryParseColor", "args": ["lch(60 200 30)", "srgb"]}
+{"fn": "parseColor", "args": ["lch(60 200 30)", "srgb"]}
+{"fn": "colorToFill", "args": ["lch(60 200 30)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lch(60 200 30)", "display-p3"]}
+{"fn": "parseColor", "args": ["lch(60 200 30)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lch(60 200 30)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lch(60 200 30)"]}
+{"fn": "tryParseColor", "args": ["lch(60 80 30)"]}
+{"fn": "parseColor", "args": ["lch(60 80 30)"]}
+{"fn": "colorToFill", "args": ["lch(60 80 30)"]}
+{"fn": "tryParseColor", "args": ["lch(60 80 30)", "srgb"]}
+{"fn": "parseColor", "args": ["lch(60 80 30)", "srgb"]}
+{"fn": "colorToFill", "args": ["lch(60 80 30)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lch(60 80 30)", "display-p3"]}
+{"fn": "parseColor", "args": ["lch(60 80 30)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lch(60 80 30)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lch(60 80 30)"]}
+{"fn": "tryParseColor", "args": ["lch(none 50 120)"]}
+{"fn": "parseColor", "args": ["lch(none 50 120)"]}
+{"fn": "colorToFill", "args": ["lch(none 50 120)"]}
+{"fn": "tryParseColor", "args": ["lch(none 50 120)", "srgb"]}
+{"fn": "parseColor", "args": ["lch(none 50 120)", "srgb"]}
+{"fn": "colorToFill", "args": ["lch(none 50 120)", "srgb"]}
+{"fn": "tryParseColor", "args": ["lch(none 50 120)", "display-p3"]}
+{"fn": "parseColor", "args": ["lch(none 50 120)", "display-p3"]}
+{"fn": "colorToFill", "args": ["lch(none 50 120)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["lch(none 50 120)"]}
+{"fn": "tryParseColor", "args": ["map"]}
+{"fn": "parseColor", "args": ["map"]}
+{"fn": "colorToFill", "args": ["map"]}
+{"fn": "tryParseColor", "args": ["map", "srgb"]}
+{"fn": "parseColor", "args": ["map", "srgb"]}
+{"fn": "colorToFill", "args": ["map", "srgb"]}
+{"fn": "tryParseColor", "args": ["map", "display-p3"]}
+{"fn": "parseColor", "args": ["map", "display-p3"]}
+{"fn": "colorToFill", "args": ["map", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["map"]}
+{"fn": "tryParseColor", "args": ["not a color"]}
+{"fn": "parseColor", "args": ["not a color"]}
+{"fn": "colorToFill", "args": ["not a color"]}
+{"fn": "tryParseColor", "args": ["not a color", "srgb"]}
+{"fn": "parseColor", "args": ["not a color", "srgb"]}
+{"fn": "colorToFill", "args": ["not a color", "srgb"]}
+{"fn": "tryParseColor", "args": ["not a color", "display-p3"]}
+{"fn": "parseColor", "args": ["not a color", "display-p3"]}
+{"fn": "colorToFill", "args": ["not a color", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["not a color"]}
+{"fn": "tryParseColor", "args": ["oklab(0.3 -0.3 0.3)"]}
+{"fn": "parseColor", "args": ["oklab(0.3 -0.3 0.3)"]}
+{"fn": "colorToFill", "args": ["oklab(0.3 -0.3 0.3)"]}
+{"fn": "tryParseColor", "args": ["oklab(0.3 -0.3 0.3)", "srgb"]}
+{"fn": "parseColor", "args": ["oklab(0.3 -0.3 0.3)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklab(0.3 -0.3 0.3)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklab(0.3 -0.3 0.3)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklab(0.3 -0.3 0.3)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklab(0.3 -0.3 0.3)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklab(0.3 -0.3 0.3)"]}
+{"fn": "tryParseColor", "args": ["oklab(0.6 0.1 -0.1)"]}
+{"fn": "parseColor", "args": ["oklab(0.6 0.1 -0.1)"]}
+{"fn": "colorToFill", "args": ["oklab(0.6 0.1 -0.1)"]}
+{"fn": "tryParseColor", "args": ["oklab(0.6 0.1 -0.1)", "srgb"]}
+{"fn": "parseColor", "args": ["oklab(0.6 0.1 -0.1)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklab(0.6 0.1 -0.1)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklab(0.6 0.1 -0.1)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklab(0.6 0.1 -0.1)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklab(0.6 0.1 -0.1)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklab(0.6 0.1 -0.1)"]}
+{"fn": "tryParseColor", "args": ["oklab(0.6 0.3 -0.2)"]}
+{"fn": "parseColor", "args": ["oklab(0.6 0.3 -0.2)"]}
+{"fn": "colorToFill", "args": ["oklab(0.6 0.3 -0.2)"]}
+{"fn": "tryParseColor", "args": ["oklab(0.6 0.3 -0.2)", "srgb"]}
+{"fn": "parseColor", "args": ["oklab(0.6 0.3 -0.2)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklab(0.6 0.3 -0.2)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklab(0.6 0.3 -0.2)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklab(0.6 0.3 -0.2)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklab(0.6 0.3 -0.2)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklab(0.6 0.3 -0.2)"]}
+{"fn": "tryParseColor", "args": ["oklab(60% 20% none)"]}
+{"fn": "parseColor", "args": ["oklab(60% 20% none)"]}
+{"fn": "colorToFill", "args": ["oklab(60% 20% none)"]}
+{"fn": "tryParseColor", "args": ["oklab(60% 20% none)", "srgb"]}
+{"fn": "parseColor", "args": ["oklab(60% 20% none)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklab(60% 20% none)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklab(60% 20% none)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklab(60% 20% none)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklab(60% 20% none)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklab(60% 20% none)"]}
+{"fn": "tryParseColor", "args": ["oklch(0 0.1 20)"]}
+{"fn": "parseColor", "args": ["oklch(0 0.1 20)"]}
+{"fn": "colorToFill", "args": ["oklch(0 0.1 20)"]}
+{"fn": "tryParseColor", "args": ["oklch(0 0.1 20)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0 0.1 20)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0 0.1 20)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0 0.1 20)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0 0.1 20)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0 0.1 20)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0 0.1 20)"]}
+{"fn": "tryParseColor", "args": ["oklch(0 0.3 120)"]}
+{"fn": "parseColor", "args": ["oklch(0 0.3 120)"]}
+{"fn": "colorToFill", "args": ["oklch(0 0.3 120)"]}
+{"fn": "tryParseColor", "args": ["oklch(0 0.3 120)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0 0.3 120)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0 0.3 120)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0 0.3 120)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0 0.3 120)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0 0.3 120)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0 0.3 120)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.145 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.145 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.145 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.145 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.145 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.145 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.145 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.145 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.145 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.145 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.205 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.205 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.205 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.205 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.205 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.205 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.205 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.205 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.205 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.205 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.269 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.269 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.269 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.269 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.269 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.269 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.269 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.269 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.269 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.269 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.398 0.07 227.392)"]}
+{"fn": "parseColor", "args": ["oklch(0.398 0.07 227.392)"]}
+{"fn": "colorToFill", "args": ["oklch(0.398 0.07 227.392)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.398 0.07 227.392)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.398 0.07 227.392)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.398 0.07 227.392)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.398 0.07 227.392)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.398 0.07 227.392)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.398 0.07 227.392)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.398 0.07 227.392)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.488 0.243 264.376)"]}
+{"fn": "parseColor", "args": ["oklch(0.488 0.243 264.376)"]}
+{"fn": "colorToFill", "args": ["oklch(0.488 0.243 264.376)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.488 0.243 264.376)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.488 0.243 264.376)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.488 0.243 264.376)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.488 0.243 264.376)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.488 0.243 264.376)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.488 0.243 264.376)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.488 0.243 264.376)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 0.15 none)"]}
+{"fn": "parseColor", "args": ["oklch(0.5 0.15 none)"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 0.15 none)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 0.15 none)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.5 0.15 none)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 0.15 none)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 0.15 none)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.5 0.15 none)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 0.15 none)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.5 0.15 none)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 1e999 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.5 1e999 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 1e999 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 1e999 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.5 1e999 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 1e999 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 1e999 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.5 1e999 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 1e999 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.5 1e999 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 none 10)"]}
+{"fn": "parseColor", "args": ["oklch(0.5 none 10)"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 none 10)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 none 10)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.5 none 10)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 none 10)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.5 none 10)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.5 none 10)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.5 none 10)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.5 none 10)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.556 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.556 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.556 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.556 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.556 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.556 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.556 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.556 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.556 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.556 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.577 0.245 27.325)"]}
+{"fn": "parseColor", "args": ["oklch(0.577 0.245 27.325)"]}
+{"fn": "colorToFill", "args": ["oklch(0.577 0.245 27.325)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.577 0.245 27.325)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.577 0.245 27.325)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.577 0.245 27.325)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.577 0.245 27.325)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.577 0.245 27.325)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.577 0.245 27.325)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.577 0.245 27.325)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.1 250)"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.1 250)"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.1 250)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.1 250)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.1 250)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.1 250)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.1 250)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.1 250)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.1 250)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.6 0.1 250)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.118 184.704)"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.118 184.704)"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.118 184.704)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.118 184.704)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.118 184.704)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.118 184.704)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.118 184.704)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.118 184.704)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.118 184.704)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.6 0.118 184.704)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.2 0.5turn / 50%)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.6 0.2 0.5turn / 50%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.6 0.2 0.5turn / 50%)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.62 0.25 29)"]}
+{"fn": "parseColor", "args": ["oklch(0.62 0.25 29)"]}
+{"fn": "colorToFill", "args": ["oklch(0.62 0.25 29)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.62 0.25 29)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.62 0.25 29)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.62 0.25 29)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.62 0.25 29)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.62 0.25 29)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.62 0.25 29)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.62 0.25 29)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.62 0.37 145 / 50%)"]}
+{"fn": "parseColor", "args": ["oklch(0.62 0.37 145 / 50%)"]}
+{"fn": "colorToFill", "args": ["oklch(0.62 0.37 145 / 50%)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.62 0.37 145 / 50%)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.62 0.37 145 / 50%)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.62 0.37 145 / 50%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.62 0.37 145 / 50%)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.62 0.37 145 / 50%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.62 0.37 145 / 50%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.62 0.37 145 / 50%)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.627 0.265 303.9)"]}
+{"fn": "parseColor", "args": ["oklch(0.627 0.265 303.9)"]}
+{"fn": "colorToFill", "args": ["oklch(0.627 0.265 303.9)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.627 0.265 303.9)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.627 0.265 303.9)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.627 0.265 303.9)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.627 0.265 303.9)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.627 0.265 303.9)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.627 0.265 303.9)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.627 0.265 303.9)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.645 0.246 16.439)"]}
+{"fn": "parseColor", "args": ["oklch(0.645 0.246 16.439)"]}
+{"fn": "colorToFill", "args": ["oklch(0.645 0.246 16.439)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.645 0.246 16.439)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.645 0.246 16.439)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.645 0.246 16.439)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.645 0.246 16.439)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.645 0.246 16.439)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.645 0.246 16.439)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.645 0.246 16.439)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.646 0.222 41.116)"]}
+{"fn": "parseColor", "args": ["oklch(0.646 0.222 41.116)"]}
+{"fn": "colorToFill", "args": ["oklch(0.646 0.222 41.116)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.646 0.222 41.116)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.646 0.222 41.116)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.646 0.222 41.116)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.646 0.222 41.116)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.646 0.222 41.116)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.646 0.222 41.116)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.646 0.222 41.116)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.696 0.17 162.48)"]}
+{"fn": "parseColor", "args": ["oklch(0.696 0.17 162.48)"]}
+{"fn": "colorToFill", "args": ["oklch(0.696 0.17 162.48)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.696 0.17 162.48)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.696 0.17 162.48)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.696 0.17 162.48)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.696 0.17 162.48)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.696 0.17 162.48)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.696 0.17 162.48)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.696 0.17 162.48)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.7 0.3 140)"]}
+{"fn": "parseColor", "args": ["oklch(0.7 0.3 140)"]}
+{"fn": "colorToFill", "args": ["oklch(0.7 0.3 140)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.7 0.3 140)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.7 0.3 140)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.7 0.3 140)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.7 0.3 140)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.7 0.3 140)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.7 0.3 140)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.7 0.3 140)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.7 0.4 30)"]}
+{"fn": "parseColor", "args": ["oklch(0.7 0.4 30)"]}
+{"fn": "colorToFill", "args": ["oklch(0.7 0.4 30)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.7 0.4 30)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.7 0.4 30)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.7 0.4 30)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.7 0.4 30)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.7 0.4 30)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.7 0.4 30)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.7 0.4 30)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.704 0.191 22.216)"]}
+{"fn": "parseColor", "args": ["oklch(0.704 0.191 22.216)"]}
+{"fn": "colorToFill", "args": ["oklch(0.704 0.191 22.216)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.704 0.191 22.216)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.704 0.191 22.216)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.704 0.191 22.216)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.704 0.191 22.216)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.704 0.191 22.216)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.704 0.191 22.216)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.704 0.191 22.216)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.708 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.708 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.708 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.708 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.708 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.708 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.708 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.708 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.708 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.708 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.769 0.188 70.08)"]}
+{"fn": "parseColor", "args": ["oklch(0.769 0.188 70.08)"]}
+{"fn": "colorToFill", "args": ["oklch(0.769 0.188 70.08)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.769 0.188 70.08)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.769 0.188 70.08)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.769 0.188 70.08)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.769 0.188 70.08)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.769 0.188 70.08)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.769 0.188 70.08)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.769 0.188 70.08)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.828 0.189 84.429)"]}
+{"fn": "parseColor", "args": ["oklch(0.828 0.189 84.429)"]}
+{"fn": "colorToFill", "args": ["oklch(0.828 0.189 84.429)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.828 0.189 84.429)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.828 0.189 84.429)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.828 0.189 84.429)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.828 0.189 84.429)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.828 0.189 84.429)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.828 0.189 84.429)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.828 0.189 84.429)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.9 0.37 145)"]}
+{"fn": "parseColor", "args": ["oklch(0.9 0.37 145)"]}
+{"fn": "colorToFill", "args": ["oklch(0.9 0.37 145)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.9 0.37 145)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.9 0.37 145)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.9 0.37 145)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.9 0.37 145)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.9 0.37 145)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.9 0.37 145)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.9 0.37 145)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.922 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.922 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.922 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.922 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.922 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.922 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.922 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.922 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.922 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.922 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.97 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.97 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.97 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.97 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.97 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.97 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.97 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.97 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.97 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.97 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.985 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(0.985 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(0.985 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(0.985 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(0.985 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(0.985 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(0.985 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(0.985 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(0.985 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(0.985 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0 / 10%)"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0 / 10%)"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0 / 10%)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0 / 10%)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0 / 10%)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0 / 10%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0 / 10%)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0 / 10%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0 / 10%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(1 0 0 / 10%)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0 / 15%)"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0 / 15%)"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0 / 15%)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0 / 15%)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0 / 15%)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0 / 15%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0 / 15%)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0 / 15%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0 / 15%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(1 0 0 / 15%)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0)"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0)"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(1 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(1 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(1 0 0)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0.1 20)"]}
+{"fn": "parseColor", "args": ["oklch(1 0.1 20)"]}
+{"fn": "colorToFill", "args": ["oklch(1 0.1 20)"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0.1 20)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(1 0.1 20)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(1 0.1 20)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(1 0.1 20)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(1 0.1 20)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(1 0.1 20)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(1 0.1 20)"]}
+{"fn": "tryParseColor", "args": ["oklch(70% 0.2 none)"]}
+{"fn": "parseColor", "args": ["oklch(70% 0.2 none)"]}
+{"fn": "colorToFill", "args": ["oklch(70% 0.2 none)"]}
+{"fn": "tryParseColor", "args": ["oklch(70% 0.2 none)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(70% 0.2 none)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(70% 0.2 none)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(70% 0.2 none)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(70% 0.2 none)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(70% 0.2 none)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(70% 0.2 none)"]}
+{"fn": "tryParseColor", "args": ["oklch(70% 50% 2rad)"]}
+{"fn": "parseColor", "args": ["oklch(70% 50% 2rad)"]}
+{"fn": "colorToFill", "args": ["oklch(70% 50% 2rad)"]}
+{"fn": "tryParseColor", "args": ["oklch(70% 50% 2rad)", "srgb"]}
+{"fn": "parseColor", "args": ["oklch(70% 50% 2rad)", "srgb"]}
+{"fn": "colorToFill", "args": ["oklch(70% 50% 2rad)", "srgb"]}
+{"fn": "tryParseColor", "args": ["oklch(70% 50% 2rad)", "display-p3"]}
+{"fn": "parseColor", "args": ["oklch(70% 50% 2rad)", "display-p3"]}
+{"fn": "colorToFill", "args": ["oklch(70% 50% 2rad)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["oklch(70% 50% 2rad)"]}
+{"fn": "tryParseColor", "args": ["red"]}
+{"fn": "parseColor", "args": ["red"]}
+{"fn": "colorToFill", "args": ["red"]}
+{"fn": "tryParseColor", "args": ["red", "srgb"]}
+{"fn": "parseColor", "args": ["red", "srgb"]}
+{"fn": "colorToFill", "args": ["red", "srgb"]}
+{"fn": "tryParseColor", "args": ["red", "display-p3"]}
+{"fn": "parseColor", "args": ["red", "display-p3"]}
+{"fn": "colorToFill", "args": ["red", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["red"]}
+{"fn": "tryParseColor", "args": ["rgb(0 0 0 / 5px)"]}
+{"fn": "parseColor", "args": ["rgb(0 0 0 / 5px)"]}
+{"fn": "colorToFill", "args": ["rgb(0 0 0 / 5px)"]}
+{"fn": "tryParseColor", "args": ["rgb(0 0 0 / 5px)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(0 0 0 / 5px)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(0 0 0 / 5px)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(0 0 0 / 5px)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(0 0 0 / 5px)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(0 0 0 / 5px)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(0 0 0 / 5px)"]}
+{"fn": "tryParseColor", "args": ["rgb(10 20 30 / 0.5)"]}
+{"fn": "parseColor", "args": ["rgb(10 20 30 / 0.5)"]}
+{"fn": "colorToFill", "args": ["rgb(10 20 30 / 0.5)"]}
+{"fn": "tryParseColor", "args": ["rgb(10 20 30 / 0.5)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(10 20 30 / 0.5)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(10 20 30 / 0.5)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(10 20 30 / 0.5)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(10 20 30 / 0.5)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(10 20 30 / 0.5)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(10 20 30 / 0.5)"]}
+{"fn": "tryParseColor", "args": ["rgb(10px 0 0)"]}
+{"fn": "parseColor", "args": ["rgb(10px 0 0)"]}
+{"fn": "colorToFill", "args": ["rgb(10px 0 0)"]}
+{"fn": "tryParseColor", "args": ["rgb(10px 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(10px 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(10px 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(10px 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(10px 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(10px 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(10px 0 0)"]}
+{"fn": "tryParseColor", "args": ["rgb(1e2 2e1 3)"]}
+{"fn": "parseColor", "args": ["rgb(1e2 2e1 3)"]}
+{"fn": "colorToFill", "args": ["rgb(1e2 2e1 3)"]}
+{"fn": "tryParseColor", "args": ["rgb(1e2 2e1 3)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(1e2 2e1 3)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(1e2 2e1 3)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(1e2 2e1 3)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(1e2 2e1 3)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(1e2 2e1 3)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(1e2 2e1 3)"]}
+{"fn": "tryParseColor", "args": ["rgb(1e999 0 0)"]}
+{"fn": "parseColor", "args": ["rgb(1e999 0 0)"]}
+{"fn": "colorToFill", "args": ["rgb(1e999 0 0)"]}
+{"fn": "tryParseColor", "args": ["rgb(1e999 0 0)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(1e999 0 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(1e999 0 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(1e999 0 0)"]}
+{"fn": "tryParseColor", "args": ["rgb(255,0,0)"]}
+{"fn": "parseColor", "args": ["rgb(255,0,0)"]}
+{"fn": "colorToFill", "args": ["rgb(255,0,0)"]}
+{"fn": "tryParseColor", "args": ["rgb(255,0,0)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(255,0,0)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(255,0,0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(255,0,0)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(255,0,0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(255,0,0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(255,0,0)"]}
+{"fn": "tryParseColor", "args": ["rgb(300 -20 0 / 50%)"]}
+{"fn": "parseColor", "args": ["rgb(300 -20 0 / 50%)"]}
+{"fn": "colorToFill", "args": ["rgb(300 -20 0 / 50%)"]}
+{"fn": "tryParseColor", "args": ["rgb(300 -20 0 / 50%)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(300 -20 0 / 50%)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(300 -20 0 / 50%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(300 -20 0 / 50%)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(300 -20 0 / 50%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(300 -20 0 / 50%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(300 -20 0 / 50%)"]}
+{"fn": "tryParseColor", "args": ["rgb(51 128 204)"]}
+{"fn": "parseColor", "args": ["rgb(51 128 204)"]}
+{"fn": "colorToFill", "args": ["rgb(51 128 204)"]}
+{"fn": "tryParseColor", "args": ["rgb(51 128 204)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(51 128 204)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(51 128 204)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(51 128 204)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(51 128 204)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(51 128 204)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(51 128 204)"]}
+{"fn": "tryParseColor", "args": ["rgb(none 255 0)"]}
+{"fn": "parseColor", "args": ["rgb(none 255 0)"]}
+{"fn": "colorToFill", "args": ["rgb(none 255 0)"]}
+{"fn": "tryParseColor", "args": ["rgb(none 255 0)", "srgb"]}
+{"fn": "parseColor", "args": ["rgb(none 255 0)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgb(none 255 0)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgb(none 255 0)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgb(none 255 0)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgb(none 255 0)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgb(none 255 0)"]}
+{"fn": "tryParseColor", "args": ["rgba(10%, 20%, 30%, 40%)"]}
+{"fn": "parseColor", "args": ["rgba(10%, 20%, 30%, 40%)"]}
+{"fn": "colorToFill", "args": ["rgba(10%, 20%, 30%, 40%)"]}
+{"fn": "tryParseColor", "args": ["rgba(10%, 20%, 30%, 40%)", "srgb"]}
+{"fn": "parseColor", "args": ["rgba(10%, 20%, 30%, 40%)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgba(10%, 20%, 30%, 40%)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgba(10%, 20%, 30%, 40%)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgba(10%, 20%, 30%, 40%)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgba(10%, 20%, 30%, 40%)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgba(10%, 20%, 30%, 40%)"]}
+{"fn": "tryParseColor", "args": ["rgba(10, 20, 30, 0.333)"]}
+{"fn": "parseColor", "args": ["rgba(10, 20, 30, 0.333)"]}
+{"fn": "colorToFill", "args": ["rgba(10, 20, 30, 0.333)"]}
+{"fn": "tryParseColor", "args": ["rgba(10, 20, 30, 0.333)", "srgb"]}
+{"fn": "parseColor", "args": ["rgba(10, 20, 30, 0.333)", "srgb"]}
+{"fn": "colorToFill", "args": ["rgba(10, 20, 30, 0.333)", "srgb"]}
+{"fn": "tryParseColor", "args": ["rgba(10, 20, 30, 0.333)", "display-p3"]}
+{"fn": "parseColor", "args": ["rgba(10, 20, 30, 0.333)", "display-p3"]}
+{"fn": "colorToFill", "args": ["rgba(10, 20, 30, 0.333)", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["rgba(10, 20, 30, 0.333)"]}
+{"fn": "tryParseColor", "args": ["srgb"]}
+{"fn": "parseColor", "args": ["srgb"]}
+{"fn": "colorToFill", "args": ["srgb"]}
+{"fn": "tryParseColor", "args": ["srgb", "srgb"]}
+{"fn": "parseColor", "args": ["srgb", "srgb"]}
+{"fn": "colorToFill", "args": ["srgb", "srgb"]}
+{"fn": "tryParseColor", "args": ["srgb", "display-p3"]}
+{"fn": "parseColor", "args": ["srgb", "display-p3"]}
+{"fn": "colorToFill", "args": ["srgb", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["srgb"]}
+{"fn": "tryParseColor", "args": ["transparent"]}
+{"fn": "parseColor", "args": ["transparent"]}
+{"fn": "colorToFill", "args": ["transparent"]}
+{"fn": "tryParseColor", "args": ["transparent", "srgb"]}
+{"fn": "parseColor", "args": ["transparent", "srgb"]}
+{"fn": "colorToFill", "args": ["transparent", "srgb"]}
+{"fn": "tryParseColor", "args": ["transparent", "display-p3"]}
+{"fn": "parseColor", "args": ["transparent", "display-p3"]}
+{"fn": "colorToFill", "args": ["transparent", "display-p3"]}
+{"fn": "parseDisplayableColor", "args": ["transparent"]}
+{"fn": "colorToHex", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "colorToHexRaw", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "colorToRgba255", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "colorToCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "normalizeColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "fitsGamut", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "readableForeground", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "compositeOver", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "darkenForContrast", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 0.5, "b": 0, "a": 1}, {}]}
+{"fn": "colorToHex", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "colorToHexRaw", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "colorToRgba255", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "colorToCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "normalizeColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "fitsGamut", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "readableForeground", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "compositeOver", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "darkenForContrast", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.5}, {}]}
+{"fn": "colorToHex", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "colorToHexRaw", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "colorToRgba255", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "colorToCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "normalizeColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "fitsGamut", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "readableForeground", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "compositeOver", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "darkenForContrast", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1.2, "g": -0.1, "b": 0.5, "a": 0.333}, {}]}
+{"fn": "colorToHex", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "colorToHexRaw", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "colorToRgba255", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "colorToCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "normalizeColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "fitsGamut", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "readableForeground", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "compositeOver", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "darkenForContrast", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.0625, "g": 0.9996, "b": 0.5, "a": 0.0625}, {}]}
+{"fn": "colorToHex", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "colorToHexRaw", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "colorToRgba255", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "colorToCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "normalizeColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "fitsGamut", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "readableForeground", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "compositeOver", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "darkenForContrast", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 1, "g": 1, "b": 1, "a": 0}, {}]}
+{"fn": "colorToHex", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "colorToHexRaw", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "colorToRgba255", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "colorToCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "normalizeColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "fitsGamut", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "readableForeground", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "compositeOver", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "darkenForContrast", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "0.5"}, {}]}
+{"fn": "colorToHex", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "colorToHexRaw", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "colorToRgba255", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "colorToCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "normalizeColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "fitsGamut", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "readableForeground", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "compositeOver", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "darkenForContrast", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.5, "g": 0.5, "b": 0.5, "a": "1"}, {}]}
+{"fn": "colorToHex", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "colorToHexRaw", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "colorToRgba255", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "colorToCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "colorToCSSCompact", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "normalizeColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "fitsGamut", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "readableForeground", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "compositeOver", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "darkenForContrast", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": "0.25", "g": true, "b": null, "a": 1}, {}]}
+{"fn": "colorToHex", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "colorToHexRaw", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "colorToRgba255", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "colorToCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "normalizeColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "fitsGamut", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "readableForeground", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "compositeOver", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "darkenForContrast", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.1, "g": 0.2, "b": 0.3}, {}]}
+{"fn": "colorToHex", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "colorToHexRaw", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "colorToRgba255", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "colorToCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "colorToCSSCompact", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "normalizeColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "fitsGamut", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "readableForeground", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "compositeOver", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"r": 1, "g": 1, "b": 1, "a": 1}]}
+{"fn": "colorToHex8", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, 0.25]}
+{"fn": "darkenForContrast", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "darkenForContrast", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"r": 0, "g": 0, "b": 0}, 7]}
+{"fn": "contrastRatio", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"r": 1, "g": 1, "b": 1}]}
+{"fn": "colorDistance", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"r": 0, "g": 0, "b": 0}]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "srgb", "display-p3", "map"]}
+{"fn": "colorToDocumentCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
+{"fn": "colorToPreviewCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
+{"fn": "rgbaToOkHCL", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
+{"fn": "toExtendedSRGB", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "srgb"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "srgb", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "srgb", "map"]}
+{"fn": "colorToProfileCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "display-p3"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "display-p3", "extend"]}
+{"fn": "convertColor", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, "display-p3", "display-p3", "map"]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"colorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveRGBAForPreview", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {}]}
+{"fn": "colorToDisplayCSS", "args": [{"r": 0.9, "g": 0.05, "b": 0.02, "a": 0.99951}, {}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, {}]}
+{"fn": "okhclToRGBA", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}]}
+{"fn": "okhclToRGBA", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, "srgb"]}
+{"fn": "okhclToRGBA", "args": [{"h": 30, "c": 0.4, "l": 0.7, "a": 1}, "display-p3"]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "fill", "index": 1, "color": {"h": 30, "c": 0.4, "l": 0.7, "a": 1}}]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "stroke", "index": 1, "color": {"h": 30, "c": 0.4, "l": 0.7, "a": 1}}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": -30, "c": 0.2, "l": 0.5}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": -30, "c": 0.2, "l": 0.5}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": -30, "c": 0.2, "l": 0.5}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": -30, "c": 0.2, "l": 0.5}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": -30, "c": 0.2, "l": 0.5}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": -30, "c": 0.2, "l": 0.5}, {}]}
+{"fn": "okhclToRGBA", "args": [{"h": -30, "c": 0.2, "l": 0.5}]}
+{"fn": "okhclToRGBA", "args": [{"h": -30, "c": 0.2, "l": 0.5}, "srgb"]}
+{"fn": "okhclToRGBA", "args": [{"h": -30, "c": 0.2, "l": 0.5}, "display-p3"]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "fill", "index": 1, "color": {"h": -30, "c": 0.2, "l": 0.5}}]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "stroke", "index": 1, "color": {"h": -30, "c": 0.2, "l": 0.5}}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, {}]}
+{"fn": "okhclToRGBA", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}]}
+{"fn": "okhclToRGBA", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, "srgb"]}
+{"fn": "okhclToRGBA", "args": [{"h": 725, "c": -1, "l": 1.5, "a": 0.5}, "display-p3"]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "fill", "index": 1, "color": {"h": 725, "c": -1, "l": 1.5, "a": 0.5}}]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "stroke", "index": 1, "color": {"h": 725, "c": -1, "l": 1.5, "a": 0.5}}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, {}]}
+{"fn": "okhclToRGBA", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}]}
+{"fn": "okhclToRGBA", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, "srgb"]}
+{"fn": "okhclToRGBA", "args": [{"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}, "display-p3"]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "fill", "index": 1, "color": {"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}}]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "stroke", "index": 1, "color": {"h": 145, "c": 0.37, "l": 0.62, "a": "0.5"}}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, {}]}
+{"fn": "okhclToRGBA", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}]}
+{"fn": "okhclToRGBA", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, "srgb"]}
+{"fn": "okhclToRGBA", "args": [{"h": 0, "c": 0, "l": 0, "a": 2}, "display-p3"]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "fill", "index": 1, "color": {"h": 0, "c": 0, "l": 0, "a": 2}}]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "stroke", "index": 1, "color": {"h": 0, "c": 0, "l": 0, "a": 2}}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 250, "c": 0.3, "l": 0.98}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 250, "c": 0.3, "l": 0.98}, {"colorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 250, "c": 0.3, "l": 0.98}, {"documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 250, "c": 0.3, "l": 0.98}, {"colorSpace": "srgb", "documentColorSpace": "display-p3"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 250, "c": 0.3, "l": 0.98}, {"colorSpace": "display-p3", "documentColorSpace": "srgb"}]}
+{"fn": "resolveOkHCLForPreview", "args": [{"h": 250, "c": 0.3, "l": 0.98}, {}]}
+{"fn": "okhclToRGBA", "args": [{"h": 250, "c": 0.3, "l": 0.98}]}
+{"fn": "okhclToRGBA", "args": [{"h": 250, "c": 0.3, "l": 0.98}, "srgb"]}
+{"fn": "okhclToRGBA", "args": [{"h": 250, "c": 0.3, "l": 0.98}, "display-p3"]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "fill", "index": 1, "color": {"h": 250, "c": 0.3, "l": 0.98}}]}
+{"fn": "serializeOkHCLPayload", "args": [{"version": 1, "kind": "stroke", "index": 1, "color": {"h": 250, "c": 0.3, "l": 0.98}}]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":1,\"kind\":\"fill\",\"index\":2,\"color\":{\"h\":1,\"c\":2,\"l\":3}}"]}
+{"fn": "parseOkHCLPayload", "args": ["{\"color\":{\"l\":3,\"a\":\"x\",\"c\":2,\"h\":1,\"z\":5},\"index\":2,\"kind\":\"fill\",\"version\":1,\"extra\":1}"]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":1,\"kind\":\"stroke\",\"index\":0,\"color\":{\"h\":1,\"c\":2,\"l\":3,\"a\":null}}"]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":1.0,\"kind\":\"fill\",\"index\":-0,\"color\":{\"h\":1,\"c\":2,\"l\":3,\"a\":0.5}}"]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":2,\"kind\":\"fill\",\"index\":0,\"color\":{\"h\":1,\"c\":2,\"l\":3}}"]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":1,\"kind\":\"other\",\"index\":0,\"color\":{\"h\":1,\"c\":2,\"l\":3}}"]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":1,\"kind\":\"fill\",\"index\":\"0\",\"color\":{\"h\":1,\"c\":2,\"l\":3}}"]}
+{"fn": "parseOkHCLPayload", "args": [" {\"version\":1,\"kind\":\"fill\",\"index\":3,\"color\":{\"h\":1,\"c\":2,\"l\":3}} "]}
+{"fn": "parseOkHCLPayload", "args": ["{\"version\":1,\"kind\":\"fill\",\"index\":3,\"color\":[1,2,3]}"]}
+{"fn": "parseOkHCLPayload", "args": ["null"]}
+{"fn": "parseOkHCLPayload", "args": ["[]"]}
+{"fn": "parseOkHCLPayload", "args": ["{"]}
+{"fn": "linearSRGBMatrix", "args": ["srgb"]}
+{"fn": "linearSRGBMatrix", "args": ["display-p3"]}
+{"fn": "linearSRGBMatrix", "args": ["other"]}
+{"fn": "rgba255ToColor", "args": [255, 128, 0]}
+{"fn": "rgba255ToColor", "args": [255, 128, 0, 0.5]}
+{"fn": "rgba255ToColor", "args": [0, 0, 0, 0]}

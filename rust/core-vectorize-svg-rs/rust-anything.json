@@ -1,0 +1,116 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/vector/vectorize/svg/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-vectorize-svg-rs",
+  "exports": [
+    {
+      "name": "resolveSVGViewportMapping",
+      "file": "packages/core/src/vector/vectorize/svg/transform.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "svg",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "space",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "bounds",
+          "ts_type": "Size",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "preserveAspectRatio",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SVGViewportMapping",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "transformSVGPoint",
+      "file": "packages/core/src/vector/vectorize/svg/transform.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "x",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "y",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "transform",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "parseSVGGradients",
+      "file": "packages/core/src/vector/vectorize/svg/gradients.ts",
+      "line": 83,
+      "reason": "not ported yet in lane shared-N (time); its helpers are now in rust/shared (sg-color, sg-gradient, svgpath, xmldom)"
+    },
+    {
+      "name": "resolveGradientFill",
+      "file": "packages/core/src/vector/vectorize/svg/gradients.ts",
+      "line": 138,
+      "reason": "takes the Map parseSVGGradients returns and calls mapSVGPointToViewport; not ported yet in lane shared-N (time)"
+    },
+    {
+      "name": "svgToVectorPaths",
+      "file": "packages/core/src/vector/vectorize/svg/to-vectors.ts",
+      "line": 135,
+      "reason": "uses `SVGVectorizeResult`, which mentions `SVGElementLayer`, a class or library type"
+    },
+    {
+      "name": "mapSVGPathToViewport",
+      "file": "packages/core/src/vector/vectorize/svg/transform.ts",
+      "line": 53,
+      "reason": "a non-number field of the mapping (for example a string offsetX) reaches svgpath's matrix, where JS + concatenates strings; the shared svgpath mirror is numeric"
+    },
+    {
+      "name": "mapSVGPointToViewport",
+      "file": "packages/core/src/vector/vectorize/svg/transform.ts",
+      "line": 74,
+      "reason": "a non-number field of the mapping (for example a string offsetX) reaches svgpath's matrix, where JS + concatenates strings; the shared svgpath mirror is numeric"
+    },
+    {
+      "name": "applySVGTransformToPath",
+      "file": "packages/core/src/vector/vectorize/svg/transform.ts",
+      "line": 98,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    }
+  ],
+  "end_state": "scaffold"
+}

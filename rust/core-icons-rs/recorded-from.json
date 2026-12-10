@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/icons/",
+  "files": 16,
+  "fingerprint": "2c47f39fd526c403",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 772,
+  "cases_hash": "99a809f11a0f9eb5",
+  "generated": 772,
+  "dropped": 0,
+  "inapplicable": 0
+}

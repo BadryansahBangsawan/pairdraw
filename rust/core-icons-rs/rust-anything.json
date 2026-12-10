@@ -1,0 +1,182 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/icons/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-icons-rs",
+  "exports": [
+    {
+      "name": "createPathStroke",
+      "file": "packages/core/src/icons/path-style.ts",
+      "line": 16,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "strokeCap",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "strokeJoin",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Stroke",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseIconName",
+      "file": "packages/core/src/icons/provider.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ prefix: string; iconName: string } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSVGPathShown",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 323,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "Pick<IconPathInfo, 'elements'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createIconifyAPIClient",
+      "file": "packages/core/src/icons/api.ts",
+      "line": 11,
+      "reason": "takes a fetch function and returns async methods"
+    },
+    {
+      "name": "createIconProvider",
+      "file": "packages/core/src/icons/index.ts",
+      "line": 43,
+      "reason": "uses `IconSetSource`, which has function members"
+    },
+    {
+      "name": "pathStrokeLineStyle",
+      "file": "packages/core/src/icons/path-style.ts",
+      "line": 38,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "createIconifyProvider",
+      "file": "packages/core/src/icons/provider.ts",
+      "line": 57,
+      "reason": "uses `IconProvider`, which has function members"
+    },
+    {
+      "name": "placeIcon",
+      "file": "packages/core/src/icons/render.ts",
+      "line": 87,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawIcon",
+      "file": "packages/core/src/icons/render.ts",
+      "line": 121,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "detachIcon",
+      "file": "packages/core/src/icons/render.ts",
+      "line": 148,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "iconColor",
+      "file": "packages/core/src/icons/render.ts",
+      "line": 158,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "recolorIcon",
+      "file": "packages/core/src/icons/render.ts",
+      "line": 168,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "swapIcon",
+      "file": "packages/core/src/icons/render.ts",
+      "line": 183,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createIconSetsProvider",
+      "file": "packages/core/src/icons/sets.ts",
+      "line": 28,
+      "reason": "uses `IconSetsOptions`, which mentions `IconProvider`, a class or library type"
+    },
+    {
+      "name": "extractPathsFromElements",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 306,
+      "reason": "needs normalizeSVGPaint, opacityValue and presentationVisible, ported only in the napi crate core-icons-svg-rs, plus presentationFor, combinedTransform and textInfo, which stay in TS"
+    },
+    {
+      "name": "extractSVGContent",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 317,
+      "reason": "same dependencies as extractPathsFromElements"
+    },
+    {
+      "name": "extractPaths",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 328,
+      "reason": "calls extractSVGContent"
+    },
+    {
+      "name": "buildIconData",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 336,
+      "reason": "uses `IconifyIcon`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scalePathInfos",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 379,
+      "reason": "needs parseSVGPath (napi crate sg-parse-path-rs) and normalizeSVGPaint (napi crate core-icons-svg-rs)"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,15 @@
+{
+  "unit": "packages/kiwi/src/fig/",
+  "files": 19,
+  "fingerprint": "a02dfe0bd7eb096a",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 4421,
+  "cases_hash": "9385c09c29ae3a88",
+  "generated": 4421,
+  "dropped": 0,
+  "inapplicable": 0
+}

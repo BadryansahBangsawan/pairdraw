@@ -1,0 +1,546 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/kiwi/src/fig/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-rs",
+  "exports": [
+    {
+      "name": "getSchemaBytes",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 42,
+      "params": [],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isCodecReady",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 49,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compress",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decompress",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 63,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "encodeMessage",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "message",
+          "ts_type": "FigmaMessage",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodeMessage",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 79,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FigmaMessage",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "peekMessageType",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "createNodeChangesMessage",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 506,
+      "params": [
+        {
+          "name": "sessionID",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "reconnectSequenceNumber",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nodeChanges",
+          "ts_type": "NodeChange[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ackID",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "FigmaMessage",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "createNodeChange",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 524,
+      "params": [
+        {
+          "name": "opts",
+          "ts_type": "{\n  sessionID: number\n  localID: number\n  parentSessionID: number\n  parentLocalID: number\n  position?: string\n  type: string\n  name: string\n  x: number\n  y: number\n  width: number\n  height: number\n  fill?: Color\n  stroke?: Color\n  strokeWeight?: number\n  cornerRadius?: number\n  opacity?: number\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "NodeChange",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultFigDataCompressor",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 59,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseFigKiwiChunks",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 337,
+      "params": [
+        {
+          "name": "binary",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decompressFigKiwiData",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 361,
+      "params": [
+        {
+          "name": "compressed",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limits",
+          "ts_type": "FigDataLimits",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decompressFigKiwiDataAsync",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 370,
+      "params": [
+        {
+          "name": "compressed",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<Uint8Array>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isUnsetGuid",
+      "file": "packages/kiwi/src/fig/guid.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "guid",
+          "ts_type": "GUID",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guidToString",
+      "file": "packages/kiwi/src/fig/guid.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "guid",
+          "ts_type": "GUID",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stringToGuid",
+      "file": "packages/kiwi/src/fig/guid.ts",
+      "line": 17,
+      "params": [
+        {
+          "name": "str",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GUID",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseVarint",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 155,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pos",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "[number, number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isKiwiMessage",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 177,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getKiwiMessageType",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 184,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isZstdCompressed",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 197,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasFigWireHeader",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 206,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skipFigWireHeader",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 216,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Uint8Array",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildMultiplayerURL",
+      "file": "packages/kiwi/src/fig/protocol.ts",
+      "line": 230,
+      "params": [
+        {
+          "name": "fileKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "trackingId",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseVariableId",
+      "file": "packages/kiwi/src/fig/variable-bindings.ts",
+      "line": 4,
+      "params": [
+        {
+          "name": "variableId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GUID | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "initCodec",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 27,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "getCompiledSchema",
+      "file": "packages/kiwi/src/fig/codec.ts",
+      "line": 37,
+      "reason": "uses `CompiledSchema`, which has function members"
+    },
+    {
+      "name": "figFileKind",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 18,
+      "reason": "uses `FIG_FILE_HEADERS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "loadWasmFigDataCompressor",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 78,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "loadFigDataCompressor",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 89,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "loadWasmFigDataDecompressor",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 98,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "loadFigDataDecompressor",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 113,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "inflateFigKiwiChunk",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 180,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "buildFigKiwi",
+      "file": "packages/kiwi/src/fig/container.ts",
+      "line": 375,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "extractFigPageManifest",
+      "file": "packages/kiwi/src/fig/page-manifest.ts",
+      "line": 102,
+      "reason": "uses `CompiledSchema`, which has function members"
+    },
+    {
+      "name": "deduplicateNodeChangePluginData",
+      "file": "packages/kiwi/src/fig/parse.ts",
+      "line": 23,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "parseFigKiwiContainer",
+      "file": "packages/kiwi/src/fig/parse.ts",
+      "line": 53,
+      "reason": "uses `FigKiwiPayload`, which mentions `FIG_FILE_HEADERS`, a class or library type"
+    },
+    {
+      "name": "decodeFigKiwiCanvas",
+      "file": "packages/kiwi/src/fig/parse.ts",
+      "line": 99,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

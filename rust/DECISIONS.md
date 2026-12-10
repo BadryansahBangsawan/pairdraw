@@ -361,7 +361,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   is replaced in S1.
 - Update 2026-12-10 (owner's choice): vector network regions keep the key order they were stored
   with, as a JS object does, because `iconGlyph` hashes `JSON.stringify` of them. The node encoding
-  the drivers compare is unchanged.
+  the drivers compare is unchanged. Landed in `5ec19dee8e`: `VectorRegion.key_order` records the
+  order and is left out of equality and of the node encoding; copies that TS rebuilds as
+  `{windingRule, loops}` (`cloneTree`, `cloneNodeProps`, instance sync's vector geometry, scaling,
+  the resize snapshot, variations) call `VectorNetwork::rebuild_regions()`.
 
 ## ADR-030: The SceneGraph drivers refuse cloning a layer into its own subtree
 
@@ -374,3 +377,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   the graph sees it. The known difference is removed.
 - Consequences: what TS does on that call (a stack overflow) is out of scope; the Rust graph stops
   without crashing. Every slice driver crate is re-recorded once the drivers change.
+- Update 2026-12-10: landed in `2a323bfe96`. Both drivers throw
+  `InvalidOp: cannot clone a layer into its own subtree` after the argument errors; the S6 driver
+  refuses `copyVersion` the same way, since it clones through `cloneTree`. `sg-core-rs` is 930/930
+  and its gate passes with no `--accept-*` flag.

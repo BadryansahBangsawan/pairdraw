@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/drawio/src/read.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "read-rs",
+  "exports": [
+    {
+      "name": "parseDrawIOFile",
+      "file": "packages/drawio/src/read.ts",
+      "line": 163,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "budget",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "DrawIOFile | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "readDrawIORoot",
+      "file": "packages/drawio/src/read.ts",
+      "line": 169,
+      "reason": "uses `Element`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

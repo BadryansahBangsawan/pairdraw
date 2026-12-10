@@ -36,16 +36,29 @@ dependencies = [
 name = "core-icons-rs"
 version = "0.1.0"
 dependencies = [
+ "core-svg-element",
  "core-svg-paint",
  "ferrigura-jsmath",
  "js-value",
  "napi",
  "napi-build",
  "napi-derive",
+ "regex",
  "serde",
  "serde_json",
  "sg-parse-path",
  "svgpath",
+]
+
+[[package]]
+name = "core-svg-element"
+version = "0.1.0"
+dependencies = [
+ "core-svg-paint",
+ "js-json",
+ "js-value",
+ "regex",
+ "xmldom",
 ]
 
 [[package]]
@@ -478,6 +491,13 @@ name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "xmldom"
+version = "0.9.12"
+dependencies = [
+ "regex",
+]
 
 [[package]]
 name = "zmij"

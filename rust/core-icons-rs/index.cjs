@@ -63,7 +63,10 @@ module.exports = { ...native }
 const specs = {
   createPathStroke: [[1, 0, 0, 0], 'json', false],
   parseIconName: [[0], 'json', false],
+  extractPathsFromElements: [[1, 1], 'json', false],
+  extractSVGContent: [[0], 'json', false],
   isSVGPathShown: [[1], 'raw', false],
+  extractPaths: [[0], 'json', false],
   scalePathInfos: [[1, 0, 0, 0, 0], 'json', false],
 }
 const classes = {
@@ -428,6 +431,583 @@ module.exports.parseIconName = function parseIconName (a0) {
 }
 }
 
+// `extractPathsFromElements`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.extractPathsFromElements
+const call = native.extractPathsFromElementsWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["d"] = v1
+break
+}
+case 1: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["fill"] = v1
+break
+}
+case 2: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["stroke"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["strokeWidth"] = v1
+break
+}
+case 4: {
+let v1
+v1 = rStr()
+o1["strokeCap"] = v1
+break
+}
+case 5: {
+let v1
+v1 = rStr()
+o1["strokeJoin"] = v1
+break
+}
+case 6: {
+let v1
+v1 = rStr()
+o1["fillRule"] = v1
+break
+}
+case 7: {
+let v1
+v1 = rF64()
+o1["fillOpacity"] = v1
+break
+}
+case 8: {
+let v1
+v1 = rF64()
+o1["strokeOpacity"] = v1
+break
+}
+case 9: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+if (rU8() === 0) v1 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rStr()
+o4["id"] = v4
+break
+}
+case 1: {
+let v4
+if (rU8() === 0) v4 = null
+else {
+const n5 = rU32()
+const a5 = new Array(n5)
+for (let i5 = 0; i5 < n5; i5++) {
+let v5
+v5 = rDyn()
+a5[i5] = v5
+}
+v4 = a5
+}
+o4["paths"] = v4
+break
+}
+case 2: {
+let v4
+v4 = rStr()
+o4["units"] = v4
+break
+}
+case 3: {
+let v4
+v4 = rU8() === 1
+o4["visible"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+a3[i3] = v3
+}
+v1 = a3
+}
+}
+}
+o1["clipPaths"] = v1
+break
+}
+case 10: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["transform"] = v1
+break
+}
+case 11: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rF64()
+o3["key"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rStr()
+o3["kind"] = v3
+break
+}
+case 2: {
+let v3
+{
+const g4 = rU8()
+if (g4 === 0) v3 = undefined
+else if (g4 === 2) v3 = null
+else {
+v3 = rStr()
+}
+}
+o3["name"] = v3
+break
+}
+case 3: {
+let v3
+v3 = rF64()
+o3["opacity"] = v3
+break
+}
+case 4: {
+let v3
+v3 = rU8() === 1
+o3["visible"] = v3
+break
+}
+case 5: {
+let v3
+{
+const g4 = rU8()
+if (g4 === 0) v3 = undefined
+else if (g4 === 2) v3 = null
+else {
+v3 = rF64()
+}
+}
+o3["clip"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["elements"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.extractPathsFromElements = function extractPathsFromElements (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `extractSVGContent`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.extractSVGContent
+const call = native.extractSVGContentWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rStr()
+o2["d"] = v2
+break
+}
+case 1: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["fill"] = v2
+break
+}
+case 2: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["stroke"] = v2
+break
+}
+case 3: {
+let v2
+v2 = rF64()
+o2["strokeWidth"] = v2
+break
+}
+case 4: {
+let v2
+v2 = rStr()
+o2["strokeCap"] = v2
+break
+}
+case 5: {
+let v2
+v2 = rStr()
+o2["strokeJoin"] = v2
+break
+}
+case 6: {
+let v2
+v2 = rStr()
+o2["fillRule"] = v2
+break
+}
+case 7: {
+let v2
+v2 = rF64()
+o2["fillOpacity"] = v2
+break
+}
+case 8: {
+let v2
+v2 = rF64()
+o2["strokeOpacity"] = v2
+break
+}
+case 9: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+if (rU8() === 0) v2 = null
+else {
+const n4 = rU32()
+const a4 = new Array(n4)
+for (let i4 = 0; i4 < n4; i4++) {
+let v4
+v4 = rDyn()
+a4[i4] = v4
+}
+v2 = a4
+}
+}
+}
+o2["clipPaths"] = v2
+break
+}
+case 10: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["transform"] = v2
+break
+}
+case 11: {
+let v2
+if (rU8() === 0) v2 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+v3 = rDyn()
+a3[i3] = v3
+}
+v2 = a3
+}
+o2["elements"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["paths"] = v0
+break
+}
+case 1: {
+let v0
+if (rU8() === 0) v0 = null
+else {
+const n1 = rU32()
+const a1 = new Array(n1)
+for (let i1 = 0; i1 < n1; i1++) {
+let v1
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+if (rU8() === 0) v2 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+v3 = rDyn()
+a3[i3] = v3
+}
+v2 = a3
+}
+o2["pieces"] = v2
+break
+}
+case 1: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rStr()
+}
+}
+o2["transform"] = v2
+break
+}
+case 2: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+if (rU8() === 0) v2 = null
+else {
+const n4 = rU32()
+const a4 = new Array(n4)
+for (let i4 = 0; i4 < n4; i4++) {
+let v4
+v4 = rDyn()
+a4[i4] = v4
+}
+v2 = a4
+}
+}
+}
+o2["clipPaths"] = v2
+break
+}
+case 3: {
+let v2
+if (rU8() === 0) v2 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+v3 = rDyn()
+a3[i3] = v3
+}
+v2 = a3
+}
+o2["elements"] = v2
+break
+}
+case 4: {
+let v2
+v2 = rF64()
+o2["pathIndex"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v1 = o2
+}
+a1[i1] = v1
+}
+v0 = a1
+}
+o0["texts"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.extractSVGContent = function extractSVGContent (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of extractSVGContent has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `isSVGPathShown`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.isSVGPathShown
@@ -443,6 +1023,289 @@ t = rU8() === 1
 return t
 }
 module.exports.isSVGPathShown = function isSVGPathShown (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `extractPaths`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.extractPaths
+const call = native.extractPathsWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'string') return false
+wStr(a0)
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["d"] = v1
+break
+}
+case 1: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["fill"] = v1
+break
+}
+case 2: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["stroke"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["strokeWidth"] = v1
+break
+}
+case 4: {
+let v1
+v1 = rStr()
+o1["strokeCap"] = v1
+break
+}
+case 5: {
+let v1
+v1 = rStr()
+o1["strokeJoin"] = v1
+break
+}
+case 6: {
+let v1
+v1 = rStr()
+o1["fillRule"] = v1
+break
+}
+case 7: {
+let v1
+v1 = rF64()
+o1["fillOpacity"] = v1
+break
+}
+case 8: {
+let v1
+v1 = rF64()
+o1["strokeOpacity"] = v1
+break
+}
+case 9: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+if (rU8() === 0) v1 = null
+else {
+const n3 = rU32()
+const a3 = new Array(n3)
+for (let i3 = 0; i3 < n3; i3++) {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rStr()
+o4["id"] = v4
+break
+}
+case 1: {
+let v4
+if (rU8() === 0) v4 = null
+else {
+const n5 = rU32()
+const a5 = new Array(n5)
+for (let i5 = 0; i5 < n5; i5++) {
+let v5
+v5 = rDyn()
+a5[i5] = v5
+}
+v4 = a5
+}
+o4["paths"] = v4
+break
+}
+case 2: {
+let v4
+v4 = rStr()
+o4["units"] = v4
+break
+}
+case 3: {
+let v4
+v4 = rU8() === 1
+o4["visible"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+a3[i3] = v3
+}
+v1 = a3
+}
+}
+}
+o1["clipPaths"] = v1
+break
+}
+case 10: {
+let v1
+{
+const g2 = rU8()
+if (g2 === 0) v1 = undefined
+else if (g2 === 2) v1 = null
+else {
+v1 = rStr()
+}
+}
+o1["transform"] = v1
+break
+}
+case 11: {
+let v1
+if (rU8() === 0) v1 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+v3 = rF64()
+o3["key"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rStr()
+o3["kind"] = v3
+break
+}
+case 2: {
+let v3
+{
+const g4 = rU8()
+if (g4 === 0) v3 = undefined
+else if (g4 === 2) v3 = null
+else {
+v3 = rStr()
+}
+}
+o3["name"] = v3
+break
+}
+case 3: {
+let v3
+v3 = rF64()
+o3["opacity"] = v3
+break
+}
+case 4: {
+let v3
+v3 = rU8() === 1
+o3["visible"] = v3
+break
+}
+case 5: {
+let v3
+{
+const g4 = rU8()
+if (g4 === 0) v3 = undefined
+else if (g4 === 2) v3 = null
+else {
+v3 = rF64()
+}
+}
+o3["clip"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v1 = a2
+}
+o1["elements"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.extractPaths = function extractPaths (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of extractPaths has a lone surrogate, which a Rust String cannot hold')
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true

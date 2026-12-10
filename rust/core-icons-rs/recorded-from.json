@@ -7,9 +7,9 @@
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 1035,
-  "cases_hash": "24169fdd6868cd23",
-  "generated": 1035,
+  "cases": 2400,
+  "cases_hash": "80fb11d6c856505b",
+  "generated": 2400,
   "dropped": 0,
   "inapplicable": 0
 }

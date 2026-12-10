@@ -1,0 +1,25 @@
+[package]
+name = "core-svg-element"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The xmldom element walkers of packages/core/src/icons/svg/ (presentation, scope, text) and parseSVGFragment of packages/core/src/io/formats/svg/document.ts, on the shared xmldom mirror"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-svg-paint = { path = "../core-svg-paint" }
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+regex = "1"
+xmldom = { path = "../xmldom" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_code = "forbid"

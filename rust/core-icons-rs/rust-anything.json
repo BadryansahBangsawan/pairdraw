@@ -61,6 +61,48 @@
       "uses_instanceof": false
     },
     {
+      "name": "extractPathsFromElements",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 306,
+      "params": [
+        {
+          "name": "elements",
+          "ts_type": "readonly SVGElementInput[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rootProps",
+          "ts_type": "Readonly<Record<string, unknown>>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "IconPathInfo[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractSVGContent",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 317,
+      "params": [
+        {
+          "name": "svgBody",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SVGContent",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "isSVGPathShown",
       "file": "packages/core/src/icons/svg.ts",
       "line": 323,
@@ -73,6 +115,24 @@
         }
       ],
       "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "extractPaths",
+      "file": "packages/core/src/icons/svg.ts",
+      "line": 328,
+      "params": [
+        {
+          "name": "svgBody",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IconPathInfo[]",
       "is_async": false,
       "is_generator": false,
       "type_params": [],
@@ -188,24 +248,6 @@
       "file": "packages/core/src/icons/sets.ts",
       "line": 28,
       "reason": "uses `IconSetsOptions`, which mentions `IconProvider`, a class or library type"
-    },
-    {
-      "name": "extractPathsFromElements",
-      "file": "packages/core/src/icons/svg.ts",
-      "line": 306,
-      "reason": "walks an xmldom document with presentationFor, combinedTransform, num, isElement, elementLayer and textInfo, which take an `Element` and have no Rust port; normalizeSVGPaint, opacityValue and presentationVisible are in rust/shared/core-svg-paint and core-icons-svg-rs"
-    },
-    {
-      "name": "extractSVGContent",
-      "file": "packages/core/src/icons/svg.ts",
-      "line": 317,
-      "reason": "same dependencies as extractPathsFromElements, plus parseSVGFragment (core/io/formats/svg/document), which returns an xmldom `Document` and stays in TS"
-    },
-    {
-      "name": "extractPaths",
-      "file": "packages/core/src/icons/svg.ts",
-      "line": 328,
-      "reason": "calls extractSVGContent"
     },
     {
       "name": "buildIconData",

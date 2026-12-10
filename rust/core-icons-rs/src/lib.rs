@@ -54,6 +54,26 @@ pub fn parse_icon_name(name: String) -> napi::Result<String> {
     })
 }
 
+/// `extractPathsFromElements`.
+#[napi(js_name = "extractPathsFromElements")]
+pub fn extract_paths_from_elements(elements: String, root_props: String) -> napi::Result<String> {
+    run(move || {
+        let elements = crate::js::from_json(&elements)?;
+        let root_props = crate::js::from_json(&root_props)?;
+        let out = port::extract_paths_from_elements(elements, root_props)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `extractSVGContent`.
+#[napi(js_name = "extractSVGContent")]
+pub fn extract_svg_content(svg_body: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::extract_svg_content(svg_body)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `isSVGPathShown`.
 #[napi(js_name = "isSVGPathShown")]
 pub fn is_svg_path_shown(path: String) -> napi::Result<bool> {
@@ -61,6 +81,15 @@ pub fn is_svg_path_shown(path: String) -> napi::Result<bool> {
         let path = crate::js::from_json(&path)?;
         let out = port::is_svg_path_shown(path)?;
         Ok(out)
+    })
+}
+
+/// `extractPaths`.
+#[napi(js_name = "extractPaths")]
+pub fn extract_paths(svg_body: String) -> napi::Result<String> {
+    run(move || {
+        let out = port::extract_paths(svg_body)?;
+        crate::js::to_json(&out)
     })
 }
 
@@ -233,6 +262,104 @@ pub fn parse_icon_name_wire() -> napi::Result<f64> {
     })
 }
 
+static S_EXTRACT_PATHS_FROM_ELEMENTS_0: wire::Schema = wire::Schema::Dyn;
+static S_EXTRACT_PATHS_FROM_ELEMENTS_1: wire::Schema = wire::Schema::Dyn;
+static S_EXTRACT_PATHS_FROM_ELEMENTS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("d", wire::Schema::Str16),
+    ("fill", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("stroke", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("strokeWidth", wire::Schema::Num),
+    ("strokeCap", wire::Schema::Str16),
+    ("strokeJoin", wire::Schema::Str16),
+    ("fillRule", wire::Schema::Str16),
+    ("fillOpacity", wire::Schema::Num),
+    ("strokeOpacity", wire::Schema::Num),
+    (
+        "clipPaths",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            ("id", wire::Schema::Str16),
+            ("paths", wire::Schema::List(&wire::Schema::Dyn)),
+            ("units", wire::Schema::Str16),
+            ("visible", wire::Schema::Bool),
+        ]))),
+    ),
+    ("transform", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "elements",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("key", wire::Schema::Num),
+            ("kind", wire::Schema::Str16),
+            ("name", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("opacity", wire::Schema::Num),
+            ("visible", wire::Schema::Bool),
+            ("clip", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+]));
+
+/// `extractPathsFromElements` over the binary wire.
+#[napi(js_name = "extractPathsFromElementsWire")]
+pub fn extract_paths_from_elements_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let elements: serde_json::Value = wire::read_value(r, &S_EXTRACT_PATHS_FROM_ELEMENTS_0)?;
+        let root_props: serde_json::Value = wire::read_value(r, &S_EXTRACT_PATHS_FROM_ELEMENTS_1)?;
+        let out = &port::extract_paths_from_elements(elements, root_props)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_EXTRACT_PATHS_FROM_ELEMENTS_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
+static S_EXTRACT_SVG_CONTENT_OUT: wire::Schema = wire::Schema::Obj(&[
+    (
+        "paths",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("d", wire::Schema::Str16),
+            ("fill", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("stroke", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("strokeWidth", wire::Schema::Num),
+            ("strokeCap", wire::Schema::Str16),
+            ("strokeJoin", wire::Schema::Str16),
+            ("fillRule", wire::Schema::Str16),
+            ("fillOpacity", wire::Schema::Num),
+            ("strokeOpacity", wire::Schema::Num),
+            (
+                "clipPaths",
+                wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn)),
+            ),
+            ("transform", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("elements", wire::Schema::List(&wire::Schema::Dyn)),
+        ])),
+    ),
+    (
+        "texts",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("pieces", wire::Schema::List(&wire::Schema::Dyn)),
+            ("transform", wire::Schema::OptJs(&wire::Schema::Str16)),
+            (
+                "clipPaths",
+                wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Dyn)),
+            ),
+            ("elements", wire::Schema::List(&wire::Schema::Dyn)),
+            ("pathIndex", wire::Schema::Num),
+        ])),
+    ),
+]);
+
+/// `extractSVGContent` over the binary wire.
+#[napi(js_name = "extractSVGContentWire")]
+pub fn extract_svg_content_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let svg_body: String = r.string16()?;
+        let out = &port::extract_svg_content(svg_body)?;
+        wire::write_value(w, out, &S_EXTRACT_SVG_CONTENT_OUT)?;
+        Ok(())
+    })
+}
+
 static S_IS_SVG_PATH_SHOWN_0: wire::Schema = wire::Schema::Dyn;
 
 /// `isSVGPathShown` over the binary wire.
@@ -242,6 +369,54 @@ pub fn is_svg_path_shown_wire() -> napi::Result<f64> {
         let path: serde_json::Value = wire::read_value(r, &S_IS_SVG_PATH_SHOWN_0)?;
         let out = &port::is_svg_path_shown(path)?;
         w.bool(*out);
+        Ok(())
+    })
+}
+
+static S_EXTRACT_PATHS_OUT: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("d", wire::Schema::Str16),
+    ("fill", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("stroke", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("strokeWidth", wire::Schema::Num),
+    ("strokeCap", wire::Schema::Str16),
+    ("strokeJoin", wire::Schema::Str16),
+    ("fillRule", wire::Schema::Str16),
+    ("fillOpacity", wire::Schema::Num),
+    ("strokeOpacity", wire::Schema::Num),
+    (
+        "clipPaths",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            ("id", wire::Schema::Str16),
+            ("paths", wire::Schema::List(&wire::Schema::Dyn)),
+            ("units", wire::Schema::Str16),
+            ("visible", wire::Schema::Bool),
+        ]))),
+    ),
+    ("transform", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "elements",
+        wire::Schema::List(&wire::Schema::Obj(&[
+            ("key", wire::Schema::Num),
+            ("kind", wire::Schema::Str16),
+            ("name", wire::Schema::OptJs(&wire::Schema::Str16)),
+            ("opacity", wire::Schema::Num),
+            ("visible", wire::Schema::Bool),
+            ("clip", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+]));
+
+/// `extractPaths` over the binary wire.
+#[napi(js_name = "extractPathsWire")]
+pub fn extract_paths_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let svg_body: String = r.string16()?;
+        let out = &port::extract_paths(svg_body)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_EXTRACT_PATHS_OUT.inner())?;
+        }
         Ok(())
     })
 }

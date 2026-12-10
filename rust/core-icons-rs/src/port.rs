@@ -1,8 +1,8 @@
 //! The Rust port of the plain-value helpers of `packages/core/src/icons/`.
 //!
-//! Providers, the Iconify client and everything that takes a `SceneGraph` stay in TypeScript, and
-//! so do the SVG extractors, which walk xmldom elements. `scalePathInfos` runs on the shared
-//! `svgpath`, `sg-parse-path` and `core-svg-paint` crates.
+//! Providers, the Iconify client and everything that takes a `SceneGraph` stay in TypeScript.
+//! `scalePathInfos` runs on the shared `svgpath`, `sg-parse-path` and `core-svg-paint` crates; the
+//! SVG extractors (`port/extract.rs`) on the element walkers of the shared `core-svg-element`.
 
 #![forbid(unsafe_code)]
 
@@ -14,6 +14,8 @@ use sg_parse_path::parse_svg_path;
 use svgpath::SvgPath;
 
 use crate::js;
+
+mod extract;
 
 fn value(arg: &serde_json::Value) -> Result<JsValue, String> {
     js_value::from_marker_json(&arg.to_string())
@@ -61,6 +63,25 @@ pub fn parse_icon_name(name: String) -> Result<Option<serde_json::Value>, String
     ))
 }
 
+/// Port of `extractPathsFromElements` (`packages/core/src/icons/svg.ts:306`).
+pub fn extract_paths_from_elements(
+    elements: serde_json::Value,
+    root_props: serde_json::Value,
+) -> Result<Vec<serde_json::Value>, String> {
+    // `rootProps = {}` applies to `undefined` only: `null` reaches `Object.entries` and throws.
+    let root_props = match value(&root_props)? {
+        JsValue::Undefined => JsValue::Object(js_value::JsObject::new()),
+        props => props,
+    };
+    extract::paths_from_elements(&value(&elements)?, root_props)
+}
+
+/// Port of `extractSVGContent` (`packages/core/src/icons/svg.ts:317`).
+pub fn extract_svg_content(svg_body: String) -> Result<serde_json::Value, String> {
+    let (paths, texts) = extract::svg_content(&svg_body);
+    Ok(json!({ "paths": paths, "texts": texts }))
+}
+
 /// Port of `isSVGPathShown` (`packages/core/src/icons/svg.ts:323`).
 pub fn is_svg_path_shown(path: serde_json::Value) -> Result<bool, String> {
     let elements = ops::get(&value(&path)?, "elements")?;
@@ -82,6 +103,11 @@ pub fn is_svg_path_shown(path: serde_json::Value) -> Result<bool, String> {
         }
     }
     Ok(true)
+}
+
+/// Port of `extractPaths` (`packages/core/src/icons/svg.ts:328`).
+pub fn extract_paths(svg_body: String) -> Result<Vec<serde_json::Value>, String> {
+    Ok(extract::shown_paths(&svg_body))
 }
 
 /// `svgpath(d)` for `path.d`: a string parses; `undefined` and `null` throw reading `length`.
@@ -243,5 +269,41 @@ mod tests {
         assert_eq!(out[0]["fill"], json!("red"));
         assert_eq!(out[0]["strokeCap"], json!("round"));
         assert!(scale_path_infos(vec![json!({"fill": null})], 1.0, 1.0, None, None).is_err());
+    }
+
+    #[test]
+    fn extracts_shapes_text_and_clips() {
+        let svg = r##"<g id="g" opacity="0.5" clip-path="url(#c)"><circle cx="2" cy="2" r="1"/></g>
+            <clipPath id="c"><rect width="4" height="4"/></clipPath>
+            <text x="1" y="2">Hi <tspan dy="3">there</tspan></text>"##;
+        let content = extract_svg_content(svg.into()).unwrap_or_default();
+        let paths = content["paths"].as_array().cloned().unwrap_or_default();
+        assert_eq!(paths.len(), 1);
+        assert_eq!(paths[0]["d"], json!("M1,2A1,1,0,1,0,3,2A1,1,0,1,0,1,2Z"));
+        assert_eq!(paths[0]["elements"][0]["name"], json!("g"));
+        assert_eq!(
+            paths[0]["clipPaths"][0]["paths"][0]["d"],
+            json!("M0,0H4V4H0Z")
+        );
+        let texts = content["texts"].as_array().cloned().unwrap_or_default();
+        assert_eq!(texts[0]["pieces"][1]["runs"][0]["text"], json!("there"));
+        assert_eq!(texts[0]["pathIndex"], json!(1));
+        assert_eq!(extract_paths("<path".into()), Ok(Vec::new()));
+    }
+
+    #[test]
+    fn extracts_paths_from_elements() {
+        let elements =
+            json!([{ "type": "path", "props": { "body": "M0 0h1v1z" }, "children": [] }]);
+        let props = json!({ "strokeWidth": 2, "stroke": "red" });
+        let paths = extract_paths_from_elements(elements.clone(), props).unwrap_or_default();
+        assert_eq!(paths[0]["d"], json!("M0 0h1v1z"));
+        assert_eq!(paths[0]["strokeWidth"], json!(2));
+        assert!(extract_paths_from_elements(elements, json!(null)).is_err());
+        let bad = json!([{ "type": "a:b:c", "props": {}, "children": [] }]);
+        assert!(
+            extract_paths_from_elements(bad, js::undefined())
+                .is_err_and(|e| e.starts_with("DOMException"))
+        );
     }
 }

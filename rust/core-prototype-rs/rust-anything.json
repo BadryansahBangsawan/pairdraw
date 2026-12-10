@@ -1,0 +1,488 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/prototype/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-prototype-rs",
+  "exports": [
+    {
+      "name": "easingAt",
+      "file": "packages/core/src/prototype/easing.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "easing",
+          "ts_type": "(| 'LINEAR'\n  | 'EASE_IN'\n  | 'EASE_OUT'\n  | 'EASE_IN_AND_OUT'\n  | 'EASE_IN_BACK'\n  | 'EASE_OUT_BACK'\n  | 'EASE_IN_AND_OUT_BACK'\n  | 'CUSTOM_CUBIC_BEZIER'\n  | 'GENTLE'\n  | 'QUICK'\n  | 'BOUNCY'\n  | 'SLOW'\n  | 'CUSTOM_SPRING') | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "progress",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "playback",
+          "ts_type": "EasingPlayback",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "easingCSS",
+      "file": "packages/core/src/prototype/easing.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "easing",
+          "ts_type": "(| 'LINEAR'\n  | 'EASE_IN'\n  | 'EASE_OUT'\n  | 'EASE_IN_AND_OUT'\n  | 'EASE_IN_BACK'\n  | 'EASE_OUT_BACK'\n  | 'EASE_IN_AND_OUT_BACK'\n  | 'CUSTOM_CUBIC_BEZIER'\n  | 'GENTLE'\n  | 'QUICK'\n  | 'BOUNCY'\n  | 'SLOW'\n  | 'CUSTOM_SPRING') | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "curve",
+          "ts_type": "PrototypeCubicBezier",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pathChanges",
+      "file": "packages/core/src/prototype/pointer.ts",
+      "line": 69,
+      "params": [
+        {
+          "name": "before",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "after",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ left: string[]; entered: string[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pointerLeftTrigger",
+      "file": "packages/core/src/prototype/pointer.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "basePath",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "triggerId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sameReaction",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 16,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "PrototypeReaction",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "PrototypeReaction",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "primaryAction",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "reaction",
+          "ts_type": "PrototypeReaction",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| PrototypeNodeAction\n  | PrototypeBackAction\n  | PrototypeCloseAction\n  | PrototypeSetVariableAction\n  | PrototypeSetVariableModeAction\n  | PrototypeConditionalAction) | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "startSession",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 79,
+      "params": [
+        {
+          "name": "frameId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PlaySession",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shownFrame",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "session",
+          "ts_type": "PlaySession",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "restartSession",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "session",
+          "ts_type": "PlaySession",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PlaySession",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "transitionMs",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 123,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "(| PrototypeNodeAction\n  | PrototypeBackAction\n  | PrototypeCloseAction\n  | PrototypeSetVariableAction\n  | PrototypeSetVariableModeAction\n  | PrototypeConditionalAction)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "animationFor",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 136,
+      "params": [
+        {
+          "name": "session",
+          "ts_type": "PlaySession",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "action",
+          "ts_type": "(| PrototypeNodeAction\n  | PrototypeBackAction\n  | PrototypeCloseAction\n  | PrototypeSetVariableAction\n  | PrototypeSetVariableModeAction\n  | PrototypeConditionalAction)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('cut' | 'dissolve' | 'smart')",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dissolveEasing",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 154,
+      "params": [
+        {
+          "name": "progress",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sessionDrawKey",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 163,
+      "params": [
+        {
+          "name": "session",
+          "ts_type": "PlaySession",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "framesOnPage",
+      "file": "packages/core/src/prototype/frames.ts",
+      "line": 7,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "playHitTest",
+      "file": "packages/core/src/prototype/hit.ts",
+      "line": 28,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "pointerPath",
+      "file": "packages/core/src/prototype/pointer.ts",
+      "line": 50,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "hasPointerTriggers",
+      "file": "packages/core/src/prototype/pointer.ts",
+      "line": 92,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "pointerReactions",
+      "file": "packages/core/src/prototype/pointer.ts",
+      "line": 105,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "revertFor",
+      "file": "packages/core/src/prototype/pointer.ts",
+      "line": 125,
+      "reason": "uses `PlayStep`, which has function members"
+    },
+    {
+      "name": "effectiveReactions",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 27,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "reactionsWithInherited",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 36,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "componentLayer",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 68,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "componentLayerResolver",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 79,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "withoutInheritedCopies",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 156,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "asInstanceEdit",
+      "file": "packages/core/src/prototype/reactions.ts",
+      "line": 171,
+      "reason": "calls generateId, which reads and advances the module-level id counter in packages/scene-graph/src/ids.ts"
+    },
+    {
+      "name": "changeTarget",
+      "file": "packages/core/src/prototype/scene.ts",
+      "line": 37,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createPlayScene",
+      "file": "packages/core/src/prototype/scene.ts",
+      "line": 70,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createPlayScenes",
+      "file": "packages/core/src/prototype/scenes.ts",
+      "line": 145,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "scrollsInPlay",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 13,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "scrollRange",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 26,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scrollAlong",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 51,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "clampScroll",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 77,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scrollIntoView",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 97,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "scrollShiftX",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 145,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "scrollShiftY",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 152,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "liftedChildIds",
+      "file": "packages/core/src/prototype/scroll.ts",
+      "line": 166,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "startFrame",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 50,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "topFrameOf",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 65,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "reactionAt",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 100,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "step",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 137,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "timeoutReactions",
+      "file": "packages/core/src/prototype/session.ts",
+      "line": 176,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "snapshotPlayFrame",
+      "file": "packages/core/src/prototype/snapshot.ts",
+      "line": 15,
+      "reason": "uses `SkiaRenderer`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "TimelineError",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 109,
+      "reason": "class: extends another class, public field `name`, public parameter properties"
+    },
+    {
+      "name": "planTimeline",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 401,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "frameAt",
+      "file": "packages/core/src/prototype/timeline.ts",
+      "line": 467,
+      "reason": "uses `Timeline`, which mentions `SceneGraph`, a class or library type"
+    },
+    {
+      "name": "evaluateVariable",
+      "file": "packages/core/src/prototype/variables.ts",
+      "line": 179,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

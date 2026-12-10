@@ -1,0 +1,24 @@
+{"fn":"readLiteral","args":["400"]}
+{"fn":"readLiteral","args":["24"]}
+{"fn":"readLiteral","args":["items.map(x => <Text>{x.name}</Text>)"]}
+{"fn":"readLiteral","args":["(() => { throw new Error(\"executed\") })()"]}
+{"fn":"readLiteral","args":["-20"]}
+{"fn":"readLiteral","args":["\"hello\\nworld\""]}
+{"fn":"readLiteral","args":["42"]}
+{"fn":"readLiteral","args":["false"]}
+{"fn":"readLiteral","args":["null"]}
+{"fn":"readLiteral","args":["[2, 4]"]}
+{"fn":"readLiteral","args":["{width: \"id\", nested: {value: -2}}"]}
+{"fn":"readLiteral","args":["700"]}
+{"fn":"readLiteral","args":["globalThis"]}
+{"fn":"readLiteral","args":["Math.random()"]}
+{"fn":"readLiteral","args":["new Date()"]}
+{"fn":"readLiteral","args":["({ get width() { throw 1 } })"]}
+{"fn":"readLiteral","args":["{[\"width\"]: 2}"]}
+{"fn":"readLiteral","args":["{...props}"]}
+{"fn":"readLiteral","args":["[...items]"]}
+{"fn":"readLiteral","args":["/regex/"]}
+{"fn":"readLiteral","args":["2n"]}
+{"fn":"readLiteral","args":["1e999"]}
+{"fn":"readLiteral","args":["{polluted: true}"]}
+{"fn":"readLiteral","args":["[\"not\", \"yet\"]"]}

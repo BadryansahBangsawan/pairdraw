@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/streaming/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-streaming-rs",
+  "exports": [
+    {
+      "name": "readLiteral",
+      "file": "packages/design-jsx/src/streaming/literals.ts",
+      "line": 16,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ value: (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue }) })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue }) }) })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue }) })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue })[]\n  | { [key: string]: (| string\n  | number\n  | boolean\n  | null\n  | LiteralValue[]\n  | { [key: string]: LiteralValue }) }) }) }) } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createStreamingJSXParser",
+      "file": "packages/design-jsx/src/streaming/index.ts",
+      "line": 17,
+      "reason": "returns closures (append, reset) over a Lezer parser and its fragments"
+    },
+    {
+      "name": "projectPreview",
+      "file": "packages/design-jsx/src/streaming/projection.ts",
+      "line": 60,
+      "reason": "takes a Lezer SyntaxNode, a class instance with methods"
+    }
+  ],
+  "end_state": "scaffold"
+}

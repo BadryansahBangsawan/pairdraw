@@ -2,6 +2,49 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
+## State on 2026-12-11 (milestone 2 started)
+
+- Owner gates answered (ADR-031, ADR-032): out-of-scope CLI cases moved aside, `.fig` CLI cases
+  compare a decoded dump, the Core engine is ported in driver slices, layout differences go into
+  one list the owner approves. The MCP surface spec is a draft
+  (`../docs/specs/rust-mcp-surface.md`); row 2.4 waits for its approval.
+- **CLI recording:** 692 cases (731 minus 39 in `app-cases/out-of-scope/`), replay 692/692 against
+  the TS original. The recording's `run` is `sh rust/parity/cli-canon.sh sh rust/parity/ts-cli.sh`:
+  the wrapper replaces each written `out/*.fig` with a canonical dump (`parity/fig-dump.ts`:
+  decoded canvas message, `meta.json` without `exported_at`, blobs as size + sha256, fresh session
+  ids as `S1, S2, ...`). Replay a Rust build with `--build "sh rust/parity/cli-canon.sh <binary>"`.
+  The invalid-format error and the global help still name `storybook`, `gif`, `mp4`: the Rust CLI
+  prints them as recorded or those cases are re-recorded once the names go.
+  `rust/obligations-source.toml` lists 26 commands and 197 `<command> --flag` entries.
+- **Core engine (row 2.1):** slices E1-E11 in MAP. E1 is in `shared/core-editor` with the drivers
+  `parity/core-engine/editor.ts` (E1a) and `e1b.ts`, both on `editor/ops.ts`. Recipe for a slice
+  lane (`research/core-engine.md`, "Recipe for slice lanes"): own TS driver chaining `runEditorScriptWith`, own `src/<slice>/` module with an `ops`
+  function, one `mod` line, one `Editor` field, one `Act` variant and arm in `lib.rs`, a driver
+  crate whose `port.rs` calls `core_editor::driver::editor_ops(.., Some(core_editor::<slice>::ops))`.
+  Record and gate core-engine drivers with `TSX_TSCONFIG_PATH="$PWD/tsconfig.json"` plus the tsx,
+  `?raw` and `--conditions=bun` node arguments (tsx otherwise resolves `#core/...` wrongly from the
+  driver folder). Ops that reach a later slice return `Unported: <what> (slice En)` on the Rust side
+  only where no recorded case reaches them. `documentKind`/`documentColorSpace` live on the Rust
+  editor for now; they belong on `Graph`.
+- **Graph-taking exports of the format packages as driver ops:** `pen-ops-rs` (392/392; all pen
+  exports but `readPenFile`), `pen-graph-rs` (1688/1688, now with `fonts`, `imports`, library
+  roots), `fig-graph-rs` (432/432, 23 of 29; `Graph` gained `annotation_categories`,
+  `record_written_bound_paints` is `pub`), `fig-style-runs-rs` (1191/1191), `dom-css-graph-rs`
+  (1759/1759, packed), `design-jsx-graph-rs` (201/201). New shared crates: `fig-font`,
+  `fig-style-runs`, `fig-graph`, `dom-css-graph`, `design-jsx`, `core-editor`.
+- **Driver script trap:** `sg-script` ignores unknown op keys, so `createNode` with `fields`
+  instead of `overrides` (or `updateNode` without `changes`) silently does nothing, and a fresh
+  graph allocates `0:0` root, `0:1` page, `0:2` internal page, so the first created node is `0:3`.
+  The first fig graph inputs fell into both; every committed driver's inputs were checked on
+  2026-12-11 and use the right keys. Making `sg-script` reject unknown keys is open.
+- `dom-css-graph-rs`'s gate reads the export line recorded in `rust-anything.json`: keep `line`
+  equal to `runDomCssScript`'s line in `graph.ts` after editing it. `pen-ops-rs` parses scripts
+  as plain JSON on both sides (no marker revival).
+- The `sg-variable-ops` `unknown mutator` errors now keep lone surrogates (U+FDD0 spelling);
+  `sg-instance-ops` had no such error.
+- agy (`gemini-4-neon-medium`) ran out of quota after about an hour of two lanes; its stopped
+  lanes left partial work, so a lead restores the touched shared crates before other lanes build.
+
 ## State on 2026-12-10 (milestone 1 holds closed; SceneGraph slices S1 to S7 done)
 
 - The owner took the lead's recommendations on every hold (ADR-021 to ADR-025). ADR-026 records how
@@ -516,16 +559,14 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. Next pieces: the remaining `format!` errors in `sg-variable-ops` and `sg-instance-ops` onto the
-   U+FDD0 spelling; `importStyleRuns` (move `savedFace`, `convertFontVariations` and
-   `convertFontFeatures` out of `fig-font-rs` into a shared crate, port `textRunVariableBindings`);
-   other packages' graph-taking exports as `fn` ops (`MAP.md` row 1.6, last line). Slice drivers live in
+1. Next pieces: the Core engine slices in MAP row 2.1 order; the six fig Kiwi exports; the rest
+   of S7 (patch in `rust/target/lanes/lane-S7b-partial/`); the design JSX exports lane J2 left. Slice drivers live in
    `rust/parity/scene-graph/<slice>.ts` on `runGraphScriptWith` with a crate on
    `sg_script::run_graph_script_with` (ADR-027); each lane fills only its own `scene/` module
    files, and one lane at a time edits `scene/mod.rs`.
 2. `nodeTraversalInput` and `nodeIdsField` return Valibot schema objects, so they move with the tools layer, not as units.
-3. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
-4. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
+3. Row 2.2 is unblocked (ADR-031); the CLI needs the Core engine's tool layer (E10) first.
+4. Before row 2.4: the owner approves `../docs/specs/rust-mcp-surface.md`.
 5. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes

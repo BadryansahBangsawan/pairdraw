@@ -21,6 +21,7 @@ product.
 | `RULES.md` | Behaviour rules every port follows (`rust-anything rules`) |
 | `HANDOFF.md` | Where the last session stopped and what comes next |
 | `app-cases/` | Recorded TS CLI behaviour (trycmd cases, fixtures snapshot) |
+| `parity/core-engine/`, `shared/core-editor` | Core engine drivers and the Rust editor (row 2.1) |
 | `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
 | `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom, valibot, jsdiff, destr), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`, `sg-shaders`), the Kiwi decoder (`kiwi`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (two builds at once), `wire-patch.py` |
@@ -72,13 +73,13 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
 | 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder gated through a data-only driver (`kiwi-decode-rs` 1933/1933, on `shared/kiwi`); `fig-rs` (`.fig` archive codec) gated |
-| 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes gated; paint, annotations, variable, plugin data, archive, generated, derived text gated; images waits on S1's shared value model and S5's shader schema (size); zip not bridgeable; document fragment and variables, override source index and bindings, export slots/context/claims, record-patch slot content and pages, clipboard import gated; `forEachImageReference`, `figmaStyleName`, `convertFills`/`convertStrokes` with the color resolver, and the style and vector override fills in Rust through own-root drivers (`fig-image-refs-rs`, `fig-style-name-rs`, `fig-convert-paints-rs`, `fig-style-fills-rs`, `fig-vector-fills-rs`); `importStyleRuns` not started; the rest takes SceneGraph/SceneNode |
-| 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets` gated; `write` warning text gated; `.pen` parsing, `readPen` into the Rust graph and `writePen` in Rust (`shared/pen`, `pen-graph-rs` 1678/1678, gate passed three times); `fonts`/`imports` options and library roots stay unported (no recorded script) |
+| 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes gated; paint, annotations, variable, plugin data, archive, generated, derived text gated; images waits on S1's shared value model and S5's shader schema (size); zip not bridgeable; document fragment and variables, override source index and bindings, export slots/context/claims, record-patch slot content and pages, clipboard import gated; `forEachImageReference`, `figmaStyleName`, `convertFills`/`convertStrokes` with the color resolver, and the style and vector override fills in Rust through own-root drivers (`fig-image-refs-rs`, `fig-style-name-rs`, `fig-convert-paints-rs`, `fig-style-fills-rs`, `fig-vector-fills-rs`); `importStyleRuns` and `textRunVariableBindings` through `fig-style-runs-rs` (1191/1191, on `shared/fig-style-runs` and `shared/fig-font`); 23 of 29 graph-taking exports as ops in `fig-graph-rs` (432/432, on `shared/fig-graph`); left: the Kiwi serializer `sceneNodeToKiwi` and the five materializers (lane F3b, 2026-12-11) |
+| 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets` gated; `write` warning text gated; `.pen` parsing, `readPen` into the Rust graph and `writePen` in Rust (`shared/pen`, `pen-graph-rs` 1678/1678, gate passed three times); `fonts`/`imports` options and library roots now in `readPen`; every other pen export as ops in `pen-ops-rs` (392/392, 280 hand scripts); only `readPenFile` (async browser `File`) stays TS |
 | 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded`, `inflate`, `read` gated (on shared fflate and xmldom); every pure export in Rust; `drawioRoot` and `readDrawIORoot` in Rust through `drawio-root-rs` (224/224, on `shared/drawio-read`); the model stays TS |
 | 1.5 emit | `packages/emit` | 4 | 373 | in progress: ESTree builders and Vue helpers gated; JSX builders gated (recording gzipped, ADR-023); builders shared in `rust/shared/emit`; printers stay TS (esrap) |
 | 1.6 scene graph | `packages/scene-graph` | 79 | 23,723 | in progress: 10 leaf units gated (order keys with `siblingOrderKeys` through `sg-sibling-keys-rs`, ancestor turn with `ancestorTurnOf` through `sg-ancestor-turn-of-rs`, font style, variant names, export format/scale, asset keys, shared style kinds, arrow caps, vector network); `ids` verified through the SceneGraph (ADR-024); gradient, effects, clipping, parse-path, color (on shared culori) gated; css, layout, connectors, variables, comments, icons, shaders, instance overrides, transfer, shape-with-text, behaviours, stickies, FigJam, plugin data gated; mutation impact, images, coordinates, node defaults, snap, resize, geometry gated; text: `formatListNumber` stays TS (ADR-025); components with ids; the rest needs the SceneGraph itself: slices S1-S7 below, S0 driver spike gated; formula tokenizer gated; color, font style, gradient and vector network ports moved into shared crates |
-| 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | in progress: runtime CSS, behaviour states, behaviours, tokens gated; React export helpers gated (on shared emit); css-tree parsing stays TS |
-| 1.8 design JSX | `packages/design-jsx` (render on QuickJS, ADR-019) | 39 | 7,905 | in progress: definitions, effects, paints, tree, variables, overrides, connectors, elements, behaviours, text content, streaming literal helpers gated; `transform.ts` (sucrase), `helpers.ts`, `order.ts` not bridgeable; color/CSS/SceneNode parts wait on scene-graph |
+| 1.7 DOM/CSS | `packages/dom-css` (minus Storybook export) | 18 | 12,737 | in progress: runtime CSS, behaviour states, behaviours, tokens gated; React export helpers gated (on shared emit); 30 graph-taking exports as ops in `dom-css-graph-rs` (1759/1759, on `shared/dom-css-graph`); css-tree parsing, parse5/DOM importers, export projection and runtime stay TS |
+| 1.8 design JSX | `packages/design-jsx` (render on QuickJS, ADR-019) | 39 | 7,905 | in progress: definitions, effects, paints, tree, variables, overrides, connectors, elements, behaviours, text content, streaming literal helpers gated; `transform.ts` (sucrase), `helpers.ts`, `order.ts` not bridgeable; 21 graph-taking exports as ops in `design-jsx-graph-rs` (201/201, on `shared/design-jsx`); the `collect*Props`, overrides, variables and component-property exports in progress (lane J2, 2026-12-11) |
 
 #### Row 1.6, SceneGraph slices (spec `../docs/specs/rust-scene-graph.md`, evidence `research/scene-graph.md`)
 
@@ -94,17 +95,36 @@ estimates.
 | S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | done 2026-12-10, `iconGlyph`/`isIconModified` included (regions keep their key order, ADR-029): `sg-features-rs` 846/846, gate passed |
 | S4 instances, components, slots | 2,560 | S1, S3 | ~4,000 | 1-2 | done 2026-12-10 with the slot claim undo snapshots and `slots/owners.ts`: `sg-instances-graph-rs` 1039/1039 with S6, gate passed twice; ops in `shared/sg-instance-ops` |
 | S6 variations and scaling on instances | 345 | S4 | ~600 | with S4 | done 2026-12-10 in `sg-instances-graph-rs` (1039/1039, gate passed twice) |
-| S7 checkpoint, transfer, undo, mutation impact | 1,233 | S3, S4 | ~2,000 | 1 | done 2026-12-10 except checkpoints, transfer and `collectSceneMutation`: `sg-history-graph-rs` 767/767, gate passed twice |
-| Other packages' graph-taking exports as `fn` ops: fig 29, pen 12, dom-css 32, design-jsx 51 | — | per slice | — | 2-3 | open |
+| S7 checkpoint, transfer, undo, mutation impact | 1,233 | S3, S4 | ~2,000 | 1 | done 2026-12-10 except checkpoints, transfer and `collectSceneMutation`: `sg-history-graph-rs` 768/768, gate passed twice; an agy attempt at the rest stopped on quota, its partial work saved in `rust/target/lanes/lane-S7b-partial/` (not committed) |
+| Other packages' graph-taking exports as `fn` ops: fig 29, pen 12, dom-css 32, design-jsx 51 | — | per slice | — | 2-3 | in progress 2026-12-11: pen done; fig 23/29; dom-css 30 (rest needs parse5/DOM/css-tree); design-jsx 21 |
 
 ### Milestone 2: engine, CLI and MCP (checkpoint 2)
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates, HANDOFF Ports); every export that takes the editor, `SceneGraph` or `SceneNode` waits for the graph (row 1.6 slices) |
-| 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | open |
-| 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | open |
+| 2.1 Core engine | `packages/core` minus `canvas/` (editor, layout on taffy, text, vector, io, tools, figma-api, design memory, lint) | ~120 | ~85,000 | in progress: plain-value helpers of 46 units gated (`core-*` crates); the editor itself is ported in slices E1-E11 (table below, ADR-032); E1 done |
+| 2.2 CLI | `packages/cli` minus `agent`, `models`, `eval` | 20 | 7,320 | open; prepared 2026-12-11 (ADR-031): 39 cases in `app-cases/out-of-scope/`, `.fig` cases compare a decoded dump (`parity/cli-canon.sh`), replay 692/692; commands and flags in `obligations-source.toml` |
+| 2.3 MCP spec | consolidated surface, approved by the owner (ADR-005) | — | — | draft `../docs/specs/rust-mcp-surface.md` waits for the owner's review |
 | 2.4 MCP server | `packages/mcp` minus agents, as a Rust stdio bridge + in-app server | 17 | 5,415 | open |
+
+#### Row 2.1, Core engine slices (ADR-032; measurement and recipe in `research/core-engine.md`)
+
+Drivers in `parity/core-engine/` run scripts on a real headless TS `createEditor`; the Rust editor
+is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are upper bounds.
+
+| Slice | TS lines | Needs | State |
+|---|---:|---|---|
+| E1 editor core: state, selection, structure, undo, views, read-only, document settings, overlays | 6,050 | S1-S7 | done 2026-12-11: `core-editor-e1-rs` 651/651, `core-editor-e1b-rs` 593/593, gates passed twice; follow-ups: rename by pattern (JS `RegExp`), colour-space convert |
+| E2 layout on taffy, nudge, previews, layout mode, variable bindings | 5,313 | E1 | in progress (Yoga-vs-taffy list for the owner) |
+| E3 history snapshots, pages, clipboard, delete/duplicate | 5,660 | E1, E2, E9 | open |
+| E4 components, instances, variants, variations, statuses, play | 4,175 | E1, E2 | open |
+| E5 shapes, vector, geometry, connectors, alignment, scale | 10,069 | E1, E2; path ops | open |
+| E6 text engine and editing | 9,288 | E1, E2; FreeType | open |
+| E7 variables, styles, tokens, design memory, icons, lint, library, prototype | 11,347 | E1, E2, E9 | open |
+| E8 Figma plugin API | 12,034 | E1, E2, E4-E6 | open |
+| E9 document IO (fig, pen, svg, html, tokens, code, draw.io read), kiwi, design JSX | 18,174 | E2, E5, E6 | open |
+| E10 tool layer (MCP/CLI tools) | 17,393 | E8, E9 | open |
+| E11 rpc, profiler, cache, assembled `createEditor` | 2,540 | all | open |
 
 ### Milestone 3: renderer (checkpoint 3)
 
@@ -135,12 +155,11 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 
 | Question | Who decides | When |
 |---|---|---|
-| MCP surface details: old names as aliases, chained-tool failure (roll back or partial), `export_image` vs `export`, how `pairdraw-mcp` reaches PATH, settings over MCP, read/write marking | owner | row 2.3 |
 | `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
 | 14 non-standard culori `color(--…)` profiles: port (about 500 lines) or leave unreached | owner | any time |
 | Layout differences list | owner | row 2.1 (layout unit) |
 | Render tolerance per fixture class | owner | row 3.1 |
-| The 6 CLI cases the TS original itself does not repeat (`.fig` clock and ids, SVG font runs; `HANDOFF.md`) and the 39 recorded cases of dropped or later features | owner | before row 2.2 |
+| Approve `../docs/specs/rust-mcp-surface.md` (six questions with recommendations) | owner | before row 2.4 |
 
 ## Out of scope
 

@@ -17,7 +17,7 @@ Read `MAP.md` first. This file says where the last session stopped.
   `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
-  `vector-network-rs` are now thin layers), `jsdiff` (jsdiff 8.0.4: line diffs and unified patches for `jsxPatch`), and `sg-shaders` (the shader paint schemas and the pure model
+  `vector-network-rs` are now thin layers), `kiwi` (the Kiwi decoder: binary schemas, compiled message decoding, `decodeWhole`), `jsdiff` (jsdiff 8.0.4: line diffs and unified patches for `jsxPatch`), and `sg-shaders` (the shader paint schemas and the pure model
   helpers `fig-images-rs`, `sg-shaders-rs` and `design-jsx-paints-rs` share). `svgpath` also mirrors the transforms, `toString` and `round` (with a `to_fixed` that
   matches JS `toFixed`); `culori` also has the rgb-to-hsl/hwb/lab/lch/oklab converters;
   `scene-graph` also spells the instance field lists (`instance_fields`, ADR-022). Check every change with
@@ -103,9 +103,9 @@ been written, and nothing is wired or enabled.
 
 - Bridges are napi and temporary (ADR-016).
 - `schema-runtime-rs` bridges only `encodeBinarySchema`, `parseSchema`, `quote`, `findDefinition`
-  and `findField`. The decoder (`ByteBuffer`, `decodeBinarySchema`, `decodeWhole`,
-  `compileSchemaRuntime`) stays in TS because it uses classes, `instanceof` and returned functions.
-  Row 1.1 needs a data-only seam (bytes in, JSON out) to record and port the decoder.
+  and `findField`. The decoder uses classes, `instanceof` and returned functions, so it is recorded
+  through the data-only driver `rust/parity/kiwi/decode.ts` (bytes in, plain values out) and ported
+  in `shared/kiwi` (`kiwi-decode-rs`).
 - The recorder runs originals under node; files that import types without `import type` need the
   tsx loader: `--node-arg="--import=$(sh rust/parity/node-tools.sh)"` (installs tsx 4.23.15 into the
   ignored `rust/target/node-tools`).
@@ -116,7 +116,8 @@ been written, and nothing is wired or enabled.
 
 | Crate | Unit | In Rust | Still TS | Evidence |
 |---|---|---|---|---|
-| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (`ByteBuffer`, `decodeBinarySchema`, `compileSchemaRuntime`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
+| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField` | decoder (in Rust through `kiwi-decode-rs`), `validateSchema`, `expect*` | `diff` 1209/1209; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
+| `kiwi-decode-rs` | `rust/parity/kiwi/decode.ts` (own root, a data-only seam over the unchanged TS decoder) | `decodeSchema`, `decodeMessage` (with `decodeWhole` of each header-decoded part): `ByteBuffer`, `decodeBinarySchema`, the compiled decoder, in `shared/kiwi` | — | 1933/1933; two gate runs passed; `cases.jsonl` and `inputs.jsonl` are `.gz`; `--dyn` wire patch; inputs from `parity/kiwi/build-inputs.ts` plus the kiwi tests' decoder calls caught by `capture-preload.ts` |
 | `order-keys-rs` | `scene-graph/src/order-keys.ts` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | `siblingOrderKeys` (function option) | 1757/1757; gate passed |
 | `font-style-rs` | `scene-graph/src/font-style.ts` | 9 exports (`parseFontStyle`, `styleToWeight`, ...) | `FONT_WEIGHT_NAMES` constant | 1825/1825; gate passed; thin napi layer over `shared/sg-font-style` |
 | `variant-name-rs` | `scene-graph/src/variant-name.ts` | `parseVariantName`, `buildVariantName` | none | 411/411; gate passed |
@@ -173,7 +174,7 @@ been written, and nothing is wired or enabled.
 | `sg-features-rs` | `rust/parity/scene-graph/features.ts` (own root) | `runFeaturesScript` (slice S5) on `runGraphScriptWith`: plugin data fields, statuses, design memory, behaviours (with properties and missing bindings), the icon model, OkHCL payloads and `setNode*OkHCL`, FigJam readers and field builders, shared styles, `webCitation`, resize, scaling, layout and layout guides, connector queries, routing, `layoutConnector`, `createConnector`, `hitsConnectorLine`, polygons | `iconGlyph`/`isIconModified` (the glyph hash stringifies vector regions in their stored key order, which the typed region does not keep; a port is parked in the lead's scratch), connector drag helpers, `connectorLabelPositionAt` | 844/844; gate passed; recording is `.gz`; the export line in `rust-anything.json` set by hand; `webCitation` on the `url` crate with a fallback for the invalid Punycode hosts Node accepts; `localeCompare` on `icu_collator` |
 | `sg-variables-graph-rs` | `rust/parity/scene-graph/variables.ts` (own root) | `runVariablesScript` (slice S3) on `runGraphScriptWith`: collections, modes, variables, bindings, resolution with formula, COMPOSE_COLOR and UNSUPPORTED values (the formula tokenizer, parser and evaluator in `scene/variables/formula/`), the variable commands, bound-paint hooks, `token-sources/`; 506 S1 scripts rerun with variables | shader uniform bindings | 1198/1198; three gate runs passed; recording is `.gz`; named `-graph-rs` because `sg-variables-rs` (the variable helpers) exists |
 | `sg-instances-graph-rs` | `rust/parity/scene-graph/instances.ts` (own root) | `runInstancesScript` (slice S4) on `runGraphScriptWith`: creating, populating, detaching instances, their readers, cycles, replaced layers, assignment overrides, the source walk; component property owners, definitions, targets, exposure, variant sets, library definitions page; slot readers and limits | sync and swap (`syncInstances`, `syncInstancesTogether`, `syncInstance`, `swapInstanceComponent`, `restoreReplacedLayer`; refused as `Unported` on both sides), the component and slot writers, the `localeCompare` variant helpers (being ported) | 829/829; two gate runs passed; recording is `.gz`; inputs from `instances/build-inputs.ts` (reads `instances/traces.jsonl`) |
-| `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
+| `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; decodes through `shared/kiwi`; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
 | `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | `forEachImageReference` (takes a function) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
 | `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | `figmaStyleName` (takes a function) | 1508/1508; gate passed; `?raw` loader |
@@ -281,7 +282,7 @@ Held for the owner, not committed (crates stay in the worktree):
 |---|---|---|
 | `matrix.ts`, `polygon.ts`, `strokes.ts`, `grid-values.ts`, `empty-values.ts`, `naming.ts`, `variant-properties.ts` (scene graph) | not bridgeable now | bridge keeps every export: object default export, `SceneNode`, `Iterable` or function arguments |
 | `primitives/`, `paints/`, `fields/`, `token-sources/`, `scaling/`, `design-memory/` (scene graph) | nothing to port | no function exports, or every export takes `SceneGraph`/`SceneNode` |
-| kiwi decoder (`decodeBinarySchema`, `validateSchema`, `expect*`) | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value) |
+| kiwi `validateSchema`, `expect*` | not bridgeable | bridge keeps them even with `--force` (`instanceof` checks, no return value); the decoder itself is in `kiwi-decode-rs` |
 | fig `document/dependency-closure`, `document/replaced-layers`, `document/bindings/references` (its export returns a function), `instance-overrides/source-children`, `fields`, `occurrence/claims`, `scale/layout`, `style/inherited-text`, `node-change/instance/geometry`, `instance/linkage`, `export/assignments/nested` | not bridgeable now | every export takes `SceneGraph`/`SceneNode`/functions |
 | pen `text`, `imports`, `library`, `icons`, `instances`, `nodes`, `read`; draw.io `xml`, `model`; scene graph `bindings`, `events`, `guides`, `canvas-layout`, `constants` | not bridgeable now | SceneNode, SceneGraph, Valibot `InferOutput`, xmldom `Element`, function arguments, or no functions |
 | scene graph `group-bounds.ts` | kept in TS (owner to confirm) | `groupFitCount` returns a module-level counter; a Rust copy would return 0 and still match every case |
@@ -308,6 +309,9 @@ an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathI
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
+In `kiwi-decode-rs`, a field named `__proto__` holding an object changes the result's prototype in TS
+while Rust drops the key, and nesting deep enough to overflow the JS stack is not reproduced (no
+recorded case reaches either).
 In `sg-variables-graph-rs`, a bound-paint color lookup starts a fresh resolution memo where TS
 shares one (it matters only at the nesting-depth limit), and a token-source collection named like
 an `Object.prototype` member reads differently in TS.

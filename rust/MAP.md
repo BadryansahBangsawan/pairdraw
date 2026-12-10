@@ -22,7 +22,7 @@ product.
 | `HANDOFF.md` | Where the last session stopped and what comes next |
 | `app-cases/` | Recorded TS CLI behaviour (trycmd cases, fixtures snapshot) |
 | `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
-| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom, valibot, jsdiff, destr), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`, `sg-shaders`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
+| `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom, valibot, jsdiff, destr), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`, `sg-shaders`), the Kiwi decoder (`kiwi`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (two builds at once), `wire-patch.py` |
 | `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
@@ -71,7 +71,7 @@ those folders; a tangled piece in `plan.md` is ported as one unit.
 
 | Row | Source | Units | Lines | State |
 |---|---|---:|---:|---|
-| 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder open; `fig-rs` (`.fig` archive codec) gated |
+| 1.1 Kiwi codec | `packages/kiwi` | 2 | 2,320 | in progress: `schema-runtime-rs` parser, encoder, lookups gated (1209/1209); decoder gated through a data-only driver (`kiwi-decode-rs` 1933/1933, on `shared/kiwi`); `fig-rs` (`.fig` archive codec) gated |
 | 1.2 `.fig` | `packages/fig` | 31 | 15,585 | in progress: classification, source metadata, thumbnail, path, component, fonts, vector, style, text gated; font node changes gated; paint, annotations, variable, plugin data, archive, generated, derived text gated; images waits on S1's shared value model and S5's shader schema (size); zip not bridgeable; document fragment and variables, override source index and bindings, export slots/context/claims, record-patch slot content and pages, clipboard import gated; the rest takes SceneGraph/SceneNode |
 | 1.3 `.pen` | `packages/pen` | 25 | 4,185 | in progress: 10 units' pure helpers gated (incl. annotations); `assets` gated; `write` warning text gated; SceneGraph exports stay TS |
 | 1.4 draw.io reader | `packages/drawio` (reader only) | 8 | 498 | in progress: `style`, `embedded`, `inflate`, `read` gated (on shared fflate and xmldom); every pure export in Rust; `readDrawIORoot` and the model stay TS |

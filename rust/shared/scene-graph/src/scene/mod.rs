@@ -40,6 +40,7 @@ pub mod shared_styles;
 pub mod slots;
 pub mod snap;
 pub mod statuses;
+pub mod sticky;
 pub mod token_sources;
 pub mod undo;
 pub mod values;

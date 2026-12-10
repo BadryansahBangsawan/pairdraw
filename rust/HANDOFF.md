@@ -2,7 +2,7 @@
 
 Read `MAP.md` first. This file says where the last session stopped.
 
-## State on 2026-12-10 (milestone 1 holds closed; SceneGraph plan approved, S1 started)
+## State on 2026-12-10 (milestone 1 holds closed; SceneGraph S1 done, S2, S3, S5 running)
 
 - The owner took the lead's recommendations on every hold (ADR-021 to ADR-025). ADR-026 records how
   shared crates are checked. ADR-027 to ADR-029 (accepted 2026-12-10) set the SceneGraph plan
@@ -10,7 +10,8 @@ Read `MAP.md` first. This file says where the last session stopped.
   row 1.6). S1 is done.
 - Shared crates (`rust/shared/`, ADR-021/026): `fflate` (0.8.3), `svgpath` (2.6.0), `culori`
   (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
-  recovery), `js-object`, `js-json`, `js-value`, `emit`, `destr` (2.0.5), `sg-css` (postcss-value-parser and
+  recovery), `js-object`, `js-json`, `js-value`, `emit`, `destr` (2.0.5), `valibot` (1.5.0: the sync schemas, pipe actions, `safeParse`/`is` and
+  issues the ported exports use; no async, message stores, `lazy` or `minEntries`), `sg-css` (postcss-value-parser and
   the scene-graph CSS helpers), `sg-parse-path`, `core-svg-paint`, `scene-graph` (the typed
   `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
   `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
@@ -201,7 +202,7 @@ been written, and nothing is wired or enabled.
 | `core-figma-text-rs` | `core/src/figma-api/text/` | `lineHeightValue`, `letterSpacingValue`, `spacingProblem` | text range accessors (`SceneNode`, editor) | 136/136; gate passed; object-marker wire patch |
 | `core-icons-svg-rs` | `core/src/icons/svg/` | `presentationVisible`, `opacityValue`, `normalizeSVGPaint` (on `shared/core-svg-paint`) | element walkers (xmldom `Element`) | 683/683; gate passed; object-marker wire patch |
 | `core-tools-css-rs` | `core/src/tools/css/` | `parseLengthShorthand` | `gradientFillFromCSS`; `lengthShorthandInput` (returns a Valibot schema) | 245/245; gate passed; object-marker wire patch |
-| `core-tools-vector-rs` | `core/src/tools/vector/` | `boundedRasterScale` | `parseVectorNetworkJSON` (`--keep`: needs `validateVectorNetwork` and Valibot messages), the vectorizer registry (module state) | 236/236; gate passed |
+| `core-tools-vector-rs` | `core/src/tools/vector/` | `boundedRasterScale`, `parseVectorNetworkJSON` (on `shared/valibot` and `shared/sg-vector-network`) | the vectorizer registry (module state) | 724/724 with messages; gate passed; `?raw` loader |
 | `core-overlaps-rs` | `core/src/tools/analyze/overlaps/` | 7 exports (`parseNodeTypes`, `matchesParentOverflowScope`, `scoredSeverity`, ...) | node walkers (`SceneGraph`, `SceneNode`) | 2383/2383; gate passed; both wire patches |
 | `core-analyze-rs` | `core/src/tools/analyze/` | `calcClusterConfidence` | none | 220/220; gate passed |
 | `core-responsive-rs` | `core/src/tools/analyze/responsive/` | `widthVariants` | `layoutFrameAtWidth` (`SceneGraph`) | 42/42; gate passed |
@@ -215,7 +216,7 @@ been written, and nothing is wired or enabled.
 | `core-text-rs` | `core/src/text/` | 14 exports (`transformTextCase`, `textHasFallbackScript`, `emojiText`, ...) | text style, shown-text and fallback helpers that take a `SceneNode` | 5268/5268; gate passed; ICU4X segmenter with V8's grapheme grouping; `src/port/ts-characters.txt` is OpenCC's Traditional-to-Simplified table under Apache-2.0 (`LICENSE-OpenCC`) |
 | `core-layout-rs` | `core/src/layout/` | `hitAutoLayoutHandle`, `autoLayoutDragValue` | Yoga layout and auto-layout changes (`SceneGraph`, Yoga) | 3313/3313; gate passed |
 | `core-svg-rs` | `core/src/io/formats/svg/` | 11 exports (`formatColor`, `formatSolidColor`, `solidFillOpacity`, `parseSVGViewBox`, ...) | SVG document readers and renderers (`SceneGraph`) | 3731/3731; gate passed; on `shared/xmldom` and `shared/sg-color` |
-| `core-design-tokens-rs` | `core/src/io/formats/design-tokens/` | 19 exports (`referencePath`, `colorTokenValue`, `shadowTokenValue`, `dimensionTokenValue`, ...) | token import/export (`SceneGraph`); `decodeColor` (`--keep`: Valibot; lane shared-V) | 3158/3158; gate passed; record and gate with `--node-arg=--conditions=bun`; `tokenTree` keeps JS object identity, so a group that is also a placed token changes the caller's token as in TS |
+| `core-design-tokens-rs` | `core/src/io/formats/design-tokens/` | 20 exports (`referencePath`, `decodeColor`, `colorTokenValue`, `shadowTokenValue`, ...) | token import/export (`SceneGraph`) | 4160/4160 with messages; gate passed; on `shared/valibot` and `shared/sg-color`; record and gate with the `?raw` loader and `--node-arg=--conditions=bun`; `tokenTree` keeps JS object identity, so a group that is also a placed token changes the caller's token as in TS |
 | `core-design-tokens-css-rs` | `core/src/io/formats/design-tokens/css/` | `namesFont` | stylesheet readers and patchers (css-tree); `formatCSSColor` (`--keep`: `shared/culori` lacks the rgb-to-hsl/hwb/lab/lch/oklab converters) | 252/252; gate passed |
 | `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown` | icon providers, placement and recolor (network, `SceneGraph`); `scalePathInfos` (`--keep`: needs svgpath's `round`, with JS `toFixed`, which `shared/svgpath` lacks); `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (`--keep`: walk xmldom `Element`s through helpers no crate ports yet, and need `parseSVGFragment`) | 772/772; gate passed; object-marker wire patch |
 | `core-library-rs` | `core/src/library/` | 7 exports (`canonicalJSONString`, `contentHash`, `isValidLibraryId`, ...) | library publishing and manifest diffs (`SceneGraph`) | 2034/2034; gate passed; `contentHash` on sha2; both wire patches plus a local `read_dyn` patch that escapes marker-shaped plain-object arguments (re-apply after `refresh`) |
@@ -378,6 +379,9 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
 - Out of S1's driver: cloning a node into its own subtree recurses until the stack overflows in TS,
   at a depth that differs between Bun and Node, so no case records it; `waitOutsideEdit` is async
   and has no driver op.
+- A unit whose exports an earlier `--keep` parked in `js_only` does not get them back from
+  `refresh`, and `bridge` refuses an existing crate: bridge the unit again into a scratch folder and
+  copy its export list into the crate's `rust-anything.json`, then `refresh` (lane shared-V).
 
 ## Obligations
 
@@ -398,18 +402,16 @@ error paths are covered unit by unit as milestone rows are ported.
    (`:50-290`), an absolute position that takes `&self`, a `geometry` module (`computeBounds`,
    `containsPoint`, `maskContainsPoint`, `polygonVertices`), child draw order
    (`layout/draw-order.ts`), and general plugin-data reads and writes (`plugin-data/`).
-2. Lane shared-V is running: the Valibot 1.5.0 mirror in `rust/shared/valibot`, proven on
-   `parseVectorNetworkJSON` and `decodeColor` (the owner approved it on 2026-12-10).
-3. `shared/svgpath`: add `round` (JS `toFixed`) for `scalePathInfos`; then a unit for the core-icons
+2. `shared/svgpath`: add `round` (JS `toFixed`) for `scalePathInfos`; then a unit for the core-icons
    SVG extractors (xmldom `Element` walkers plus `parseSVGFragment`).
-4. After shared-V: the other Valibot exports (`parseFigmaEffects`, `parseFigmaPaints`, the
-   fig-images shader schema, the design JSX paints); jsdiff for `jsxPatch`; culori's
+3. On `shared/valibot` (add `lazy` and `minEntries` first): `parseFigmaEffects`, `parseFigmaPaints`,
+   the fig-images shader schema, the design JSX paints, `nodeTraversalInput` and `nodeIdsField`; jsdiff for `jsxPatch`; culori's
    rgb-to-hsl/hwb/lab/lch/oklab converters for `formatCSSColor`.
-5. `core-figma-api-rs`: move scene-graph's instance field lists into `shared/scene-graph` (ADR-022).
-6. `fig-images-rs` after S5 (shader-paint schema).
-7. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
-8. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
-9. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
+4. `core-figma-api-rs`: move scene-graph's instance field lists into `shared/scene-graph` (ADR-022).
+5. `fig-images-rs` after S5 (shader-paint schema).
+6. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.
+7. Before row 2.4: write the consolidated MCP surface spec from `research/mcp-rust.md` for approval.
+8. Before milestone 3: the calibration run (ADR-020) and the Slint canvas spike (ADR-017).
 
 ## Environment notes
 

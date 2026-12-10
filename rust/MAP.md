@@ -88,7 +88,6 @@ estimates.
 
 | Slice | TS lines left | Needs | Rust lines (estimate) | Lanes | State |
 |---|---:|---|---:|---|---|
-| S0 driver spike | — | — | 1,883 | — | done: `sg-driver-rs` 674/674, gate passed |
 | S1 graph core (no variables): typed nodes, tree, updates, restore, previews, scopes, events, source marks | 4,862 | S0 | 7,000-9,000 | 1 | done 2026-12-10: `sg-core-rs` 922/923 plus one owner-approved known difference, gate passed |
 | S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | open |
 | S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | open |

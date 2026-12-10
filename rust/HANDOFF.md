@@ -10,14 +10,15 @@ Read `MAP.md` first. This file says where the last session stopped.
   row 1.6). S1 is in progress.
 - Shared crates (`rust/shared/`, ADR-021/026): `fflate` (0.8.3), `svgpath` (2.6.0), `culori`
   (4.0.2), `xmldom` (0.9.12 `text/xml` with a throwing handler; no HTML mode, locator or
-  recovery), `js-object`, `js-json`, `js-value`, `emit`, `scene-graph` (the S0 spike, now with the typed
-  `SceneNode`), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
+  recovery), `js-object`, `js-json`, `js-value`, `emit`, `scene-graph` (the typed
+  `SceneNode` and the typed `Graph`), `sg-script` (the S1 driver's op interpreter, with the
+  `ExtraOps` extension point for slice drivers), and the scene-graph leaf ports `sg-color`, `sg-font-style`, `sg-gradient`,
   `sg-vector-network` (their napi crates `sg-color-rs`, `font-style-rs`, `sg-gradient-rs`,
   `vector-network-rs` are now thin layers). `svgpath` also mirrors the transforms and `toString`. Check every change with
   `sh rust/tools/check-shared.sh rust/shared/<crate>`.
 - Holds closed and committed (each `diff` N/N, `Gate passed.`, `comparison: exact`): `fig-rs`,
   `inflate-rs`, `emit-jsx-rs`, `fig-font-rs`, `assets-rs` (removed inputs restored),
-  `dom-css-react-rs`, `sg-parse-path-rs`, `read-rs`; new: `sg-color-rs`, `sg-driver-rs`. `estree-rs`,
+  `dom-css-react-rs`, `sg-parse-path-rs`, `read-rs`; new: `sg-color-rs`. `estree-rs`,
   `emit-jsx-rs` and `sg-css-rs` now build on shared crates and still pass. `write-rs` removed
   (ADR-025); the `ids-rs`, `sg-components-rs` and `sg-text-rs` scaffolds removed (ADR-024/025).
 - Still held: `fig-images-rs` (size 409 on `shared/js-value`, limit 368: about 165 lines are the
@@ -35,8 +36,8 @@ Read `MAP.md` first. This file says where the last session stopped.
   `diff` 922/923 exact plus one known difference, gate passed on four held-out draws with
   `--accept-known-diffs 1`. The owner approved that known difference on 2026-12-10: cloning a
   layer into its own subtree makes TS overflow V8's stack at a depth that changes between runs,
-  so only the events before the crash differ. Retiring the S0 spike (`sg-driver-rs`, `driver.ts`,
-  `graph.rs`/`node.rs`/`js.rs`) and sharing the op interpreter for S2/S3/S5 is in progress (S1-F).
+  so only the events before the crash differ. The S0 spike is retired, and the op interpreter
+  lives in `rust/shared/sg-script` for the slice drivers.
 
 
 ## State on 2026-12-09 (end of Phase 0)
@@ -148,8 +149,7 @@ been written, and nothing is wired or enabled.
 | `sg-color-rs` | `scene-graph/src/color/` | 32 exports | `fitIntoProfile` (culori types), 9 okhcl/node functions (`SceneNode`) | 8043/8043; gate passed; thin napi layer over `shared/sg-color` |
 | `sg-parse-path-rs` | `scene-graph/src/parse-path.ts` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` (on `shared/svgpath`) | none | 1690/1690; gate passed |
 | `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | `readDrawIORoot` (xmldom `Element`) | 511/511; gate passed |
-| `sg-driver-rs` | `rust/parity/scene-graph/driver.ts` (own root) | `runGraphScript` on `shared/scene-graph` | — | 674/674; gate passed; S0 spike (ADR-027) |
-| `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1) on `shared/scene-graph` | — | 922/923 plus 1 owner-approved known difference (clone overflow); gate passed with `--accept-known-diffs 1`; recording and known difference are `.gz`; export line in `rust-anything.json` set by hand after the driver grew (`refresh` keeps it) |
+| `sg-core-rs` | `rust/parity/scene-graph/core.ts` (own root) | `runGraphScript` (slice S1), a thin layer over `shared/sg-script` | — | 922/923 plus 1 owner-approved known difference (clone overflow); gate passed with `--accept-known-diffs 1 --node-arg=--import=$(sh rust/parity/node-tools.sh)`; recording and known difference are `.gz`; the export line in `rust-anything.json` (663) is set by hand because `refresh` keeps a stale one and gate's error-cases check then fails |
 | `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
 | `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | `figmaStyleName` (takes a function) | 1508/1508; gate passed; `?raw` loader |
@@ -238,7 +238,7 @@ been written, and nothing is wired or enabled.
 | `design-jsx-text-content-rs` | `design-jsx/src/text-content.ts` | `isTextContent` | `textContentFields` | 281/281; gate passed |
 | `design-jsx-streaming-rs` | `design-jsx/src/streaming/` | `readLiteral` | `createStreamingJSXParser` (closures), `projectPreview` (Lezer node) | 510/510; gate passed; identifier and letter classes come from Rust Unicode tables, not V8 or acorn |
 | `core-vector-rs` | `core/src/vector/` | 46 exports (`bendSegment`, `splitSegmentAt`, `removeVertex`, ...) | vector editing that takes a `SceneNode` or the editor | 9400/9400; gate passed; both wire patches; `clippy.toml` allows nine arguments (`evalCubic`, also in the generated bindings) |
-| `core-prototype-rs` | `core/src/prototype/` | 13 exports (`easingAt`, `easingCSS`, `pathChanges`, ...) | `asInstanceEdit` (`--keep`: advances the module-level id counter), flows on the graph | 5698/5698; gate passed; on `shared/scene-graph` (`PrototypeEasingType`); recording and test inputs are `.gz` |
+| `core-prototype-rs` | `core/src/prototype/` | 13 exports (`easingAt`, `easingCSS`, `pathChanges`, ...) | `asInstanceEdit` (`--keep`: advances the module-level id counter), flows on the graph | 5698/5698; gate passed; on `shared/scene-graph` (`PrototypeEasingType`); recording and test inputs are `.gz`; gate needs `--node-arg=--conditions=bun` and `--node-arg=--import=$(sh rust/parity/node-tools.sh)` (with only the first, node's strip-only mode refuses a parameter property during held-out) |
 | `core-design-memory-rs` | `core/src/design-memory/` | `isColor` | design memory on the graph | 29/29; gate passed |
 | `core-lint-rs` | `core/src/lint/` | 7 exports (`safeFixes`, `isDefaultName`, `nameWords`, ...) | `createLinter` (returns a class over a `SceneGraph`), the rules | 1622/1622; gate passed |
 | `core-raster-rs` | `core/src/io/formats/raster/` | `exportRenderScale` | raster export (CanvasKit) | 222/222; gate passed; `?raw` loader |
@@ -391,14 +391,19 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-1. S1-F (running): retire the S0 spike and move the S1 op interpreter into `rust/shared/sg-script`
-   with an extension point; then S2, S3 and S5 in parallel, one lane each, each with its own TS
-   driver and driver crate (ADR-027).
-2. Lane shared-S (running): the exports that waited for the shared color, gradient and svgpath code.
-3. Libraries several held exports need, each a mirror in `rust/shared/` (ADR-021): destr
-   (`core-stock-photo-rs`), jsdiff (`jsxPatch`), and Valibot's messages and issue order
-   (`parseFigmaEffects`, `parseFigmaPaints`, `parseVectorNetworkJSON`, the fig-images shader
-   schema). Propose Valibot to the owner before starting: it is the largest.
+1. S2, S3 and S5 in parallel, one lane each. Each writes its own TS driver in
+   `rust/parity/scene-graph/` on `runGraphScriptWith` and its own driver crate on
+   `sg_script::run_graph_script_with` (ADR-027). What `scene/` still lacks for them: several event
+   subscribers (`guides.ts:23`), public world-matrix and the other `coordinate.ts` readers
+   (`:50-290`), an absolute position that takes `&self`, a `geometry` module (`computeBounds`,
+   `containsPoint`, `maskContainsPoint`, `polygonVertices`), child draw order
+   (`layout/draw-order.ts`), and general plugin-data reads and writes (`plugin-data/`).
+2. Lanes shared-T (destr, sg-css, sg-parse-path and the exports waiting on them) and shared-V
+   (the Valibot 1.5.0 mirror, proven on `parseVectorNetworkJSON` and `decodeColor`; the owner
+   approved it on 2026-12-10) are running.
+3. After shared-V: the other Valibot exports (`parseFigmaEffects`, `parseFigmaPaints`, the
+   fig-images shader schema, the design JSX paints); jsdiff for `jsxPatch`; culori's
+   rgb-to-hsl/hwb/lab/lch/oklab converters for `formatCSSColor`.
 4. `core-figma-api-rs`: move scene-graph's instance field lists into `shared/scene-graph` (ADR-022).
 5. `fig-images-rs` after S5 (shader-paint schema).
 6. Before row 2.2: the owner's answer on the 39 out-of-scope CLI cases and the noise cases.

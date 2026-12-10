@@ -34,6 +34,9 @@ come from scripts and greps those lanes ran; grep counts by name are marked as u
 
 ## The spike (`rust/sg-driver-rs`)
 
+History: the spike's files were deleted on 2026-12-10 once S1 passed; S1's driver is
+`rust/parity/scene-graph/core.ts` with `rust/shared/sg-script` and `sg-core-rs`.
+
 - Ops: `addPage`, `createNode` (FRAME, RECTANGLE, GROUP, ELLIPSE, LINE), `updateNode`,
   `reparentNode`, `insertChildAt`, `deleteNode`, `getChildren`, `getAbsolutePosition`,
   `getAbsoluteBounds`, `isDescendant`. Paths outside them return an explicit `Unported` error that

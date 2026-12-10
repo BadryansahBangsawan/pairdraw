@@ -308,6 +308,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: behaviour is proven on the graph's state and events, not on how helpers call it.
   Core's in-place node writes and whole-table replacement are covered only when the code doing them
   is ported. Gate's "error cases" check is vacuous for drivers; error paths are recorded as results.
+- Update 2026-12-10: the slice drivers reuse the S1 interpreter instead of copying it. In TS a
+  slice passes one `extraOps` function to `runGraphScriptWith`; in Rust the interpreter is the
+  plain crate `rust/shared/sg-script` and a slice passes one `ExtraOps` function. The spike
+  (`sg-driver-rs`, `driver.ts`) is retired.
 
 ## ADR-028: The Rust graph owns all its state and changes only through commands
 

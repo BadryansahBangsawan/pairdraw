@@ -136,6 +136,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
+name = "es-toolkit"
+version = "1.52.0"
+dependencies = [
+ "icu_properties",
+]
+
+[[package]]
 name = "ferrigura-jsmath"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -550,11 +557,18 @@ checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
 name = "pairdraw-design-jsx"
 version = "0.1.0"
 dependencies = [
+ "emit",
+ "es-toolkit",
+ "icu_collator",
+ "icu_properties",
+ "indexmap",
  "js-json",
+ "js-object",
  "js-value",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-color",
+ "sg-vector-network",
  "valibot",
 ]
 
@@ -730,6 +744,15 @@ dependencies = [
  "js-value",
  "sha1",
  "valibot",
+]
+
+[[package]]
+name = "sg-vector-network"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "ferrigura-jsmath",
+ "serde_json",
 ]
 
 [[package]]

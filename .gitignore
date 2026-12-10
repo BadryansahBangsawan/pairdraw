@@ -125,3 +125,5 @@ rust/kiwi-decode-rs/cases.jsonl
 rust/kiwi-decode-rs/inputs.jsonl
 rust/core-editor-e1-rs/cases.jsonl
 rust/dom-css-graph-rs/cases.jsonl
+rust/design-jsx-graph-rs/cases.jsonl
+rust/design-jsx-graph-rs/inputs.jsonl

@@ -71,6 +71,92 @@ pub fn layers_under<'g>(graph: &'g Graph, root_ids: &[JsString]) -> Vec<&'g Scen
     layers
 }
 
+/// `refName(layerName, taken)`: `card1` for a layer named "Card".
+fn ref_name(layer_name: &JsString, taken: &mut Vec<Vec<u16>>) -> Vec<u16> {
+    let camel = es_toolkit::camel_case(&layer_name.0);
+    let base = if crate::export::variables::is_handle(&camel) {
+        camel
+    } else {
+        "layer".encode_utf16().collect()
+    };
+    let mut count = 1;
+    loop {
+        let mut name = base.clone();
+        name.extend(count.to_string().encode_utf16());
+        if !taken.contains(&name) {
+            taken.push(name.clone());
+            return name;
+        }
+        count += 1;
+    }
+}
+
+/// `connectorExportScope(graph, rootIds, declare)`: `{roots: Set, refs: Map}` as the parity codec
+/// writes it.
+#[must_use]
+pub fn connector_export_scope(graph: &Graph, root_ids: &[JsString], declare: bool) -> JsValue {
+    let mut roots: Vec<JsValue> = Vec::new();
+    for id in root_ids {
+        let value = JsValue::String(id.0.clone());
+        if !roots.contains(&value) {
+            roots.push(value);
+        }
+    }
+    let layers = layers_under(graph, root_ids);
+    let connectors: Vec<&SceneNode> = layers
+        .iter()
+        .copied()
+        .filter(|layer| kind(layer) == "CONNECTOR")
+        .collect();
+    let mut refs: Vec<(JsValue, JsValue)> = Vec::new();
+    if !connectors.is_empty() {
+        let mut joined: Vec<JsString> = Vec::new();
+        for connector in &connectors {
+            for end in [&connector.connector_start, &connector.connector_end] {
+                if let Some(Some(end)) = end.value()
+                    && let Some(id) = &end.node_id
+                {
+                    joined.push(id.clone());
+                }
+            }
+        }
+        let mut named: Vec<(JsString, usize)> = Vec::new();
+        for layer in layers.iter().filter(|layer| kind(layer) != "CONNECTOR") {
+            let name = layer.name.value().cloned().unwrap_or_default();
+            match named.iter_mut().find(|(known, _)| *known == name) {
+                Some((_, count)) => *count += 1,
+                None => named.push((name, 1)),
+            }
+        }
+        let mut taken: Vec<Vec<u16>> = Vec::new();
+        for layer in &layers {
+            let id = id_of(layer);
+            let name = layer.name.value().cloned().unwrap_or_default();
+            // `named[name]` on a plain object: a name `Object.prototype` has is never below 2.
+            let prototype_key = name
+                .to_rust()
+                .is_some_and(|text| js_object::is_object_prototype_key(&text));
+            let count = named
+                .iter()
+                .find(|(known, _)| *known == name)
+                .map_or(0, |(_, count)| *count);
+            if !joined.contains(&id) || (!prototype_key && count < 2) {
+                continue;
+            }
+            let written = if declare {
+                JsValue::String(ref_name(&name, &mut taken))
+            } else {
+                JsValue::Null
+            };
+            refs.push((JsValue::String(id.0.clone()), written));
+        }
+    }
+    let mut scope = js_value::JsObject::new();
+    scope.insert("roots", JsValue::Set(roots));
+    scope.insert("refs", JsValue::Map(refs));
+    JsValue::Object(scope)
+}
+
 /// A `ConnectorExportScope`: the roots, and the `ref()` name each joined layer has. A member that
 /// is not a `Set` or `Map` fails where the export reads it, as the TS call does.
 pub struct Scope {

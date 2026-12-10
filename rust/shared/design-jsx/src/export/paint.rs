@@ -275,18 +275,31 @@ pub fn collect_fill_props(
     props: &mut Vec<JsValue>,
     profile: &str,
 ) -> Result<(), String> {
-    let value = node_value(node)?;
-    let fills = get(&value, "fills")?;
+    collect_fill_props_of(&node_value(node)?, node, props, profile)
+}
+
+/// `collectFillProps(value, props, profile)` where `value` is `node`'s own fields, or `node`
+/// spread with other fills as `{ ...node, fills }`: the shader paints and the type are `node`'s.
+///
+/// # Errors
+/// A read of a missing member, or the color helper's error.
+pub fn collect_fill_props_of(
+    value: &JsValue,
+    node: &SceneNode,
+    props: &mut Vec<JsValue>,
+    profile: &str,
+) -> Result<(), String> {
+    let fills = get(value, "fills")?;
     let fills = items(&fills);
     if fills.is_empty() {
         // A text is painted black unless it says it is not painted.
-        if as_text(&get(&value, "type")?).as_deref() == Some("TEXT") {
+        if as_text(&get(value, "type")?).as_deref() == Some("TEXT") {
             props.push(prop("fills", JsValue::Array(Vec::new())));
         }
         return Ok(());
     }
     if let Some(shorthand) = solid_shorthand(fills, profile)? {
-        let text = as_text(&get(&value, "type")?).as_deref() == Some("TEXT");
+        let text = as_text(&get(value, "type")?).as_deref() == Some("TEXT");
         props.push(prop(if text { "color" } else { "bg" }, s(&shorthand)));
     } else {
         let mut listed = Vec::new();
@@ -298,7 +311,6 @@ pub fn collect_fill_props(
     Ok(())
 }
 
-/// `strokeValue(stroke, profile)`: every key present, the defaults `undefined`.
 fn stroke_value(stroke: &JsValue, profile: &str) -> Result<JsValue, String> {
     let color = get(stroke, "color")?;
     let text = color_text(&color, profile)?;

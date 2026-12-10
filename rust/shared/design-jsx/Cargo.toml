@@ -10,10 +10,17 @@ description = "Shared pieces of packages/design-jsx: parseScriptInput with v.sum
 name = "design_jsx"
 
 [dependencies]
+emit = { path = "../emit" }
+es-toolkit = { path = "../es-toolkit" }
+icu_collator = "2"
+icu_properties = "2"
+indexmap = "2"
 js-json = { path = "../js-json" }
+js-object = { path = "../js-object" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-color = { path = "../sg-color" }
+sg-vector-network = { path = "../sg-vector-network" }
 valibot = { path = "../valibot" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 

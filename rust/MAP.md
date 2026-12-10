@@ -92,7 +92,7 @@ estimates.
 | S2 hit test, snap, group bounds, guides, comments | 1,067 | S1 | ~1,500 | 1 | done 2026-12-10: `sg-spatial-rs` 661/661, gate passed (`listCommentThreads` takes no graph) |
 | S3 variables, bound paints, token sources; S1 scripts rerun with variables | 2,564 | S1 | ~4,000 | 1 | done 2026-12-10 (shader uniform bindings go with S5's shaders): `sg-variables-graph-rs` 1198/1198, gate passed |
 | S5 feature modules (color, behaviours, resize, connectors, figjam, scaling, layout, css, polygon, statuses, design memory, shared styles, icons) | 2,873 | S1 | ~4,500 | 2 | done 2026-12-10 except `iconGlyph`/`isIconModified`: `sg-features-rs` 844/844, gate passed |
-| S4 instances, components, slots | 2,560 | S1, S3 | ~4,000 | 1-2 | open |
+| S4 instances, components, slots | 2,560 | S1, S3 | ~4,000 | 1-2 | in progress: part 1 (instances without sync and swap, components, slots readers) `sg-instances-graph-rs` 829/829, gate passed; part 2 (sync, swap, writers) running |
 | S6 variations and scaling on instances | 345 | S4 | ~600 | with S4 | open |
 | S7 checkpoint, transfer, undo, mutation impact | 1,233 | S3, S4 | ~2,000 | 1 | open |
 | Other packages' graph-taking exports as `fn` ops: fig 29, pen 12, dom-css 32, design-jsx 51 | — | per slice | — | 2-3 | open |

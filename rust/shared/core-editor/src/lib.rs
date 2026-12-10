@@ -1,0 +1,404 @@
+//! The Core engine's editor on the Rust graph (`MAP.md` row 2.1, slice E1a): the editor state a
+//! headless `createEditor` keeps, selection (`editor/selection.ts`), the structure commands that
+//! need no layout engine, path operations or text shaping (`editor/structure.ts` and
+//! `editor/structure/*`), and undo and redo (`editor/undo.ts`, `editor/bridges/undo.ts`).
+//!
+//! As in the scene graph (ADR-028), the editor never runs a closure: each undo step is a
+//! [`Program`] of [`Act`]s, which [`Editor::run_act`] performs on the graph. Selection changes are
+//! kept as `selection:changed` events the caller drains; `history:changed` is the undo manager's
+//! change count.
+//!
+//! Not ported yet (each refused with an `Unported` error where TS would go on): laying out an
+//! auto-layout parent (slice E2) and claiming an untouched slot (slice E4).
+
+#![forbid(unsafe_code)]
+
+mod structure;
+mod text;
+
+use std::rc::Rc;
+
+use scene_graph::scene::Graph;
+use scene_graph::scene::undo::{Program, UndoEntry, UndoManager};
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode};
+
+pub use structure::ContainerType;
+/// The z-order commands.
+pub mod structure_ops {
+    pub use crate::structure::ZOrder;
+}
+
+pub type R<T> = Result<T, String>;
+
+/// One thing an undo step does; a step's program composes them (`Program::Seq`).
+#[derive(Clone, Debug)]
+pub enum Act {
+    /// `ctx.setSelectedIds(new Set(ids))`.
+    Select(Vec<JsString>),
+    /// `graph.updateNode(id, patch)`.
+    Update(JsString, NodePatch),
+    /// `applyChildOrder(parentId, childIds)` (reorder.ts:101).
+    ChildOrder(JsString, Vec<JsString>),
+    /// The redo of a wrap (container-wrap.ts:132).
+    Wrap(Rc<structure::Wrap>),
+    /// The undo of a wrap (container-wrap.ts:141).
+    Unwrap(Rc<structure::Wrap>),
+    /// The redo of an ungroup (ungroup.ts:38).
+    Ungroup(JsString),
+    /// The undo of an ungroup (ungroup.ts:45).
+    Regroup(Rc<structure::Regroup>),
+}
+
+type Entry = UndoEntry<Act>;
+
+/// `EditorState`, the members this slice reads and writes.
+#[derive(Clone, Debug, Default)]
+pub struct EditorState {
+    pub current_page_id: JsString,
+    /// `selectedIds`, a set in insertion order.
+    pub selected_ids: Vec<JsString>,
+    pub entered_container_id: Option<JsString>,
+}
+
+/// A headless editor on a graph (`createEditor({ graph })`).
+#[derive(Debug)]
+pub struct Editor {
+    pub state: EditorState,
+    pub undo: UndoManager<Act>,
+    /// `selection:changed` events not drained yet: `(selected, previous)`.
+    pub selection_events: Vec<(Vec<JsString>, Vec<JsString>)>,
+    /// Wraps whose undo step may still spread their container (`containerNode`).
+    live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
+}
+
+/// What reading `member` of `undefined` throws.
+fn undefined_read(member: &str) -> String {
+    format!("TypeError: Cannot read properties of undefined (reading '{member}')")
+}
+
+/// The error for behaviour a later slice ports.
+pub fn unported(what: &str) -> String {
+    format!("Unported: {what}")
+}
+
+pub(crate) fn kind(node: &SceneNode) -> &'static str {
+    node.type_.value().map_or("", |t| t.as_str())
+}
+
+pub(crate) fn node_id(node: &SceneNode) -> JsString {
+    node.id.value().cloned().unwrap_or_default()
+}
+
+/// `node.parentId` when truthy.
+pub(crate) fn truthy_parent(node: &SceneNode) -> Option<&JsString> {
+    match &node.parent_id {
+        Field::Value(Some(p)) if !p.0.is_empty() => Some(p),
+        _ => None,
+    }
+}
+
+/// `node.parentId ?? fallback`.
+pub(crate) fn parent_or(node: &SceneNode, fallback: &JsString) -> JsString {
+    match &node.parent_id {
+        Field::Value(Some(p)) => p.clone(),
+        _ => fallback.clone(),
+    }
+}
+
+pub(crate) fn child_ids(node: &SceneNode) -> &[JsString] {
+    node.child_ids.value().map_or(&[], Vec::as_slice)
+}
+
+/// `list.indexOf(id)` as a number.
+pub(crate) fn index_of(list: &[JsString], id: &JsString) -> f64 {
+    list.iter().position(|c| c == id).map_or(-1.0, |i| i as f64)
+}
+
+/// `field` as a patch value: an absent or undefined member spreads as `undefined`.
+pub(crate) fn slot<T: Clone>(field: &Field<T>) -> scene_graph::types::Slot<T> {
+    match field.value() {
+        Some(v) => scene_graph::types::Slot::Value(v.clone()),
+        None => scene_graph::types::Slot::Undefined,
+    }
+}
+
+/// A `Set` built from `ids`: duplicates after the first dropped.
+fn unique(ids: impl IntoIterator<Item = JsString>) -> Vec<JsString> {
+    let mut out: Vec<JsString> = Vec::new();
+    for id in ids {
+        if !out.contains(&id) {
+            out.push(id);
+        }
+    }
+    out
+}
+
+/// `generatedFrameOwner(graph, node)` (generated/index.ts:42).
+fn generated_frame_owner(g: &Graph, node: &SceneNode) -> R<Option<JsString>> {
+    let Some(parent) = truthy_parent(node) else {
+        return Ok(None);
+    };
+    g.closest(parent, &mut |_, n| {
+        Ok(matches!(
+            kind(n),
+            "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR"
+        ))
+    })
+}
+
+impl Editor {
+    /// `createEditor({ graph })`: the first page is current, nothing is selected, and the undo
+    /// manager takes the graph's edited-field marks.
+    pub fn new(g: &Graph) -> R<Self> {
+        let page = g
+            .get_pages(false)
+            .into_iter()
+            .next()
+            .ok_or_else(|| undefined_read("id"))?;
+        Ok(Editor {
+            state: EditorState {
+                current_page_id: page,
+                ..EditorState::default()
+            },
+            undo: UndoManager::new(None, true),
+            selection_events: Vec::new(),
+            live_wraps: Vec::new(),
+        })
+    }
+
+    /// Brings the container objects wraps hold up to date: call before every script operation,
+    /// as a TS object reflects each write to its layer until the layer is deleted.
+    pub fn observe(&mut self, g: &Graph) {
+        self.live_wraps.retain(|weak| match weak.upgrade() {
+            Some(wrap) => {
+                wrap.observe(g);
+                true
+            }
+            None => false,
+        });
+    }
+
+    /// `setSelectedIds(ids)` (create.ts:179).
+    pub fn set_selected_ids(&mut self, ids: Vec<JsString>) {
+        let previous = std::mem::replace(&mut self.state.selected_ids, ids);
+        if previous != self.state.selected_ids {
+            self.selection_events
+                .push((self.state.selected_ids.clone(), previous));
+        }
+    }
+
+    // --- selection (selection.ts) ---------------------------------------------------------
+
+    /// `select(requested, additive)` (selection.ts:36).
+    pub fn select(&mut self, g: &Graph, requested: &[JsString], additive: bool) -> R<()> {
+        let mut ids = Vec::with_capacity(requested.len());
+        for id in requested {
+            let owner = match g.node(id) {
+                Some(node) => generated_frame_owner(g, node)?,
+                None => None,
+            };
+            ids.push(owner.unwrap_or_else(|| id.clone()));
+        }
+        if !additive {
+            let mut kept = Vec::new();
+            for id in &ids {
+                let parent = g.node(id).and_then(truthy_parent);
+                let inside = match parent {
+                    None => false,
+                    Some(p) => g
+                        .closest(p, &mut |_, n| Ok(ids.contains(&node_id(n))))?
+                        .is_some(),
+                };
+                if !inside {
+                    kept.push(id.clone());
+                }
+            }
+            self.set_selected_ids(unique(kept));
+            return Ok(());
+        }
+        let mut next = self.state.selected_ids.clone();
+        for id in ids {
+            if let Some(at) = next.iter().position(|o| *o == id) {
+                next.remove(at);
+                continue;
+            }
+            next.retain(|other| !(g.is_descendant(other, &id) || g.is_descendant(&id, other)));
+            next.push(id);
+        }
+        self.set_selected_ids(next);
+        Ok(())
+    }
+
+    pub fn clear_selection(&mut self) {
+        self.set_selected_ids(Vec::new());
+    }
+
+    pub fn select_all(&mut self, g: &Graph) {
+        let children = g.get_children(&self.state.current_page_id);
+        self.set_selected_ids(unique(children));
+    }
+
+    pub fn select_inverse(&mut self, g: &Graph) {
+        let children = g.get_children(&self.state.current_page_id);
+        let next = children
+            .into_iter()
+            .filter(|id| !self.state.selected_ids.contains(id));
+        self.set_selected_ids(unique(next));
+    }
+
+    pub fn enter_container(&mut self, id: JsString) {
+        self.state.entered_container_id = Some(id);
+    }
+
+    /// `validateEnteredContainer()` (selection/container.ts:4).
+    fn validate_entered_container(&mut self, g: &Graph) {
+        if let Some(id) = &self.state.entered_container_id
+            && !id.0.is_empty()
+            && g.node(id).is_none()
+        {
+            self.state.entered_container_id = None;
+        }
+    }
+
+    /// `getSelectedNodes()`: copies, in selection order, of the layers that exist.
+    pub(crate) fn selected_nodes(&self, g: &Graph) -> Vec<SceneNode> {
+        self.state
+            .selected_ids
+            .iter()
+            .filter_map(|id| g.node(id).cloned())
+            .collect()
+    }
+
+    /// `getSelectedNode()`: the one selected layer's copy.
+    pub(crate) fn selected_node(&self, g: &Graph) -> Option<SceneNode> {
+        match self.state.selected_ids.as_slice() {
+            [id] => g.node(id).cloned(),
+            _ => None,
+        }
+    }
+
+    // --- history ----------------------------------------------------------------------------
+
+    /// `ctx.undo.push(entry)`: recorded with the graph's pending edited-field marks.
+    pub(crate) fn push(
+        &mut self,
+        g: &mut Graph,
+        label: &JsString,
+        forward: Program<Act>,
+        inverse: Program<Act>,
+    ) {
+        let entry = self.undo.entry(label.clone(), forward, inverse, None);
+        let marks = self.undo.uses_marks().then(|| g.take_source_marks());
+        self.undo.record(entry, marks);
+    }
+
+    /// `ctx.undo.runBatch(label, run)`.
+    pub(crate) fn run_batch<T>(
+        &mut self,
+        g: &mut Graph,
+        label: &JsString,
+        run: impl FnOnce(&mut Self, &mut Graph) -> R<T>,
+    ) -> R<T> {
+        self.undo.begin_batch(label.clone(), None);
+        match run(self, g) {
+            Ok(value) => {
+                self.undo.commit_batch();
+                Ok(value)
+            }
+            Err(error) => {
+                for program in self.undo.rollback_batch() {
+                    self.exec(g, &program)?;
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// Runs a step's program.
+    fn exec(&mut self, g: &mut Graph, program: &Program<Act>) -> R<()> {
+        match program {
+            Program::Run(act) => self.run_act(g, act),
+            Program::Seq(list) => list.iter().try_for_each(|p| self.exec(g, p)),
+            Program::AddMarks(marks) => g.apply_mark_program(marks, true),
+            Program::RemoveMarks(marks) => g.apply_mark_program(marks, false),
+            Program::Preserve(inner) => g.preserve_source_metadata_during(|g| self.exec(g, inner)),
+        }
+    }
+
+    fn run_act(&mut self, g: &mut Graph, act: &Act) -> R<()> {
+        match act {
+            Act::Select(ids) => {
+                self.set_selected_ids(ids.clone());
+                Ok(())
+            }
+            Act::Update(id, patch) => g.update_node(id, patch.clone()),
+            Act::ChildOrder(parent, ids) => self.apply_child_order(g, parent, ids),
+            Act::Wrap(wrap) => self.redo_wrap(g, wrap),
+            Act::Unwrap(wrap) => self.undo_wrap(g, wrap),
+            Act::Ungroup(id) => self.ungroup(g, id),
+            Act::Regroup(regroup) => self.regroup(g, regroup),
+        }
+    }
+
+    /// `undoAction()` (`true`) or `redoAction()` (`false`) (undo.ts:259, :267).
+    pub fn undo_or_redo(&mut self, g: &mut Graph, redo: bool) -> R<()> {
+        let entry: Option<Entry> = if redo {
+            self.undo.begin_redo()
+        } else {
+            self.undo.begin_undo()
+        };
+        if let Some(entry) = entry {
+            let program = if redo {
+                entry.forward.clone()
+            } else {
+                entry.inverse.clone()
+            };
+            let ran = self.exec(g, &program);
+            if redo {
+                self.undo.finish_redo(entry, ran.is_ok());
+            } else {
+                self.undo.finish_undo(entry, ran.is_ok());
+            }
+            ran?;
+        }
+        self.validate_entered_container(g);
+        Ok(())
+    }
+
+    /// `ctx.runLayoutForParents(ids)` (layout/mutations.ts:33): only an auto layout places its
+    /// children, which slice E2 ports.
+    pub(crate) fn run_layout_for_parents(&self, g: &Graph, ids: &[JsString]) -> R<()> {
+        for id in unique(ids.iter().cloned()) {
+            if let Some(node) = g.node(&id)
+                && node.layout_mode.value().map(|m| m.as_str()) != Some("NONE")
+            {
+                return Err(unported("auto layout (slice E2)"));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `assertNodeEditable(graph, nodeId)` (capabilities.ts:46).
+pub fn assert_node_editable(g: &Graph, id: &JsString) -> R<()> {
+    let mut current = g.node(id);
+    while let Some(node) = current {
+        if let Some(Some(source)) = node.library_source.value()
+            && source.read_only
+        {
+            return Err(format!(
+                "ReadOnlyLibraryDefinitionError: This component belongs to library {}. Edit the source library to change it.",
+                source.identity.library_id.spelled()
+            ));
+        }
+        current = truthy_parent(node).and_then(|p| g.node(p));
+    }
+    Ok(())
+}
+
+/// A patch of fields in order.
+pub(crate) fn patch(fields: Vec<NodeField>) -> NodePatch {
+    NodePatch(fields)
+}
+
+pub use text::{default_node_name, js_trim};

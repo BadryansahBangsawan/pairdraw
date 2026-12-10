@@ -123,3 +123,4 @@ rust/sg-instances-graph-rs/cases.jsonl
 rust/sg-history-graph-rs/cases.jsonl
 rust/kiwi-decode-rs/cases.jsonl
 rust/kiwi-decode-rs/inputs.jsonl
+rust/core-editor-e1-rs/cases.jsonl

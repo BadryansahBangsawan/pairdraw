@@ -1,0 +1,689 @@
+//! Structure commands (`editor/structure.ts`, `structure/container-wrap.ts`,
+//! `structure/group/ungroup.ts`, `structure/reorder.ts`, `structure/state.ts`) and the slot check
+//! they share (`components/slots/index.ts`).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use scene_graph::scene::Graph;
+use scene_graph::scene::fields::{PatchExt, to_patch};
+use scene_graph::scene::slots::SlotScope;
+use scene_graph::scene::undo::Program;
+use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot};
+
+use crate::text::{default_node_name, js_trim, named_by_text, next_numbered_name};
+use crate::{
+    Act, Editor, R, assert_node_editable, child_ids, index_of, kind, node_id, parent_or, patch,
+    slot, truthy_parent, unported,
+};
+
+/// The containers the canvas wraps layers in (`WrapContainerType`, this slice's two).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContainerType {
+    Group,
+    Frame,
+}
+
+impl ContainerType {
+    fn type_name(self) -> &'static str {
+        match self {
+            ContainerType::Group => "GROUP",
+            ContainerType::Frame => "FRAME",
+        }
+    }
+
+    /// `CONTAINER_NAMES[type]`.
+    fn name(self) -> &'static str {
+        match self {
+            ContainerType::Group => "Group",
+            ContainerType::Frame => "Frame",
+        }
+    }
+}
+
+/// Where a wrapped layer was: `{id, x, y, index}`.
+#[derive(Clone, Debug)]
+pub struct Orig {
+    id: JsString,
+    x: Slot<f64>,
+    y: Slot<f64>,
+    index: f64,
+}
+
+/// What both sides of a wrap's undo step share (container-wrap.ts:105).
+#[derive(Debug)]
+pub struct Wrap {
+    container_type: ContainerType,
+    origs: Vec<Orig>,
+    parent_id: JsString,
+    index: f64,
+    container_id: JsString,
+    prev_selection: Vec<JsString>,
+    /// `containerNode`: the object `createNode` returned stays live until its layer is first
+    /// deleted; redo spreads what it held then. `true` once frozen.
+    container: RefCell<(Option<SceneNode>, bool)>,
+}
+
+impl Wrap {
+    /// Follows the live container object: a copy while its layer exists, frozen once it is gone.
+    pub(crate) fn observe(&self, g: &Graph) {
+        let mut cell = self.container.borrow_mut();
+        if cell.1 {
+            return;
+        }
+        match g.node(&self.container_id) {
+            Some(node) => cell.0 = Some(node.clone()),
+            None => cell.1 = true,
+        }
+    }
+}
+
+/// What an ungroup's undo puts back (ungroup.ts:24).
+#[derive(Debug)]
+pub struct Regroup {
+    parent_id: JsString,
+    group_index: f64,
+    origs: Vec<Orig>,
+    snapshot: SceneNode,
+    prev_selection: Vec<JsString>,
+}
+
+fn run(act: Act) -> Program<Act> {
+    Program::Run(act)
+}
+
+/// `inStackOrder(graph, nodes, parentId)`: siblings bottom to top (a stable sort).
+fn in_stack_order(g: &Graph, nodes: &[SceneNode], parent_id: &JsString) -> Vec<SceneNode> {
+    let order: Vec<JsString> = g
+        .node(parent_id)
+        .map(|p| child_ids(p).to_vec())
+        .unwrap_or_default();
+    let mut sorted = nodes.to_vec();
+    sorted.sort_by(|a, b| {
+        let (ia, ib) = (index_of(&order, &node_id(a)), index_of(&order, &node_id(b)));
+        ia.total_cmp(&ib)
+    });
+    sorted
+}
+
+/// `wrapNodes(graph, type, nodes, parentId, index, props)` (container-wrap.ts:57).
+fn wrap_nodes(
+    g: &mut Graph,
+    ty: ContainerType,
+    nodes: &[SceneNode],
+    parent_id: &JsString,
+    index: f64,
+    props: &NodePatch,
+) -> R<JsString> {
+    let stacked = in_stack_order(g, nodes, parent_id);
+    let refs: Vec<&SceneNode> = match ty {
+        ContainerType::Group => stacked.iter().collect(),
+        ContainerType::Frame => nodes.iter().collect(),
+    };
+    let bounds = match ty {
+        ContainerType::Group => g.group_bounds(&refs, parent_id, (0.0, 0.0)),
+        ContainerType::Frame => g.axis_aligned_bounds_in_parent(&refs, parent_id),
+    };
+    let base = patch(vec![
+        NodeField::Name(Slot::Value(JsString::from(ty.name()))),
+        NodeField::X(Slot::Value(bounds.x)),
+        NodeField::Y(Slot::Value(bounds.y)),
+        NodeField::Width(Slot::Value(bounds.width)),
+        NodeField::Height(Slot::Value(bounds.height)),
+        NodeField::Fills(Slot::Value(Vec::new())),
+    ]);
+    let container = g.create_node(ty.type_name(), parent_id, &base.spread(props))?;
+    for node in in_stack_order(g, nodes, parent_id) {
+        g.reparent_node(&node_id(&node), &container)?;
+    }
+    g.insert_child_at(&container, parent_id, index)?;
+    Ok(container)
+}
+
+impl Editor {
+    /// `prepareSlotEdits(ctx, parentIds)` (slots/index.ts:21). Claiming an untouched slot is
+    /// slice E4's.
+    pub(crate) fn prepare_slot_edits(&self, g: &Graph, parents: &[JsString]) -> R<bool> {
+        let mut slots: Vec<(JsString, JsString)> = Vec::new();
+        for parent in parents {
+            if g.node(parent).is_some_and(|n| kind(n) == "SLICE") {
+                return Ok(false);
+            }
+            match g.slot_scope(parent) {
+                SlotScope::Locked { .. } => return Ok(false),
+                SlotScope::Slot {
+                    frame, property_id, ..
+                } => {
+                    if !slots.iter().any(|(f, _)| *f == frame) {
+                        slots.push((frame, property_id));
+                    }
+                }
+                SlotScope::Free => {}
+            }
+        }
+        for (frame, property_id) in &slots {
+            let owned = g
+                .node(frame)
+                .is_some_and(|f| g.owns_slot_content(f, Some(property_id)));
+            if !owned {
+                return Err(unported("claiming slot content (slice E4)"));
+            }
+        }
+        Ok(true)
+    }
+
+    /// `wrappableParentId` then `wrapParentId` (container-wrap.ts:29, :43).
+    fn wrap_parent_id(&self, g: &Graph, nodes: &[SceneNode]) -> R<Option<JsString>> {
+        let Some(first) = nodes.first() else {
+            return Ok(None);
+        };
+        let current = &self.state.current_page_id;
+        let parent_id = parent_or(first, current);
+        if nodes.iter().any(|n| parent_or(n, current) != parent_id) {
+            return Ok(None);
+        }
+        if g.node(&parent_id).is_some_and(|n| kind(n) == "SLICE") {
+            return Ok(None);
+        }
+        if matches!(g.slot_scope(&parent_id), SlotScope::Locked { .. }) {
+            return Ok(None);
+        }
+        Ok(self
+            .prepare_slot_edits(g, std::slice::from_ref(&parent_id))?
+            .then_some(parent_id))
+    }
+
+    /// `groupSelected()` and `frameSelection()`: `wrapSelectionInContainer` (container-wrap.ts:96).
+    pub fn wrap_selection(&mut self, g: &mut Graph, ty: ContainerType) -> R<Option<JsString>> {
+        let nodes = self.selected_nodes(g);
+        let Some(parent_id) = self.wrap_parent_id(g, &nodes)? else {
+            return Ok(None);
+        };
+        let Some(parent) = g.node(&parent_id) else {
+            return Ok(None);
+        };
+        let siblings = child_ids(parent).to_vec();
+        let prev_selection = self.state.selected_ids.clone();
+        let mut origs: Vec<Orig> = nodes
+            .iter()
+            .map(|n| Orig {
+                id: node_id(n),
+                x: slot(&n.x),
+                y: slot(&n.y),
+                index: index_of(&siblings, &node_id(n)),
+            })
+            .collect();
+        origs.sort_by(|a, b| a.index.total_cmp(&b.index));
+        let top = nodes
+            .iter()
+            .map(|n| index_of(&siblings, &node_id(n)))
+            .fold(f64::NEG_INFINITY, f64::max);
+        let index = top - (nodes.len() as f64 - 1.0);
+        let name = next_numbered_name(g, &parent_id, ty.name());
+        let props = patch(vec![NodeField::Name(Slot::Value(name))]);
+        let container_id = wrap_nodes(g, ty, &nodes, &parent_id, index, &props)?;
+        self.set_selected_ids(vec![container_id.clone()]);
+        let label = format!("Create {}", ty.type_name().to_ascii_lowercase());
+        let wrap = Rc::new(Wrap {
+            container_type: ty,
+            origs,
+            parent_id,
+            index,
+            container_id: container_id.clone(),
+            prev_selection,
+            container: RefCell::new((g.node(&container_id).cloned(), false)),
+        });
+        self.live_wraps.push(Rc::downgrade(&wrap));
+        self.push(
+            g,
+            &JsString::from(label.as_str()),
+            run(Act::Wrap(wrap.clone())),
+            run(Act::Unwrap(wrap)),
+        );
+        Ok(Some(container_id))
+    }
+
+    /// The wrap's `forward` (container-wrap.ts:132).
+    pub(crate) fn redo_wrap(&mut self, g: &mut Graph, wrap: &Wrap) -> R<()> {
+        let nodes: Vec<SceneNode> = wrap
+            .origs
+            .iter()
+            .filter_map(|o| g.node(&o.id).cloned())
+            .collect();
+        let mut props = wrap
+            .container
+            .borrow()
+            .0
+            .as_ref()
+            .map(to_patch)
+            .unwrap_or_default();
+        props.put(NodeField::Childids(Slot::Value(Vec::new())));
+        props.put(NodeField::Id(Slot::Value(wrap.container_id.clone())));
+        wrap_nodes(
+            g,
+            wrap.container_type,
+            &nodes,
+            &wrap.parent_id,
+            wrap.index,
+            &props,
+        )?;
+        self.set_selected_ids(vec![wrap.container_id.clone()]);
+        Ok(())
+    }
+
+    /// The wrap's `inverse` (container-wrap.ts:141).
+    pub(crate) fn undo_wrap(&mut self, g: &mut Graph, wrap: &Wrap) -> R<()> {
+        for orig in &wrap.origs {
+            g.reparent_node(&orig.id, &wrap.parent_id)?;
+            g.update_node(
+                &orig.id,
+                patch(vec![
+                    NodeField::X(orig.x.clone()),
+                    NodeField::Y(orig.y.clone()),
+                ]),
+            )?;
+        }
+        wrap.observe(g);
+        wrap.container.borrow_mut().1 = true;
+        g.delete_node(&wrap.container_id)?;
+        for orig in &wrap.origs {
+            g.insert_child_at(&orig.id, &wrap.parent_id, orig.index)?;
+        }
+        self.set_selected_ids(wrap.prev_selection.clone());
+        Ok(())
+    }
+
+    /// `ungroupSelected()` (ungroup.ts:22).
+    pub fn ungroup_selected(&mut self, g: &mut Graph) -> R<()> {
+        let Some(node) = self.selected_node(g) else {
+            return Ok(());
+        };
+        if kind(&node) != "GROUP" {
+            return Ok(());
+        }
+        let parent_id = parent_or(&node, &self.state.current_page_id);
+        let Some(parent) = g.node(&parent_id) else {
+            return Ok(());
+        };
+        let group_id = node_id(&node);
+        let group_index = index_of(child_ids(parent), &group_id);
+        let prev_selection = self.state.selected_ids.clone();
+        let origs = child_ids(&node)
+            .iter()
+            .map(|id| match g.node(id) {
+                Some(child) => Orig {
+                    id: id.clone(),
+                    x: slot(&child.x),
+                    y: slot(&child.y),
+                    index: 0.0,
+                },
+                None => Orig {
+                    id: id.clone(),
+                    x: Slot::Value(0.0),
+                    y: Slot::Value(0.0),
+                    index: 0.0,
+                },
+            })
+            .collect();
+        self.ungroup(g, &group_id)?;
+        let regroup = Rc::new(Regroup {
+            parent_id,
+            group_index,
+            origs,
+            snapshot: node,
+            prev_selection,
+        });
+        self.push(
+            g,
+            &JsString::from("Ungroup"),
+            run(Act::Ungroup(group_id)),
+            run(Act::Regroup(regroup)),
+        );
+        Ok(())
+    }
+
+    /// `ungroup()`: `ungroupNode(graph, groupId)` (ungroup.ts:10), then the children selected.
+    pub(crate) fn ungroup(&mut self, g: &mut Graph, group_id: &JsString) -> R<()> {
+        let Some(node) = g.node(group_id) else {
+            return Ok(());
+        };
+        let Some(parent) = truthy_parent(node).and_then(|p| g.node(p)) else {
+            return Ok(());
+        };
+        let parent_id = node_id(parent);
+        g.assert_child_placement(&parent_id, "ungroup")?;
+        let (Some(node), Some(parent)) = (g.node(group_id), g.node(&parent_id)) else {
+            return Ok(());
+        };
+        let index = index_of(child_ids(parent), group_id);
+        let children = child_ids(node).to_vec();
+        for (i, id) in children.iter().enumerate() {
+            g.reparent_node(id, &parent_id)?;
+            g.insert_child_at(id, &parent_id, index + i as f64)?;
+        }
+        g.delete_node(group_id)?;
+        self.set_selected_ids(crate::unique(children));
+        Ok(())
+    }
+
+    /// The ungroup's `inverse` (ungroup.ts:45).
+    pub(crate) fn regroup(&mut self, g: &mut Graph, regroup: &Regroup) -> R<()> {
+        let group_id = node_id(&regroup.snapshot);
+        let mut overrides = to_patch(&regroup.snapshot);
+        overrides.put(NodeField::Childids(Slot::Value(Vec::new())));
+        overrides.put(NodeField::Id(Slot::Value(group_id.clone())));
+        let created = g.create_node("GROUP", &regroup.parent_id, &overrides)?;
+        g.insert_child_at(&created, &regroup.parent_id, regroup.group_index)?;
+        for orig in &regroup.origs {
+            g.reparent_node(&orig.id, &created)?;
+            g.update_node(
+                &orig.id,
+                patch(vec![
+                    NodeField::X(orig.x.clone()),
+                    NodeField::Y(orig.y.clone()),
+                ]),
+            )?;
+        }
+        self.set_selected_ids(regroup.prev_selection.clone());
+        Ok(())
+    }
+
+    /// `reparentNodes(nodeIds, newParentId)` (structure.ts:37).
+    pub fn reparent_nodes(
+        &mut self,
+        g: &mut Graph,
+        ids: &[JsString],
+        new_parent: &JsString,
+    ) -> R<bool> {
+        let parent_kind = g.node(new_parent).map(kind);
+        let movable: Vec<JsString> = ids
+            .iter()
+            .filter(|id| {
+                let section = g.node(id).is_some_and(|n| kind(n) == "SECTION");
+                (!section || matches!(parent_kind, None | Some("CANVAS" | "SECTION")))
+                    && !g.creates_component_cycle(id, new_parent)
+            })
+            .cloned()
+            .collect();
+        if movable.is_empty() {
+            return Ok(true);
+        }
+        let mut parents = vec![new_parent.clone()];
+        for id in &movable {
+            if let Some(current) = g.node(id).and_then(truthy_parent)
+                && current != new_parent
+                && !parents.contains(current)
+            {
+                parents.push(current.clone());
+            }
+        }
+        if !self.prepare_slot_edits(g, &parents)? {
+            return Ok(false);
+        }
+        for id in &movable {
+            g.reparent_node(id, new_parent)?;
+        }
+        Ok(true)
+    }
+
+    /// `applyChildOrder(parentId, childIds)` (reorder.ts:101).
+    pub(crate) fn apply_child_order(
+        &mut self,
+        g: &mut Graph,
+        parent_id: &JsString,
+        order: &[JsString],
+    ) -> R<()> {
+        assert_node_editable(g, parent_id)?;
+        let current: Vec<JsString> = g
+            .node(parent_id)
+            .map(|p| child_ids(p).to_vec())
+            .unwrap_or_default();
+        for (index, child) in order.iter().enumerate() {
+            if current.get(index) != Some(child) {
+                assert_node_editable(g, child)?;
+            }
+        }
+        for (index, child) in order.iter().enumerate() {
+            if g.node(parent_id).and_then(|p| child_ids(p).get(index)) == Some(child) {
+                continue;
+            }
+            g.insert_child_at(child, parent_id, index as f64)?;
+        }
+        self.run_layout_for_parents(g, std::slice::from_ref(parent_id))
+    }
+
+    /// `setChildOrder(parentId, order, label)` (reorder.ts:115).
+    pub fn set_child_order(
+        &mut self,
+        g: &mut Graph,
+        parent_id: &JsString,
+        order: &[JsString],
+        label: &JsString,
+    ) -> R<()> {
+        let Some(before) = g.node(parent_id).map(|p| child_ids(p).to_vec()) else {
+            return Ok(());
+        };
+        if order
+            .iter()
+            .enumerate()
+            .all(|(i, id)| before.get(i) == Some(id))
+        {
+            return Ok(());
+        }
+        self.run_batch(g, label, |ed, g| {
+            if !ed.prepare_slot_edits(g, std::slice::from_ref(parent_id))? {
+                return Ok(());
+            }
+            let previous: Vec<JsString> = g
+                .node(parent_id)
+                .map(|p| child_ids(p).to_vec())
+                .unwrap_or_default();
+            let next = order.to_vec();
+            ed.apply_child_order(g, parent_id, &next)?;
+            ed.push(
+                g,
+                label,
+                run(Act::ChildOrder(parent_id.clone(), next)),
+                run(Act::ChildOrder(parent_id.clone(), previous)),
+            );
+            Ok(())
+        })
+    }
+
+    /// `moveSelectionInZOrder(label, reorder)` (reorder.ts:132).
+    pub fn move_in_z_order(&mut self, g: &mut Graph, order: ZOrder) -> R<()> {
+        let selected = self.state.selected_ids.clone();
+        for id in &selected {
+            assert_node_editable(g, id)?;
+        }
+        let mut parents: Vec<JsString> = Vec::new();
+        for id in &selected {
+            if let Some(p) = g.node(id).and_then(truthy_parent)
+                && !parents.contains(p)
+            {
+                parents.push(p.clone());
+            }
+        }
+        let mut before = Vec::new();
+        let mut after = Vec::new();
+        for parent in parents {
+            let Some(children) = g.node(&parent).map(|p| child_ids(p).to_vec()) else {
+                continue;
+            };
+            let next = order.reorder(&children, &selected);
+            if next
+                .iter()
+                .enumerate()
+                .all(|(i, id)| children.get(i) == Some(id))
+            {
+                continue;
+            }
+            before.push(run(Act::ChildOrder(parent.clone(), children)));
+            after.push(run(Act::ChildOrder(parent.clone(), next.clone())));
+            self.apply_child_order(g, &parent, &next)?;
+        }
+        if after.is_empty() {
+            return Ok(());
+        }
+        self.push(
+            g,
+            &JsString::from(order.label()),
+            Program::Seq(after),
+            Program::Seq(before),
+        );
+        Ok(())
+    }
+
+    /// `toggleNodeLock(id)` (state.ts:64).
+    pub fn toggle_node_lock(&mut self, g: &mut Graph, id: &JsString) -> R<()> {
+        assert_node_editable(g, id)?;
+        let Some(node) = g.node(id) else {
+            return Ok(());
+        };
+        let locked = !node.locked.value().copied().unwrap_or(false);
+        let set = |value: bool| patch(vec![NodeField::Locked(Slot::Value(value))]);
+        g.update_node(id, set(locked))?;
+        let label = if locked { "Lock layer" } else { "Unlock layer" };
+        self.push(
+            g,
+            &JsString::from(label),
+            run(Act::Update(id.clone(), set(locked))),
+            run(Act::Update(id.clone(), set(!locked))),
+        );
+        Ok(())
+    }
+
+    /// `toggleLock()` (state.ts:90).
+    pub fn toggle_lock(&mut self, g: &mut Graph) -> R<()> {
+        let selected = self.state.selected_ids.clone();
+        for id in &selected {
+            assert_node_editable(g, id)?;
+        }
+        self.run_batch(g, &JsString::from("Toggle lock"), |ed, g| {
+            selected
+                .iter()
+                .try_for_each(|id| ed.toggle_node_lock(g, id))
+        })
+    }
+
+    /// `renameNode(id, name)` (structure.ts:233).
+    pub fn rename_node(&mut self, g: &mut Graph, id: &JsString, name: &JsString) -> R<()> {
+        let Some(node) = g.node(id) else {
+            return Ok(());
+        };
+        let previous = patch(vec![
+            NodeField::Name(slot(&node.name)),
+            NodeField::Autorename(slot(&node.auto_rename)),
+        ]);
+        let trimmed = js_trim(&name.0);
+        let next = if trimmed.is_empty() {
+            default_node_name(kind(node))
+        } else {
+            JsString(trimmed.to_vec())
+        };
+        if node.name.value() == Some(&next) {
+            return Ok(());
+        }
+        let auto_rename = if named_by_text(node) {
+            Slot::Value(false)
+        } else {
+            slot(&node.auto_rename)
+        };
+        let renamed = patch(vec![
+            NodeField::Name(Slot::Value(next)),
+            NodeField::Autorename(auto_rename),
+        ]);
+        g.update_node(id, renamed.clone())?;
+        self.push(
+            g,
+            &JsString::from("Rename"),
+            run(Act::Update(id.clone(), renamed)),
+            run(Act::Update(id.clone(), previous)),
+        );
+        Ok(())
+    }
+}
+
+/// The four z-order commands (reorder.ts:168-205).
+#[derive(Clone, Copy, Debug)]
+pub enum ZOrder {
+    BringForward,
+    SendBackward,
+    BringToFront,
+    SendToBack,
+}
+
+impl ZOrder {
+    fn label(self) -> &'static str {
+        match self {
+            ZOrder::BringForward => "Bring forward",
+            ZOrder::SendBackward => "Send backward",
+            ZOrder::BringToFront => "Bring to front",
+            ZOrder::SendToBack => "Send to back",
+        }
+    }
+
+    fn reorder(self, children: &[JsString], selected: &[JsString]) -> Vec<JsString> {
+        let picked = |id: &JsString| selected.contains(id);
+        match self {
+            ZOrder::BringForward => move_adjacent(children, selected, true),
+            ZOrder::SendBackward => move_adjacent(children, selected, false),
+            ZOrder::BringToFront => {
+                let (sel, rest): (Vec<JsString>, Vec<JsString>) =
+                    children.iter().cloned().partition(picked);
+                rest.into_iter().chain(sel).collect()
+            }
+            ZOrder::SendToBack => {
+                let (sel, rest): (Vec<JsString>, Vec<JsString>) =
+                    children.iter().cloned().partition(picked);
+                sel.into_iter().chain(rest).collect()
+            }
+        }
+    }
+}
+
+/// `moveAdjacent(childIds, selectedIds, direction)` (reorder.ts:149).
+fn move_adjacent(children: &[JsString], selected: &[JsString], forward: bool) -> Vec<JsString> {
+    let mut result = children.to_vec();
+    let len = result.len() as i64;
+    let (start, end, step) = if forward {
+        (len - 2, -1, -1)
+    } else {
+        (1, len, 1)
+    };
+    let mut index = start;
+    // TS loops without end when a parent lists none of its children; that never happens here.
+    while index != end && (-1..=len).contains(&index) {
+        let neighbor = index - step;
+        if (0..len).contains(&index) && (0..len).contains(&neighbor) {
+            let (i, n) = (index as usize, neighbor as usize);
+            if selected.contains(&result[i]) && !selected.contains(&result[n]) {
+                result.swap(i, n);
+            }
+        }
+        index += step;
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ids(list: &[&str]) -> Vec<JsString> {
+        list.iter().map(|s| JsString::from(*s)).collect()
+    }
+
+    #[test]
+    fn moves_selected_layers_one_step() {
+        let children = ids(&["a", "b", "c", "d"]);
+        assert_eq!(
+            move_adjacent(&children, &ids(&["a", "c"]), true),
+            ids(&["b", "a", "d", "c"])
+        );
+        assert_eq!(
+            move_adjacent(&children, &ids(&["b", "d"]), false),
+            ids(&["b", "a", "d", "c"])
+        );
+    }
+}

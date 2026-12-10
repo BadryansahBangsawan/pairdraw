@@ -1,0 +1,12 @@
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true}]}
+{"fn":"parseOptionalToolColor","args":["notacolor"]}
+{"fn":"parseOptionalToolColor","args":["#ff0000"]}
+{"fn":"parseOptionalToolColor","args":["notacolor","srgb"]}
+{"fn":"parseToolColor","args":["notacolor","srgb"]}
+{"fn":"parseToolColor","args":["#ff0000","srgb"]}
+{"fn":"parseToolColor","args":["","srgb"]}
+{"fn":"parseToolColor","args":["#GGGGGG","srgb"]}
+{"fn":"parseToolColor","args":["#12345","srgb"]}
+{"fn":"parseToolColor","args":["tomato","srgb"]}
+{"fn":"parseToolColor","args":["#1E1E1E","srgb"]}
+{"fn":"parseToolColor","args":["rgba(0, 0, 0, 0.5)","srgb"]}

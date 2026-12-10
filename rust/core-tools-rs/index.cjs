@@ -62,6 +62,8 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   nodeNotFound: [[0], 'json', false],
+  parseToolColor: [[1, 0], 'json', false],
+  parseOptionalToolColor: [[1, 0], 'json', false],
 }
 const classes = {
 
@@ -289,6 +291,90 @@ module.exports.nodeNotFound = function nodeNotFound (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseToolColor`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseToolColor
+const call = native.parseToolColorWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (a1 === undefined) {
+wU8(0)
+} else if (a1 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a1 !== 'string') return false
+wStr(a1)
+}
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.parseToolColor = function parseToolColor (a0, a1) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of parseToolColor has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `parseOptionalToolColor`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.parseOptionalToolColor
+const call = native.parseOptionalToolColorWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (a1 === undefined) {
+wU8(0)
+} else if (a1 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a1 !== 'string') return false
+wStr(a1)
+}
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.parseOptionalToolColor = function parseOptionalToolColor (a0, a1) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of parseOptionalToolColor has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

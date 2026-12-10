@@ -60,6 +60,26 @@ pub fn node_not_found(id: String) -> napi::Result<String> {
     })
 }
 
+/// `parseToolColor`.
+#[napi(js_name = "parseToolColor")]
+pub fn parse_tool_color(value: String, profile: Option<String>) -> napi::Result<String> {
+    run(move || {
+        let value = crate::js::from_json(&value)?;
+        let out = port::parse_tool_color(value, profile)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `parseOptionalToolColor`.
+#[napi(js_name = "parseOptionalToolColor")]
+pub fn parse_optional_tool_color(value: String, profile: Option<String>) -> napi::Result<String> {
+    run(move || {
+        let value = crate::js::from_json(&value)?;
+        let out = port::parse_optional_tool_color(value, profile)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -174,6 +194,36 @@ pub fn node_not_found_wire() -> napi::Result<f64> {
         let id: String = r.string16()?;
         let out = &port::node_not_found(id)?;
         wire::write_value(w, out, &S_NODE_NOT_FOUND_OUT)?;
+        Ok(())
+    })
+}
+
+static S_PARSE_TOOL_COLOR_0: wire::Schema = wire::Schema::Dyn;
+static S_PARSE_TOOL_COLOR_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `parseToolColor` over the binary wire.
+#[napi(js_name = "parseToolColorWire")]
+pub fn parse_tool_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: serde_json::Value = wire::read_value(r, &S_PARSE_TOOL_COLOR_0)?;
+        let profile: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::parse_tool_color(value, profile)?;
+        wire::write_value(w, out, &S_PARSE_TOOL_COLOR_OUT)?;
+        Ok(())
+    })
+}
+
+static S_PARSE_OPTIONAL_TOOL_COLOR_0: wire::Schema = wire::Schema::Dyn;
+static S_PARSE_OPTIONAL_TOOL_COLOR_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `parseOptionalToolColor` over the binary wire.
+#[napi(js_name = "parseOptionalToolColorWire")]
+pub fn parse_optional_tool_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: serde_json::Value = wire::read_value(r, &S_PARSE_OPTIONAL_TOOL_COLOR_0)?;
+        let profile: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::parse_optional_tool_color(value, profile)?;
+        wire::write_value(w, out, &S_PARSE_OPTIONAL_TOOL_COLOR_OUT)?;
         Ok(())
     })
 }

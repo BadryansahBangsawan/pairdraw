@@ -41,6 +41,54 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "parseToolColor",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 331,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Color | { error: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseOptionalToolColor",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 346,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "{ color: Color | undefined } | { error: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -146,18 +194,6 @@
       "file": "packages/core/src/tools/schema.ts",
       "line": 322,
       "reason": "uses `FigmaNodeProxy`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "parseToolColor",
-      "file": "packages/core/src/tools/schema.ts",
-      "line": 331,
-      "reason": "calls tryParseColor, ported only in the napi crate sg-color-rs"
-    },
-    {
-      "name": "parseOptionalToolColor",
-      "file": "packages/core/src/tools/schema.ts",
-      "line": 346,
-      "reason": "calls tryParseColor, ported only in the napi crate sg-color-rs"
     },
     {
       "name": "nodeTraversalInput",

@@ -36,3 +36,173 @@
 {"fn": "buildDebugLog", "args": [[{"tool": {"a": 1}, "args": {}, "mutates": true}, {"tool": {"b": 2}, "args": {}, "mutates": true}]]}
 {"fn": "buildDebugLog", "args": [[{"tool": {"$bigint": "7"}, "args": {}, "mutates": true}, {"tool": "7", "args": {}, "mutates": true}]]}
 {"fn": "buildDebugLog", "args": [[{"tool": "t", "args": {"$map": [["a", 1]]}, "mutates": true}, {"tool": "t", "args": {"$set": []}, "mutates": true}]]}
+{"fn": "parseToolColor", "args": ["#f00"]}
+{"fn": "parseOptionalToolColor", "args": ["#f00"]}
+{"fn": "parseToolColor", "args": ["#f00", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["#f00", "srgb"]}
+{"fn": "parseToolColor", "args": ["#f00", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["#f00", "display-p3"]}
+{"fn": "parseToolColor", "args": ["#f00", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["#f00", "x"]}
+{"fn": "parseToolColor", "args": ["#GGG"]}
+{"fn": "parseOptionalToolColor", "args": ["#GGG"]}
+{"fn": "parseToolColor", "args": ["#GGG", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["#GGG", "srgb"]}
+{"fn": "parseToolColor", "args": ["#GGG", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["#GGG", "display-p3"]}
+{"fn": "parseToolColor", "args": ["#GGG", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["#GGG", "x"]}
+{"fn": "parseToolColor", "args": ["red"]}
+{"fn": "parseOptionalToolColor", "args": ["red"]}
+{"fn": "parseToolColor", "args": ["red", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["red", "srgb"]}
+{"fn": "parseToolColor", "args": ["red", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["red", "display-p3"]}
+{"fn": "parseToolColor", "args": ["red", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["red", "x"]}
+{"fn": "parseToolColor", "args": ["rgb(10 20 30 / 50%)"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(10 20 30 / 50%)"]}
+{"fn": "parseToolColor", "args": ["rgb(10 20 30 / 50%)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(10 20 30 / 50%)", "srgb"]}
+{"fn": "parseToolColor", "args": ["rgb(10 20 30 / 50%)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(10 20 30 / 50%)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["rgb(10 20 30 / 50%)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(10 20 30 / 50%)", "x"]}
+{"fn": "parseToolColor", "args": ["hsl(120 50% 50%)"]}
+{"fn": "parseOptionalToolColor", "args": ["hsl(120 50% 50%)"]}
+{"fn": "parseToolColor", "args": ["hsl(120 50% 50%)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["hsl(120 50% 50%)", "srgb"]}
+{"fn": "parseToolColor", "args": ["hsl(120 50% 50%)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["hsl(120 50% 50%)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["hsl(120 50% 50%)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["hsl(120 50% 50%)", "x"]}
+{"fn": "parseToolColor", "args": ["oklch(0.9 0.4 150)"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.9 0.4 150)"]}
+{"fn": "parseToolColor", "args": ["oklch(0.9 0.4 150)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.9 0.4 150)", "srgb"]}
+{"fn": "parseToolColor", "args": ["oklch(0.9 0.4 150)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.9 0.4 150)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["oklch(0.9 0.4 150)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.9 0.4 150)", "x"]}
+{"fn": "parseToolColor", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "parseOptionalToolColor", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "parseToolColor", "args": ["color(display-p3 1 0 0)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["color(display-p3 1 0 0)", "srgb"]}
+{"fn": "parseToolColor", "args": ["color(display-p3 1 0 0)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["color(display-p3 1 0 0)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["color(display-p3 1 0 0)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["color(display-p3 1 0 0)", "x"]}
+{"fn": "parseToolColor", "args": ["color(srgb 1 0 0)"]}
+{"fn": "parseOptionalToolColor", "args": ["color(srgb 1 0 0)"]}
+{"fn": "parseToolColor", "args": ["color(srgb 1 0 0)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["color(srgb 1 0 0)", "srgb"]}
+{"fn": "parseToolColor", "args": ["color(srgb 1 0 0)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["color(srgb 1 0 0)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["color(srgb 1 0 0)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["color(srgb 1 0 0)", "x"]}
+{"fn": "parseToolColor", "args": [""]}
+{"fn": "parseOptionalToolColor", "args": [""]}
+{"fn": "parseToolColor", "args": ["", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["", "srgb"]}
+{"fn": "parseToolColor", "args": ["", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["", "display-p3"]}
+{"fn": "parseToolColor", "args": ["", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["", "x"]}
+{"fn": "parseToolColor", "args": ["  blue  "]}
+{"fn": "parseOptionalToolColor", "args": ["  blue  "]}
+{"fn": "parseToolColor", "args": ["  blue  ", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["  blue  ", "srgb"]}
+{"fn": "parseToolColor", "args": ["  blue  ", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["  blue  ", "display-p3"]}
+{"fn": "parseToolColor", "args": ["  blue  ", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["  blue  ", "x"]}
+{"fn": "parseToolColor", "args": ["transparent"]}
+{"fn": "parseOptionalToolColor", "args": ["transparent"]}
+{"fn": "parseToolColor", "args": ["transparent", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["transparent", "srgb"]}
+{"fn": "parseToolColor", "args": ["transparent", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["transparent", "display-p3"]}
+{"fn": "parseToolColor", "args": ["transparent", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["transparent", "x"]}
+{"fn": "parseToolColor", "args": ["#11223344"]}
+{"fn": "parseOptionalToolColor", "args": ["#11223344"]}
+{"fn": "parseToolColor", "args": ["#11223344", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["#11223344", "srgb"]}
+{"fn": "parseToolColor", "args": ["#11223344", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["#11223344", "display-p3"]}
+{"fn": "parseToolColor", "args": ["#11223344", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["#11223344", "x"]}
+{"fn": "parseToolColor", "args": ["lab(50 100 -100)"]}
+{"fn": "parseOptionalToolColor", "args": ["lab(50 100 -100)"]}
+{"fn": "parseToolColor", "args": ["lab(50 100 -100)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["lab(50 100 -100)", "srgb"]}
+{"fn": "parseToolColor", "args": ["lab(50 100 -100)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["lab(50 100 -100)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["lab(50 100 -100)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["lab(50 100 -100)", "x"]}
+{"fn": "parseToolColor", "args": ["rgb(1e999 0 0)"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(1e999 0 0)"]}
+{"fn": "parseToolColor", "args": ["rgb(1e999 0 0)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(1e999 0 0)", "srgb"]}
+{"fn": "parseToolColor", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["rgb(1e999 0 0)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["rgb(1e999 0 0)", "x"]}
+{"fn": "parseToolColor", "args": ["none"]}
+{"fn": "parseOptionalToolColor", "args": ["none"]}
+{"fn": "parseToolColor", "args": ["none", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["none", "srgb"]}
+{"fn": "parseToolColor", "args": ["none", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["none", "display-p3"]}
+{"fn": "parseToolColor", "args": ["none", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["none", "x"]}
+{"fn": "parseToolColor", "args": ["currentColor"]}
+{"fn": "parseOptionalToolColor", "args": ["currentColor"]}
+{"fn": "parseToolColor", "args": ["currentColor", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["currentColor", "srgb"]}
+{"fn": "parseToolColor", "args": ["currentColor", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["currentColor", "display-p3"]}
+{"fn": "parseToolColor", "args": ["currentColor", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["currentColor", "x"]}
+{"fn": "parseToolColor", "args": ["hwb(10 20% 30%)"]}
+{"fn": "parseOptionalToolColor", "args": ["hwb(10 20% 30%)"]}
+{"fn": "parseToolColor", "args": ["hwb(10 20% 30%)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["hwb(10 20% 30%)", "srgb"]}
+{"fn": "parseToolColor", "args": ["hwb(10 20% 30%)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["hwb(10 20% 30%)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["hwb(10 20% 30%)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["hwb(10 20% 30%)", "x"]}
+{"fn": "parseToolColor", "args": ["#abc"]}
+{"fn": "parseOptionalToolColor", "args": ["#abc"]}
+{"fn": "parseToolColor", "args": ["#abc", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["#abc", "srgb"]}
+{"fn": "parseToolColor", "args": ["#abc", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["#abc", "display-p3"]}
+{"fn": "parseToolColor", "args": ["#abc", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["#abc", "x"]}
+{"fn": "parseToolColor", "args": ["oklch(0.7 0.1 none)"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.7 0.1 none)"]}
+{"fn": "parseToolColor", "args": ["oklch(0.7 0.1 none)", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.7 0.1 none)", "srgb"]}
+{"fn": "parseToolColor", "args": ["oklch(0.7 0.1 none)", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.7 0.1 none)", "display-p3"]}
+{"fn": "parseToolColor", "args": ["oklch(0.7 0.1 none)", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["oklch(0.7 0.1 none)", "x"]}
+{"fn": "parseToolColor", "args": ["\u00ff"]}
+{"fn": "parseOptionalToolColor", "args": ["\u00ff"]}
+{"fn": "parseToolColor", "args": ["\u00ff", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["\u00ff", "srgb"]}
+{"fn": "parseToolColor", "args": ["\u00ff", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["\u00ff", "display-p3"]}
+{"fn": "parseToolColor", "args": ["\u00ff", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["\u00ff", "x"]}
+{"fn": "parseToolColor", "args": ["\"quoted\""]}
+{"fn": "parseOptionalToolColor", "args": ["\"quoted\""]}
+{"fn": "parseToolColor", "args": ["\"quoted\"", "srgb"]}
+{"fn": "parseOptionalToolColor", "args": ["\"quoted\"", "srgb"]}
+{"fn": "parseToolColor", "args": ["\"quoted\"", "display-p3"]}
+{"fn": "parseOptionalToolColor", "args": ["\"quoted\"", "display-p3"]}
+{"fn": "parseToolColor", "args": ["\"quoted\"", "x"]}
+{"fn": "parseOptionalToolColor", "args": ["\"quoted\"", "x"]}
+{"fn": "parseOptionalToolColor", "args": []}
+{"fn": "parseOptionalToolColor", "args": [null, "display-p3"]}

@@ -421,6 +421,481 @@
 {"fn":"nodeNotFound","args":["one\r\ntwo threefour"],"ok":{"error":"Node \"one\r\ntwo threefour\" not found"},"post":true}
 {"fn":"nodeNotFound","args":["café café"],"ok":{"error":"Node \"café café\" not found"},"post":true}
 {"fn":"nodeNotFound","args":["ΣΑΣ σας ς"],"ok":{"error":"Node \"ΣΑΣ σας ς\" not found"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","display-p3"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["GB","srgb"],"ok":{"error":"\"GB\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語のテキスト","display-p3"],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straße","display-p3"],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["./x/**/*.jsona😀b😀c",""],"ok":{"error":"\"./x/**/*.jsona😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ay-p","display-p3"],"ok":{"error":"\"ay-p\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a","﻿bom  padded  "],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","srgb"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hello world","display-p3"],"ok":{"error":"\"hello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["😀","display-p3"],"ok":{"error":"\"😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straße﻿bom","srgb"],"ok":{"error":"\"straße﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ΣΊΣΥΦΟΣ","srgb"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["Hello World",".leading"],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["./x/**/*.json","display-p3"],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hello","srgb"],"ok":{"error":"\"hello\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["{name} has {count} items","display-p3"],"ok":{"error":"\"{name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ns:key.path","display-p3"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["displa","display-p3"],"ok":{"error":"\"displa\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ab","display-p3"],"ok":{"error":"\"ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["﻿bomé","display-p3"],"ok":{"error":"\"﻿bomé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["srgb","srgb"],"ok":{"error":"\"srgb\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbul","ünïcödé"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["éΣΊΣΥΦΟΣ","display-p3"],"ok":{"error":"\"éΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["Hello World","key_name-1{name} has {count} items"],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ünïcödé","display-p3"],"ok":{"error":"\"ünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["é","display-p3"],"ok":{"error":"\"é\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[":","😀日本語のテキスト"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ns:key.path","srgb"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:c","display-p3"],"ok":{"error":"\"a:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["HELLOa😀b😀c","display-p3"],"ok":{"error":"\"HELLOa😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  HELLO","srgb"],"ok":{"error":"\"  padded  HELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[":","srgb"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["Hello World",{"$undefined":true}],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["AY-P","display-p3"],"ok":{"error":"\"AY-P\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a.b.c","display-p3"],"ok":{"error":"\"a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abc","BC"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀ctab\tseparated","srgb"],"ok":{"error":"\"a😀b😀ctab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["﻿bom","srgb"],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["DISPLAY","display-p3"],"ok":{"error":"\"DISPLAY\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mix","srgb"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["display-p3","display-p3"],"ok":{"error":"\"display-p3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["line1\nline2","display-p3"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ab","srgb"],"ok":{"error":"\"ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["😀ab","display-p3"],"ok":{"error":"\"😀ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語のテキスト",{"$undefined":true}],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語のテキストns:key.path","display-p3"],"ok":{"error":"\"日本語のテキストns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["tab\tseparated","display-p3"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abc","display-p3"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseToolColor","args":["straßestraße","srgb"],"ok":{"error":"\"straßestraße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbul","srgb"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀c","srgb"],"ok":{"error":"\"a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1tab\tseparated","srgb"],"ok":{"error":"\"key_name-1tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:cHELLO","srgb"],"ok":{"error":"\"a:b:cHELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbul","display-p3"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abc","srgb"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseToolColor","args":["HELLO","srgb"],"ok":{"error":"\"HELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a","display-p3"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["trailing.",{"$undefined":true}],"ok":{"error":"\"trailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a.b.cé","srgb"],"ok":{"error":"\"a.b.cé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["src/a/b.ts","a.b.c"],"ok":{"error":"\"src/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hello","display-p3"],"ok":{"error":"\"hello\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbul","Hello Worlda.b.c"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:cΣΊΣΥΦΟΣ","srgb"],"ok":{"error":"\"a:b:cΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ",{"$undefined":true}],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:",{"$undefined":true}],"ok":{"error":"\"a:\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["src/a/b.ts","display-p3"],"ok":{"error":"\"src/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hello world","srgb"],"ok":{"error":"\"hello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["line1\nline2","srgb"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hello worldİstanbul","srgb"],"ok":{"error":"\"hello worldİstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["R","srgb"],"ok":{"error":"\"R\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["line1\nline2","src/a/b.ts"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:c","srgb"],"ok":{"error":"\"a:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["y","display-p3"],"ok":{"error":"\"y\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["./x/**/*.json日本語のテキスト","srgb"],"ok":{"error":"\"./x/**/*.json日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..bkey_name-1","display-p3"],"ok":{"error":"\"a..bkey_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mix"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mix","display-p3"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ns:key.path"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ünïcödéemoji 👍🏽 mix","srgb"],"ok":{"error":"\"ünïcödéemoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["tab\tseparated","srgb"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["rg","srgb"],"ok":{"error":"\"rg\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:c","a😀b😀cab"],"ok":{"error":"\"a:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["﻿bom","display-p3"],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["p","display-p3"],"ok":{"error":"\"p\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[":","display-p3"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["😀","srgb"],"ok":{"error":"\"😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ΣΊΣΥΦΟΣ","display-p3"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["trailing..leading","srgb"],"ok":{"error":"\"trailing..leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["😀.leading","display-p3"],"ok":{"error":"\"😀.leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..b","srgb"],"ok":{"error":"\"a..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbula😀b😀c","display-p3"],"ok":{"error":"\"İstanbula😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["Hello World","display-p3"],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:c",{"$undefined":true}],"ok":{"error":"\"a:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..b﻿bom",{"$undefined":true}],"ok":{"error":"\"a..b﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["r","srgb"],"ok":{"error":"\"r\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mixHello World","display-p3"],"ok":{"error":"\"emoji 👍🏽 mixHello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["","display-p3"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","trailing."],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["b\tse","tab\tseparated"],"ok":{"error":"\"b\tse\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1","display-p3"],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["trailing.","srgb"],"ok":{"error":"\"trailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["{name} has {count} items","srgb"],"ok":{"error":"\"{name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a.b.c:","srgb"],"ok":{"error":"\"a.b.c:\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["i","emoji 👍🏽 mix"],"ok":{"error":"\"i\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straßea..b","srgb"],"ok":{"error":"\"straßea..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["./x/**/*.json","srgb"],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["{name} has {count} itemsünïcödé","srgb"],"ok":{"error":"\"{name} has {count} itemsünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[".leading","display-p3"],"ok":{"error":"\".leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbulsrc/a/b.ts","srgb"],"ok":{"error":"\"İstanbulsrc/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語のテキスト","srgb"],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["IS","display-p3"],"ok":{"error":"\"IS\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["SRGB","srgb"],"ok":{"error":"\"SRGB\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["B","srgb"],"ok":{"error":"\"B\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a.b.c","srgb"],"ok":{"error":"\"a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..b","display-p3"],"ok":{"error":"\"a..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straßeHELLO","  padded    padded  "],"ok":{"error":"\"straßeHELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["./x/**/*.json",":﻿bom"],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["gb","srgb"],"ok":{"error":"\"gb\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..bemoji 👍🏽 mix","srgb"],"ok":{"error":"\"a..bemoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abca.b.c","display-p3"],"ok":{"error":"\"abca.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["HELLO","display-p3"],"ok":{"error":"\"HELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀c","😀b😀c"],"ok":{"error":"\"a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abline1\nline2","display-p3"],"ok":{"error":"\"abline1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straße","srgb"],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[".leading","srgb"],"ok":{"error":"\".leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["😀","HELLO"],"ok":{"error":"\"😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀c","line1\nline2"],"ok":{"error":"\"a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["src/a/b.tsİstanbul","srgb"],"ok":{"error":"\"src/a/b.tsİstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1a.b.c","a.b.c"],"ok":{"error":"\"key_name-1a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["{name} has {count} items.leading","emoji 👍🏽 mix"],"ok":{"error":"\"{name} has {count} items.leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["aHello World","display-p3"],"ok":{"error":"\"aHello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[":",":"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ab","tab\tseparated"],"ok":{"error":"\"ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀csrc/a/b.ts","display-p3"],"ok":{"error":"\"a😀b😀csrc/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["é:","srgb"],"ok":{"error":"\"é:\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["srg","srgb"],"ok":{"error":"\"srg\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["﻿bom",{"$undefined":true}],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..b  padded  ","srgb"],"ok":{"error":"\"a..b  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["s","srgb"],"ok":{"error":"\"s\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["é","srgb"],"ok":{"error":"\"é\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["rgb","srgb"],"ok":{"error":"\"rgb\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["tab\tseparatedtrailing.","display-p3"],"ok":{"error":"\"tab\tseparatedtrailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a","srgb"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ünïcödé","😀"],"ok":{"error":"\"ünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["b","srgb"],"ok":{"error":"\"b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hello./x/**/*.json","srgb"],"ok":{"error":"\"hello./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["src/a/b.tsa😀b😀c","display-p3"],"ok":{"error":"\"src/a/b.tsa😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  "],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["g","srgb"],"ok":{"error":"\"g\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["DISPLAY-P3","display-p3"],"ok":{"error":"\"DISPLAY-P3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abc",":src/a/b.ts"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseToolColor","args":["hello worldstraße","display-p3"],"ok":{"error":"\"hello worldstraße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mixa.b.c","display-p3"],"ok":{"error":"\"emoji 👍🏽 mixa.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["é","é"],"ok":{"error":"\"é\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀ca:b:c","display-p3"],"ok":{"error":"\"a😀b😀ca:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["3","display-p3"],"ok":{"error":"\"3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀c","display-p3"],"ok":{"error":"\"a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straßeé","ahello"],"ok":{"error":"\"straßeé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[".","trailing."],"ok":{"error":"\".\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a..ba:b:c","srgb"],"ok":{"error":"\"a..ba:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["b","ab"],"ok":{"error":"\"b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mixtrailing.","srgb"],"ok":{"error":"\"emoji 👍🏽 mixtrailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["","İstanbul"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1","srgb"],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["tab\tseparated",":"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["lay-p","display-p3"],"ok":{"error":"\"lay-p\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀cünïcödé","a:b:ca..b"],"ok":{"error":"\"a😀b😀cünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ünïcödé","srgb"],"ok":{"error":"\"ünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1",{"$undefined":true}],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abcemoji 👍🏽 mix",{"$undefined":true}],"ok":{"error":"\"abcemoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["{name} has {count} itemsa","srgb"],"ok":{"error":"\"{name} has {count} itemsa\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["tab\tseparated","line1\nline2hello"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["HELLO:","srgb"],"ok":{"error":"\"HELLO:\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["dis","display-p3"],"ok":{"error":"\"dis\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straße","traße"],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["src/a/b.tstab\tseparated","srgb"],"ok":{"error":"\"src/a/b.tstab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:c日本語のテキスト","display-p3"],"ok":{"error":"\"a:b:c日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b😀chello world","display-p3"],"ok":{"error":"\"a😀b😀chello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ns:key.path:"],"ok":{"error":"\"ns:key.path:\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a:b:c😀","display-p3"],"ok":{"error":"\"a:b:c😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mix",".leading"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語のテキスト","hello world  padded  "],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["abc","a😀b😀ca.b.c"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseToolColor","args":["./x/**/*.json",{"$undefined":true}],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["line1\nline2a..b","srgb"],"ok":{"error":"\"line1\nline2a..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["straße",{"$undefined":true}],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["İstanbul","trailing."],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["RG","srgb"],"ok":{"error":"\"RG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["line1\nline2a😀b😀c","srgb"],"ok":{"error":"\"line1\nline2a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["emoji 👍🏽 mixΣΊΣΥΦΟΣ","ns:key.path"],"ok":{"error":"\"emoji 👍🏽 mixΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["helloHELLO"],"ok":{"error":"\"helloHELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1"],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a.b.c  padded  ","srgb"],"ok":{"error":"\"a.b.c  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["éa😀b😀c","srgb"],"ok":{"error":"\"éa😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語のテキストtrailing.","display-p3"],"ok":{"error":"\"日本語のテキストtrailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":[""],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["","srgb"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","İstanbul{name} has {count} items"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["key_name-1ab","-1ab"],"ok":{"error":"\"key_name-1ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["héllo wörld","display-p3"],"ok":{"error":"\"héllo wörld\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["👍🏽 thumbs","display-p3"],"ok":{"error":"\"👍🏽 thumbs\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["日本語","display-p3"],"ok":{"error":"\"日本語\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ılık ırmak","display-p3"],"ok":{"error":"\"ılık ırmak\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["👨‍👩‍👧 family","display-p3"],"ok":{"error":"\"👨‍👩‍👧 family\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a b","display-p3"],"ok":{"error":"\"a b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a😀b","display-p3"],"ok":{"error":"\"a😀b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a²b x½ y①","display-p3"],"ok":{"error":"\"a²b x½ y①\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["aⅠb Ⅻ","display-p3"],"ok":{"error":"\"aⅠb Ⅻ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a𐐀b 𝐀bc","display-p3"],"ok":{"error":"\"a𐐀b 𝐀bc\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["कि ٣٤","display-p3"],"ok":{"error":"\"कि ٣٤\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["Iı İi","display-p3"],"ok":{"error":"\"Iı İi\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["K K k","display-p3"],"ok":{"error":"\"K K k\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ſ s S","display-p3"],"ok":{"error":"\"ſ s S\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["x‍y 👨‍👩‍👧","display-p3"],"ok":{"error":"\"x‍y 👨‍👩‍👧\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["a b c　d","display-p3"],"ok":{"error":"\"a b c　d\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["١٢٣ ٤٥","display-p3"],"ok":{"error":"\"١٢٣ ٤٥\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["𝟘𝟙 ²³","display-p3"],"ok":{"error":"\"𝟘𝟙 ²³\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["snake_case foo-bar o'neil","display-p3"],"ok":{"error":"\"snake_case foo-bar o'neil\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ǅungla Ǆ","display-p3"],"ok":{"error":"\"ǅungla Ǆ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["one\r\ntwo threefour","display-p3"],"ok":{"error":"\"one\r\ntwo threefour\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["café café","display-p3"],"ok":{"error":"\"café café\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ΣΑΣ σας ς","display-p3"],"ok":{"error":"\"ΣΑΣ σας ς\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","héllo wörld"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","👍🏽 thumbs"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","日本語"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ",""],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","é"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","İstanbul"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","straße"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","ılık ırmak"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","👨‍👩‍👧 family"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","a b"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","ΣΊΣΥΦΟΣ"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","a😀b"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","﻿bom"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","a²b x½ y①"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","aⅠb Ⅻ"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","a𐐀b 𝐀bc"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  padded  ","कि ٣٤"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","emoji 👍🏽 mix"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["emoji 👍🏽 mix","display-p3"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","srgb"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a.b.c","srgb"],"ok":{"error":"\"a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ","srgb"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"display-p3"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["straße","srgb"],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ab","srgb"],"ok":{"error":"\"ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキスト",{"$undefined":true}],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[".leading","ead"],"ok":{"error":"\".leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["é","display-p3"],"ok":{"error":"\"é\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["abc","display-p3"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseOptionalToolColor","args":["ns:key.path","display-p3"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":","srgb"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ns:key.patha..b","srgb"],"ok":{"error":"\"ns:key.patha..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  padded  ","display-p3"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Y-P","display-p3"],"ok":{"error":"\"Y-P\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["😀","srgb"],"ok":{"error":"\"😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["trailing.","srgb"],"ok":{"error":"\"trailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"srgb"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["ns:key.path","srgb"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ","display-p3"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["src/a/b.ts","display-p3"],"ok":{"error":"\"src/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"a..b"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},""],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["G","srgb"],"ok":{"error":"\"G\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ab  padded  ","srgb"],"ok":{"error":"\"ab  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello world  padded  ","display-p3"],"ok":{"error":"\"hello world  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello world","srgb"],"ok":{"error":"\"hello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","display-p3"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello worlda","display-p3"],"ok":{"error":"\"hello worlda\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["lay-p3","display-p3"],"ok":{"error":"\"lay-p3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["./x/**/*.json"],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["PLAY-","display-p3"],"ok":{"error":"\"PLAY-\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Worl","Hello World"],"ok":{"error":"\"Worl\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":ns:key.path","display-p3"],"ok":{"error":"\":ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["aa","display-p3"],"ok":{"error":"\"aa\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a😀b😀c","srgb"],"ok":{"error":"\"a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ünïcödé","srgb"],"ok":{"error":"\"ünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["y","display-p3"],"ok":{"error":"\"y\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["3","display-p3"],"ok":{"error":"\"3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["b","srgb"],"ok":{"error":"\"b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello","display-p3"],"ok":{"error":"\"hello\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello","srgb"],"ok":{"error":"\"hello\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["é","srgb"],"ok":{"error":"\"é\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  padded  ","srgb"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2",""],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["﻿bom","srgb"],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["﻿bom","display-p3"],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ab","display-p3"],"ok":{"error":"\"ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["HELLOHELLO","srgb"],"ok":{"error":"\"HELLOHELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["tab\tseparated","srgb"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello World","display-p3"],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a..b","srgb"],"ok":{"error":"\"a..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["key_name-1straße","display-p3"],"ok":{"error":"\"key_name-1straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["tab\tseparated",{"$undefined":true}],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[".leading","display-p3"],"ok":{"error":"\".leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"😀trailing."],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["a","srgb"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a.b.c","display-p3"],"ok":{"error":"\"a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["İstanbul","display-p3"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["key_name-1","srgb"],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":","ab{name} has {count} items"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["straße","display-p3"],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} items","srgb"],"ok":{"error":"\"{name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true}],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["😀","display-p3"],"ok":{"error":"\"😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["HELLO","srgb"],"ok":{"error":"\"HELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  padded  ","added  "],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["./x/**/*.json","display-p3"],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["﻿boma.b.c","display-p3"],"ok":{"error":"\"﻿boma.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":","display-p3"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["s","srgb"],"ok":{"error":"\"s\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキストhello world","display-p3"],"ok":{"error":"\"日本語のテキストhello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキスト","srgb"],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["abc","srgb"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseOptionalToolColor","args":["B","srgb"],"ok":{"error":"\"B\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ns:key.path","HELLO"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a","a..bİstanbul"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["emoji 👍🏽 mix","srgb"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキストtab\tseparated","display-p3"],"ok":{"error":"\"日本語のテキストtab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["","display-p3"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["./x/**/*.json日本語のテキスト","srgb"],"ok":{"error":"\"./x/**/*.json日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  padded  😀","display-p3"],"ok":{"error":"\"  padded  😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a","display-p3"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["İstanbul","srgb"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a.b.c.leading","display-p3"],"ok":{"error":"\"a.b.c.leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a:b:c","display-p3"],"ok":{"error":"\"a:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"key_name-1"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["isplay-p3","display-p3"],"ok":{"error":"\"isplay-p3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a.b.c","trailing."],"ok":{"error":"\"a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["D","display-p3"],"ok":{"error":"\"D\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["./x/**/*.json","srgb"],"ok":{"error":"\"./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["sr","srgb"],"ok":{"error":"\"sr\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a..b","HELLO"],"ok":{"error":"\"a..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} items","display-p3"],"ok":{"error":"\"{name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["key_name-1","display-p3"],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["lay-p","display-p3"],"ok":{"error":"\"lay-p\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["src/a/b.ts","srgb"],"ok":{"error":"\"src/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣns:key.path","srgb"],"ok":{"error":"\"ΣΊΣΥΦΟΣns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["HELLO😀","display-p3"],"ok":{"error":"\"HELLO😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} items",{"$undefined":true}],"ok":{"error":"\"{name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"é"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ",{"$undefined":true}],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a:b:cline1\nline2","in"],"ok":{"error":"\"a:b:cline1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["HELLOa.b.c",{"$undefined":true}],"ok":{"error":"\"HELLOa.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["is","display-p3"],"ok":{"error":"\"is\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a..b﻿bom","display-p3"],"ok":{"error":"\"a..b﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["trailing.","display-p3"],"ok":{"error":"\"trailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[".leading","srgb"],"ok":{"error":"\".leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a",""],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a:b:c﻿bom","﻿b"],"ok":{"error":"\"a:b:c﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello Worldtrailing.","a😀b😀c"],"ok":{"error":"\"Hello Worldtrailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["tab\tseparated","hello"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  padded  ","tab\tseparated"],"ok":{"error":"\"  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキストtab\tseparated","é"],"ok":{"error":"\"日本語のテキストtab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["displ","display-p3"],"ok":{"error":"\"displ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ns:key.path","﻿bom"],"ok":{"error":"\"ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a:b:c","srgb"],"ok":{"error":"\"a:b:c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},{"$undefined":true}],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["ünïcödé","display-p3"],"ok":{"error":"\"ünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello Worldtrailing.","G."],"ok":{"error":"\"Hello Worldtrailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hellokey_name-1","display-p3"],"ok":{"error":"\"hellokey_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},".leading"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキスト","display-p3"],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ay-p3","display-p3"],"ok":{"error":"\"ay-p3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ispla","display-p3"],"ok":{"error":"\"ispla\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a😀b😀ckey_name-1","display-p3"],"ok":{"error":"\"a😀b😀ckey_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":emoji 👍🏽 mix","display-p3"],"ok":{"error":"\":emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"ab"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["  padded  {name} has {count} items","srgb"],"ok":{"error":"\"  padded  {name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":a😀b😀c","display-p3"],"ok":{"error":"\":a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ispl","display-p3"],"ok":{"error":"\"ispl\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ab",".leading"],"ok":{"error":"\"ab\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello World  padded  ","srgb"],"ok":{"error":"\"Hello World  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello","key_name-1"],"ok":{"error":"\"hello\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ünïcödé日本語のテキスト","srgb"],"ok":{"error":"\"ünïcödé日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a","a"],"ok":{"error":"\"a\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣa😀b😀c","srgb"],"ok":{"error":"\"ΣΊΣΥΦΟΣa😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["trailing.","a..b﻿bom"],"ok":{"error":"\"trailing.\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["rg","srgb"],"ok":{"error":"\"rg\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} itemsHELLO"],"ok":{"error":"\"{name} has {count} itemsHELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"😀"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["-","display-p3"],"ok":{"error":"\"-\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ISPLAY-","display-p3"],"ok":{"error":"\"ISPLAY-\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello World","srgb"],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["trailing.  padded  ","srgb"],"ok":{"error":"\"trailing.  padded  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello World"],"ok":{"error":"\"Hello World\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["﻿bom"],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["srg","srgb"],"ok":{"error":"\"srg\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2ns:key.path","display-p3"],"ok":{"error":"\"line1\nline2ns:key.path\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["r","srgb"],"ok":{"error":"\"r\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ",":"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["./x/**/*.json日本語のテキスト","display-p3"],"ok":{"error":"\"./x/**/*.json日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a😀b😀c","display-p3"],"ok":{"error":"\"a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} items{name} has {count} items","HELLO"],"ok":{"error":"\"{name} has {count} items{name} has {count} items\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a😀b😀cünïcödé","a..b"],"ok":{"error":"\"a😀b😀cünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ","ΣΊ"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a..b","display-p3"],"ok":{"error":"\"a..b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} itemskey_name-1","trailing.src/a/b.ts"],"ok":{"error":"\"{name} has {count} itemskey_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["key_name-1"],"ok":{"error":"\"key_name-1\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["﻿bomstraße","srgb"],"ok":{"error":"\"﻿bomstraße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a.b.c",""],"ok":{"error":"\"a.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["DISPLAY-P3","display-p3"],"ok":{"error":"\"DISPLAY-P3\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a:b:cünïcödé","srgb"],"ok":{"error":"\"a:b:cünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ","ΣΊΣ"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["play","display-p3"],"ok":{"error":"\"play\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["SR","srgb"],"ok":{"error":"\"SR\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["di","display-p3"],"ok":{"error":"\"di\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["HELLO","display-p3"],"ok":{"error":"\"HELLO\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["İstanbul"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"straße"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキスト"],"ok":{"error":"\"日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[":","tab\tseparated"],"ok":{"error":"\":\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["tab\tseparated","display-p3"],"ok":{"error":"\"tab\tseparated\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["abc","c"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseOptionalToolColor","args":["emoji 👍🏽 mix:","display-p3"],"ok":{"error":"\"emoji 👍🏽 mix:\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["RG","srgb"],"ok":{"error":"\"RG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a..bsrc/a/b.ts","srgb"],"ok":{"error":"\"a..bsrc/a/b.ts\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["😀","abca..b"],"ok":{"error":"\"😀\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["İstanbul./x/**/*.json","srgb"],"ok":{"error":"\"İstanbul./x/**/*.json\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["-p","display-p3"],"ok":{"error":"\"-p\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"line1\nline2"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["helloİstanbul","srgb"],"ok":{"error":"\"helloİstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["dis","display-p3"],"ok":{"error":"\"dis\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語のテキストstraße","srgb"],"ok":{"error":"\"日本語のテキストstraße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["{name} has {count} items日本語のテキスト","srgb"],"ok":{"error":"\"{name} has {count} items日本語のテキスト\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["C","a😀b😀c"],"ok":{"error":"\"C\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["emoji 👍🏽 mix","{name} has {count} items"],"ok":{"error":"\"emoji 👍🏽 mix\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["Hello Worlda.b.c","straße"],"ok":{"error":"\"Hello Worlda.b.c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["abc"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseOptionalToolColor","args":["ス","日本語のテキスト"],"ok":{"error":"\"ス\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[".leading.leading","display-p3"],"ok":{"error":"\".leading.leading\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["key_name-1a😀b😀c","display-p3"],"ok":{"error":"\"key_name-1a😀b😀c\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ünïcödé","ünïcödéΣΊΣΥΦΟΣ"],"ok":{"error":"\"ünïcödé\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello world",{"$undefined":true}],"ok":{"error":"\"hello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["hello world","display-p3"],"ok":{"error":"\"hello world\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["","hello world"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true},"emoji 👍🏽 mix"],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["héllo wörld","emoji 👍🏽 mix"],"ok":{"error":"\"héllo wörld\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["👍🏽 thumbs","emoji 👍🏽 mix"],"ok":{"error":"\"👍🏽 thumbs\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["日本語","emoji 👍🏽 mix"],"ok":{"error":"\"日本語\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["","emoji 👍🏽 mix"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["é","emoji 👍🏽 mix"],"ok":{"error":"\"é\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["İstanbul","emoji 👍🏽 mix"],"ok":{"error":"\"İstanbul\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["straße","emoji 👍🏽 mix"],"ok":{"error":"\"straße\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ılık ırmak","emoji 👍🏽 mix"],"ok":{"error":"\"ılık ırmak\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["👨‍👩‍👧 family","emoji 👍🏽 mix"],"ok":{"error":"\"👨‍👩‍👧 family\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a b","emoji 👍🏽 mix"],"ok":{"error":"\"a b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ΣΊΣΥΦΟΣ","emoji 👍🏽 mix"],"ok":{"error":"\"ΣΊΣΥΦΟΣ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a😀b","emoji 👍🏽 mix"],"ok":{"error":"\"a😀b\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["﻿bom","emoji 👍🏽 mix"],"ok":{"error":"\"﻿bom\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a²b x½ y①","emoji 👍🏽 mix"],"ok":{"error":"\"a²b x½ y①\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["aⅠb Ⅻ","emoji 👍🏽 mix"],"ok":{"error":"\"aⅠb Ⅻ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["a𐐀b 𝐀bc","emoji 👍🏽 mix"],"ok":{"error":"\"a𐐀b 𝐀bc\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["कि ٣٤","emoji 👍🏽 mix"],"ok":{"error":"\"कि ٣٤\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2",{"$undefined":true}],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","héllo wörld"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","👍🏽 thumbs"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","日本語"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","é"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","İstanbul"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","straße"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","ılık ırmak"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","👨‍👩‍👧 family"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","a b"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","ΣΊΣΥΦΟΣ"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","a😀b"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","﻿bom"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","a²b x½ y①"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","aⅠb Ⅻ"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","a𐐀b 𝐀bc"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["line1\nline2","कि ٣٤"],"ok":{"error":"\"line1\nline2\" is not a color; use a hex value, a color name, or a color function"},"post":true}
 {"fn":"buildDebugLog","args":[[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true}]],"ok":{"entries":[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true,"isDuplicate":true}],"duplicates":[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"count":2}],"noopMutations":[],"totalResultBytes":8},"post":true,"args_after":[[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true,"isDuplicate":true}]]}
 {"fn":"buildDebugLog","args":[[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true}]],"ok":{"entries":[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true,"isDuplicate":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true,"isDuplicate":true}],"duplicates":[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"count":3}],"noopMutations":[],"totalResultBytes":12},"post":true,"args_after":[[{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true,"isDuplicate":true},{"tool":"set_fill","args":{"id":"1:2","color":"#f00"},"result":"ok","timestamp":1,"durationMs":2,"mutates":true,"isDuplicate":true}]]}
 {"fn":"buildDebugLog","args":[[{"tool":"get_node","args":{"id":"1:2"},"result":"ok","timestamp":1,"durationMs":2,"mutates":false},{"tool":"get_node","args":{"id":"1:2"},"result":"ok","timestamp":1,"durationMs":2,"mutates":false}]],"ok":{"entries":[{"tool":"get_node","args":{"id":"1:2"},"result":"ok","timestamp":1,"durationMs":2,"mutates":false},{"tool":"get_node","args":{"id":"1:2"},"result":"ok","timestamp":1,"durationMs":2,"mutates":false}],"duplicates":[],"noopMutations":[],"totalResultBytes":8},"post":true}
@@ -459,3 +934,185 @@
 {"fn":"buildDebugLog","args":[[{"tool":{"a":1},"args":{},"mutates":true},{"tool":{"b":2},"args":{},"mutates":true}]],"ok":{"entries":[{"tool":{"a":1},"args":{},"mutates":true},{"tool":{"b":2},"args":{},"mutates":true,"isDuplicate":true}],"duplicates":[{"tool":"[object Object]","args":{},"count":2}],"noopMutations":[],"totalResultBytes":4},"post":true,"args_after":[[{"tool":{"a":1},"args":{},"mutates":true},{"tool":{"b":2},"args":{},"mutates":true,"isDuplicate":true}]]}
 {"fn":"buildDebugLog","args":[[{"tool":{"$bigint":"7"},"args":{},"mutates":true},{"tool":"7","args":{},"mutates":true}]],"ok":{"entries":[{"tool":{"$bigint":"7"},"args":{},"mutates":true},{"tool":"7","args":{},"mutates":true,"isDuplicate":true}],"duplicates":[{"tool":"7","args":{},"count":2}],"noopMutations":[],"totalResultBytes":4},"post":true,"args_after":[[{"tool":{"$bigint":"7"},"args":{},"mutates":true},{"tool":"7","args":{},"mutates":true,"isDuplicate":true}]]}
 {"fn":"buildDebugLog","args":[[{"tool":"t","args":{"$map":[["a",1]]},"mutates":true},{"tool":"t","args":{"$set":[]},"mutates":true}]],"ok":{"entries":[{"tool":"t","args":{"$map":[["a",1]]},"mutates":true},{"tool":"t","args":{"$set":[]},"mutates":true,"isDuplicate":true}],"duplicates":[{"tool":"t","args":{"$map":[["a",1]]},"count":2}],"noopMutations":[],"totalResultBytes":4},"post":true,"args_after":[[{"tool":"t","args":{"$map":[["a",1]]},"mutates":true},{"tool":"t","args":{"$set":[]},"mutates":true,"isDuplicate":true}]]}
+{"fn":"parseToolColor","args":["#f00"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#f00"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#f00","srgb"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#f00","srgb"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#f00","display-p3"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#f00","display-p3"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#f00","x"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#f00","x"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#GGG"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["#GGG"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["#GGG","srgb"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["#GGG","srgb"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["#GGG","display-p3"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["#GGG","display-p3"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["#GGG","x"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["#GGG","x"],"ok":{"error":"\"#GGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["red"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["red"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["red","srgb"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["red","srgb"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["red","display-p3"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["red","display-p3"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["red","x"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["red","x"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["rgb(10 20 30 / 50%)"],"ok":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(10 20 30 / 50%)"],"ok":{"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5}},"post":true}
+{"fn":"parseToolColor","args":["rgb(10 20 30 / 50%)","srgb"],"ok":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(10 20 30 / 50%)","srgb"],"ok":{"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5}},"post":true}
+{"fn":"parseToolColor","args":["rgb(10 20 30 / 50%)","display-p3"],"ok":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(10 20 30 / 50%)","display-p3"],"ok":{"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5}},"post":true}
+{"fn":"parseToolColor","args":["rgb(10 20 30 / 50%)","x"],"ok":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(10 20 30 / 50%)","x"],"ok":{"color":{"r":0.0392156862745098,"g":0.0784313725490196,"b":0.11764705882352941,"a":0.5}},"post":true}
+{"fn":"parseToolColor","args":["hsl(120 50% 50%)"],"ok":{"r":0.25,"g":0.75,"b":0.25,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hsl(120 50% 50%)"],"ok":{"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["hsl(120 50% 50%)","srgb"],"ok":{"r":0.25,"g":0.75,"b":0.25,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hsl(120 50% 50%)","srgb"],"ok":{"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["hsl(120 50% 50%)","display-p3"],"ok":{"r":0.25,"g":0.75,"b":0.25,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hsl(120 50% 50%)","display-p3"],"ok":{"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["hsl(120 50% 50%)","x"],"ok":{"r":0.25,"g":0.75,"b":0.25,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hsl(120 50% 50%)","x"],"ok":{"color":{"r":0.25,"g":0.75,"b":0.25,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.9 0.4 150)"],"ok":{"r":0.2561522248436244,"g":0.9999999999999999,"b":0.5280455206719074,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.9 0.4 150)"],"ok":{"color":{"r":0.2561522248436244,"g":0.9999999999999999,"b":0.5280455206719074,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.9 0.4 150)","srgb"],"ok":{"r":0.2561522248436244,"g":0.9999999999999999,"b":0.5280455206719074,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.9 0.4 150)","srgb"],"ok":{"color":{"r":0.2561522248436244,"g":0.9999999999999999,"b":0.5280455206719074,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.9 0.4 150)","display-p3"],"ok":{"r":0.4616258467557343,"g":1,"b":0.543247457690329,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.9 0.4 150)","display-p3"],"ok":{"color":{"r":0.4616258467557343,"g":1,"b":0.543247457690329,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.9 0.4 150)","x"],"ok":{"r":0.2561522248436244,"g":0.9999999999999999,"b":0.5280455206719074,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.9 0.4 150)","x"],"ok":{"color":{"r":0.2561522248436244,"g":0.9999999999999999,"b":0.5280455206719074,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(display-p3 1 0 0)"],"ok":{"r":0.9999999999999994,"g":0.04349092770585799,"b":0.04534620565502628,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(display-p3 1 0 0)"],"ok":{"color":{"r":0.9999999999999994,"g":0.04349092770585799,"b":0.04534620565502628,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(display-p3 1 0 0)","srgb"],"ok":{"r":0.9999999999999994,"g":0.04349092770585799,"b":0.04534620565502628,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(display-p3 1 0 0)","srgb"],"ok":{"color":{"r":0.9999999999999994,"g":0.04349092770585799,"b":0.04534620565502628,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(display-p3 1 0 0)","display-p3"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(display-p3 1 0 0)","display-p3"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(display-p3 1 0 0)","x"],"ok":{"r":0.9999999999999994,"g":0.04349092770585799,"b":0.04534620565502628,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(display-p3 1 0 0)","x"],"ok":{"color":{"r":0.9999999999999994,"g":0.04349092770585799,"b":0.04534620565502628,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(srgb 1 0 0)"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(srgb 1 0 0)"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(srgb 1 0 0)","srgb"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(srgb 1 0 0)","srgb"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(srgb 1 0 0)","display-p3"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(srgb 1 0 0)","display-p3"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["color(srgb 1 0 0)","x"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["color(srgb 1 0 0)","x"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseToolColor","args":[""],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[""],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["","srgb"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["","srgb"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["","display-p3"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["","display-p3"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["","x"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["","x"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  blue  "],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  blue  "],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  blue  ","srgb"],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  blue  ","srgb"],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  blue  ","display-p3"],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  blue  ","display-p3"],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["  blue  ","x"],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["  blue  ","x"],"ok":{"error":"\"  blue  \" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["transparent"],"ok":{"r":0,"g":0,"b":0,"a":0},"post":true}
+{"fn":"parseOptionalToolColor","args":["transparent"],"ok":{"color":{"r":0,"g":0,"b":0,"a":0}},"post":true}
+{"fn":"parseToolColor","args":["transparent","srgb"],"ok":{"r":0,"g":0,"b":0,"a":0},"post":true}
+{"fn":"parseOptionalToolColor","args":["transparent","srgb"],"ok":{"color":{"r":0,"g":0,"b":0,"a":0}},"post":true}
+{"fn":"parseToolColor","args":["transparent","display-p3"],"ok":{"r":0,"g":0,"b":0,"a":0},"post":true}
+{"fn":"parseOptionalToolColor","args":["transparent","display-p3"],"ok":{"color":{"r":0,"g":0,"b":0,"a":0}},"post":true}
+{"fn":"parseToolColor","args":["transparent","x"],"ok":{"r":0,"g":0,"b":0,"a":0},"post":true}
+{"fn":"parseOptionalToolColor","args":["transparent","x"],"ok":{"color":{"r":0,"g":0,"b":0,"a":0}},"post":true}
+{"fn":"parseToolColor","args":["#11223344"],"ok":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666},"post":true}
+{"fn":"parseOptionalToolColor","args":["#11223344"],"ok":{"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},"post":true}
+{"fn":"parseToolColor","args":["#11223344","srgb"],"ok":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666},"post":true}
+{"fn":"parseOptionalToolColor","args":["#11223344","srgb"],"ok":{"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},"post":true}
+{"fn":"parseToolColor","args":["#11223344","display-p3"],"ok":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666},"post":true}
+{"fn":"parseOptionalToolColor","args":["#11223344","display-p3"],"ok":{"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},"post":true}
+{"fn":"parseToolColor","args":["#11223344","x"],"ok":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666},"post":true}
+{"fn":"parseOptionalToolColor","args":["#11223344","x"],"ok":{"color":{"r":0.06666666666666667,"g":0.13333333333333333,"b":0.2,"a":0.26666666666666666}},"post":true}
+{"fn":"parseToolColor","args":["lab(50 100 -100)"],"ok":{"r":0.7427538042475599,"g":0.1752107967702857,"b":1,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["lab(50 100 -100)"],"ok":{"color":{"r":0.7427538042475599,"g":0.1752107967702857,"b":1,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["lab(50 100 -100)","srgb"],"ok":{"r":0.7427538042475599,"g":0.1752107967702857,"b":1,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["lab(50 100 -100)","srgb"],"ok":{"color":{"r":0.7427538042475599,"g":0.1752107967702857,"b":1,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["lab(50 100 -100)","display-p3"],"ok":{"r":0.6948180474139176,"g":0.1547264051550979,"b":0.9999999999999999,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["lab(50 100 -100)","display-p3"],"ok":{"color":{"r":0.6948180474139176,"g":0.1547264051550979,"b":0.9999999999999999,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["lab(50 100 -100)","x"],"ok":{"r":0.7427538042475599,"g":0.1752107967702857,"b":1,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["lab(50 100 -100)","x"],"ok":{"color":{"r":0.7427538042475599,"g":0.1752107967702857,"b":1,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["rgb(1e999 0 0)"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(1e999 0 0)"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["rgb(1e999 0 0)","srgb"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(1e999 0 0)","srgb"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["rgb(1e999 0 0)","display-p3"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(1e999 0 0)","display-p3"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["rgb(1e999 0 0)","x"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["rgb(1e999 0 0)","x"],"ok":{"error":"\"rgb(1e999 0 0)\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["none"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["none"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["none","srgb"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["none","srgb"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["none","display-p3"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["none","display-p3"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["none","x"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["none","x"],"ok":{"error":"\"none\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["currentColor"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["currentColor"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["currentColor","srgb"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["currentColor","srgb"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["currentColor","display-p3"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["currentColor","display-p3"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["currentColor","x"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["currentColor","x"],"ok":{"error":"\"currentColor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["hwb(10 20% 30%)"],"ok":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hwb(10 20% 30%)"],"ok":{"color":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["hwb(10 20% 30%)","srgb"],"ok":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hwb(10 20% 30%)","srgb"],"ok":{"color":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["hwb(10 20% 30%)","display-p3"],"ok":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hwb(10 20% 30%)","display-p3"],"ok":{"color":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["hwb(10 20% 30%)","x"],"ok":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["hwb(10 20% 30%)","x"],"ok":{"color":{"r":0.7,"g":0.2833333333333333,"b":0.20000000000000007,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#abc"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#abc"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#abc","srgb"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#abc","srgb"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#abc","display-p3"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#abc","display-p3"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["#abc","x"],"ok":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["#abc","x"],"ok":{"color":{"r":0.6666666666666666,"g":0.7333333333333333,"b":0.8,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.7 0.1 none)"],"ok":{"r":0.8219927275318687,"g":0.5162369606560792,"b":0.6108153488303243,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.7 0.1 none)"],"ok":{"color":{"r":0.8219927275318687,"g":0.5162369606560792,"b":0.6108153488303243,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.7 0.1 none)","srgb"],"ok":{"r":0.8219927275318687,"g":0.5162369606560792,"b":0.6108153488303243,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.7 0.1 none)","srgb"],"ok":{"color":{"r":0.8219927275318687,"g":0.5162369606560792,"b":0.6108153488303243,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.7 0.1 none)","display-p3"],"ok":{"r":0.7788275622055559,"g":0.5302018823011998,"b":0.6090733902665997,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.7 0.1 none)","display-p3"],"ok":{"color":{"r":0.7788275622055559,"g":0.5302018823011998,"b":0.6090733902665997,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["oklch(0.7 0.1 none)","x"],"ok":{"r":0.8219927275318687,"g":0.5162369606560792,"b":0.6108153488303243,"a":1},"post":true}
+{"fn":"parseOptionalToolColor","args":["oklch(0.7 0.1 none)","x"],"ok":{"color":{"r":0.8219927275318687,"g":0.5162369606560792,"b":0.6108153488303243,"a":1}},"post":true}
+{"fn":"parseToolColor","args":["ÿ"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ÿ"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ÿ","srgb"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ÿ","srgb"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ÿ","display-p3"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ÿ","display-p3"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["ÿ","x"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["ÿ","x"],"ok":{"error":"\"ÿ\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["\"quoted\""],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["\"quoted\""],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["\"quoted\"","srgb"],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["\"quoted\"","srgb"],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["\"quoted\"","display-p3"],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["\"quoted\"","display-p3"],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["\"quoted\"","x"],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["\"quoted\"","x"],"ok":{"error":"\"\"quoted\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":[null,"display-p3"],"ok":{"error":"\"null\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":[{"$undefined":true}],"ok":{"color":{"$undefined":true}},"post":true}
+{"fn":"parseOptionalToolColor","args":["notacolor"],"ok":{"error":"\"notacolor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseOptionalToolColor","args":["#ff0000"],"ok":{"color":{"r":1,"g":0,"b":0,"a":1}},"post":true}
+{"fn":"parseOptionalToolColor","args":["notacolor","srgb"],"ok":{"error":"\"notacolor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["notacolor","srgb"],"ok":{"error":"\"notacolor\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["#ff0000","srgb"],"ok":{"r":1,"g":0,"b":0,"a":1},"post":true}
+{"fn":"parseToolColor","args":["","srgb"],"ok":{"error":"\"\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["#GGGGGG","srgb"],"ok":{"error":"\"#GGGGGG\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["#12345","srgb"],"ok":{"error":"\"#12345\" is not a color; use a hex value, a color name, or a color function"},"post":true}
+{"fn":"parseToolColor","args":["tomato","srgb"],"ok":{"r":1,"g":0.38823529411764707,"b":0.2784313725490196,"a":1},"post":true}
+{"fn":"parseToolColor","args":["#1E1E1E","srgb"],"ok":{"r":0.11764705882352941,"g":0.11764705882352941,"b":0.11764705882352941,"a":1},"post":true}
+{"fn":"parseToolColor","args":["rgba(0, 0, 0, 0.5)","srgb"],"ok":{"r":0,"g":0,"b":0,"a":0.5},"post":true}

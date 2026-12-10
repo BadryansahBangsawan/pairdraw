@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/scene-graph",
+  "unit": "ancestor-turn-of.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "sg-ancestor-turn-of-rs",
+  "exports": [
+    {
+      "name": "ancestorTurnOfNodes",
+      "file": "ancestor-turn-of.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "nodeId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nodes",
+          "ts_type": "Record<string, AncestorTurnNodeInput>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cache",
+          "ts_type": "Map<string, readonly [number, number, number, number]>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "readonly [number, number, number, number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

@@ -1,0 +1,15 @@
+{
+  "unit": "ancestor-turn-of.ts",
+  "files": 10,
+  "fingerprint": "6946d970e640749e",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 211,
+  "cases_hash": "d55d5ef9d7da7370",
+  "generated": 211,
+  "dropped": 0,
+  "inapplicable": 0
+}

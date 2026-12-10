@@ -17,6 +17,8 @@ use fig_graph::export_index::build_component_prop_index;
 use fig_graph::fill_sizing::{OwnSizingField, fills_own_sizing_axis};
 use fig_graph::geometry::{definition_source, instance_export_address, snapshot_instance_geometry};
 use fig_graph::guid::{Guid, string_to_guid};
+use fig_graph::interpret::closure::{arena_from_occ, materialize_component_closure};
+use fig_graph::interpret::{Interpreter, Options as InterpretOptions, Sink, Tree};
 use fig_graph::linkage::link_imported_instance_children;
 use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
 use fig_graph::materialize::{Occ, Options as MaterializeOptions, materialize_instance};
@@ -604,6 +606,12 @@ fn occ_count(occ: &Occ) -> usize {
     1 + occ.children.iter().map(occ_count).sum::<usize>()
 }
 
+/// `readGuid(value, label)` as a record value.
+fn guid_value(value: &JsValue, label: &str) -> R<serde_json::Value> {
+    let guid = read_guid(value, label)?;
+    Ok(serde_json::json!({ "sessionID": guid.session_id, "localID": guid.local_id }))
+}
+
 fn pairs_js(pairs: impl Iterator<Item = (usize, JsString)>) -> String {
     let items = pairs
         .map(|(index, id)| {
@@ -629,6 +637,81 @@ fn read_components(g: &Graph, op: Op<'_>) -> R<IndexMap<JsString, ComponentOccur
 fn read_op_tree(op: Op<'_>, key: &str) -> R<Occurrence> {
     let tree = op_value(op, key)?.unwrap_or(JsValue::Undefined);
     read_tree(&tree, &format!("\"{key}\""))
+}
+
+/// The result text of a structured value as the driver writes it: JavaScript number formatting
+/// and key order.
+fn marker_text(value: &serde_json::Value) -> R<String> {
+    let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    Ok(js_value::to_marker_json(&js_value::from_marker_json(
+        &text,
+    )?))
+}
+
+/// `digestOf(text)`: the length as UTF-8 and two 32-bit hashes.
+fn digest_text(text: &str) -> String {
+    let (mut h1, mut h2): (u32, u32) = (0x811c_9dc5, 7);
+    for b in text.bytes() {
+        h1 = (h1 ^ u32::from(b)).wrapping_mul(16_777_619);
+        h2 = h2
+            .wrapping_mul(31)
+            .wrapping_add(u32::from(b))
+            .wrapping_add(1);
+    }
+    format!("{{\"length\":{},\"h1\":{h1},\"h2\":{h2}}}", text.len())
+}
+
+/// `bigValue(value, digest)`.
+fn big_value(value: &serde_json::Value, digest: bool) -> R<String> {
+    let text = marker_text(value)?;
+    Ok(if digest { digest_text(&text) } else { text })
+}
+
+/// `joined(fields)`: `{"key":text,...}` over values already written.
+fn joined(fields: &[(&str, String)]) -> String {
+    let items: Vec<String> = fields
+        .iter()
+        .map(|(k, v)| format!("{}:{v}", serde_json::to_string(k).unwrap_or_default()))
+        .collect();
+    format!("{{{}}}", items.join(","))
+}
+
+fn seen_fields(sink: &Sink) -> R<Vec<(&'static str, String)>> {
+    let list = |items: &[serde_json::Value]| marker_text(&serde_json::Value::Array(items.to_vec()));
+    Ok(vec![
+        ("unresolvedProperty", list(&sink.unresolved_property)?),
+        ("unresolvedAssignment", list(&sink.unresolved_assignment)?),
+        ("missingComponent", list(&sink.missing_component)?),
+        ("missingSlotContent", list(&sink.missing_slot_content)?),
+        ("progress", sink.progress.to_string()),
+    ])
+}
+
+/// `records(op)`: a list of record objects.
+fn op_records(op: Op<'_>) -> R<Vec<serde_json::Value>> {
+    let Some(raw) = read::field(op, "records") else {
+        return Err(read::invalid("\"records\" must be an array"));
+    };
+    let serde_json::Value::Array(items) = json_of(raw)? else {
+        return Err(read::invalid("\"records\" must be an array"));
+    };
+    for (i, item) in items.iter().enumerate() {
+        if !item.is_object() {
+            return Err(read::invalid(format!("\"records[{i}]\" must be an object")));
+        }
+    }
+    Ok(items)
+}
+
+fn interpret_options(op: Op<'_>) -> R<InterpretOptions> {
+    let flag = |key: &str| read::optional_bool(op, key).map(|b| b.unwrap_or(false));
+    Ok(InterpretOptions {
+        derived_bounds: flag("derivedBounds")?,
+        on_unresolved_property: flag("onUnresolvedProperty")?,
+        on_unresolved_assignment: flag("onUnresolvedAssignment")?,
+        on_missing_component: flag("onMissingComponent")?,
+        on_missing_slot_content: flag("onMissingSlotContent")?,
+    })
 }
 
 fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
@@ -918,6 +1001,114 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             let component = component_of(g, &entry, "components.component")?;
             let mapped = map_materialized_component_nodes(&tree, &component)?;
             Ok(pairs_js(mapped.into_iter()))
+        })()),
+
+        // Lane F4: the occurrence interpreter and the component closure.
+        "interpretOccurrence" => Some((|| {
+            let changes = op_records(op)?;
+            let kind = String::from_utf16_lossy(&read::text(op, "kind")?.0);
+            let expected = match kind.as_str() {
+                "instance" => "INSTANCE",
+                "component" => "SYMBOL",
+                "page" => "CANVAS",
+                _ => {
+                    return Err(read::invalid(
+                        "\"kind\" must be \"instance\", \"component\" or \"page\"",
+                    ));
+                }
+            };
+            let options = interpret_options(op)?;
+            let interpreter = Interpreter::new(&changes).map_err(|e| e.text())?;
+            let id = read::text(op, "id")?;
+            let mut sink = Sink::default();
+            let tree = interpreter
+                .root(&id.spelled(), expected, &options, &mut sink)
+                .map_err(|e| e.text())?;
+            let digest = read::optional_bool(op, "digest")?.unwrap_or(false);
+            let mut fields = vec![(
+                "occurrence",
+                big_value(&tree.arena.to_json(tree.root), digest)?,
+            )];
+            fields.extend(seen_fields(&sink)?);
+            Ok(joined(&fields))
+        })()),
+        "resolveOccurrencePath" => Some((|| {
+            let tree = op_value(op, "tree")?.unwrap_or(JsValue::Undefined);
+            let occ = Occ::read(&tree, "\"tree\"")?;
+            let Some(JsValue::Array(raw)) = op_value(op, "path")? else {
+                return Err(read::invalid("\"path\" must be an array"));
+            };
+            let mut path = Vec::new();
+            for (i, guid) in raw.iter().enumerate() {
+                path.push(guid_value(guid, &format!("\"path[{i}]\""))?);
+            }
+            let arena = arena_from_occ(&occ);
+            match arena.resolve_path(0, &path) {
+                Ok(found) => Ok(found.to_string()),
+                Err((count, guid)) => Err(fig_graph::interpret::E::Seg(count, guid).text()),
+            }
+        })()),
+        "materializeComponentClosure" => Some((|| {
+            let changes = op_records(op)?;
+            let parent = read::text(op, "parentId")?;
+            let blobs = match read::field(op, "blobs") {
+                None => serde_json::json!([]),
+                Some(raw) => json_of(raw)?,
+            };
+            let blobs = byte_blobs(&blobs)
+                .ok_or_else(|| read::invalid("\"blobs\" must be a list of byte arrays"))?;
+            let digest = read::optional_bool(op, "digest")?.unwrap_or(false);
+            let options = interpret_options(op)?;
+            let interpreter = Interpreter::new(&changes).map_err(|e| e.text())?;
+            let id = read::text(op, "id")?;
+            let mut sink = Sink::default();
+            let root: Tree = interpreter
+                .root(&id.spelled(), "INSTANCE", &options, &mut sink)
+                .map_err(|e| e.text())?;
+            let closure = materialize_component_closure(
+                g,
+                &parent,
+                &changes,
+                &root,
+                blobs.as_array().map_or(&[], Vec::as_slice),
+                &options,
+                &mut sink,
+            )
+            .map_err(|e| e.text())?;
+            let mut components = Vec::new();
+            for (id, entry) in &closure.components {
+                let nodes = pairs_js(entry.nodes.iter().map(|(k, v)| (*k, v.clone())));
+                let item = joined(&[
+                    (
+                        "rootId",
+                        marker_text(&serde_json::Value::String(entry.root_id.spelled()))?,
+                    ),
+                    ("nodes", nodes),
+                    (
+                        "occurrence",
+                        big_value(&entry.tree.arena.to_json(entry.tree.root), digest)?,
+                    ),
+                ]);
+                components.push(format!(
+                    "[{},{item}]",
+                    marker_text(&serde_json::Value::String(id.clone()))?
+                ));
+            }
+            let keys: Vec<serde_json::Value> = closure
+                .external_preferred_keys
+                .iter()
+                .map(|k| serde_json::Value::String(k.clone()))
+                .collect();
+            let mut fields = vec![
+                ("root", big_value(&root.arena.to_json(root.root), digest)?),
+                ("components", format!("[{}]", components.join(","))),
+                (
+                    "externalPreferredKeys",
+                    marker_text(&serde_json::Value::Array(keys))?,
+                ),
+            ];
+            fields.extend(seen_fields(&sink)?);
+            Ok(joined(&fields))
         })()),
 
         "reconcileOccurrenceStructure" => Some((|| {

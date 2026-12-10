@@ -35,6 +35,12 @@ import {
   materializeInstance,
   type MaterializedInstance
 } from '../../../packages/fig/src/instance-overrides/materialize-instance.ts'
+import { materializeComponentClosure } from '../../../packages/fig/src/instance-overrides/component-closure.ts'
+import {
+  createOccurrenceInterpreter,
+  resolveOccurrencePath
+} from '../../../packages/fig/src/instance-overrides/interpret.ts'
+import type { InterpretInstanceOptions } from '../../../packages/fig/src/instance-overrides/occurrence/types.ts'
 import type { DerivedSymbolOverride } from '../../../packages/fig/src/instance-overrides/types.ts'
 import type { KiwiNodeChange } from '../../../packages/fig/src/node-change/export/context.ts'
 import {
@@ -464,6 +470,67 @@ function writeTree(built: BuiltTree, current: InstanceOccurrence): unknown {
   }
 }
 
+/** Two 32-bit hashes and the length of `text` as UTF-8: a stand-in for the text in big results. */
+function digestOf(text: string): { length: number; h1: number; h2: number } {
+  const bytes = Buffer.from(text, 'utf8')
+  let h1 = 0x811c9dc5
+  let h2 = 7
+  for (const b of bytes) {
+    h1 = Math.imul(h1 ^ b, 16777619) >>> 0
+    h2 = (Math.imul(h2, 31) + b + 1) >>> 0
+  }
+  return { length: bytes.length, h1, h2 }
+}
+
+/** The interpreter's options from an op's flags, with what each callback received. */
+function interpreterOptions(op: Op) {
+  const seen = {
+    unresolvedProperty: [] as unknown[],
+    unresolvedAssignment: [] as unknown[],
+    missingComponent: [] as unknown[],
+    missingSlotContent: [] as unknown[],
+    progress: 0
+  }
+  const options: InterpretInstanceOptions = {
+    derivedBounds: optionalBool(op, 'derivedBounds'),
+    onUnresolvedProperty: optionalBool(op, 'onUnresolvedProperty')
+      ? (d) => seen.unresolvedProperty.push(d)
+      : undefined,
+    onUnresolvedAssignment: optionalBool(op, 'onUnresolvedAssignment')
+      ? (d) => seen.unresolvedAssignment.push(d)
+      : undefined,
+    onMissingComponent: optionalBool(op, 'onMissingComponent')
+      ? (d) => seen.missingComponent.push(d)
+      : undefined,
+    onMissingSlotContent: optionalBool(op, 'onMissingSlotContent')
+      ? (d) => seen.missingSlotContent.push(d)
+      : undefined,
+    onProgress: () => {
+      seen.progress++
+    }
+  }
+  return { options, seen }
+}
+
+/** A result value as it is written, or its digest when the op asks for one. */
+function bigValue(value: unknown, digest: boolean): string {
+  const text = encode(value)
+  return digest ? encode(digestOf(text)) : text
+}
+
+/** `{"key":text,...}` over values already written. */
+function joined(fields: Array<[string, string]>): string {
+  return `{${fields.map(([key, value]) => `${JSON.stringify(key)}:${value}`).join(',')}}`
+}
+
+function seenFields(seen: ReturnType<typeof interpreterOptions>['seen']): Array<[string, string]> {
+  return Object.entries(seen).map(([key, value]) => [key, encode(value)])
+}
+
+function records(op: Op): NodeChange[] {
+  return objectArray<NodeChange>(op, 'records', true)
+}
+
 const figOps: ExtraOps = (name, op, run) => {
   switch (name) {
     // Wave 1: layout sizing, export index, connector relink, instance geometry
@@ -745,6 +812,63 @@ const figOps: ExtraOps = (name, op, run) => {
       const component = readComponents(run.graph, { component: decode(op.component) }).get('component')
       const mapped = mapMaterializedComponentNodes(built.root, component as MaterializedComponentOccurrence)
       return encode([...mapped].map(([occurrence, node]) => [built.index.get(occurrence), node.id]))
+    }
+
+    // Lane F4: the occurrence interpreter and the component closure.
+    case 'interpretOccurrence': {
+      const changes = records(op)
+      const kind = text(op, 'kind')
+      if (kind !== 'instance' && kind !== 'component' && kind !== 'page') {
+        throw new InvalidOpError('"kind" must be "instance", "component" or "page"')
+      }
+      const { options, seen } = interpreterOptions(op)
+      const occurrence = createOccurrenceInterpreter(changes)[kind](text(op, 'id'), options)
+      return joined([['occurrence', bigValue(occurrence, optionalBool(op, 'digest'))], ...seenFields(seen)])
+    }
+    case 'resolveOccurrencePath': {
+      const built = readFullTree(decode(op.tree), '"tree"')
+      const path = decode(op.path)
+      if (!Array.isArray(path)) throw new InvalidOpError('"path" must be an array')
+      const found = resolveOccurrencePath(
+        built.root,
+        path.map((guid, i) => readGuid(guid, `"path[${i}]"`))
+      )
+      return encode(built.index.get(found))
+    }
+    case 'materializeComponentClosure': {
+      const changes = records(op)
+      const parentId = text(op, 'parentId')
+      const blobs = op.blobs === undefined ? [] : decode(op.blobs)
+      if (!Array.isArray(blobs) || !blobs.every((blob) => blob instanceof Uint8Array)) {
+        throw new InvalidOpError('"blobs" must be a list of byte arrays')
+      }
+      const digest = optionalBool(op, 'digest')
+      const { options, seen } = interpreterOptions(op)
+      const root = createOccurrenceInterpreter(changes).instance(text(op, 'id'), options)
+      const closure = withTypedWrites(run.graph, () =>
+        materializeComponentClosure(run.graph, parentId, changes, root, blobs as Uint8Array[], options)
+      )
+      const components = [...closure].map(([id, entry]) => {
+        const nodes = new Map<unknown, number>()
+        const list: unknown[] = []
+        const walk = (o: { children: unknown[] }): void => {
+          nodes.set(o, list.length)
+          list.push(o)
+          for (const child of o.children as Array<{ children: unknown[] }>) walk(child)
+        }
+        walk(entry.occurrence as unknown as { children: unknown[] })
+        return `[${JSON.stringify(id)},${joined([
+          ['rootId', encode(entry.materialized.root.id)],
+          ['nodes', encode([...entry.materialized.nodes].map(([o, node]) => [nodes.get(o), node.id]))],
+          ['occurrence', bigValue(entry.occurrence, digest)]
+        ])}]`
+      })
+      return joined([
+        ['root', bigValue(root, digest)],
+        ['components', `[${components.join(',')}]`],
+        ['externalPreferredKeys', encode([...closure.externalPreferredKeys])],
+        ...seenFields(seen)
+      ])
     }
 
     // Wave 5: materializers

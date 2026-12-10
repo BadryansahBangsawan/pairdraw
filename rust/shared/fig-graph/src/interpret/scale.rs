@@ -1,0 +1,418 @@
+//! `scale/*.ts`, `resize.ts` and `derived-symbol-data.ts` of `instance-overrides`: an instance's
+//! uniform scale, its freeform resize, and the saved derived records.
+
+use serde_json::Value;
+
+use super::occ::{Arena, Late, vec2};
+use super::val::{
+    Obj, as_num, get, is_undef, num, opt, set, spread, str_of, to_number, truthy, undef,
+};
+
+const LAYOUT_DISTANCES: [&str; 7] = [
+    "stackPadding",
+    "stackSpacing",
+    "stackCounterSpacing",
+    "stackHorizontalPadding",
+    "stackVerticalPadding",
+    "stackPaddingRight",
+    "stackPaddingBottom",
+];
+const VISUAL_LENGTHS: [&str; 6] = [
+    "strokeWeight",
+    "cornerRadius",
+    "rectangleTopLeftCornerRadius",
+    "rectangleTopRightCornerRadius",
+    "rectangleBottomLeftCornerRadius",
+    "rectangleBottomRightCornerRadius",
+];
+const TEXT_LENGTHS: [&str; 5] = [
+    "fontSize",
+    "lineHeight",
+    "letterSpacing",
+    "textData",
+    "derivedTextData",
+];
+
+fn scaled_fields() -> Vec<&'static str> {
+    let mut all: Vec<&'static str> = Vec::new();
+    all.extend(LAYOUT_DISTANCES);
+    all.extend(VISUAL_LENGTHS);
+    all.extend(TEXT_LENGTHS);
+    all.extend(["dashPattern", "effects", "size", "transform"]);
+    all
+}
+
+/// `uniformScaleOf(record)`: `symbolData?.uniformScaleFactor ?? 1`.
+pub fn uniform_scale_of(record: &Value) -> f64 {
+    match opt(get(record, "symbolData"), "uniformScaleFactor").filter(|v| !v.is_null()) {
+        None => 1.0,
+        Some(v) => to_number(Some(v)),
+    }
+}
+
+fn scaled_vector(value: Option<&Value>, factor: f64) -> Value {
+    let x = to_number(value.and_then(|v| get(v, "x")));
+    let y = to_number(value.and_then(|v| get(v, "y")));
+    vec2(x * factor, y * factor)
+}
+
+fn mul_in(o: &mut Obj, key: &str, factor: f64) {
+    let v = to_number(o.get(key).filter(|v| !is_undef(v)));
+    set(o, key, num(v * factor));
+}
+
+/// `scaleTextLayout(props, factor)`.
+fn scale_text_layout(props: &mut Obj, factor: f64) {
+    if props.get("fontSize").is_some_and(|v| !is_undef(v)) {
+        mul_in(props, "fontSize", factor);
+    }
+    for field in ["lineHeight", "letterSpacing"] {
+        let Some(value) = props.get(field).filter(|v| !is_undef(v)) else {
+            continue;
+        };
+        if str_of(get(value, "units")) == Some("PIXELS") {
+            let scaled = to_number(get(value, "value")) * factor;
+            let mut next = spread(Some(value));
+            set(&mut next, "value", num(scaled));
+            set(props, field, Value::Object(next));
+        }
+    }
+    let has_table = props
+        .get("textData")
+        .filter(|v| !is_undef(v))
+        .and_then(|t| get(t, "styleOverrideTable"))
+        .is_some_and(|t| truthy(Some(t)));
+    if has_table {
+        let mut data = spread(props.get("textData"));
+        if let Some(Value::Array(styles)) = data.get_mut("styleOverrideTable") {
+            for style in styles.iter_mut() {
+                if let Value::Object(s) = style {
+                    scale_text_layout(s, factor);
+                }
+            }
+        }
+        set(props, "textData", Value::Object(data));
+    }
+    let Some(derived) = props
+        .get("derivedTextData")
+        .filter(|v| !is_undef(v) && truthy(Some(v)))
+    else {
+        return;
+    };
+    let mut derived = spread(Some(derived));
+    if derived
+        .get("layoutSize")
+        .is_some_and(|v| !is_undef(v) && truthy(Some(v)))
+    {
+        let scaled = scaled_vector(derived.get("layoutSize"), factor);
+        set(&mut derived, "layoutSize", scaled);
+    }
+    if derived.get("truncatedHeight").is_some_and(|v| !is_undef(v)) {
+        mul_in(&mut derived, "truncatedHeight", factor);
+    }
+    if let Some(Value::Array(glyphs)) = derived.get_mut("glyphs") {
+        for glyph in glyphs.iter_mut() {
+            if let Value::Object(g) = glyph {
+                let p = scaled_vector(g.get("position"), factor);
+                set(g, "position", p);
+                mul_in(g, "fontSize", factor);
+            }
+        }
+    }
+    if let Some(Value::Array(baselines)) = derived.get_mut("baselines") {
+        for baseline in baselines.iter_mut() {
+            if let Value::Object(b) = baseline {
+                let p = scaled_vector(b.get("position"), factor);
+                set(b, "position", p);
+                for key in ["width", "lineHeight", "lineAscent"] {
+                    mul_in(b, key, factor);
+                }
+                if b.get("lineY").is_some_and(|v| !is_undef(v)) {
+                    mul_in(b, "lineY", factor);
+                }
+            }
+        }
+    }
+    set(props, "derivedTextData", Value::Object(derived));
+}
+
+/// `scaleRawVisualProps(props, factor)`.
+fn scale_raw_visual_props(props: &mut Obj, factor: f64) {
+    for field in VISUAL_LENGTHS {
+        if let Some(n) = as_num(props.get(field)) {
+            set(props, field, num(n * factor));
+        }
+    }
+    if props
+        .get("dashPattern")
+        .is_some_and(|v| !is_undef(v) && truthy(Some(v)))
+        && let Some(Value::Array(items)) = props.get("dashPattern")
+    {
+        let scaled: Vec<Value> = items
+            .iter()
+            .map(|v| num(to_number(Some(v)) * factor))
+            .collect();
+        set(props, "dashPattern", Value::Array(scaled));
+    }
+    if let Some(Value::Array(effects)) = props.get("effects").cloned() {
+        let mapped: Vec<Value> = effects
+            .iter()
+            .map(|effect| {
+                let mut e = spread(Some(effect));
+                let offset = match effect_get(effect, "offset") {
+                    Some(o) if truthy(Some(o)) => scaled_vector(Some(o), factor),
+                    other => other.cloned().unwrap_or_else(undef),
+                };
+                set(&mut e, "offset", offset);
+                for key in ["radius", "spread"] {
+                    let value = match as_num(effect_get(effect, key)) {
+                        Some(n) => num(n * factor),
+                        None => effect_get(effect, key).cloned().unwrap_or_else(undef),
+                    };
+                    set(&mut e, key, value);
+                }
+                Value::Object(e)
+            })
+            .collect();
+        set(props, "effects", Value::Array(mapped));
+    }
+}
+
+fn effect_get<'a>(effect: &'a Value, key: &str) -> Option<&'a Value> {
+    get(effect, key)
+}
+
+impl Arena {
+    /// `growInheritedOutlineScale(occurrence, x, y)`.
+    pub fn grow_outline(&mut self, at: usize, x: f64, y: f64) {
+        if x == 1.0 && y == 1.0 {
+            return;
+        }
+        let n = &mut self.nodes[at];
+        let ((fx, fy), (sx, sy)) = n
+            .inherited_outline_scale
+            .unwrap_or(((1.0, 1.0), (1.0, 1.0)));
+        n.inherited_outline_scale = Some(((fx * x, fy * y), (sx * x, sy * y)));
+        n.mark(Late::InheritedOutlineScale);
+    }
+
+    /// `applyInstanceLayoutScale(root, source)`.
+    pub fn apply_instance_layout_scale(
+        &mut self,
+        root: usize,
+        source: &Value,
+    ) -> Result<(), String> {
+        let factor = uniform_scale_of(source);
+        if !factor.is_finite() || factor <= 0.0 {
+            return Err("Error: Invalid instance uniform scale".into());
+        }
+        if factor == 1.0 {
+            return Ok(());
+        }
+        for at in self.walk(root) {
+            {
+                let node = &mut self.nodes[at];
+                node.layout_scale = Some(node.layout_scale.unwrap_or(1.0) * factor);
+                node.mark(Late::LayoutScale);
+                for (field, scale) in &mut node.variable_binding_scales {
+                    if field != "opacity" && field != "rotation" {
+                        *scale *= factor;
+                    }
+                }
+                let props = &mut node.properties;
+                scale_text_layout(props, factor);
+                scale_raw_visual_props(props, factor);
+                for field in LAYOUT_DISTANCES {
+                    if let Some(n) = as_num(props.get(field)) {
+                        set(props, field, num(n * factor));
+                    }
+                }
+            }
+            let is_vector = str_of(self.nodes[at].properties.get("type")) == Some("VECTOR");
+            if is_vector {
+                self.grow_outline(at, factor, factor);
+            }
+            let node = &mut self.nodes[at];
+            let props = &mut node.properties;
+            if props
+                .get("size")
+                .is_some_and(|v| !is_undef(v) && truthy(Some(v)))
+            {
+                let size = scaled_vector(props.get("size"), factor);
+                set(props, "size", size);
+            }
+            if let Some(t) = props
+                .get("transform")
+                .filter(|v| !is_undef(v) && truthy(Some(v)))
+            {
+                let mut next = spread(Some(t));
+                let m02 = to_number(get(t, "m02")) * factor;
+                let m12 = to_number(get(t, "m12")) * factor;
+                set(&mut next, "m02", num(m02));
+                set(&mut next, "m12", num(m12));
+                set(props, "transform", Value::Object(next));
+            }
+            if let Some(d) = node.derived_size.take() {
+                node.derived_size = Some(scaled_vector(Some(&d), factor));
+            }
+        }
+        for field in scaled_fields() {
+            if let Some(value) = get(source, field) {
+                set(&mut self.nodes[root].properties, field, value.clone());
+            }
+        }
+        Ok(())
+    }
+
+    /// `applyPlacedConstraints(root, base, source)`.
+    pub fn apply_placed_constraints(&mut self, root: usize, base: Option<usize>, source: &Value) {
+        let Some(base) = base else { return };
+        let base_size = self.nodes[base]
+            .properties
+            .get("size")
+            .filter(|v| !is_undef(v) && truthy(Some(v)));
+        let Some(base_size) = base_size else { return };
+        let Some(after) = get(source, "size").filter(|v| truthy(Some(v))) else {
+            return;
+        };
+        let scale = uniform_scale_of(source);
+        let before = (
+            to_number(get(base_size, "x")) * scale,
+            to_number(get(base_size, "y")) * scale,
+        );
+        let after = (to_number(get(after, "x")), to_number(get(after, "y")));
+        self.resize_freeform(root, before, after);
+    }
+
+    fn resize_freeform(&mut self, root: usize, before: (f64, f64), after: (f64, f64)) {
+        if before.0 == after.0 && before.1 == after.1 {
+            return;
+        }
+        let stack_mode = self.nodes[root]
+            .properties
+            .get("stackMode")
+            .filter(|v| !is_undef(v));
+        let auto_layout =
+            stack_mode.is_some_and(|m| truthy(Some(m)) && str_of(Some(m)) != Some("NONE"));
+        for child in self.nodes[root].children.clone() {
+            let props = &self.nodes[child].properties;
+            if auto_layout && str_of(props.get("stackPositioning")) != Some("ABSOLUTE") {
+                continue;
+            }
+            let Some(size) = props
+                .get("size")
+                .filter(|v| !is_undef(v) && truthy(Some(v)))
+                .cloned()
+            else {
+                continue;
+            };
+            let transform = props
+                .get("transform")
+                .filter(|v| !is_undef(v) && truthy(Some(v)))
+                .cloned()
+                .unwrap_or_else(|| {
+                    let mut o = Obj::new();
+                    for (k, v) in [
+                        ("m00", 1),
+                        ("m01", 0),
+                        ("m02", 0),
+                        ("m10", 0),
+                        ("m11", 1),
+                        ("m12", 0),
+                    ] {
+                        o.insert(k.into(), Value::from(v));
+                    }
+                    Value::Object(o)
+                });
+            let h = str_of(props.get("horizontalConstraint")).map(str::to_owned);
+            let v = str_of(props.get("verticalConstraint")).map(str::to_owned);
+            let is_vector = str_of(props.get("type")) == Some("VECTOR");
+            let (sx, sy) = (to_number(get(&size, "x")), to_number(get(&size, "y")));
+            let x = constrained_axis(
+                to_number(get(&transform, "m02")),
+                sx,
+                before.0,
+                after.0,
+                h.as_deref(),
+            );
+            let y = constrained_axis(
+                to_number(get(&transform, "m12")),
+                sy,
+                before.1,
+                after.1,
+                v.as_deref(),
+            );
+            self.resize_freeform(child, (sx, sy), (x.1, y.1));
+            if is_vector && sx > 0.0 && sy > 0.0 {
+                self.grow_outline(child, x.1 / sx, y.1 / sy);
+            }
+            let props = &mut self.nodes[child].properties;
+            set(props, "size", vec2(x.1, y.1));
+            let mut next = spread(Some(&transform));
+            set(&mut next, "m02", num(x.0));
+            set(&mut next, "m12", num(y.0));
+            set(props, "transform", Value::Object(next));
+        }
+    }
+
+    /// `applyDerivedEntry(target, entry)`.
+    pub fn apply_derived_entry(&mut self, target: usize, entry: &Value) {
+        let node = &mut self.nodes[target];
+        if let Some(v) = get(entry, "derivedTextData").filter(|v| truthy(Some(v))) {
+            set(&mut node.properties, "derivedTextData", v.clone());
+        }
+        if let Some(v) = get(entry, "fontSize") {
+            set(&mut node.properties, "fontSize", v.clone());
+        }
+        if let Some(v) = get(entry, "lineHeight") {
+            set(&mut node.properties, "lineHeight", v.clone());
+        }
+        if let Some(v) = get(entry, "letterSpacing") {
+            set(&mut node.properties, "letterSpacing", v.clone());
+        }
+        if let Some(v) = get(entry, "size").filter(|v| truthy(Some(v))) {
+            set(&mut node.properties, "size", v.clone());
+            node.derived_size = Some(v.clone());
+            node.mark(Late::DerivedSize);
+        }
+        if let Some(v) = get(entry, "transform").filter(|v| truthy(Some(v))) {
+            set(&mut node.properties, "transform", v.clone());
+        }
+        if let Some(v) = get(entry, "fillGeometry").filter(|v| truthy(Some(v))) {
+            set(&mut node.properties, "fillGeometry", v.clone());
+            if let Some((_, s)) = node.inherited_outline_scale {
+                node.inherited_outline_scale = Some(((1.0, 1.0), s));
+            }
+        }
+        if let Some(v) = get(entry, "strokeGeometry").filter(|v| truthy(Some(v))) {
+            set(&mut node.properties, "strokeGeometry", v.clone());
+            if let Some((f, _)) = node.inherited_outline_scale {
+                node.inherited_outline_scale = Some((f, (1.0, 1.0)));
+            }
+        }
+        if let Some(v) = get(entry, "vectorData").filter(|v| truthy(Some(v))) {
+            set(&mut node.properties, "vectorData", v.clone());
+        }
+    }
+}
+
+/// `constrainedAxis`: the new position and size on one axis.
+fn constrained_axis(
+    position: f64,
+    size: f64,
+    before: f64,
+    after: f64,
+    constraint: Option<&str>,
+) -> (f64, f64) {
+    let delta = after - before;
+    match constraint {
+        Some("SCALE") if before > 0.0 => {
+            let factor = after / before;
+            (position * factor, size * factor)
+        }
+        Some("MAX") => (position + delta, size),
+        Some("CENTER") => (position + delta / 2.0, size),
+        Some("STRETCH") => (position, fig_import::rec::js_max(0.0, size + delta)),
+        _ => (position, size),
+    }
+}

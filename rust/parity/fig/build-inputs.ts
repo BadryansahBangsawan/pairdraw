@@ -1,5 +1,5 @@
 /**
- * Builds `rust/parity/fig/graph-inputs.jsonl` for `fig-graph-rs`:
+ * Builds `rust/fig-graph-rs/inputs.jsonl` (packed to inputs.jsonl.gz by recordings.sh when over 50 MB) for `fig-graph-rs`:
  * - Hand-written scripts reaching every branch and thrown error of all 21 (later 23) ops.
  * - Real `.fig` fixture snapshots loaded via `loadSnapshot` with seeded variables for their
  *   bound variables so binding, geometry, linkage, and component ops run on real nodes.
@@ -12,10 +12,11 @@ import { resolve } from 'node:path'
 
 import { parseFigBuffer } from '../../../packages/fig/src/archive.ts'
 import { encode } from '../scene-graph/core/codec.ts'
+import { interpScripts } from './interp-inputs.ts'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const FIXTURES_DIR = resolve(ROOT, 'rust/parity/scene-graph/types/fixtures')
-const OUT = resolve(import.meta.dirname, 'graph-inputs.jsonl')
+const OUT = resolve(import.meta.dirname, '../../fig-graph-rs/inputs.jsonl')
 
 function line(ops: unknown[]): string {
   return JSON.stringify({ fn: 'runFigScript', args: [JSON.stringify(ops)] })
@@ -4009,6 +4010,7 @@ function materializeScript(seed: number): unknown[] {
   for (const derivedSize of [{ x: 1, y: 2 }, { x: NAN, y: 2 }, { x: 1 }, null, 5, { x: '1', y: '2' }]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({ derivedSize }), components: {} })
   for (const sourceChildren of [[[0, '0:3']], [[0, '9:9']], [[1, '0:3']], [['0', '0:3']], [[0]], 'x', [[0, 5]], [null]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, sourceChildren })
   for (const existingNodes of [[[0, '0:3']], [[0, '9:9']], [[0, '0:1']]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, existingNodes })
+  for (const bindingClaims of [[5], [{ field: 'visible' }], [{ origin: 'assignment' }], [null], [{ field: 1, origin: 'assignment' }], [{ field: 'visible', origin: 2 }], 'x']) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({ bindingClaims }), components: {} })
   for (const recordIds of [[[0, 'x']], [[0, 5]], [[7, 'x']]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, recordIds })
   for (const blobs of [[], [{ $bytes: [1, 2] }], 5, [5]]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({}), components: {}, blobs })
   for (const components of [{ x: 5 }, { x: '9:9' }, { x: '0:3' }, 5, null, []]) cases.push({ op: 'materializeInstance', parentId: '0:1', tree: tree({ mainComponentId: 'x' }), components })
@@ -4020,6 +4022,8 @@ function materializeScript(seed: number): unknown[] {
       scripts.push([...setup, { op, ...extra }])
 }
 for (let seed = 1; seed <= 260; seed++) scripts.push(materializeScript(seed * 104729))
+
+scripts.push(...interpScripts())
 
 writeFileSync(OUT, `${scripts.map(line).join('\n')}\n`)
 console.log(`Wrote ${scripts.length} scripts to ${OUT}`)

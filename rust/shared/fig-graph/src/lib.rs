@@ -10,6 +10,7 @@ pub mod export_index;
 pub mod fill_sizing;
 pub mod geometry;
 pub mod guid;
+pub mod interpret;
 pub mod linkage;
 pub mod live_edits;
 pub mod materialize;

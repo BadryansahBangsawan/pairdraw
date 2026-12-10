@@ -625,6 +625,7 @@ impl Run<'_> {
                 .map_err(thrown)?
             }
         };
+        self.written.insert(id.clone(), props);
         self.nodes
             .entry(current.index)
             .or_insert_with(|| id.clone());

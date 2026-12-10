@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/io/formats/code/",
+  "files": 5,
+  "fingerprint": "56e350bc35fc877f",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 526,
+  "cases_hash": "1a54ae67fedaac70",
+  "generated": 526,
+  "dropped": 0,
+  "inapplicable": 0
+}

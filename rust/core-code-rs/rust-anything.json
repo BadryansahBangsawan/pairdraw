@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/code/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-code-rs",
+  "exports": [
+    {
+      "name": "detectCodeText",
+      "file": "packages/core/src/io/formats/code/detect.ts",
+      "line": 95,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('jsx' | 'html') | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "codeStylesheet",
+      "file": "packages/core/src/io/formats/code/stylesheet.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "parts",
+          "ts_type": "Array<string | undefined>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "CodeStylesheet",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "detectCode",
+      "file": "packages/core/src/io/formats/code/detect.ts",
+      "line": 79,
+      "reason": "uses `CODE_TOO_LARGE`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "readCodeDocument",
+      "file": "packages/core/src/io/formats/code/read.ts",
+      "line": 58,
+      "reason": "uses `ReadCodeOptions`, which mentions `DesignTypes`, a class or library type"
+    },
+    {
+      "name": "codeLayerCount",
+      "file": "packages/core/src/io/formats/code/read.ts",
+      "line": 135,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "bindCodeTokens",
+      "file": "packages/core/src/io/formats/code/tokens.ts",
+      "line": 42,
+      "reason": "uses `Iterable`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "codeLayerNodes",
+      "file": "packages/core/src/io/formats/code/tokens.ts",
+      "line": 53,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

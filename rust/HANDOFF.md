@@ -414,6 +414,12 @@ In `--inputs`, write -0 as `{"$num":"-0"}`: a bare `-0.0` is recorded as argumen
   `refresh`, and `bridge` refuses an existing crate: bridge the unit again into a scratch folder and
   copy its export list into the crate's `rust-anything.json`, then `refresh` (lane shared-V).
 
+- Slice driver inputs rebuild from committed files: `bun rust/parity/scene-graph/<slice>/build-inputs.ts
+  <traces>` with `core/traces.jsonl` for `core` and `features`, `spatial/traces.jsonl` for
+  `spatial`, and no argument for `variables` (it reads `core/inputs.jsonl`). The traces are
+  `convert-traces.ts` output of the scene-graph test run (`trace/`); each rebuild gives the
+  committed `inputs.jsonl` byte for byte.
+
 ## Obligations
 
 `rust-anything obligations . --evidence`: 17,405 obligations, 9 matched (the two bridged units).

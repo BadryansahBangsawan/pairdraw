@@ -61,6 +61,7 @@ dependencies = [
  "fflate",
  "futures",
  "js-value",
+ "kiwi",
  "napi",
  "napi-build",
  "napi-derive",
@@ -220,10 +221,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "js-object"
+version = "0.1.0"
+
+[[package]]
 name = "js-value"
 version = "0.1.0"
 dependencies = [
  "js-json",
+]
+
+[[package]]
+name = "kiwi"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-object",
+ "js-value",
 ]
 
 [[package]]

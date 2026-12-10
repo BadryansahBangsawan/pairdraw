@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 fflate = { path = "../shared/fflate" }
 js-value = { path = "../shared/js-value" }
+kiwi = { path = "../shared/kiwi" }
 zstd = "0.13.3"
 napi = { version = "3", features = ["async"] }
 napi-derive = "3"

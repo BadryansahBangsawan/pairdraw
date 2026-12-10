@@ -121,3 +121,5 @@ rust/sg-features-rs/cases.jsonl
 rust/sg-spatial-rs/cases.jsonl
 rust/sg-variables-graph-rs/cases.jsonl
 rust/sg-instances-graph-rs/cases.jsonl
+rust/kiwi-decode-rs/cases.jsonl
+rust/kiwi-decode-rs/inputs.jsonl

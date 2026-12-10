@@ -4,11 +4,10 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
 use super::jsv::{self, Js};
 use super::schema::SCHEMA_TEXT;
-use crate::js;
 
 const NATIVE: [&str; 8] = [
     "bool", "byte", "int", "uint", "float", "string", "int64", "uint64",
@@ -389,174 +388,23 @@ impl Schema {
         Ok(())
     }
 
+    /// `decodeMessage` through the shared Kiwi decoder (`rust/shared/kiwi`), reading this
+    /// schema's binary form back as `decodeBinarySchema` would; the schema marks no field
+    /// deprecated, so the binary form loses nothing a decode reads.
     pub fn decode_message(&self, data: &[u8]) -> Result<Value, String> {
-        let mut bb = Reader { data, at: 0 };
-        self.decode(self.message, &mut bb)
-    }
-
-    fn decode(&self, def: usize, bb: &mut Reader) -> Result<Value, String> {
-        let target = &self.defs[def];
-        let mut result = Map::new();
-        if target.kind == Kind::Struct {
-            for field in &target.fields {
-                result.insert(field.name.clone(), self.read(field, bb)?);
-            }
-            return Ok(Value::Object(result));
-        }
-        loop {
-            let id = bb.var_uint()?;
-            if id == 0 {
-                break;
-            }
-            let Some(&at) = target.by_id.get(&id) else {
-                return Err("Attempted to parse invalid message".into());
-            };
-            let field = &target.fields[at];
-            let value = self.read(field, bb)?;
-            result.insert(field.name.clone(), value);
-        }
-        Ok(Value::Object(result))
-    }
-
-    fn read(&self, field: &Field, bb: &mut Reader) -> Result<Value, String> {
-        if !field.is_array {
-            return self.read_value(field, bb);
-        }
-        if matches!(field.ty, Ty::Native(1)) {
-            return Ok(jsv::bytes_value(bb.byte_array()?));
-        }
-        let length = bb.var_uint()?;
-        let remaining = bb.data.len() - bb.at;
-        if length as usize > remaining {
-            return Err(format!(
-                "Kiwi array declares {length} items, more than the bytes left in the message ({remaining})"
-            ));
-        }
-        let mut values = Vec::with_capacity(length as usize);
-        for _ in 0..length {
-            values.push(self.read_value(field, bb)?);
-        }
-        Ok(Value::Array(values))
-    }
-
-    fn read_value(&self, field: &Field, bb: &mut Reader) -> Result<Value, String> {
-        Ok(match field.ty {
-            Ty::Native(0) => Value::Bool(bb.byte()? != 0),
-            Ty::Native(1) => json!(bb.byte()?),
-            Ty::Native(2) => {
-                let v = bb.var_uint()?;
-                let half = v >> 1;
-                if v & 1 == 1 {
-                    json!(!(half.cast_signed()))
-                } else {
-                    json!(half)
-                }
-            }
-            Ty::Native(3) => json!(bb.var_uint()?),
-            Ty::Native(4) => js::number(f64::from(bb.var_float()?)),
-            Ty::Native(5) => Value::String(bb.string()?),
-            Ty::Native(6) => {
-                let v = bb.var_uint64()?;
-                let half = v >> 1;
-                json!({ "$bigint": (if v & 1 == 1 { -half - 1 } else { half }).to_string() })
-            }
-            Ty::Native(_) => json!({ "$bigint": bb.var_uint64()?.to_string() }),
-            Ty::Def(d) => {
-                let target = &self.defs[d];
-                if target.kind != Kind::Enum {
-                    return self.decode(d, bb);
-                }
-                let v = bb.var_uint()?;
-                target
-                    .names
-                    .get(&v)
-                    .map_or_else(js::undefined, |n| Value::String(n.clone()))
-            }
-        })
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Reading (`bb.ts`)
-
-struct Reader<'a> {
-    data: &'a [u8],
-    at: usize,
-}
-
-fn truncated() -> String {
-    "Unexpected end of Kiwi message".into()
-}
-
-impl Reader<'_> {
-    fn byte(&mut self) -> Result<u8, String> {
-        let b = *self.data.get(self.at).ok_or_else(truncated)?;
-        self.at += 1;
-        Ok(b)
-    }
-
-    /// Past the end a byte reads as `undefined`, which ends the varint; the end is checked once.
-    fn var_uint(&mut self) -> Result<u32, String> {
-        let mut i = self.at;
-        let mut value: u32 = 0;
-        for shift in [0, 7, 14, 21, 28] {
-            let b = self.data.get(i).copied();
-            i += 1;
-            let b = u32::from(b.unwrap_or(0));
-            value |= (b & 127).wrapping_shl(shift);
-            if b <= 127 {
-                break;
-            }
-        }
-        if i > self.data.len() {
-            return Err(truncated());
-        }
-        self.at = i;
-        Ok(value)
-    }
-
-    fn var_float(&mut self) -> Result<f32, String> {
-        let index = self.at;
-        if self.data.get(index) == Some(&0) {
-            self.at = index + 1;
-            return Ok(0.0);
-        }
-        let bytes = self.data.get(index..index + 4).ok_or_else(truncated)?;
-        let bits = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
-        self.at = index + 4;
-        Ok(f32::from_bits(bits.rotate_left(23)))
-    }
-
-    fn var_uint64(&mut self) -> Result<i128, String> {
-        let mut value: i128 = 0;
-        let mut shift = 0;
-        let mut byte = self.byte()?;
-        while byte & 128 != 0 && shift < 56 {
-            value |= i128::from(byte & 127) << shift;
-            shift += 7;
-            byte = self.byte()?;
-        }
-        Ok(value | (i128::from(byte) << shift))
-    }
-
-    fn byte_array(&mut self) -> Result<&[u8], String> {
-        let length = self.var_uint()? as usize;
-        let start = self.at;
-        if length > self.data.len() - start {
-            return Err(truncated());
-        }
-        self.at = start + length;
-        Ok(&self.data[start..start + length])
-    }
-
-    fn string(&mut self) -> Result<String, String> {
-        let start = self.at;
-        let end = self
-            .data
-            .get(start..)
-            .and_then(|rest| rest.iter().position(|b| *b == 0))
-            .ok_or("Unterminated string in Kiwi message")?;
-        self.at = start + end + 1;
-        Ok(jsv::utf8_decode(&self.data[start..start + end]))
+        static DECODED: OnceLock<Result<::kiwi::Schema, String>> = OnceLock::new();
+        static TABLES: OnceLock<Result<(::kiwi::Compiled<'static>, usize), String>> =
+            OnceLock::new();
+        let tables = TABLES.get_or_init(|| {
+            let decoded = DECODED
+                .get_or_init(|| ::kiwi::decode_binary_schema(&self.binary()))
+                .as_ref()
+                .map_err(String::clone)?;
+            let tables = ::kiwi::Compiled::new(decoded, None)?;
+            let message = tables.definition(&jsv::units("Message"))?;
+            Ok((tables, message))
+        });
+        let (tables, message) = tables.as_ref().map_err(String::clone)?;
+        jsv::to_value(&tables.decode(*message, data)?.to_js())
     }
 }

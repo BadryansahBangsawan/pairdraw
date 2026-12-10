@@ -1,0 +1,15 @@
+{
+  "unit": "decode.ts",
+  "files": 9,
+  "fingerprint": "68c805259b4e5e65",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1933,
+  "cases_hash": "fbc146d4229c1526",
+  "generated": 1933,
+  "dropped": 0,
+  "inapplicable": 0
+}

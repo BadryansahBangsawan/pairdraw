@@ -1,0 +1,67 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/kiwi",
+  "unit": "decode.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "kiwi-decode-rs",
+  "exports": [
+    {
+      "name": "decodeSchema",
+      "file": "decode.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "schemaBytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodeMessage",
+      "file": "decode.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "schemaBytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "messageBytes",
+          "ts_type": "Uint8Array",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rootType",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "headers",
+          "ts_type": "Record<string, string[]>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

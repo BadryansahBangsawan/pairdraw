@@ -10,11 +10,34 @@
 //!   stops where the TS method would.
 //! - Ids come from an injected generator. Errors are the TS error text, `Name: message`.
 
+pub mod behaviours;
+pub mod color;
+pub mod comments;
+pub mod connectors;
 pub mod coordinate;
+pub mod css;
 pub mod defaults;
+pub mod design_memory;
+pub mod draw_order;
 pub mod fields;
+pub mod figjam;
+pub mod geometry;
+pub mod group_bounds;
+pub mod guides;
+pub mod hit_test;
+pub mod icons;
+pub mod layout;
+pub mod plugin_data;
+pub mod polygon;
+pub mod resize;
 pub mod rules;
+pub mod scaling;
+pub mod shared_styles;
+pub mod snap;
+pub mod statuses;
+pub mod token_sources;
 pub mod values;
+pub mod variables;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

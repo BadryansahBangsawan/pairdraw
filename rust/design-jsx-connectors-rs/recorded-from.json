@@ -1,0 +1,15 @@
+{
+  "unit": "packages/design-jsx/src/connectors.ts",
+  "files": 9,
+  "fingerprint": "7973978f841559e0",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 211,
+  "cases_hash": "5a39ef5a98a5a2b0",
+  "generated": 211,
+  "dropped": 0,
+  "inapplicable": 0
+}

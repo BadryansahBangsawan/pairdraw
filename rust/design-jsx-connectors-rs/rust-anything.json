@@ -1,0 +1,74 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/connectors.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-connectors-rs",
+  "exports": [
+    {
+      "name": "connectorRefDeclarations",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 227,
+      "params": [
+        {
+          "name": "scope",
+          "ts_type": "ConnectorExportScope",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "renderConnectorNode",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 41,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorBindingTarget",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 72,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "layersUnder",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 95,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "resolveConnectorEnds",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 118,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorExportScope",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 199,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorProps",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 256,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "connectorLabel",
+      "file": "packages/design-jsx/src/connectors.ts",
+      "line": 314,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

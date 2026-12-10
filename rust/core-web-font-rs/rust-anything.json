@@ -1,0 +1,74 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/text/web-font/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-web-font-rs",
+  "exports": [
+    {
+      "name": "normalizedCoverageText",
+      "file": "packages/core/src/text/web-font/resolver.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "webFontSubsetsForText",
+      "file": "packages/core/src/text/web-font/resolver.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "exportWebFontFaceAssets",
+      "file": "packages/core/src/text/web-font/assets.ts",
+      "line": 130,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "createProviderUnifont",
+      "file": "packages/core/src/text/web-font/providers.ts",
+      "line": 39,
+      "reason": "uses `WebFontProviderId`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "isRemoteFontSource",
+      "file": "packages/core/src/text/web-font/providers.ts",
+      "line": 49,
+      "reason": "uses `RemoteFontSource`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "WebFontResolver",
+      "file": "packages/core/src/text/web-font/resolver.ts",
+      "line": 214,
+      "reason": "class: async or generator method `listFamilies`, async or generator method `fetchFont`"
+    }
+  ],
+  "end_state": "scaffold"
+}

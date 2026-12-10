@@ -1,0 +1,80 @@
+{"fn": "normalizedCoverageText", "args": ["Hello"]}
+{"fn": "webFontSubsetsForText", "args": ["Hello"]}
+{"fn": "normalizedCoverageText", "args": ["مرحبا"]}
+{"fn": "webFontSubsetsForText", "args": ["مرحبا"]}
+{"fn": "normalizedCoverageText", "args": ["שלום"]}
+{"fn": "webFontSubsetsForText", "args": ["שלום"]}
+{"fn": "normalizedCoverageText", "args": ["สวัสดี"]}
+{"fn": "webFontSubsetsForText", "args": ["สวัสดี"]}
+{"fn": "normalizedCoverageText", "args": ["नमस्ते"]}
+{"fn": "webFontSubsetsForText", "args": ["नमस्ते"]}
+{"fn": "normalizedCoverageText", "args": ["안녕하세요"]}
+{"fn": "webFontSubsetsForText", "args": ["안녕하세요"]}
+{"fn": "normalizedCoverageText", "args": ["こんにちは"]}
+{"fn": "webFontSubsetsForText", "args": ["こんにちは"]}
+{"fn": "normalizedCoverageText", "args": ["カタカナ"]}
+{"fn": "webFontSubsetsForText", "args": ["カタカナ"]}
+{"fn": "normalizedCoverageText", "args": ["漢字"]}
+{"fn": "webFontSubsetsForText", "args": ["漢字"]}
+{"fn": "normalizedCoverageText", "args": ["Mixed 漢字 and かな"]}
+{"fn": "webFontSubsetsForText", "args": ["Mixed 漢字 and かな"]}
+{"fn": "normalizedCoverageText", "args": ["Привет"]}
+{"fn": "webFontSubsetsForText", "args": ["Привет"]}
+{"fn": "normalizedCoverageText", "args": ["Ελληνικά"]}
+{"fn": "webFontSubsetsForText", "args": ["Ελληνικά"]}
+{"fn": "normalizedCoverageText", "args": ["Tiếng Việt"]}
+{"fn": "webFontSubsetsForText", "args": ["Tiếng Việt"]}
+{"fn": "normalizedCoverageText", "args": ["😀👍🏽 emoji"]}
+{"fn": "webFontSubsetsForText", "args": ["😀👍🏽 emoji"]}
+{"fn": "normalizedCoverageText", "args": ["𠀀𠀁 astral Han"]}
+{"fn": "webFontSubsetsForText", "args": ["𠀀𠀁 astral Han"]}
+{"fn": "normalizedCoverageText", "args": ["﻿￿"]}
+{"fn": "webFontSubsetsForText", "args": ["﻿￿"]}
+{"fn": "normalizedCoverageText", "args": ["aAbB zZ 0123 !@#"]}
+{"fn": "webFontSubsetsForText", "args": ["aAbB zZ 0123 !@#"]}
+{"fn": "normalizedCoverageText", "args": [""]}
+{"fn": "webFontSubsetsForText", "args": [""]}
+{"fn": "normalizedCoverageText", "args": ["ー々〆"]}
+{"fn": "webFontSubsetsForText", "args": ["ー々〆"]}
+{"fn": "normalizedCoverageText", "args": ["ﷲ"]}
+{"fn": "webFontSubsetsForText", "args": ["ﷲ"]}
+{"fn": "normalizedCoverageText", "args": ["𐌀 gothic"]}
+{"fn": "webFontSubsetsForText", "args": ["𐌀 gothic"]}
+{"fn": "normalizedCoverageText", "args": ["ㄅㄆ bopomofo"]}
+{"fn": "webFontSubsetsForText", "args": ["ㄅㄆ bopomofo"]}
+{"fn": "normalizedCoverageText", "args": ["ㅎㄱ jamo"]}
+{"fn": "webFontSubsetsForText", "args": ["ㅎㄱ jamo"]}
+{"fn": "normalizedCoverageText", "args": ["҂ cyrillic sign"]}
+{"fn": "webFontSubsetsForText", "args": ["҂ cyrillic sign"]}
+{"fn": "normalizedCoverageText", "args": ["،؟ arabic punct"]}
+{"fn": "webFontSubsetsForText", "args": ["،؟ arabic punct"]}
+{"fn": "normalizedCoverageText", "args": ["ـ tatweel"]}
+{"fn": "webFontSubsetsForText", "args": ["ـ tatweel"]}
+{"fn": "normalizedCoverageText", "args": ["ஹ tamil"]}
+{"fn": "webFontSubsetsForText", "args": ["ஹ tamil"]}
+{"fn": "normalizedCoverageText", "args": ["॑ vedic"]}
+{"fn": "webFontSubsetsForText", "args": ["॑ vedic"]}
+{"fn": "normalizedCoverageText", "args": ["　、。"]}
+{"fn": "webFontSubsetsForText", "args": ["　、。"]}
+{"fn": "normalizedCoverageText", "args": ["ｶﾀｶﾅ halfwidth"]}
+{"fn": "webFontSubsetsForText", "args": ["ｶﾀｶﾅ halfwidth"]}
+{"fn": "normalizedCoverageText", "args": ["🇮🇩 flags"]}
+{"fn": "webFontSubsetsForText", "args": ["🇮🇩 flags"]}
+{"fn": "normalizedCoverageText", "args": ["é combining"]}
+{"fn": "webFontSubsetsForText", "args": ["é combining"]}
+{"fn": "normalizedCoverageText", "args": ["Ⅻ ⅻ"]}
+{"fn": "webFontSubsetsForText", "args": ["Ⅻ ⅻ"]}
+{"fn": "normalizedCoverageText", "args": ["ـً"]}
+{"fn": "webFontSubsetsForText", "args": ["ـً"]}
+{"fn": "normalizedCoverageText", "args": ["゠・ー"]}
+{"fn": "webFontSubsetsForText", "args": ["゠・ー"]}
+{"fn": "normalizedCoverageText", "args": ["゙゚"]}
+{"fn": "webFontSubsetsForText", "args": ["゙゚"]}
+{"fn": "normalizedCoverageText", "args": ["𛀁 hentaigana"]}
+{"fn": "webFontSubsetsForText", "args": ["𛀁 hentaigana"]}
+{"fn": "normalizedCoverageText", "args": ["⺀ radical"]}
+{"fn": "webFontSubsetsForText", "args": ["⺀ radical"]}
+{"fn": "normalizedCoverageText", "args": ["㇀ strokes"]}
+{"fn": "webFontSubsetsForText", "args": ["㇀ strokes"]}
+{"fn": "normalizedCoverageText", "args": ["豈 compat"]}
+{"fn": "webFontSubsetsForText", "args": ["豈 compat"]}

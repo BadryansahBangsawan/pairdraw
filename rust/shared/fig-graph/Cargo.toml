@@ -1,0 +1,23 @@
+[package]
+name = "pairdraw-fig-graph"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "SceneGraph-taking operations of packages/fig"
+
+[lib]
+name = "fig_graph"
+
+[dependencies]
+indexmap = "2"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

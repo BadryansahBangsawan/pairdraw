@@ -17,8 +17,12 @@ Rust port of `packages/core/src/io/formats/design-tokens/`, bridged with napi-rs
 - `documentTokens` (`packages/core/src/io/formats/design-tokens/read.ts:116`)
 - `readDesignTokens` (`packages/core/src/io/formats/design-tokens/read.ts:348`)
 - `isShadow` (`packages/core/src/io/formats/design-tokens/styles.ts:129`)
+- `shadowTokenValue` (`packages/core/src/io/formats/design-tokens/styles.ts:145`)
 - `withOriginalName` (`packages/core/src/io/formats/design-tokens/styles.ts:238`)
 - `designTokenIssueMessage` (`packages/core/src/io/formats/design-tokens/types.ts:45`)
+- `trimNumber` (`packages/core/src/io/formats/design-tokens/values.ts:9`)
+- `colorTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:40`)
+- `dimensionTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:51`)
 
 ## Kept in TS
 
@@ -26,7 +30,7 @@ Rust port of `packages/core/src/io/formats/design-tokens/`, bridged with napi-rs
 - `styleNodeProps` (`packages/core/src/io/formats/design-tokens/apply.ts:248`): uses `PlannedStyle`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `styleNodeType` (`packages/core/src/io/formats/design-tokens/apply.ts:255`): uses `PlannedStyle`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `importTokensIntoGraph` (`packages/core/src/io/formats/design-tokens/apply.ts:312`): uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
-- `decodeColor` (`packages/core/src/io/formats/design-tokens/decode.ts:62`): needs tryParseColor, ported only in the napi crate sg-color-rs
+- `decodeColor` (`packages/core/src/io/formats/design-tokens/decode.ts:62`): validates the object form with a Valibot schema (colorObjectSchema), and Valibot has no shared Rust copy
 - `decodeDimension` (`packages/core/src/io/formats/design-tokens/decode.ts:79`): uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 - `decodeVariableToken` (`packages/core/src/io/formats/design-tokens/decode.ts:255`): uses `DecodedVariable`, which mentions `TOKEN_UNITS`, a class or library type
 - `exportDesignTokens` (`packages/core/src/io/formats/design-tokens/export.ts:191`): uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
@@ -35,12 +39,8 @@ Rust port of `packages/core/src/io/formats/design-tokens/`, bridged with napi-rs
 - `readDesignSystemStylesheet` (`packages/core/src/io/formats/design-tokens/project.ts:198`): uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 - `importDesignSystemFiles` (`packages/core/src/io/formats/design-tokens/project.ts:233`): uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
 - `typographyValue` (`packages/core/src/io/formats/design-tokens/styles.ts:80`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
-- `shadowTokenValue` (`packages/core/src/io/formats/design-tokens/styles.ts:145`): builds colorTokenValue
 - `styleTokens` (`packages/core/src/io/formats/design-tokens/styles.ts:193`): uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object
-- `trimNumber` (`packages/core/src/io/formats/design-tokens/values.ts:9`): needs JS Number.prototype.toFixed, ported only in the napi crate sg-color-rs
 - `variableTokenType` (`packages/core/src/io/formats/design-tokens/values.ts:24`): uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type
-- `colorTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:40`): needs convertColor and colorToHex (sg-color-rs, napi only) and JS toFixed
-- `dimensionTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:51`): calls trimNumber
 - `literalTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:61`): uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type
 
 ## Loop

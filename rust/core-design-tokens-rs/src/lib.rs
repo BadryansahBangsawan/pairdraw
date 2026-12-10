@@ -101,9 +101,20 @@ pub fn file_segment(name: String) -> napi::Result<String> {
 #[napi(js_name = "tokenTree")]
 pub fn token_tree(tokens: String) -> napi::Result<String> {
     run(move || {
-        let tokens = crate::js::from_json(&tokens)?;
-        let out = port::token_tree(tokens)?;
-        crate::js::to_json(&out)
+        let mut tokens = crate::js::from_json(&tokens)?;
+        let (ret, error): (serde_json::Value, Option<String>) = match port::token_tree(&mut tokens)
+        {
+            Ok(out) => (serde_json::to_value(&out).map_err(|e| e.to_string())?, None),
+            Err(e) => (crate::js::undefined(), Some(e)),
+        };
+        let mut after = serde_json::Map::new();
+        after.insert(
+            "0".to_string(),
+            serde_json::to_value(&tokens).map_err(|e| e.to_string())?,
+        );
+        crate::js::to_json(
+            &serde_json::json!({ "ret": ret, "after": after, "error": error, "stdout": String::new() }),
+        )
     })
 }
 
@@ -171,6 +182,46 @@ pub fn design_token_issue_message(issue: String) -> napi::Result<String> {
     run(move || {
         let issue = crate::js::from_json(&issue)?;
         let out = port::design_token_issue_message(issue)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `trimNumber`.
+#[napi(js_name = "trimNumber")]
+pub fn trim_number(value: f64) -> napi::Result<f64> {
+    run(move || {
+        let out = port::trim_number(value)?;
+        Ok(out)
+    })
+}
+
+/// `colorTokenValue`.
+#[napi(js_name = "colorTokenValue")]
+pub fn color_token_value(color: String, profile: String) -> napi::Result<String> {
+    run(move || {
+        let color = crate::js::from_json(&color)?;
+        let profile = crate::js::from_json(&profile)?;
+        let out = port::color_token_value(color, profile)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `dimensionTokenValue`.
+#[napi(js_name = "dimensionTokenValue")]
+pub fn dimension_token_value(px: f64) -> napi::Result<String> {
+    run(move || {
+        let out = port::dimension_token_value(px)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `shadowTokenValue`.
+#[napi(js_name = "shadowTokenValue")]
+pub fn shadow_token_value(effects: String, profile: String) -> napi::Result<String> {
+    run(move || {
+        let effects = crate::js::from_json(&effects)?;
+        let profile = crate::js::from_json(&profile)?;
+        let out = port::shadow_token_value(effects, profile)?;
         crate::js::to_json(&out)
     })
 }
@@ -374,20 +425,6 @@ pub fn file_segment_wire() -> napi::Result<f64> {
     })
 }
 
-static S_TOKEN_TREE_0: wire::Schema = wire::Schema::Dyn;
-static S_TOKEN_TREE_OUT: wire::Schema = wire::Schema::Map16(&wire::Schema::Dyn);
-
-/// `tokenTree` over the binary wire.
-#[napi(js_name = "tokenTreeWire")]
-pub fn token_tree_wire() -> napi::Result<f64> {
-    wire_io(|r, w| {
-        let tokens: serde_json::Value = wire::read_value(r, &S_TOKEN_TREE_0)?;
-        let out = &port::token_tree(tokens)?;
-        wire::write_value(w, out, &S_TOKEN_TREE_OUT)?;
-        Ok(())
-    })
-}
-
 /// `tokenReference` over the binary wire.
 #[napi(js_name = "tokenReferenceWire")]
 pub fn token_reference_wire() -> napi::Result<f64> {
@@ -513,6 +550,62 @@ pub fn design_token_issue_message_wire() -> napi::Result<f64> {
         let issue: serde_json::Value = wire::read_value(r, &S_DESIGN_TOKEN_ISSUE_MESSAGE_0)?;
         let out = &port::design_token_issue_message(issue)?;
         wire::write_value(w, out, &S_DESIGN_TOKEN_ISSUE_MESSAGE_OUT)?;
+        Ok(())
+    })
+}
+
+/// `trimNumber` over the binary wire.
+#[napi(js_name = "trimNumberWire")]
+pub fn trim_number_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: f64 = r.f64()?;
+        let out = &port::trim_number(value)?;
+        w.f64(*out);
+        Ok(())
+    })
+}
+
+static S_COLOR_TOKEN_VALUE_0: wire::Schema = wire::Schema::Dyn;
+static S_COLOR_TOKEN_VALUE_1: wire::Schema = wire::Schema::Dyn;
+static S_COLOR_TOKEN_VALUE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `colorTokenValue` over the binary wire.
+#[napi(js_name = "colorTokenValueWire")]
+pub fn color_token_value_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let color: serde_json::Value = wire::read_value(r, &S_COLOR_TOKEN_VALUE_0)?;
+        let profile: serde_json::Value = wire::read_value(r, &S_COLOR_TOKEN_VALUE_1)?;
+        let out = &port::color_token_value(color, profile)?;
+        wire::write_value(w, out, &S_COLOR_TOKEN_VALUE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_DIMENSION_TOKEN_VALUE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `dimensionTokenValue` over the binary wire.
+#[napi(js_name = "dimensionTokenValueWire")]
+pub fn dimension_token_value_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let px: f64 = r.f64()?;
+        let out = &port::dimension_token_value(px)?;
+        wire::write_value(w, out, &S_DIMENSION_TOKEN_VALUE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_SHADOW_TOKEN_VALUE_0: wire::Schema = wire::Schema::Dyn;
+static S_SHADOW_TOKEN_VALUE_1: wire::Schema = wire::Schema::Dyn;
+static S_SHADOW_TOKEN_VALUE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `shadowTokenValue` over the binary wire.
+#[napi(js_name = "shadowTokenValueWire")]
+pub fn shadow_token_value_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let effects: serde_json::Value = wire::read_value(r, &S_SHADOW_TOKEN_VALUE_0)?;
+        let profile: serde_json::Value = wire::read_value(r, &S_SHADOW_TOKEN_VALUE_1)?;
+        let out = &port::shadow_token_value(effects, profile)?;
+        wire::write_value(w, out, &S_SHADOW_TOKEN_VALUE_OUT)?;
         Ok(())
     })
 }

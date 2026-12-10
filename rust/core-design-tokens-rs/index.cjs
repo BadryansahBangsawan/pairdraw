@@ -65,12 +65,14 @@ const specs = {
   decodeFontWeight: [[1], 'json', false],
   decodeFontFamily: [[1], 'json', false],
   variableTypeOf: [[1], 'json', false],
-  tokenTree: [[1], 'json', false],
   documentTokens: [[1], 'json', false],
   readDesignTokens: [[1], 'json', false],
   isShadow: [[1], 'raw', false],
   withOriginalName: [[1, 0, 0], 'json', false],
   designTokenIssueMessage: [[1], 'json', false],
+  colorTokenValue: [[1, 1], 'json', false],
+  dimensionTokenValue: [[0], 'json', false],
+  shadowTokenValue: [[1, 1], 'json', false],
 }
 const classes = {
 
@@ -98,7 +100,7 @@ for (const [name, [ctor, methods]] of Object.entries(classes)) {
   module.exports[name] = Wrapped
 }
 const effects = {
-
+  tokenTree: [[1], [0], false],
 }
 const kindOf = v => Array.isArray(v) ? 'array' : v instanceof Map ? 'map' : v instanceof Set ? 'set'
   : v instanceof Date ? 'date' : ArrayBuffer.isView(v) ? 'typed'
@@ -512,48 +514,6 @@ return t
 }
 module.exports.fileSegment = function fileSegment (a0) {
   if (illFormed(a0)) throw new TypeError('argument 1 of fileSegment has a lone surrogate, which a Rust String cannot hold')
-  try {
-    if (arguments.length <= 1 && !busy) {
-      busy = true
-      try {
-        if (encode(a0) && wireCall(call)) return decode()
-      } finally {
-        busy = false
-      }
-    }
-    return json(...arguments)
-  } catch (e) {
-    throw jsError(e)
-  }
-}
-}
-
-// `tokenTree`: binary wire; the JSON version handles inputs of other shapes.
-{
-const json = module.exports.tokenTree
-const call = native.tokenTreeWire
-const encode = (a0) => {
-at = 0
-if (!wDyn(a0)) return false
-return true
-}
-const decode = () => {
-let t
-if (rU8() === 0) t = null
-else {
-const n0 = rU32()
-const o0 = {}
-for (let i0 = 0; i0 < n0; i0++) {
-const k0 = rStr()
-let v0
-v0 = rDyn()
-put(o0, k0, v0)
-}
-t = o0
-}
-return t
-}
-module.exports.tokenTree = function tokenTree (a0) {
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true
@@ -1152,8 +1112,136 @@ module.exports.designTokenIssueMessage = function designTokenIssueMessage (a0) {
   }
 }
 }
-const guards = {
 
+// `trimNumber`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.trimNumber
+const call = native.trimNumberWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'number') return false
+wF64(a0)
+return true
+}
+const decode = () => {
+let t
+t = rF64()
+return t
+}
+module.exports.trimNumber = function trimNumber (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `colorTokenValue`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.colorTokenValue
+const call = native.colorTokenValueWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.colorTokenValue = function colorTokenValue (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `dimensionTokenValue`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.dimensionTokenValue
+const call = native.dimensionTokenValueWire
+const encode = (a0) => {
+at = 0
+if (typeof a0 !== 'number') return false
+wF64(a0)
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.dimensionTokenValue = function dimensionTokenValue (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `shadowTokenValue`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.shadowTokenValue
+const call = native.shadowTokenValueWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.shadowTokenValue = function shadowTokenValue (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+const guards = {
+  tokenTree: [false, []],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

@@ -241,6 +241,30 @@
       "uses_instanceof": false
     },
     {
+      "name": "shadowTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
+      "line": 145,
+      "params": [
+        {
+          "name": "effects",
+          "ts_type": "readonly (ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "withOriginalName",
       "file": "packages/core/src/io/formats/design-tokens/styles.ts",
       "line": 238,
@@ -287,6 +311,66 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "trimNumber",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 9,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "colorTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "Color",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dimensionTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "px",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -319,7 +403,7 @@
       "name": "decodeColor",
       "file": "packages/core/src/io/formats/design-tokens/decode.ts",
       "line": 62,
-      "reason": "needs tryParseColor, ported only in the napi crate sg-color-rs"
+      "reason": "validates the object form with a Valibot schema (colorObjectSchema), and Valibot has no shared Rust copy"
     },
     {
       "name": "decodeDimension",
@@ -370,40 +454,16 @@
       "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
     },
     {
-      "name": "shadowTokenValue",
-      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
-      "line": 145,
-      "reason": "builds colorTokenValue"
-    },
-    {
       "name": "styleTokens",
       "file": "packages/core/src/io/formats/design-tokens/styles.ts",
       "line": 193,
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
-      "name": "trimNumber",
-      "file": "packages/core/src/io/formats/design-tokens/values.ts",
-      "line": 9,
-      "reason": "needs JS Number.prototype.toFixed, ported only in the napi crate sg-color-rs"
-    },
-    {
       "name": "variableTokenType",
       "file": "packages/core/src/io/formats/design-tokens/values.ts",
       "line": 24,
       "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
-    },
-    {
-      "name": "colorTokenValue",
-      "file": "packages/core/src/io/formats/design-tokens/values.ts",
-      "line": 40,
-      "reason": "needs convertColor and colorToHex (sg-color-rs, napi only) and JS toFixed"
-    },
-    {
-      "name": "dimensionTokenValue",
-      "file": "packages/core/src/io/formats/design-tokens/values.ts",
-      "line": 51,
-      "reason": "calls trimNumber"
     },
     {
       "name": "literalTokenValue",

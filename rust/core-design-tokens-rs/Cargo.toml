@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
+sg-color = { path = "../shared/sg-color" }
 napi = "3"
 napi-derive = "3"
 serde = "1"

@@ -1,10 +1,9 @@
 //! The Rust port of the plain-value helpers of `packages/core/src/io/formats/design-tokens/`.
 //!
 //! Everything that takes a `SceneGraph`, a `SceneNode` or a `Variable` stays in TypeScript, and so
-//! do `decodeColor`, `colorTokenValue`, `shadowTokenValue`, `trimNumber` and
-//! `dimensionTokenValue`, whose color conversions and `toFixed` are ported only in the napi crate
-//! `sg-color-rs`. Arguments arrive as [`JsValue`]s so a malformed one fails, or is converted, as
-//! JavaScript does it.
+//! does `decodeColor`, which validates with Valibot. The color token helpers convert colors with
+//! the shared `sg-color` crate. Arguments arrive as [`JsValue`]s so a malformed one fails, or is
+//! converted, as JavaScript does it.
 
 #![forbid(unsafe_code)]
 
@@ -301,24 +300,54 @@ pub fn file_segment(name: String) -> Result<String, String> {
     })
 }
 
-fn place(group: &mut JsObject, segments: &[Vec<u16>], last: &[u16], token: JsValue) {
-    let Some((first, rest)) = segments.split_first() else {
-        group.insert(last, token);
-        return;
+/// A tree value: a plain object lives in the arena, so a group that is also a placed token is
+/// one object, as in JavaScript, and adding to it changes the caller's token too.
+#[derive(Clone)]
+enum Slot {
+    Value(JsValue),
+    Object(usize),
+}
+
+type Arena = Vec<Vec<(Vec<u16>, Slot)>>;
+
+fn intern(arena: &mut Arena, value: &JsValue) -> Slot {
+    let JsValue::Object(object) = value else {
+        return Slot::Value(value.clone());
     };
-    let mut child = match group.get(first) {
-        Some(JsValue::Object(object)) => object.clone(),
-        _ => JsObject::new(),
-    };
-    place(&mut child, rest, last, token);
-    group.insert(first, JsValue::Object(child));
+    let entries = object
+        .iter()
+        .map(|(k, v)| (k.to_vec(), intern(arena, v)))
+        .collect();
+    arena.push(entries);
+    Slot::Object(arena.len() - 1)
+}
+
+fn set(arena: &mut Arena, id: usize, key: &[u16], slot: Slot) {
+    match arena[id].iter_mut().find(|(k, _)| k == key) {
+        Some(entry) => entry.1 = slot,
+        None => arena[id].push((key.to_vec(), slot)),
+    }
+}
+
+fn materialize(arena: &Arena, slot: &Slot) -> JsValue {
+    match slot {
+        Slot::Value(v) => v.clone(),
+        Slot::Object(id) => {
+            let mut object = JsObject::new();
+            for (k, v) in &arena[*id] {
+                object.insert(k.as_slice(), materialize(arena, v));
+            }
+            JsValue::Object(object)
+        }
+    }
 }
 
 /// Port of `tokenTree` (`packages/core/src/io/formats/design-tokens/paths.ts:68`).
-pub fn token_tree(tokens: serde_json::Value) -> Result<serde_json::Value, String> {
-    let tokens = value(&tokens)?;
-    let mut root = JsObject::new();
-    for item in iterate(&tokens, "tokens")? {
+pub fn token_tree(tokens: &mut serde_json::Value) -> Result<serde_json::Value, String> {
+    let input = value(tokens)?;
+    let mut arena: Arena = vec![Vec::new()];
+    let mut placed = Vec::new();
+    for (index, item) in iterate(&input, "tokens")?.into_iter().enumerate() {
         let path = ops::get(&item, "path")?;
         let token = ops::get(&item, "token")?;
         let (segments, last) = match &path {
@@ -336,18 +365,49 @@ pub fn token_tree(tokens: serde_json::Value) -> Result<serde_json::Value, String
             }
             _ => return Err("TypeError: path.slice is not a function".into()),
         };
-        let segments = segments
-            .iter()
-            .map(ops::to_js_string)
-            .collect::<Result<Vec<_>, _>>()?;
+        let token = intern(&mut arena, &token);
+        if let Slot::Object(_) = token {
+            placed.push((index, token.clone()));
+        }
+        let mut group = 0;
+        for segment in &segments {
+            let segment = ops::to_js_string(segment)?;
+            let next = arena[group]
+                .iter()
+                .find(|(k, _)| *k == segment)
+                .map(|e| e.1.clone());
+            let child = match next {
+                Some(Slot::Object(id)) => id,
+                _ => {
+                    arena.push(Vec::new());
+                    arena.len() - 1
+                }
+            };
+            set(&mut arena, group, &segment, Slot::Object(child));
+            group = child;
+        }
         let last = if ops::nullish(&last) {
             units("token")
         } else {
             ops::to_js_string(&last)?
         };
-        place(&mut root, &segments, &last, token);
+        set(&mut arena, group, &last, token);
     }
-    output(&JsValue::Object(root))
+    if let JsValue::Array(mut items) | JsValue::Set(mut items) = input.clone()
+        && !placed.is_empty()
+    {
+        for (index, token) in &placed {
+            if let Some(JsValue::Object(item)) = items.get_mut(*index) {
+                item.insert("token", materialize(&arena, token));
+            }
+        }
+        let after = match input {
+            JsValue::Set(_) => JsValue::Set(items),
+            _ => JsValue::Array(items),
+        };
+        *tokens = output(&after)?;
+    }
+    output(&materialize(&arena, &Slot::Object(0)))
 }
 
 /// Port of `tokenReference` (`packages/core/src/io/formats/design-tokens/paths.ts:86`).
@@ -478,6 +538,148 @@ pub fn design_token_issue_message(issue: serde_json::Value) -> Result<serde_json
     Ok(js::utf16_string(&out))
 }
 
+/// `value.toFixed(6)`: the exact decimal value, halves rounded away from zero.
+fn to_fixed6(x: f64) -> String {
+    if !x.is_finite() || x.abs() >= 1e21 {
+        return js::number_to_string(x);
+    }
+    let exact = format!("{:.1100}", x.abs());
+    let (int, frac) = exact.split_once('.').unwrap_or((&exact, ""));
+    let mut digits: Vec<u8> = format!("{int}{}", &frac[..6]).into_bytes();
+    if frac.as_bytes().get(6).is_some_and(|d| *d >= b'5') {
+        let mut i = digits.len();
+        loop {
+            if i == 0 {
+                digits.insert(0, b'1');
+                break;
+            }
+            i -= 1;
+            if digits[i] == b'9' {
+                digits[i] = b'0';
+            } else {
+                digits[i] += 1;
+                break;
+            }
+        }
+    }
+    let text = String::from_utf8_lossy(&digits).into_owned();
+    let (int, frac) = text.split_at(text.len() - 6);
+    let sign = if x < 0.0 { "-" } else { "" };
+    format!("{sign}{int}.{frac}")
+}
+
+fn trim_value(value: &JsValue) -> Result<f64, String> {
+    match value {
+        JsValue::Number(n) => Ok(to_fixed6(*n).parse().unwrap_or(f64::NAN)),
+        _ => Err("TypeError: value.toFixed is not a function".into()),
+    }
+}
+
+/// Port of `trimNumber` (`packages/core/src/io/formats/design-tokens/values.ts:9`).
+pub fn trim_number(value: f64) -> Result<f64, String> {
+    trim_value(&JsValue::Number(value))
+}
+
+/// A `profile = 'srgb'` argument.
+fn profile_arg(profile: &serde_json::Value) -> Result<JsValue, String> {
+    Ok(match value(profile)? {
+        JsValue::Undefined => JsValue::string("srgb"),
+        other => other,
+    })
+}
+
+fn color_token(color: &JsValue, profile: &JsValue) -> Result<JsValue, String> {
+    let color_json = output(color)?;
+    let shown = if is_str(profile, "srgb") {
+        color_json
+    } else {
+        // A profile that is not a string compares unequal to both, as "" does.
+        let from = match profile {
+            JsValue::String(units) => String::from_utf16_lossy(units),
+            _ => String::new(),
+        };
+        sg_color::convert_color(color_json, from, "srgb".into(), None)?
+    };
+    let channel = |key: &str| Ok::<_, String>(JsValue::Number(trim_value(&ops::get(color, key)?)?));
+    let components = JsValue::Array(vec![channel("r")?, channel("g")?, channel("b")?]);
+    let alpha = channel("a")?;
+    let hex = sg_color::color_to_hex(shown)?.to_lowercase();
+    Ok(JsValue::Object(
+        [
+            ("colorSpace", profile.clone()),
+            ("components", components),
+            ("alpha", alpha),
+            ("hex", JsValue::string(&hex)),
+        ]
+        .into_iter()
+        .collect(),
+    ))
+}
+
+/// Port of `colorTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:40`).
+pub fn color_token_value(
+    color: serde_json::Value,
+    profile: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    output(&color_token(&value(&color)?, &profile_arg(&profile)?)?)
+}
+
+fn dimension(px: &JsValue) -> Result<JsValue, String> {
+    Ok(JsValue::Object(
+        [
+            ("value", JsValue::Number(trim_value(px)?)),
+            ("unit", JsValue::string("px")),
+        ]
+        .into_iter()
+        .collect(),
+    ))
+}
+
+/// Port of `dimensionTokenValue` (`packages/core/src/io/formats/design-tokens/values.ts:51`).
+pub fn dimension_token_value(px: f64) -> Result<serde_json::Value, String> {
+    output(&dimension(&JsValue::Number(px))?)
+}
+
+fn shadow_value(effect: &JsValue, profile: &JsValue) -> Result<JsValue, String> {
+    let get = |key: &str| ops::get(effect, key);
+    let mut shadow = JsObject::new();
+    shadow.insert("color", color_token(&get("color")?, profile)?);
+    shadow.insert("offsetX", dimension(&ops::get(&get("offset")?, "x")?)?);
+    shadow.insert("offsetY", dimension(&ops::get(&get("offset")?, "y")?)?);
+    shadow.insert("blur", dimension(&get("radius")?)?);
+    shadow.insert("spread", dimension(&get("spread")?)?);
+    if is_str(&get("type")?, "INNER_SHADOW") {
+        shadow.insert("inset", JsValue::Bool(true));
+    }
+    Ok(JsValue::Object(shadow))
+}
+
+/// Port of `shadowTokenValue` (`packages/core/src/io/formats/design-tokens/styles.ts:145`).
+pub fn shadow_token_value(
+    effects: serde_json::Value,
+    profile: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let JsValue::Array(effects) = value(&effects)? else {
+        return Err("TypeError: effects.filter is not a function".into());
+    };
+    let profile = profile_arg(&profile)?;
+    let mut shadows = Vec::new();
+    for effect in &effects {
+        if is_shadow(output(effect)?)? && ops::truthy(&ops::get(effect, "visible")?) {
+            shadows.push(effect);
+        }
+    }
+    let mut values = shadows
+        .into_iter()
+        .map(|effect| shadow_value(effect, &profile))
+        .collect::<Result<Vec<_>, _>>()?;
+    match values.len() {
+        0 => Ok(js::undefined()),
+        1 => output(&values.remove(0)),
+        _ => output(&JsValue::Array(values)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -506,8 +708,15 @@ mod tests {
 
     #[test]
     fn trees_nest_tokens() {
-        let tokens = json!([{"path": ["a", "b"], "token": 1}, {"path": [], "token": 2}]);
-        assert_eq!(token_tree(tokens), Ok(json!({"a": {"b": 1}, "token": 2})));
+        let mut tokens = json!([{"path": ["a", "b"], "token": 1}, {"path": [], "token": 2}]);
+        assert_eq!(
+            token_tree(&mut tokens),
+            Ok(json!({"a": {"b": 1}, "token": 2}))
+        );
+        // A group that is also a placed token is that token: adding to it changes the caller's.
+        let mut shared = json!([{"path": ["g"], "token": {}}, {"path": ["g", "x"], "token": 1}]);
+        assert_eq!(token_tree(&mut shared), Ok(json!({"g": {"x": 1}})));
+        assert_eq!(shared[0]["token"], json!({"x": 1}));
     }
 
     #[test]
@@ -517,5 +726,21 @@ mod tests {
             with_original_name(token, "a.b".into(), vec!["a-b".into()]),
             Ok(json!({"$type": "color", "$extensions": {"x": 1, "dev.pairdraw": {"name": "a.b"}}}))
         );
+    }
+
+    #[test]
+    fn token_values_keep_six_decimals() {
+        assert_eq!(trim_number(0.1 + 0.2), Ok(0.3));
+        assert_eq!(trim_number(1.000_000_5), Ok(1.000_001));
+        let px = dimension_token_value(2.5);
+        assert_eq!(px, Ok(serde_json::json!({ "value": 2.5, "unit": "px" })));
+        let red = serde_json::json!({ "r": 1, "g": 0, "b": 0, "a": 1 });
+        let token = color_token_value(red, serde_json::json!({ "$undefined": true }));
+        let expected = serde_json::json!({
+            "colorSpace": "srgb", "components": [1, 0, 0], "alpha": 1, "hex": "#ff0000"
+        });
+        assert_eq!(token, Ok(expected));
+        let none = shadow_token_value(serde_json::json!([]), serde_json::json!("srgb"));
+        assert_eq!(none, Ok(js::undefined()));
     }
 }

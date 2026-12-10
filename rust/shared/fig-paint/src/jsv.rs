@@ -1,13 +1,10 @@
 //! JavaScript semantics over the structured values the bindings pass (`serde_json::Value` with
-//! the `$undefined`, `$num`, `$utf16`, `$bytes`... markers of `crate::js`): property reads,
+//! the `$undefined`, `$num`, `$utf16`, `$bytes`... markers of `emit::js`): property reads,
 //! truthiness, `in`, `String(v)` and `parseInt`, so a malformed argument fails where the original
 //! does.
 
-#![allow(dead_code)]
-
+use emit::js;
 use serde_json::{Map, Value};
-
-use crate::js;
 
 /// What `typeof` and property access see in a structured value.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,7 +20,7 @@ pub enum Kind {
     Other,
 }
 
-fn marker_key(o: &Map<String, Value>) -> Option<&str> {
+pub fn marker_key(o: &Map<String, Value>) -> Option<&str> {
     if o.len() != 1 {
         return None;
     }
@@ -81,11 +78,6 @@ pub fn truthy(v: &Value) -> bool {
     }
 }
 
-/// `Boolean(v)` for a property that may be missing.
-pub fn truthy_opt(v: Option<&Value>) -> bool {
-    v.is_some_and(truthy)
-}
-
 /// The `TypeError` V8 throws reading `key` from `null` or `undefined`.
 pub fn read_error(v: Option<&Value>, key: &str) -> String {
     let what = if v.is_some_and(|v| kind(v) == Kind::Null) {
@@ -108,14 +100,25 @@ fn index_of(key: &str) -> Option<usize> {
 }
 
 /// `v[key]` for an own data property; `None` stands for `undefined`. Throws on `null` and
-/// `undefined`. A string's `length` is not modelled here.
+/// `undefined`. Unwraps `$object` markers.
 pub fn get<'a>(v: Option<&'a Value>, key: &str) -> Result<Option<&'a Value>, String> {
     let Some(value) = v else {
         return Err(read_error(None, key));
     };
     Ok(match kind(value) {
         Kind::Undefined | Kind::Null => return Err(read_error(v, key)),
-        Kind::Obj => value.as_object().and_then(|o| o.get(key)),
+        Kind::Obj => {
+            let o = value.as_object();
+            match o.and_then(|m| {
+                (m.len() == 1)
+                    .then(|| m.get("$object"))
+                    .flatten()
+                    .and_then(Value::as_object)
+            }) {
+                Some(inner) => inner.get(key),
+                None => o.and_then(|m| m.get(key)),
+            }
+        }
         Kind::Arr => index_of(key).and_then(|i| value.as_array().and_then(|a| a.get(i))),
         _ => None,
     })
@@ -149,7 +152,15 @@ pub fn has(v: Option<&Value>, key: &str) -> Result<bool, String> {
     let value = v.filter(|v| matches!(kind(v), Kind::Obj | Kind::Arr | Kind::Other));
     match value {
         Some(value) => Ok(match kind(value) {
-            Kind::Obj => value.as_object().is_some_and(|o| o.contains_key(key)),
+            Kind::Obj => value.as_object().is_some_and(|o| {
+                if o.len() == 1
+                    && let Some(Value::Object(inner)) = o.get("$object")
+                {
+                    inner.contains_key(key)
+                } else {
+                    o.contains_key(key)
+                }
+            }),
             Kind::Arr => {
                 key == "length"
                     || index_of(key).is_some_and(|i| value.as_array().is_some_and(|a| i < a.len()))

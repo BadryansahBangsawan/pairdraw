@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/fig",
+  "unit": "paints.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-convert-paints-rs",
+  "exports": [
+    {
+      "name": "convertFillsWith",
+      "file": "paints.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "paints",
+          "ts_type": "unknown[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "colors",
+          "ts_type": "(Readonly<Record<string, DriverColor | null>> | null)",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "convertStrokesWith",
+      "file": "paints.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "paints",
+          "ts_type": "unknown[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "align",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "cap",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "join",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "dashPattern",
+          "ts_type": "number[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "colors",
+          "ts_type": "(Readonly<Record<string, DriverColor | null>> | null)",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

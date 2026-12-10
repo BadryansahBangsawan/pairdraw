@@ -2,6 +2,7 @@
 //! readers and deliveries (`scene`), and the matrices behind absolute coordinates (`matrix`),
 //! matching `packages/scene-graph/src/`.
 
+pub mod instance_fields;
 pub mod matrix;
 pub mod scene;
 pub mod types;

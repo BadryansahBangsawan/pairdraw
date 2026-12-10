@@ -1,0 +1,152 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/design-memory/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-design-memory-rs",
+  "exports": [
+    {
+      "name": "isColor",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "value is Color",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "designViolations",
+      "file": "packages/core/src/design-memory/check.ts",
+      "line": 134,
+      "reason": "uses `DesignRules`, which mentions `DESIGN_MEMORY_ENFORCEMENTS`, a class or library type"
+    },
+    {
+      "name": "checkDesignEdit",
+      "file": "packages/core/src/design-memory/check.ts",
+      "line": 312,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "checkDesignValues",
+      "file": "packages/core/src/design-memory/check.ts",
+      "line": 351,
+      "reason": "uses `DesignRules`, which mentions `DESIGN_MEMORY_ENFORCEMENTS`, a class or library type"
+    },
+    {
+      "name": "describeDesignMemory",
+      "file": "packages/core/src/design-memory/describe.ts",
+      "line": 40,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "distilDesignValues",
+      "file": "packages/core/src/design-memory/distil.ts",
+      "line": 28,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "proposesValue",
+      "file": "packages/core/src/design-memory/distil.ts",
+      "line": 61,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "currentDesignRules",
+      "file": "packages/core/src/design-memory/document.ts",
+      "line": 66,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createDesignGuard",
+      "file": "packages/core/src/design-memory/guard.ts",
+      "line": 85,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "DesignMemoryRefusalError",
+      "file": "packages/core/src/design-memory/refusal.ts",
+      "line": 60,
+      "reason": "class: extends another class, public field `name`, public parameter properties"
+    },
+    {
+      "name": "describeDesignViolation",
+      "file": "packages/core/src/design-memory/refusal.ts",
+      "line": 35,
+      "reason": "uses `DesignViolation`, which mentions `DESIGN_MEMORY_GROUPS`, a class or library type"
+    },
+    {
+      "name": "describeDesignWarnings",
+      "file": "packages/core/src/design-memory/refusal.ts",
+      "line": 85,
+      "reason": "uses `DesignViolation`, which mentions `DESIGN_MEMORY_GROUPS`, a class or library type"
+    },
+    {
+      "name": "variableValues",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 86,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "styleValues",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 118,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "isStyleNode",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 129,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveDesignRules",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 179,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "nearestColor",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 244,
+      "reason": "uses `DesignGroupRules`, which mentions `DESIGN_MEMORY_ENFORCEMENTS`, a class or library type"
+    },
+    {
+      "name": "nearestNumber",
+      "file": "packages/core/src/design-memory/rules.ts",
+      "line": 266,
+      "reason": "uses `DesignGroupRules`, which mentions `DESIGN_MEMORY_ENFORCEMENTS`, a class or library type"
+    },
+    {
+      "name": "designValues",
+      "file": "packages/core/src/design-memory/values.ts",
+      "line": 154,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "designValueKey",
+      "file": "packages/core/src/design-memory/values.ts",
+      "line": 169,
+      "reason": "uses `DESIGN_MEMORY_GROUPS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "copiedValueKey",
+      "file": "packages/core/src/design-memory/values.ts",
+      "line": 177,
+      "reason": "uses `DesignValue`, which mentions `DESIGN_MEMORY_GROUPS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

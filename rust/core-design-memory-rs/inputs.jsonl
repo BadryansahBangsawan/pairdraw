@@ -1,0 +1,17 @@
+{"fn":"isColor","args":[{"r":1,"g":0.5,"b":0,"a":1}]}
+{"fn":"isColor","args":[{"r":1,"g":0.5,"b":0}]}
+{"fn":"isColor","args":[{"r":1,"g":0.5}]}
+{"fn":"isColor","args":[{"g":0.5,"b":0}]}
+{"fn":"isColor","args":[{"r":{"$undefined":true},"g":null,"b":"x"}]}
+{"fn":"isColor","args":[{"R":1,"G":1,"B":1}]}
+{"fn":"isColor","args":[{"$map":[["r",1],["g",1],["b",1]]}]}
+{"fn":"isColor","args":[{"$set":["r","g","b"]}]}
+{"fn":"isColor","args":[["r","g","b"]]}
+{"fn":"isColor","args":["rgb"]}
+{"fn":"isColor","args":[{"$undefined":true}]}
+{"fn":"isColor","args":[null]}
+{"fn":"isColor","args":[0]}
+{"fn":"isColor","args":[true]}
+{"fn":"isColor","args":[{"type":"VARIABLE_ALIAS","id":"1:2"}]}
+{"fn":"isColor","args":[{"$bytes":[1,2,3]}]}
+{"fn":"isColor","args":[{"$date":"2024-01-02T03:04:05.006Z"}]}

@@ -77,6 +77,71 @@ pub fn font_weight_match_order(weight: f64) -> napi::Result<Vec<f64>> {
     })
 }
 
+/// `facesFromStyles`.
+#[napi(js_name = "facesFromStyles")]
+pub fn faces_from_styles(styles: Vec<String>) -> napi::Result<String> {
+    run(move || {
+        let out = port::faces_from_styles(styles)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `standardFace`.
+#[napi(js_name = "standardFace")]
+pub fn standard_face(weight: f64, italic: bool) -> napi::Result<String> {
+    run(move || {
+        let out = port::standard_face(weight, italic)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `standardFaces`.
+#[napi(js_name = "standardFaces")]
+pub fn standard_faces(styles: Vec<String>) -> napi::Result<String> {
+    run(move || {
+        let out = port::standard_faces(styles)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `fontFaceFromFigmaFontName`.
+#[napi(js_name = "fontFaceFromFigmaFontName")]
+pub fn font_face_from_figma_font_name(font_name: String) -> napi::Result<String> {
+    run(move || {
+        let font_name = crate::js::from_json(&font_name)?;
+        let out = port::font_face_from_figma_font_name(font_name)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `chooseLocalFontMatch`.
+#[napi(js_name = "chooseLocalFontMatch")]
+pub fn choose_local_font_match(
+    fonts: String,
+    family: String,
+    style: Option<String>,
+) -> napi::Result<String> {
+    run(move || {
+        let fonts = crate::js::from_json(&fonts)?;
+        let out = port::choose_local_font_match(fonts, family, style)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `findLocalFont`.
+#[napi(js_name = "findLocalFont")]
+pub fn find_local_font(
+    fonts: String,
+    family: String,
+    style: Option<String>,
+) -> napi::Result<String> {
+    run(move || {
+        let fonts = crate::js::from_json(&fonts)?;
+        let out = port::find_local_font(fonts, family, style)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -261,6 +326,117 @@ pub fn font_weight_match_order_wire() -> napi::Result<f64> {
         for x0 in out.iter() {
             w.f64(*x0);
         }
+        Ok(())
+    })
+}
+
+static S_FACES_FROM_STYLES_OUT: wire::Schema =
+    wire::Schema::List(&wire::Schema::Obj(&[("style", wire::Schema::Str16)]));
+
+/// `facesFromStyles` over the binary wire.
+#[napi(js_name = "facesFromStylesWire")]
+pub fn faces_from_styles_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let styles: Vec<String> = r.list(|r| r.string16())?;
+        let out = &port::faces_from_styles(styles)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_FACES_FROM_STYLES_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
+static S_STANDARD_FACE_OUT: wire::Schema = wire::Schema::Obj(&[("style", wire::Schema::Str16)]);
+
+/// `standardFace` over the binary wire.
+#[napi(js_name = "standardFaceWire")]
+pub fn standard_face_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let weight: f64 = r.f64()?;
+        let italic: bool = r.bool()?;
+        let out = &port::standard_face(weight, italic)?;
+        wire::write_value(w, out, &S_STANDARD_FACE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_STANDARD_FACES_OUT: wire::Schema =
+    wire::Schema::List(&wire::Schema::Obj(&[("style", wire::Schema::Str16)]));
+
+/// `standardFaces` over the binary wire.
+#[napi(js_name = "standardFacesWire")]
+pub fn standard_faces_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let styles: Vec<String> = r.list(|r| r.string16())?;
+        let out = &port::standard_faces(styles)?;
+        w.tag(1);
+        w.count(out.len());
+        for x0 in out.iter() {
+            wire::write_value(w, x0, S_STANDARD_FACES_OUT.inner())?;
+        }
+        Ok(())
+    })
+}
+
+static S_FONT_FACE_FROM_FIGMA_FONT_NAME_0: wire::Schema = wire::Schema::Dyn;
+static S_FONT_FACE_FROM_FIGMA_FONT_NAME_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("family", wire::Schema::Str16),
+    ("style", wire::Schema::Str16),
+    ("postscriptName", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `fontFaceFromFigmaFontName` over the binary wire.
+#[napi(js_name = "fontFaceFromFigmaFontNameWire")]
+pub fn font_face_from_figma_font_name_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let font_name: serde_json::Value =
+            wire::read_value(r, &S_FONT_FACE_FROM_FIGMA_FONT_NAME_0)?;
+        let out = &port::font_face_from_figma_font_name(font_name)?;
+        wire::write_value(w, out, &S_FONT_FACE_FROM_FIGMA_FONT_NAME_OUT)?;
+        Ok(())
+    })
+}
+
+static S_CHOOSE_LOCAL_FONT_MATCH_0: wire::Schema = wire::Schema::List(&wire::Schema::Obj(&[
+    ("family", wire::Schema::Str16),
+    ("style", wire::Schema::Str16),
+]));
+static S_CHOOSE_LOCAL_FONT_MATCH_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("family", wire::Schema::Str16),
+    ("style", wire::Schema::Str16),
+]));
+
+/// `chooseLocalFontMatch` over the binary wire.
+#[napi(js_name = "chooseLocalFontMatchWire")]
+pub fn choose_local_font_match_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let fonts: Vec<serde_json::Value> =
+            r.list(|r| wire::read_value(r, S_CHOOSE_LOCAL_FONT_MATCH_0.inner()))?;
+        let family: String = r.string16()?;
+        let style: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::choose_local_font_match(fonts, family, style)?;
+        wire::write_value(w, out, &S_CHOOSE_LOCAL_FONT_MATCH_OUT)?;
+        Ok(())
+    })
+}
+
+static S_FIND_LOCAL_FONT_0: wire::Schema =
+    wire::Schema::List(&wire::Schema::Obj(&[("fullName", wire::Schema::Str16)]));
+static S_FIND_LOCAL_FONT_OUT: wire::Schema =
+    wire::Schema::OptJs(&wire::Schema::Obj(&[("fullName", wire::Schema::Str16)]));
+
+/// `findLocalFont` over the binary wire.
+#[napi(js_name = "findLocalFontWire")]
+pub fn find_local_font_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let fonts: Vec<serde_json::Value> =
+            r.list(|r| wire::read_value(r, S_FIND_LOCAL_FONT_0.inner()))?;
+        let family: String = r.string16()?;
+        let style: Option<String> = r.opt_js(|r| r.string16())?;
+        let out = &port::find_local_font(fonts, family, style)?;
+        wire::write_value(w, out, &S_FIND_LOCAL_FONT_OUT)?;
         Ok(())
     })
 }

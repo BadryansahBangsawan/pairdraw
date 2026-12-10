@@ -25,6 +25,66 @@
       "uses_instanceof": false
     },
     {
+      "name": "facesFromStyles",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "styles",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FamilyFace[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "standardFace",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "weight",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "italic",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FamilyFace",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "standardFaces",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "styles",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FamilyFace[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "hasFamilyFace",
       "file": "packages/core/src/text/font/faces.ts",
       "line": 47,
@@ -85,6 +145,24 @@
       "uses_instanceof": false
     },
     {
+      "name": "fontFaceFromFigmaFontName",
+      "file": "packages/core/src/text/font/faces.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "fontName",
+          "ts_type": "{\n  family?: string\n  style?: string\n  postscript?: string\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "FontFaceRef",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "fontFaceRenderFamily",
       "file": "packages/core/src/text/font/faces.ts",
       "line": 94,
@@ -121,6 +199,66 @@
         }
       ],
       "returns": "readonly number[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "chooseLocalFontMatch",
+      "file": "packages/core/src/text/font/style.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "fonts",
+          "ts_type": "(FontFamilyStyle)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(FontFamilyStyle) | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "findLocalFont",
+      "file": "packages/core/src/text/font/style.ts",
+      "line": 104,
+      "params": [
+        {
+          "name": "fonts",
+          "ts_type": "(NamedLocalFont)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "family",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "style",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(NamedLocalFont) | undefined",
       "is_async": false,
       "is_generator": false,
       "type_params": [],
@@ -190,34 +328,10 @@
       "reason": "reads the fontManager singleton"
     },
     {
-      "name": "facesFromStyles",
-      "file": "packages/core/src/text/font/faces.ts",
-      "line": 28,
-      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs"
-    },
-    {
-      "name": "standardFace",
-      "file": "packages/core/src/text/font/faces.ts",
-      "line": 38,
-      "reason": "needs standardStyleName from scene-graph font-style (napi crate font-style-rs only)"
-    },
-    {
-      "name": "standardFaces",
-      "file": "packages/core/src/text/font/faces.ts",
-      "line": 43,
-      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs"
-    },
-    {
-      "name": "fontFaceFromFigmaFontName",
-      "file": "packages/core/src/text/font/faces.ts",
-      "line": 80,
-      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs"
-    },
-    {
       "name": "browserFaceDescriptors",
       "file": "packages/core/src/text/font/faces.ts",
       "line": 109,
-      "reason": "needs parseFontStyle/standardStyleName/namesWidth from scene-graph font-style, ported only in napi crate font-style-rs; also takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
     },
     {
       "name": "fontFeatureTags",
@@ -439,25 +553,13 @@
       "name": "withHarfBuzz",
       "file": "packages/core/src/text/font/reads.ts",
       "line": 39,
-      "reason": "generic over `T`: values of any shape, functions included"
+      "reason": "takes a Promise and loads the HarfBuzz WASM module (module state)"
     },
     {
       "name": "UnsupportedFontFormatError",
       "file": "packages/core/src/text/font/sources.ts",
       "line": 30,
       "reason": "class: extends another class, public field `reason`"
-    },
-    {
-      "name": "chooseLocalFontMatch",
-      "file": "packages/core/src/text/font/style.ts",
-      "line": 48,
-      "reason": "needs parseFontStyle/namesWeight/namesWidth/normalizeFontFamily from font-style (napi crate font-style-rs only)"
-    },
-    {
-      "name": "findLocalFont",
-      "file": "packages/core/src/text/font/style.ts",
-      "line": 104,
-      "reason": "needs font-style helpers via chooseLocalFontMatch and styleSpelling (napi crate font-style-rs only)"
     },
     {
       "name": "fontTableView",
@@ -487,7 +589,7 @@
       "name": "hasNamedInstance",
       "file": "packages/core/src/text/font/variation.ts",
       "line": 152,
-      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {}); needs styleSpelling (font-style-rs only)"
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
     },
     {
       "name": "namedInstances",
@@ -499,7 +601,7 @@
       "name": "namedInstanceVariations",
       "file": "packages/core/src/text/font/variation.ts",
       "line": 179,
-      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {}); needs styleSpelling/styleToWeight (font-style-rs only)"
+      "reason": "takes an ArrayBuffer, which the bindings' marker JSON has no tag for (it crosses as {})"
     },
     {
       "name": "sfntFontName",

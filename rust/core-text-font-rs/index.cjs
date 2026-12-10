@@ -63,6 +63,12 @@ module.exports = { ...native }
 const specs = {
   hasFamilyFace: [[1, 0, 0], 'json', false],
   nearestFamilyFace: [[1, 0, 0], 'json', false],
+  facesFromStyles: [[0], 'json', false],
+  standardFace: [[0, 0], 'json', false],
+  standardFaces: [[0], 'json', false],
+  fontFaceFromFigmaFontName: [[1], 'json', false],
+  chooseLocalFontMatch: [[1, 0, 0], 'json', false],
+  findLocalFont: [[1, 0, 0], 'json', false],
 }
 const classes = {
 
@@ -507,6 +513,468 @@ module.exports.fontWeightMatchOrder = function fontWeightMatchOrder (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `facesFromStyles`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.facesFromStyles
+const call = native.facesFromStylesWire
+const encode = (a0) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (typeof v0 !== 'string') return false
+wStr(v0)
+}
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["style"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.facesFromStyles = function facesFromStyles (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of facesFromStyles has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `standardFace`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.standardFace
+const call = native.standardFaceWire
+const encode = (a0, a1) => {
+at = 0
+if (typeof a0 !== 'number') return false
+wF64(a0)
+if (typeof a1 !== 'boolean') return false
+wU8(a1 ? 1 : 0)
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rStr()
+o0["style"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.standardFace = function standardFace (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `standardFaces`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.standardFaces
+const call = native.standardFacesWire
+const encode = (a0) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (typeof v0 !== 'string') return false
+wStr(v0)
+}
+return true
+}
+const decode = () => {
+let t
+if (rU8() === 0) t = null
+else {
+const n0 = rU32()
+const a0 = new Array(n0)
+for (let i0 = 0; i0 < n0; i0++) {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["style"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+a0[i0] = v0
+}
+t = a0
+}
+return t
+}
+module.exports.standardFaces = function standardFaces (a0) {
+  if (illFormed(a0)) throw new TypeError('argument 1 of standardFaces has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `fontFaceFromFigmaFontName`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.fontFaceFromFigmaFontName
+const call = native.fontFaceFromFigmaFontNameWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rStr()
+o0["family"] = v0
+break
+}
+case 1: {
+let v0
+v0 = rStr()
+o0["style"] = v0
+break
+}
+case 2: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["postscriptName"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.fontFaceFromFigmaFontName = function fontFaceFromFigmaFontName (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `chooseLocalFontMatch`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.chooseLocalFontMatch
+const call = native.chooseLocalFontMatchWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
+{
+const at1 = at
+wU8(0)
+let n1 = 0, r1 = 0
+for (const k1 in v0) {
+switch (k1) {
+case "family": {
+wU8(0)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+case "style": {
+wU8(1)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+default: return false
+}
+if (++n1 > 255) return false
+}
+if (r1 !== 2) return false
+iv.setUint8(at1, n1)
+}
+}
+if (typeof a1 !== 'string') return false
+wStr(a1)
+if (a2 === undefined) {
+wU8(0)
+} else if (a2 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a2 !== 'string') return false
+wStr(a2)
+}
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["family"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rStr()
+o1["style"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.chooseLocalFontMatch = function chooseLocalFontMatch (a0, a1, a2) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of chooseLocalFontMatch has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a2)) throw new TypeError('argument 3 of chooseLocalFontMatch has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `findLocalFont`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.findLocalFont
+const call = native.findLocalFontWire
+const encode = (a0, a1, a2) => {
+at = 0
+if (!Array.isArray(a0)) return false
+wU8(1)
+wU32(a0.length)
+for (let i0 = 0; i0 < a0.length; i0++) {
+const v0 = a0[i0]
+if (v0 === null || typeof v0 !== 'object' || Array.isArray(v0)) return false
+{
+const at1 = at
+wU8(0)
+let n1 = 0, r1 = 0
+for (const k1 in v0) {
+switch (k1) {
+case "fullName": {
+wU8(0)
+r1++
+const f1 = v0[k1]
+if (typeof f1 !== 'string') return false
+wStr(f1)
+break
+}
+default: return false
+}
+if (++n1 > 255) return false
+}
+if (r1 !== 1) return false
+iv.setUint8(at1, n1)
+}
+}
+if (typeof a1 !== 'string') return false
+wStr(a1)
+if (a2 === undefined) {
+wU8(0)
+} else if (a2 === null) {
+return false
+wU8(2)
+} else {
+wU8(1)
+if (typeof a2 !== 'string') return false
+wStr(a2)
+}
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rStr()
+o1["fullName"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.findLocalFont = function findLocalFont (a0, a1, a2) {
+  if (illFormed(a1)) throw new TypeError('argument 2 of findLocalFont has a lone surrogate, which a Rust String cannot hold')
+  if (illFormed(a2)) throw new TypeError('argument 3 of findLocalFont has a lone surrogate, which a Rust String cannot hold')
+  try {
+    if (arguments.length <= 3 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

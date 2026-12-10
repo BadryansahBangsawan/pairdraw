@@ -12,8 +12,9 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 napi = "3"
 napi-derive = "3"
-serde = "1"
 js-value = { path = "../shared/js-value" }
+sg-font-style = { path = "../shared/sg-font-style" }
+serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [build-dependencies]

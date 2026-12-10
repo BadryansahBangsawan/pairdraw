@@ -1,0 +1,23 @@
+[package]
+name = "sg-css"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The CSS value helpers of packages/scene-graph/src/css/ on postcss-value-parser 4.2.0 and culori, as plain Rust"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+culori = { path = "../culori" }
+ferrigura-jsmath = "0.11"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_code = "forbid"

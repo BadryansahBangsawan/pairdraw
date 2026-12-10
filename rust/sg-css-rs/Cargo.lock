@@ -391,16 +391,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "sg-css-rs"
+name = "sg-css"
 version = "0.1.0"
 dependencies = [
  "culori",
  "ferrigura-jsmath",
+ "serde_json",
+]
+
+[[package]]
+name = "sg-css-rs"
+version = "0.1.0"
+dependencies = [
  "napi",
  "napi-build",
  "napi-derive",
  "serde",
  "serde_json",
+ "sg-css",
 ]
 
 [[package]]

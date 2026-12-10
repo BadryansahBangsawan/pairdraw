@@ -135,7 +135,11 @@ pub fn create_resize_snapshot(node: &SceneNode) -> GraphResult<SceneNode> {
         flip_x: bool_or(&node.flip_x),
         flip_y: bool_or(&node.flip_y),
         vector_network: Field::Value(match &node.vector_network {
-            Field::Value(Some(network)) => Some(network.clone()),
+            Field::Value(Some(network)) => {
+                let mut copy = network.clone();
+                copy.rebuild_regions();
+                Some(copy)
+            }
             _ => None,
         }),
         fill_geometry: Field::Value(fill_geometry),

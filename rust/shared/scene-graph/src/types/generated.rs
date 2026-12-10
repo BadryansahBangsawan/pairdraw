@@ -6533,6 +6533,8 @@ fn encode_vector_network(x: &VectorNetwork, out: &mut Vec<u16>) {
 pub struct VectorRegion {
     pub loops: Vec<Vec<f64>>,
     pub winding_rule: WindingRule,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_vector_region(v: Val, p: &Path<'_>, desc: &str) -> Result<VectorRegion, String> {
@@ -6541,11 +6543,16 @@ fn decode_vector_region(v: Val, p: &Path<'_>, desc: &str) -> Result<VectorRegion
     };
     let mut f_loops = None;
     let mut f_winding_rule = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
-            Some("loops") => f_loops = Some(d_vec_vec_num(value, &at, "number[][]")?),
+            Some("loops") => {
+                key_order.saw("loops");
+                f_loops = Some(d_vec_vec_num(value, &at, "number[][]")?)
+            }
             Some("windingRule") => {
+                key_order.saw("windingRule");
                 f_winding_rule = Some(dec_enum::<WindingRule>(value, &at, "WindingRule")?)
             }
             _ => return Err(unknown_field(&at)),
@@ -6556,6 +6563,7 @@ fn decode_vector_region(v: Val, p: &Path<'_>, desc: &str) -> Result<VectorRegion
     Ok(VectorRegion {
         loops: f_loops,
         winding_rule: f_winding_rule,
+        key_order,
     })
 }
 

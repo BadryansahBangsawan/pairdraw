@@ -73,6 +73,27 @@ impl fmt::Display for JsString {
 
 /// A `Record<string, T>` object: its entries in JavaScript key order (array-index keys first,
 /// ascending, then insertion order).
+/// The order a typed object's keys were stored in, for the few types TS serialises as stored
+/// (ADR-029, update 2026-12-10). It takes no part in equality, as `isEqual` ignores key order,
+/// nor in the canonical encoding.
+#[derive(Clone, Debug, Default)]
+pub struct KeyOrder(pub Vec<&'static str>);
+
+impl KeyOrder {
+    /// Records `key` the first time it is seen, as a repeated JSON key keeps its first place.
+    pub fn saw(&mut self, key: &'static str) {
+        if !self.0.contains(&key) {
+            self.0.push(key);
+        }
+    }
+}
+
+impl PartialEq for KeyOrder {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Record<T>(pub Vec<(JsString, T)>);
 

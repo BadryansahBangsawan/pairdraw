@@ -1,7 +1,11 @@
 /**
  * Inputs for the S5 leftovers: a fixed-seed generator of graphs with connectors routed between
- * shapes, free points and missing layers, and frames with layout guides; hand scripts for every
- * argument error; and the probe that runs these reads on a list of nodes.
+ * shapes, free points and missing layers, icon frames whose paths are edited after their glyph
+ * is stamped, and frames with layout guides; hand scripts for every argument error; and the probe
+ * that runs these reads on a list of nodes.
+ *
+ * Vector regions come in both key orders: an icon's glyph hashes `JSON.stringify` of them, which
+ * keeps the order they were stored in (ADR-029, update 2026-12-10).
  */
 import { prng } from '../core/generate.ts'
 
@@ -18,6 +22,7 @@ const CAPS = [
   'CIRCLE_FILLED'
 ]
 const LABELS = ['', 'Hi', 'A longer label']
+const WINDING_RULES = ['NONZERO', 'EVENODD']
 const HIT_POINTS = [
   [0, 0],
   [60, 40],
@@ -46,7 +51,7 @@ const GRIDS: unknown[] = [
 export function probeThree(ids: readonly string[]): unknown[] {
   const ops: unknown[] = []
   for (const id of ids) {
-    ops.push({ op: 'connectorRoute', id })
+    ops.push({ op: 'connectorRoute', id }, { op: 'iconGlyph', id }, { op: 'isIconModified', id })
     for (const lineType of LINE_TYPES) ops.push({ op: 'routeConnector', id, lineType, strokeWeight: 4 })
     for (const [x, y] of HIT_POINTS) ops.push({ op: 'hitsConnectorLine', id, x, y })
     ops.push({ op: 'hitsConnectorLine', id, x: 60, y: 40, pad: 90 })
@@ -175,10 +180,76 @@ export function generatePartThreeScripts(seed: number, count: number): unknown[]
       }
       script.push({ op: 'routeConnector', id: connector, lineType: pick(LINE_TYPES), strokeWeight: pick([1, 3, 8, 12]) })
     }
+    // An icon frame and its paths.
+    const icon = add('FRAME', '0:2', {
+      width: 24,
+      height: 24,
+      pluginData: [
+        { pluginId: 'pairdraw', key: 'icon', value: JSON.stringify(chance(0.3) ? { name: 'mdi:cat', glyph: 'abcd1234' } : { name: 'mdi:cat' }) }
+      ]
+    })
+    const paths: string[] = []
+    const pathCount = Math.floor(random() * 3)
+    for (let i = 0; i < pathCount; i++) {
+      const vertexCount = Math.floor(random() * 4)
+      const vertices = Array.from({ length: vertexCount }, () => ({
+        x: pick([0, 1.0004, 3.3333, 12, 24, -2.5]),
+        y: pick([0, 0.1, 7.77777, 24]),
+        ...(chance(0.3) ? { strokeCap: pick(['ROUND', 'NONE']) } : {})
+      }))
+      const segments = vertexCount > 1
+        ? Array.from({ length: vertexCount - 1 }, (_, index) => ({
+            start: index,
+            end: index + 1,
+            tangentStart: { x: pick([0, 1.23456]), y: 0 },
+            tangentEnd: { x: 0, y: pick([0, -2.5]) }
+          }))
+        : []
+      const region = () => {
+        const loops = [Array.from({ length: 1 + Math.floor(random() * 3) }, (_, index) => index)]
+        const windingRule = pick(WINDING_RULES)
+        return chance(0.5) ? { loops, windingRule } : { windingRule, loops }
+      }
+      const regions = chance(0.6) ? Array.from({ length: 1 + Math.floor(random() * 2) }, region) : []
+      paths.push(
+        add('VECTOR', icon, {
+          vectorNetwork: chance(0.85) ? { vertices, segments, regions } : null,
+          fills: chance(0.6)
+            ? [{ type: 'SOLID', color: { r: 0.2, g: 0.4, b: 0.6, a: 1 }, opacity: pick([1, 0.33333]), visible: true, blendMode: pick(['NORMAL', 'MULTIPLY']) }]
+            : [],
+          strokes: chance(0.5)
+            ? [{ type: 'SOLID', align: 'CENTER', weight: pick([1, 2]), color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, dashPattern: pick([[], [2, 2]]) }]
+            : [],
+          rotation: pick([0, 0, 12.3456]),
+          opacity: pick([1, 0.5]),
+          ...(chance(0.4) ? { pluginData: [{ pluginId: 'pairdraw', key: 'iconTint', value: JSON.stringify(pick([['fill'], ['stroke', 'fill'], []])) }] } : {})
+        })
+      )
+    }
+    script.push({ op: 'iconGlyph', id: icon }, { op: 'isIconModified', id: icon }, { op: 'stampIconGlyph', id: icon })
+    script.push({ op: 'isIconModified', id: icon })
+    if (paths.length > 0) {
+      const path = pick(paths)
+      script.push({ op: 'updateNode', id: path, changes: pick([{ x: 5 }, { opacity: 0.25 }, { strokeWeight: 9 }, { visible: false }]) })
+      script.push({ op: 'isIconModified', id: icon }, { op: 'iconGlyph', id: icon })
+    }
     script.push(...probeThree(ids.slice(0, 12)))
     scripts.push(script)
   }
   return scripts
+}
+
+const ICON = { pluginId: 'pairdraw', key: 'icon', value: JSON.stringify({ name: 'mdi:cat' }) }
+
+/** A square path with `regions`. */
+function network(regions: unknown[]): unknown {
+  const corner = (x: number, y: number) => ({ x, y })
+  const edge = (start: number, end: number) => ({ start, end, tangentStart: corner(0, 0), tangentEnd: corner(0, 0) })
+  return {
+    vertices: [corner(0, 0), corner(10, 0), corner(10, 10), corner(0, 10)],
+    segments: [edge(0, 1), edge(1, 2), edge(2, 3), edge(3, 0)],
+    regions
+  }
 }
 
 const BOUND = { nodeId: '0:3', magnet: 'AUTO', position: { x: 0, y: 0 } }
@@ -249,6 +320,34 @@ export function partThreeHandScripts(): unknown[][] {
       { op: 'layoutGridCount', id: '0:3', grid: 0 },
       { op: 'layoutGridCount', id: '0:3', grid: -2 },
       { op: 'layoutGridCount', id: '0:3', grid: 0.5 }
+    ],
+    [
+      { op: 'createNode', type: 'FRAME', parent: '0:2', overrides: {} },
+      { op: 'stampIconGlyph', id: '0:3' },
+      { op: 'iconGlyph', id: '0:3' },
+      { op: 'isIconModified', id: '0:3' },
+      { op: 'stampIconGlyph', id: 'nope' },
+      { op: 'createNode', type: 'VECTOR', parent: '0:3', overrides: { fills: { $undefined: true } } },
+      { op: 'iconGlyph', id: '0:3' }
+    ],
+    [
+      // The same path with its regions stored in each key order hashes differently, as in TS.
+      { op: 'createNode', type: 'FRAME', parent: '0:2', overrides: { pluginData: [ICON] } },
+      { op: 'createNode', type: 'FRAME', parent: '0:2', overrides: { pluginData: [ICON] } },
+      { op: 'createNode', type: 'VECTOR', parent: '0:3', overrides: { vectorNetwork: network([{ loops: [[0, 1, 2, 3]], windingRule: 'NONZERO' }]) } },
+      { op: 'createNode', type: 'VECTOR', parent: '0:4', overrides: { vectorNetwork: network([{ windingRule: 'NONZERO', loops: [[0, 1, 2, 3]] }]) } },
+      { op: 'iconGlyph', id: '0:3' },
+      { op: 'iconGlyph', id: '0:4' },
+      { op: 'stampIconGlyph', id: '0:3' },
+      { op: 'isIconModified', id: '0:3' },
+      // Mixed orders within one network, then a write that replaces them.
+      { op: 'updateNode', id: '0:5', changes: { vectorNetwork: network([{ windingRule: 'EVENODD', loops: [[0, 1]] }, { loops: [[2, 3], [0]], windingRule: 'NONZERO' }]) } },
+      { op: 'isIconModified', id: '0:3' },
+      { op: 'iconGlyph', id: '0:3' },
+      { op: 'updateNode', id: '0:6', changes: { vectorNetwork: network([{ loops: [], windingRule: 'EVENODD' }, { windingRule: 'NONZERO', loops: [[0, 1, 2, 3]] }]) } },
+      { op: 'iconGlyph', id: '0:4' },
+      { op: 'cloneTree', id: '0:4', parent: '0:2' },
+      { op: 'iconGlyph', id: '0:7' }
     ]
   ]
 }

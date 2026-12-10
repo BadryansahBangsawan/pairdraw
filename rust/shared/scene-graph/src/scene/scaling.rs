@@ -243,6 +243,7 @@ fn scaled_network(network: &VectorNetwork, scale: f64) -> VectorNetwork {
         segment.tangent_end.x *= scale;
         segment.tangent_end.y *= scale;
     }
+    copy.rebuild_regions();
     copy
 }
 

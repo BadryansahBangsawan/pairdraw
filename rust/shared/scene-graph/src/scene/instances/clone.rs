@@ -216,7 +216,11 @@ pub(super) fn clone_node_props(
     ))));
     p.put(F::Derivedlayout(V(nullable(&src.derived_layout))));
     p.put(F::Arcdata(V(nullable(&src.arc_data))));
-    p.put(F::Vectornetwork(V(nullable(&src.vector_network))));
+    let mut network = nullable(&src.vector_network);
+    if let Some(network) = &mut network {
+        network.rebuild_regions();
+    }
+    p.put(F::Vectornetwork(V(network)));
     p.put(F::Textpicture(V(nullable(&src.text_picture))));
     p.put(F::Derivedtextglyphs(V(nullable(&src.derived_text_glyphs))));
     p.put(F::Textpathdata(V(nullable(&src.text_path_data))));

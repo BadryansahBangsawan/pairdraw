@@ -286,6 +286,7 @@ fn scaled_network(network: &VectorNetwork, sx: f64, sy: f64) -> VectorNetwork {
         segment.tangent_start = map(&segment.tangent_start);
         segment.tangent_end = map(&segment.tangent_end);
     }
+    copy.rebuild_regions();
     copy
 }
 
@@ -332,7 +333,9 @@ fn follow_vector_geometry(updates: &mut NodePatch, copy: &SceneNode, source: &Sc
         if scaled {
             scaled_network(&n, sx, sy)
         } else {
-            n
+            let mut copy = n;
+            copy.rebuild_regions();
+            copy
         }
     });
     if same_path(&copy.vector_network, network.as_ref()) {

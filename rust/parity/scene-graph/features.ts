@@ -91,6 +91,7 @@ import { hitsConnectorLine } from '../../../packages/scene-graph/src/connectors/
 import { connectorRoute, layoutConnector } from '../../../packages/scene-graph/src/connectors/layout.ts'
 import type { ConnectorPiece } from '../../../packages/scene-graph/src/connectors/pieces.ts'
 import { routeConnector } from '../../../packages/scene-graph/src/connectors/route.ts'
+import { iconGlyph, isIconModified } from '../../../packages/scene-graph/src/icons/glyph.ts'
 import type { ConnectorRouteEnd } from '../../../packages/scene-graph/src/connectors/sides.ts'
 import {
   layoutGridCount,
@@ -531,6 +532,18 @@ const featureOps: ExtraOps = (name, op, run) => {
     case 'layoutGuideLines': {
       const target = node(op, run)
       return encode(layoutGuideLines(target, layoutGrid(op, target)))
+    }
+    // icons/glyph.ts
+    case 'iconGlyph':
+      return encode(iconGlyph(g, node(op, run)))
+    case 'isIconModified':
+      return encode(isIconModified(g, node(op, run)))
+    case 'stampIconGlyph': {
+      const target = node(op, run)
+      const icon = readIcon(target)
+      if (!icon) throw new InvalidOpError('not an icon')
+      g.updateNode(target.id, { pluginData: withIcon(target, { ...icon, glyph: iconGlyph(g, target) }) })
+      return encode(null)
     }
     // connectors/
     case 'createConnector': {

@@ -1642,6 +1642,11 @@ impl Graph {
             }
         }
         props.put(NodeField::Status(Slot::Value(None)));
+        for f in &mut props.0 {
+            if let NodeField::Vectornetwork(Slot::Value(Some(network))) = f {
+                network.rebuild_regions();
+            }
+        }
         r::without_variation_stand_in(&mut props);
         let clone = self.create_node(kind, parent, &props.spread(overrides))?;
         self.copy_applied_bound_paints(&src_id, &clone);

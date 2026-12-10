@@ -292,22 +292,40 @@ function sortedMembers(fields: Member[]): Member[] {
   return [...fields].sort((a, b) => byUnits(a.name, b.name))
 }
 
+/**
+ * Typed objects that also keep the order their keys were stored in, as a JS object does, for TS
+ * code that serialises them as stored: `iconGlyph` hashes `JSON.stringify` of vector regions
+ * (ADR-029, update 2026-12-10). Their canonical encoding is unchanged.
+ */
+const STORED_ORDER = new Set(['VectorRegion'])
+
 function emitObject(type: NamedType & { kind: 'object' }): void {
   const name = rustName(type.name)
+  const ordered = STORED_ORDER.has(type.name)
   const root = type.name === ROOT
   const members = sortedMembers(type.fields).map((m) => slotted(m, root))
   const idents = new Set(members.map((s) => s.ident))
   if (idents.size !== members.length) throw new Error(`${type.name}: member names collide in snake case`)
   const key = refKey({ k: 'ref', name: type.name })
-  const decls = members.map((s) => `    pub ${s.ident}: ${memberType(s)},`).join('\n')
+  const decls =
+    members.map((s) => `    pub ${s.ident}: ${memberType(s)},`).join('\n') +
+    (ordered ? '\n    /// The order its keys were stored in.\n    pub key_order: KeyOrder,' : '')
   // A struct of `Field`s only (the node itself) decodes into its `Default` (every member
   // absent); any other struct collects its members in locals first.
   const allFields = members.every((s) => s.field)
   const slot = (s: Slotted): string => (allFields ? `x.${s.ident}` : `f_${s.ident}`)
-  const locals = allFields
-    ? `    let mut x = ${name}::default();`
-    : members.map((s) => `    let mut f_${s.ident} = ${s.field ? 'Field::Absent' : 'None'};`).join('\n')
-  const arms = members.map((s) => `            Some(${lit(s.member.name)}) => ${slot(s)} = ${memberDecode(s)},`).join('\n')
+  const locals =
+    (allFields
+      ? `    let mut x = ${name}::default();`
+      : members.map((s) => `    let mut f_${s.ident} = ${s.field ? 'Field::Absent' : 'None'};`).join('\n')) +
+    (ordered ? '\n    let mut key_order = KeyOrder::default();' : '')
+  const arms = members
+    .map((s) =>
+      ordered
+        ? `            Some(${lit(s.member.name)}) => {\n                key_order.saw(${lit(s.member.name)});\n                ${slot(s)} = ${memberDecode(s)}\n            }`
+        : `            Some(${lit(s.member.name)}) => ${slot(s)} = ${memberDecode(s)},`
+    )
+    .join('\n')
   const checks = members
     .filter((s) => !s.member.optional)
     .map((s) =>
@@ -316,7 +334,9 @@ function emitObject(type: NamedType & { kind: 'object' }): void {
         : `    let f_${s.ident} = need(f_${s.ident}, p, ${lit(s.member.name)})?;`
     )
     .join('\n')
-  const result = allFields ? '    Ok(x)' : `    Ok(${name} {\n${members.map((s) => `        ${s.ident}: f_${s.ident},`).join('\n')}\n    })`
+  const result = allFields
+    ? '    Ok(x)'
+    : `    Ok(${name} {\n${members.map((s) => `        ${s.ident}: f_${s.ident},`).join('\n')}${ordered ? '\n        key_order,' : ''}\n    })`
   const writes = members
     .map((s) => `    o.${s.field ? 'field' : 'member'}(${lit(s.member.name)}, &x.${s.ident}, ${encFn(s.inner)});`)
     .join('\n')

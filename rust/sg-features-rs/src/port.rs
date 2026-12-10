@@ -274,6 +274,21 @@ fn feature_ops(_: &mut Script, graph: &mut Graph, name: &str, op: Op<'_>) -> Opt
         "figJamLineStyle" => {
             node(graph, op).and_then(|n| figjam::fig_jam_line_style(n).map(enc_str))
         }
+        "stampIconGlyph" => (|| {
+            let target = node(graph, op)?;
+            let Some(JsValue::Object(mut icon)) = icons::read_icon(target) else {
+                return Err(invalid("not an icon"));
+            };
+            let glyph = graph.icon_glyph(target, &mut locale_order)?;
+            icon.insert("glyph", JsValue::string(&glyph));
+            let data = icons::with_icon(target, Some(&JsValue::Object(icon)))?;
+            let id = text(op, "id")?;
+            graph.update_node(
+                &id,
+                NodePatch(vec![NodeField::Plugindata(Slot::Value(data))]),
+            )?;
+            Ok("null".into())
+        })(),
         "createConnector" => (|| {
             let ends = node_fields(op, "ends")?;
             let mut start = None;
@@ -905,6 +920,10 @@ fn part_two(graph: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
                 .collect();
             Ok(format!("[{}]", parts.join(",")))
         })(),
+        "iconGlyph" => (|| Ok(enc_str(&g.icon_glyph(node(g, op)?, &mut locale_order)?)))(),
+        "isIconModified" => {
+            (|| Ok(g.is_icon_modified(node(g, op)?, &mut locale_order)?.to_string()))()
+        }
         "connectorRoute" => (|| {
             let Some(route) = g.connector_route(node(g, op)?)? else {
                 return Ok("null".into());
@@ -982,7 +1001,7 @@ fn part_two(graph: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
     })
 }
 
-/// Port of `runFeaturesScript` (`features.ts:645`).
+/// Port of `runFeaturesScript` (`features.ts:658`).
 pub fn run_features_script(script: String) -> Result<String, String> {
     sg_script::run_graph_script_with(&script, feature_ops)
 }

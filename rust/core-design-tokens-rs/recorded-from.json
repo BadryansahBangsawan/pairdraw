@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/io/formats/design-tokens/",
+  "files": 20,
+  "fingerprint": "f7562959e553d998",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 2917,
+  "cases_hash": "22300bfe8e97da3a",
+  "generated": 2917,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -1,0 +1,416 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/io/formats/design-tokens/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-design-tokens-rs",
+  "exports": [
+    {
+      "name": "referencePath",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 22,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodeFontWeight",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 115,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decodeFontFamily",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 121,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "variableTypeOf",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 168,
+      "params": [
+        {
+          "name": "token",
+          "ts_type": "ReadToken",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "('COLOR' | 'FLOAT' | 'STRING' | 'BOOLEAN') | ('unsupported-type' | 'invalid-value') | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tokenPath",
+      "file": "packages/core/src/io/formats/design-tokens/paths.ts",
+      "line": 13,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pathName",
+      "file": "packages/core/src/io/formats/design-tokens/paths.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fileSegment",
+      "file": "packages/core/src/io/formats/design-tokens/paths.ts",
+      "line": 27,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tokenTree",
+      "file": "packages/core/src/io/formats/design-tokens/paths.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "tokens",
+          "ts_type": "ReadonlyArray<{ path: readonly string[]; token: unknown }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tokenReference",
+      "file": "packages/core/src/io/formats/design-tokens/paths.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "confinedDesignSystemPath",
+      "file": "packages/core/src/io/formats/design-tokens/project.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "documentTokens",
+      "file": "packages/core/src/io/formats/design-tokens/read.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "parsed",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadToken[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readDesignTokens",
+      "file": "packages/core/src/io/formats/design-tokens/read.ts",
+      "line": 348,
+      "params": [
+        {
+          "name": "files",
+          "ts_type": "readonly DesignTokenSourceFile[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DesignTokenBundle",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isShadow",
+      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
+      "line": 129,
+      "params": [
+        {
+          "name": "effect",
+          "ts_type": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "effect is ShadowEffect",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withOriginalName",
+      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
+      "line": 238,
+      "params": [
+        {
+          "name": "token",
+          "ts_type": "DesignToken",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "path",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DesignToken",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "designTokenIssueMessage",
+      "file": "packages/core/src/io/formats/design-tokens/types.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "issue",
+          "ts_type": "(| { kind: 'unsupported-expression'; collection: string; mode: string; token: string }\n  | { kind: 'missing-value'; collection: string; mode: string; token: string }\n  | { kind: 'missing-alias'; collection: string; mode: string; token: string }\n  | { kind: 'duplicate-path'; collection: string; token: string }\n  | { kind: 'unsupported-effect'; style: string }\n  | { kind: 'ambiguous-reference'; style: string; field: string; token: string })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applyTokenImport",
+      "file": "packages/core/src/io/formats/design-tokens/apply.ts",
+      "line": 234,
+      "reason": "uses `TokenImportTarget`, which has function members"
+    },
+    {
+      "name": "styleNodeProps",
+      "file": "packages/core/src/io/formats/design-tokens/apply.ts",
+      "line": 248,
+      "reason": "uses `PlannedStyle`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "styleNodeType",
+      "file": "packages/core/src/io/formats/design-tokens/apply.ts",
+      "line": 255,
+      "reason": "uses `PlannedStyle`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "importTokensIntoGraph",
+      "file": "packages/core/src/io/formats/design-tokens/apply.ts",
+      "line": 312,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "decodeColor",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 62,
+      "reason": "needs tryParseColor, ported only in the napi crate sg-color-rs"
+    },
+    {
+      "name": "decodeDimension",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 79,
+      "reason": "uses `TOKEN_UNITS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "decodeVariableToken",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 255,
+      "reason": "uses `DecodedVariable`, which mentions `TOKEN_UNITS`, a class or library type"
+    },
+    {
+      "name": "exportDesignTokens",
+      "file": "packages/core/src/io/formats/design-tokens/export.ts",
+      "line": 191,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "placeTokens",
+      "file": "packages/core/src/io/formats/design-tokens/paths.ts",
+      "line": 44,
+      "reason": "generic over `Key`: values of any shape, functions included"
+    },
+    {
+      "name": "designSystemStylesheets",
+      "file": "packages/core/src/io/formats/design-tokens/project.ts",
+      "line": 179,
+      "reason": "uses `DesignSystemFolder`, which mentions `DesignTokenSourceFile`, a class or library type"
+    },
+    {
+      "name": "readDesignSystemStylesheet",
+      "file": "packages/core/src/io/formats/design-tokens/project.ts",
+      "line": 198,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "importDesignSystemFiles",
+      "file": "packages/core/src/io/formats/design-tokens/project.ts",
+      "line": 233,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "typographyValue",
+      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
+      "line": 80,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shadowTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
+      "line": 145,
+      "reason": "builds colorTokenValue"
+    },
+    {
+      "name": "styleTokens",
+      "file": "packages/core/src/io/formats/design-tokens/styles.ts",
+      "line": 193,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "trimNumber",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 9,
+      "reason": "needs JS Number.prototype.toFixed, ported only in the napi crate sg-color-rs"
+    },
+    {
+      "name": "variableTokenType",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 24,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    },
+    {
+      "name": "colorTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 40,
+      "reason": "needs convertColor and colorToHex (sg-color-rs, napi only) and JS toFixed"
+    },
+    {
+      "name": "dimensionTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 51,
+      "reason": "calls trimNumber"
+    },
+    {
+      "name": "literalTokenValue",
+      "file": "packages/core/src/io/formats/design-tokens/values.ts",
+      "line": 61,
+      "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,521 @@
+//! The Rust port of the plain-value helpers of `packages/core/src/io/formats/design-tokens/`.
+//!
+//! Everything that takes a `SceneGraph`, a `SceneNode` or a `Variable` stays in TypeScript, and so
+//! do `decodeColor`, `colorTokenValue`, `shadowTokenValue`, `trimNumber` and
+//! `dimensionTokenValue`, whose color conversions and `toFixed` are ported only in the napi crate
+//! `sg-color-rs`. Arguments arrive as [`JsValue`]s so a malformed one fails, or is converted, as
+//! JavaScript does it.
+
+#![forbid(unsafe_code)]
+
+mod read;
+
+use js_value::{JsObject, JsValue, ops, units};
+
+use crate::js;
+
+pub(crate) const PAIRDRAW_EXTENSION: &str = "dev.pairdraw";
+
+pub(crate) fn value(arg: &serde_json::Value) -> Result<JsValue, String> {
+    js_value::from_marker_json(&arg.to_string())
+}
+
+pub(crate) fn output(value: &JsValue) -> Result<serde_json::Value, String> {
+    serde_json::from_str(&js_value::to_marker_json(value)).map_err(|e| e.to_string())
+}
+
+pub(crate) fn is_str(value: &JsValue, text: &str) -> bool {
+    *value == JsValue::string(text)
+}
+
+pub(crate) fn is_space(u: u16) -> bool {
+    char::from_u32(u32::from(u)).is_some_and(ops::is_js_space)
+}
+
+/// `s.trim()`.
+pub(crate) fn trim(s: &[u16]) -> &[u16] {
+    let start = s.iter().position(|u| !is_space(*u)).unwrap_or(s.len());
+    let end = s
+        .iter()
+        .rposition(|u| !is_space(*u))
+        .map_or(start, |i| i + 1);
+    &s[start..end]
+}
+
+/// The own enumerable properties `{...value}` and `Object.entries(value)` list.
+pub(crate) fn spread(value: &JsValue) -> Vec<(Vec<u16>, JsValue)> {
+    let indexed = |n: usize| units(&n.to_string());
+    match value {
+        JsValue::Object(object) => object
+            .iter()
+            .map(|(k, v)| (k.to_vec(), v.clone()))
+            .collect(),
+        JsValue::String(s) => s
+            .iter()
+            .enumerate()
+            .map(|(i, u)| (indexed(i), JsValue::String(vec![*u])))
+            .collect(),
+        JsValue::Array(items) => items
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (indexed(i), v.clone()))
+            .collect(),
+        JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => bytes
+            .iter()
+            .enumerate()
+            .map(|(i, b)| (indexed(i), JsValue::Number(f64::from(*b))))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// `Object.entries(value)`; `null` and `undefined` throw.
+pub(crate) fn entries(value: &JsValue) -> Result<Vec<(Vec<u16>, JsValue)>, String> {
+    if ops::nullish(value) {
+        return Err("TypeError: Cannot convert undefined or null to object".into());
+    }
+    Ok(spread(value))
+}
+
+fn object_of(entries: Vec<(Vec<u16>, JsValue)>) -> JsObject {
+    let mut object = JsObject::new();
+    for (key, value) in entries {
+        object.insert(&key, value);
+    }
+    object
+}
+
+/// The code points of UTF-16 text, as `for...of` walks a string.
+fn code_points(text: &[u16]) -> Vec<JsValue> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < text.len() {
+        let pair = (0xD800..0xDC00).contains(&text[i])
+            && text
+                .get(i + 1)
+                .is_some_and(|u| (0xDC00..0xE000).contains(u));
+        let len = if pair { 2 } else { 1 };
+        out.push(JsValue::String(text[i..i + len].to_vec()));
+        i += len;
+    }
+    out
+}
+
+/// The values `for...of` takes from `value`.
+pub(crate) fn iterate(value: &JsValue, what: &str) -> Result<Vec<JsValue>, String> {
+    Ok(match value {
+        JsValue::Array(items) | JsValue::Set(items) => items.clone(),
+        JsValue::String(s) => code_points(s),
+        JsValue::Map(map) => map
+            .iter()
+            .map(|(k, v)| JsValue::Array(vec![k.clone(), v.clone()]))
+            .collect(),
+        JsValue::Bytes(bytes) | JsValue::Buffer(bytes) => bytes
+            .iter()
+            .map(|b| JsValue::Number(f64::from(*b)))
+            .collect(),
+        _ => return Err(format!("TypeError: {what} is not iterable")),
+    })
+}
+
+/// A `{group.token}` reference's path segments.
+fn reference(value: &JsValue) -> Option<Vec<Vec<u16>>> {
+    let JsValue::String(s) = value else {
+        return None;
+    };
+    if s.first() != Some(&u16::from(b'{')) || s.last() != Some(&u16::from(b'}')) || s.len() < 2 {
+        return None;
+    }
+    let inner = &s[1..s.len() - 1];
+    if inner.is_empty() || inner.iter().any(|u| *u == 0x7B || *u == 0x7D) {
+        return None;
+    }
+    Some(
+        inner
+            .split(|u| *u == u16::from(b'.'))
+            .map(<[u16]>::to_vec)
+            .collect(),
+    )
+}
+
+/// Port of `referencePath` (`packages/core/src/io/formats/design-tokens/decode.ts:22`).
+pub fn reference_path(value: serde_json::Value) -> Result<serde_json::Value, String> {
+    let parts = reference(&self::value(&value)?);
+    Ok(parts.map_or(serde_json::Value::Null, |parts| {
+        serde_json::Value::Array(parts.iter().map(|p| js::utf16_string(p)).collect())
+    }))
+}
+
+const FONT_WEIGHTS: [(&str, f64); 18] = [
+    ("thin", 100.0),
+    ("hairline", 100.0),
+    ("extra-light", 200.0),
+    ("ultra-light", 200.0),
+    ("light", 300.0),
+    ("normal", 400.0),
+    ("regular", 400.0),
+    ("book", 400.0),
+    ("medium", 500.0),
+    ("semi-bold", 600.0),
+    ("demi-bold", 600.0),
+    ("bold", 700.0),
+    ("extra-bold", 800.0),
+    ("ultra-bold", 800.0),
+    ("black", 900.0),
+    ("heavy", 900.0),
+    ("extra-black", 950.0),
+    ("ultra-black", 950.0),
+];
+
+/// Port of `decodeFontWeight` (`packages/core/src/io/formats/design-tokens/decode.ts:115`).
+pub fn decode_font_weight(value: serde_json::Value) -> Result<serde_json::Value, String> {
+    Ok(match self::value(&value)? {
+        JsValue::Number(n) if (1.0..=1000.0).contains(&n) => js::number(n),
+        JsValue::String(s) => {
+            let lower = String::from_utf16_lossy(&s).to_lowercase();
+            FONT_WEIGHTS
+                .iter()
+                .find(|(name, _)| *name == lower)
+                .map_or(serde_json::Value::Null, |(_, w)| js::number(*w))
+        }
+        _ => serde_json::Value::Null,
+    })
+}
+
+/// Port of `decodeFontFamily` (`packages/core/src/io/formats/design-tokens/decode.ts:121`).
+pub fn decode_font_family(value: serde_json::Value) -> Result<serde_json::Value, String> {
+    let value = self::value(&value)?;
+    let first = match &value {
+        JsValue::Array(items) => items.first().cloned().unwrap_or(JsValue::Undefined),
+        other => other.clone(),
+    };
+    Ok(match &first {
+        JsValue::String(s) if !trim(s).is_empty() => js::utf16_string(trim(s)),
+        _ => serde_json::Value::Null,
+    })
+}
+
+/// Port of `variableTypeOf` (`packages/core/src/io/formats/design-tokens/decode.ts:168`).
+pub fn variable_type_of(token: serde_json::Value) -> Result<serde_json::Value, String> {
+    let token = value(&token)?;
+    let kind = ops::get(&token, "type")?;
+    let name = match &kind {
+        JsValue::Undefined => {
+            return Ok(if reference(&ops::get(&token, "value")?).is_some() {
+                js::undefined()
+            } else {
+                serde_json::json!("unsupported-type")
+            });
+        }
+        JsValue::String(s) => String::from_utf16_lossy(s),
+        _ => String::new(),
+    };
+    let result = match name.as_str() {
+        _ if !matches!(kind, JsValue::String(_)) => "unsupported-type",
+        "color" => "COLOR",
+        "dimension" | "duration" | "fontWeight" => "FLOAT",
+        "number" => {
+            let extensions = ops::get(&token, "extensions")?;
+            if is_str(&ops::get(&extensions, "com.figma.type")?, "boolean") {
+                "BOOLEAN"
+            } else {
+                "FLOAT"
+            }
+        }
+        "boolean" => "BOOLEAN",
+        "fontFamily" | "string" => "STRING",
+        _ => "unsupported-type",
+    };
+    // A lone surrogate never names a type, so the lossy name above cannot match by mistake.
+    Ok(serde_json::json!(result))
+}
+
+fn token_segment(segment: &str) -> String {
+    let replaced: String = segment
+        .chars()
+        .map(|c| if matches!(c, '{' | '}' | '.') { '-' } else { c })
+        .collect();
+    let stripped = replaced.trim_start_matches('$');
+    if stripped.is_empty() {
+        "token".into()
+    } else {
+        stripped.into()
+    }
+}
+
+/// Port of `tokenPath` (`packages/core/src/io/formats/design-tokens/paths.ts:13`).
+pub fn token_path(name: String) -> Result<Vec<String>, String> {
+    let segments: Vec<String> = name
+        .split('/')
+        .map(|s| s.trim_matches(ops::is_js_space))
+        .filter(|s| !s.is_empty())
+        .map(token_segment)
+        .collect();
+    Ok(if segments.is_empty() {
+        vec!["token".into()]
+    } else {
+        segments
+    })
+}
+
+pub(crate) fn path_name_units(path: &[Vec<u16>]) -> Vec<u16> {
+    let kept: Vec<&[u16]> = path
+        .iter()
+        .filter(|s| **s != units("$root"))
+        .map(Vec::as_slice)
+        .collect();
+    kept.join(&u16::from(b'/'))
+}
+
+/// Port of `pathName` (`packages/core/src/io/formats/design-tokens/paths.ts:19`).
+pub fn path_name(path: Vec<String>) -> Result<String, String> {
+    let kept: Vec<&str> = path
+        .iter()
+        .map(String::as_str)
+        .filter(|s| *s != "$root")
+        .collect();
+    Ok(kept.join("/"))
+}
+
+/// Port of `fileSegment` (`packages/core/src/io/formats/design-tokens/paths.ts:27`).
+pub fn file_segment(name: String) -> Result<String, String> {
+    let safe: String = name
+        .chars()
+        .map(|c| {
+            if matches!(
+                c,
+                '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' | '\0'..='\x1F'
+            ) {
+                '-'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let safe = safe.trim_start_matches(|c| c == '.' || ops::is_js_space(c));
+    let trimmed = safe.trim_matches(ops::is_js_space);
+    Ok(if trimmed.is_empty() {
+        "Untitled".into()
+    } else {
+        trimmed.into()
+    })
+}
+
+fn place(group: &mut JsObject, segments: &[Vec<u16>], last: &[u16], token: JsValue) {
+    let Some((first, rest)) = segments.split_first() else {
+        group.insert(last, token);
+        return;
+    };
+    let mut child = match group.get(first) {
+        Some(JsValue::Object(object)) => object.clone(),
+        _ => JsObject::new(),
+    };
+    place(&mut child, rest, last, token);
+    group.insert(first, JsValue::Object(child));
+}
+
+/// Port of `tokenTree` (`packages/core/src/io/formats/design-tokens/paths.ts:68`).
+pub fn token_tree(tokens: serde_json::Value) -> Result<serde_json::Value, String> {
+    let tokens = value(&tokens)?;
+    let mut root = JsObject::new();
+    for item in iterate(&tokens, "tokens")? {
+        let path = ops::get(&item, "path")?;
+        let token = ops::get(&item, "token")?;
+        let (segments, last) = match &path {
+            JsValue::Array(items) => {
+                let init = items.get(..items.len().saturating_sub(1)).unwrap_or(&[]);
+                let last = items.last().cloned().unwrap_or(JsValue::Undefined);
+                (init.to_vec(), last)
+            }
+            JsValue::String(s) => {
+                let init = s.get(..s.len().saturating_sub(1)).unwrap_or(&[]);
+                let last = s
+                    .last()
+                    .map_or(JsValue::Undefined, |u| JsValue::String(vec![*u]));
+                (code_points(init), last)
+            }
+            _ => return Err("TypeError: path.slice is not a function".into()),
+        };
+        let segments = segments
+            .iter()
+            .map(ops::to_js_string)
+            .collect::<Result<Vec<_>, _>>()?;
+        let last = if ops::nullish(&last) {
+            units("token")
+        } else {
+            ops::to_js_string(&last)?
+        };
+        place(&mut root, &segments, &last, token);
+    }
+    output(&JsValue::Object(root))
+}
+
+/// Port of `tokenReference` (`packages/core/src/io/formats/design-tokens/paths.ts:86`).
+pub fn token_reference(path: Vec<String>) -> Result<String, String> {
+    Ok(format!("{{{}}}", path.join(".")))
+}
+
+/// Port of `confinedDesignSystemPath` (`packages/core/src/io/formats/design-tokens/project.ts:73`).
+pub fn confined_design_system_path(path: String) -> Result<bool, String> {
+    let path = units(&path);
+    if trim(&path).is_empty() {
+        return Ok(false);
+    }
+    let normalized = read::normalize(&path);
+    if normalized == units(".") || read::is_absolute(&normalized) {
+        return Ok(false);
+    }
+    Ok(!normalized
+        .split(|u| *u == u16::from(b'/'))
+        .any(|s| s == units("..").as_slice()))
+}
+
+/// Port of `documentTokens` (`packages/core/src/io/formats/design-tokens/read.ts:116`).
+pub fn document_tokens(parsed: serde_json::Value) -> Result<serde_json::Value, String> {
+    let tokens = read::document_tokens(&value(&parsed)?)?;
+    output(&JsValue::Array(
+        tokens.iter().map(read::Token::to_js).collect(),
+    ))
+}
+
+/// Port of `readDesignTokens` (`packages/core/src/io/formats/design-tokens/read.ts:348`).
+pub fn read_design_tokens(files: serde_json::Value) -> Result<serde_json::Value, String> {
+    output(&read::read_design_tokens(&value(&files)?)?)
+}
+
+/// Port of `isShadow` (`packages/core/src/io/formats/design-tokens/styles.ts:129`).
+pub fn is_shadow(effect: serde_json::Value) -> Result<bool, String> {
+    let kind = ops::get(&value(&effect)?, "type")?;
+    Ok(is_str(&kind, "DROP_SHADOW") || is_str(&kind, "INNER_SHADOW"))
+}
+
+/// Port of `withOriginalName` (`packages/core/src/io/formats/design-tokens/styles.ts:238`).
+pub fn with_original_name(
+    token: serde_json::Value,
+    name: String,
+    path: Vec<String>,
+) -> Result<serde_json::Value, String> {
+    if path_name(path)? == name {
+        return Ok(token);
+    }
+    let token = value(&token)?;
+    let extensions = ops::get(&token, "$extensions")?;
+    let own = if ops::nullish(&extensions) {
+        JsValue::Undefined
+    } else {
+        ops::get(&extensions, PAIRDRAW_EXTENSION)?
+    };
+    let mut named = match &own {
+        JsValue::Object(object) => object.clone(),
+        _ => JsObject::new(),
+    };
+    named.insert("name", JsValue::string(&name));
+    let mut merged = object_of(spread(&extensions));
+    merged.insert(PAIRDRAW_EXTENSION, JsValue::Object(named));
+    let mut out = object_of(spread(&token));
+    out.insert("$extensions", JsValue::Object(merged));
+    output(&JsValue::Object(out))
+}
+
+/// Port of `designTokenIssueMessage` (`packages/core/src/io/formats/design-tokens/types.ts:45`).
+pub fn design_token_issue_message(issue: serde_json::Value) -> Result<serde_json::Value, String> {
+    let issue = value(&issue)?;
+    let kind = ops::get(&issue, "kind")?;
+    let field =
+        |key: &str| -> Result<Vec<u16>, String> { ops::to_js_string(&ops::get(&issue, key)?) };
+    let mut out = Vec::new();
+    let mut push = |parts: Vec<Vec<u16>>| parts.into_iter().for_each(|p| out.extend(p));
+    let s = units;
+    if is_str(&kind, "unsupported-expression") {
+        push(vec![
+            field("collection")?,
+            s(" / "),
+            field("mode")?,
+            s(": "),
+            field("token")?,
+            s(" uses an expression that token export does not support"),
+        ]);
+    } else if is_str(&kind, "missing-value") {
+        push(vec![
+            field("collection")?,
+            s(" / "),
+            field("mode")?,
+            s(": "),
+            field("token")?,
+            s(" has no value in this mode"),
+        ]);
+    } else if is_str(&kind, "missing-alias") {
+        push(vec![
+            field("collection")?,
+            s(" / "),
+            field("mode")?,
+            s(": "),
+            field("token")?,
+            s(" points at a variable that is gone"),
+        ]);
+    } else if is_str(&kind, "duplicate-path") {
+        push(vec![
+            field("collection")?,
+            s(": "),
+            field("token")?,
+            s(" has the same token path as another variable"),
+        ]);
+    } else if is_str(&kind, "ambiguous-reference") {
+        push(vec![
+            field("style")?,
+            s(": "),
+            field("field")?,
+            s(" refers to "),
+            field("token")?,
+            s(", a path several collections hold, so other tools may read another variable"),
+        ]);
+    } else {
+        push(vec![
+            field("style")?,
+            s(": an effect style with no visible shadow has no token"),
+        ]);
+    }
+    Ok(js::utf16_string(&out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn paths_and_segments() {
+        assert_eq!(
+            token_path(" Brand / .x{y} / $$ ".into()),
+            Ok(vec!["Brand".into(), "-x-y-".into(), "token".into()])
+        );
+        assert_eq!(token_path("//".into()), Ok(vec!["token".into()]));
+        assert_eq!(file_segment("..a/b:c".into()), Ok("a-b-c".into()));
+        assert_eq!(file_segment(" . ".into()), Ok("Untitled".into()));
+        assert_eq!(confined_design_system_path("a/../../b".into()), Ok(false));
+        assert_eq!(confined_design_system_path("a/./b".into()), Ok(true));
+        assert_eq!(confined_design_system_path("/a".into()), Ok(false));
+    }
+
+    #[test]
+    fn references() {
+        assert_eq!(reference_path(json!("{a.b}")), Ok(json!(["a", "b"])));
+        assert_eq!(reference_path(json!("{}")), Ok(json!(null)));
+        assert_eq!(reference_path(json!("{a{b}")), Ok(json!(null)));
+    }
+
+    #[test]
+    fn trees_nest_tokens() {
+        let tokens = json!([{"path": ["a", "b"], "token": 1}, {"path": [], "token": 2}]);
+        assert_eq!(token_tree(tokens), Ok(json!({"a": {"b": 1}, "token": 2})));
+    }
+
+    #[test]
+    fn keeps_original_names() {
+        let token = json!({"$type": "color", "$extensions": {"x": 1}});
+        assert_eq!(
+            with_original_name(token, "a.b".into(), vec!["a-b".into()]),
+            Ok(json!({"$type": "color", "$extensions": {"x": 1, "dev.pairdraw": {"name": "a.b"}}}))
+        );
+    }
+}

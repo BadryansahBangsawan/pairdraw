@@ -1,6 +1,6 @@
 /**
- * The field table `gen-table.ts` writes from `packages/scene-graph/src/types.ts`: every type
- * `SceneNode` reaches, by name. `check.ts` and `gen-rust.ts` read it, so the TS checker, the
+ * The field table `gen/table.ts` writes from `packages/scene-graph/src/types.ts`: every type
+ * `SceneNode` reaches, by name. `check.ts` and `gen/rust.ts` read it, so the TS checker, the
  * canonical encoder and the Rust `SceneNode` types share one description of the node.
  *
  * A type reference (`TypeRef`) is a base kind plus `null`/`undefined` flags when the TS type

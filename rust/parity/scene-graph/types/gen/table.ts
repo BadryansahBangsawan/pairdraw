@@ -4,14 +4,14 @@
  * and enum values are sorted by UTF-16 code units, and names come from the TS declarations (or,
  * for anonymous types, from the member that first reaches them in sorted order).
  *
- * Usage, from the worktree root: bun rust/parity/scene-graph/types/gen-table.ts
+ * Usage, from the worktree root: bun rust/parity/scene-graph/types/gen/table.ts
  */
 import { writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 import ts from 'typescript'
 
-import { byUnits, type Member, type NamedType, type Table, TYPES_DIR, type TypeRef } from './table.ts'
+import { byUnits, type Member, type NamedType, type Table, TYPES_DIR, type TypeRef } from '../table.ts'
 
 const ROOT = join(TYPES_DIR, '../../../..')
 const SOURCE = join(ROOT, 'packages/scene-graph/src/types.ts')

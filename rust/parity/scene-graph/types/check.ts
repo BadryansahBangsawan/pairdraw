@@ -1,6 +1,6 @@
 /**
  * The TS side of ADR-029: checks node values against `table.json` and writes nodes as canonical
- * marker JSON. The Rust types `gen-rust.ts` writes from the same table give the same error
+ * marker JSON. The Rust types `gen/rust.ts` writes from the same table give the same error
  * strings and the same text.
  *
  * `undefined` follows the TS types as the repo compiles them (no `exactOptionalPropertyTypes`): a

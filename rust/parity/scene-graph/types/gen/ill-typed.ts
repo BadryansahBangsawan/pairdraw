@@ -10,13 +10,13 @@
  * it (a node's own keys always admit `undefined`, see `check.ts`), a missing required member, an unknown key, a wrong array element, a wrong record or map
  * value, a wrong union tag.
  *
- * Usage, from the worktree root: bun rust/parity/scene-graph/types/gen-ill-typed.ts
+ * Usage, from the worktree root: bun rust/parity/scene-graph/types/gen/ill-typed.ts
  */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { canonicalNode, canonicalNodeFields, checkNode, checkNodeFields, encodeValue } from './check.ts'
-import { loadTable, type Member, type NamedType, TYPES_DIR, type TypeRef } from './table.ts'
+import { canonicalNode, canonicalNodeFields, checkNode, checkNodeFields, encodeValue } from '../check.ts'
+import { loadTable, type Member, type NamedType, TYPES_DIR, type TypeRef } from '../table.ts'
 
 const table = loadTable()
 const types = new Map<string, NamedType>(table.types.map((t) => [t.name, t]))

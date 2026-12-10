@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/editor/history/",
+  "files": 10,
+  "fingerprint": "385c64d58f5645a5",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 599,
+  "cases_hash": "4248c6fa4c2b2e86",
+  "generated": 599,
+  "dropped": 0,
+  "inapplicable": 0
+}

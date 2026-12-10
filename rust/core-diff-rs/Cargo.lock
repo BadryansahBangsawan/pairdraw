@@ -37,6 +37,7 @@ name = "core-diff-rs"
 version = "0.1.0"
 dependencies = [
  "js-value",
+ "jsdiff",
  "napi",
  "napi-build",
  "napi-derive",
@@ -189,6 +190,10 @@ version = "0.1.0"
 dependencies = [
  "js-json",
 ]
+
+[[package]]
+name = "jsdiff"
+version = "8.0.4"
 
 [[package]]
 name = "libc"

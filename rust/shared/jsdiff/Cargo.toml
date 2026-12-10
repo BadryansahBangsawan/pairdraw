@@ -1,0 +1,24 @@
+[package]
+name = "jsdiff"
+version = "8.0.4"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "BSD-3-Clause"
+description = "Faithful Rust mirror of jsdiff 8.0.4 line diffs and unified patches (diffLines, structuredPatch, formatPatch, createTwoFilesPatch) over UTF-16 JavaScript strings"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_code = "forbid"

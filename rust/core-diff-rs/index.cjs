@@ -63,6 +63,7 @@ module.exports = { ...native }
 const specs = {
   formatOperations: [[1], 'json', false],
   parseOperations: [[0], 'json', false],
+  jsxPatch: [[1, 1, 1, 1], 'json', false],
 }
 const classes = {
 
@@ -319,6 +320,47 @@ module.exports.parseOperations = function parseOperations (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `jsxPatch`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.jsxPatch
+const call = native.jsxPatchWire
+const encode = (a0, a1, a2, a3) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+if (!wDyn(a2)) return false
+if (!wDyn(a3)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+t = rStr()
+}
+}
+return t
+}
+module.exports.jsxPatch = function jsxPatch (a0, a1, a2, a3) {
+  try {
+    if (arguments.length <= 4 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1, a2, a3) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

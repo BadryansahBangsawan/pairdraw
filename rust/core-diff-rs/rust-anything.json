@@ -41,6 +41,42 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "jsxPatch",
+      "file": "packages/core/src/tools/analyze/diff/jsx.ts",
+      "line": 7,
+      "params": [
+        {
+          "name": "fromName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fromJSX",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toJSX",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -62,12 +98,6 @@
       "file": "packages/core/src/tools/analyze/diff/documents.ts",
       "line": 52,
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
-    },
-    {
-      "name": "jsxPatch",
-      "file": "packages/core/src/tools/analyze/diff/jsx.ts",
-      "line": 7,
-      "reason": "needs jsdiff 8.0.4 (createTwoFilesPatch); no Rust mirror exists and library mirrors belong in rust/shared (ADR-021)"
     },
     {
       "name": "diffPageLayersJSX",

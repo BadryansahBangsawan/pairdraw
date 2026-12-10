@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 js-value = { path = "../shared/js-value" }
+jsdiff = { path = "../shared/jsdiff" }
 regex = "1"
 napi = "3"
 napi-derive = "3"

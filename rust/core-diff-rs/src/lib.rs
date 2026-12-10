@@ -49,6 +49,24 @@ pub fn parse_operations(text: String) -> napi::Result<String> {
     })
 }
 
+/// `jsxPatch`.
+#[napi(js_name = "jsxPatch")]
+pub fn jsx_patch(
+    from_name: String,
+    to_name: String,
+    from_jsx: String,
+    to_jsx: String,
+) -> napi::Result<String> {
+    run(move || {
+        let from_name = crate::js::from_json(&from_name)?;
+        let to_name = crate::js::from_json(&to_name)?;
+        let from_jsx = crate::js::from_json(&from_jsx)?;
+        let to_jsx = crate::js::from_json(&to_jsx)?;
+        let out = port::jsx_patch(from_name, to_name, from_jsx, to_jsx)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -182,6 +200,26 @@ pub fn parse_operations_wire() -> napi::Result<f64> {
         for x0 in out.iter() {
             wire::write_value(w, x0, S_PARSE_OPERATIONS_OUT.inner())?;
         }
+        Ok(())
+    })
+}
+
+static S_JSX_PATCH_0: wire::Schema = wire::Schema::Dyn;
+static S_JSX_PATCH_1: wire::Schema = wire::Schema::Dyn;
+static S_JSX_PATCH_2: wire::Schema = wire::Schema::Dyn;
+static S_JSX_PATCH_3: wire::Schema = wire::Schema::Dyn;
+static S_JSX_PATCH_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Str16);
+
+/// `jsxPatch` over the binary wire.
+#[napi(js_name = "jsxPatchWire")]
+pub fn jsx_patch_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let from_name: serde_json::Value = wire::read_value(r, &S_JSX_PATCH_0)?;
+        let to_name: serde_json::Value = wire::read_value(r, &S_JSX_PATCH_1)?;
+        let from_jsx: serde_json::Value = wire::read_value(r, &S_JSX_PATCH_2)?;
+        let to_jsx: serde_json::Value = wire::read_value(r, &S_JSX_PATCH_3)?;
+        let out = &port::jsx_patch(from_name, to_name, from_jsx, to_jsx)?;
+        wire::write_value(w, out, &S_JSX_PATCH_OUT)?;
         Ok(())
     })
 }

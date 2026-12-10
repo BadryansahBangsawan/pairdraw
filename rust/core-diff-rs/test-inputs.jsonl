@@ -1,116 +1,17 @@
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:6","removed":[],"added":["visible={false}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:12","removed":[],"added":["locked"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:18","removed":[],"added":["constraints={{ horizontal: \"max\", vertical: \"stretch\" }}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:24","removed":[],"added":["constraints={{ horizontal: \"scale\", vertical: \"center\" }}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:30","removed":[],"added":["minW={20}","maxW={400}","minH={10}","maxH={300}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:36","removed":[],"added":["x={12}","y={34}","rotate={15}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:42","removed":[],"added":["opacity={0.5}","blendMode=\"multiply\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:48","removed":[],"added":["roundedTL={4}","roundedTR={8}","roundedBR={12}","roundedBL={16}","cornerSmoothing={0.6}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:54","removed":[],"added":["bg=\"#FF0000\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:60","removed":[],"added":["fills={[ solid(\"#FF0000\", { visible: false }), solid(\"#0000FF\", { opacity: 0.5, blendMode: \"SCREEN\" }) ]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:66","removed":[],"added":["fills={[ linearGradient([[\"#FF0000\", 0], [\"#0000FF\", 1]], { transform: [[0, 1, 0], [-1, 0, 1]] }) ]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:72","removed":[],"added":["fills={[radialGradient([[\"#00000033\", 0], [\"#00000000\", 1]])]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:78","removed":[],"added":["fills={[ { type: \"IMAGE\", color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, imageHash: \"abc123\", imageScaleMode: \"FIT\" } ]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:84","removed":["dashPattern={[4, 2]}"],"added":["stroke=\"#0000FF\"","strokeWidth={3}","strokeAlign=\"outside\"","strokeDash={[4, 2]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:90","removed":[],"added":["stroke=\"#0000FF\"","strokeWidth={2}","strokeCap=\"round\"","strokeJoin=\"bevel\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:96","removed":[],"added":["stroke=\"#0000FF\"","strokeCap=\"square\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:102","removed":[],"added":["stroke=\"#0000FF\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:108","removed":[],"added":["strokes={[ { color: \"#0000FF\", opacity: 0.5, cap: \"none\", join: \"miter\" } ]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:114","removed":[],"added":["fills={[solid(\"#FF0000\", { opacity: 0.5 })]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:120","removed":["w={40}","h={30}"],"added":["flex=\"col\"","minW={40}","maxW={400}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:126","removed":[],"added":["strokes={[ { color: \"#0000FF\", weight: 2, cap: \"none\", join: \"miter\" }, { color: \"#FF0000\", align: \"center\", cap: \"none\", join: \"miter\", visible: false } ]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:132","removed":[],"added":["stroke=\"#0000FF\"","strokeWeights={{ top: 0, right: 1, bottom: 2, left: 0 }}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:138","removed":[],"added":["shadow=\"0 4 8 #00000033\"","blur={4}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:144","removed":[],"added":["effects={[ innerShadow({ x: 1, y: 2, radius: 3, color: \"#00000033\" }), dropShadow({ x: 0, y: 8, radius: 16, spread: 4, color: \"#00000033\", visible: false }), backgroundBlur(12) ]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:150","removed":[],"added":["mask=\"luminance\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:156","removed":[],"added":["overflow=\"hidden\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:162","removed":["innerRadius={0.38}"],"added":["innerRadius={0.5}","points={7}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:168","removed":[],"added":["startAngle={90}","endAngle={360}","innerRadius={0.5}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:174","removed":[],"added":["endAngle={180}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:180","removed":[],"added":["rotate={30}","flipX","flipY"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:186","removed":["text=\"\""],"added":["text=\"Hello\"","size={20}","weight=\"bold\"","italic","textAlign=\"center\"","textAlignVertical=\"bottom\"","lineHeight={28}","letterSpacing={1}","textDecoration=\"underline\"","textCase=\"upper\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:192","removed":["text=\"\""],"added":["text=\"Link\"","textDecoration=\"underline\"","textDecorationStyle=\"wavy\"","textDecorationColor=\"#0000FF\"","textDecorationThickness={2}","textUnderlineOffset={3}","textDecorationSkipInk={false}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:198","removed":["text=\"\""],"added":["text=\"Numbers 0123\"","fontFeatures={{ tnum: true, liga: false }}","fontVariations={{ wght: 650, opsz: 14 }}","lang=\"de\"","fontOpticalSizing=\"none\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:204","removed":["text=\"\""],"added":["text={\"One\\nTwo\"}","paragraphSpacing={8}","listSpacing={2}","paragraphIndent={4}","hangingList"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:210","removed":["color=\"#000000\"","text=\"\""],"added":["text=\"Hidden\"","fills={[]}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:216","removed":["h={30}","textAutoResize=\"none\"","text=\"\""],"added":["text=\"Wrapped\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:222","removed":["w={40}","h={30}","textAutoResize=\"none\"","text=\"\""],"added":["text=\"Hug\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:228","removed":["textAutoResize=\"none\"","text=\"\""],"added":["textAutoResize=\"truncate\"","text=\"Clipped\"","truncate"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root/Target","id":"264951144:236","removed":[],"added":["position=\"absolute\"","x={10}","y={20}","constraints={{ horizontal: \"max\" }}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root","id":"264951144:241","removed":["w={100}","h={100}"],"added":["w={300}","h={200}","flex=\"row\"","gap={12}","justify=\"between\"","items=\"center\"","py={4}","px={8}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Root","id":"264951144:254","removed":[],"added":["bind={{ \"fills/0/color\": \"264951144:247\", itemSpacing: \"264951144:248\" }}"]}]]}
 {"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"1:2","removed":["w={1}"],"added":["w={2}","clipsContent"]},{"kind":"move","path":"/Card/Badge","id":"1:3","index":0},{"kind":"remove","path":"/Card/Old #9:9 removed","id":"1:4"},{"kind":"add","path":"/Card/Row","parentId":"1:2","index":3,"jsx":"<Frame name=\"Row\">\n  <Text>Hi</Text>\n</Frame>"}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:281","removed":[],"added":["rounded={12}","opacity={0.5}"]},{"kind":"update","path":"/Card/Label","id":"264951144:282","removed":["w={80}","h={20}"],"added":["w={120}","h={24}"]},{"kind":"add","path":"/Card/Note","parentId":"264951144:281","index":2,"jsx":"<Text name=\"Note\" color=\"#000000\" size={12}>Sale</Text>"},{"kind":"move","path":"/Card/Badge","id":"264951144:283","index":0}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:291","removed":[],"added":["opacity={0.5}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:299","removed":[],"added":["opacity={0.5}"]},{"kind":"update","path":"/Card/Label","id":"264951144:300","removed":["w={80}","h={20}"],"added":["w={120}","h={24}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:307","removed":[],"added":["opacity={0.5}"]},{"kind":"update","path":"/Card/Label","id":"264951144:308","removed":["w={80}","h={20}"],"added":["w={120}","h={24}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:315","removed":[],"added":["opacity={0.5}"]},{"kind":"update","path":"/Card/Label","id":"264951144:316","removed":["w={80}","h={20}"],"added":["w={120}","h={24}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Label","id":"264951144:324","removed":[],"added":["opacity={0.5}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:328","removed":[],"added":["opacity={0.25}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"remove","path":"/Card/Label","id":"264951144:337"}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:360","removed":["bg=\"#FFFFFF\"","w={200}"],"added":["bg=\"#FF0000\"","w={240}","opacity={0.5}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Page 1/Card/Label","id":"264951144:376","removed":["h={20}"],"added":["h={40}"]},{"kind":"add","path":"/Page 1/Dot","parentId":"264951144:374","index":1,"jsx":"<Ellipse name=\"Dot\" w={100} h={100} bg=\"#D9D9D9\" />"}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Page 1/Card","id":"264951144:409","removed":["w={100}"],"added":["w={240}"]},{"kind":"add","path":"/Page 1/Badge","parentId":"264951144:408","index":2,"jsx":"<Ellipse name=\"Badge\" w={100} h={100} />"}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:409","removed":["w={100}"],"added":["w={240}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"add","path":"/Page 1/Badge","parentId":"264951144:417","index":2,"jsx":"<Ellipse name=\"Badge\" w={100} h={100} />"}]]}
-{"fn":"formatOperations","args":[[{"kind":"remove","path":"/Page 1/Card","id":"264951144:418"}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Page 1/Card","id":"264951144:427","removed":["w={100}"],"added":["w={240}","opacity={0.5}"]},{"kind":"add","path":"/Page 1/Badge","parentId":"264951144:426","index":2,"jsx":"<Ellipse name=\"Badge\" w={100} h={100} />"}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:437","removed":["gap={8}"],"added":["gap={24}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Page 1/Card","id":"264951144:443","removed":["name=\"Card\""],"added":["name=\"Hero\""]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Elsewhere","id":"264951144:452","removed":["w={100}"],"added":["w={50}"]}]]}
-{"fn":"formatOperations","args":[[{"kind":"update","path":"/Card","id":"264951144:461","removed":["w={100}"],"added":["w={180}"]}]]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:6\n+visible={false}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:12\n+locked"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:18\n+constraints={{ horizontal: \"max\", vertical: \"stretch\" }}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:24\n+constraints={{ horizontal: \"scale\", vertical: \"center\" }}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:30\n+minW={20}\n+maxW={400}\n+minH={10}\n+maxH={300}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:36\n+x={12}\n+y={34}\n+rotate={15}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:42\n+opacity={0.5}\n+blendMode=\"multiply\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:48\n+roundedTL={4}\n+roundedTR={8}\n+roundedBR={12}\n+roundedBL={16}\n+cornerSmoothing={0.6}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:54\n+bg=\"#FF0000\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:60\n+fills={[ solid(\"#FF0000\", { visible: false }), solid(\"#0000FF\", { opacity: 0.5, blendMode: \"SCREEN\" }) ]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:66\n+fills={[ linearGradient([[\"#FF0000\", 0], [\"#0000FF\", 1]], { transform: [[0, 1, 0], [-1, 0, 1]] }) ]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:72\n+fills={[radialGradient([[\"#00000033\", 0], [\"#00000000\", 1]])]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:78\n+fills={[ { type: \"IMAGE\", color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, imageHash: \"abc123\", imageScaleMode: \"FIT\" } ]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:84\n-dashPattern={[4, 2]}\n+stroke=\"#0000FF\"\n+strokeWidth={3}\n+strokeAlign=\"outside\"\n+strokeDash={[4, 2]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:90\n+stroke=\"#0000FF\"\n+strokeWidth={2}\n+strokeCap=\"round\"\n+strokeJoin=\"bevel\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:96\n+stroke=\"#0000FF\"\n+strokeCap=\"square\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:102\n+stroke=\"#0000FF\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:108\n+strokes={[ { color: \"#0000FF\", opacity: 0.5, cap: \"none\", join: \"miter\" } ]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:114\n+fills={[solid(\"#FF0000\", { opacity: 0.5 })]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:120\n-w={40}\n-h={30}\n+flex=\"col\"\n+minW={40}\n+maxW={400}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:126\n+strokes={[ { color: \"#0000FF\", weight: 2, cap: \"none\", join: \"miter\" }, { color: \"#FF0000\", align: \"center\", cap: \"none\", join: \"miter\", visible: false } ]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:132\n+stroke=\"#0000FF\"\n+strokeWeights={{ top: 0, right: 1, bottom: 2, left: 0 }}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:138\n+shadow=\"0 4 8 #00000033\"\n+blur={4}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:144\n+effects={[ innerShadow({ x: 1, y: 2, radius: 3, color: \"#00000033\" }), dropShadow({ x: 0, y: 8, radius: 16, spread: 4, color: \"#00000033\", visible: false }), backgroundBlur(12) ]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:150\n+mask=\"luminance\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:156\n+overflow=\"hidden\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:162\n-innerRadius={0.38}\n+innerRadius={0.5}\n+points={7}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:168\n+startAngle={90}\n+endAngle={360}\n+innerRadius={0.5}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:174\n+endAngle={180}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:180\n+rotate={30}\n+flipX\n+flipY"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:186\n-text=\"\"\n+text=\"Hello\"\n+size={20}\n+weight=\"bold\"\n+italic\n+textAlign=\"center\"\n+textAlignVertical=\"bottom\"\n+lineHeight={28}\n+letterSpacing={1}\n+textDecoration=\"underline\"\n+textCase=\"upper\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:192\n-text=\"\"\n+text=\"Link\"\n+textDecoration=\"underline\"\n+textDecorationStyle=\"wavy\"\n+textDecorationColor=\"#0000FF\"\n+textDecorationThickness={2}\n+textUnderlineOffset={3}\n+textDecorationSkipInk={false}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:198\n-text=\"\"\n+text=\"Numbers 0123\"\n+fontFeatures={{ tnum: true, liga: false }}\n+fontVariations={{ wght: 650, opsz: 14 }}\n+lang=\"de\"\n+fontOpticalSizing=\"none\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:204\n-text=\"\"\n+text={\"One\\nTwo\"}\n+paragraphSpacing={8}\n+listSpacing={2}\n+paragraphIndent={4}\n+hangingList"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:210\n-color=\"#000000\"\n-text=\"\"\n+text=\"Hidden\"\n+fills={[]}"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:216\n-h={30}\n-textAutoResize=\"none\"\n-text=\"\"\n+text=\"Wrapped\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:222\n-w={40}\n-h={30}\n-textAutoResize=\"none\"\n-text=\"\"\n+text=\"Hug\""]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:228\n-textAutoResize=\"none\"\n-text=\"\"\n+textAutoResize=\"truncate\"\n+text=\"Clipped\"\n+truncate"]}
-{"fn":"parseOperations","args":["@@ /Root/Target #264951144:236\n+position=\"absolute\"\n+x={10}\n+y={20}\n+constraints={{ horizontal: \"max\" }}"]}
-{"fn":"parseOperations","args":["@@ /Root #264951144:241\n-w={100}\n-h={100}\n+w={300}\n+h={200}\n+flex=\"row\"\n+gap={12}\n+justify=\"between\"\n+items=\"center\"\n+py={4}\n+px={8}"]}
-{"fn":"parseOperations","args":["@@ /Root #264951144:254\n+bind={{ \"fills/0/color\": \"264951144:247\", itemSpacing: \"264951144:248\" }}"]}
+{"fn":"jsxPatch","args":["Card #46054332:140","Card #46054332:140","<Frame name=\"Card\" w={200} h={120}>\n  <Text name=\"Title\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n  <Rectangle name=\"Badge\" w={24} h={100} />\n</Frame>","<Frame name=\"Card\" w={200} h={120}>\n  <Text name=\"Title\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Changed</Text>\n  <Rectangle name=\"Badge\" w={24} h={100} />\n</Frame>"]}
+{"fn":"jsxPatch","args":["Other #46054332:143","Other #46054332:143","<Frame name=\"Other\" x={400} w={100} h={100} />","<Frame name=\"Other\" x={400} w={100} h={100} />"]}
+{"fn":"jsxPatch","args":["Card #46054332:154","Card #46054332:154","<Frame name=\"Card\" w={200} h={120}>\n  <Text name=\"Title\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n  <Rectangle name=\"Badge\" w={24} h={100} />\n</Frame>","<Frame name=\"Card\" w={200} h={120}>\n  <Text name=\"Title\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n</Frame>"]}
+{"fn":"jsxPatch","args":["Added #46054332:158","Added #46054332:158","","<Ellipse name=\"Added\" x={900} w={100} h={100} />"]}
+{"fn":"jsxPatch","args":["Other #46054332:157","Other #46054332:157","<Frame name=\"Other\" x={400} w={100} h={100} />",""]}
+{"fn":"jsxPatch","args":["Card #46054332:173","Card #46054332:173","<Frame name=\"Card\" w={200} h={120}>\n  <Text name=\"Title\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n  <Rectangle name=\"Badge\" w={24} h={100} />\n</Frame>","<Frame name=\"Card\" w={200} h={120}>\n  <Rectangle name=\"Badge\" w={24} h={100} />\n</Frame>"]}
+{"fn":"jsxPatch","args":["Other #46054332:176","Other #46054332:176","<Frame name=\"Other\" x={400} w={100} h={100} />","<Frame name=\"Other\" x={400} w={100} h={100}>\n  <Text name=\"Title\" x={-400} w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n</Frame>"]}
+{"fn":"jsxPatch","args":["Card #46054332:244","Card #46054332:244","<Frame name=\"Card\" w={120} h={80}>\n  <Text name=\"Label\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n</Frame>","<Frame name=\"Card\" w={120} h={80}>\n  <Text name=\"Label\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hi</Text>\n</Frame>"]}
+{"fn":"jsxPatch","args":["Untouched #46054332:247","Untouched #46054332:247","<Rectangle name=\"Untouched\" x={600} w={100} h={100} />","<Rectangle name=\"Untouched\" x={600} w={100} h={100} />"]}
+{"fn":"jsxPatch","args":["Badge #46054332:250","Badge #46054332:250","","<Ellipse name=\"Badge\" w={100} h={100} />"]}
+{"fn":"jsxPatch","args":["Other #46054332:246","Other #46054332:246","<Rectangle name=\"Other\" x={300} w={100} h={100} />",""]}
+{"fn":"jsxPatch","args":["Card #46054332:244","Card #46054332:244","<Frame name=\"Card\" w={120} h={80}>\n  <Text name=\"Label\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hi</Text>\n</Frame>","<Frame name=\"Card\" w={120} h={80}>\n  <Text name=\"Label\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hi</Text>\n</Frame>"]}
+{"fn":"jsxPatch","args":["Badge #46054332:250","Badge #46054332:250","<Ellipse name=\"Badge\" w={100} h={100} />","<Ellipse name=\"Badge\" w={100} h={100} />"]}
+{"fn":"jsxPatch","args":["Card #46054332:253","Card #46054332:253","<Frame name=\"Card\" w={120} h={80}>\n  <Text name=\"Label\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hello</Text>\n</Frame>","<Frame name=\"Card\" w={120} h={80}>\n  <Text name=\"Label\" w={100} h={100} color=\"#000000\" textAutoResize=\"none\">Hi</Text>\n</Frame>"]}
+{"fn":"jsxPatch","args":["Other #46054332:255","Other #46054332:255","<Rectangle name=\"Other\" x={300} w={100} h={100} />",""]}
 {"fn":"parseOperations","args":["@@ /Card #1:2\n-w={1}\n+w={2}\n+clipsContent\n@@ /Card/Badge #1:3 moved to 0\n@@ /Card/Old #9:9 removed #1:4 removed\n@@ /Card/Row added to #1:2 at 3\n+<Frame name=\"Row\">\n+  <Text>Hi</Text>\n+</Frame>"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:281\n+rounded={12}\n+opacity={0.5}\n@@ /Card/Label #264951144:282\n-w={80}\n-h={20}\n+w={120}\n+h={24}\n@@ /Card/Note added to #264951144:281 at 2\n+<Text name=\"Note\" color=\"#000000\" size={12}>Sale</Text>\n@@ /Card/Badge #264951144:283 moved to 0"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:291\n+opacity={0.5}"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:299\n+opacity={0.5}\n@@ /Card/Label #264951144:300\n-w={80}\n-h={20}\n+w={120}\n+h={24}"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:307\n+opacity={0.5}\n@@ /Card/Label #264951144:308\n-w={80}\n-h={20}\n+w={wide}\n+h={24}"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:315\n+opacity={0.5}\n@@ /Card/Label #264951144:316\n-w={80}\n-h={20}\n+w={wide}\n+h={24}"]}
-{"fn":"parseOperations","args":["@@ /Label #264951144:324\n+opacity={0.5}"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:328\n+opacity={0.25}"]}
-{"fn":"parseOperations","args":["@@ /Card/Label #264951144:337 removed"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:344\n+opacity={0.5}\n+bogus={1}"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:349\n+opacity={0.5}\n@@ /Card/Dot added to #264951144:349 at 0\n+<Ellipse name=\"Dot\" />\n@@ /Card/Button added to #264951144:349 at 1\n+<Instance component=\"Missing\" />"]}
-{"fn":"parseOperations","args":["w={1}"]}
-{"fn":"parseOperations","args":["@@ /Card #264951144:360\n-bg=\"#FFFFFF\"\n-w={200}\n+bg=\"#FF0000\"\n+w={240}\n+opacity={0.5}"]}
-{"fn":"parseOperations","args":["@@ /Page 1/Card #264951144:427\n-w={100}\n+w={240}\n+opacity={0.5}\n@@ /Page 1/Badge added to #264951144:426 at 2\n+<Ellipse name=\"Badge\" w={100} h={100} />"]}

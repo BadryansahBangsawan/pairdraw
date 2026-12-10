@@ -1,5 +1,6 @@
 //! The Rust port of the patch text helpers in `packages/core/src/tools/analyze/diff/format.ts`:
-//! `formatOperations` writes diff operations as hunks and `parseOperations` reads them back.
+//! `formatOperations` writes diff operations as hunks and `parseOperations` reads them back; and
+//! of `jsxPatch` (`jsx.ts`), on the jsdiff 8.0.4 mirror in `rust/shared/jsdiff`.
 //! Operations cross as the bindings' marker JSON and are read as [`JsValue`], with V8's property
 //! reads and `String(x)`.
 
@@ -248,6 +249,41 @@ pub fn parse_operations(text: String) -> Result<Vec<serde_json::Value>, String> 
     operations.iter().map(out).collect()
 }
 
+/// `${jsx}\n` for a truthy source, `''` otherwise, as `jsxPatch`'s `lines` writes it.
+fn terminated(jsx: &JsValue) -> Result<Vec<u16>, String> {
+    if !ops::truthy(jsx) {
+        return Ok(Vec::new());
+    }
+    let mut text = ops::to_js_string(jsx)?;
+    text.push(u16::from(b'\n'));
+    Ok(text)
+}
+
+/// Port of `jsxPatch` (`packages/core/src/tools/analyze/diff/jsx.ts:7`).
+pub fn jsx_patch(
+    from_name: serde_json::Value,
+    to_name: serde_json::Value,
+    from_jsx: serde_json::Value,
+    to_jsx: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let (from_jsx, to_jsx) = (arg(&from_jsx)?, arg(&to_jsx)?);
+    if ops::strict_equals(&from_jsx, &to_jsx) {
+        return Ok(serde_json::Value::Null);
+    }
+    let (old, new) = (terminated(&from_jsx)?, terminated(&to_jsx)?);
+    let (from_name, to_name) = (
+        ops::to_js_string(&arg(&from_name)?)?,
+        ops::to_js_string(&arg(&to_name)?)?,
+    );
+    let options = jsdiff::PatchOptions {
+        context: 3,
+        header_options: Some(jsdiff::FILE_HEADERS_ONLY),
+    };
+    let patch =
+        jsdiff::create_two_files_patch(&from_name, &to_name, &old, &new, None, None, options);
+    out(&patch.map_or(JsValue::Undefined, JsValue::String))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,6 +310,17 @@ mod tests {
     fn header_takes_the_last_marker() -> Result<(), String> {
         let operations = parse_operations("@@ a #b removed #c removed".into())?;
         assert_eq!(operations[0]["path"], serde_json::json!("a #b removed"));
+        Ok(())
+    }
+
+    #[test]
+    fn jsx_patch_line_terminates_both_sources() -> Result<(), String> {
+        let patch = |a: &str, b: &str| jsx_patch("n".into(), "n".into(), a.into(), b.into());
+        assert_eq!(patch("<A/>", "<A/>")?, serde_json::Value::Null);
+        assert_eq!(
+            patch("<A/>", "")?,
+            serde_json::json!("--- n\n+++ n\n@@ -1,1 +0,0 @@\n-<A/>\n")
+        );
         Ok(())
     }
 }

@@ -53,6 +53,7 @@ dependencies = [
  "napi-derive",
  "serde",
  "serde_json",
+ "sg-font-style",
 ]
 
 [[package]]
@@ -336,6 +337,10 @@ dependencies = [
  "serde_core",
  "zmij",
 ]
+
+[[package]]
+name = "sg-font-style"
+version = "0.1.0"
 
 [[package]]
 name = "slab"

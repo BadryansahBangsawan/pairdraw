@@ -1,0 +1,19 @@
+[package]
+name = "sg-font-style"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Rust port of packages/scene-graph/src/font-style.ts: font style names, weights and family normalization"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

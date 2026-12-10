@@ -1,0 +1,17 @@
+{"fn":"normalizeStyleProps","args":[{"width":100,"style":{"width":"200px","height":"50px","borderRadius":8}}]}
+{"fn":"normalizeStyleProps","args":[{"flex":"row","justifyContent":"space-between"}]}
+{"fn":"normalizeStyleProps","args":[{"flex":"row","justify":"between"}]}
+{"fn":"normalizeStyleProps","args":[{"flex":"row","justify":"around"}]}
+{"fn":"normalizeStyleProps","args":[{"flex":"row","justifyContent":"space-around"}]}
+{"fn":"normalizeStyleProps","args":[{"flex":"row","alignItems":"flex-end"}]}
+{"fn":"normalizeStyleProps","args":[{"flex":"row","items":"baseline"}]}
+{"fn":"normalizeStyleProps","args":[{"fills":[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":0},"opacity":1,"visible":true,"gradientStops":[],"gradientTransform":[[0,1,0],[-1,0,1]]},{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[0.5,0,0.25],[0,0.5,0.25]]}]}]}
+{"fn":"normalizeStyleProps","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":{"m00":0.5,"m01":0,"m02":0.25,"m10":0,"m11":0.5,"m12":0.25}}]}]}
+{"fn":"normalizeStyleProps","args":[{"fills":[{"type":"IMAGE","color":{"r":1,"g":1,"b":1,"a":1},"opacity":1,"visible":true,"imageHash":"abc123","imageScaleMode":"CROP","imageTransform":[[1,0,0]]}]}]}
+{"fn":"normalizeStyleProps","args":[{"font":"Inter, sans-serif"}]}
+{"fn":"normalizeStyleProps","args":[{"font":"'Helvetica Neue', Arial, sans-serif"}]}
+{"fn":"normalizeStyleProps","args":[{"fontFamily":"\"Source Sans 3\", system-ui"}]}
+{"fn":"normalizeStyleProps","args":[{"font":"Source Sans 3"}]}
+{"fn":"normalizeStyleProps","args":[{"font":"'Helvetica Neue'"}]}
+{"fn":"normalizeStyleProps","args":[{"font":"\"Source Sans 3\""}]}
+{"fn":"normalizeStyleProps","args":[{"font":"Bob's Font"}]}

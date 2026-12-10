@@ -61,9 +61,12 @@ const fromUnits = (units) => {
 
 module.exports = { ...native }
 const specs = {
+  dropShadow: [[1], 'json', false],
+  innerShadow: [[1], 'json', false],
   layerBlur: [[1], 'json', false],
   backgroundBlur: [[1], 'json', false],
   foregroundBlur: [[1], 'json', false],
+  noise: [[1], 'json', false],
   texture: [[1], 'json', false],
 }
 const classes = {
@@ -252,6 +255,68 @@ const put = (o, k, v) => {
   else o[k] = v
 }
 
+// `dropShadow`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.dropShadow
+const call = native.dropShadowWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.dropShadow = function dropShadow (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `innerShadow`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.innerShadow
+const call = native.innerShadowWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.innerShadow = function innerShadow (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
 // `layerBlur`: binary wire; the JSON version handles inputs of other shapes.
 {
 const json = module.exports.layerBlur
@@ -329,6 +394,37 @@ t = rDyn()
 return t
 }
 module.exports.foregroundBlur = function foregroundBlur (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `noise`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.noise
+const call = native.noiseWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+t = rDyn()
+return t
+}
+module.exports.noise = function noise (a0) {
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true

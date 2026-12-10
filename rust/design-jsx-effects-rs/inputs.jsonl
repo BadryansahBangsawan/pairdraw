@@ -12,3 +12,32 @@
 {"fn":"layerBlur","args":[]}
 {"fn":"backgroundBlur","args":[{"radius":12,"visible":false}]}
 {"fn":"foregroundBlur","args":["radius"]}
+{"fn":"dropShadow","args":[]}
+{"fn":"dropShadow","args":[null]}
+{"fn":"dropShadow","args":[{"color":"#ff0000","x":2,"y":6,"radius":12,"spread":3,"visible":false,"blendMode":"multiply","showShadowBehindNode":true}]}
+{"fn":"dropShadow","args":[{"color":"#00000033","offset":{"x":1,"y":2},"blendMode":"PASS_THROUGH"}]}
+{"fn":"dropShadow","args":[{"color":"rgb(255 0 128 / 50%)","blendMode":"linear_dodge"}]}
+{"fn":"dropShadow","args":[{"color":"rgba(10, 20, 30, 0.4)","blendMode":"unknown"}]}
+{"fn":"dropShadow","args":[{"color":"hsl(120 100% 50%)","blendMode":null}]}
+{"fn":"dropShadow","args":[{"color":"rebeccapurple"}]}
+{"fn":"dropShadow","args":[{"color":"oklch(0.7 0.2 150)"}]}
+{"fn":"dropShadow","args":[{"color":"color(display-p3 1 0 0)"}]}
+{"fn":"dropShadow","args":[{"color":"not-a-color"}]}
+{"fn":"dropShadow","args":[{"color":{"r":0.2,"g":0.4,"b":0.6,"a":0.8}}]}
+{"fn":"dropShadow","args":[{"color":null,"offset":null,"radius":null,"spread":null,"visible":null}]}
+{"fn":"innerShadow","args":[]}
+{"fn":"innerShadow","args":[null]}
+{"fn":"innerShadow","args":[{"color":"hsl(240, 100%, 50%)","x":1,"y":2,"radius":4,"spread":1,"blendMode":"SCREEN","showShadowBehindNode":false}]}
+{"fn":"innerShadow","args":[{"color":"oklch(0.6 0.15 30 / 0.5)"}]}
+{"fn":"innerShadow","args":[{"color":"invalid"}]}
+{"fn":"noise","args":[]}
+{"fn":"noise","args":[null]}
+{"fn":"noise","args":[{"color":"#ff0000","noiseType":"MONOTONE","noiseSize":2,"density":0.8,"seed":42,"visible":false}]}
+{"fn":"noise","args":[{"noiseType":"DUOTONE","color":"rgba(0, 128, 255, 0.5)"}]}
+{"fn":"noise","args":[{"noiseType":"DUOTONE","color":"oklch(0.7 0.2 150)","secondaryColor":"rebeccapurple","noiseSize":{"x":1,"y":2}}]}
+{"fn":"noise","args":[{"noiseType":"DUOTONE","color":null}]}
+{"fn":"noise","args":[{"noiseType":"MULTITONE","color":"hsl(180 50% 40% / 0.6)"}]}
+{"fn":"noise","args":[{"noiseType":"MULTITONE","color":"rgb(10 20 30)","opacity":0.9,"noiseSize":"ab"}]}
+{"fn":"noise","args":[{"noiseType":"MULTITONE","color":null}]}
+{"fn":"noise","args":[{"color":null,"noiseSize":null,"density":null,"visible":null}]}
+{"fn":"noise","args":[{"color":"not-a-color","secondaryColor":"invalid"}]}

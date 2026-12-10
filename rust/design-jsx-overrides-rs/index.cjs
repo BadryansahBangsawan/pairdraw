@@ -63,6 +63,7 @@ module.exports = { ...native }
 const specs = {
   isColor: [[1], 'raw', false],
   isFillValue: [[1], 'json', false],
+  fillFromValue: [[1, 1], 'json', false],
   isStrokeValue: [[1], 'raw', false],
   textLengthProp: [[1], 'json', false],
   textLengthJSX: [[1], 'json', false],
@@ -304,6 +305,697 @@ module.exports.isFillValue = function isFillValue (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `fillFromValue`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.fillFromValue
+const call = native.fillFromValueWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const o0 = {}
+const n0 = rU8()
+for (let j0 = 0; j0 < n0; j0++) {
+switch (rU8()) {
+case 0: {
+let v0
+v0 = rStr()
+o0["type"] = v0
+break
+}
+case 1: {
+let v0
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["r"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["g"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["b"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["a"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+v0 = o1
+}
+o0["color"] = v0
+break
+}
+case 2: {
+let v0
+v0 = rF64()
+o0["opacity"] = v0
+break
+}
+case 3: {
+let v0
+v0 = rU8() === 1
+o0["visible"] = v0
+break
+}
+case 4: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["blendMode"] = v0
+break
+}
+case 5: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+if (rU8() === 0) v0 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rDyn()
+o4["r"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rDyn()
+o4["g"] = v4
+break
+}
+case 2: {
+let v4
+v4 = rDyn()
+o4["b"] = v4
+break
+}
+case 3: {
+let v4
+v4 = rDyn()
+o4["a"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+o3["color"] = v3
+break
+}
+case 1: {
+let v3
+v3 = rF64()
+o3["position"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v0 = a2
+}
+}
+}
+o0["gradientStops"] = v0
+break
+}
+case 6: {
+let v0
+v0 = rDyn()
+o0["gradientTransform"] = v0
+break
+}
+case 7: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["meshColumns"] = v0
+break
+}
+case 8: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["meshRows"] = v0
+break
+}
+case 9: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+if (rU8() === 0) v0 = null
+else {
+const n2 = rU32()
+const a2 = new Array(n2)
+for (let i2 = 0; i2 < n2; i2++) {
+let v2
+{
+const o3 = {}
+const n3 = rU8()
+for (let j3 = 0; j3 < n3; j3++) {
+switch (rU8()) {
+case 0: {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rDyn()
+o4["x"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rDyn()
+o4["y"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+o3["position"] = v3
+break
+}
+case 1: {
+let v3
+{
+const o4 = {}
+const n4 = rU8()
+for (let j4 = 0; j4 < n4; j4++) {
+switch (rU8()) {
+case 0: {
+let v4
+v4 = rDyn()
+o4["r"] = v4
+break
+}
+case 1: {
+let v4
+v4 = rDyn()
+o4["g"] = v4
+break
+}
+case 2: {
+let v4
+v4 = rDyn()
+o4["b"] = v4
+break
+}
+case 3: {
+let v4
+v4 = rDyn()
+o4["a"] = v4
+break
+}
+default: {
+const k4 = rStr()
+put(o4, k4, rDyn())
+}
+}
+}
+v3 = o4
+}
+o3["color"] = v3
+break
+}
+default: {
+const k3 = rStr()
+put(o3, k3, rDyn())
+}
+}
+}
+v2 = o3
+}
+a2[i2] = v2
+}
+v0 = a2
+}
+}
+}
+o0["meshPoints"] = v0
+break
+}
+case 10: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["imageHash"] = v0
+break
+}
+case 11: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["imageScaleMode"] = v0
+break
+}
+case 12: {
+let v0
+v0 = rDyn()
+o0["imageTransform"] = v0
+break
+}
+case 13: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["imageRotation"] = v0
+break
+}
+case 14: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["exposure"] = v2
+break
+}
+case 1: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["contrast"] = v2
+break
+}
+case 2: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["saturation"] = v2
+break
+}
+case 3: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["temperature"] = v2
+break
+}
+case 4: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["tint"] = v2
+break
+}
+case 5: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["highlights"] = v2
+break
+}
+case 6: {
+let v2
+{
+const g3 = rU8()
+if (g3 === 0) v2 = undefined
+else if (g3 === 2) v2 = null
+else {
+v2 = rF64()
+}
+}
+o2["shadows"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v0 = o2
+}
+}
+}
+o0["filters"] = v0
+break
+}
+case 15: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["sourceNodeId"] = v0
+break
+}
+case 16: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["scale"] = v0
+break
+}
+case 17: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["spacing"] = v0
+break
+}
+case 18: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["x"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["y"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v0 = o2
+}
+}
+}
+o0["patternSpacing"] = v0
+break
+}
+case 19: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["patternTileType"] = v0
+break
+}
+case 20: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["verticalAlignment"] = v0
+break
+}
+case 21: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["horizontalAlignment"] = v0
+break
+}
+case 22: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["noiseType"] = v0
+break
+}
+case 23: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rF64()
+}
+}
+o0["density"] = v0
+break
+}
+case 24: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+{
+const o2 = {}
+const n2 = rU8()
+for (let j2 = 0; j2 < n2; j2++) {
+switch (rU8()) {
+case 0: {
+let v2
+v2 = rF64()
+o2["x"] = v2
+break
+}
+case 1: {
+let v2
+v2 = rF64()
+o2["y"] = v2
+break
+}
+default: {
+const k2 = rStr()
+put(o2, k2, rDyn())
+}
+}
+}
+v0 = o2
+}
+}
+}
+o0["noiseSize"] = v0
+break
+}
+case 25: {
+let v0
+{
+const g1 = rU8()
+if (g1 === 0) v0 = undefined
+else if (g1 === 2) v0 = null
+else {
+v0 = rStr()
+}
+}
+o0["customEffectId"] = v0
+break
+}
+default: {
+const k0 = rStr()
+put(o0, k0, rDyn())
+}
+}
+}
+t = o0
+}
+return t
+}
+module.exports.fillFromValue = function fillFromValue (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

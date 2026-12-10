@@ -50,6 +50,17 @@ pub fn is_fill_value(value: String) -> napi::Result<String> {
     })
 }
 
+/// `fillFromValue`.
+#[napi(js_name = "fillFromValue")]
+pub fn fill_from_value(value: String, profile: String) -> napi::Result<String> {
+    run(move || {
+        let value = crate::js::from_json(&value)?;
+        let profile = crate::js::from_json(&profile)?;
+        let out = port::fill_from_value(value, profile)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `isStrokeValue`.
 #[napi(js_name = "isStrokeValue")]
 pub fn is_stroke_value(value: String) -> napi::Result<bool> {
@@ -208,6 +219,117 @@ pub fn is_fill_value_wire() -> napi::Result<f64> {
         let value: serde_json::Value = wire::read_value(r, &S_IS_FILL_VALUE_0)?;
         let out = &port::is_fill_value(value)?;
         wire::write_value(w, out, &S_IS_FILL_VALUE_OUT)?;
+        Ok(())
+    })
+}
+
+static S_FILL_FROM_VALUE_0: wire::Schema = wire::Schema::Dyn;
+static S_FILL_FROM_VALUE_1: wire::Schema = wire::Schema::Dyn;
+static S_FILL_FROM_VALUE_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `fillFromValue` over the binary wire.
+#[napi(js_name = "fillFromValueWire")]
+pub fn fill_from_value_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: serde_json::Value = wire::read_value(r, &S_FILL_FROM_VALUE_0)?;
+        let profile: serde_json::Value = wire::read_value(r, &S_FILL_FROM_VALUE_1)?;
+        let out = &port::fill_from_value(value, profile)?;
+        wire::write_value(w, out, &S_FILL_FROM_VALUE_OUT)?;
         Ok(())
     })
 }

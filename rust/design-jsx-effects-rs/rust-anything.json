@@ -7,6 +7,42 @@
   "crate_name": "design-jsx-effects-rs",
   "exports": [
     {
+      "name": "dropShadow",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "ShadowEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "innerShadow",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "ShadowEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "layerBlur",
       "file": "packages/design-jsx/src/effects.ts",
       "line": 89,
@@ -61,6 +97,24 @@
       "uses_instanceof": false
     },
     {
+      "name": "noise",
+      "file": "packages/design-jsx/src/effects.ts",
+      "line": 136,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "NoiseEffectOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(ShadowEffect | ShaderEffect | NoiseEffect | TextureEffect)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "texture",
       "file": "packages/design-jsx/src/effects.ts",
       "line": 154,
@@ -80,26 +134,7 @@
     }
   ],
   "classes": [],
-  "js_only": [
-    {
-      "name": "dropShadow",
-      "file": "packages/design-jsx/src/effects.ts",
-      "line": 81,
-      "reason": "calls parseColor from @pairdraw/scene-graph/color (culori parsing and gamut mapping), which has no Rust port yet; port after the scene-graph color unit"
-    },
-    {
-      "name": "innerShadow",
-      "file": "packages/design-jsx/src/effects.ts",
-      "line": 85,
-      "reason": "calls parseColor from @pairdraw/scene-graph/color (culori parsing and gamut mapping), which has no Rust port yet; port after the scene-graph color unit"
-    },
-    {
-      "name": "noise",
-      "file": "packages/design-jsx/src/effects.ts",
-      "line": 136,
-      "reason": "calls parseColor from @pairdraw/scene-graph/color (culori parsing and gamut mapping), which has no Rust port yet; port after the scene-graph color unit"
-    }
-  ],
+  "js_only": [],
   "messages": true,
   "end_state": "scaffold"
 }

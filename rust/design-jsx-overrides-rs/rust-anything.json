@@ -43,6 +43,30 @@
       "uses_instanceof": false
     },
     {
+      "name": "fillFromValue",
+      "file": "packages/design-jsx/src/overrides/fills.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | Color | Fill",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "isStrokeValue",
       "file": "packages/design-jsx/src/overrides/strokes.ts",
       "line": 27,
@@ -103,13 +127,7 @@
       "name": "applyEffectOverrides",
       "file": "packages/design-jsx/src/overrides/effects.ts",
       "line": 105,
-      "reason": "parses CSS shadows with parseCSSShadows, normalizes with normalizeEffects and validates with Valibot (colorSchema, shaderUniformValueSchema) through parseScriptInput; port after the scene-graph color, CSS, effects and shaders units"
-    },
-    {
-      "name": "fillFromValue",
-      "file": "packages/design-jsx/src/overrides/fills.ts",
-      "line": 48,
-      "reason": "converts colours with colorToFill (culori) and validates transforms with Valibot paintTransformSchema; port after the scene-graph color and paints units"
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type; also calls `parseCSSShadows` (not in `shared/sg-css`)"
     },
     {
       "name": "applyStateOverrides",

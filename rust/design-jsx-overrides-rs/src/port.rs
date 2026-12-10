@@ -1,11 +1,12 @@
-//! The Rust port of the predicates and text lengths in `packages/design-jsx/src/overrides/`.
+//! The Rust port of the predicates, text lengths and `fillFromValue` in `packages/design-jsx/src/overrides/`.
 //!
-//! The override builders stay in TypeScript: they parse colours with culori, validate with
-//! Valibot, or work on a `SceneGraph`.
+//! Override builders that take a `SceneNode` or callback stay in TypeScript.
 
 #![forbid(unsafe_code)]
 
+use js_value::{JsObject, JsValue as Jv, ops};
 use serde_json::{Map, Value, json};
+use valibot::{self as vb, Issue, Schema};
 
 use crate::js;
 
@@ -103,6 +104,97 @@ pub fn is_fill_value(value: serde_json::Value) -> Result<serde_json::Value, Stri
             || has_all(&value, &["r", "g", "b", "a"])
             || has_all(&value, &["type", "color", "visible"]),
     ))
+}
+
+const MATRIX_KEYS: [&str; 6] = ["m00", "m01", "m02", "m10", "m11", "m12"];
+const TRANSFORM_FIELDS: [&str; 2] = ["gradientTransform", "imageTransform"];
+
+fn paint_transform_schema() -> Schema {
+    let finite = || vb::pipe(vb::number(), [vb::finite().into()]);
+    let row = || vb::strict_tuple([finite(), finite(), finite()]);
+    let to_fields = vb::transform(|rows| {
+        let cells = match &rows {
+            Jv::Array(rows) => rows
+                .iter()
+                .flat_map(|row| match row {
+                    Jv::Array(items) => items.clone(),
+                    _ => Vec::new(),
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        let mut out = JsObject::new();
+        for (key, value) in MATRIX_KEYS.iter().zip(cells) {
+            out.insert(*key, value);
+        }
+        Jv::Object(out)
+    });
+    let rows = vb::pipe(vb::strict_tuple([row(), row()]), [to_fields.into()]);
+    let fields = vb::strict_object(MATRIX_KEYS.map(|k| (k, finite())));
+    vb::union([rows, fields]).message_with(|issue| {
+        format!(
+            "Expected [[a, b, c], [d, e, f]] or {{ m00, m01, m02, m10, m11, m12 }} but received {}",
+            issue.received
+        )
+    })
+}
+
+fn summarize(issues: &[Issue]) -> String {
+    let mut summary = String::new();
+    for issue in issues {
+        if !summary.is_empty() {
+            summary.push('\n');
+        }
+        summary.push_str(&format!("× {}", issue.message));
+        let keys: Vec<String> = issue
+            .path
+            .iter()
+            .flatten()
+            .map(|item| String::from_utf16_lossy(&ops::to_js_string(&item.key).unwrap_or_default()))
+            .collect();
+        if !keys.is_empty() {
+            summary.push_str(&format!("\n  → at {}", keys.join(".")));
+        }
+    }
+    summary
+}
+
+fn parse_transform(field: &str, value: Jv) -> Result<Jv, String> {
+    let result = vb::safe_parse(&paint_transform_schema(), value);
+    if result.success {
+        return Ok(result.output);
+    }
+    let issues = result.issues.unwrap_or_default();
+    Err(format!(
+        "A paint's {field} expects Figma's [[a, b, c], [d, e, f]] or {{ m00, m01, m02, m10, m11, m12 }}:\n{}",
+        summarize(&issues)
+    ))
+}
+
+/// Port of `fillFromValue` (`packages/design-jsx/src/overrides/fills.ts:48`).
+pub fn fill_from_value(
+    value: serde_json::Value,
+    profile: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    if !has_all(&value, &["type", "color", "visible"]) {
+        let profile = match profile {
+            Value::String(s) => Some(s),
+            _ => None,
+        };
+        return sg_color::color_to_fill(value, profile);
+    }
+    let Jv::Object(mut fill) = js_value::from_marker_json(&value.to_string())? else {
+        return Err("fillFromValue expected an object".into());
+    };
+    for field in TRANSFORM_FIELDS {
+        if let Some(raw) = fill.get(field).cloned()
+            && raw != Jv::Undefined
+        {
+            let parsed = parse_transform(field, raw)?;
+            fill.insert(field, parsed);
+        }
+    }
+    js::from_json(&js_value::to_marker_json(&Jv::Object(fill)))
 }
 
 /// Port of `isStrokeValue` (`packages/design-jsx/src/overrides/strokes.ts:27`).
@@ -273,5 +365,39 @@ mod tests {
         assert_eq!(is_fill_value(fill).unwrap(), json!(true));
         assert!(is_stroke_value(json!({ "color": { "r": 1, "a": 1 } })).unwrap());
         assert!(!is_stroke_value(json!({ "color": 1 })).unwrap());
+    }
+
+    #[test]
+    fn converts_colors_and_validates_fill_transforms() {
+        let solid = fill_from_value(json!("#ff0000"), js::undefined()).unwrap();
+        assert_eq!(
+            solid,
+            json!({ "type": "SOLID", "color": { "r": 1, "g": 0, "b": 0, "a": 1 }, "opacity": 1, "visible": true })
+        );
+        let fill = fill_from_value(
+            json!({
+                "type": "IMAGE",
+                "color": { "r": 1, "g": 1, "b": 1, "a": 1 },
+                "visible": true,
+                "imageTransform": [[0.5, 0, 0.25], [0, 0.5, 0.25]]
+            }),
+            js::undefined(),
+        )
+        .unwrap();
+        assert_eq!(
+            fill["imageTransform"],
+            json!({ "m00": 0.5, "m01": 0, "m02": 0.25, "m10": 0, "m11": 0.5, "m12": 0.25 })
+        );
+        let err = fill_from_value(
+            json!({
+                "type": "IMAGE",
+                "color": { "r": 1, "g": 1, "b": 1, "a": 1 },
+                "visible": true,
+                "imageTransform": [[1, 0, 0]]
+            }),
+            js::undefined(),
+        )
+        .unwrap_err();
+        assert!(err.starts_with("A paint's imageTransform expects"));
     }
 }

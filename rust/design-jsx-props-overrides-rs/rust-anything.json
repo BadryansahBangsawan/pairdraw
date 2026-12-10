@@ -1,0 +1,51 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/design-jsx/src/props-overrides.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "design-jsx-props-overrides-rs",
+  "exports": [
+    {
+      "name": "normalizeStyleProps",
+      "file": "packages/design-jsx/src/props-overrides.ts",
+      "line": 49,
+      "params": [
+        {
+          "name": "props",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "applySizeOverrides",
+      "file": "packages/design-jsx/src/props-overrides.ts",
+      "line": 63,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shapeOverrides",
+      "file": "packages/design-jsx/src/props-overrides.ts",
+      "line": 481,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "propsToOverrides",
+      "file": "packages/design-jsx/src/props-overrides.ts",
+      "line": 501,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

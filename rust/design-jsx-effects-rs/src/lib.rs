@@ -29,6 +29,26 @@ fn run<T>(f: impl FnOnce() -> Result<T, String>) -> napi::Result<T> {
     }
 }
 
+/// `dropShadow`.
+#[napi(js_name = "dropShadow")]
+pub fn drop_shadow(options: String) -> napi::Result<String> {
+    run(move || {
+        let options = crate::js::from_json(&options)?;
+        let out = port::drop_shadow(options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `innerShadow`.
+#[napi(js_name = "innerShadow")]
+pub fn inner_shadow(options: String) -> napi::Result<String> {
+    run(move || {
+        let options = crate::js::from_json(&options)?;
+        let out = port::inner_shadow(options)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `layerBlur`.
 #[napi(js_name = "layerBlur")]
 pub fn layer_blur(radius_or_options: String) -> napi::Result<String> {
@@ -55,6 +75,16 @@ pub fn foreground_blur(radius_or_options: String) -> napi::Result<String> {
     run(move || {
         let radius_or_options = crate::js::from_json(&radius_or_options)?;
         let out = port::foreground_blur(radius_or_options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `noise`.
+#[napi(js_name = "noise")]
+pub fn noise(options: String) -> napi::Result<String> {
+    run(move || {
+        let options = crate::js::from_json(&options)?;
+        let out = port::noise(options)?;
         crate::js::to_json(&out)
     })
 }
@@ -174,6 +204,34 @@ fn wire_io(
     })
 }
 
+static S_DROP_SHADOW_0: wire::Schema = wire::Schema::Dyn;
+static S_DROP_SHADOW_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `dropShadow` over the binary wire.
+#[napi(js_name = "dropShadowWire")]
+pub fn drop_shadow_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let options: serde_json::Value = wire::read_value(r, &S_DROP_SHADOW_0)?;
+        let out = &port::drop_shadow(options)?;
+        wire::write_value(w, out, &S_DROP_SHADOW_OUT)?;
+        Ok(())
+    })
+}
+
+static S_INNER_SHADOW_0: wire::Schema = wire::Schema::Dyn;
+static S_INNER_SHADOW_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `innerShadow` over the binary wire.
+#[napi(js_name = "innerShadowWire")]
+pub fn inner_shadow_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let options: serde_json::Value = wire::read_value(r, &S_INNER_SHADOW_0)?;
+        let out = &port::inner_shadow(options)?;
+        wire::write_value(w, out, &S_INNER_SHADOW_OUT)?;
+        Ok(())
+    })
+}
+
 static S_LAYER_BLUR_0: wire::Schema = wire::Schema::Dyn;
 static S_LAYER_BLUR_OUT: wire::Schema = wire::Schema::Dyn;
 
@@ -212,6 +270,20 @@ pub fn foreground_blur_wire() -> napi::Result<f64> {
         let radius_or_options: serde_json::Value = wire::read_value(r, &S_FOREGROUND_BLUR_0)?;
         let out = &port::foreground_blur(radius_or_options)?;
         wire::write_value(w, out, &S_FOREGROUND_BLUR_OUT)?;
+        Ok(())
+    })
+}
+
+static S_NOISE_0: wire::Schema = wire::Schema::Dyn;
+static S_NOISE_OUT: wire::Schema = wire::Schema::Dyn;
+
+/// `noise` over the binary wire.
+#[napi(js_name = "noiseWire")]
+pub fn noise_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let options: serde_json::Value = wire::read_value(r, &S_NOISE_0)?;
+        let out = &port::noise(options)?;
+        wire::write_value(w, out, &S_NOISE_OUT)?;
         Ok(())
     })
 }

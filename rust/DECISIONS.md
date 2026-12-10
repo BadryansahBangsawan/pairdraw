@@ -265,6 +265,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   arguments, so the S4 driver passes them and `createComponentPropertyId` is never called in a
   recording. Paint image names (`randomHex(20)` in design JSX `shader`/`shaderSource`) are not graph
   ids: those two exports stay in TS until the owner decides how to verify them.
+- Update 2026-12-10 (owner's choice): random paint image names are verified the same way. A parity
+  driver of our own seeds `crypto.getRandomValues` from a fixed PRNG for the length of each call,
+  the Rust port takes its random source as an argument, and the bindings and the app give it the
+  OS RNG. `shader` and `shaderSource` move to Rust this way.
 
 ## ADR-025: Small holds closed
 
@@ -355,3 +359,18 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: behaviour on values the TS types forbid is out of scope and listed per slice;
   NaN, ±Infinity, -0 and `null` where the type allows them stay in scope. The spike's value model
   is replaced in S1.
+- Update 2026-12-10 (owner's choice): vector network regions keep the key order they were stored
+  with, as a JS object does, because `iconGlyph` hashes `JSON.stringify` of them. The node encoding
+  the drivers compare is unchanged.
+
+## ADR-030: The SceneGraph drivers refuse cloning a layer into its own subtree
+
+- Status: Accepted, 2026-12-10 (owner's choice)
+- Context: `cloneTree(id, parent)` with `parent` inside `id`'s subtree recurses in TS until the
+  stack overflows, at a depth that changes between runs, so TS does not even match itself. One
+  recorded `sg-core-rs` case was accepted as a known difference, and `gate`'s held-out draws hit
+  the same class again (2 of 5 runs).
+- Decision: the TS and Rust drivers both refuse that op with the same deterministic error before
+  the graph sees it. The known difference is removed.
+- Consequences: what TS does on that call (a stack overflow) is out of scope; the Rust graph stops
+  without crashing. Every slice driver crate is re-recorded once the drivers change.

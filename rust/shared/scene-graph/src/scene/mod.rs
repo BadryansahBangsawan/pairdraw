@@ -10,6 +10,7 @@
 //!   stops where the TS method would.
 //! - Ids come from an injected generator. Errors are the TS error text, `Name: message`.
 
+pub mod assign;
 pub mod behaviours;
 pub mod color;
 pub mod comments;

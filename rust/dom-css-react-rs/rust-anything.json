@@ -1,0 +1,182 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/dom-css/src/export/components/react/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "dom-css-react-rs",
+  "exports": [
+    {
+      "name": "PRIMITIVE",
+      "file": "packages/dom-css/src/export/components/react/radix.ts",
+      "line": 49,
+      "params": [
+        {
+          "name": "namespace",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "defaultOf",
+      "file": "packages/dom-css/src/export/components/react/radix.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "model",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleClass",
+      "file": "packages/dom-css/src/export/components/react/shared.ts",
+      "line": 7,
+      "params": [
+        {
+          "name": "className",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "es.SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "numeric",
+      "file": "packages/dom-css/src/export/components/react/shared.ts",
+      "line": 39,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "classValue",
+      "file": "packages/dom-css/src/export/components/react/shared.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "es.SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "es.SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "partAttributes",
+      "file": "packages/dom-css/src/export/components/react/fields.ts",
+      "line": 22,
+      "reason": "uses `ComponentElement`, which mentions `ShaderPreset`, a class or library type"
+    },
+    {
+      "name": "inputElement",
+      "file": "packages/dom-css/src/export/components/react/fields.ts",
+      "line": 52,
+      "reason": "uses `MarkupUses`, which has function members"
+    },
+    {
+      "name": "kindParameters",
+      "file": "packages/dom-css/src/export/components/react/fields.ts",
+      "line": 93,
+      "reason": "uses `ComponentModel`, which mentions `GENERATED_KINDS`, a class or library type"
+    },
+    {
+      "name": "NUMBER_STATE",
+      "file": "packages/dom-css/src/export/components/react/fields.ts",
+      "line": 110,
+      "reason": "returns the acorn AST of a source template (es.parseModule); emit's acorn parser stays in TypeScript (HANDOFF, emit row)"
+    },
+    {
+      "name": "prepend",
+      "file": "packages/dom-css/src/export/components/react/fields.ts",
+      "line": 124,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "reactComponent",
+      "file": "packages/dom-css/src/export/components/react/index.ts",
+      "line": 320,
+      "reason": "the whole generator; needs emit's acorn parser and esrap printer, which stay in TypeScript (HANDOFF, emit row), plus the component markup internals"
+    },
+    {
+      "name": "propsType",
+      "file": "packages/dom-css/src/export/components/react/props.ts",
+      "line": 50,
+      "reason": "uses `ComponentModel`, which mentions `GENERATED_KINDS`, a class or library type"
+    },
+    {
+      "name": "parameters",
+      "file": "packages/dom-css/src/export/components/react/props.ts",
+      "line": 88,
+      "reason": "uses `ComponentModel`, which mentions `GENERATED_KINDS`, a class or library type"
+    },
+    {
+      "name": "reactImport",
+      "file": "packages/dom-css/src/export/components/react/props.ts",
+      "line": 126,
+      "reason": "returns the acorn AST of a source template (es.parseModule); emit's acorn parser stays in TypeScript (HANDOFF, emit row)"
+    },
+    {
+      "name": "valueArg",
+      "file": "packages/dom-css/src/export/components/react/props.ts",
+      "line": 144,
+      "reason": "uses `GENERATED_KINDS`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "drawing",
+      "file": "packages/dom-css/src/export/components/react/shared.ts",
+      "line": 50,
+      "reason": "uses `MarkupUses`, which has function members"
+    },
+    {
+      "name": "elementLayers",
+      "file": "packages/dom-css/src/export/components/react/shared.ts",
+      "line": 60,
+      "reason": "uses `WeakMap`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

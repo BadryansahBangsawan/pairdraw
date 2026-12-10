@@ -1,0 +1,15 @@
+{
+  "unit": "packages/dom-css/src/export/components/react/",
+  "files": 23,
+  "fingerprint": "aa844f9a65365301",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 1057,
+  "cases_hash": "16f9f195ac8de5dc",
+  "generated": 1057,
+  "dropped": 0,
+  "inapplicable": 0
+}

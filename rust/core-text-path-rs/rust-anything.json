@@ -1,0 +1,350 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/text/path/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-text-path-rs",
+  "exports": [
+    {
+      "name": "pathTextIndexAt",
+      "file": "packages/core/src/text/path/caret.ts",
+      "line": 90,
+      "params": [
+        {
+          "name": "glyphs",
+          "ts_type": "readonly DerivedTextGlyph[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "textLength",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "metrics",
+          "ts_type": "PathTextLineMetrics",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pathTextSelectionQuads",
+      "file": "packages/core/src/text/path/caret.ts",
+      "line": 121,
+      "params": [
+        {
+          "name": "glyphs",
+          "ts_type": "readonly DerivedTextGlyph[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "textLength",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "from",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "metrics",
+          "ts_type": "PathTextLineMetrics",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Vector[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fitTextPathBoxToGlyphs",
+      "file": "packages/core/src/text/path/fitting.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "TextPathData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "box0",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "glyphs",
+          "ts_type": "readonly Pick<DerivedTextGlyph, 'x' | 'y'>[] | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Rect | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "calibratePathTextLayout",
+      "file": "packages/core/src/text/path/layout.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "glyphs",
+          "ts_type": "DerivedTextGlyph[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "TextPathData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PathTextLayout | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "layoutPathTextFromAdvances",
+      "file": "packages/core/src/text/path/layout.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "TextPathData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "anchor",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "offset",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "glyphSources",
+          "ts_type": "Array<{ commandsBlob: Uint8Array; fontSize: number; advance: number }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DerivedTextGlyph[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "reflowPathTextGlyphs",
+      "file": "packages/core/src/text/path/layout.ts",
+      "line": 140,
+      "params": [
+        {
+          "name": "glyphs",
+          "ts_type": "DerivedTextGlyph[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "TextPathData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "layout",
+          "ts_type": "PathTextLayout",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DerivedTextGlyph[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pointAtArc",
+      "file": "packages/core/src/text/path/sampling.ts",
+      "line": 133,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "SampledPath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "sIn",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PathPoint",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nearestArcPoint",
+      "file": "packages/core/src/text/path/sampling.ts",
+      "line": 167,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "SampledPath",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "px",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "py",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PathPoint",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textPathStartDistance",
+      "file": "packages/core/src/text/path/sampling.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "TextPathData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "path",
+          "ts_type": "SampledPath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textPathStartArc",
+      "file": "packages/core/src/text/path/sampling.ts",
+      "line": 205,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "TextPathData",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "path",
+          "ts_type": "SampledPath",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "pathTextCaret",
+      "file": "packages/core/src/text/path/caret.ts",
+      "line": 73,
+      "reason": "uses `LineSegment`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getTextPathData",
+      "file": "packages/core/src/text/path/index.ts",
+      "line": 8,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "sampleTextPath",
+      "file": "packages/core/src/text/path/sampling.ts",
+      "line": 96,
+      "reason": "its result holds Float64Array and Uint32Array fields, which the bindings cannot return"
+    }
+  ],
+  "end_state": "scaffold"
+}

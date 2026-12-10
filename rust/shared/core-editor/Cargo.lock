@@ -27,15 +27,26 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-text",
  "indexmap",
  "js-json",
  "js-value",
  "pairdraw-scene-graph",
+ "sg-font-style",
  "sg-instance-ops",
  "sg-script",
  "sg-shaders",
  "sg-variable-ops",
  "taffy",
+]
+
+[[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "url",
 ]
 
 [[package]]
@@ -396,6 +407,10 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "sg-font-style"
+version = "0.1.0"
 
 [[package]]
 name = "sg-instance-ops"

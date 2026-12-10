@@ -33,9 +33,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "url",
+]
+
+[[package]]
 name = "core-text-rs"
 version = "0.1.0"
 dependencies = [
+ "core-text",
  "icu_locale",
  "icu_segmenter",
  "js-value",
@@ -45,7 +55,6 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
- "url",
 ]
 
 [[package]]

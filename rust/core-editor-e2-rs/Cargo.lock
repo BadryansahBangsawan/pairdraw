@@ -42,10 +42,12 @@ dependencies = [
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-text",
  "indexmap",
  "js-json",
  "js-value",
  "pairdraw-scene-graph",
+ "sg-font-style",
  "sg-instance-ops",
  "sg-script",
  "sg-shaders",
@@ -64,6 +66,15 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde_json",
  "sg-script",
+]
+
+[[package]]
+name = "core-text"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "url",
 ]
 
 [[package]]
@@ -646,6 +657,10 @@ dependencies = [
  "serde_core",
  "zmij",
 ]
+
+[[package]]
+name = "sg-font-style"
+version = "0.1.0"
 
 [[package]]
 name = "sg-instance-ops"

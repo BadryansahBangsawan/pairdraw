@@ -216,72 +216,16 @@ pub fn previous_grapheme_boundary(text: String, index: f64) -> Result<f64, Strin
     Ok(containing(&units, at).map_or(0.0, |(start, _)| start as f64))
 }
 
-fn js_space(c: char) -> bool {
-    ops::is_js_space(c)
-}
-
-/// `/^([a-z][a-z\d+.-]*):(?!\d)/i`, ASCII only.
-fn has_scheme_prefix(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    if !bytes.first().is_some_and(u8::is_ascii_alphabetic) {
-        return false;
-    }
-    let end = bytes
-        .iter()
-        .position(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-')))
-        .unwrap_or(bytes.len());
-    // The run is greedy, and backing off only ends it at a scheme character, never a colon.
-    bytes.get(end) == Some(&b':') && !bytes.get(end + 1).is_some_and(u8::is_ascii_digit)
-}
-
-/// `/^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/`.
-fn is_bare_email(text: &str) -> bool {
-    let plain = |part: &str| {
-        !part
-            .chars()
-            .any(|c| js_space(c) || matches!(c, '@' | '/' | ':'))
-    };
-    let Some((local, domain)) = text.split_once('@') else {
-        return false;
-    };
-    !local.is_empty()
-        && plain(local)
-        && plain(domain)
-        && domain
-            .char_indices()
-            .any(|(i, c)| c == '.' && i > 0 && i + 1 < domain.len())
-}
-
-/// Port of `normalizeLinkURL` (`packages/core/src/text/hyperlink.ts:26`).
+/// Port of `normalizeLinkURL` (`packages/core/src/text/hyperlink.ts:26`), shared in `core-text`.
 pub fn normalize_link_url(input: String) -> Result<Option<String>, String> {
-    let typed = input.trim_matches(js_space);
-    if typed.is_empty() || typed.chars().any(js_space) {
-        return Ok(None);
-    }
-    let candidate = if typed.starts_with("//") {
-        format!("https:{typed}")
-    } else if !has_scheme_prefix(typed) {
-        if is_bare_email(typed) {
-            format!("mailto:{typed}")
-        } else {
-            format!("https://{typed}")
-        }
-    } else {
-        typed.to_string()
-    };
-    Ok(is_openable_link_url(candidate.clone())?.then_some(candidate))
+    let units: Vec<u16> = input.encode_utf16().collect();
+    Ok(core_text::normalize_link_url(&units).map(|out| String::from_utf16_lossy(&out)))
 }
 
-/// Port of `isOpenableLinkURL` (`packages/core/src/text/hyperlink.ts:38`).
+/// Port of `isOpenableLinkURL` (`packages/core/src/text/hyperlink.ts:38`), shared in `core-text`.
 pub fn is_openable_link_url(url: String) -> Result<bool, String> {
-    let Ok(parsed) = url::Url::parse(&url) else {
-        return Ok(false);
-    };
-    Ok(match parsed.scheme() {
-        "mailto" => !parsed.path().is_empty(),
-        "http" | "https" => parsed.host_str().is_some_and(|host| !host.is_empty()),
-        _ => false,
-    })
+    let units: Vec<u16> = url.encode_utf16().collect();
+    Ok(core_text::is_openable_link_url(&units))
 }
 
 // Port of `packages/core/src/text/fallbacks.ts` and `textHasFallbackScript` from `coverage.ts`.

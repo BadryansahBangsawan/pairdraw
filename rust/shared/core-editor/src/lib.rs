@@ -26,6 +26,7 @@
 
 pub mod driver;
 pub mod e4;
+pub mod e6;
 pub mod e7;
 mod layers;
 pub mod layout;
@@ -85,6 +86,8 @@ pub enum Act {
     /// A step of slice E4: components, instances, variants, variations and statuses.
     E4(e4::Act),
     /// A step of slice E7: variables and design memory.
+    /// A step of slice E6: text editing and the editor's node updates.
+    E6(e6::Act),
     E7(e7::Act),
 }
 
@@ -112,6 +115,8 @@ pub struct Editor {
     pub layout: layout::State,
     /// Slice E4's state: component sync, minted property ids.
     pub e4: e4::State,
+    /// Slice E6's state: the text being edited and its in-edit history.
+    pub e6: e6::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -210,6 +215,7 @@ impl Editor {
             view: view::View::default(),
             layout: Default::default(),
             e4: Default::default(),
+            e6: Default::default(),
             live_wraps: Vec::new(),
         })
     }
@@ -404,6 +410,7 @@ impl Editor {
                 .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
             Act::Preview(step, redo) => self.run_preview_act(g, step, *redo),
             Act::E4(act) => self.run_e4_act(g, act),
+            Act::E6(act) => self.run_e6_act(g, act),
             Act::E7(act) => self.run_e7_act(g, act),
         }
     }

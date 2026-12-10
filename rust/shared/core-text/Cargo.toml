@@ -1,0 +1,23 @@
+[package]
+name = "core-text"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Plain text helpers of packages/core/src/text that several ports share: the link address rules of text/hyperlink.ts on UTF-16 code units, and the list numbers of scene-graph text/lists.ts"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+url = "2"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

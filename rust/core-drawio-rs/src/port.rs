@@ -1,6 +1,6 @@
 //! The Rust port of the draw.io import helpers in `packages/core/src/io/formats/drawio/` that take
-//! plain values: `labelPositionOf`, `dashOf`, `lineColor` (on the shared `sg-color` crate) and
-//! `shapeName`. Styles cross as the bindings' marker
+//! plain values: `labelPositionOf`, `dashOf`, `lineColor` (on the shared `sg-color` crate),
+//! `labelFormat` (also on the shared `sg-css` crate) and `shapeName`. Styles cross as the bindings' marker
 //! JSON and are read as [`JsValue`], with V8's property reads and `Number.parseFloat`.
 
 #![forbid(unsafe_code)]
@@ -23,6 +23,11 @@ fn values_of(style: &JsValue) -> Result<JsValue, String> {
         _ => ops::get(style, "values"),
     }
 }
+
+/// The font draw.io labels take when a style names none (`DEFAULT_FONT_FAMILY`, `paint.ts:14`).
+const DEFAULT_FONT_FAMILY: &str = "Inter";
+/// draw.io's default label size (`paint.ts:16`).
+const DEFAULT_FONT_SIZE: f64 = 12.0;
 
 fn not_a_function(what: &str) -> String {
     format!("TypeError: {what} is not a function")
@@ -230,11 +235,14 @@ pub fn shape_name(style: serde_json::Value) -> Result<serde_json::Value, String>
     }
 }
 
-/// Port of `lineColor` (`packages/core/src/io/formats/drawio/paint.ts:87`): `strokeColor`,
-/// black by default. culori reads only strings, so any other value falls back to black.
-pub fn line_color(style: serde_json::Value) -> Result<Option<serde_json::Value>, String> {
-    let black = || serde_json::json!({ "r": 0, "g": 0, "b": 0, "a": 1 });
-    let value = ops::get(&values_of(&arg(&style)?)?, "strokeColor")?;
+fn black() -> serde_json::Value {
+    serde_json::json!({ "r": 0, "g": 0, "b": 0, "a": 1 })
+}
+
+/// `styleColor(style, key, BLACK)` (`paint.ts:19`) on `style.values`: `none` is null, `default`
+/// and an absent value black. culori reads only strings, so any other value falls back to black.
+fn style_color(values: &JsValue, key: &str) -> Result<Option<serde_json::Value>, String> {
+    let value = ops::get(values, key)?;
     let JsValue::String(text) = &value else {
         return Ok(Some(black()));
     };
@@ -246,6 +254,54 @@ pub fn line_color(style: serde_json::Value) -> Result<Option<serde_json::Value>,
     }
     let parsed = sg_color::try_parse_color(String::from_utf16_lossy(text), None)?;
     Ok(Some(parsed.unwrap_or_else(black)))
+}
+
+/// `styleNumber(style, key, fallback)` (`packages/drawio/src/style.ts:25`) on `style.values`.
+fn style_number(values: &JsValue, key: &str, fallback: f64) -> Result<f64, String> {
+    let value = ops::get(values, key)?;
+    let text = if ops::nullish(&value) {
+        Vec::new()
+    } else {
+        ops::to_js_string(&value)?
+    };
+    let number = parse_float(&text);
+    Ok(if number.is_finite() { number } else { fallback })
+}
+
+/// Port of `lineColor` (`packages/core/src/io/formats/drawio/paint.ts:87`): `strokeColor`,
+/// black by default.
+pub fn line_color(style: serde_json::Value) -> Result<Option<serde_json::Value>, String> {
+    style_color(&values_of(&arg(&style)?)?, "strokeColor")
+}
+
+/// `parseCSSFontFamily(value)` on a style value: `value?.trimStart()` throws for anything but a
+/// string or nullish value. `sg-css` reads Rust text, so a lone surrogate becomes U+FFFD.
+fn font_family(value: &JsValue) -> Result<Option<String>, String> {
+    match value {
+        JsValue::Undefined | JsValue::Null => Ok(None),
+        JsValue::String(text) => {
+            sg_css::parse_css_font_family(Some(String::from_utf16_lossy(text)))
+        }
+        _ => Err(not_a_function("value?.trimStart")),
+    }
+}
+
+/// Port of `labelFormat` (`packages/core/src/io/formats/drawio/paint.ts:92`).
+pub fn label_format(style: serde_json::Value) -> Result<serde_json::Value, String> {
+    let style = arg(&style)?;
+    let font_style = ops::to_int32(style_number(&values_of(&style)?, "fontStyle", 0.0)?);
+    let size = style_number(&values_of(&style)?, "fontSize", DEFAULT_FONT_SIZE)?;
+    let color = style_color(&values_of(&style)?, "fontColor")?.unwrap_or_else(black);
+    let family = ops::get(&values_of(&style)?, "fontFamily")?;
+    let family = font_family(&family)?.unwrap_or_else(|| DEFAULT_FONT_FAMILY.to_string());
+    Ok(serde_json::json!({
+        "bold": font_style & 1 != 0,
+        "italic": font_style & 2 != 0,
+        "underline": font_style & 4 != 0,
+        "size": out(&JsValue::Number(size))?,
+        "color": color,
+        "family": family,
+    }))
 }
 
 #[cfg(test)]
@@ -306,5 +362,32 @@ mod tests {
         );
         assert_eq!(line_color(style(serde_json::json!({}))), Ok(Some(black)));
         assert!(line_color(serde_json::json!(null)).is_err());
+    }
+
+    #[test]
+    fn label_format_reads_the_font() -> Result<(), String> {
+        // Expected values recorded from the TS original under Node (`cases.jsonl`).
+        let style = |v: serde_json::Value| serde_json::json!({ "names": [], "values": v });
+        let noto = style(
+            serde_json::json!({"fontFamily": "'Noto Sans KR', sans-serif",
+            "fontStyle": "3", "fontSize": "14", "fontColor": "#ff0000"}),
+        );
+        assert_eq!(
+            label_format(noto)?,
+            serde_json::json!({"bold": true, "italic": true, "underline": false, "size": 14,
+                "color": {"r": 1, "g": 0, "b": 0, "a": 1}, "family": "Noto Sans KR"})
+        );
+        let reilly = style(
+            serde_json::json!({"fontFamily": "\"O'Reilly\"", "fontStyle": "7",
+            "fontSize": "9.5px", "fontColor": "none"}),
+        );
+        assert_eq!(
+            label_format(reilly)?,
+            serde_json::json!({"bold": true, "italic": true, "underline": true, "size": 9.5,
+                "color": {"r": 0, "g": 0, "b": 0, "a": 1}, "family": "O'Reilly"})
+        );
+        assert!(label_format(serde_json::json!(null)).is_err());
+        assert!(label_format(style(serde_json::json!({"fontFamily": 12}))).is_err());
+        Ok(())
     }
 }

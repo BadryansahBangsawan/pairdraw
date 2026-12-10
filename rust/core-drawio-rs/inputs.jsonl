@@ -52,3 +52,27 @@
 {"fn": "lineColor", "args": [null]}
 {"fn": "lineColor", "args": [[]]}
 {"fn": "lineColor", "args": [{"names": ["edge"], "values": {"strokeColor": "#0f0", "dashed": "1"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "Helvetica"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "'Noto Sans KR', sans-serif", "fontStyle": "3", "fontSize": "14", "fontColor": "#ff0000"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "\"O'Reilly\"", "fontStyle": "7", "fontSize": "9.5px", "fontColor": "none"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "Times New Roman,serif", "fontStyle": "4", "fontColor": "default"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "  Open   Sans  ", "fontStyle": "x", "fontSize": "Infinity", "fontColor": "rgb(0, 128, 255)"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "", "fontStyle": "1.9", "fontSize": "-3", "fontColor": "nope"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "\\31 23 Font", "fontStyle": "2e1", "fontSize": "1e400", "fontColor": "#0f08"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "''", "fontStyle": "-1", "fontSize": " 18 ", "fontColor": "hsl(120 100% 50%)"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "Courier New", "fontStyle": "4294967297", "fontSize": ".5"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "'a\\'b' , c", "fontStyle": "5", "fontColor": "light-dark(#fff, #000)"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "ＭＳ ゴシック", "fontColor": "#FFFFFF"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "emoji 👍🏽 mix", "fontStyle": "8"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "Inter", "fontSize": "0"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "\"\\0 x\\110000\\D800\""}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": "serif", "fontStyle": "1", "fontSize": "16", "fontColor": "#336699"}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": 12}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": null}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontFamily": ["Arial"]}}]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontSize": 14, "fontStyle": [3]}}]}
+{"fn": "labelFormat", "args": [{"names": []}]}
+{"fn": "labelFormat", "args": [null]}
+{"fn": "labelFormat", "args": [{"names": [], "values": {"fontColor": 5, "fontFamily": true}}]}
+{"fn": "labelFormat", "args": [["x"]]}

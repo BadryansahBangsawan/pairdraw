@@ -69,6 +69,16 @@ pub fn line_color(style: String) -> napi::Result<String> {
     })
 }
 
+/// `labelFormat`.
+#[napi(js_name = "labelFormat")]
+pub fn label_format(style: String) -> napi::Result<String> {
+    run(move || {
+        let style = crate::js::from_json(&style)?;
+        let out = port::label_format(style)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -247,6 +257,35 @@ pub fn line_color_wire() -> napi::Result<f64> {
             }
             None => w.tag(2),
         }
+        Ok(())
+    })
+}
+
+static S_LABEL_FORMAT_0: wire::Schema = wire::Schema::Dyn;
+static S_LABEL_FORMAT_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("bold", wire::Schema::Bool),
+    ("italic", wire::Schema::Bool),
+    ("underline", wire::Schema::Bool),
+    ("size", wire::Schema::Num),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("family", wire::Schema::Str16),
+]);
+
+/// `labelFormat` over the binary wire.
+#[napi(js_name = "labelFormatWire")]
+pub fn label_format_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let style: serde_json::Value = wire::read_value(r, &S_LABEL_FORMAT_0)?;
+        let out = &port::label_format(style)?;
+        wire::write_value(w, out, &S_LABEL_FORMAT_OUT)?;
         Ok(())
     })
 }

@@ -8,6 +8,7 @@ Rust port of `packages/core/src/io/formats/drawio/`, bridged with napi-rs. Gener
 - `dashOf` (`packages/core/src/io/formats/drawio/paint.ts:77`)
 - `lineColor` (`packages/core/src/io/formats/drawio/paint.ts:87`)
 - `shapeName` (`packages/core/src/io/formats/drawio/shapes.ts:75`)
+- `labelFormat` (`packages/core/src/io/formats/drawio/paint.ts:92`)
 
 ## Kept in TS
 
@@ -20,7 +21,6 @@ Rust port of `packages/core/src/io/formats/drawio/`, bridged with napi-rs. Gener
 - `labelTextHTML` (`packages/core/src/io/formats/drawio/label.ts:162`): draw.io export only, dropped (ADR-002/003)
 - `shapePaint` (`packages/core/src/io/formats/drawio/paint.ts:40`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `paintOpacity` (`packages/core/src/io/formats/drawio/paint.ts:69`): draw.io export only, dropped (ADR-002/003)
-- `labelFormat` (`packages/core/src/io/formats/drawio/paint.ts:92`): needs parseCSSFontFamily, which lives only in the napi crate sg-css-rs (no shared crate)
 - `labelFields` (`packages/core/src/io/formats/drawio/paint.ts:117`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type
 - `round` (`packages/core/src/io/formats/drawio/placement.ts:26`): draw.io export only, dropped (ADR-002/003)
 - `placed` (`packages/core/src/io/formats/drawio/placement.ts:60`): uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type

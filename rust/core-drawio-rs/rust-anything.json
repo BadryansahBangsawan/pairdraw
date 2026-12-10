@@ -83,6 +83,24 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "labelFormat",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "LabelFormat",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
@@ -140,12 +158,6 @@
       "file": "packages/core/src/io/formats/drawio/paint.ts",
       "line": 69,
       "reason": "draw.io export only, dropped (ADR-002/003)"
-    },
-    {
-      "name": "labelFormat",
-      "file": "packages/core/src/io/formats/drawio/paint.ts",
-      "line": 92,
-      "reason": "needs parseCSSFontFamily, which lives only in the napi crate sg-css-rs (no shared crate)"
     },
     {
       "name": "labelFields",

@@ -1,0 +1,200 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/tools/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-tools-rs",
+  "exports": [
+    {
+      "name": "buildDebugLog",
+      "file": "packages/core/src/tools/ai-adapter.ts",
+      "line": 311,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "ToolLogEntry[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ToolDebugLog",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nodeNotFound",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 306,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ error: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "toolsToAI",
+      "file": "packages/core/src/tools/ai-adapter.ts",
+      "line": 168,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "registerComponentCatalog",
+      "file": "packages/core/src/tools/component-catalog.ts",
+      "line": 37,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "getComponentCatalog",
+      "file": "packages/core/src/tools/component-catalog.ts",
+      "line": 45,
+      "reason": "uses `ComponentCatalog`, which has function members"
+    },
+    {
+      "name": "registerHTMLToolHost",
+      "file": "packages/core/src/tools/html-host.ts",
+      "line": 23,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "getHTMLToolHost",
+      "file": "packages/core/src/tools/html-host.ts",
+      "line": 31,
+      "reason": "uses `HTMLToolHost`, which has function members"
+    },
+    {
+      "name": "NodeNotFoundError",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 278,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "defineTool",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 84,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "parseToolArgs",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 137,
+      "reason": "uses `GenericSchema`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "toolChangesDocument",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 266,
+      "reason": "uses `ToolDef`, which has function members"
+    },
+    {
+      "name": "isToolExposed",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 270,
+      "reason": "uses `ToolDef`, which has function members"
+    },
+    {
+      "name": "isAtomicTool",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 274,
+      "reason": "uses `ToolDef`, which has function members"
+    },
+    {
+      "name": "requireNode",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 285,
+      "reason": "uses `FigmaAPI`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "requireNodes",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 291,
+      "reason": "uses `FigmaAPI`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "toolFailure",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 302,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "getRawNodeOrError",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 310,
+      "reason": "uses `FigmaAPI`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "nodeToResult",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 318,
+      "reason": "uses `FigmaNodeProxy`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "nodeSummary",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 322,
+      "reason": "uses `FigmaNodeProxy`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "parseToolColor",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 331,
+      "reason": "calls tryParseColor, ported only in the napi crate sg-color-rs"
+    },
+    {
+      "name": "parseOptionalToolColor",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 346,
+      "reason": "calls tryParseColor, ported only in the napi crate sg-color-rs"
+    },
+    {
+      "name": "nodeTraversalInput",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 363,
+      "reason": "returns a Valibot schema object with function members"
+    },
+    {
+      "name": "toolNumber",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 375,
+      "reason": "uses `GenericSchema`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "nodeIdsField",
+      "file": "packages/core/src/tools/schema.ts",
+      "line": 391,
+      "reason": "returns a Valibot schema object with function members"
+    },
+    {
+      "name": "textRangeError",
+      "file": "packages/core/src/tools/text-range.ts",
+      "line": 9,
+      "reason": "needs grapheme boundaries (Intl.Segmenter), ported only in the napi crate core-text-rs"
+    },
+    {
+      "name": "registerVideoEncoder",
+      "file": "packages/core/src/tools/video-host.ts",
+      "line": 10,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "getVideoEncoder",
+      "file": "packages/core/src/tools/video-host.ts",
+      "line": 18,
+      "reason": "uses `VideoHostEncoder`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

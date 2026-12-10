@@ -1,0 +1,1073 @@
+/**
+ * Writes `e8/inputs.jsonl` for the E8 driver (`../e8.ts`): one
+ * `{"fn":"runEditorE8Script","args":[script]}` per line, in this order:
+ *
+ * 1. hand-written scripts: the driver's own argument errors, then one group per accessor family
+ *    this slice ports (`figma-api/index.ts` API members, `accessors/basic.ts` reads and the x/y
+ *    setters, `accessors/visual.ts` opacity/visible/locked, `proxy.ts` tree members,
+ *    `plugin-data.ts`, `pending-layout.ts` flushes), each reaching its thrown errors;
+ * 2. generated scripts (mulberry32, seed `SEED`): random API and proxy operations over a page of
+ *    rectangles, frames, groups and auto layout stacks.
+ *
+ * No script makes components, instances, connectors or edited text layers: their instance sync,
+ * routing and auto resize are not ported in Rust yet. Auto layout stacks hug plain rectangles, clear
+ * of the Yoga/taffy list in `rust/research/layout-diffs-e2.md`. The output is a pure function of
+ * this file.
+ *
+ * Usage: node --import=<tsx loader> rust/parity/core-engine/e8/build-inputs.ts
+ */
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { prng } from '../../scene-graph/core/generate.ts'
+
+const SEED = 20261218
+const GENERATED = 320
+const GENERATED_LENGTH = 22
+
+type Op = Record<string, unknown>
+
+const ROOT = '0:1'
+const P = '0:2'
+const START: Op[] = [{ op: 'editorCreate' }, { op: 'figmaCreate' }]
+const END: Op[] = [{ op: 'figmaEvents' }, { op: 'editorEvents' }]
+
+const node = (type: string, parent: string, overrides: Op = {}): Op => ({
+  op: 'createNode',
+  type,
+  parent,
+  overrides
+})
+const get = (prop: string, id?: string): Op => (id === undefined ? { op: 'figmaGet', prop } : { op: 'figmaGet', node: id, prop })
+const set = (prop: string, value: unknown, id?: string): Op =>
+  id === undefined ? { op: 'figmaSet', prop, value } : { op: 'figmaSet', node: id, prop, value }
+const call = (method: string, args: unknown[] = [], id?: string): Op =>
+  id === undefined ? { op: 'figmaCall', method, args } : { op: 'figmaCall', node: id, method, args }
+const ref = (id: string) => ({ $node: id })
+
+const scripts: Op[][] = []
+const add = (...ops: Op[]) => scripts.push([...START, ...ops, ...END])
+
+// 1. The driver's own errors and API creation options.
+scripts.push([{ op: 'figmaCreate' }, get('root'), set('theme', 1), call('createFrame'), { op: 'figmaEvents' }])
+scripts.push([{ op: 'editorCreate' }, get('root'), call('createRectangle'), { op: 'figmaEvents' }, { op: 'figmaCreate' }, { op: 'figmaCreate' }])
+scripts.push([{ op: 'editorCreate' }, { op: 'figmaCreate', pageId: 5 }, { op: 'figmaCreate', selection: 'x' }, { op: 'figmaCreate', selection: [1] }, { op: 'figmaCreate', viewport: 3 }, { op: 'figmaCreate', viewport: { center: { x: 1 }, zoom: 2 } }, { op: 'figmaCreate', viewport: { center: 4, zoom: 2 } }, { op: 'figmaCreate', viewport: { center: { x: 1, y: 2 } } }, get('currentPageId')])
+scripts.push([{ op: 'editorCreate' }, node('RECTANGLE', P), node('CANVAS', ROOT, { name: 'Two' }), node('ELLIPSE', '0:4'), { op: 'figmaCreate', pageId: '0:4', selection: ['0:5', '0:3', '9:9', '0:5'], viewport: { center: { x: 10, y: -20 }, zoom: 2.5 } }, get('currentPageId'), get('viewport'), get('currentPage'), get('selection', '0:4'), get('selection', '0:2'), call('createRectangle'), get('parent', '0:6'), END[0]])
+scripts.push([{ op: 'editorCreate' }, { op: 'figmaCreate', pageId: '7:7' }, get('currentPageId'), get('currentPage'), call('createFrame'), END[0]])
+add(
+  get('nope'),
+  set('nope', 1),
+  call('nope'),
+  call('toString', [], 5 as unknown as string),
+  get('nope', '0:2'),
+  call('nope', [], '0:2'),
+  call('createFrame', 'x' as unknown as unknown[]),
+  { op: 'figmaCall', method: 'createFrame', args: { a: 1 } },
+  { op: 'figmaGet' },
+  { op: 'figmaSet', value: 1 },
+  { op: 'figmaCall' },
+  call('getNodeById', []),
+  call('getNodeById', [5]),
+  call('appendChild', ['0:2'], '0:2'),
+  call('insertChild', ['1', ref('0:2')], '0:2'),
+  call('insertChild', [0, 1], '0:2'),
+  call('getPluginData', [1], '0:2'),
+  call('setPluginData', ['a', 1], '0:2'),
+  call('getSharedPluginData', ['a'], '0:2'),
+  call('setSharedPluginData', ['a', 'b'], '0:2'),
+  call('getSharedPluginDataKeys', [null], '0:2'),
+  set('name', 1, '0:2'),
+  set('visible', 'yes', '0:2'),
+  set('locked', 0, '0:2'),
+  set('expanded', null, '0:2'),
+  set('currentPage', '0:2'),
+  { op: 'figmaSet', node: '0:2', prop: 'name' }
+)
+
+// 2. figma's own members.
+add(
+  get('root'),
+  get('currentPage'),
+  get('currentPageId'),
+  get('mixed'),
+  get('theme'),
+  get('viewport'),
+  set('root', 1),
+  set('currentPageId', 'x'),
+  set('mixed', 7),
+  get('mixed'),
+  set('theme', 'dark'),
+  get('theme'),
+  call('commitUndo'),
+  call('triggerUndo'),
+  call('showUI', ['<b>x</b>', { width: 3 }]),
+  call('closePlugin'),
+  call('getNodeById', ['0:1']),
+  call('getNodeById', ['0:2']),
+  call('getNodeById', ['9:9']),
+  call('getNodeById', ['']),
+  get('selection', '0:2')
+)
+add(
+  set('viewport', null),
+  set('viewport', undefined),
+  set('viewport', 5),
+  set('viewport', 'text'),
+  set('viewport', [1, 2]),
+  set('viewport', { center: null, zoom: 2 }),
+  set('viewport', { zoom: 2 }),
+  set('viewport', { center: { x: 0, y: 0 }, zoom: 1 }),
+  set('viewport', { center: { x: 1, y: 2 }, zoom: 3 }),
+  set('viewport', { center: { x: 1, y: 2 }, zoom: 3 }),
+  set('viewport', { center: { x: 'a', y: null }, zoom: { $num: 'NaN' } }),
+  set('viewport', { center: { x: 'a', y: null }, zoom: { $num: 'NaN' } }),
+  set('viewport', { center: { x: [1], y: { a: 1 } }, zoom: true }),
+  set('viewport', { center: { x: [1], y: { a: 1 } }, zoom: true }),
+  set('viewport', { center: { x: ref('0:2') }, zoom: { $undefined: true } }),
+  get('viewport')
+)
+add(
+  node('CANVAS', ROOT, { name: 'Second' }),
+  set('currentPage', ref('0:2')),
+  set('currentPage', ref('0:3')),
+  get('currentPageId'),
+  call('createRectangle'),
+  get('parent', '0:4'),
+  set('currentPage', ref('0:3')),
+  set('currentPage', ref('0:4')),
+  get('currentPageId'),
+  call('createEllipse'),
+  get('currentPage'),
+  get('selection', '0:4'),
+  set('currentPage', ref('9:9')),
+  call('createFrame')
+)
+// Page selection: only the current page's proxy has it.
+add(
+  call('createRectangle'),
+  call('createEllipse'),
+  get('selection', '0:2'),
+  set('selection', [ref('0:3')], '0:2'),
+  get('currentPage'),
+  get('selection', '0:2'),
+  set('selection', [ref('0:3')], '0:2'),
+  set('selection', [ref('0:3')], '0:2'),
+  set('selection', [ref('0:4'), ref('0:3')], '0:2'),
+  set('selection', [], '0:2'),
+  set('selection', [ref('9:9')], '0:2'),
+  get('selection', '0:2')
+)
+
+// 3. Creating layers.
+for (const method of [
+  'createFrame',
+  'createSlice',
+  'createRectangle',
+  'createEllipse',
+  'createLine',
+  'createPolygon',
+  'createStar',
+  'createVector',
+  'createSection'
+])
+  add(
+    call(method),
+    get('type', '0:3'),
+    get('name', '0:3'),
+    get('width', '0:3'),
+    get('height', '0:3'),
+    get('x', '0:3'),
+    get('parent', '0:3'),
+    get('children', '0:3'),
+    call('toString', [], '0:3'),
+    call(method),
+    get('name', '0:4')
+  )
+add(set('theme', 'dark'), call('createRectangle'), set('theme', 'light'), call('createSection'), get('name', '0:4'))
+
+// 4. Reads of the basic and visual families.
+add(
+  node('FRAME', P, { x: 10, y: 20, width: 200, height: 100, name: 'Card' }),
+  node('RECTANGLE', '0:3', { x: 5, y: 6, width: 30, height: 40, rotation: 30, opacity: 0.5, visible: false, locked: true, expanded: false }),
+  node('GROUP', P, { name: 'G' }),
+  ...['id', 'type', 'name', 'removed', 'x', 'y', 'width', 'height', 'parent', 'children', 'opacity', 'visible', 'locked', 'expanded', 'isMask', 'maskType'].flatMap((prop) => [get(prop, '0:3'), get(prop, '0:4'), get(prop, '0:1'), get(prop, '9:9')]),
+  get('children', '0:2'),
+  get('parent', '0:2'),
+  call('toString', [], '0:4'),
+  call('toString', [], '9:9'),
+  get('removed', '0:5'),
+  get('children', '0:5')
+)
+add(
+  node('STICKY', P, { name: 'Note' }),
+  node('SHAPE_WITH_TEXT', P),
+  get('children', '0:3'),
+  get('children', '0:4'),
+  get('type', '0:3'),
+  node('RECTANGLE', P, { componentPropertyReferences: [{ field: 'SLOT_CONTENT', propertyId: 'p' }] }),
+  get('type', '0:5')
+)
+
+// 5. Setters.
+add(
+  call('createRectangle'),
+  set('name', 'Box', '0:3'),
+  get('name', '0:3'),
+  set('name', '', '0:3'),
+  set('name', 'a\ud800b', '0:3'),
+  call('toString', [], '0:3'),
+  set('visible', false, '0:3'),
+  set('visible', true, '0:3'),
+  set('locked', true, '0:3'),
+  set('expanded', false, '0:3'),
+  get('expanded', '0:3'),
+  set('opacity', 0.25, '0:3'),
+  set('opacity', 'a', '0:3'),
+  set('opacity', { $num: 'NaN' }, '0:3'),
+  set('opacity', { $num: 'Infinity' }, '0:3'),
+  set('opacity', null, '0:3'),
+  set('opacity', [1, null, [2, 3]], '0:3'),
+  set('opacity', { a: 1 }, '0:3'),
+  set('opacity', true, '0:3'),
+  set('opacity', ref('0:3'), '0:3'),
+  set('opacity', 3, '0:3'),
+  get('opacity', '0:3'),
+  ...['id', 'type', 'removed', 'width', 'height', 'parent', 'children'].map((prop) => set(prop, 1, '0:3'))
+)
+add(
+  node('TEXT', P, { text: 'Hello', width: 50, height: 14 }),
+  get('name', '0:3'),
+  set('name', 'Greeting', '0:3'),
+  get('name', '0:3'),
+  set('visible', false, '0:3'),
+  set('opacity', 0.5, '0:3'),
+  set('locked', true, '0:3')
+)
+add(
+  node('FRAME', P, { x: 100, y: 50, width: 200, height: 100 }),
+  node('RECTANGLE', '0:3', { x: 10, y: 10, width: 20, height: 20, rotation: 45 }),
+  node('ELLIPSE', P, { x: 1, y: 2, width: 3, height: 4, flipX: true }),
+  set('x', 25, '0:4'),
+  set('y', -5.5, '0:4'),
+  get('x', '0:4'),
+  get('y', '0:4'),
+  set('x', 'a', '0:4'),
+  set('x', [1, 2], '0:4'),
+  set('y', { a: 1 }, '0:4'),
+  set('y', { $num: '-Infinity' }, '0:4'),
+  set('x', ref('0:5'), '0:4'),
+  set('x', ref('9:9'), '0:4'),
+  set('x', 7, '0:5'),
+  get('x', '0:5'),
+  set('x', 3, '9:9'),
+  set('x', { $num: '-0' }, '0:3'),
+  get('x', '0:3')
+)
+add(
+  node('RECTANGLE', P, { x: 0, y: 0, width: 10, height: 10 }),
+  node('RECTANGLE', P, { x: 30, y: 40, width: 10, height: 10 }),
+  node('GROUP', P),
+  { op: 'reparentNode', id: '0:3', parent: '0:5' },
+  { op: 'reparentNode', id: '0:4', parent: '0:5' },
+  set('x', 100, '0:4'),
+  get('width', '0:5'),
+  set('visible', false, '0:3'),
+  get('x', '0:5'),
+  set('y', 80, '0:3')
+)
+add(
+  node('FRAME', P, { librarySource: { identity: { libraryId: 'lib', assetKey: 'k', revisionId: 'r1' }, sourceNodeId: null, readOnly: true } }),
+  node('RECTANGLE', '0:3'),
+  set('name', 'x', '0:4'),
+  set('x', 1, '0:4'),
+  set('expanded', false, '0:4'),
+  call('setPluginData', ['a', 'b'], '0:4'),
+  call('remove', [], '0:4'),
+  call('appendChild', [ref('0:4')], '0:2'),
+  call('appendChild', [ref('0:2')], '0:4'),
+  get('name', '0:4')
+)
+
+// 6. Plugin data.
+add(
+  call('createRectangle'),
+  call('getPluginData', ['k'], '0:3'),
+  call('setPluginData', ['k', 'v'], '0:3'),
+  call('setPluginData', ['k2', 'v2'], '0:3'),
+  call('getPluginData', ['k'], '0:3'),
+  call('getPluginDataKeys', [], '0:3'),
+  call('setPluginData', ['k', 'w'], '0:3'),
+  call('setPluginData', ['k2', ''], '0:3'),
+  call('getPluginDataKeys', [], '0:3'),
+  call('setSharedPluginData', ['ns', 'a', '1'], '0:3'),
+  call('setSharedPluginData', ['pairdraw', 'b', '2'], '0:3'),
+  call('setSharedPluginData', ['ns', 'c', '3'], '0:3'),
+  call('getSharedPluginData', ['ns', 'a'], '0:3'),
+  call('getSharedPluginData', ['pairdraw', 'b'], '0:3'),
+  call('getSharedPluginData', ['ns', 'zz'], '0:3'),
+  call('getSharedPluginDataKeys', ['ns'], '0:3'),
+  call('getSharedPluginDataKeys', ['pairdraw'], '0:3'),
+  call('getPluginDataKeys', [], '0:3'),
+  call('setSharedPluginData', ['ns', 'a', ''], '0:3'),
+  call('getSharedPluginDataKeys', ['ns'], '0:3'),
+  call('getPluginData', ['k'], '9:9'),
+  call('setPluginData', ['k', 'v'], '9:9')
+)
+add(
+  node('RECTANGLE', P, {
+    pluginData: [
+      { pluginId: 'ns', key: 'plain', value: 'p' },
+      { pluginId: 'ns', key: 'ns/enc', value: 'e' },
+      { pluginId: 'pairdraw', key: 'own', value: 'o' },
+      { pluginId: 'pairdraw', key: 'pairdraw/shared', value: 's' },
+      { pluginId: 'other', key: 'ns/x', value: 'q' }
+    ]
+  }),
+  call('getPluginDataKeys', [], '0:3'),
+  call('getSharedPluginDataKeys', ['ns'], '0:3'),
+  call('getSharedPluginDataKeys', ['pairdraw'], '0:3'),
+  call('getSharedPluginDataKeys', ['other'], '0:3'),
+  call('getSharedPluginData', ['ns', 'plain'], '0:3'),
+  call('getSharedPluginData', ['ns', 'enc'], '0:3'),
+  call('getSharedPluginData', ['pairdraw', 'own'], '0:3'),
+  call('getSharedPluginData', ['pairdraw', 'shared'], '0:3'),
+  call('getPluginData', ['pairdraw/shared'], '0:3'),
+  call('setSharedPluginData', ['ns', 'plain', ''], '0:3'),
+  call('setPluginData', ['own', ''], '0:3'),
+  call('getPluginDataKeys', [], '0:3')
+)
+
+// 7. Tree members.
+add(
+  node('FRAME', P, { x: 100, y: 100, width: 300, height: 200 }),
+  node('RECTANGLE', P, { x: 150, y: 120, width: 20, height: 20, rotation: 20 }),
+  node('FRAME', '0:3', { x: 50, y: 50, width: 100, height: 100, rotation: 90 }),
+  call('appendChild', [ref('0:4')], '0:3'),
+  get('x', '0:4'),
+  get('y', '0:4'),
+  get('children', '0:3'),
+  call('appendChild', [ref('0:4')], '0:5'),
+  get('x', '0:4'),
+  call('insertChild', [0, ref('0:4')], '0:3'),
+  get('children', '0:3'),
+  call('insertChild', [5, ref('0:4')], '0:3'),
+  call('insertChild', [-1, ref('0:5')], '0:3'),
+  call('insertChild', [{ $num: 'NaN' }, ref('0:4')], '0:3'),
+  get('children', '0:3'),
+  call('appendChild', [ref('0:3')], '0:5'),
+  call('appendChild', [ref('9:9')], '0:3'),
+  call('appendChild', [ref('0:4')], '9:9'),
+  call('appendChild', [ref('0:2')], '0:3'),
+  call('remove', [], '0:5'),
+  get('removed', '0:5'),
+  call('remove', [], '0:5'),
+  get('children', '0:3'),
+  call('remove', [], '9:9')
+)
+add(
+  node('RECTANGLE', P, { x: 0, y: 0, width: 10, height: 10 }),
+  node('RECTANGLE', P, { x: 50, y: 50, width: 10, height: 10 }),
+  node('GROUP', P),
+  { op: 'reparentNode', id: '0:3', parent: '0:5' },
+  node('RECTANGLE', P, { x: 90, y: 5, width: 5, height: 5 }),
+  call('appendChild', [ref('0:4')], '0:5'),
+  get('width', '0:5'),
+  get('height', '0:5'),
+  call('insertChild', [0, ref('0:6')], '0:5'),
+  get('x', '0:5'),
+  call('remove', [], '0:6'),
+  get('width', '0:5'),
+  call('appendChild', [ref('0:3')], '0:2'),
+  call('appendChild', [ref('0:4')], '0:2'),
+  get('removed', '0:5')
+)
+
+// 8. Auto layout: reads lay out the edits recorded before them.
+add(
+  node('FRAME', P, { x: 0, y: 0, width: 50, height: 50, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 10, paddingLeft: 5, paddingRight: 5, paddingTop: 5, paddingBottom: 5 }),
+  call('createRectangle'),
+  call('createEllipse'),
+  get('width', '0:3'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  call('appendChild', [ref('0:5')], '0:3'),
+  get('width', '0:3'),
+  get('x', '0:5'),
+  get('height', '0:3'),
+  set('visible', false, '0:4'),
+  get('x', '0:5'),
+  get('width', '0:3'),
+  call('remove', [], '0:5'),
+  get('width', '0:3'),
+  call('getNodeById', ['0:3'])
+)
+add(
+  node('FRAME', P, { x: 0, y: 0, width: 50, height: 50, layoutMode: 'VERTICAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 4 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 10 }),
+  node('RECTANGLE', '0:3', { width: 30, height: 15 }),
+  get('y', '0:5'),
+  { op: 'updateNode', id: '0:4', changes: { height: 40 } },
+  get('y', '0:5'),
+  get('height', '0:3'),
+  set('x', 12, '0:4'),
+  get('x', '0:4'),
+  call('insertChild', [0, ref('0:5')], '0:3'),
+  get('y', '0:4'),
+  node('RECTANGLE', P, { width: 8, height: 8, horizontalConstraint: 'MAX' }),
+  call('appendChild', [ref('0:6')], '0:3'),
+  set('y', 3, '0:6'),
+  get('height', '0:3')
+)
+add(
+  node('FRAME', P, { x: 0, y: 0, width: 100, height: 100 }),
+  node('RECTANGLE', '0:3', { x: 10, y: 10, width: 20, height: 20, horizontalConstraint: 'MAX', verticalConstraint: 'STRETCH' }),
+  { op: 'updateNode', id: '0:3', changes: { width: 200 } },
+  set('x', 5, '0:4'),
+  get('x', '0:4'),
+  get('width', '0:4')
+)
+
+// 8b. Visual, shape and transform members.
+const figSource = (rawTransform: Op, editedFields: string[]): Op => ({
+  format: null,
+  id: null,
+  orderKey: null,
+  editedFields,
+  fig: { rawSize: null, rawTransform, rawNodeFields: {}, layout: null, symbolOverrides: [], componentPropAssignments: [], derivedSymbolData: [], derivedSymbolDataLayoutVersion: null, uniformScaleFactor: null },
+  drawio: null
+})
+const VISUAL_READS = ['blendMode', 'clipsContent', 'cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius', 'cornerSmoothing', 'rotation', 'relativeTransform', 'absoluteTransform', 'absoluteBoundingBox', 'annotations', 'fillStyleId', 'overflowDirection', 'scrollBehavior', 'booleanOperation', 'pointCount', 'innerRadius', 'arcData']
+add(
+  node('FRAME', P, { x: 10, y: 20, width: 200, height: 100, rotation: 30, cornerRadius: 6, annotations: [{ label: 'A', labelMarkdown: '', properties: ['width'], categoryId: null }, { label: '', labelMarkdown: '**b**', properties: [], categoryId: 'c' }] }),
+  node('RECTANGLE', '0:3', { x: 5, y: 6, width: 30, height: 40, rotation: -45, flipX: true, fillStyleId: 'S:1', independentCorners: true, topLeftRadius: 1, topRightRadius: 1, bottomLeftRadius: 1, bottomRightRadius: 2 }),
+  node('STAR', P, { pointCount: 7, starInnerRadius: 0.25 }),
+  node('ELLIPSE', P, { arcData: { startingAngle: 1, endingAngle: 2, innerRadius: 0.5 } }),
+  node('ELLIPSE', P),
+  node('POLYGON', P, { source: figSource({ m00: 0, m01: -1, m02: 7, m10: 1, m11: 0, m12: 8 }, []) }),
+  node('POLYGON', P, { source: figSource({ m00: 0.6, m01: -0.8, m02: 7, m10: 0.8, m11: 0.6, m12: 8 }, ['x']) }),
+  node('GROUP', P),
+  { op: 'reparentNode', id: '0:5', parent: '0:10' },
+  ...VISUAL_READS.flatMap((prop) => ['0:3', '0:4', '0:5', '0:6', '0:7', '0:8', '0:9', '0:10'].map((id) => get(prop, id))),
+  get('rotation', '9:9')
+)
+add(
+  call('createRectangle'),
+  call('createFrame'),
+  set('blendMode', 'MULTIPLY', '0:3'),
+  set('blendMode', 'FOO', '0:3'),
+  set('blendMode', 3, '0:3'),
+  set('clipsContent', true, '0:3'),
+  set('clipsContent', 1, '0:3'),
+  set('cornerRadius', 8, '0:3'),
+  set('cornerRadius', 'x', '0:3'),
+  set('topLeftRadius', 4, '0:3'),
+  get('cornerRadius', '0:3'),
+  set('topLeftRadius', { $num: 'NaN' }, '0:3'),
+  set('topRightRadius', 4, '0:3'),
+  set('bottomLeftRadius', 4, '0:3'),
+  set('bottomRightRadius', 4, '0:3'),
+  get('cornerRadius', '0:3'),
+  set('cornerSmoothing', 0.6, '0:3'),
+  set('cornerSmoothing', null, '0:3'),
+  set('overflowDirection', 'VERTICAL', '0:4'),
+  set('overflowDirection', 'DIAGONAL', '0:4'),
+  set('overflowDirection', 'VERTICAL', '0:3'),
+  set('scrollBehavior', 'FIXED', '0:3'),
+  set('scrollBehavior', ref('0:3'), '0:3'),
+  set('fillStyleId', 'S:2', '0:3'),
+  get('fillStyleId', '0:3'),
+  set('fillStyleId', '', '0:3'),
+  get('fillStyleId', '0:3'),
+  set('isMask', true, '0:3'),
+  set('isMask', 'yes', '0:3'),
+  set('maskType', 'LUMINANCE', '0:3'),
+  set('maskType', 'X', '0:3'),
+  set('booleanOperation', 'UNION', '0:3'),
+  set('booleanOperation', 'X', '0:3'),
+  get('booleanOperation', '0:3'),
+  ...['blendMode', 'clipsContent', 'cornerRadius', 'cornerSmoothing', 'overflowDirection', 'scrollBehavior', 'isMask', 'maskType'].map((prop) => get(prop, '0:3')),
+  set('cornerRadius', 1, '9:9'),
+  set('blendMode', 'SCREEN', '9:9')
+)
+add(
+  node('FRAME', P, { x: 100, y: 50, width: 200, height: 100 }),
+  node('RECTANGLE', '0:3', { x: 10, y: 10, width: 20, height: 20 }),
+  set('rotation', 45, '0:4'),
+  get('rotation', '0:4'),
+  get('relativeTransform', '0:4'),
+  get('absoluteTransform', '0:4'),
+  get('absoluteBoundingBox', '0:4'),
+  set('rotation', 'a', '0:4'),
+  set('rotation', -90.5, '0:4'),
+  get('x', '0:4'),
+  set('relativeTransform', [[1, 0, 5], [0, 1, 6]], '0:4'),
+  get('rotation', '0:4'),
+  set('relativeTransform', [[0.5, -0.5, 1], [0.5, 0.5, 2]], '0:4'),
+  get('relativeTransform', '0:4'),
+  set('relativeTransform', 3, '0:4'),
+  set('relativeTransform', [[1, 0, 5]], '0:4'),
+  set('relativeTransform', [[1, 0, 'a'], [0, 1, 0]], '0:4'),
+  set('relativeTransform', [[1, 0, 5], 'row'], '0:4'),
+  set('relativeTransform', [[1, 0, 5, null], [0, 1, 6]], '0:4'),
+  set('relativeTransform', { 0: [1, 0, 2], 1: { 0: 0, 1: 1, 2: 3 } }, '0:4'),
+  get('relativeTransform', '0:4'),
+  set('relativeTransform', null, '0:4'),
+  set('rotation', 10, '9:9')
+)
+add(
+  node('RECTANGLE', P, { x: 0, y: 0, width: 10, height: 10 }),
+  node('RECTANGLE', P, { x: 30, y: 40, width: 10, height: 10 }),
+  node('GROUP', P),
+  { op: 'reparentNode', id: '0:3', parent: '0:5' },
+  { op: 'reparentNode', id: '0:4', parent: '0:5' },
+  set('rotation', 30, '0:4'),
+  get('width', '0:5'),
+  get('relativeTransform', '0:4'),
+  set('isMask', true, '0:3'),
+  get('absoluteBoundingBox', '0:5'),
+  set('relativeTransform', [[2, 0, 1], [0, 2, 1]], '0:3'),
+  get('height', '0:5')
+)
+add(
+  call('createStar'),
+  call('createEllipse'),
+  call('createPolygon'),
+  call('createRectangle'),
+  set('pointCount', 5, '0:3'),
+  get('pointCount', '0:3'),
+  set('pointCount', 2.5, '0:3'),
+  set('pointCount', 2, '0:3'),
+  set('pointCount', 100, '0:3'),
+  get('pointCount', '0:3'),
+  set('pointCount', 'x', '0:3'),
+  set('pointCount', { $num: 'NaN' }, '0:3'),
+  set('pointCount', { $num: 'Infinity' }, '0:3'),
+  set('pointCount', null, '0:3'),
+  { op: 'figmaSet', node: '0:3', prop: 'pointCount' },
+  set('innerRadius', 0.3, '0:3'),
+  get('innerRadius', '0:3'),
+  set('innerRadius', 2, '0:3'),
+  set('innerRadius', -1, '0:3'),
+  set('innerRadius', [1], '0:3'),
+  set('pointCount', 8, '0:5'),
+  get('pointCount', '0:5'),
+  set('innerRadius', 'plain', '0:5'),
+  get('innerRadius', '0:5'),
+  set('pointCount', 7, '0:6'),
+  get('pointCount', '0:6'),
+  get('arcData', '0:6'),
+  set('arcData', { startingAngle: 0, endingAngle: 3, innerRadius: 0.5, extra: 1 }, '0:4'),
+  get('arcData', '0:4'),
+  set('arcData', 5, '0:4'),
+  set('arcData', [], '0:4'),
+  set('arcData', null, '0:4'),
+  set('arcData', { startingAngle: 'a', innerRadius: 2 }, '0:4'),
+  set('arcData', { startingAngle: { $num: 'NaN' }, endingAngle: 1, innerRadius: -0.5 }, '0:4'),
+  set('arcData', {}, '0:4'),
+  set('arcData', { startingAngle: 1, endingAngle: 2, innerRadius: 0 }, '0:6'),
+  get('arcData', '0:6'),
+  set('pointCount', 4, '9:9')
+)
+add(
+  node('RECTANGLE', P, {
+    fills: [
+      { type: 'SOLID', color: { r: 1, g: 0.5, b: 0, a: 0.8 }, opacity: 0.5, visible: true },
+      { type: 'GRADIENT_LINEAR', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: false, blendMode: 'MULTIPLY', gradientStops: [{ position: 0, color: { r: 1, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 0, g: 0, b: 1, a: 0.5 } }] },
+      { type: 'GRADIENT_RADIAL', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, gradientTransform: { m00: 0.5, m01: 0, m02: 0.25, m10: 0, m11: 0.5, m12: 0.25 } },
+      { type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, blendMode: 'SCREEN' }
+    ],
+    strokes: [{ type: 'SOLID', color: { r: 0.1, g: 0.2, b: 0.3, a: 1 }, opacity: 1, visible: true, weight: 2, align: 'INSIDE' }],
+    boundVariables: { 'fills/0/color': 'VariableID:1', 'fills/03/color': 'VariableID:2', 'fills/3/color': 'VariableID:3', 'strokes/0/color': 'VariableID:4', 'fills/x/color': 'VariableID:5', opacity: 'VariableID:6' }
+  }),
+  node('ELLIPSE', P, { fills: [{ type: 'GRADIENT_ANGULAR', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }, { type: 'GRADIENT_DIAMOND', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, gradientStops: [] }] }),
+  call('createLine'),
+  call('createFrame'),
+  ...['0:3', '0:4', '0:5', '0:6', '0:2', '0:1', '9:9'].flatMap((id) => [get('fills', id), get('strokes', id)])
+)
+add(
+  call('createRectangle'),
+  call('createLine'),
+  node('RECTANGLE', P, { strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, weight: 3, align: 'OUTSIDE', cap: 'ROUND' }], strokeWeight: 1, strokeAlign: 'CENTER', dashPattern: [2, 1] }),
+  ...['strokeWeight', 'strokeAlign', 'dashPattern', 'strokeCap', 'strokeJoin', 'strokeMiterLimit', 'strokeTopWeight', 'strokeBottomWeight', 'strokeLeftWeight', 'strokeRightWeight'].flatMap((prop) => ['0:3', '0:4', '0:5', '9:9'].map((id) => get(prop, id))),
+  set('strokeWeight', 4, '0:4'),
+  get('strokeWeight', '0:4'),
+  set('strokeWeight', 'x', '0:4'),
+  set('strokeWeight', 2, '0:5'),
+  get('strokeWeight', '0:5'),
+  set('strokeAlign', 'OUTSIDE', '0:3'),
+  get('strokeAlign', '0:3'),
+  set('strokeAlign', 'MIDDLE', '0:3'),
+  set('dashPattern', [4, 2.5], '0:4'),
+  get('dashPattern', '0:4'),
+  set('dashPattern', [], '0:4'),
+  set('dashPattern', 3, '0:4'),
+  set('dashPattern', null, '0:4'),
+  set('dashPattern', [1, 'a'], '0:4'),
+  set('dashPattern', [1, { $num: 'Infinity' }], '0:4'),
+  { op: 'figmaSet', node: '0:4', prop: 'dashPattern' },
+  set('strokeCap', 'ROUND', '0:5'),
+  get('strokes', '0:5'),
+  set('strokeCap', 'BUTT', '0:5'),
+  set('strokeJoin', 'BEVEL', '0:5'),
+  set('strokeJoin', 'BEVEL', '0:3'),
+  get('strokes', '0:5'),
+  set('strokeJoin', 1, '0:5'),
+  set('strokeMiterLimit', 8, '0:3'),
+  set('strokeMiterLimit', 'x', '0:3'),
+  set('strokeTopWeight', 5, '0:3'),
+  set('strokeLeftWeight', { $num: 'NaN' }, '0:3'),
+  set('strokeRightWeight', 1, '9:9'),
+  ...['strokeMiterLimit', 'strokeTopWeight', 'strokeBottomWeight', 'strokeCap', 'strokeJoin'].map((prop) => get(prop, '0:3')),
+  set('strokeWeight', 1, '9:9'),
+  set('strokeBottomWeight', 1, '0:2')
+)
+
+add(
+  node('RECTANGLE', P, {
+    effects: [
+      { type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.25 }, offset: { x: 0, y: 4 }, radius: 8, spread: 1, visible: true },
+      { type: 'DROP_SHADOW', color: { r: 1, g: 0, b: 0, a: 1 }, offset: { x: 2, y: 2 }, radius: 0, spread: 0, visible: false, blendMode: 'MULTIPLY', showShadowBehindNode: false },
+      { type: 'INNER_SHADOW', color: { r: 0, g: 1, b: 0, a: 1 }, offset: { x: -1, y: 1 }, radius: 3, spread: 2, visible: true },
+      { type: 'LAYER_BLUR', color: { r: 0, g: 0, b: 0, a: 1 }, offset: { x: 0, y: 0 }, radius: 5, spread: 0, visible: true },
+      { type: 'FOREGROUND_BLUR', color: { r: 0, g: 0, b: 0, a: 1 }, offset: { x: 0, y: 0 }, radius: 6, spread: 0, visible: true },
+      { type: 'BACKGROUND_BLUR', color: { r: 0, g: 0, b: 0, a: 1 }, offset: { x: 0, y: 0 }, radius: 7, spread: 0, visible: false },
+      { type: 'SHADER', source: 'half4 main(float2 p) { return half4(1); }', visible: true },
+      { type: 'NOISE', color: { r: 0, g: 0, b: 0, a: 0.5 }, visible: true, noise: { noiseType: 'MONOTONE', noiseSize: { x: 2, y: 3 }, density: 0.4 } },
+      { type: 'NOISE', color: { r: 0, g: 0, b: 1, a: 1 }, visible: true, noise: { noiseType: 'DUOTONE', noiseSize: { x: 1, y: 1 }, density: 0.2 } },
+      { type: 'NOISE', color: { r: 0, g: 0, b: 1, a: 1 }, visible: true, noise: { noiseType: 'DUOTONE', noiseSize: { x: 1, y: 1 }, density: 0.2, secondaryColor: { r: 1, g: 1, b: 0, a: 1 } } },
+      { type: 'NOISE', color: { r: 0, g: 0, b: 1, a: 1 }, visible: true, noise: { noiseType: 'MULTITONE', noiseSize: { x: 4, y: 4 }, density: 1 } },
+      { type: 'NOISE', color: { r: 0, g: 0, b: 1, a: 1 }, visible: true, noise: { noiseType: 'MULTITONE', noiseSize: { x: 4, y: 4 }, density: 1, opacity: 0.3 } },
+      { type: 'TEXTURE', color: { r: 0, g: 0, b: 0, a: 1 }, radius: 2, visible: true, texture: { noiseSize: { x: 5, y: 6 }, clipToShape: true } }
+    ]
+  }),
+  call('createFrame'),
+  get('effects', '0:3'),
+  get('effects', '0:4'),
+  get('effects', '0:2'),
+  get('effects', '9:9')
+)
+
+// 8c. Layout members.
+const LAYOUT_READS = ['layoutMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'itemSpacing', 'counterAxisSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'counterAxisAlignContent', 'itemReverseZIndex', 'strokesIncludedInLayout', 'layoutPositioning', 'layoutGrow', 'layoutAlign', 'layoutSizingHorizontal', 'layoutSizingVertical', 'constraints', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'targetAspectRatio', 'constrainProportions', 'layoutGrids']
+add(
+  node('FRAME', P, { width: 200, height: 100, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'FIXED', itemSpacing: 8, paddingTop: 4, layoutAlignSelf: 'STRETCH', minWidth: 10, targetAspectRatio: { x: 2, y: 1 }, layoutGrids: [{ pattern: 'GRID', sectionSize: 8 }, { pattern: 'COLUMNS', alignment: 'CENTER', count: 4, gutterSize: 10, sectionSize: 50, visible: false, color: { r: 0, g: 0, b: 1, a: 0.2 } }, { axis: 'Y', type: 'MIN', numSections: 3, offset: 5 }, { pattern: 'ROWS', count: null }, { count: 2147483647 }, {}] }),
+  node('RECTANGLE', '0:3', { width: 20, height: 20, layoutGrow: 1, layoutPositioning: 'ABSOLUTE' }),
+  node('RECTANGLE', P, { horizontalConstraint: 'CENTER', verticalConstraint: 'SCALE' }),
+  ...LAYOUT_READS.flatMap((prop) => ['0:3', '0:4', '0:5', '9:9'].map((id) => get(prop, id)))
+)
+add(
+  call('createFrame'),
+  call('createRectangle'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  set('layoutMode', 'VERTICAL', '0:3'),
+  get('height', '0:3'),
+  set('layoutMode', 'SIDEWAYS', '0:3'),
+  set('itemSpacing', 12, '0:3'),
+  set('itemSpacing', 'x', '0:3'),
+  set('counterAxisSpacing', 3, '0:3'),
+  set('paddingTop', 10, '0:3'),
+  set('paddingLeft', 'x', '0:3'),
+  get('height', '0:3'),
+  set('primaryAxisAlignItems', 'CENTER', '0:3'),
+  set('counterAxisAlignItems', 'MAX', '0:3'),
+  set('primaryAxisAlignItems', 'MIDDLE', '0:3'),
+  set('layoutWrap', 'WRAP', '0:3'),
+  set('counterAxisAlignContent', 'SPACE_BETWEEN', '0:3'),
+  set('counterAxisAlignContent', 1, '0:3'),
+  set('itemReverseZIndex', true, '0:3'),
+  set('strokesIncludedInLayout', 'yes', '0:3'),
+  set('primaryAxisSizingMode', 'FIXED', '0:3'),
+  set('counterAxisSizingMode', 'AUTO', '0:3'),
+  set('counterAxisSizingMode', 'HUG', '0:3'),
+  set('primaryAxisSizingMode', ref('0:4'), '0:3'),
+  set('layoutGrow', 1, '0:4'),
+  set('layoutGrow', 2, '0:4'),
+  set('layoutPositioning', 'ABSOLUTE', '0:4'),
+  set('layoutPositioning', 'AUTO', '0:4'),
+  set('layoutSizingHorizontal', 'FILL', '0:4'),
+  set('layoutSizingVertical', 'HUG', '0:4'),
+  set('layoutSizingVertical', 'GROW', '0:4'),
+  set('layoutSizingHorizontal', 'HUG', '0:3'),
+  set('layoutSizingVertical', 'FILL', '0:3'),
+  set('minWidth', 5, '0:4'),
+  set('maxWidth', null, '0:4'),
+  set('maxHeight', 'x', '0:4'),
+  set('constrainProportions', true, '0:4'),
+  get('targetAspectRatio', '0:4'),
+  set('constrainProportions', 0, '0:4'),
+  set('layoutMode', 'GRID', '0:3'),
+  ...LAYOUT_READS.flatMap((prop) => ['0:3', '0:4'].map((id) => get(prop, id))),
+  get('width', '0:3'),
+  set('itemSpacing', 1, '9:9'),
+  set('constrainProportions', true, '9:9')
+)
+
+add(
+  node('FRAME', P, { x: 10, y: 10, width: 100, height: 100 }),
+  node('RECTANGLE', '0:3', { x: 10, y: 10, width: 20, height: 20, horizontalConstraint: 'MAX', verticalConstraint: 'STRETCH' }),
+  node('RECTANGLE', '0:3', { x: 50, y: 50, width: 10, height: 10, horizontalConstraint: 'CENTER', verticalConstraint: 'SCALE' }),
+  call('resize', [200, 150], '0:3'),
+  get('x', '0:4'),
+  get('height', '0:4'),
+  get('x', '0:5'),
+  get('width', '0:5'),
+  call('resizeWithoutConstraints', [50, 50], '0:3'),
+  get('x', '0:4'),
+  call('resize', [0, 0], '0:4'),
+  get('width', '0:4'),
+  call('resizeWithoutConstraints', [0, 0], '0:5'),
+  get('width', '0:5'),
+  call('resize', [{ $num: 'NaN' }, 1], '0:4'),
+  call('resize', [-1, 1], '0:4'),
+  call('resize', [1, 'x'], '0:4'),
+  call('resize', [1], '0:4'),
+  call('resize', [null, [1]], '0:4'),
+  call('resizeWithoutConstraints', [ref('0:4'), true], '0:4'),
+  call('resize', [5, 5], '9:9'),
+  call('resize', [5, 5], '0:2'),
+  call('createVector'),
+  call('resize', [0, 0], '0:6'),
+  call('resizeWithoutConstraints', [0, 0], '0:6'),
+  call('resize', [10, 0], '0:6'),
+  get('width', '0:6'),
+  call('resize', [30, 12], '0:6'),
+  get('height', '0:6')
+)
+add(
+  node('FRAME', P, { width: 100, height: 40, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 5 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 20 }),
+  node('LINE', P, { width: 30, height: 0 }),
+  node('STAR', P, { width: 30, height: 30, pointCount: 5 }),
+  node('ELLIPSE', P, { width: 30, height: 30, targetAspectRatio: { x: 1, y: 1 } }),
+  node('TEXT', P, { text: 'Hi', width: 20, height: 14, textAutoResize: 'WIDTH_AND_HEIGHT' }),
+  node('TEXT', P, { text: 'Hi', width: 20, height: 14, textAutoResize: 'HEIGHT' }),
+  node('RECTANGLE', P, { x: 0, y: 0, width: 10, height: 10 }),
+  node('GROUP', P),
+  { op: 'reparentNode', id: '0:10', parent: '0:11' },
+  call('resize', [80, 30], '0:3'),
+  get('primaryAxisSizingMode', '0:3'),
+  get('counterAxisSizingMode', '0:3'),
+  call('resize', [60, 0], '0:5'),
+  get('height', '0:5'),
+  call('resizeWithoutConstraints', [60, 0], '0:5'),
+  call('resize', [40, 20], '0:6'),
+  call('resize', [40, 20], '0:7'),
+  get('targetAspectRatio', '0:7'),
+  call('resize', [40, 20], '0:8'),
+  get('width', '0:8'),
+  call('resize', [40, 30], '0:9'),
+  call('resize', [30, 30], '0:9'),
+  call('resize', [20, 40], '0:10'),
+  get('width', '0:11'),
+  call('resize', [20, 40], '0:4'),
+  get('width', '0:3')
+)
+
+add(
+  node('FRAME', P),
+  node('RECTANGLE', P, { componentId: '0:3', variableModes: { 'VariableCollectionId:1': 'mode:2', 'VariableCollectionId:0': 'mode:1' } }),
+  node('RECTANGLE', P, { componentId: '7:7' }),
+  node('RECTANGLE', P, { componentId: '' }),
+  ...['0:3', '0:4', '0:5', '0:6', '9:9'].flatMap((id) => [get('mainComponent', id), get('explicitVariableModes', id)])
+)
+
+add(
+  call('createFrame'),
+  call('createRectangle'),
+  set('annotations', [{ label: 'Hi', properties: [{ type: 'width' }, { type: 'fills' }] }, { labelMarkdown: '**x**', categoryId: 'c1' }, {}, 5], '0:4'),
+  get('annotations', '0:4'),
+  set('annotations', [], '0:4'),
+  get('annotations', '0:4'),
+  set('annotations', null, '0:4'),
+  { op: 'figmaSet', node: '0:4', prop: 'annotations' },
+  set('annotations', 'x', '0:4'),
+  set('annotations', { a: 1 }, '0:4'),
+  set('annotations', [null], '0:4'),
+  set('annotations', [{ label: 'a' }], '9:9'),
+  set('constraints', { horizontal: 'CENTER', vertical: 'STRETCH' }, '0:4'),
+  get('constraints', '0:4'),
+  set('constraints', { horizontal: 'MAX' }, '0:4'),
+  get('constraints', '0:4'),
+  set('constraints', null, '0:4'),
+  { op: 'figmaSet', node: '0:4', prop: 'constraints' },
+  set('constraints', 3, '0:4'),
+  set('layoutAlign', 'STRETCH', '0:4'),
+  get('layoutAlign', '0:4'),
+  set('layoutAlign', 'INHERIT', '0:4'),
+  get('layoutAlign', '0:4'),
+  set('layoutGrids', [{ pattern: 'COLUMNS', count: null, gutterSize: 4 }, { pattern: 'ROWS', count: { $num: 'Infinity' } }, { pattern: 'GRID', sectionSize: 12, count: 3 }], '0:3'),
+  get('layoutGrids', '0:3'),
+  set('layoutGrids', [], '0:3'),
+  set('layoutGrids', 'x', '0:3'),
+  set('layoutGrids', null, '0:3'),
+  get('layoutGrids', '0:3')
+)
+
+add(
+  node('RECTANGLE', P, { boundVariables: { width: 'VariableID:1', opacity: 'VariableID:2', cornerRadius: 'VariableID:3', topLeftRadius: 'VariableID:4', 'strokes/0/color': 'VariableID:5', 'fills/2/color': 'VariableID:6', 'fills/0/color': 'VariableID:7', borderTopWeight: 'VariableID:8', text: 'VariableID:9', unknownField: 'VariableID:10' } }),
+  node('FRAME', P, { boundVariables: { itemSpacing: 'VariableID:1', 'fills/0/color': 'VariableID:2', 'fills/00/color': 'VariableID:3' } }),
+  call('createEllipse'),
+  ...['0:3', '0:4', '0:5', '9:9'].map((id) => get('boundVariables', id))
+)
+
+add(
+  call('createComponent'),
+  get('type', '0:3'),
+  get('fills', '0:3'),
+  get('primaryAxisSizingMode', '0:3'),
+  call('createRectangle'),
+  call('appendChild', [ref('0:4')], '0:3'),
+  get('children', '0:3'),
+  set('x', 30, '0:4'),
+  get('width', '0:3'),
+  set('name', 'Card', '0:3'),
+  get('name', '0:3'),
+  call('remove', [], '0:4'),
+  get('children', '0:3')
+)
+
+add(
+  set('theme', 'dark'),
+  call('createSection'),
+  get('fills', '0:3'),
+  get('strokes', '0:3'),
+  call('createFrame'),
+  get('fills', '0:4'),
+  set('theme', 'neon'),
+  call('createRectangle'),
+  get('fills', '0:5')
+)
+
+// A clone's proxy lays out the edits so far, the clone included.
+add(
+  call('createStar'),
+  node('FRAME', P, { x: 133, y: 57, width: 60, height: 60, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 4 }),
+  set('opacity', 0.5, '0:3'),
+  call('clone', [], '0:4'),
+  call('appendChild', [ref('0:3')], '0:4'),
+  get('width', '0:5'),
+  get('width', '0:4'),
+  call('createFrame'),
+  set('layoutMode', 'VERTICAL', '0:6'),
+  call('createRectangle'),
+  get('height', '0:6')
+)
+
+add(
+  call('createRectangle'),
+  call('group', [[ref('0:3'), { $node: null }], ref(P)]),
+  call('group', [[ref('0:3'), 'x'], ref(P)]),
+  call('group', [[ref('0:3'), 5], ref(P)]),
+  call('group', [[ref('0:3'), null], ref(P)]),
+  call('group', [[ref('0:3'), { $undefined: true }], ref(P)]),
+  call('ungroup', [{ $noZe: '9:9' }]),
+  call('ungroup', ['0:3']),
+  call('ungroup', [7]),
+  call('ungroup', [null]),
+  call('ungroup', []),
+  call('group', [[ref('0:3')], ref('9:9')]),
+  call('group', []),
+  call('group', [[ref('0:3')]]),
+  call('group', [[ref('0:3')], null]),
+  call('group', [undefined, ref(P)]),
+  call('group', [null, ref(P)]),
+  call('group', ['x', ref(P)]),
+  call('group', [{ a: 1 }, ref(P)]),
+  set('selection', [ref('0:3'), { a: 1 }, 'x'], P),
+  get('selection', P),
+  set('selection', [ref('0:3'), 5, 'y'], P),
+  set('selection', [ref('0:3')], P),
+  get('selection', P),
+  set('selection', [null], P),
+  set('selection', null, P),
+  { op: 'figmaSet', node: P, prop: 'selection' },
+  set('selection', 'x', P),
+  set('selection', { a: 1 }, P),
+  get('selection', P),
+  call('group', [[], ref('9:9'), 0]),
+  get('children', P)
+)
+
+// 8e. figma.group and figma.ungroup.
+const groupReads = (id: string) => ['type', 'name', 'x', 'y', 'width', 'height', 'children', 'parent'].map((prop) => get(prop, id))
+add(
+  node('RECTANGLE', P, { x: 10, y: 20, width: 30, height: 40 }),
+  node('ELLIPSE', P, { x: 50, y: 5, width: 20, height: 20, rotation: 30 }),
+  node('RECTANGLE', P, { x: 0, y: 0, width: 5, height: 5 }),
+  call('group', [[ref('0:4'), ref('0:3')], ref(P)]),
+  ...groupReads('0:6'),
+  get('children', P),
+  get('x', '0:3'),
+  call('ungroup', [ref('0:6')]),
+  get('children', P),
+  get('removed', '0:6'),
+  get('x', '0:3'),
+  call('group', [[ref('0:3'), ref('0:5')], ref(P), 0]),
+  get('children', P),
+  call('group', [[ref('0:4')], ref(P), 7]),
+  get('children', P),
+  call('group', [[ref('0:3'), ref('9:9')], ref(P)]),
+  call('group', [[], ref(P)]),
+  call('ungroup', [ref('9:9')]),
+  call('ungroup', [ref('0:4')]),
+  get('children', P)
+)
+add(
+  node('FRAME', P, { x: 0, y: 0, width: 100, height: 100, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 8, paddingLeft: 4 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 30 }),
+  node('RECTANGLE', '0:3', { width: 10, height: 10 }),
+  node('RECTANGLE', '0:3', { width: 15, height: 5 }),
+  set('width', 50, '0:5'),
+  call('group', [[ref('0:4'), ref('0:6')], ref('0:3'), 1]),
+  ...groupReads('0:7'),
+  get('width', '0:3'),
+  get('x', '0:5'),
+  call('ungroup', [ref('0:7')]),
+  get('children', '0:3'),
+  get('x', '0:6'),
+  call('group', [[ref('0:4')], ref(P)]),
+  ...groupReads('0:8'),
+  get('width', '0:3')
+)
+add(
+  node('FRAME', P, { x: 100, y: 100, width: 200, height: 200 }),
+  node('RECTANGLE', '0:3', { x: 10, y: 10, width: 20, height: 20 }),
+  node('RECTANGLE', P, { x: 5, y: 5, width: 10, height: 10, visible: false }),
+  call('group', [[ref('0:4'), ref('0:5')], ref('0:3')]),
+  ...groupReads('0:6'),
+  call('createRectangle'),
+  call('group', [[ref('0:7')], ref('0:6')]),
+  get('children', '0:6'),
+  call('group', [[ref('0:4')], ref('0:4')])
+)
+
+// 8d. Finders, clone and the aspect ratio lock.
+add(
+  node('FRAME', P, { name: 'Outer' }),
+  node('RECTANGLE', '0:3'),
+  node('FRAME', '0:3'),
+  node('ELLIPSE', '0:5'),
+  node('STICKY', P),
+  node('TEXT', '0:7', { text: 'note' }),
+  call('findAll', [], '0:2'),
+  call('findAll', [null], '0:3'),
+  call('findAll', [0], '0:3'),
+  call('findChildren', [], '0:3'),
+  call('findChildren', [''], '0:2'),
+  call('findAll', [], '0:7'),
+  call('findChildren', [], '0:4'),
+  call('findAll', [], '9:9'),
+  call('findAllWithCriteria', [{ types: ['ELLIPSE', 'FRAME', 3] }], '0:2'),
+  call('findAllWithCriteria', [{ types: [] }], '0:2'),
+  call('findAllWithCriteria', [{}], '0:3'),
+  call('findAllWithCriteria', [{ types: 'FRAME' }], '0:3'),
+  call('findAllWithCriteria', [{ types: '' }], '0:3'),
+  call('findAllWithCriteria', [{ types: null }], '0:3'),
+  call('findAllWithCriteria', [5], '0:3'),
+  call('findAllWithCriteria', ['x'], '0:3'),
+  call('findAllWithCriteria', [[1]], '0:3'),
+  call('findAllWithCriteria', [], '0:3'),
+  call('findAllWithCriteria', [null], '0:3'),
+  call('findAllWithCriteria', [{ types: ['RECTANGLE'] }], '9:9')
+)
+add(
+  node('FRAME', P, { x: 10, y: 10, width: 100, height: 100 }),
+  node('RECTANGLE', '0:3', { x: 5, y: 5, width: 10, height: 10, name: 'Inner' }),
+  call('clone', [], '0:3'),
+  get('children', '0:5'),
+  get('parent', '0:5'),
+  call('clone', [], '0:4'),
+  get('children', '0:3'),
+  call('clone', [], '0:2'),
+  get('children', '0:1'),
+  call('clone', [], '9:9'),
+  call('lockAspectRatio', [], '0:4'),
+  get('targetAspectRatio', '0:4'),
+  get('constrainProportions', '0:4'),
+  call('unlockAspectRatio', [], '0:4'),
+  get('constrainProportions', '0:4'),
+  call('lockAspectRatio', [], '9:9')
+)
+add(
+  node('FRAME', P, { width: 100, height: 40, layoutMode: 'HORIZONTAL', primaryAxisSizing: 'HUG', itemSpacing: 5 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 20 }),
+  call('clone', [], '0:4'),
+  get('width', '0:3'),
+  call('findChildren', [], '0:3'),
+  call('remove', [], '0:5'),
+  call('findAll', [], '0:3'),
+  get('width', '0:3')
+)
+
+// 9. Generated scripts.
+const random = prng(SEED)
+const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
+const CREATE = ['createComponent', 'createFrame', 'createRectangle', 'createEllipse', 'createLine', 'createPolygon', 'createStar', 'createSlice', 'createVector', 'createSection']
+const READS = ['id', 'type', 'name', 'removed', 'x', 'y', 'width', 'height', 'parent', 'children', 'opacity', 'visible', 'locked', 'expanded', 'isMask', 'maskType', 'blendMode', 'cornerRadius', 'rotation', 'relativeTransform', 'absoluteBoundingBox', 'pointCount', 'arcData', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'strokeTopWeight', 'layoutMode', 'itemSpacing', 'layoutSizingHorizontal', 'constraints', 'layoutGrids', 'effects']
+const NUMBERS: unknown[] = [0, 1, -3, 12.5, 100, 1e-9, { $num: 'NaN' }, { $num: '-0' }, 'x', null]
+const NAMES = ['A', 'Box', '', 'héllo', '👩‍👩‍👧', 'Frame 2']
+
+function generated(): Op[] {
+  const ops: Op[] = [...START]
+  let next = 3
+  const ids = (): string[] => Array.from({ length: Math.max(0, next - 3) }, (_, i) => `0:${i + 3}`)
+  const any = (): string => (next > 3 && random() < 0.9 ? pick(ids()) : pick(['0:1', P, '9:9']))
+  for (let step = 0; step < GENERATED_LENGTH; step++) {
+    const r = random()
+    if (r < 0.15 || next === 3) {
+      ops.push(call(pick(CREATE)))
+      next++
+    } else if (r < 0.22) {
+      const auto = random() < 0.5
+      ops.push(
+        node('FRAME', P, {
+          x: Math.floor(random() * 200),
+          y: Math.floor(random() * 200),
+          width: 60,
+          height: 60,
+          ...(auto ? { layoutMode: pick(['HORIZONTAL', 'VERTICAL']), primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: pick([0, 4, 10]) } : {})
+        })
+      )
+      next++
+    } else if (r < 0.45) ops.push(get(pick(READS), any()))
+    else if (r < 0.55) ops.push(set(pick(['x', 'y']), pick(NUMBERS), any()))
+    else if (r < 0.6) ops.push(set('opacity', pick([0, 0.5, 1, 2, 'a']), any()))
+    else if (r < 0.65) ops.push(set(pick(['visible', 'locked', 'expanded']), random() < 0.5, any()))
+    else if (r < 0.7)
+      ops.push(
+        random() < 0.5
+          ? set('name', pick(NAMES), any())
+          : set(pick(['rotation', 'cornerRadius', 'topLeftRadius', 'pointCount', 'innerRadius', 'blendMode', 'strokeWeight', 'strokeTopWeight', 'strokeMiterLimit', 'itemSpacing', 'paddingLeft', 'minWidth']), pick([...NUMBERS, 'MULTIPLY', 0.5]), any())
+      )
+    else if (r < 0.8) ops.push(call(random() < 0.6 ? 'appendChild' : 'insertChild', random() < 0.6 ? [ref(any())] : [Math.floor(random() * 4) - 1, ref(any())], any()))
+    else if (r < 0.84) {
+      const method = pick(['remove', 'remove', 'clone', 'findAll', 'findChildren', 'lockAspectRatio', 'resize', 'group', 'ungroup'])
+      const id = any()
+      // Ungrouping a page or the document moves layers out of pages; grouping into the document is refused.
+      const layer = id === ROOT || id === P ? '9:9' : id
+      if (method === 'group') {
+        const parent = id === ROOT ? P : id
+        ops.push(call('group', [[ref(layer), ref(any())].filter((m) => m.$node !== ROOT && m.$node !== P), ref(parent)]))
+        if (ids().length > 0) next++
+        continue
+      }
+      if (method === 'ungroup') {
+        ops.push(call('ungroup', [ref(layer)]))
+        continue
+      }
+      // Cloning the document into its own page recurses until the stack overflows.
+      const args = method === 'resize' ? [pick(NUMBERS), pick([10, 0, 33.5])] : []
+      ops.push(call(method, args, method === 'clone' && id === '0:1' ? P : id))
+    }
+    else if (r < 0.9) ops.push(call(pick(['setPluginData', 'getPluginData', 'getPluginDataKeys']), pick([['k'], ['k', 'v'], ['k', ''], []]), any()))
+    else if (r < 0.94) ops.push(call('getNodeById', [any()]))
+    else if (r < 0.97) ops.push(get(pick(['root', 'currentPage', 'currentPageId', 'viewport'])))
+    else ops.push(call('toString', [], any()))
+  }
+  return [...ops, ...END]
+}
+for (let i = 0; i < GENERATED; i++) scripts.push(generated())
+
+const lines = scripts.map((script) =>
+  JSON.stringify({ fn: 'runEditorE8Script', args: [JSON.stringify(script)] })
+)
+writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

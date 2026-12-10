@@ -1,0 +1,548 @@
+//! Layer proxy methods beyond the tree and plugin data ones: `clone` (proxy.ts), the finders
+//! (traversal.ts) and the aspect ratio lock (accessors/layout.ts).
+
+use std::collections::VecDeque;
+
+use scene_graph::scene::Graph;
+use scene_graph::types::{JsString, NodePatch, SceneNode};
+
+use super::value::{self, V, obj, s};
+use super::{error, type_error, unported};
+use crate::{Editor, R, assert_node_editable, truthy_parent};
+
+/// `descendants(scene, node)` (basic.ts) as resize snapshots, in tree order.
+fn descendants(
+    g: &Graph,
+    id: &JsString,
+    out: &mut Vec<(JsString, scene_graph::types::SceneNode)>,
+) -> R<()> {
+    for child in g.get_children(id) {
+        if let Some(node) = g.node(&child) {
+            out.push((
+                child.clone(),
+                scene_graph::scene::resize::create_resize_snapshot(node)?,
+            ));
+        }
+        descendants(g, &child, out)?;
+    }
+    Ok(())
+}
+
+/// The node types `findAllWithCriteria` keeps, or every type.
+enum Criteria {
+    All,
+    Types(Vec<V>),
+}
+
+impl Editor {
+    pub(super) fn more_calls(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        method: &str,
+        args: &[V],
+    ) -> R<V> {
+        match method {
+            "lockAspectRatio" | "unlockAspectRatio" => {
+                self.set_aspect_ratio_lock(g, id, method == "lockAspectRatio")?;
+                Ok(V::Undef)
+            }
+            "clone" => self.clone_node(g, id),
+            "resize" | "resizeWithoutConstraints" => {
+                let width = args.first().cloned().unwrap_or(V::Undef);
+                let height = args.get(1).cloned().unwrap_or(V::Undef);
+                self.resize_node(g, id, &width, &height, method == "resize")?;
+                Ok(V::Undef)
+            }
+            "findAll" | "findChildren" => {
+                let callback = args.first().cloned().unwrap_or(V::Undef);
+                if callback.truthy() {
+                    return Err(unported("a finder callback"));
+                }
+                let mut out = Vec::new();
+                self.find(g, id, method == "findAll", &Criteria::All, &mut out)?;
+                Ok(V::Arr(out))
+            }
+            "findAllWithCriteria" => {
+                let criteria = args.first().cloned().unwrap_or(V::Undef);
+                let types = match &criteria {
+                    V::Undef | V::Null => {
+                        return Err(type_error(format!(
+                            "Cannot read properties of {} (reading 'types')",
+                            criteria.js_string()
+                        )));
+                    }
+                    V::Obj(_) => criteria.get("types"),
+                    V::Node(_) | V::Bytes(_) | V::Other => {
+                        return Err(unported("findAllWithCriteria of a host object"));
+                    }
+                    _ => V::Undef,
+                };
+                let criteria = if !types.truthy() {
+                    Criteria::All
+                } else {
+                    match types {
+                        V::Arr(items) => Criteria::Types(items),
+                        // A string is iterable: its characters, none of which is a type.
+                        V::Str(_) => Criteria::Types(Vec::new()),
+                        _ => return Err(unported("findAllWithCriteria types that are not a list")),
+                    }
+                };
+                let mut out = Vec::new();
+                self.find(g, id, true, &criteria, &mut out)?;
+                Ok(V::Arr(out))
+            }
+            _ => Err(unported(method)),
+        }
+    }
+
+    /// `findAll` / `findChildren` (traversal.ts) on the graph the proxies hold, so only wrapping a
+    /// layer the API has not seen flushes pending layout.
+    fn find(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        deep: bool,
+        criteria: &Criteria,
+        out: &mut Vec<V>,
+    ) -> R<()> {
+        let generated = g.node(id).is_some_and(super::node::is_generated_frame);
+        let children = if generated {
+            Vec::new()
+        } else {
+            g.get_children(id)
+        };
+        if !deep {
+            for child in children {
+                out.push(self.wrap_node(g, &child)?);
+            }
+            return Ok(());
+        }
+        for child in children {
+            let proxy = self.wrap_node(g, &child)?;
+            let keep = match criteria {
+                Criteria::All => true,
+                Criteria::Types(types) => {
+                    let kind = self.node_get(g, &child, "type")?;
+                    types
+                        .iter()
+                        .any(|t| matches!(t, V::Str(_)) && t.same(&kind))
+                }
+            };
+            if keep {
+                out.push(proxy);
+            }
+            self.find(g, &child, true, criteria, out)?;
+        }
+        Ok(())
+    }
+
+    /// `resizeNode(target, internals, width, height, constrained)` (basic.ts).
+    fn resize_node(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        width: &V,
+        height: &V,
+        constrained: bool,
+    ) -> R<()> {
+        assert_node_editable(g, id)?;
+        let node = self.raw(g, id)?;
+        self.flush_pending_layout_before(g, &node, constrained)?;
+        let method = if constrained {
+            "resize"
+        } else {
+            "resizeWithoutConstraints"
+        };
+        let mut size = [0.0; 2];
+        for (slot, (property, value)) in size.iter_mut().zip([("width", width), ("height", height)])
+        {
+            let problem = match value {
+                V::Num(n) if !n.is_nan() => {
+                    (*n < 0.0).then(|| "Too small: expected number to be >=0".to_owned())
+                }
+                V::Undef => Some("Required value missing".to_owned()),
+                V::Num(_) => Some("Expected number, received NaN".to_owned()),
+                V::Arr(_) => Some("Expected number, received array".to_owned()),
+                V::Null => Some("Expected number, received null".to_owned()),
+                other => Some(format!("Expected number, received {}", other.type_name())),
+            };
+            if let Some(problem) = problem {
+                return Err(error(format!(
+                    "in {method}: Property \"{property}\" failed validation: {problem}"
+                )));
+            }
+            if let V::Num(n) = value {
+                *slot = *n;
+            }
+        }
+        let [mut w, mut h] = size;
+        let node_kind = crate::kind(&node).to_owned();
+        if node_kind == "VECTOR" && w == 0.0 && h == 0.0 {
+            return Err(error("Cannot set width and height of vector node to zero"));
+        }
+        if !w.is_finite() || !h.is_finite() {
+            return Err(unported("resizing to an infinite size"));
+        }
+        if constrained {
+            w = w.max(1e-4);
+            h = if node_kind == "LINE" && h == 0.0 {
+                0.0
+            } else {
+                h.max(1e-4)
+            };
+        }
+        if let Some(parent) = truthy_parent(&node)
+            && g.find_instance_ancestor(parent).is_some()
+        {
+            return Ok(());
+        }
+        let before = super::node::container_transform(g, &node);
+        let num = |k: &str| match value::node_field(&node, k) {
+            V::Num(n) => n,
+            _ => f64::NAN,
+        };
+        let (old_w, old_h) = (num("width"), num("height"));
+        let mut placed = Vec::new();
+        if constrained || node_kind == "INSTANCE" {
+            descendants(g, id, &mut placed)?;
+        }
+        let geometry = if node_kind == "VECTOR" {
+            let has_network = !matches!(
+                value::node_field(&node, "vectorNetwork"),
+                V::Null | V::Undef
+            );
+            let from = |old: f64| {
+                if old > 0.0 {
+                    Ok(old)
+                } else if has_network {
+                    Err(unported("resizing a vector whose size is unset"))
+                } else {
+                    Ok(0.0)
+                }
+            };
+            let (from_w, from_h) = (from(old_w)?, from(old_h)?);
+            let snapshot = scene_graph::scene::resize::create_resize_snapshot(&node)?;
+            let fields = scene_graph::scene::resize::scaled_geometry_changes(
+                &snapshot,
+                from_w,
+                from_h,
+                if w != 0.0 { w } else { from_w },
+                if h != 0.0 { h } else { from_h },
+            )?;
+            value::from_patch(&scene_graph::types::NodePatch(fields))
+        } else {
+            value::from_patch(&scene_graph::scene::resize::shape_geometry_changes(
+                &node, w, h,
+            )?)
+        };
+        let recaptured = value::from_patch(&scene_graph::scene::layout::recaptured_aspect_ratio(
+            &node, w, h,
+        ));
+        let (changed_w, changed_h) = (w != old_w, h != old_h);
+        let mut sizing = Vec::new();
+        let layout_mode = value::node_field(&node, "layoutMode");
+        let row = layout_mode.same(&s("HORIZONTAL"));
+        if row || layout_mode.same(&s("VERTICAL")) {
+            for (field, changed) in [
+                ("primaryAxisSizing", if row { changed_w } else { changed_h }),
+                ("counterAxisSizing", if row { changed_h } else { changed_w }),
+            ] {
+                if changed && !value::node_field(&node, field).same(&s("FIXED")) {
+                    sizing.push((super::value::units(field), s("FIXED")));
+                }
+            }
+        }
+        if node_kind == "TEXT" {
+            let mode = value::node_field(&node, "textAutoResize");
+            let hugs = |m: &str| mode.same(&s(m));
+            if changed_h && (hugs("HEIGHT") || hugs("WIDTH_AND_HEIGHT")) {
+                sizing.push((super::value::units("textAutoResize"), s("NONE")));
+            } else if changed_w && hugs("WIDTH_AND_HEIGHT") {
+                sizing.push((super::value::units("textAutoResize"), s("HEIGHT")));
+            }
+        }
+        let sizing = V::Obj(sizing);
+        let mut update = vec![
+            (super::value::units("width"), V::Num(w)),
+            (super::value::units("height"), V::Num(h)),
+        ];
+        for part in [&geometry, &recaptured, &sizing] {
+            value::assign(&mut update, part);
+        }
+        g.update_node(id, value::to_patch(&V::Obj(update))?)?;
+        if !placed.is_empty() && old_w > 0.0 && old_h > 0.0 {
+            let changes =
+                g.compute_constrained_resize_changes(id, (old_w, old_h), (w, h), &placed)?;
+            for (child, change) in changes {
+                g.update_node(&child, change)?;
+            }
+        }
+        let mut keys: Vec<JsString> = Vec::new();
+        if changed_w || changed_h {
+            keys.push(JsString(super::value::units("width")));
+            keys.push(JsString(super::value::units("height")));
+        }
+        for part in [&geometry, &recaptured, &sizing] {
+            if let V::Obj(fields) = part {
+                keys.extend(fields.iter().map(|(k, _)| JsString(k.clone())));
+            }
+        }
+        g.record_instance_override(id, &keys)?;
+        self.set_transform(g, id, |_| before)
+    }
+
+    /// `clone()` (proxy.ts).
+    fn clone_node(&mut self, g: &mut Graph, id: &JsString) -> R<V> {
+        assert_node_editable(g, id)?;
+        let node = self.raw(g, id)?;
+        let parent = match value::node_field(&node, "parentId") {
+            V::Str(p) => JsString(p),
+            _ => self.api()?.current_page.clone(),
+        };
+        if let Some(p) = g.node(id).and_then(truthy_parent).cloned() {
+            g.assert_child_placement(&p, "clone")?;
+        }
+        let mut at = Some(parent.clone());
+        while let Some(layer) = at {
+            if layer == *id {
+                // TS copies the layer into its own copy until the stack overflows.
+                return Err(unported("cloning a layer into itself"));
+            }
+            at = g.node(&layer).and_then(truthy_parent).cloned();
+        }
+        let Some(cloned) = g.clone_tree(id, &parent, &NodePatch(Vec::new()))? else {
+            return Err(error(format!(
+                "Failed to clone node {}",
+                String::from_utf16_lossy(&id.0)
+            )));
+        };
+        if let Some(copy) = g.node(&cloned).cloned()
+            && scene_graph::scene::slots::slot_property_id(&copy).is_some()
+        {
+            let references = match value::node_field(&copy, "componentPropertyReferences") {
+                V::Arr(items) => items
+                    .into_iter()
+                    .filter(|r| !r.get("field").same(&s("SLOT_CONTENT")))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let patch = value::to_patch(&obj(vec![(
+                "componentPropertyReferences",
+                V::Arr(references),
+            )]))?;
+            g.update_node(&cloned, patch)?;
+        }
+        self.stage_wrap(cloned)
+    }
+}
+
+/// `value[INTERNAL_ID]` on `undefined` or `null`.
+pub(super) fn read_internal_id(value: &V) -> String {
+    type_error(format!(
+        "Cannot read properties of {} (reading 'Symbol(id)')",
+        value.js_string()
+    ))
+}
+
+/// One graph edit of a staged API call, each made after the edits before it were recorded.
+#[derive(Debug)]
+enum Step {
+    /// `wrapNodes`' second `inStackOrder`: its read lays out the new group first.
+    Order {
+        members: Vec<SceneNode>,
+        group: JsString,
+        parent: JsString,
+        index: Option<f64>,
+    },
+    Reparent(JsString, JsString),
+    Insert(JsString, JsString, f64),
+    Delete(JsString),
+    Wrap(JsString),
+}
+
+/// The rest of a staged call: its steps, the proxies made so far, and whether it returns a list.
+#[derive(Debug)]
+pub struct Staged {
+    steps: VecDeque<Step>,
+    out: Vec<V>,
+    list: bool,
+}
+
+impl Editor {
+    /// `figma.group(nodes, parent, index)` (index.ts) with `wrapNodes` (container-wrap.ts).
+    pub(super) fn figma_group(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
+        let parent_arg = args.get(1).unwrap_or(&V::Undef);
+        let parent = match parent_arg {
+            V::Node(parent) => Some(parent),
+            V::Undef | V::Null => return Err(read_internal_id(parent_arg)),
+            V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => None,
+            _ => return Err(unported("group into a host value")),
+        };
+        let nodes_arg = args.first().unwrap_or(&V::Undef);
+        let nodes = match nodes_arg {
+            V::Arr(nodes) => nodes,
+            V::Undef | V::Null => {
+                return Err(type_error(format!(
+                    "Cannot read properties of {} (reading 'map')",
+                    nodes_arg.js_string()
+                )));
+            }
+            V::Obj(_) | V::Str(_) | V::Num(_) | V::Bool(_) | V::Node(_) => {
+                return Err(type_error("nodes.map is not a function"));
+            }
+            _ => return Err(unported("group of a host value")),
+        };
+        let index = match args.get(2) {
+            None | Some(V::Undef) => None,
+            Some(V::Num(n)) => Some(*n),
+            Some(_) => return Err(unported("group at an index that is not a number")),
+        };
+        self.flush_pending_layout(g)?;
+        let mut members = Vec::new();
+        for node in nodes {
+            let id = match node {
+                V::Node(id) => id,
+                V::Undef | V::Null => return Err(read_internal_id(node)),
+                V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => {
+                    return Err(error("Node undefined not found"));
+                }
+                _ => return Err(unported("group of host values")),
+            };
+            let raw = g
+                .node(id)
+                .cloned()
+                .ok_or_else(|| error(format!("Node {} not found", super::node::id_text(id))))?;
+            members.push(raw);
+        }
+        let Some(parent) = parent else {
+            // `assertGroupPlacement` and `createNode` under an undefined parent id.
+            return Err(unported("group into a value that is not a layer"));
+        };
+        let ids: Vec<JsString> = members.iter().map(crate::node_id).collect();
+        g.assert_group_placement(parent, &ids, "group")?;
+        let stacked = crate::structure::in_stack_order(g, &members, parent);
+        let bounds = g.group_bounds(&stacked.iter().collect::<Vec<_>>(), parent, (0.0, 0.0));
+        let patch = value::to_patch(&obj(vec![
+            ("name", s("Group")),
+            ("x", V::Num(bounds.x)),
+            ("y", V::Num(bounds.y)),
+            ("width", V::Num(bounds.width)),
+            ("height", V::Num(bounds.height)),
+            ("fills", V::Arr(Vec::new())),
+        ]))?;
+        let group = g.create_node("GROUP", parent, &patch)?;
+        self.stage(
+            vec![Step::Order {
+                members,
+                group,
+                parent: parent.clone(),
+                index,
+            }],
+            false,
+        )
+    }
+
+    /// `figma.ungroup(node)` (index.ts) with `ungroupNode` (ungroup.ts).
+    pub(super) fn figma_ungroup(&mut self, g: &mut Graph, args: &[V]) -> R<V> {
+        let arg = args.first().unwrap_or(&V::Undef);
+        let id = match arg {
+            V::Node(id) => id,
+            V::Undef | V::Null => return Err(read_internal_id(arg)),
+            V::Obj(_) | V::Arr(_) | V::Str(_) | V::Num(_) | V::Bool(_) => {
+                // `getNode(undefined)` finds nothing, after the read laid out pending edits.
+                self.flush_pending_layout(g)?;
+                return Ok(V::Arr(Vec::new()));
+            }
+            _ => return Err(unported("ungroup of a host value")),
+        };
+        self.flush_pending_layout(g)?;
+        let parent = g.node(id).and_then(truthy_parent).cloned();
+        let Some(parent) = parent.filter(|p| g.node(p).is_some()) else {
+            return Ok(V::Arr(Vec::new()));
+        };
+        g.assert_child_placement(&parent, "ungroup")?;
+        let (Some(node), Some(owner)) = (g.node(id), g.node(&parent)) else {
+            return Ok(V::Arr(Vec::new()));
+        };
+        let at = crate::index_of(crate::child_ids(owner), id);
+        let children = crate::child_ids(node).to_vec();
+        let mut steps = Vec::new();
+        for (i, child) in children.iter().enumerate() {
+            steps.push(Step::Reparent(child.clone(), parent.clone()));
+            steps.push(Step::Insert(child.clone(), parent.clone(), at + i as f64));
+        }
+        steps.push(Step::Delete(id.clone()));
+        steps.extend(children.into_iter().map(Step::Wrap));
+        self.stage(steps, true)
+    }
+
+    /// `wrapNode(id)` of a layer this call made: its fresh read lays out the edits so far.
+    pub(super) fn stage_wrap(&mut self, id: JsString) -> R<V> {
+        self.stage(vec![Step::Wrap(id)], false)
+    }
+
+    fn stage(&mut self, steps: Vec<Step>, list: bool) -> R<V> {
+        self.api()?.staged = Some(Staged {
+            steps: steps.into(),
+            out: Vec::new(),
+            list,
+        });
+        Ok(V::Undef)
+    }
+
+    /// Runs the next step of a staged call; the call's result once no step is left.
+    pub(super) fn continue_staged(&mut self, g: &mut Graph, mut staged: Staged) -> R<V> {
+        match staged.steps.pop_front() {
+            Some(Step::Order {
+                members,
+                group,
+                parent,
+                index,
+            }) => {
+                self.flush_pending_layout(g)?;
+                let mut next: Vec<Step> = crate::structure::in_stack_order(g, &members, &parent)
+                    .iter()
+                    .map(|n| Step::Reparent(crate::node_id(n), group.clone()))
+                    .collect();
+                if let Some(index) = index {
+                    next.push(Step::Insert(group.clone(), parent, index));
+                }
+                next.push(Step::Wrap(group));
+                for step in next.into_iter().rev() {
+                    staged.steps.push_front(step);
+                }
+            }
+            // `reparentNode` and `insertChildAt` start with `isDescendant`, a fresh read.
+            Some(Step::Reparent(id, parent)) => {
+                let reads = g
+                    .node(&id)
+                    .is_some_and(|n| id != *g.root_id() && crate::kind(n) != "CANVAS");
+                if reads {
+                    self.flush_pending_layout(g)?;
+                }
+                g.reparent_node(&id, &parent)?;
+            }
+            Some(Step::Insert(id, parent, at)) => {
+                if g.node(&id).is_some() && g.node(&parent).is_some() {
+                    self.flush_pending_layout(g)?;
+                }
+                g.insert_child_at(&id, &parent, at)?;
+            }
+            Some(Step::Delete(id)) => g.delete_node(&id)?,
+            Some(Step::Wrap(id)) => {
+                let proxy = self.wrap_node(g, &id)?;
+                staged.out.push(proxy);
+            }
+            None => {
+                return Ok(if staged.list {
+                    V::Arr(staged.out)
+                } else {
+                    staged.out.pop().unwrap_or(V::Undef)
+                });
+            }
+        }
+        self.api()?.staged = Some(staged);
+        Ok(V::Undef)
+    }
+}

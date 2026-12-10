@@ -28,6 +28,7 @@ pub mod driver;
 pub mod e4;
 pub mod e6;
 pub mod e7;
+pub mod e8;
 mod layers;
 pub mod layout;
 mod selection;
@@ -121,6 +122,8 @@ pub struct Editor {
     pub e6: e6::State,
     /// Slice E7's state: the counted style source ids.
     pub e7: e7::State,
+    /// Slice E8's state: the script's Figma plugin API.
+    pub e8: e8::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -221,6 +224,7 @@ impl Editor {
             e4: Default::default(),
             e6: Default::default(),
             e7: Default::default(),
+            e8: Default::default(),
             live_wraps: Vec::new(),
         })
     }

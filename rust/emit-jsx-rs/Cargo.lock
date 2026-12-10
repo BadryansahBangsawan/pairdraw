@@ -33,9 +33,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "emit"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "emit-jsx-rs"
 version = "0.1.0"
 dependencies = [
+ "emit",
  "napi",
  "napi-build",
  "napi-derive",

@@ -33,6 +33,20 @@ const result = (r) => ({
 })
 
 const num = v.number()
+const fin = v.pipe(v.number(), v.finite())
+const said = (issue) => `said ${issue.received} with ${issue.issues?.length ?? 'no'} issues`
+const row = v.strictTuple([fin, fin, fin])
+// packages/scene-graph/src/paints/schema.ts `paintTransformSchema`
+const paintTransform = v.union(
+  [
+    v.pipe(
+      v.strictTuple([row, row]),
+      v.transform(([[m00, m01, m02], [m10, m11, m12]]) => ({ m00, m01, m02, m10, m11, m12 }))
+    ),
+    v.strictObject({ m00: fin, m01: fin, m02: fin, m10: fin, m11: fin, m12: fin })
+  ],
+  (issue) => `Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received ${issue.received}`
+)
 const tree = v.object({ name: v.string(), children: v.optional(v.array(v.lazy(() => tree))) })
 const cases = {
   number_string: [num, '1'],
@@ -128,7 +142,28 @@ const cases = {
   min_entries_message: [v.pipe(v.object({}), v.minEntries(1, 'need one')), {}],
   max_length_string: [v.pipe(v.string(), v.maxLength(2)), 'abc'],
   max_length_array: [v.pipe(v.array(num), v.maxLength(1)), [1, 2]],
-  max_length_ok: [v.pipe(v.string(), v.nonEmpty(), v.maxLength(3)), 'abc']
+  max_length_ok: [v.pipe(v.string(), v.nonEmpty(), v.maxLength(3)), 'abc'],
+  strict_tuple_ok: [v.strictTuple([num, num]), [1, 2]],
+  strict_tuple_extra: [v.strictTuple([num, num]), [1, 2, 3, 4]],
+  strict_tuple_short: [v.strictTuple([num, num]), [1]],
+  strict_tuple_item_and_extra: [v.strictTuple([num, num]), ['x', 2, 3]],
+  strict_tuple_finite_and_extra: [v.strictTuple([fin]), [Infinity, 2]],
+  strict_tuple_not_array: [v.strictTuple([num]), 'x'],
+  strict_tuple_message: [v.strictTuple([num], 'one item'), [1, 2]],
+  union_message_fn_untyped: [v.union([v.string(), num], said), true],
+  union_message_fn_typed: [v.union([v.pipe(num, v.minValue(5)), v.pipe(num, v.maxValue(1))], said), 3],
+  union_message_fn_single: [v.union([num, v.pipe(v.string(), v.minLength(3))], said), 'ab'],
+  union_message_fn_ok: [v.union([v.string(), num], said), 1],
+  transform_rows_ok: [paintTransform, [[1, 0, 0], [0, 1, 0]]],
+  transform_rows_extra_row: [paintTransform, [[1, 0, 0], [0, 1, 0], [0, 0, 1]]],
+  transform_rows_extra_value: [paintTransform, [[1, 0, 0, 9], [0, 1, 0]]],
+  transform_rows_short: [paintTransform, [[1, 0], [0, 1, 0]]],
+  transform_rows_infinite: [paintTransform, [[1, 0, Infinity], [0, 1, 0]]],
+  transform_fields_ok: [paintTransform, { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 }],
+  transform_fields_extra: [paintTransform, { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0, x: 1 }],
+  transform_fields_nan: [paintTransform, { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: NaN }],
+  transform_string: [paintTransform, 'x'],
+  transform_null: [paintTransform, null]
 }
 
 const out = {}

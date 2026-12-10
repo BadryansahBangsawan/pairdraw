@@ -2,7 +2,7 @@
 
 use js_value::JsValue;
 
-use crate::Dataset;
+use crate::{Dataset, Message};
 
 /// Whether a path item points at a key or at its value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,40 +75,15 @@ pub(crate) struct Context<'a> {
     pub kind: &'static str,
     pub type_: &'static str,
     pub expects: Option<String>,
-    pub message: Option<&'a str>,
+    pub message: Option<&'a Message>,
 }
 
 /// `_addIssue(context, label, dataset, config, other)`.
 pub(crate) fn add_issue(context: &Context, label: &str, dataset: &mut Dataset, other: IssueInfo) {
-    let input = other.input.unwrap_or_else(|| dataset.value.clone());
-    let expected = other.expected.or_else(|| context.expects.clone());
-    let received = other.received.unwrap_or_else(|| stringify(&input));
-    let message = match other.message.or_else(|| context.message.map(str::to_owned)) {
-        Some(message) => message,
-        None => match expected.as_deref() {
-            Some(e) if !e.is_empty() => {
-                format!("Invalid {label}: Expected {e} but received {received}")
-            }
-            _ => format!("Invalid {label}: Received {received}"),
-        },
-    };
-    let issue = Issue {
-        kind: context.kind,
-        type_: context.type_,
-        input,
-        expected,
-        received,
-        message,
-        path: other.path,
-        issues: None,
-    };
-    if context.kind == "schema" {
-        dataset.typed = false;
-    }
-    dataset.issues.get_or_insert_with(Vec::new).push(issue);
+    add_issue_with(context, label, dataset, other, None);
 }
 
-/// `_addIssue` with a union's nested issues.
+/// `_addIssue` with a union's nested issues, which a message function sees.
 pub(crate) fn add_issue_with(
     context: &Context,
     label: &str,
@@ -116,8 +91,33 @@ pub(crate) fn add_issue_with(
     other: IssueInfo,
     issues: Option<Vec<Issue>>,
 ) {
-    add_issue(context, label, dataset, other);
-    if let Some(last) = dataset.issues.as_mut().and_then(|all| all.last_mut()) {
-        last.issues = issues;
+    let input = other.input.unwrap_or_else(|| dataset.value.clone());
+    let expected = other.expected.or_else(|| context.expects.clone());
+    let received = other.received.unwrap_or_else(|| stringify(&input));
+    let message = match expected.as_deref() {
+        Some(e) if !e.is_empty() => {
+            format!("Invalid {label}: Expected {e} but received {received}")
+        }
+        _ => format!("Invalid {label}: Received {received}"),
+    };
+    let mut issue = Issue {
+        kind: context.kind,
+        type_: context.type_,
+        input,
+        expected,
+        received,
+        message,
+        path: other.path,
+        issues,
+    };
+    match (other.message, context.message) {
+        (Some(text), _) => issue.message = text,
+        (None, Some(Message::Text(text))) => issue.message = text.clone(),
+        (None, Some(Message::Func(message))) => issue.message = message(&issue),
+        (None, None) => {}
     }
+    if context.kind == "schema" {
+        dataset.typed = false;
+    }
+    dataset.issues.get_or_insert_with(Vec::new).push(issue);
 }

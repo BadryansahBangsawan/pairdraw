@@ -400,7 +400,160 @@ fn cases() -> Vec<(&'static str, Schema, JsValue)> {
             pipe(string(), [non_empty().into(), max_length(3.0).into()]),
             s("abc"),
         ),
+        ("strict_tuple_ok", pair(), arr(&[n(1.0), n(2.0)])),
+        (
+            "strict_tuple_extra",
+            pair(),
+            arr(&[n(1.0), n(2.0), n(3.0), n(4.0)]),
+        ),
+        ("strict_tuple_short", pair(), arr(&[n(1.0)])),
+        (
+            "strict_tuple_item_and_extra",
+            pair(),
+            arr(&[s("x"), n(2.0), n(3.0)]),
+        ),
+        (
+            "strict_tuple_finite_and_extra",
+            strict_tuple([fin()]),
+            arr(&[n(f64::INFINITY), n(2.0)]),
+        ),
+        ("strict_tuple_not_array", strict_tuple([num()]), s("x")),
+        (
+            "strict_tuple_message",
+            strict_tuple([num()]).message("one item"),
+            arr(&[n(1.0), n(2.0)]),
+        ),
+        (
+            "union_message_fn_untyped",
+            union([string(), num()]).message_with(said),
+            JsValue::Bool(true),
+        ),
+        (
+            "union_message_fn_typed",
+            union([
+                pipe(num(), [min_value(5.0).into()]),
+                pipe(num(), [max_value(1.0).into()]),
+            ])
+            .message_with(said),
+            n(3.0),
+        ),
+        (
+            "union_message_fn_single",
+            union([num(), pipe(string(), [min_length(3.0).into()])]).message_with(said),
+            s("ab"),
+        ),
+        (
+            "union_message_fn_ok",
+            union([string(), num()]).message_with(said),
+            n(1.0),
+        ),
+        (
+            "transform_rows_ok",
+            paint_transform(),
+            rows(&[1.0, 0.0, 0.0], &[0.0, 1.0, 0.0]),
+        ),
+        (
+            "transform_rows_extra_row",
+            paint_transform(),
+            arr(&[
+                arr(&[n(1.0), n(0.0), n(0.0)]),
+                arr(&[n(0.0), n(1.0), n(0.0)]),
+                arr(&[n(0.0), n(0.0), n(1.0)]),
+            ]),
+        ),
+        (
+            "transform_rows_extra_value",
+            paint_transform(),
+            rows(&[1.0, 0.0, 0.0, 9.0], &[0.0, 1.0, 0.0]),
+        ),
+        (
+            "transform_rows_short",
+            paint_transform(),
+            rows(&[1.0, 0.0], &[0.0, 1.0, 0.0]),
+        ),
+        (
+            "transform_rows_infinite",
+            paint_transform(),
+            rows(&[1.0, 0.0, f64::INFINITY], &[0.0, 1.0, 0.0]),
+        ),
+        ("transform_fields_ok", paint_transform(), fields(&[], 0.0)),
+        (
+            "transform_fields_extra",
+            paint_transform(),
+            fields(&[("x", n(1.0))], 0.0),
+        ),
+        (
+            "transform_fields_nan",
+            paint_transform(),
+            fields(&[], f64::NAN),
+        ),
+        ("transform_string", paint_transform(), s("x")),
+        ("transform_null", paint_transform(), JsValue::Null),
     ]
+}
+
+fn fin() -> Schema {
+    pipe(number(), [finite().into()])
+}
+
+fn pair() -> Schema {
+    strict_tuple([number(), number()])
+}
+
+/// The script's `said`: reads the issue's `received` and nested issues.
+fn said(issue: &Issue) -> String {
+    let count = issue
+        .issues
+        .as_ref()
+        .map_or("no".to_owned(), |all| all.len().to_string());
+    format!("said {} with {count} issues", issue.received)
+}
+
+fn rows(a: &[f64], b: &[f64]) -> JsValue {
+    let row = |r: &[f64]| arr(&r.iter().map(|x| n(*x)).collect::<Vec<_>>());
+    arr(&[row(a), row(b)])
+}
+
+const MATRIX_KEYS: [&str; 6] = ["m00", "m01", "m02", "m10", "m11", "m12"];
+
+fn fields(extra: &[(&str, JsValue)], m12: f64) -> JsValue {
+    let mut items: Vec<(&str, JsValue)> = MATRIX_KEYS
+        .iter()
+        .zip([1.0, 0.0, 0.0, 0.0, 1.0, m12])
+        .map(|(k, x)| (*k, n(x)))
+        .collect();
+    items.extend(extra.iter().cloned());
+    obj(&items)
+}
+
+/// The script's `paintTransform` (`packages/scene-graph/src/paints/schema.ts`).
+fn paint_transform() -> Schema {
+    let row = || strict_tuple([fin(), fin(), fin()]);
+    let to_fields = transform(|rows| {
+        let JsValue::Array(rows) = rows else {
+            return rows;
+        };
+        let cells = rows.iter().flat_map(|row| match row {
+            JsValue::Array(items) => items.clone(),
+            _ => Vec::new(),
+        });
+        let mut out = JsObject::new();
+        for (key, value) in MATRIX_KEYS.iter().zip(cells) {
+            out.insert(*key, value);
+        }
+        JsValue::Object(out)
+    });
+    let matrix = strict_object(MATRIX_KEYS.map(|k| (k, fin())));
+    union([
+        pipe(strict_tuple([row(), row()]), [to_fields.into()]),
+        matrix,
+    ])
+    .message_with(|issue| {
+        format!(
+            "Expected [[a, b, c], [d, e, f]] or {{ m00, m01, m02, m10, m11, m12 }} but received {}",
+            issue.received
+        )
+    })
 }
 
 /// The script's `tree`: an object whose `children` hold more of itself through `lazy`.

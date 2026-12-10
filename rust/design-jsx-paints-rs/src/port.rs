@@ -1,8 +1,8 @@
-//! The Rust port of `isShaderFill` and `solid` from `packages/design-jsx/src/paints.ts`.
+//! The Rust port of `packages/design-jsx/src/paints.ts`: `isShaderFill`, `solid`, `gradient` and
+//! the four gradient helpers.
 //!
-//! `gradient` and its four helpers stay in TypeScript until the shared Valibot mirror has
-//! `strictTuple` (`paintTransformSchema`); `shader` and `shaderSource` stay because their paints
-//! name a `randomHex(20)` image no recording can reproduce (ADR-024).
+//! `shader` and `shaderSource` stay in TypeScript: their paints name a `randomHex(20)` image no
+//! recording can reproduce.
 
 #![forbid(unsafe_code)]
 
@@ -10,6 +10,10 @@ use serde_json::Value;
 
 use crate::js;
 use js_value::{JsObject, JsValue as Js, ops};
+
+mod gradient;
+
+use gradient::or_default;
 
 /// The text V8 writes for a primitive on the right of a failed `in`.
 fn primitive_text(value: &Value) -> Option<String> {
@@ -52,16 +56,6 @@ fn to_js(value: &Value) -> Result<Js, String> {
     js_value::from_marker_json(&value.to_string())
 }
 
-/// `options.<key> ?? fallback`.
-fn or_default(options: &Js, key: &str, fallback: Js) -> Result<Js, String> {
-    let value = ops::get(options, key)?;
-    Ok(if ops::nullish(&value) {
-        fallback
-    } else {
-        value
-    })
-}
-
 /// Port of `solid` (`packages/design-jsx/src/paints.ts:96`).
 pub fn solid(
     color: serde_json::Value,
@@ -69,10 +63,7 @@ pub fn solid(
 ) -> Result<serde_json::Value, String> {
     let fill = to_js(&sg_color::color_to_fill(color, None)?)?;
     // `options` stays a plain value so `null` (which throws) and `undefined` stay apart.
-    let options = match to_js(&options)? {
-        Js::Undefined => Js::Object(JsObject::new()),
-        o => o,
-    };
+    let options = options_or_empty(&options)?;
     let Js::Object(mut out) = fill else {
         return Err("colorToFill returned no object".into());
     };
@@ -81,6 +72,60 @@ pub fn solid(
     out.insert("visible", or_default(&options, "visible", Js::Bool(true))?);
     out.insert("blendMode", ops::get(&options, "blendMode")?);
     js::from_json(&js_value::to_marker_json(&Js::Object(out)))
+}
+
+/// A paint helper's `options = {}`: `undefined` becomes `{}`; `null` stays and throws on read.
+fn options_or_empty(options: &Value) -> Result<Js, String> {
+    Ok(match to_js(options)? {
+        Js::Undefined => Js::Object(JsObject::new()),
+        o => o,
+    })
+}
+
+fn gradient_of(kind: Js, stops: &Value, options: &Value) -> Result<serde_json::Value, String> {
+    let out = gradient::gradient(kind, to_js(stops)?, &options_or_empty(options)?)?;
+    js::from_json(&js_value::to_marker_json(&out))
+}
+
+/// Port of `gradient` (`packages/design-jsx/src/paints.ts:106`).
+pub fn gradient(
+    type_: serde_json::Value,
+    stops: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    gradient_of(to_js(&type_)?, &stops, &options)
+}
+
+/// Port of `linearGradient` (`packages/design-jsx/src/paints.ts:216`).
+pub fn linear_gradient(
+    stops: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    gradient_of(Js::string("GRADIENT_LINEAR"), &stops, &options)
+}
+
+/// Port of `radialGradient` (`packages/design-jsx/src/paints.ts:220`).
+pub fn radial_gradient(
+    stops: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    gradient_of(Js::string("GRADIENT_RADIAL"), &stops, &options)
+}
+
+/// Port of `angularGradient` (`packages/design-jsx/src/paints.ts:224`).
+pub fn angular_gradient(
+    stops: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    gradient_of(Js::string("GRADIENT_ANGULAR"), &stops, &options)
+}
+
+/// Port of `diamondGradient` (`packages/design-jsx/src/paints.ts:228`).
+pub fn diamond_gradient(
+    stops: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    gradient_of(Js::string("GRADIENT_DIAMOND"), &stops, &options)
 }
 
 #[cfg(test)]
@@ -112,5 +157,32 @@ mod tests {
             solid(color, Value::Null).unwrap_err(),
             "TypeError: Cannot read properties of null (reading 'opacity')"
         );
+    }
+
+    // Expected texts are what the TS original threw under Node during `record`.
+    #[test]
+    fn gradient_errors_name_the_helper_and_the_path() {
+        let err = linear_gradient(json!([["#fff"]]), js::undefined()).unwrap_err();
+        assert_eq!(
+            err,
+            "linearGradient() expects an array of stops, such as [['#3b82f6', 0], ['#8b5cf6', 1]]:\n× Expected [color, position] or { color, position } but received Array\n  → at 0"
+        );
+        let err = gradient(json!("toString"), json!("x"), js::undefined()).unwrap_err();
+        assert!(err.starts_with("function toString() { [native code] }() expects"));
+        assert!(err.ends_with("× Invalid type: Expected Array but received \"x\""));
+    }
+
+    #[test]
+    fn gradient_reads_rows_into_fields() {
+        let out = radial_gradient(
+            json!([["#000000", 0]]),
+            json!({ "transform": [[0, 1, 0], [-1, 0, 1]] }),
+        )
+        .unwrap();
+        assert_eq!(
+            out["gradientTransform"].to_string(),
+            r#"{"m00":0,"m01":1,"m02":0,"m10":-1,"m11":0,"m12":1}"#
+        );
+        assert_eq!(out["type"], "GRADIENT_RADIAL");
     }
 }

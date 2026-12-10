@@ -34,8 +34,11 @@
 //! `lazy` takes a Rust closure that builds the schema for the input, which is how a recursive
 //! schema refers to itself.
 //!
+//! A schema's custom message is fixed text ([`Schema::message`]) or a function of the issue
+//! ([`Schema::message_with`]), as Valibot's `message` argument.
+//!
 //! Not mirrored: async schemas, the global and per-language message stores, `lang`, message
-//! functions (a custom message is fixed text), function defaults (a default is a value: values
+//! functions on actions (an action's custom message is fixed text), function defaults (a default is a value: values
 //! have no identity here), and the `requirement` field of an issue. Object entry keys that name
 //! `Object.prototype` members (`constructor`, `toString`, ...) or `__proto__` are not supported:
 //! `key in input` sees only own properties, a string's or array's `length` and indexes, a typed
@@ -60,8 +63,18 @@ pub struct Schema(Rc<Node>);
 #[derive(Clone)]
 struct Node {
     kind: Kind,
-    message: Option<String>,
+    message: Option<Message>,
 }
+
+/// A schema's custom message: fixed text, or a function of the issue it is written for.
+#[derive(Clone)]
+pub(crate) enum Message {
+    Text(String),
+    Func(MessageFn),
+}
+
+/// A message function: takes the issue with Valibot's default message and returns the text.
+pub(crate) type MessageFn = Rc<dyn Fn(&Issue) -> String>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ObjectMode {
@@ -74,7 +87,8 @@ enum ObjectMode {
 enum Kind {
     Object(ObjectMode, Vec<(String, Schema)>),
     Array(Schema),
-    Tuple(Vec<Schema>),
+    /// The items, and whether an extra item is an issue (`strictTuple`).
+    Tuple(Vec<Schema>, bool),
     Union(Vec<Schema>),
     Variant(String, Vec<Schema>),
     Picklist(Vec<JsValue>),
@@ -116,7 +130,7 @@ impl From<Action> for Item {
 #[derive(Clone)]
 pub struct Action {
     kind: ActionKind,
-    message: Option<String>,
+    message: Option<Message>,
 }
 
 type Transform = Rc<dyn Fn(JsValue) -> JsValue>;
@@ -215,7 +229,15 @@ impl Schema {
     /// The schema with a custom message, as Valibot's `message` argument.
     pub fn message(&self, text: &str) -> Self {
         let mut node = (*self.0).clone();
-        node.message = Some(text.to_owned());
+        node.message = Some(Message::Text(text.to_owned()));
+        Schema(Rc::new(node))
+    }
+
+    /// The schema with a message function, as Valibot's `message` argument when it is a function:
+    /// it gets the issue, with its default message, and returns the text.
+    pub fn message_with(&self, message: impl Fn(&Issue) -> String + 'static) -> Self {
+        let mut node = (*self.0).clone();
+        node.message = Some(Message::Func(Rc::new(message)));
         Schema(Rc::new(node))
     }
 
@@ -234,7 +256,8 @@ impl Schema {
             Kind::Object(ObjectMode::Strict, _) => "strict_object",
             Kind::Object(ObjectMode::Loose, _) => "loose_object",
             Kind::Array(_) => "array",
-            Kind::Tuple(_) => "tuple",
+            Kind::Tuple(_, false) => "tuple",
+            Kind::Tuple(_, true) => "strict_tuple",
             Kind::Union(_) => "union",
             Kind::Variant(..) => "variant",
             Kind::Picklist(_) => "picklist",
@@ -255,7 +278,7 @@ impl Schema {
     pub fn expects(&self) -> String {
         match &self.head().0.kind {
             Kind::Object(..) | Kind::Variant(..) | Kind::Record(..) => "Object".into(),
-            Kind::Array(_) | Kind::Tuple(_) => "Array".into(),
+            Kind::Array(_) | Kind::Tuple(..) => "Array".into(),
             Kind::Union(options) => join_expects(options.iter().map(Schema::expects), "|"),
             Kind::Picklist(options) => join_expects(options.iter().map(stringify), "|"),
             Kind::Literal(value) => stringify(value),
@@ -327,7 +350,12 @@ pub fn array(item: Schema) -> Schema {
 
 /// `v.tuple([...])`: extra items are dropped.
 pub fn tuple(items: impl IntoIterator<Item = Schema>) -> Schema {
-    Schema::new(Kind::Tuple(items.into_iter().collect()))
+    Schema::new(Kind::Tuple(items.into_iter().collect(), false))
+}
+
+/// `v.strictTuple([...])`: an extra item is an issue.
+pub fn strict_tuple(items: impl IntoIterator<Item = Schema>) -> Schema {
+    Schema::new(Kind::Tuple(items.into_iter().collect(), true))
 }
 
 /// `v.union([...])`.
@@ -424,7 +452,7 @@ impl Action {
 
     /// The action with a custom message, as Valibot's `message` argument.
     pub fn message(mut self, text: &str) -> Self {
-        self.message = Some(text.to_owned());
+        self.message = Some(Message::Text(text.to_owned()));
         self
     }
 }

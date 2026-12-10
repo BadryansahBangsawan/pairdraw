@@ -10,6 +10,7 @@ description = "Rust port of the shader paint schemas and pure model functions in
 crate-type = ["rlib"]
 
 [dependencies]
+js-json = { path = "../js-json" }
 js-value = { path = "../js-value" }
 valibot = { path = "../valibot" }
 sha1 = "0.11"

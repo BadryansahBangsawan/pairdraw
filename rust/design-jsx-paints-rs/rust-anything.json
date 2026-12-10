@@ -47,51 +47,147 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
-    }
-  ],
-  "classes": [],
-  "js_only": [
-    {
-      "name": "gradient",
-      "file": "packages/design-jsx/src/paints.ts",
-      "line": 106,
-      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
-    },
-    {
-      "name": "shaderSource",
-      "file": "packages/design-jsx/src/paints.ts",
-      "line": 156,
-      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible (ADR-024)"
-    },
-    {
-      "name": "shader",
-      "file": "packages/design-jsx/src/paints.ts",
-      "line": 197,
-      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible (ADR-024)"
     },
     {
       "name": "linearGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 216,
-      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
+      "params": [
+        {
+          "name": "stops",
+          "ts_type": "(readonly [(string | Color), number] | { color: (string | Color); position: number })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "GradientPaintOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "radialGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 220,
-      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
+      "params": [
+        {
+          "name": "stops",
+          "ts_type": "(readonly [(string | Color), number] | { color: (string | Color); position: number })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "GradientPaintOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "angularGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 224,
-      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
+      "params": [
+        {
+          "name": "stops",
+          "ts_type": "(readonly [(string | Color), number] | { color: (string | Color); position: number })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "GradientPaintOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     },
     {
       "name": "diamondGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 228,
-      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
+      "params": [
+        {
+          "name": "stops",
+          "ts_type": "(readonly [(string | Color), number] | { color: (string | Color); position: number })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "GradientPaintOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gradient",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 106,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "Extract<FillType, GradientType>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stops",
+          "ts_type": "(readonly [(string | Color), number] | { color: (string | Color); position: number })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "GradientPaintOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "shaderSource",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 156,
+      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible; how to verify it is an owner decision"
+    },
+    {
+      "name": "shader",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 197,
+      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible; how to verify it is an owner decision"
     }
   ],
   "messages": true,

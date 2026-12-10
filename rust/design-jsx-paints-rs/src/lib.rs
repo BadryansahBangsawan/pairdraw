@@ -50,6 +50,62 @@ pub fn solid(color: String, options: String) -> napi::Result<String> {
     })
 }
 
+/// `gradient`.
+#[napi(js_name = "gradient")]
+pub fn gradient(type_: String, stops: String, options: String) -> napi::Result<String> {
+    run(move || {
+        let type_ = crate::js::from_json(&type_)?;
+        let stops = crate::js::from_json(&stops)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::gradient(type_, stops, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `linearGradient`.
+#[napi(js_name = "linearGradient")]
+pub fn linear_gradient(stops: String, options: String) -> napi::Result<String> {
+    run(move || {
+        let stops = crate::js::from_json(&stops)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::linear_gradient(stops, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `radialGradient`.
+#[napi(js_name = "radialGradient")]
+pub fn radial_gradient(stops: String, options: String) -> napi::Result<String> {
+    run(move || {
+        let stops = crate::js::from_json(&stops)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::radial_gradient(stops, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `angularGradient`.
+#[napi(js_name = "angularGradient")]
+pub fn angular_gradient(stops: String, options: String) -> napi::Result<String> {
+    run(move || {
+        let stops = crate::js::from_json(&stops)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::angular_gradient(stops, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
+/// `diamondGradient`.
+#[napi(js_name = "diamondGradient")]
+pub fn diamond_gradient(stops: String, options: String) -> napi::Result<String> {
+    run(move || {
+        let stops = crate::js::from_json(&stops)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::diamond_gradient(stops, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -275,6 +331,563 @@ pub fn solid_wire() -> napi::Result<f64> {
         let options: serde_json::Value = wire::read_value(r, &S_SOLID_1)?;
         let out = &port::solid(color, options)?;
         wire::write_value(w, out, &S_SOLID_OUT)?;
+        Ok(())
+    })
+}
+
+static S_GRADIENT_0: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_1: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_2: wire::Schema = wire::Schema::Dyn;
+static S_GRADIENT_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `gradient` over the binary wire.
+#[napi(js_name = "gradientWire")]
+pub fn gradient_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let type_: serde_json::Value = wire::read_value(r, &S_GRADIENT_0)?;
+        let stops: serde_json::Value = wire::read_value(r, &S_GRADIENT_1)?;
+        let options: serde_json::Value = wire::read_value(r, &S_GRADIENT_2)?;
+        let out = &port::gradient(type_, stops, options)?;
+        wire::write_value(w, out, &S_GRADIENT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_LINEAR_GRADIENT_0: wire::Schema = wire::Schema::Dyn;
+static S_LINEAR_GRADIENT_1: wire::Schema = wire::Schema::Dyn;
+static S_LINEAR_GRADIENT_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `linearGradient` over the binary wire.
+#[napi(js_name = "linearGradientWire")]
+pub fn linear_gradient_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let stops: serde_json::Value = wire::read_value(r, &S_LINEAR_GRADIENT_0)?;
+        let options: serde_json::Value = wire::read_value(r, &S_LINEAR_GRADIENT_1)?;
+        let out = &port::linear_gradient(stops, options)?;
+        wire::write_value(w, out, &S_LINEAR_GRADIENT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_RADIAL_GRADIENT_0: wire::Schema = wire::Schema::Dyn;
+static S_RADIAL_GRADIENT_1: wire::Schema = wire::Schema::Dyn;
+static S_RADIAL_GRADIENT_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `radialGradient` over the binary wire.
+#[napi(js_name = "radialGradientWire")]
+pub fn radial_gradient_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let stops: serde_json::Value = wire::read_value(r, &S_RADIAL_GRADIENT_0)?;
+        let options: serde_json::Value = wire::read_value(r, &S_RADIAL_GRADIENT_1)?;
+        let out = &port::radial_gradient(stops, options)?;
+        wire::write_value(w, out, &S_RADIAL_GRADIENT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_ANGULAR_GRADIENT_0: wire::Schema = wire::Schema::Dyn;
+static S_ANGULAR_GRADIENT_1: wire::Schema = wire::Schema::Dyn;
+static S_ANGULAR_GRADIENT_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `angularGradient` over the binary wire.
+#[napi(js_name = "angularGradientWire")]
+pub fn angular_gradient_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let stops: serde_json::Value = wire::read_value(r, &S_ANGULAR_GRADIENT_0)?;
+        let options: serde_json::Value = wire::read_value(r, &S_ANGULAR_GRADIENT_1)?;
+        let out = &port::angular_gradient(stops, options)?;
+        wire::write_value(w, out, &S_ANGULAR_GRADIENT_OUT)?;
+        Ok(())
+    })
+}
+
+static S_DIAMOND_GRADIENT_0: wire::Schema = wire::Schema::Dyn;
+static S_DIAMOND_GRADIENT_1: wire::Schema = wire::Schema::Dyn;
+static S_DIAMOND_GRADIENT_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `diamondGradient` over the binary wire.
+#[napi(js_name = "diamondGradientWire")]
+pub fn diamond_gradient_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let stops: serde_json::Value = wire::read_value(r, &S_DIAMOND_GRADIENT_0)?;
+        let options: serde_json::Value = wire::read_value(r, &S_DIAMOND_GRADIENT_1)?;
+        let out = &port::diamond_gradient(stops, options)?;
+        wire::write_value(w, out, &S_DIAMOND_GRADIENT_OUT)?;
         Ok(())
     })
 }

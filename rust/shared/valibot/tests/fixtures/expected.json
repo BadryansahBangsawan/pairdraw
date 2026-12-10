@@ -1611,6 +1611,1303 @@
   "output": "abc",
   "issues": null
  },
+ "strict_tuple_ok": {
+  "success": true,
+  "typed": true,
+  "output": [
+   1,
+   2
+  ],
+  "issues": null
+ },
+ "strict_tuple_extra": {
+  "success": false,
+  "typed": false,
+  "output": [
+   1,
+   2
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "strict_tuple",
+    "input": 3,
+    "expected": "never",
+    "received": "3",
+    "message": "Invalid type: Expected never but received 3",
+    "path": [
+     [
+      "array",
+      "value",
+      2,
+      3
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "strict_tuple_short": {
+  "success": false,
+  "typed": false,
+  "output": [
+   1,
+   "<undefined>"
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "<undefined>",
+    "expected": "number",
+    "received": "undefined",
+    "message": "Invalid type: Expected number but received undefined",
+    "path": [
+     [
+      "array",
+      "value",
+      1,
+      "<undefined>"
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "strict_tuple_item_and_extra": {
+  "success": false,
+  "typed": false,
+  "output": [
+   "x",
+   2
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "number",
+    "input": "x",
+    "expected": "number",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected number but received \"x\"",
+    "path": [
+     [
+      "array",
+      "value",
+      0,
+      "x"
+     ]
+    ],
+    "issues": null
+   },
+   {
+    "kind": "schema",
+    "type": "strict_tuple",
+    "input": 3,
+    "expected": "never",
+    "received": "3",
+    "message": "Invalid type: Expected never but received 3",
+    "path": [
+     [
+      "array",
+      "value",
+      2,
+      3
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "strict_tuple_finite_and_extra": {
+  "success": false,
+  "typed": false,
+  "output": [
+   "<Infinity>"
+  ],
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "finite",
+    "input": "<Infinity>",
+    "expected": null,
+    "received": "Infinity",
+    "message": "Invalid finite: Received Infinity",
+    "path": [
+     [
+      "array",
+      "value",
+      0,
+      "<Infinity>"
+     ]
+    ],
+    "issues": null
+   },
+   {
+    "kind": "schema",
+    "type": "strict_tuple",
+    "input": 2,
+    "expected": "never",
+    "received": "2",
+    "message": "Invalid type: Expected never but received 2",
+    "path": [
+     [
+      "array",
+      "value",
+      1,
+      2
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "strict_tuple_not_array": {
+  "success": false,
+  "typed": false,
+  "output": "x",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "strict_tuple",
+    "input": "x",
+    "expected": "Array",
+    "received": "\"x\"",
+    "message": "Invalid type: Expected Array but received \"x\"",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "strict_tuple_message": {
+  "success": false,
+  "typed": false,
+  "output": [
+   1
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "strict_tuple",
+    "input": 2,
+    "expected": "never",
+    "received": "2",
+    "message": "one item",
+    "path": [
+     [
+      "array",
+      "value",
+      1,
+      2
+     ]
+    ],
+    "issues": null
+   }
+  ]
+ },
+ "union_message_fn_untyped": {
+  "success": false,
+  "typed": false,
+  "output": true,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": true,
+    "expected": "(string | number)",
+    "received": "true",
+    "message": "said true with 2 issues",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "string",
+      "input": true,
+      "expected": "string",
+      "received": "true",
+      "message": "Invalid type: Expected string but received true",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": true,
+      "expected": "number",
+      "received": "true",
+      "message": "Invalid type: Expected number but received true",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "union_message_fn_typed": {
+  "success": false,
+  "typed": true,
+  "output": 3,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": 3,
+    "expected": "number",
+    "received": "3",
+    "message": "said 3 with 2 issues",
+    "path": null,
+    "issues": [
+     {
+      "kind": "validation",
+      "type": "min_value",
+      "input": 3,
+      "expected": ">=5",
+      "received": "3",
+      "message": "Invalid value: Expected >=5 but received 3",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "validation",
+      "type": "max_value",
+      "input": 3,
+      "expected": "<=1",
+      "received": "3",
+      "message": "Invalid value: Expected <=1 but received 3",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "union_message_fn_single": {
+  "success": false,
+  "typed": true,
+  "output": "ab",
+  "issues": [
+   {
+    "kind": "validation",
+    "type": "min_length",
+    "input": "ab",
+    "expected": ">=3",
+    "received": "2",
+    "message": "Invalid length: Expected >=3 but received 2",
+    "path": null,
+    "issues": null
+   }
+  ]
+ },
+ "union_message_fn_ok": {
+  "success": true,
+  "typed": true,
+  "output": 1,
+  "issues": null
+ },
+ "transform_rows_ok": {
+  "success": true,
+  "typed": true,
+  "output": {
+   "m00": 1,
+   "m01": 0,
+   "m02": 0,
+   "m10": 0,
+   "m11": 1,
+   "m12": 0
+  },
+  "issues": null
+ },
+ "transform_rows_extra_row": {
+  "success": false,
+  "typed": false,
+  "output": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ]
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ]
+    ],
+    "expected": "(Array | Object)",
+    "received": "Array",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received Array",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "strict_tuple",
+      "input": [
+       0,
+       0,
+       1
+      ],
+      "expected": "never",
+      "received": "Array",
+      "message": "Invalid type: Expected never but received Array",
+      "path": [
+       [
+        "array",
+        "value",
+        2,
+        [
+         0,
+         0,
+         1
+        ]
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m00\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m00\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m00",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m01\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m01\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m01",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m02\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m02\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m02",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m10\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m10\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m10",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m11\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m11\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m11",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m12\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m12\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m12",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "0",
+      "expected": "never",
+      "received": "\"0\"",
+      "message": "Invalid key: Expected never but received \"0\"",
+      "path": [
+       [
+        "object",
+        "key",
+        "0",
+        [
+         1,
+         0,
+         0
+        ]
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_rows_extra_value": {
+  "success": false,
+  "typed": false,
+  "output": [
+   [
+    1,
+    0,
+    0,
+    9
+   ],
+   [
+    0,
+    1,
+    0
+   ]
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": [
+     [
+      1,
+      0,
+      0,
+      9
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ],
+    "expected": "(Array | Object)",
+    "received": "Array",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received Array",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "strict_tuple",
+      "input": 9,
+      "expected": "never",
+      "received": "9",
+      "message": "Invalid type: Expected never but received 9",
+      "path": [
+       [
+        "array",
+        "value",
+        0,
+        [
+         1,
+         0,
+         0,
+         9
+        ]
+       ],
+       [
+        "array",
+        "value",
+        3,
+        9
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m00\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m00\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m00",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m01\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m01\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m01",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m02\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m02\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m02",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m10\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m10\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m10",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m11\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m11\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m11",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m12\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m12\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m12",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "0",
+      "expected": "never",
+      "received": "\"0\"",
+      "message": "Invalid key: Expected never but received \"0\"",
+      "path": [
+       [
+        "object",
+        "key",
+        "0",
+        [
+         1,
+         0,
+         0,
+         9
+        ]
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_rows_short": {
+  "success": false,
+  "typed": false,
+  "output": [
+   [
+    1,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ]
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ],
+    "expected": "(Array | Object)",
+    "received": "Array",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received Array",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": "<undefined>",
+      "expected": "number",
+      "received": "undefined",
+      "message": "Invalid type: Expected number but received undefined",
+      "path": [
+       [
+        "array",
+        "value",
+        0,
+        [
+         1,
+         0
+        ]
+       ],
+       [
+        "array",
+        "value",
+        2,
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m00\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m00\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m00",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m01\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m01\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m01",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m02\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m02\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m02",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m10\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m10\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m10",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m11\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m11\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m11",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m12\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m12\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m12",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "0",
+      "expected": "never",
+      "received": "\"0\"",
+      "message": "Invalid key: Expected never but received \"0\"",
+      "path": [
+       [
+        "object",
+        "key",
+        "0",
+        [
+         1,
+         0
+        ]
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_rows_infinite": {
+  "success": false,
+  "typed": false,
+  "output": [
+   [
+    1,
+    0,
+    "<Infinity>"
+   ],
+   [
+    0,
+    1,
+    0
+   ]
+  ],
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": [
+     [
+      1,
+      0,
+      "<Infinity>"
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ],
+    "expected": "(Array | Object)",
+    "received": "Array",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received Array",
+    "path": null,
+    "issues": [
+     {
+      "kind": "validation",
+      "type": "finite",
+      "input": "<Infinity>",
+      "expected": null,
+      "received": "Infinity",
+      "message": "Invalid finite: Received Infinity",
+      "path": [
+       [
+        "array",
+        "value",
+        0,
+        [
+         1,
+         0,
+         "<Infinity>"
+        ]
+       ],
+       [
+        "array",
+        "value",
+        2,
+        "<Infinity>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m00\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m00\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m00",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m01\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m01\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m01",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m02\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m02\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m02",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m10\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m10\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m10",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m11\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m11\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m11",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "<undefined>",
+      "expected": "\"m12\"",
+      "received": "undefined",
+      "message": "Invalid key: Expected \"m12\" but received undefined",
+      "path": [
+       [
+        "object",
+        "key",
+        "m12",
+        "<undefined>"
+       ]
+      ],
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "0",
+      "expected": "never",
+      "received": "\"0\"",
+      "message": "Invalid key: Expected never but received \"0\"",
+      "path": [
+       [
+        "object",
+        "key",
+        "0",
+        [
+         1,
+         0,
+         "<Infinity>"
+        ]
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_fields_ok": {
+  "success": true,
+  "typed": true,
+  "output": {
+   "m00": 1,
+   "m01": 0,
+   "m02": 0,
+   "m10": 0,
+   "m11": 1,
+   "m12": 0
+  },
+  "issues": null
+ },
+ "transform_fields_extra": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "m00": 1,
+   "m01": 0,
+   "m02": 0,
+   "m10": 0,
+   "m11": 1,
+   "m12": 0,
+   "x": 1
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": {
+     "m00": 1,
+     "m01": 0,
+     "m02": 0,
+     "m10": 0,
+     "m11": 1,
+     "m12": 0,
+     "x": 1
+    },
+    "expected": "(Array | Object)",
+    "received": "Object",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received Object",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "strict_tuple",
+      "input": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0,
+       "x": 1
+      },
+      "expected": "Array",
+      "received": "Object",
+      "message": "Invalid type: Expected Array but received Object",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "x",
+      "expected": "never",
+      "received": "\"x\"",
+      "message": "Invalid key: Expected never but received \"x\"",
+      "path": [
+       [
+        "object",
+        "key",
+        "x",
+        1
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_fields_nan": {
+  "success": false,
+  "typed": false,
+  "output": {
+   "m00": 1,
+   "m01": 0,
+   "m02": 0,
+   "m10": 0,
+   "m11": 1,
+   "m12": "<NaN>"
+  },
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": {
+     "m00": 1,
+     "m01": 0,
+     "m02": 0,
+     "m10": 0,
+     "m11": 1,
+     "m12": "<NaN>"
+    },
+    "expected": "(Array | Object)",
+    "received": "Object",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received Object",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "strict_tuple",
+      "input": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": "<NaN>"
+      },
+      "expected": "Array",
+      "received": "Object",
+      "message": "Invalid type: Expected Array but received Object",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "number",
+      "input": "<NaN>",
+      "expected": "number",
+      "received": "NaN",
+      "message": "Invalid type: Expected number but received NaN",
+      "path": [
+       [
+        "object",
+        "value",
+        "m12",
+        "<NaN>"
+       ]
+      ],
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_string": {
+  "success": false,
+  "typed": false,
+  "output": "x",
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": "x",
+    "expected": "(Array | Object)",
+    "received": "\"x\"",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received \"x\"",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "strict_tuple",
+      "input": "x",
+      "expected": "Array",
+      "received": "\"x\"",
+      "message": "Invalid type: Expected Array but received \"x\"",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": "x",
+      "expected": "Object",
+      "received": "\"x\"",
+      "message": "Invalid type: Expected Object but received \"x\"",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
+ "transform_null": {
+  "success": false,
+  "typed": false,
+  "output": null,
+  "issues": [
+   {
+    "kind": "schema",
+    "type": "union",
+    "input": null,
+    "expected": "(Array | Object)",
+    "received": "null",
+    "message": "Expected [[a, b, c], [d, e, f]] or { m00, m01, m02, m10, m11, m12 } but received null",
+    "path": null,
+    "issues": [
+     {
+      "kind": "schema",
+      "type": "strict_tuple",
+      "input": null,
+      "expected": "Array",
+      "received": "null",
+      "message": "Invalid type: Expected Array but received null",
+      "path": null,
+      "issues": null
+     },
+     {
+      "kind": "schema",
+      "type": "strict_object",
+      "input": null,
+      "expected": "Object",
+      "received": "null",
+      "message": "Invalid type: Expected Object but received null",
+      "path": null,
+      "issues": null
+     }
+    ]
+   }
+  ]
+ },
  "abort_early": {
   "success": false,
   "typed": false,

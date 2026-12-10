@@ -131,7 +131,7 @@ impl Schema {
             kind: "schema",
             type_: self.type_name(),
             expects: Some(self.expects()),
-            message: self.head().0.message.as_deref(),
+            message: self.head().0.message.as_ref(),
         }
     }
 
@@ -143,7 +143,7 @@ impl Schema {
         match &self.0.kind {
             Kind::Object(mode, entries) => return self.run_object(*mode, entries, dataset, config),
             Kind::Array(item) => return self.run_array(item, dataset, config),
-            Kind::Tuple(items) => return self.run_tuple(items, dataset, config),
+            Kind::Tuple(items, strict) => return self.run_tuple(items, *strict, dataset, config),
             Kind::Union(options) => return self.run_union(options, dataset, config),
             Kind::Variant(..) => return self.run_variant(dataset, config),
             Kind::Record(key, value) => return self.run_record(key, value, dataset, config),
@@ -292,12 +292,19 @@ impl Schema {
         dataset
     }
 
-    fn run_tuple(&self, items: &[Schema], mut dataset: Dataset, config: Config) -> Dataset {
+    fn run_tuple(
+        &self,
+        items: &[Schema],
+        strict: bool,
+        mut dataset: Dataset,
+        config: Config,
+    ) -> Dataset {
         let whole = dataset.value.clone();
-        if !matches!(whole, JsValue::Array(_)) {
+        let JsValue::Array(input) = &whole else {
             self.type_issue(&mut dataset);
             return dataset;
-        }
+        };
+        let extra = input.get(items.len()).cloned();
         dataset.typed = true;
         let mut out = Vec::new();
         for (key, schema) in items.iter().enumerate() {
@@ -314,6 +321,17 @@ impl Schema {
             out.push(child.value);
         }
         dataset.value = JsValue::Array(out);
+        let aborted = dataset.issues.is_some() && config.abort_early;
+        if let (true, false, Some(extra)) = (strict, aborted, extra) {
+            let key = JsValue::Number(items.len() as f64);
+            let info = IssueInfo {
+                input: Some(extra),
+                expected: Some("never".into()),
+                path: Some(vec![path_item("array", Origin::Value, &whole, key)]),
+                ..IssueInfo::default()
+            };
+            add_issue(&self.context(), "type", &mut dataset, info);
+        }
         dataset
     }
 
@@ -616,7 +634,7 @@ impl Action {
             kind: self.kind_name(),
             type_: self.type_name(),
             expects,
-            message: self.message.as_deref(),
+            message: self.message.as_ref(),
         }
     }
 

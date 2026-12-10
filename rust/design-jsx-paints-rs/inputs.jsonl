@@ -82,3 +82,134 @@
 {"fn": "solid", "args": [{"$undefined": true}, {"opacity": 1}]}
 {"fn": "solid", "args": ["red", {"opacity": 2}, "extra"]}
 {"fn": "solid", "args": []}
+{"fn": "linearGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "linearGradient", "args": [[{"color": "#fff", "position": 0}, {"color": {"r": 1, "g": 0, "b": 0, "a": 1}, "position": 0.5}]]}
+{"fn": "linearGradient", "args": [[["red", 0], {"color": "blue", "position": 1}]]}
+{"fn": "linearGradient", "args": [[]]}
+{"fn": "linearGradient", "args": [[["#fff", 0, 9]]]}
+{"fn": "linearGradient", "args": [[[{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4, "extra": 1}, 0.25]]]}
+{"fn": "linearGradient", "args": [[["nope", 0]]]}
+{"fn": "linearGradient", "args": [[["", 0.5]]]}
+{"fn": "linearGradient", "args": [[["rgb(10 20 30 / 50%)", {"$num": "NaN"}], ["#abc", {"$num": "Infinity"}]]]}
+{"fn": "linearGradient", "args": [[[{"$utf16": [35, 55296]}, 0]]]}
+{"fn": "linearGradient", "args": ["x"]}
+{"fn": "linearGradient", "args": [null]}
+{"fn": "linearGradient", "args": [{"$undefined": true}]}
+{"fn": "linearGradient", "args": [{}]}
+{"fn": "linearGradient", "args": [5]}
+{"fn": "linearGradient", "args": [true]}
+{"fn": "linearGradient", "args": [[["#fff"]]]}
+{"fn": "linearGradient", "args": [[[5, 0]]]}
+{"fn": "linearGradient", "args": [[[{"r": 1, "g": 0, "b": 0}, 0]]]}
+{"fn": "linearGradient", "args": [[[{"r": "1", "g": 0, "b": 0, "a": 1}, 0]]]}
+{"fn": "linearGradient", "args": [[{"color": "#fff"}]]}
+{"fn": "linearGradient", "args": [[{"position": 0}]]}
+{"fn": "linearGradient", "args": [[{"color": "#fff", "position": "0"}]]}
+{"fn": "linearGradient", "args": [["red"]]}
+{"fn": "linearGradient", "args": [[null]]}
+{"fn": "linearGradient", "args": [[["#fff", 0], ["#000", "1"], [null, 1]]]}
+{"fn": "linearGradient", "args": [[[["#fff"], 0]]]}
+{"fn": "linearGradient", "args": [[{"color": null, "position": 0}]]}
+{"fn": "linearGradient", "args": [[[true, 0]]]}
+{"fn": "linearGradient", "args": [[["#fff", {"$num": "NaN"}]]]}
+{"fn": "linearGradient", "args": [[["#fff", {"$undefined": true}]]]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "radialGradient", "args": [[["#fff"]]]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": "x"}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "angularGradient", "args": [[["#fff"]]]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": "x"}]}
+{"fn": "diamondGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "diamondGradient", "args": [[["#fff"]]]}
+{"fn": "diamondGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": "x"}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0, 0], [0, 1, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[0, 1, 0], [-1, 0, 1]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0, 0, 9], [0, 1, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0], [0, 1, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0, {"$num": "Infinity"}], [0, 1, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0, {"$num": "NaN"}], [0, 1, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": {"m00": 1, "m01": 0, "m02": 0, "m10": 0, "m11": 1, "m12": 0}}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": {"m00": 2, "m01": 0, "m02": 0, "m10": 0, "m11": 2, "m12": 0, "x": 1}}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": {"m00": 1, "m01": 0, "m02": 0, "m10": 0, "m11": 1}}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": {"m00": 1, "m01": 0, "m02": 0, "m10": 0, "m11": 1, "m12": {"$num": "NaN"}}}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": "x"}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": null}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": 5}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": []}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1, 0, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [["1", 0, 0], [0, 1, 0]]}]}
+{"fn": "radialGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": {"m00": "1"}}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"$undefined": true}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"$undefined": true}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], null]}
+{"fn": "diamondGradient", "args": [[["#fff"]], null]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], 5]}
+{"fn": "diamondGradient", "args": [[["#fff"]], 5]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], "x"]}
+{"fn": "diamondGradient", "args": [[["#fff"]], "x"]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], []]}
+{"fn": "diamondGradient", "args": [[["#fff"]], []]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"opacity": 0.5}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"opacity": 0.5}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"opacity": null}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"opacity": null}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"visible": false}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"visible": false}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"blendMode": "MULTIPLY"}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"blendMode": "MULTIPLY"}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"opacity": 0.25, "visible": false, "blendMode": "SCREEN", "transform": [[1, 0, 0], [0, 1, 0]]}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"opacity": 0.25, "visible": false, "blendMode": "SCREEN", "transform": [[1, 0, 0], [0, 1, 0]]}]}
+{"fn": "angularGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": {"$undefined": true}}]}
+{"fn": "diamondGradient", "args": [[["#fff"]], {"transform": {"$undefined": true}}]}
+{"fn": "gradient", "args": ["GRADIENT_LINEAR", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["GRADIENT_LINEAR", "x"]}
+{"fn": "gradient", "args": ["GRADIENT_LINEAR", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["GRADIENT_RADIAL", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["GRADIENT_RADIAL", "x"]}
+{"fn": "gradient", "args": ["GRADIENT_RADIAL", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["GRADIENT_ANGULAR", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["GRADIENT_ANGULAR", "x"]}
+{"fn": "gradient", "args": ["GRADIENT_ANGULAR", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["GRADIENT_DIAMOND", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["GRADIENT_DIAMOND", "x"]}
+{"fn": "gradient", "args": ["GRADIENT_DIAMOND", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["SOLID", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["SOLID", "x"]}
+{"fn": "gradient", "args": ["SOLID", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["constructor", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["constructor", "x"]}
+{"fn": "gradient", "args": ["constructor", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["toString", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["toString", "x"]}
+{"fn": "gradient", "args": ["toString", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["__proto__", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["__proto__", "x"]}
+{"fn": "gradient", "args": ["__proto__", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["hasOwnProperty", [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": ["hasOwnProperty", "x"]}
+{"fn": "gradient", "args": ["hasOwnProperty", [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": [5, [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": [5, "x"]}
+{"fn": "gradient", "args": [5, [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": [null, [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": [null, "x"]}
+{"fn": "gradient", "args": [null, [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": [{"$undefined": true}, [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": [{"$undefined": true}, "x"]}
+{"fn": "gradient", "args": [{"$undefined": true}, [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": [["GRADIENT_RADIAL"], [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": [["GRADIENT_RADIAL"], "x"]}
+{"fn": "gradient", "args": [["GRADIENT_RADIAL"], [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": [{}, [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": [{}, "x"]}
+{"fn": "gradient", "args": [{}, [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": [true, [["#3b82f6", 0], ["#8b5cf6", 1]]]}
+{"fn": "gradient", "args": [true, "x"]}
+{"fn": "gradient", "args": [true, [["#3b82f6", 0], ["#8b5cf6", 1]], {"transform": [[1]]}]}
+{"fn": "gradient", "args": ["GRADIENT_LINEAR", null, null]}
+{"fn": "gradient", "args": []}
+{"fn": "linearGradient", "args": []}
+{"fn": "linearGradient", "args": [[["#3b82f6", 0], ["#8b5cf6", 1]], {"opacity": 2}, "extra"]}

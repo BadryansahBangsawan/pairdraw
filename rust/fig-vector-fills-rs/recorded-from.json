@@ -1,0 +1,15 @@
+{
+  "unit": "vector-fills.ts",
+  "files": 9,
+  "fingerprint": "1a01bbbc9dd16c68",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 763,
+  "cases_hash": "2b35bb88b8e838a1",
+  "generated": 763,
+  "dropped": 0,
+  "inapplicable": 0
+}

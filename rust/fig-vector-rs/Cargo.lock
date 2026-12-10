@@ -33,15 +33,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "emit"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
+name = "fig-paint"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "serde_json",
+]
+
+[[package]]
+name = "fig-vector"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "fig-paint",
+ "serde_json",
+]
+
+[[package]]
 name = "fig-vector-rs"
 version = "0.1.0"
 dependencies = [
+ "fig-vector",
  "napi",
  "napi-build",
  "napi-derive",

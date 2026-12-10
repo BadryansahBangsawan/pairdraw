@@ -1,0 +1,68 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/fig",
+  "unit": "vector-fills.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-vector-fills-rs",
+  "exports": [
+    {
+      "name": "resolveVectorStyleOverrideFillsWith",
+      "file": "vector-fills.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "colors",
+          "ts_type": "(Readonly<Record<string, DriverColor | null>> | null)",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlyMap<number, unknown[]>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveGeometryPathsWith",
+      "file": "vector-fills.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "paths",
+          "ts_type": "unknown[] | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blobs",
+          "ts_type": "Uint8Array[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fillsByStyleId",
+          "ts_type": "ReadonlyMap<number, unknown[]>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

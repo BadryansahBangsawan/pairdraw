@@ -1,0 +1,38 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/fig",
+  "unit": "style-fills.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "fig-style-fills-rs",
+  "exports": [
+    {
+      "name": "resolveStyleOverrideFillsWith",
+      "file": "style-fills.ts",
+      "line": 11,
+      "params": [
+        {
+          "name": "styleOverrideTable",
+          "ts_type": "unknown[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "colors",
+          "ts_type": "(Readonly<Record<string, DriverColor | null>> | null)",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlyMap<number, unknown[]>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

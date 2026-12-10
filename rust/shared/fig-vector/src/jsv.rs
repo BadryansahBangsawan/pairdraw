@@ -1,9 +1,8 @@
 //! What JavaScript does with an argument of any shape: property reads, `ToNumber`, `String()`,
 //! truthiness, strict equality and iteration, on the structured values the bindings pass.
 
+use emit::js;
 use serde_json::{Map, Value};
-
-use crate::js;
 
 pub type Res<T> = Result<T, String>;
 
@@ -234,6 +233,12 @@ pub fn strict_equals(a: Option<&Value>, b: Option<&Value>) -> bool {
         },
         _ => false,
     }
+}
+
+/// `SameValueZero(a, b)` for Map lookups.
+pub fn same_value_zero(a: Option<&Value>, b: Option<&Value>) -> bool {
+    let is_nan = |v: Option<&Value>| v.and_then(number_of).is_some_and(f64::is_nan);
+    (is_nan(a) && is_nan(b)) || strict_equals(a, b)
 }
 
 /// What `for (const x of v)` visits.

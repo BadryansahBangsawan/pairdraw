@@ -1,0 +1,214 @@
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},{"a":{"b":"c"}}],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[null,{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},{"a":{"b":"c"}},[]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[0,{}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":{"b":"c"}},{"home":{"r":42,"g":{"$num":"-0"},"b":0,"a":10}}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],{"ünï":{"r":1,"g":1000,"b":9007199254740992,"a":2147483648},"a":null,"home":{"r":3,"g":1,"b":{"$num":"-0"},"a":-2.5}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],[]],["a",1]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}}],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],0],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,[],null],{"$undefined":true}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},[],0],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},true,"x"],{"nav":{"r":{"$num":"-0"},"g":{"$num":"NaN"},"b":{"$num":"Infinity"},"a":1000000}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,{"a":"b"},0],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},0],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],{},["a",1]]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"}],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",[],{"a":{"b":"c"}}],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":["x",{"b":null,"home":{"r":3,"g":9007199254740992,"b":1000,"a":{"$num":"-Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},[],{"a":"b"}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",[]],{"a.b":{"r":42,"g":-1,"b":{"$num":"NaN"},"a":0.5},"nav":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},{}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null],{"ünï":null}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},["a",1]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true],{"10":{"r":2,"g":{"$num":"-0"},"b":{"$num":"-0"},"a":{"$num":"NaN"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,true,0],{"10":null,"nav":{"r":1000,"g":0,"b":{"$num":"NaN"},"a":0}}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x"],{"b":{"r":10,"g":1,"b":3,"a":100},"title":{"r":-2.5,"g":1000,"b":{"$num":"NaN"},"a":-2.5}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},{"a":{"b":"c"}},[]],true],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],true,"x"]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":{"b":"c"}}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"😀":null,"title":{"r":100,"g":42,"b":1000,"a":1000}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],{},{}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,["a",1],null],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],"x"],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"a":null,"😀":{"r":1,"g":9007199254740992,"b":1000,"a":{"$num":"-Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],["a",1]]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},0]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{},null],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},{"a":"b"},{"a":{"b":"c"}}],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,{}],{"ünï":{"r":1000,"g":100,"b":10,"a":0.5}}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true],{"10":{"r":42,"g":{"$num":"-Infinity"},"b":{"$num":"-0"},"a":1000},"home":{"r":{"$num":"-0"},"g":10,"b":1000000,"a":100},"title":{"r":{"$num":"-0"},"g":9007199254740992,"b":-2.5,"a":2}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,true],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],"x","x"]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],[]],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],[]],{"a":{"b":"c"}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},null,[]],{"a.b":{"r":9007199254740992,"g":-2.5,"b":{"$num":"NaN"},"a":2}}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],null,"x"],{"home":{"r":-1,"g":2147483648,"b":100,"a":-2.5},"a.b":{"r":0,"g":{"$num":"-Infinity"},"b":3,"a":3}}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{},{}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["a",1],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",[],null],{}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},true],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,{"a":"b"}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},"x"],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"😀":null,"a.b":{"r":100,"g":10,"b":3,"a":{"$num":"Infinity"}},"a":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[0,{"nav":{"r":0,"g":9007199254740992,"b":-1,"a":9007199254740992}}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},"x"],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},"x",{"a":"b"}],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"10":{"r":10,"g":{"$num":"Infinity"},"b":3,"a":{"$num":"NaN"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"ünï":{"r":-2.5,"g":10,"b":9007199254740992,"a":2147483648},"a.b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"10":{"r":100,"g":2,"b":-2.5,"a":-1},"ünï":{"r":0,"g":0,"b":42,"a":{"$num":"-Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}}],{"a.b":null,"ünï":null,"nav":{"r":100,"g":-2.5,"b":3,"a":{"$num":"-0"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,true,["a",1]]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[true],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},{},{"a":"b"}]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{}],{"home":null,"title":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"a.b":{"r":9007199254740992,"g":-1,"b":-1,"a":3},"ünï":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[true,["a",1]],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,{},{"a":"b"}],true],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,null],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,["a",1],[]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],{}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],{"a":{"b":"c"}}],{"home":{"r":2147483648,"g":3,"b":1000000,"a":1},"title":null,"😀":{"r":3,"g":-1,"b":{"$num":"NaN"},"a":100}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[true,{"title":null}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",null,["a",1]],{}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{}],{"home":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,"x"]],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"b":null,"😀":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,"x"],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,[]],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":"b"}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,true,["a",1]],["a",1]],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},0,{}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true],{"nav":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,"x"],{"a":{"b":"c"}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"a":{"r":1000,"g":42,"b":-2.5,"a":0.5},"title":{"r":0,"g":9007199254740992,"b":3,"a":100}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"b":null,"nav":null,"home":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},true,[]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},["a",1]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[]],{"b":{"r":0,"g":0.5,"b":2,"a":9007199254740992},"home":null,"nav":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],{"a":{"b":"c"}},[]]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"😀":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"10":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,0],"x"],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,{}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["a",1],{"nav":{"r":-2.5,"g":{"$num":"Infinity"},"b":1000000,"a":2},"ünï":null,"b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,["a",1]],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}}]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],true],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"a":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":"b"},{"$undefined":true}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",0],{"nav":null,"ünï":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null]],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},0],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"10":{"r":-2.5,"g":9007199254740992,"b":42,"a":1},"b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},"x"],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],{}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["a",1]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},["a",1]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,{"a":"b"},["a",1]]],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],{"a":"b"},{}],{"ünï":{"r":0.5,"g":{"$num":"Infinity"},"b":-2.5,"a":1},"title":{"r":{"$num":"Infinity"},"g":{"$num":"Infinity"},"b":1000000,"a":{"$num":"Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null],{"$undefined":true}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},true],{"a.b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},{},true],{"a":{"r":{"$num":"-Infinity"},"g":9007199254740992,"b":3,"a":10},"home":{"r":3,"g":1,"b":{"$num":"-Infinity"},"a":1000000},"ünï":{"r":1000,"g":-1,"b":{"$num":"-Infinity"},"a":{"$num":"-0"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],0],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},"x",true],{"a":{"b":"c"}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"ünï":{"r":-1,"g":{"$num":"-0"},"b":2,"a":10},"😀":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],[]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},"x"],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x"],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"2":null,"b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},{"a":"b"}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,"x",true],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[null,null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"ünï":{"r":42,"g":{"$num":"-0"},"b":{"$num":"-0"},"a":42}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x","x",null],{"a":null,"title":{"r":9007199254740992,"g":2147483648,"b":0,"a":10}}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"home":{"r":2147483648,"g":1000,"b":10,"a":0},"nav":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},{},[]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":{"b":"c"}},{"$undefined":true}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,null],{"a":{"b":"c"}}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],{"title":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},true],{"b":{"r":0,"g":1,"b":1000,"a":9007199254740992}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],["a",1]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],{"😀":null,"title":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,"x",{"a":"b"}],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,{"a":"b"}],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,true,["a",1]],{"😀":{"r":2147483648,"g":2,"b":2147483648,"a":{"$num":"-Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true],{"a.b":{"r":-2.5,"g":100,"b":2147483648,"a":42},"a":{"r":1000000,"g":2147483648,"b":100,"a":0}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"ünï":null,"home":{"r":2147483648,"g":100,"b":0,"a":2},"a.b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"nav":{"r":9007199254740992,"g":{"$num":"-0"},"b":1000000,"a":1000},"a":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},{"a":{"b":"c"}}],{"2":null,"ünï":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,0,{"a":{"b":"c"}}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",{}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{}]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],{}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"2":{"r":42,"g":0.5,"b":-2.5,"a":2147483648},"10":null,"😀":{"r":42,"g":42,"b":{"$num":"-Infinity"},"a":1000}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}}],true],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},[]],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["a",1],{"2":{"r":{"$num":"Infinity"},"g":{"$num":"-Infinity"},"b":-2.5,"a":0.5},"10":{"r":{"$num":"-Infinity"},"g":{"$num":"-Infinity"},"b":3,"a":{"$num":"Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":["x",{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true],{"b":{"r":-1,"g":{"$num":"Infinity"},"b":{"$num":"-Infinity"},"a":1}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},{"a":{"b":"c"}}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},[]],{"😀":null,"ünï":{"r":1,"g":1000,"b":10,"a":10}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"a.b":{"r":3,"g":1000,"b":42,"a":9007199254740992}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],"x"],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"a":"b"}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{},[]],0],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,{"a":"b"},true],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[0,null],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},{"a":{"b":"c"}},{}],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[null,null,"x"],{}],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":{"b":"c"}},"x",["a",1]],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},{"a":"b"},[]],{"nav":{"r":0.5,"g":-2.5,"b":1000,"a":{"$num":"-Infinity"}},"a.b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0,{"a":"b"},null],null],"error":"Cannot read properties of null (reading 'fillPaints')","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"b":{"r":10,"g":100,"b":1000000,"a":2147483648},"title":{"r":2147483648,"g":-2.5,"b":{"$num":"NaN"},"a":10}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],0],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[true,null],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",[]],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],"x",true],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"😀":null,"ünï":{"r":42,"g":10,"b":1000,"a":42},"home":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[true,0],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"home":{"r":1000000,"g":-1,"b":3,"a":3}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"10":null,"title":null,"home":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[["a",1],["a",1],[]],{"$undefined":true}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"a":"b"},["a",1],0],{"10":{"r":1000,"g":-1,"b":{"$num":"-0"},"a":{"$num":"-Infinity"}}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[],{"nav":null,"a.b":{"r":2147483648,"g":3,"b":10,"a":-1}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[["x",0],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":["x",null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":{"b":"c"}},{"a":"b"}],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[[],{"a":"b"},{"a":"b"}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},{"title":null,"nav":null,"a.b":null}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"a":{"b":"c"}},null],"error":"(styleOverrideTable ?? []) is not iterable","error_type":"TypeError","post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[0],{"a.b":{"r":100,"g":0,"b":42,"a":-1}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"fillPaints":[{"type":"SOLID","color":{"r":0.04313725605607033,"g":0.04313725605607033,"b":0.03921568766236305,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":2,"cornerRadius":0,"strokeCap":"NONE","strokeCapSize":{"value":0,"units":"RAW"},"strokeJoin":"MITER","handleMirroring":"NONE","cornerSmoothing":0},{"styleID":3,"fillPaints":[{"type":"SOLID","color":{"r":0.6941176652908325,"g":0.16078431904315948,"b":0.15294118225574493,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":4,"fillPaints":[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9450980424880981,"b":0.8980392217636108,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":5,"fillPaints":[{"type":"SOLID","color":{"r":0.40784314274787903,"g":0.12156862765550613,"b":0.09803921729326248,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":6,"fillPaints":[{"type":"SOLID","color":{"r":0.4941176474094391,"g":0.43529412150382996,"b":0.30588236451148987,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":7,"fillPaints":[{"type":"SOLID","color":{"r":0.26274511218070984,"g":0.1921568661928177,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":8,"fillPaints":[{"type":"GRADIENT_LINEAR","opacity":1,"visible":true,"blendMode":"NORMAL","stops":[{"color":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1},"position":0},{"color":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1},"position":1}],"transform":{"m00":-54.389434814453125,"m01":-111.2857666015625,"m02":51.828189849853516,"m10":97.75930786132812,"m11":-61.9150276184082,"m12":-19.826093673706055},"stopsVar":[{"color":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1},"colorVar":{"value":{"colorValue":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1}},"dataType":"COLOR","resolvedDataType":"COLOR"},"position":0},{"color":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1},"colorVar":{"value":{"colorValue":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1}},"dataType":"COLOR","resolvedDataType":"COLOR"},"position":1}],"interpolationColorSpace":"DEFAULT","interpolationHueMethod":"SHORTER"}]},{"styleID":9,"fillPaints":[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9686274528503418,"b":0.9607843160629272,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":10,"fillPaints":[{"type":"SOLID","color":{"r":0.1568627506494522,"g":0.15294118225574493,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":11,"fillPaints":[{"type":"SOLID","color":{"r":0.5372549295425415,"g":0.5137255191802979,"b":0.5058823823928833,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":12,"fillPaints":[{"type":"SOLID","color":{"r":0.32549020648002625,"g":0.3176470696926117,"b":0.30980393290519714,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]}],{"1:2":{"r":1,"g":0,"b":0,"a":0.4},"deadbeef@v1":{"r":0,"g":0.5,"b":1,"a":0.8}}],"ok":{"$map":[[1,[{"type":"SOLID","color":{"r":0.04313725605607033,"g":0.04313725605607033,"b":0.03921568766236305,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[3,[{"type":"SOLID","color":{"r":0.6941176652908325,"g":0.16078431904315948,"b":0.15294118225574493,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[4,[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9450980424880981,"b":0.8980392217636108,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[5,[{"type":"SOLID","color":{"r":0.40784314274787903,"g":0.12156862765550613,"b":0.09803921729326248,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[6,[{"type":"SOLID","color":{"r":0.4941176474094391,"g":0.43529412150382996,"b":0.30588236451148987,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[7,[{"type":"SOLID","color":{"r":0.26274511218070984,"g":0.1921568661928177,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[8,[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL","gradientStops":[{"color":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1},"position":0},{"color":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1},"position":1}],"gradientTransform":{"m00":-54.389434814453125,"m01":-111.2857666015625,"m02":51.828189849853516,"m10":97.75930786132812,"m11":-61.9150276184082,"m12":-19.826093673706055}}]],[9,[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9686274528503418,"b":0.9607843160629272,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[10,[{"type":"SOLID","color":{"r":0.1568627506494522,"g":0.15294118225574493,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[11,[{"type":"SOLID","color":{"r":0.5372549295425415,"g":0.5137255191802979,"b":0.5058823823928833,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[12,[{"type":"SOLID","color":{"r":0.32549020648002625,"g":0.3176470696926117,"b":0.30980393290519714,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]]]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"fillPaints":[{"type":"SOLID","color":{"r":0.04313725605607033,"g":0.04313725605607033,"b":0.03921568766236305,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":2,"cornerRadius":0,"strokeCap":"NONE","strokeCapSize":{"value":0,"units":"RAW"},"strokeJoin":"MITER","handleMirroring":"NONE","cornerSmoothing":0},{"styleID":3,"fillPaints":[{"type":"SOLID","color":{"r":0.6941176652908325,"g":0.16078431904315948,"b":0.15294118225574493,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":4,"fillPaints":[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9450980424880981,"b":0.8980392217636108,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":5,"fillPaints":[{"type":"SOLID","color":{"r":0.40784314274787903,"g":0.12156862765550613,"b":0.09803921729326248,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":6,"fillPaints":[{"type":"SOLID","color":{"r":0.4941176474094391,"g":0.43529412150382996,"b":0.30588236451148987,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":7,"fillPaints":[{"type":"SOLID","color":{"r":0.26274511218070984,"g":0.1921568661928177,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":8,"fillPaints":[{"type":"GRADIENT_LINEAR","opacity":1,"visible":true,"blendMode":"NORMAL","stops":[{"color":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1},"position":0},{"color":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1},"position":1}],"transform":{"m00":-54.389434814453125,"m01":-111.2857666015625,"m02":51.828189849853516,"m10":97.75930786132812,"m11":-61.9150276184082,"m12":-19.826093673706055},"stopsVar":[{"color":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1},"colorVar":{"value":{"colorValue":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1}},"dataType":"COLOR","resolvedDataType":"COLOR"},"position":0},{"color":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1},"colorVar":{"value":{"colorValue":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1}},"dataType":"COLOR","resolvedDataType":"COLOR"},"position":1}],"interpolationColorSpace":"DEFAULT","interpolationHueMethod":"SHORTER"}]},{"styleID":9,"fillPaints":[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9686274528503418,"b":0.9607843160629272,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":10,"fillPaints":[{"type":"SOLID","color":{"r":0.1568627506494522,"g":0.15294118225574493,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":11,"fillPaints":[{"type":"SOLID","color":{"r":0.5372549295425415,"g":0.5137255191802979,"b":0.5058823823928833,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":12,"fillPaints":[{"type":"SOLID","color":{"r":0.32549020648002625,"g":0.3176470696926117,"b":0.30980393290519714,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]}],null],"ok":{"$map":[[1,[{"type":"SOLID","color":{"r":0.04313725605607033,"g":0.04313725605607033,"b":0.03921568766236305,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[3,[{"type":"SOLID","color":{"r":0.6941176652908325,"g":0.16078431904315948,"b":0.15294118225574493,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[4,[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9450980424880981,"b":0.8980392217636108,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[5,[{"type":"SOLID","color":{"r":0.40784314274787903,"g":0.12156862765550613,"b":0.09803921729326248,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[6,[{"type":"SOLID","color":{"r":0.4941176474094391,"g":0.43529412150382996,"b":0.30588236451148987,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[7,[{"type":"SOLID","color":{"r":0.26274511218070984,"g":0.1921568661928177,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[8,[{"type":"GRADIENT_LINEAR","color":{"r":0,"g":0,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL","gradientStops":[{"color":{"r":0.9529411792755127,"g":0.9058823585510254,"b":0.8196078538894653,"a":1},"position":0},{"color":{"r":0.9882352948188782,"g":0.9725490212440491,"b":0.9607843160629272,"a":1},"position":1}],"gradientTransform":{"m00":-54.389434814453125,"m01":-111.2857666015625,"m02":51.828189849853516,"m10":97.75930786132812,"m11":-61.9150276184082,"m12":-19.826093673706055}}]],[9,[{"type":"SOLID","color":{"r":0.9803921580314636,"g":0.9686274528503418,"b":0.9607843160629272,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[10,[{"type":"SOLID","color":{"r":0.1568627506494522,"g":0.15294118225574493,"b":0.12941177189350128,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[11,[{"type":"SOLID","color":{"r":0.5372549295425415,"g":0.5137255191802979,"b":0.5058823823928833,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[12,[{"type":"SOLID","color":{"r":0.32549020648002625,"g":0.3176470696926117,"b":0.30980393290519714,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]]]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"cornerRadius":0,"strokeCap":"ROUND","strokeJoin":"MITER","handleMirroring":"NONE","cornerSmoothing":0}],{"1:2":{"r":1,"g":0,"b":0,"a":0.4},"deadbeef@v1":{"r":0,"g":0.5,"b":1,"a":0.8}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"cornerRadius":0,"strokeCap":"ROUND","strokeJoin":"MITER","handleMirroring":"NONE","cornerSmoothing":0}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"cornerRadius":0}],{"1:2":{"r":1,"g":0,"b":0,"a":0.4},"deadbeef@v1":{"r":0,"g":0.5,"b":1,"a":0.8}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"cornerRadius":0}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"cornerRadius":6},{"styleID":2,"cornerRadius":1}],{"1:2":{"r":1,"g":0,"b":0,"a":0.4},"deadbeef@v1":{"r":0,"g":0.5,"b":1,"a":0.8}}],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":1,"cornerRadius":6},{"styleID":2,"cornerRadius":1}],null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":4,"fillPaints":[{"type":"SOLID","color":{"r":1,"g":0.32,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":5,"fillPaints":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"colorVar":{"value":{"alias":{"guid":{"sessionID":1,"localID":2}}}}}]},{"styleID":7,"handleMirroring":"ANGLE"},{"styleID":4,"fillPaints":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"colorVar":{"value":{"alias":{"guid":{"sessionID":1,"localID":2}}}}}]},{"styleID":8,"fillPaints":[]}],{"1:2":{"r":1,"g":0,"b":0,"a":0.4},"deadbeef@v1":{"r":0,"g":0.5,"b":1,"a":0.8}}],"ok":{"$map":[[4,[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":0.5},"opacity":0.4,"visible":true,"blendMode":"NORMAL"}]],[5,[{"type":"SOLID","color":{"r":1,"g":0,"b":0,"a":0.5},"opacity":0.4,"visible":true,"blendMode":"NORMAL"}]]]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":4,"fillPaints":[{"type":"SOLID","color":{"r":1,"g":0.32,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]},{"styleID":5,"fillPaints":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"colorVar":{"value":{"alias":{"guid":{"sessionID":1,"localID":2}}}}}]},{"styleID":7,"handleMirroring":"ANGLE"},{"styleID":4,"fillPaints":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"colorVar":{"value":{"alias":{"guid":{"sessionID":1,"localID":2}}}}}]},{"styleID":8,"fillPaints":[]}],null],"ok":{"$map":[[4,[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":1,"visible":true,"blendMode":"NORMAL"}]],[5,[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":0.5},"opacity":1,"visible":true,"blendMode":"NORMAL"}]]]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[{"$undefined":true},null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[null,null],"ok":{"$map":[]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":[[{"styleID":0,"fillPaints":[{"type":"SOLID","color":{"r":1,"g":0.32,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]}],null],"ok":{"$map":[[0,[{"type":"SOLID","color":{"r":1,"g":0.32,"b":0,"a":1},"opacity":1,"visible":true,"blendMode":"NORMAL"}]]]},"post":true}
+{"fn":"resolveStyleOverrideFillsWith","args":["bad",null],"ok":{"$map":[]},"post":true}

@@ -1,0 +1,15 @@
+{
+  "unit": "style-fills.ts",
+  "files": 9,
+  "fingerprint": "29db60c42d47a643",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 214,
+  "cases_hash": "40edab4939bbc211",
+  "generated": 214,
+  "dropped": 0,
+  "inapplicable": 0
+}

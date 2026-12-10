@@ -1,0 +1,15 @@
+{
+  "unit": "spatial.ts",
+  "files": 757,
+  "fingerprint": "b64f24eeef053a6a",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 643,
+  "cases_hash": "b80f2af1f21e37a2",
+  "generated": 643,
+  "dropped": 0,
+  "inapplicable": 0
+}

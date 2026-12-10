@@ -4,20 +4,23 @@
 #![forbid(unsafe_code)]
 
 use js_json::Json;
+use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::components::{VariantProperty, compare_canvas_position};
 use scene_graph::scene::instances::{
     CloneMode, copied_component_layer_id, copy_instance_component_props, instance_override_fields,
 };
+use scene_graph::scene::plugin_data::schema as plugin_schema;
 use scene_graph::scene::slots::{
     SlotPropertyPatch, SlotScope, SlotSettingsPatch, is_preferred_component, slot_property_id,
 };
+use scene_graph::scene::variations::{self, VariationSetView};
 use scene_graph::types::{
     ComponentPropertyDefinition, Field, JsString, NodeField, NodePatch, SceneNode, Slot,
 };
-use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_patch, enc_str};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js, enc_num, enc_patch, enc_str, enc_units};
 use sg_script::read::{
-    field, invalid, node_fields, optional_bool, optional_num, optional_text, text, text_list,
+    field, invalid, node_fields, num, optional_bool, optional_num, optional_text, text, text_list,
 };
 use sg_script::{Op, Script};
 
@@ -143,9 +146,12 @@ fn nullable_text(text: Option<String>) -> String {
 }
 
 fn instance_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
-    let result = run(g, name, op);
+    let result = match run(g, name, op) {
+        Err(e) if e.is_empty() => variation_ops(g, name, op),
+        result => result,
+    };
     match &result {
-        // Not an S4 operation: the S3 variable operations, then S1.
+        // Not an S4 or S6 operation: the S3 variable operations, then S1.
         Err(e) if e.is_empty() => sg_variable_ops::variable_ops(script, g, name, op),
         _ => Some(result),
     }
@@ -592,6 +598,147 @@ fn component_and_slot_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let method = String::from_utf16_lossy(&text(op, "method")?.0);
             g.assert_node_movable(&node, &method)?;
             undefined()
+        }
+        _ => Err(String::new()),
+    }
+}
+
+/// `viewList(view)` (instances/variations.ts): `[section, set as JSON text, original, versions]`.
+fn view_list(view: Option<&VariationSetView>) -> String {
+    let Some(view) = view else {
+        return "null".to_owned();
+    };
+    format!(
+        "[{},{},{},{}]",
+        enc_js(&view.section),
+        enc_units(&plugin_schema::stringify(&view.set)),
+        nullable_id(view.original.as_ref()),
+        enc_ids(&view.versions)
+    )
+}
+
+/// `setOf(graph, op)`: the set holding `setOf`, which the op must name.
+fn set_of(g: &Graph, op: Op<'_>) -> R<VariationSetView> {
+    g.variation_set_of(&text(op, "setOf")?)?
+        .ok_or_else(|| invalid("no such set"))
+}
+
+fn plugin_data_patch(entries: Vec<scene_graph::types::PluginDataEntry>) -> String {
+    enc_patch(&NodePatch(vec![NodeField::Plugindata(Slot::Value(
+        entries,
+    ))]))
+}
+
+/// The S6 operations (`instances/variations.ts`); `Err("")` for any other name.
+fn variation_ops(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
+    match name {
+        "copyVersion" => {
+            let source = text(op, "sourceId")?;
+            let parent = text(op, "parent")?;
+            let overrides = node_fields(op, "overrides")?;
+            Ok(nullable_id(
+                g.copy_version(&source, &parent, &overrides)?.as_ref(),
+            ))
+        }
+        "matchLayers" => {
+            let original = text(op, "originalId")?;
+            let version = text(op, "versionId")?;
+            let pairs: Vec<String> = g
+                .match_layers(&original, &version)
+                .iter()
+                .map(|(v, o)| format!("[{},{}]", enc_js(v), enc_js(o)))
+                .collect();
+            Ok(format!("[{}]", pairs.join(",")))
+        }
+        "standsIn" => {
+            let version = node_ref(g, op, "id")?;
+            let original = node_ref(g, op, "originalId")?;
+            Ok(bool_text(variations::stands_in(version, original)))
+        }
+        "readVariationSet" => Ok(variations::read_variation_set(node_ref(g, op, "id")?)
+            .map_or_else(
+                || "null".to_owned(),
+                |set| enc_units(&plugin_schema::stringify(&set)),
+            )),
+        "withVariationSet" => {
+            let original = optional_text(op, "originalId")?;
+            let fingerprint = optional_text(op, "originalFingerprint")?;
+            let node = node_ref(g, op, "id")?;
+            let set = original.map(|id| {
+                let mut set = JsObject::new();
+                set.insert("version", JsValue::Number(1.0));
+                set.insert("originalId", JsValue::String(id.0));
+                if let Some(f) = fingerprint {
+                    set.insert("originalFingerprint", JsValue::String(f.0));
+                }
+                JsValue::Object(set)
+            });
+            Ok(plugin_data_patch(variations::with_variation_set(
+                node,
+                set.as_ref(),
+            )?))
+        }
+        "withStandIn" => {
+            let node = node_ref(g, op, "id")?;
+            let main = optional_text(op, "mainId")?;
+            Ok(plugin_data_patch(variations::with_stand_in(
+                node,
+                main.as_ref(),
+            )?))
+        }
+        "variationSetOf" => Ok(view_list(g.variation_set_of(&text(op, "id")?)?.as_ref())),
+        "versionOf" => {
+            let view = set_of(g, op)?;
+            Ok(nullable_id(g.version_of(&view, &text(op, "id")?)?.as_ref()))
+        }
+        "variationSetsOnPage" => {
+            let views = g.variation_sets_on_page(&text(op, "pageId")?);
+            let shown: Vec<String> = views.iter().map(|v| view_list(Some(v))).collect();
+            Ok(format!("[{}]", shown.join(",")))
+        }
+        "variationSetForOriginal" => Ok(view_list(
+            g.variation_set_for_original(&text(op, "originalId")?)
+                .as_ref(),
+        )),
+        "variationFingerprint" => Ok(enc_str(&g.variation_fingerprint(&text(op, "id")?)?)),
+        "originalChangedSince" => {
+            let view = set_of(g, op)?;
+            Ok(bool_text(g.original_changed_since(&view)?))
+        }
+        "variationPickProblem" => {
+            let view = set_of(g, op)?;
+            let problem = g.variation_pick_problem(&view, &text(op, "versionId")?);
+            Ok(problem.map_or_else(|| "null".to_owned(), |p| enc_str(p.as_str())))
+        }
+        "variationToPick" => {
+            let (view, version, problem) = g.variation_to_pick(&text(op, "id")?)?;
+            Ok(format!(
+                "[{},{},{}]",
+                enc_js(&view.section),
+                enc_js(&version),
+                problem.map_or_else(|| "null".to_owned(), |p| enc_str(p.as_str()))
+            ))
+        }
+        "applyVariation" => Ok(enc_js(&g.apply_variation(&text(op, "id")?)?)),
+        "discardVariations" => Ok(nullable_id(
+            g.discard_variations(&text(op, "id")?)?.as_ref(),
+        )),
+        // scaling/ on layers inside instances
+        "rescaleNodeTree" => {
+            let root = text(op, "rootId")?;
+            let scale = num(op, "scale")?;
+            g.rescale_node_tree(&root, scale)?;
+            undefined()
+        }
+        "rescaleNodeTreeChanges" => {
+            let id = node_of(g, op, "id")?;
+            let scale = num(op, "scale")?;
+            let changes = g.rescale_node_tree_changes(&g.rescale_subtree(&id), &id, scale)?;
+            let parts: Vec<String> = changes
+                .iter()
+                .map(|(id, fields)| format!("[{},{}]", enc_js(id), enc_patch(fields)))
+                .collect();
+            Ok(format!("[{}]", parts.join(",")))
         }
         _ => Err(String::new()),
     }

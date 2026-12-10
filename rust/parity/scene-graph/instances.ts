@@ -11,7 +11,9 @@
  * limit readers, slot authoring (`createSlotProperty` takes the property id from the op, so the
  * random `createComponentPropertyId` is never called; ADR-024), the slot content writers and the
  * instance guard.
- * Operations neither S4 nor S1 knows go to the S3 variable operations (`variables.ts`), so
+ * Slice S6 adds the sets of variations and the scaling members that read instances
+ * (`instances/variations.ts`).
+ * Operations neither S4, S6 nor S1 knows go to the S3 variable operations (`variables.ts`), so
  * instance scripts can bind variables.
  */
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
@@ -102,6 +104,7 @@ import {
   textList
 } from './core.ts'
 import { variableOps } from './variables.ts'
+import { variationOps } from './instances/variations.ts'
 
 /** The swap options an op carries: `options`, an object of optional booleans. */
 function swapOptions(op: Op): { keepName?: boolean; restoreOverrides?: boolean } {
@@ -429,7 +432,7 @@ const instanceOps: ExtraOps = (name, op, run) => {
       assertNodeMovable(g, text(op, 'id'), text(op, 'method'))
       return encode(undefined)
     default:
-      return variableOps(name, op, run)
+      return variationOps(name, op, run) ?? variableOps(name, op, run)
   }
 }
 

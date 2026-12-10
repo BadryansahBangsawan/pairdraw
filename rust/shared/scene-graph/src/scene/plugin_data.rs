@@ -376,6 +376,12 @@ pub mod fields {
     pub const ICON: F = F::json("icon", Content, icons::icon_schema);
     pub const ICON_TINT: F = F::json("iconTint", Content, icons::icon_tint_schema);
     pub const WEB_CITATION: F = F::json("webCitation", Content, super::web_citation_schema);
+    pub const VARIATION_SET: F = F::json(
+        "variationSet",
+        Bookkeeping,
+        crate::scene::variations::variation_set_schema,
+    );
+    pub const VARIATION_STAND_IN: F = F::json("variationStandIn", Bookkeeping, schema::non_empty);
 
     /// A ported field by its `PAIRDRAW_PLUGIN_DATA` key.
     pub fn by_name(name: &str) -> Option<&'static F> {
@@ -393,6 +399,8 @@ pub mod fields {
             &ICON,
             &ICON_TINT,
             &WEB_CITATION,
+            &VARIATION_SET,
+            &VARIATION_STAND_IN,
         ]
         .into_iter()
         .find(|field| field.key == name)

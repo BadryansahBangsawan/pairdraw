@@ -309,9 +309,15 @@ an entity reference to a lone surrogate (`&#xD800;`) becomes U+FFFD. `scalePathI
 returns an empty path; in `core-design-tokens-css-rs`, `formatCSSColor` converts a non-number
 channel with `Number()` first, so culori may take another branch. In `rust/shared/valibot`,
 `minEntries` on null or undefined gives no issue where Valibot throws (no ported schema reaches it).
-`reparentNode` of a layer out of a rotated frame gives rotation `45` in Rust where TS gives
-`44.99999999999999` (x/y differ in the last digit): an S1 port bug no recorded case held until S4
-found it; being fixed (S4 round 3). On a node without an `instanceOverrides` value the Rust override
+Recordings run the TS under Node (V8). Bun, and so JavaScriptCore, the engine of the macOS webview
+the app runs in, gives `Math.atan2(0.7071067811865475, 0.7071067811865476)` one ulp below Node:
+`reparentNode` out of a frame rotated 45 degrees gives rotation `44.99999999999999` there and `45`
+under Node and in Rust (seven hand scripts in `core/hand.ts` hold it). "Same behaviour" in these
+rows means the same as TS under Node; compare under Node, never under Bun.
+`sg-core-rs`'s held-out gate check sometimes draws another script that clones a layer into its own
+subtree (2 of 5 lead runs on 2026-12-10, e.g. seed 288323803): TS overflows the stack at a depth that
+changes between runs, the class of the one owner-approved known difference, and the gate fails until
+rerun. Whether the driver should refuse that op on both sides is the owner's call. On a node without an `instanceOverrides` value the Rust override
 writers skip where TS throws a TypeError (no recorded case reaches it).
 In `kiwi-decode-rs`, a field named `__proto__` holding an object changes the result's prototype in TS
 while Rust drops the key, and nesting deep enough to overflow the JS stack is not reproduced (no

@@ -1,0 +1,92 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/editor/connectors/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-connectors-rs",
+  "exports": [
+    {
+      "name": "magnetAt",
+      "file": "packages/core/src/editor/connectors/attach.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "box",
+          "ts_type": "Rect",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "point",
+          "ts_type": "Vector",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "zoom",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pins",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(| 'NONE'\n  | 'AUTO'\n  | 'AUTO_HORIZONTAL'\n  | 'TOP'\n  | 'RIGHT'\n  | 'BOTTOM'\n  | 'LEFT'\n  | 'CENTER'\n  | 'EDGE'\n  | 'ABSOLUTE') | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "connectorAttachment",
+      "file": "packages/core/src/editor/connectors/attach.ts",
+      "line": 211,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createConnectorDrawActions",
+      "file": "packages/core/src/editor/connectors/draw.ts",
+      "line": 29,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createConnectorEndpointActions",
+      "file": "packages/core/src/editor/connectors/draw.ts",
+      "line": 133,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "fitEmptyLabelToPlaceholder",
+      "file": "packages/core/src/editor/connectors/label-edit.ts",
+      "line": 12,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createConnectorLineActions",
+      "file": "packages/core/src/editor/connectors/line.ts",
+      "line": 57,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createConnectorRouting",
+      "file": "packages/core/src/editor/connectors/routing.ts",
+      "line": 74,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "createConnectorStyleActions",
+      "file": "packages/core/src/editor/connectors/style.ts",
+      "line": 32,
+      "reason": "uses `EditorContext`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    }
+  ],
+  "end_state": "scaffold"
+}

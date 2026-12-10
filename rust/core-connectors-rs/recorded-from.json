@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/editor/connectors/",
+  "files": 6,
+  "fingerprint": "95efe7a9ca565b1a",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 265,
+  "cases_hash": "83a1554b253f0e19",
+  "generated": 265,
+  "dropped": 0,
+  "inapplicable": 0
+}

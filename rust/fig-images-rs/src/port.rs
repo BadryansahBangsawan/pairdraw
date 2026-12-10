@@ -12,7 +12,7 @@ use js_value::ops::{self, nullish, same_value_zero, to_js_string, truthy};
 use js_value::{JsObject, JsValue as Js, units};
 use serde_json::Value;
 use sha1::{Digest, Sha1};
-use valibot::{self as vb, Item, Schema};
+use valibot::{self as vb, Schema};
 
 const IMAGE_FIELDS: [&str; 3] = ["image", "imageThumbnail", "animatedImage"];
 const PAIRDRAW_PLUGIN_ID: &str = "pairdraw";
@@ -186,74 +186,11 @@ impl Renamer<'_> {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// The shader paint schema (`packages/scene-graph/src/shaders/schema.ts`) on the shared Valibot.
-
-fn piped(first: Schema, actions: Vec<Item>) -> Schema {
-    vb::pipe(first, actions)
-}
-
-fn non_empty_string() -> Schema {
-    piped(vb::string(), vec![vb::non_empty().into()])
-}
-
-fn component() -> Schema {
-    let kind = vec![vb::non_empty().into(), vb::max_length(100.0).into()];
-    let children = vb::array(vb::lazy(|_| component()));
-    vb::object([
-        ("type", piped(vb::string(), kind)),
-        ("id", vb::optional(vb::string())),
-        (
-            "props",
-            vb::optional(vb::record(vb::string(), vb::unknown())),
-        ),
-        ("children", vb::optional(children)),
-    ])
-}
-
-fn frame() -> Schema {
-    let size = || {
-        let actions = vec![vb::finite().into(), vb::min_value(0.0).into()];
-        piped(vb::number(), actions)
-    };
-    let entries = [
-        ("width", size()),
-        ("height", size()),
-        ("preset", non_empty_string()),
-    ];
-    vb::optional(vb::object(entries))
-}
-
-/// `shader.decode`'s schema: `v.pipe(v.string(), v.parseJson(), shaderPaintSchema)`.
+/// `shader.decode`'s schema: `v.pipe(v.string(), v.parseJson(), shaderPaintSchema)`, with
+/// `shaderPaintSchema` from the shared shader model.
 fn stored_shader_paint() -> Schema {
-    let uniform = vb::union([
-        vb::number(),
-        vb::boolean(),
-        vb::string(),
-        vb::array(vb::number()),
-    ]);
-    let source = vb::object([
-        ("image", non_empty_string()),
-        ("source", non_empty_string()),
-        ("uniforms", vb::optional(vb::record(vb::string(), uniform))),
-        (
-            "uniformBindings",
-            vb::optional(vb::record(vb::string(), vb::string())),
-        ),
-        ("frame", frame()),
-    ]);
-    let components = piped(vb::array(component()), vec![vb::min_length(1.0).into()]);
-    let preset = vb::object([
-        ("components", components),
-        ("structureVersion", vb::optional(vb::number())),
-    ]);
-    let preset_paint = vb::object([
-        ("image", non_empty_string()),
-        ("preset", preset),
-        ("frame", frame()),
-    ]);
-    let paint = vb::union([source, preset_paint]);
-    piped(vb::string(), vec![vb::parse_json().into(), paint.into()])
+    let paint = sg_shaders::shader_paint_schema();
+    vb::pipe(vb::string(), [vb::parse_json().into(), paint.into()])
 }
 
 /// `JSON.stringify` of a value `JSON.parse` returned.

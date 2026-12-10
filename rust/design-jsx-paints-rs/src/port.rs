@@ -1,13 +1,15 @@
-//! The Rust port of `isShaderFill` from `packages/design-jsx/src/paints.ts`.
+//! The Rust port of `isShaderFill` and `solid` from `packages/design-jsx/src/paints.ts`.
 //!
-//! The paint builders stay in TypeScript: they parse colours with culori, validate with Valibot
-//! and build shader paints with the `shaders` library.
+//! `gradient` and its four helpers stay in TypeScript until the shared Valibot mirror has
+//! `strictTuple` (`paintTransformSchema`); `shader` and `shaderSource` stay because their paints
+//! name a `randomHex(20)` image no recording can reproduce (ADR-024).
 
 #![forbid(unsafe_code)]
 
 use serde_json::Value;
 
 use crate::js;
+use js_value::{JsObject, JsValue as Js, ops};
 
 /// The text V8 writes for a primitive on the right of a failed `in`.
 fn primitive_text(value: &Value) -> Option<String> {
@@ -46,6 +48,41 @@ pub fn is_shader_fill(value: serde_json::Value) -> Result<bool, String> {
     })
 }
 
+fn to_js(value: &Value) -> Result<Js, String> {
+    js_value::from_marker_json(&value.to_string())
+}
+
+/// `options.<key> ?? fallback`.
+fn or_default(options: &Js, key: &str, fallback: Js) -> Result<Js, String> {
+    let value = ops::get(options, key)?;
+    Ok(if ops::nullish(&value) {
+        fallback
+    } else {
+        value
+    })
+}
+
+/// Port of `solid` (`packages/design-jsx/src/paints.ts:96`).
+pub fn solid(
+    color: serde_json::Value,
+    options: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let fill = to_js(&sg_color::color_to_fill(color, None)?)?;
+    // `options` stays a plain value so `null` (which throws) and `undefined` stay apart.
+    let options = match to_js(&options)? {
+        Js::Undefined => Js::Object(JsObject::new()),
+        o => o,
+    };
+    let Js::Object(mut out) = fill else {
+        return Err("colorToFill returned no object".into());
+    };
+    let opacity = out.get("opacity").cloned().unwrap_or(Js::Undefined);
+    out.insert("opacity", or_default(&options, "opacity", opacity)?);
+    out.insert("visible", or_default(&options, "visible", Js::Bool(true))?);
+    out.insert("blendMode", ops::get(&options, "blendMode")?);
+    js::from_json(&js_value::to_marker_json(&Js::Object(out)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,6 +97,20 @@ mod tests {
             is_shader_fill(js::undefined())
                 .unwrap_err()
                 .ends_with("in undefined")
+        );
+    }
+
+    #[test]
+    fn solid_keeps_the_fill_and_reads_options() {
+        let color = json!({ "r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4 });
+        let out = solid(color.clone(), json!({ "opacity": null, "visible": false })).unwrap();
+        assert_eq!(
+            out.to_string(),
+            r#"{"type":"SOLID","color":{"r":0.1,"g":0.2,"b":0.3,"a":0.4},"opacity":0.4,"visible":false,"blendMode":{"$undefined":true}}"#
+        );
+        assert_eq!(
+            solid(color, Value::Null).unwrap_err(),
+            "TypeError: Cannot read properties of null (reading 'opacity')"
         );
     }
 }

@@ -12,11 +12,10 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use sha1::{Digest, Sha1};
+use sg_shaders::SHADER_SOURCE_MAX_BYTES;
 
 use crate::js;
 
-const SHADER_SOURCE_MAX_BYTES: usize = 16 * 1024;
 const SHADER_MAX_UNIFORMS: usize = 16;
 const SHADER_MAX_UNIFORM_FLOATS: u32 = 64;
 
@@ -604,8 +603,7 @@ pub fn parse_shader_uniforms(source: String) -> Result<serde_json::Value, String
 
 /// Port of `shaderSourceKey` (`packages/scene-graph/src/shaders/model.ts:111`).
 pub fn shader_source_key(source: String) -> Result<String, String> {
-    let digest = Sha1::digest(source.as_bytes());
-    Ok(digest.iter().map(|b| format!("{b:02x}")).collect())
+    Ok(sg_shaders::shader_source_key(&source))
 }
 
 /// JS `ToNumber` of a value that crossed as JSON.

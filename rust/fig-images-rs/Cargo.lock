@@ -93,6 +93,7 @@ dependencies = [
  "napi-derive",
  "serde",
  "serde_json",
+ "sg-shaders",
  "sha1",
  "valibot",
 ]
@@ -412,6 +413,15 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "sg-shaders"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "sha1",
+ "valibot",
 ]
 
 [[package]]

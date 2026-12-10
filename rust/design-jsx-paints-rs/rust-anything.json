@@ -23,57 +23,75 @@
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false
+    },
+    {
+      "name": "solid",
+      "file": "packages/design-jsx/src/paints.ts",
+      "line": 96,
+      "params": [
+        {
+          "name": "color",
+          "ts_type": "(string | Color)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "options",
+          "ts_type": "SolidPaintOptions",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Fill",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
     }
   ],
   "classes": [],
   "js_only": [
     {
-      "name": "solid",
-      "file": "packages/design-jsx/src/paints.ts",
-      "line": 96,
-      "reason": "parses colours with parseColor and colorToFill from @pairdraw/scene-graph/color (culori), which have no Rust port yet"
-    },
-    {
       "name": "gradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 106,
-      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
     },
     {
       "name": "shaderSource",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 156,
-      "reason": "validates with Valibot through parseScriptInput and builds the paint with createShaderPaint/createShaderSourcePaint from the shaders library; port after the scene-graph shaders unit"
+      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible (ADR-024)"
     },
     {
       "name": "shader",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 197,
-      "reason": "validates with Valibot through parseScriptInput and builds the paint with createShaderPaint/createShaderSourcePaint from the shaders library; port after the scene-graph shaders unit"
+      "reason": "its paint and shader entry name a randomHex(20) image (crypto.getRandomValues), which record --pin-clock does not pin, so no recorded case is reproducible (ADR-024)"
     },
     {
       "name": "linearGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 216,
-      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
     },
     {
       "name": "radialGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 220,
-      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
     },
     {
       "name": "angularGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 224,
-      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
     },
     {
       "name": "diamondGradient",
       "file": "packages/design-jsx/src/paints.ts",
       "line": 228,
-      "reason": "validates with Valibot through parseScriptInput and paintTransformSchema and parses colours with parseColor (culori); port after the scene-graph color and paints units"
+      "reason": "validates with paintTransformSchema, a v.strictTuple union the shared Valibot mirror (rust/shared/valibot) does not have yet"
     }
   ],
   "messages": true,

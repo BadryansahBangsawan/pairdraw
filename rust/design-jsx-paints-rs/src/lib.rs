@@ -39,6 +39,17 @@ pub fn is_shader_fill(value: String) -> napi::Result<bool> {
     })
 }
 
+/// `solid`.
+#[napi(js_name = "solid")]
+pub fn solid(color: String, options: String) -> napi::Result<String> {
+    run(move || {
+        let color = crate::js::from_json(&color)?;
+        let options = crate::js::from_json(&options)?;
+        let out = port::solid(color, options)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -153,6 +164,117 @@ pub fn is_shader_fill_wire() -> napi::Result<f64> {
         let value: serde_json::Value = wire::read_value(r, &S_IS_SHADER_FILL_0)?;
         let out = &port::is_shader_fill(value)?;
         wire::write_dyn(w, &serde_json::to_value(out).map_err(|e| e.to_string())?);
+        Ok(())
+    })
+}
+
+static S_SOLID_0: wire::Schema = wire::Schema::Dyn;
+static S_SOLID_1: wire::Schema = wire::Schema::Dyn;
+static S_SOLID_OUT: wire::Schema = wire::Schema::Obj(&[
+    ("type", wire::Schema::Str16),
+    (
+        "color",
+        wire::Schema::Obj(&[
+            ("r", wire::Schema::Num),
+            ("g", wire::Schema::Num),
+            ("b", wire::Schema::Num),
+            ("a", wire::Schema::Num),
+        ]),
+    ),
+    ("opacity", wire::Schema::Num),
+    ("visible", wire::Schema::Bool),
+    ("blendMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "gradientStops",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+            ("position", wire::Schema::Num),
+        ]))),
+    ),
+    ("gradientTransform", wire::Schema::Dyn),
+    ("meshColumns", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("meshRows", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "meshPoints",
+        wire::Schema::OptJs(&wire::Schema::List(&wire::Schema::Obj(&[
+            (
+                "position",
+                wire::Schema::Obj(&[("x", wire::Schema::Dyn), ("y", wire::Schema::Dyn)]),
+            ),
+            (
+                "color",
+                wire::Schema::Obj(&[
+                    ("r", wire::Schema::Dyn),
+                    ("g", wire::Schema::Dyn),
+                    ("b", wire::Schema::Dyn),
+                    ("a", wire::Schema::Dyn),
+                ]),
+            ),
+        ]))),
+    ),
+    ("imageHash", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageScaleMode", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("imageTransform", wire::Schema::Dyn),
+    ("imageRotation", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "filters",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("exposure", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("contrast", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("saturation", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("temperature", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("tint", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("highlights", wire::Schema::OptJs(&wire::Schema::Num)),
+            ("shadows", wire::Schema::OptJs(&wire::Schema::Num)),
+        ])),
+    ),
+    ("sourceNodeId", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("scale", wire::Schema::OptJs(&wire::Schema::Num)),
+    ("spacing", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "patternSpacing",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("patternTileType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    (
+        "verticalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    (
+        "horizontalAlignment",
+        wire::Schema::OptJs(&wire::Schema::Str16),
+    ),
+    ("noiseType", wire::Schema::OptJs(&wire::Schema::Str16)),
+    ("density", wire::Schema::OptJs(&wire::Schema::Num)),
+    (
+        "noiseSize",
+        wire::Schema::OptJs(&wire::Schema::Obj(&[
+            ("x", wire::Schema::Num),
+            ("y", wire::Schema::Num),
+        ])),
+    ),
+    ("customEffectId", wire::Schema::OptJs(&wire::Schema::Str16)),
+]);
+
+/// `solid` over the binary wire.
+#[napi(js_name = "solidWire")]
+pub fn solid_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let color: serde_json::Value = wire::read_value(r, &S_SOLID_0)?;
+        let options: serde_json::Value = wire::read_value(r, &S_SOLID_1)?;
+        let out = &port::solid(color, options)?;
+        wire::write_value(w, out, &S_SOLID_OUT)?;
         Ok(())
     })
 }

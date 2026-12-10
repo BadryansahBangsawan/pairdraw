@@ -10,3 +10,75 @@
 {"fn":"isShaderFill","args":[{"$num":"NaN"}]}
 {"fn":"isShaderFill","args":[1.5]}
 {"fn":"isShaderFill","args":[""]}
+{"fn": "solid", "args": ["#FFFFFF"]}
+{"fn": "solid", "args": ["#111111"]}
+{"fn": "solid", "args": ["#3b82f680"]}
+{"fn": "solid", "args": ["#abc"]}
+{"fn": "solid", "args": ["red"]}
+{"fn": "solid", "args": ["rebeccapurple"]}
+{"fn": "solid", "args": ["rgb(10 20 30 / 50%)"]}
+{"fn": "solid", "args": ["rgba(255, 0, 0, 0.25)"]}
+{"fn": "solid", "args": ["hsl(210 50% 40%)"]}
+{"fn": "solid", "args": ["oklch(0.7 0.1 200)"]}
+{"fn": "solid", "args": ["color(display-p3 1 0 0)"]}
+{"fn": "solid", "args": ["transparent"]}
+{"fn": "solid", "args": ["not-a-color"]}
+{"fn": "solid", "args": [""]}
+{"fn": "solid", "args": ["  #fff  "]}
+{"fn": "solid", "args": ["#ggg"]}
+{"fn": "solid", "args": [{"r": 0.2, "g": 0.4, "b": 0.6, "a": 1}]}
+{"fn": "solid", "args": [{"r": 1, "g": 0, "b": 0, "a": 0.5}]}
+{"fn": "solid", "args": [{"r": 0, "g": 0, "b": 0}]}
+{"fn": "solid", "args": [{"r": "x", "g": null, "b": [1], "a": {"k": 1}}]}
+{"fn": "solid", "args": [{"$num": "-0"}]}
+{"fn": "solid", "args": [null]}
+{"fn": "solid", "args": [{"$undefined": true}]}
+{"fn": "solid", "args": [5]}
+{"fn": "solid", "args": [true]}
+{"fn": "solid", "args": [[]]}
+{"fn": "solid", "args": [["#fff"]]}
+{"fn": "solid", "args": [{"$utf16": [35, 55296]}]}
+{"fn": "solid", "args": ["#3b82f6", {"opacity": 0.5}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"opacity": 0.5}]}
+{"fn": "solid", "args": ["#3b82f6", {"opacity": null}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"opacity": null}]}
+{"fn": "solid", "args": ["#3b82f6", {"opacity": {"$undefined": true}}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"opacity": {"$undefined": true}}]}
+{"fn": "solid", "args": ["#3b82f6", {"opacity": 0}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"opacity": 0}]}
+{"fn": "solid", "args": ["#3b82f6", {"opacity": "0.3"}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"opacity": "0.3"}]}
+{"fn": "solid", "args": ["#3b82f6", {"visible": false}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"visible": false}]}
+{"fn": "solid", "args": ["#3b82f6", {"visible": null}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"visible": null}]}
+{"fn": "solid", "args": ["#3b82f6", {"visible": 0}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"visible": 0}]}
+{"fn": "solid", "args": ["#3b82f6", {"blendMode": "MULTIPLY"}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"blendMode": "MULTIPLY"}]}
+{"fn": "solid", "args": ["#3b82f6", {"opacity": 0.25, "visible": false, "blendMode": "SCREEN"}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"opacity": 0.25, "visible": false, "blendMode": "SCREEN"}]}
+{"fn": "solid", "args": ["#3b82f6", {}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {}]}
+{"fn": "solid", "args": ["#3b82f6", null]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, null]}
+{"fn": "solid", "args": ["#3b82f6", {"$undefined": true}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"$undefined": true}]}
+{"fn": "solid", "args": ["#3b82f6", 5]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, 5]}
+{"fn": "solid", "args": ["#3b82f6", "abc"]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, "abc"]}
+{"fn": "solid", "args": ["#3b82f6", []]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, []]}
+{"fn": "solid", "args": ["#3b82f6", [0.5]]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, [0.5]]}
+{"fn": "solid", "args": ["#3b82f6", true]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, true]}
+{"fn": "solid", "args": ["#3b82f6", {"blendMode": null}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"blendMode": null}]}
+{"fn": "solid", "args": ["#3b82f6", {"$num": "NaN"}]}
+{"fn": "solid", "args": [{"r": 0.1, "g": 0.2, "b": 0.3, "a": 0.4}, {"$num": "NaN"}]}
+{"fn": "solid", "args": [null, null]}
+{"fn": "solid", "args": [{"$undefined": true}, {"opacity": 1}]}
+{"fn": "solid", "args": ["red", {"opacity": 2}, "extra"]}
+{"fn": "solid", "args": []}

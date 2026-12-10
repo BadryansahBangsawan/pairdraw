@@ -59,6 +59,16 @@ pub fn shape_name(style: String) -> napi::Result<String> {
     })
 }
 
+/// `lineColor`.
+#[napi(js_name = "lineColor")]
+pub fn line_color(style: String) -> napi::Result<String> {
+    run(move || {
+        let style = crate::js::from_json(&style)?;
+        let out = port::line_color(style)?;
+        crate::js::to_json(&out)
+    })
+}
+
 // ---- the binary wire ------------------------------------------------------------------------
 
 type WireBuffers = (
@@ -212,6 +222,31 @@ pub fn shape_name_wire() -> napi::Result<f64> {
         let style: serde_json::Value = wire::read_value(r, &S_SHAPE_NAME_0)?;
         let out = &port::shape_name(style)?;
         wire::write_value(w, out, &S_SHAPE_NAME_OUT)?;
+        Ok(())
+    })
+}
+
+static S_LINE_COLOR_0: wire::Schema = wire::Schema::Dyn;
+static S_LINE_COLOR_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("r", wire::Schema::Num),
+    ("g", wire::Schema::Num),
+    ("b", wire::Schema::Num),
+    ("a", wire::Schema::Num),
+]));
+
+/// `lineColor` over the binary wire.
+#[napi(js_name = "lineColorWire")]
+pub fn line_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let style: serde_json::Value = wire::read_value(r, &S_LINE_COLOR_0)?;
+        let out = &port::line_color(style)?;
+        match out {
+            Some(x0) => {
+                w.tag(1);
+                wire::write_value(w, x0, S_LINE_COLOR_OUT.inner())?;
+            }
+            None => w.tag(2),
+        }
         Ok(())
     })
 }

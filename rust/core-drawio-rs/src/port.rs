@@ -1,5 +1,6 @@
 //! The Rust port of the draw.io import helpers in `packages/core/src/io/formats/drawio/` that take
-//! plain values: `labelPositionOf`, `dashOf` and `shapeName`. Styles cross as the bindings' marker
+//! plain values: `labelPositionOf`, `dashOf`, `lineColor` (on the shared `sg-color` crate) and
+//! `shapeName`. Styles cross as the bindings' marker
 //! JSON and are read as [`JsValue`], with V8's property reads and `Number.parseFloat`.
 
 #![forbid(unsafe_code)]
@@ -229,6 +230,24 @@ pub fn shape_name(style: serde_json::Value) -> Result<serde_json::Value, String>
     }
 }
 
+/// Port of `lineColor` (`packages/core/src/io/formats/drawio/paint.ts:87`): `strokeColor`,
+/// black by default. culori reads only strings, so any other value falls back to black.
+pub fn line_color(style: serde_json::Value) -> Result<Option<serde_json::Value>, String> {
+    let black = || serde_json::json!({ "r": 0, "g": 0, "b": 0, "a": 1 });
+    let value = ops::get(&values_of(&arg(&style)?)?, "strokeColor")?;
+    let JsValue::String(text) = &value else {
+        return Ok(Some(black()));
+    };
+    if *text == units("default") {
+        return Ok(Some(black()));
+    }
+    if *text == units("none") {
+        return Ok(None);
+    }
+    let parsed = sg_color::try_parse_color(String::from_utf16_lossy(text), None)?;
+    Ok(Some(parsed.unwrap_or_else(black)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +289,22 @@ mod tests {
         let style = serde_json::json!({"names": "x", "values": {}});
         assert!(shape_name(style).is_err());
         Ok(())
+    }
+
+    #[test]
+    fn line_color_reads_stroke_color() {
+        let style = |v: serde_json::Value| serde_json::json!({ "names": [], "values": v });
+        let black = serde_json::json!({ "r": 0, "g": 0, "b": 0, "a": 1 });
+        let red = line_color(style(serde_json::json!({ "strokeColor": "#f00" })));
+        assert_eq!(
+            red,
+            Ok(Some(serde_json::json!({ "r": 1, "g": 0, "b": 0, "a": 1 })))
+        );
+        assert_eq!(
+            line_color(style(serde_json::json!({ "strokeColor": "none" }))),
+            Ok(None)
+        );
+        assert_eq!(line_color(style(serde_json::json!({}))), Ok(Some(black)));
+        assert!(line_color(serde_json::json!(null)).is_err());
     }
 }

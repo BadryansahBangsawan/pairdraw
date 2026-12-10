@@ -64,6 +64,7 @@ const specs = {
   labelPositionOf: [[0], 'json', false],
   dashOf: [[1, 0], 'json', false],
   shapeName: [[1], 'json', false],
+  lineColor: [[1], 'json', false],
 }
 const classes = {
 
@@ -378,6 +379,80 @@ t = rStr()
 return t
 }
 module.exports.shapeName = function shapeName (a0) {
+  try {
+    if (arguments.length <= 1 && !busy) {
+      busy = true
+      try {
+        if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `lineColor`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.lineColor
+const call = native.lineColorWire
+const encode = (a0) => {
+at = 0
+if (!wDyn(a0)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["r"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["g"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["b"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["a"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.lineColor = function lineColor (a0) {
   try {
     if (arguments.length <= 1 && !busy) {
       busy = true

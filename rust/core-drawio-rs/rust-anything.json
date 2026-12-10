@@ -49,6 +49,24 @@
       "uses_instanceof": false
     },
     {
+      "name": "lineColor",
+      "file": "packages/core/src/io/formats/drawio/paint.ts",
+      "line": 87,
+      "params": [
+        {
+          "name": "style",
+          "ts_type": "DrawIOStyle",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "shapeName",
       "file": "packages/core/src/io/formats/drawio/shapes.ts",
       "line": 75,
@@ -124,16 +142,10 @@
       "reason": "draw.io export only, dropped (ADR-002/003)"
     },
     {
-      "name": "lineColor",
-      "file": "packages/core/src/io/formats/drawio/paint.ts",
-      "line": 87,
-      "reason": "needs tryParseColor, which lives only in the napi crate sg-color-rs (no shared crate)"
-    },
-    {
       "name": "labelFormat",
       "file": "packages/core/src/io/formats/drawio/paint.ts",
       "line": 92,
-      "reason": "needs tryParseColor and parseCSSFontFamily, which live only in the napi crates sg-color-rs and sg-css-rs (no shared crate)"
+      "reason": "needs parseCSSFontFamily, which lives only in the napi crate sg-css-rs (no shared crate)"
     },
     {
       "name": "labelFields",

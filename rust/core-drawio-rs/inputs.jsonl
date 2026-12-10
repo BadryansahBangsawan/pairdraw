@@ -32,3 +32,23 @@
 {"fn":"labelPositionOf","args":[-0.5]}
 {"fn":"labelPositionOf","args":[0.25]}
 {"fn":"labelPositionOf","args":[-3]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "#ff0000"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "default"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "none"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "red"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "#GGG"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "rgb(0 128 255 / 0.5)"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "oklch(0.9 0.4 150)"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": ""}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "  #00f "}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "transparent"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "light-dark(red, blue)"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": "#123"}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": 5}}]}
+{"fn": "lineColor", "args": [{"names": [], "values": {"strokeColor": null}}]}
+{"fn": "lineColor", "args": [{"names": []}]}
+{"fn": "lineColor", "args": [{"names": [], "values": null}]}
+{"fn": "lineColor", "args": [null]}
+{"fn": "lineColor", "args": [[]]}
+{"fn": "lineColor", "args": [{"names": ["edge"], "values": {"strokeColor": "#0f0", "dashed": "1"}}]}

@@ -12,9 +12,9 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 napi = "3"
 napi-derive = "3"
-svgpath = { path = "../shared/svgpath" }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-parse-path = { path = "../shared/sg-parse-path" }
 
 [build-dependencies]
 napi-build = "2"

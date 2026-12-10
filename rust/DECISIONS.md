@@ -209,3 +209,66 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   pinned m158 build on the render fixtures per class (shapes, effects, text, images). The owner then
   sets the pixel tolerance per class. Until then no render tolerance exists. CLI and MCP output must
   match byte for byte after the recorded normalizers (timestamps, UUIDs, temporary paths).
+
+## ADR-021: JS libraries no crate reproduces are mirrored once, in `rust/shared/`
+
+- Status: Accepted, 2026-12-10
+- Context: some units match their recordings only with a line-for-line port of an npm library
+  (fflate 0.8.3 for inflate, svgpath 2.6.0 for path parsing, culori for color). The TS unit's line
+  count leaves the library out, so the Rust port failed gate `size` (`inflate-rs` 718 lines for 188,
+  `sg-parse-path-rs` 781 for 198), and fflate was copied into three crates.
+- Decision: each such library is ported once as a plain library crate `rust/shared/<library>`
+  (no bindings), faithful to the pinned npm version, lax behaviour included, with the library's
+  license text. Units depend on it by path. A unit still over the size limit after that gets a
+  `[[size]]` decision naming this ADR and the reason; the owner allowed that on 2026-12-10.
+- Consequences: gate checks the unit crate; the shared crate is held to `cargo fmt --check`,
+  `cargo clippy -- -D warnings` and its own tests, and every unit using it re-runs `diff` and `gate`
+  when it changes.
+
+## ADR-022: JS runtime facts and builder names come from shared crates, not literals
+
+- Status: Accepted, 2026-12-10
+- Context: gate `literals` failed where a port reproduces correct behaviour with strings its TS
+  never spells: `Object.prototype` member names hit by `obj[key]` lookups (`fig-font-rs`,
+  `assets-rs`), and ESTree/JSX node type names the TS gets from `@pairdraw/emit` builders
+  (`dom-css-react-rs`). An earlier run had removed `assets-rs` inputs to pass the check.
+- Decision: `Object.prototype` names and their `String()` values live once in
+  `rust/shared/js-object`, tested against Node's own list. Ports that use another package's
+  builders call the gated Rust port of that package by path dependency, as the TS imports it.
+  No `// recorded-literal:` markers, no hidden strings, no dropped cases; the removed `assets-rs`
+  inputs are restored.
+
+## ADR-023: Recordings over 50 MB are committed gzip-compressed
+
+- Status: Accepted, 2026-12-10
+- Context: `emit-jsx-rs/cases.jsonl` is 168 MB (five generated cases hold 12-16 MB strings) and
+  `inflate-rs`'s is 286 MB. GitHub refuses files over 100 MB; gzip brings the first to 214 KB.
+- Decision: such a crate commits `cases.jsonl.gz` (gzip `-n`, byte-identical when unpacked) and
+  git-ignores its `cases.jsonl`; `rust/tools/recordings.sh unpack` restores it before `diff` or
+  `gate`. No case is dropped and no recording is shrunk. Git LFS is not used.
+
+## ADR-024: Random ids are verified through the SceneGraph, not as their own units
+
+- Status: Accepted, 2026-12-10
+- Context: `ids.ts` (`setIdSession`, `generateId`) and `createComponentPropertyId` draw from
+  `crypto.getRandomValues`, which recording cannot pin, so no recorded case can be reproduced.
+  `SceneGraph`'s constructor already takes the id generator.
+- Decision: no standalone `ids-rs` or `sg-components-rs` unit. The Rust graph takes an id source;
+  its behaviour is verified through the SceneGraph driver with a deterministic source, and the
+  random source is a small reviewed function using the OS RNG.
+
+## ADR-025: Small holds closed
+
+- Status: Accepted, 2026-12-10
+- `formatListNumber` (scene-graph `text/`) stays in TS for now: 2 generated inputs crash the TS
+  process, and dropping them (`--allow-dropped`) would loosen the verdict. It is ported with the
+  text unit through the SceneGraph driver. The `sg-text-rs` scaffold is removed.
+- The draw.io writer (`write-rs`) is removed: draw.io export is dropped (ADR-006) and MAP row 1.4
+  is the reader only. Git history keeps it.
+- The exports lanes kept in TS with `--keep` stay in TS until their unit is ported with the
+  SceneGraph: `createCommentReply`, `contentPluginData` (ICU `localeCompare`),
+  `figArchiveRecordPages`, `polygonVertices`, `groupFitCount`, the mesh gradient functions, the
+  four css-tree `tokens` exports, and the `.fig` vector/style/text/paint/variable/plugin-data/
+  archive/record-pages exports listed in `HANDOFF.md`.
+- New dependencies approved: `ferrigura-jsmath`, `libm`, `regex`, `icu_collator`, `sha1`.
+- The `.gitleaks.toml` allowlist for Figma style asset keys in recordings is approved.

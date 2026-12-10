@@ -1,0 +1,261 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/emit/src/jsx.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "emit-jsx-rs",
+  "exports": [
+    {
+      "name": "identifier",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "literal",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string | number | boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "container",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "whitespace",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stringValue",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spread",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "argument",
+          "ts_type": "SyntaxNode",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "attribute",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "SyntaxNode | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "text",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "inlineText",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 74,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "element",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "tag",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "attributes",
+          "ts_type": "SyntaxNode[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "children",
+          "ts_type": "SyntaxNode[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "depth",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "inline",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fragment",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 115,
+      "params": [
+        {
+          "name": "children",
+          "ts_type": "SyntaxNode[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "depth",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyntaxNode",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "printJSX",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 124,
+      "reason": "esrap's TSX printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
+    },
+    {
+      "name": "printModule",
+      "file": "packages/emit/src/jsx.ts",
+      "line": 144,
+      "reason": "esrap's TSX printer formats the output; porting it is a printer of its own, beyond this unit's size limit"
+    }
+  ],
+  "messages": true,
+  "end_state": "scaffold"
+}

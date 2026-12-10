@@ -25,6 +25,30 @@
       "uses_instanceof": false
     },
     {
+      "name": "decodeColor",
+      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "profile",
+          "ts_type": "('srgb' | 'display-p3')",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Color | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
       "name": "decodeFontWeight",
       "file": "packages/core/src/io/formats/design-tokens/decode.ts",
       "line": 115,
@@ -400,12 +424,6 @@
       "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
     },
     {
-      "name": "decodeColor",
-      "file": "packages/core/src/io/formats/design-tokens/decode.ts",
-      "line": 62,
-      "reason": "validates the object form with a Valibot schema (colorObjectSchema), and Valibot has no shared Rust copy"
-    },
-    {
       "name": "decodeDimension",
       "file": "packages/core/src/io/formats/design-tokens/decode.ts",
       "line": 79,
@@ -472,5 +490,6 @@
       "reason": "uses `Variable`, which mentions `VARIABLE_FORMULA_OPERATORS`, a class or library type"
     }
   ],
+  "messages": true,
   "end_state": "scaffold"
 }

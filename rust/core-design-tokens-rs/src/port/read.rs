@@ -4,7 +4,7 @@
 use js_json::Json;
 use js_value::{JsObject, JsValue, ops, units};
 
-use super::{PAIRDRAW_EXTENSION, entries, is_str, iterate, path_name_units, spread};
+use super::{PAIRDRAW_EXTENSION, entries, is_str, iterate, path_name_units};
 
 type Text = Vec<u16>;
 
@@ -285,19 +285,14 @@ fn is_object(value: &JsValue) -> bool {
 /// valibot's `record(string(), unknown())`: a copy of the own enumerable keys but `__proto__`,
 /// `prototype` and `constructor`.
 fn record(value: &JsValue) -> Option<JsObject> {
-    if !is_object(value) {
-        return None;
+    let parsed = valibot::safe_parse(
+        &valibot::record(valibot::string(), valibot::unknown()),
+        value.clone(),
+    );
+    match parsed.output {
+        JsValue::Object(copy) if parsed.success => Some(copy),
+        _ => None,
     }
-    let mut out = JsObject::new();
-    for (key, item) in spread(value) {
-        let skipped = ["__proto__", "prototype", "constructor"]
-            .iter()
-            .any(|k| units(k) == key);
-        if !skipped {
-            out.insert(&key, item);
-        }
-    }
-    Some(out)
 }
 
 /// valibot's `record(string(), string())`.

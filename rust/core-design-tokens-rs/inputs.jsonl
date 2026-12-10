@@ -144,3 +144,216 @@
 {"fn": "dimensionTokenValue", "args": [2.5e-06]}
 {"fn": "trimNumber", "args": [4.9999999999999996e-06]}
 {"fn": "dimensionTokenValue", "args": [4.9999999999999996e-06]}
+{"fn": "decodeColor", "args": ["red", "srgb"]}
+{"fn": "decodeColor", "args": ["red", "display-p3"]}
+{"fn": "decodeColor", "args": ["#ff000080", "srgb"]}
+{"fn": "decodeColor", "args": ["#ff000080", "display-p3"]}
+{"fn": "decodeColor", "args": ["color(display-p3 1 0 0)", "srgb"]}
+{"fn": "decodeColor", "args": ["color(display-p3 1 0 0)", "display-p3"]}
+{"fn": "decodeColor", "args": ["oklch(0.7 0.2 30)", "srgb"]}
+{"fn": "decodeColor", "args": ["oklch(0.7 0.2 30)", "display-p3"]}
+{"fn": "decodeColor", "args": ["nope", "srgb"]}
+{"fn": "decodeColor", "args": ["nope", "display-p3"]}
+{"fn": "decodeColor", "args": ["", "srgb"]}
+{"fn": "decodeColor", "args": ["", "display-p3"]}
+{"fn": "decodeColor", "args": ["  blue  ", "srgb"]}
+{"fn": "decodeColor", "args": ["  blue  ", "display-p3"]}
+{"fn": "decodeColor", "args": ["rgb(1e999 0 0)", "srgb"]}
+{"fn": "decodeColor", "args": ["rgb(1e999 0 0)", "display-p3"]}
+{"fn": "decodeColor", "args": [{"$utf16": [55296, 114, 101, 100]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$utf16": [55296, 114, 101, 100]}, "display-p3"]}
+{"fn": "decodeColor", "args": [null, "srgb"]}
+{"fn": "decodeColor", "args": [null, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$undefined": true}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$undefined": true}, "display-p3"]}
+{"fn": "decodeColor", "args": [5, "srgb"]}
+{"fn": "decodeColor", "args": [5, "display-p3"]}
+{"fn": "decodeColor", "args": [true, "srgb"]}
+{"fn": "decodeColor", "args": [true, "display-p3"]}
+{"fn": "decodeColor", "args": [[], "srgb"]}
+{"fn": "decodeColor", "args": [[], "display-p3"]}
+{"fn": "decodeColor", "args": [[1, 0, 0], "srgb"]}
+{"fn": "decodeColor", "args": [[1, 0, 0], "display-p3"]}
+{"fn": "decodeColor", "args": [{"$num": "NaN"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$num": "NaN"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$bigint": "1"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$bigint": "1"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$map": []}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$map": []}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$set": []}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$set": []}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$bytes": [1, 2, 3]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$bytes": [1, 2, 3]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$date": "1970-01-01T00:00:00.000Z"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$date": "1970-01-01T00:00:00.000Z"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{}, "srgb"]}
+{"fn": "decodeColor", "args": [{}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": 5, "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": 5, "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": null, "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": null, "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": "abc"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": "abc"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": {"0": 1}}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": {"0": 1}}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, "x", 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, "x", 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, null, {"$num": "NaN"}]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, null, {"$num": "NaN"}]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": ["none", "none", "none"]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": ["none", "none", "none"]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, "x", "y"]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, "x", "y"]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": "0.5"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": "0.5"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": {"$num": "NaN"}}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": {"$num": "NaN"}}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": {"$undefined": true}}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": {"$undefined": true}}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "hex": 5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "hex": 5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "hex": {"$undefined": true}}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "hex": {"$undefined": true}}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": 5, "components": [1], "alpha": "a", "hex": 1}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": 5, "components": [1], "alpha": "a", "hex": 1}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": {"$undefined": true}, "hex": {"$undefined": true}}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "alpha": {"$undefined": true}, "hex": {"$undefined": true}}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb-linear", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb-linear", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "a98-rgb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "a98-rgb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "prophoto-rgb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "prophoto-rgb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "rec2020", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "rec2020", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "xyz-d65", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "xyz-d65", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "xyz-d50", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "xyz-d50", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hsl", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hsl", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hwb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hwb", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lab", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lab", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lch", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lch", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklab", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklab", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.5, 0.25, 0.75], "alpha": 0.5}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hsl", "components": [120, 50, 50]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hsl", "components": [120, 50, 50]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hwb", "components": [120, 10, 10], "alpha": 1}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hwb", "components": [120, 10, 10], "alpha": 1}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lab", "components": [50, 20, -30]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lab", "components": [50, 20, -30]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lch", "components": [50, 30, 200]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "lch", "components": [50, 30, 200]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.7, 0.2, "none"]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.7, 0.2, "none"]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [{"$num": "Infinity"}, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [{"$num": "Infinity"}, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [{"$num": "-0"}, 1e-07, 1e+21], "alpha": 0}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [{"$num": "-0"}, 1e-07, 1e+21], "alpha": 0}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0], "alpha": 2}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0], "alpha": 2}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1.2, -0.1, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1.2, -0.1, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0], "hex": "#00ff00"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0], "hex": "#00ff00"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0], "hex": ""}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0], "hex": ""}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0], "hex": "zzz"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0], "hex": "zzz"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "unknown", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "SRGB", "components": [1, 0, 0], "hex": "#123"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "SRGB", "components": [1, 0, 0], "hex": "#123"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "other": 1}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "srgb", "components": [1, 0, 0], "other": 1}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"$object": {"colorSpace": "srgb", "components": [1, 0, 0]}}, "srgb"]}
+{"fn": "decodeColor", "args": [{"$object": {"colorSpace": "srgb", "components": [1, 0, 0]}}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "constructor", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "constructor", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "constructor", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "constructor", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineGetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineGetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineGetter__", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineGetter__", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineSetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineSetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineSetter__", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__defineSetter__", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hasOwnProperty", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hasOwnProperty", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hasOwnProperty", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "hasOwnProperty", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupGetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupGetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupGetter__", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupGetter__", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupSetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupSetter__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupSetter__", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__lookupSetter__", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "isPrototypeOf", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "isPrototypeOf", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "isPrototypeOf", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "isPrototypeOf", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "propertyIsEnumerable", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "propertyIsEnumerable", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "propertyIsEnumerable", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "propertyIsEnumerable", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toString", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toString", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toString", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toString", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "valueOf", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "valueOf", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "valueOf", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "valueOf", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__proto__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__proto__", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__proto__", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "__proto__", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toLocaleString", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toLocaleString", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toLocaleString", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "toLocaleString", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "prototype", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "prototype", "components": [0.5, "none", 1e-07], "alpha": 0.5, "hex": "#ff0000"}, "display-p3"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "prototype", "components": [1, 0, 0]}, "srgb"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "prototype", "components": [1, 0, 0]}, "display-p3"]}
+{"fn": "decodeColor", "args": ["red", {"$undefined": true}]}
+{"fn": "decodeColor", "args": ["red", null]}
+{"fn": "decodeColor", "args": ["red", "x"]}
+{"fn": "decodeColor", "args": ["red", 5]}
+{"fn": "decodeColor", "args": ["red", {"a": 1}]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0]}, {"$undefined": true}]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0]}, null]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0]}, "x"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0]}, 5]}
+{"fn": "decodeColor", "args": [{"colorSpace": "display-p3", "components": [1, 0, 0]}, {"a": 1}]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.9, 0.4, 140]}, {"$undefined": true}]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.9, 0.4, 140]}, null]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.9, 0.4, 140]}, "x"]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.9, 0.4, 140]}, 5]}
+{"fn": "decodeColor", "args": [{"colorSpace": "oklch", "components": [0.9, 0.4, 140]}, {"a": 1}]}
+{"fn": "decodeColor", "args": []}
+{"fn": "decodeColor", "args": ["red"]}

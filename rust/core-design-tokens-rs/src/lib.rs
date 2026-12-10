@@ -40,6 +40,17 @@ pub fn reference_path(value: String) -> napi::Result<String> {
     })
 }
 
+/// `decodeColor`.
+#[napi(js_name = "decodeColor")]
+pub fn decode_color(value: String, profile: String) -> napi::Result<String> {
+    run(move || {
+        let value = crate::js::from_json(&value)?;
+        let profile = crate::js::from_json(&profile)?;
+        let out = port::decode_color(value, profile)?;
+        crate::js::to_json(&out)
+    })
+}
+
 /// `decodeFontWeight`.
 #[napi(js_name = "decodeFontWeight")]
 pub fn decode_font_weight(value: String) -> napi::Result<String> {
@@ -342,6 +353,27 @@ pub fn reference_path_wire() -> napi::Result<f64> {
         let value: serde_json::Value = wire::read_value(r, &S_REFERENCE_PATH_0)?;
         let out = &port::reference_path(value)?;
         wire::write_value(w, out, &S_REFERENCE_PATH_OUT)?;
+        Ok(())
+    })
+}
+
+static S_DECODE_COLOR_0: wire::Schema = wire::Schema::Dyn;
+static S_DECODE_COLOR_1: wire::Schema = wire::Schema::Dyn;
+static S_DECODE_COLOR_OUT: wire::Schema = wire::Schema::OptJs(&wire::Schema::Obj(&[
+    ("r", wire::Schema::Num),
+    ("g", wire::Schema::Num),
+    ("b", wire::Schema::Num),
+    ("a", wire::Schema::Num),
+]));
+
+/// `decodeColor` over the binary wire.
+#[napi(js_name = "decodeColorWire")]
+pub fn decode_color_wire() -> napi::Result<f64> {
+    wire_io(|r, w| {
+        let value: serde_json::Value = wire::read_value(r, &S_DECODE_COLOR_0)?;
+        let profile: serde_json::Value = wire::read_value(r, &S_DECODE_COLOR_1)?;
+        let out = &port::decode_color(value, profile)?;
+        wire::write_value(w, out, &S_DECODE_COLOR_OUT)?;
         Ok(())
     })
 }

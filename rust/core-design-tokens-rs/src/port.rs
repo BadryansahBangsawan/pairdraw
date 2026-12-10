@@ -1,15 +1,17 @@
 //! The Rust port of the plain-value helpers of `packages/core/src/io/formats/design-tokens/`.
 //!
-//! Everything that takes a `SceneGraph`, a `SceneNode` or a `Variable` stays in TypeScript, and so
-//! does `decodeColor`, which validates with Valibot. The color token helpers convert colors with
-//! the shared `sg-color` crate. Arguments arrive as [`JsValue`]s so a malformed one fails, or is
+//! Everything that takes a `SceneGraph`, a `SceneNode` or a `Variable` stays in TypeScript.
+//! `decodeColor` validates with the shared Valibot mirror, and the color helpers convert colors
+//! with the shared `sg-color` crate. Arguments arrive as [`JsValue`]s so a malformed one fails, or is
 //! converted, as JavaScript does it.
 
 #![forbid(unsafe_code)]
 
 mod read;
 
+use js_object::Inherited;
 use js_value::{JsObject, JsValue, ops, units};
+use valibot as v;
 
 use crate::js;
 
@@ -143,6 +145,129 @@ pub fn reference_path(value: serde_json::Value) -> Result<serde_json::Value, Str
     Ok(parts.map_or(serde_json::Value::Null, |parts| {
         serde_json::Value::Array(parts.iter().map(|p| js::utf16_string(p)).collect())
     }))
+}
+
+/// CSS Color 4 spaces DTCG names, as `color()` takes them.
+const PREDEFINED_SPACES: [&str; 8] = [
+    "srgb",
+    "srgb-linear",
+    "display-p3",
+    "a98-rgb",
+    "prophoto-rgb",
+    "rec2020",
+    "xyz-d65",
+    "xyz-d50",
+];
+
+/// `colorObjectSchema` (`packages/core/src/io/formats/design-tokens/decode.ts:50`).
+fn color_object_schema() -> v::Schema {
+    let component = v::union([v::number(), v::literal(JsValue::string("none"))]);
+    v::object([
+        ("colorSpace", v::string()),
+        (
+            "components",
+            v::pipe(v::array(component), [v::length(3.0).into()]),
+        ),
+        ("alpha", v::optional(v::number())),
+        ("hex", v::optional(v::string())),
+    ])
+}
+
+/// `tryParseColor(input, profile)`.
+fn try_color(input: &str, profile: &JsValue) -> Result<JsValue, String> {
+    let profile = match profile {
+        JsValue::String(s) => Some(String::from_utf16_lossy(s)),
+        _ => None,
+    };
+    match sg_color::try_parse_color(input.to_owned(), profile)? {
+        Some(color) => value(&color),
+        None => Ok(JsValue::Null),
+    }
+}
+
+/// `FUNCTION_SPACES[colorSpace]?.(parts)`, `Object.prototype` members included.
+fn function_space(space: &str, parts: &[String]) -> Result<Option<String>, String> {
+    let [a, b, c] = parts else {
+        return Ok(None);
+    };
+    // The members whose call with `parts` gives a string or throws; the rest return a falsy value.
+    let [
+        _,
+        define_getter,
+        define_setter,
+        ..,
+        to_string,
+        value_of,
+        _,
+        to_locale_string,
+    ] = js_object::OBJECT_PROTOTYPE_KEYS;
+    Ok(match space {
+        "hsl" | "hwb" => Some(format!("{space}({a} {b}% {c}%")),
+        "lab" | "lch" | "oklab" | "oklch" => Some(format!("{space}({}", parts.join(" "))),
+        _ => match js_object::inherited(space) {
+            None => None,
+            Some(Inherited::ObjectPrototype) => {
+                return Err("TypeError: FUNCTION_SPACES[colorSpace] is not a function".into());
+            }
+            // `Object(parts)` is the array, which prints joined by commas.
+            Some(Inherited::Function { name: "Object" }) => Some(parts.join(",")),
+            Some(Inherited::Function { name })
+                if [to_string, value_of, to_locale_string].contains(&name) =>
+            {
+                // `${FUNCTION_SPACES}`, which these return or print as.
+                let spaces = ops::to_js_string(&JsValue::Object(JsObject::new()))?;
+                Some(String::from_utf16_lossy(&spaces))
+            }
+            Some(Inherited::Function { name })
+                if [define_getter, define_setter].contains(&name) =>
+            {
+                return Err(format!(
+                    "TypeError: Object.prototype.{name}: Expecting function"
+                ));
+            }
+            Some(Inherited::Function { .. }) => None,
+        },
+    })
+}
+
+/// Port of `decodeColor` (`packages/core/src/io/formats/design-tokens/decode.ts:62`).
+pub fn decode_color(
+    value: serde_json::Value,
+    profile: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let (value, profile) = (self::value(&value)?, self::value(&profile)?);
+    if let JsValue::String(s) = &value {
+        return output(&try_color(&String::from_utf16_lossy(s), &profile)?);
+    }
+    let parsed = v::safe_parse(&color_object_schema(), value);
+    if !parsed.success {
+        return Ok(serde_json::Value::Null);
+    }
+    let field = |key: &str| ops::get(&parsed.output, key);
+    let text =
+        |value: &JsValue| String::from_utf16_lossy(&ops::to_js_string(value).unwrap_or_default());
+    let space = text(&field("colorSpace")?);
+    let parts: Vec<String> = match field("components")? {
+        JsValue::Array(items) => items.iter().map(text).collect(),
+        _ => Vec::new(),
+    };
+    let alpha = match field("alpha")? {
+        JsValue::Undefined => JsValue::Number(1.0),
+        alpha => alpha,
+    };
+    let open = if PREDEFINED_SPACES.contains(&space.as_str()) {
+        Some(format!("color({space} {}", parts.join(" ")))
+    } else {
+        function_space(&space, &parts)?
+    };
+    let color = match open {
+        Some(open) => try_color(&format!("{open} / {})", text(&alpha)), &profile)?,
+        None => match field("hex")? {
+            hex @ JsValue::String(_) if ops::truthy(&hex) => try_color(&text(&hex), &profile)?,
+            _ => JsValue::Null,
+        },
+    };
+    output(&color)
 }
 
 const FONT_WEIGHTS: [(&str, f64); 18] = [
@@ -363,7 +488,10 @@ pub fn token_tree(tokens: &mut serde_json::Value) -> Result<serde_json::Value, S
                     .map_or(JsValue::Undefined, |u| JsValue::String(vec![*u]));
                 (code_points(init), last)
             }
-            _ => return Err("TypeError: path.slice is not a function".into()),
+            _ => {
+                ops::check_readable(&path, "slice")?;
+                return Err("TypeError: path.slice is not a function".into());
+            }
         };
         let token = intern(&mut arena, &token);
         if let Slot::Object(_) = token {
@@ -571,7 +699,10 @@ fn to_fixed6(x: f64) -> String {
 fn trim_value(value: &JsValue) -> Result<f64, String> {
     match value {
         JsValue::Number(n) => Ok(to_fixed6(*n).parse().unwrap_or(f64::NAN)),
-        _ => Err("TypeError: value.toFixed is not a function".into()),
+        _ => {
+            ops::check_readable(value, "toFixed")?;
+            Err("TypeError: value.toFixed is not a function".into())
+        }
     }
 }
 
@@ -660,6 +791,7 @@ pub fn shadow_token_value(
     profile: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
     let JsValue::Array(effects) = value(&effects)? else {
+        ops::check_readable(&value(&effects)?, "filter")?;
         return Err("TypeError: effects.filter is not a function".into());
     };
     let profile = profile_arg(&profile)?;
@@ -697,6 +829,37 @@ mod tests {
         assert_eq!(confined_design_system_path("a/../../b".into()), Ok(false));
         assert_eq!(confined_design_system_path("a/./b".into()), Ok(true));
         assert_eq!(confined_design_system_path("/a".into()), Ok(false));
+    }
+
+    // Expected values from Node: `decodeColor` of the same arguments.
+    #[test]
+    fn colors_decode() {
+        let p3 = json!("display-p3");
+        let object = |space: &str, hex| json!({"colorSpace": space, "components": [0.5, "none", 1e-7], "alpha": 0.5, "hex": hex});
+        assert_eq!(
+            decode_color(json!("red"), json!({"$undefined": true})),
+            Ok(json!({"r": 1, "g": 0, "b": 0, "a": 1}))
+        );
+        assert_eq!(
+            decode_color(object("display-p3", "#ff0000"), p3.clone()),
+            Ok(json!({"r": 0.5, "g": 0, "b": 1e-7, "a": 0.5}))
+        );
+        assert_eq!(
+            decode_color(object("nope", "#ff0000"), p3.clone()),
+            Ok(json!({"r": 1, "g": 0, "b": 0, "a": 1}))
+        );
+        assert_eq!(
+            decode_color(object("hsl", "#ff0000"), p3.clone()),
+            Ok(json!(null))
+        );
+        assert_eq!(
+            decode_color(object("__proto__", "#ff0000"), p3.clone()),
+            Err("TypeError: FUNCTION_SPACES[colorSpace] is not a function".into())
+        );
+        assert_eq!(
+            decode_color(json!({"colorSpace": "srgb", "components": [1, 0]}), p3),
+            Ok(json!(null))
+        );
     }
 
     #[test]

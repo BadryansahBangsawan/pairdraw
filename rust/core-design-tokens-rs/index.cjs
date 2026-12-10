@@ -62,6 +62,7 @@ const fromUnits = (units) => {
 module.exports = { ...native }
 const specs = {
   referencePath: [[1], 'json', false],
+  decodeColor: [[1, 1], 'json', false],
   decodeFontWeight: [[1], 'json', false],
   decodeFontFamily: [[1], 'json', false],
   variableTypeOf: [[1], 'json', false],
@@ -297,6 +298,81 @@ module.exports.referencePath = function referencePath (a0) {
       busy = true
       try {
         if (encode(a0) && wireCall(call)) return decode()
+      } finally {
+        busy = false
+      }
+    }
+    return json(...arguments)
+  } catch (e) {
+    throw jsError(e)
+  }
+}
+}
+
+// `decodeColor`: binary wire; the JSON version handles inputs of other shapes.
+{
+const json = module.exports.decodeColor
+const call = native.decodeColorWire
+const encode = (a0, a1) => {
+at = 0
+if (!wDyn(a0)) return false
+if (!wDyn(a1)) return false
+return true
+}
+const decode = () => {
+let t
+{
+const g0 = rU8()
+if (g0 === 0) t = undefined
+else if (g0 === 2) t = null
+else {
+{
+const o1 = {}
+const n1 = rU8()
+for (let j1 = 0; j1 < n1; j1++) {
+switch (rU8()) {
+case 0: {
+let v1
+v1 = rF64()
+o1["r"] = v1
+break
+}
+case 1: {
+let v1
+v1 = rF64()
+o1["g"] = v1
+break
+}
+case 2: {
+let v1
+v1 = rF64()
+o1["b"] = v1
+break
+}
+case 3: {
+let v1
+v1 = rF64()
+o1["a"] = v1
+break
+}
+default: {
+const k1 = rStr()
+put(o1, k1, rDyn())
+}
+}
+}
+t = o1
+}
+}
+}
+return t
+}
+module.exports.decodeColor = function decodeColor (a0, a1) {
+  try {
+    if (arguments.length <= 2 && !busy) {
+      busy = true
+      try {
+        if (encode(a0, a1) && wireCall(call)) return decode()
       } finally {
         busy = false
       }

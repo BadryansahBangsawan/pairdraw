@@ -18,19 +18,31 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { isRecord } from '../core/codec.ts'
-import { runHistoryScript } from '../history.ts'
+import { runCollectSceneMutation, runHistoryScript } from '../history.ts'
 import { generateHistoryScripts, HISTORY_SCRIPTS } from './hand.ts'
+import {
+  CHECKPOINT_SCRIPTS,
+  COLLECT_MUTATION_SCRIPTS,
+  generateCollectScripts,
+  generateS7bScripts,
+  TRANSFER_SCRIPTS
+} from './s7b-hand.ts'
 
 const SEED = 20261221
+const S7B_SEED = 20261222
+const COLLECT_SEED = 20261223
 const GENERATED = 150
 const GENERATED_LENGTH = 40
+const S7B_GENERATED = 40
+const S7B_LENGTH = 25
+const COLLECT_GENERATED = 25
 const S1_EVERY = 3
 const MAX_OUTPUT = 3_000_000
 
 const here = import.meta.dirname
 
-function line(script: string): string {
-  return JSON.stringify({ fn: 'runHistoryScript', args: [script] })
+function line(script: string, fn = 'runHistoryScript'): string {
+  return JSON.stringify({ fn, args: [script] })
 }
 
 const PREFIX = [
@@ -65,9 +77,21 @@ function rows(file: string): unknown[] {
 
 const out: string[] = []
 for (const script of HISTORY_SCRIPTS) out.push(line(JSON.stringify(script.ops)))
+for (const script of CHECKPOINT_SCRIPTS) out.push(line(JSON.stringify(script.ops)))
+for (const script of TRANSFER_SCRIPTS) out.push(line(JSON.stringify(script.ops)))
 const handCount = out.length
-for (const ops of generateHistoryScripts(SEED, GENERATED, GENERATED_LENGTH)) out.push(line(JSON.stringify(ops)))
+for (const ops of generateHistoryScripts(SEED, GENERATED, GENERATED_LENGTH))
+  out.push(line(JSON.stringify(ops)))
+for (const ops of generateS7bScripts(S7B_SEED, S7B_GENERATED, S7B_LENGTH))
+  out.push(line(JSON.stringify(ops)))
 const generatedCount = out.length - handCount
+
+const collectOut: string[] = []
+collectOut.push(line('"not a list"', 'runCollectSceneMutation'))
+for (const script of COLLECT_MUTATION_SCRIPTS)
+  collectOut.push(line(JSON.stringify(script.ops), 'runCollectSceneMutation'))
+for (const ops of generateCollectScripts(COLLECT_SEED, COLLECT_GENERATED))
+  collectOut.push(line(JSON.stringify(ops), 'runCollectSceneMutation'))
 
 let traces = 0
 for (const row of rows(join(here, 'traces.jsonl'))) {
@@ -89,15 +113,22 @@ const small = out.filter((text) => {
   const script = isRecord(row) && Array.isArray(row.args) ? row.args[0] : ''
   return typeof script === 'string' && runHistoryScript(script).length <= MAX_OUTPUT
 })
+for (const text of collectOut) {
+  const row: unknown = JSON.parse(text)
+  const script = isRecord(row) && Array.isArray(row.args) ? row.args[0] : ''
+  if (typeof script === 'string' && (await runCollectSceneMutation(script)).length <= MAX_OUTPUT)
+    small.push(text)
+}
 const text = `${small.join('\n')}\n`
 writeFileSync(join(here, 'inputs.jsonl'), text)
 console.log(
   JSON.stringify({
     lines: small.length,
-    leftOutForOutputSize: out.length - small.length,
+    leftOutForOutputSize: out.length + collectOut.length - small.length,
     bytes: text.length,
     hand: handCount,
     generated: generatedCount,
+    collect: collectOut.length,
     traces,
     s1
   })

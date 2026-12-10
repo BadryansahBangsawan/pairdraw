@@ -15,10 +15,15 @@
 mod apply;
 mod build;
 mod derived;
+mod modes;
 mod nudge;
+mod preview;
 mod text_size;
 mod update;
 mod yoga;
+
+pub use modes::{PlacementPatch, TrackProp};
+pub use preview::PreviewStep;
 
 use indexmap::IndexMap;
 use js_json::Json;
@@ -38,6 +43,8 @@ pub struct State {
     hugged: IndexMap<JsString, (f64, f64)>,
     /// The arrow-key nudge run still open (`nudge.ts`).
     nudge: nudge::Nudge,
+    /// The node preview last begun (`node-preview.ts`).
+    preview: Option<preview::Preview>,
 }
 
 // --- node field readers -------------------------------------------------------------------
@@ -205,6 +212,24 @@ fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
     }
 }
 
+/// `optionalNum(op, key)`.
+fn optional_num(op: Op<'_>, key: &str) -> R<Option<f64>> {
+    match field(op, key) {
+        None => Ok(None),
+        Some(_) => num_arg(op, key).map(Some),
+    }
+}
+
+/// A string argument that must be one of `allowed`.
+fn one_of(op: Op<'_>, key: &str, allowed: &[&'static str]) -> R<&'static str> {
+    let value = String::from_utf16_lossy(&text(op, key)?.0);
+    allowed
+        .iter()
+        .find(|a| **a == value)
+        .copied()
+        .ok_or_else(|| invalid(format!("\"{key}\" must be one of {}", allowed.join(", "))))
+}
+
 /// The E2 driver operations (`rust/parity/core-engine/e2.ts`).
 pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
     let run = |script: &mut Script, g: &mut Graph| -> R<String> {
@@ -247,6 +272,69 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                     e.update_node_with_layout(g, &id, &keys, changes)
                 })?;
             }
+            "beginNodePreview" => {
+                let label = optional_text(op, "label")?.unwrap_or_else(|| JsString::from("Update"));
+                with_editor(script, |e| {
+                    e.guard("beginNodePreview")?;
+                    e.begin_node_preview(g, label)
+                })?;
+            }
+            "cancelNodePreviews" => with_editor(script, |e| {
+                e.guard("cancelNodePreviews")?;
+                e.cancel_node_previews(g)
+            })?,
+            "previewUpdate" => {
+                let id = text(op, "id")?;
+                let changes = node_fields(op, "changes")?;
+                with_editor(script, |e| e.preview_update(g, &id, changes))?;
+            }
+            "previewCommit" => with_editor(script, |e| e.commit_preview(g))?,
+            "previewCancel" => with_editor(script, |e| e.cancel_preview(g))?,
+            "previewClosed" => {
+                let closed = with_editor(script, |e| Ok(e.preview_closed().unwrap_or(true)))?;
+                return Ok(closed.to_string());
+            }
+            "setLayoutMode" => {
+                let id = text(op, "id")?;
+                let to = one_of(op, "mode", &["NONE", "HORIZONTAL", "VERTICAL", "GRID"])?;
+                with_editor(script, |e| {
+                    e.guard("setLayoutMode")?;
+                    e.set_layout_mode(g, &id, to)
+                })?;
+            }
+            "setLayoutPositioning" => {
+                let ids = id_list(op, "ids")?;
+                let to = one_of(op, "positioning", &["AUTO", "ABSOLUTE"])?;
+                with_editor(script, |e| {
+                    e.guard("setLayoutPositioning")?;
+                    e.set_layout_positioning(g, &ids, to)
+                })?;
+            }
+            "setGridPlacement" => {
+                let ids = id_list(op, "ids")?;
+                let patch = PlacementPatch {
+                    column: optional_num(op, "column")?,
+                    row: optional_num(op, "row")?,
+                    column_span: optional_num(op, "columnSpan")?,
+                    row_span: optional_num(op, "rowSpan")?,
+                };
+                with_editor(script, |e| {
+                    e.guard("setGridPlacement")?;
+                    e.set_grid_placement(g, &ids, patch)
+                })?;
+            }
+            "removeGridTrack" => {
+                let id = text(op, "id")?;
+                let prop = match one_of(op, "prop", &["gridTemplateColumns", "gridTemplateRows"])? {
+                    "gridTemplateColumns" => TrackProp::Columns,
+                    _ => TrackProp::Rows,
+                };
+                let index = num_arg(op, "index")?;
+                with_editor(script, |e| {
+                    e.guard("removeGridTrack")?;
+                    e.remove_grid_track(g, &id, prop, index)
+                })?;
+            }
             _ => return Err(String::new()),
         }
         Ok(UNDEFINED.to_owned())
@@ -260,6 +348,16 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             | "nudgeSelected"
             | "flushNudge"
             | "editorUpdateNode"
+            | "beginNodePreview"
+            | "cancelNodePreviews"
+            | "previewUpdate"
+            | "previewCommit"
+            | "previewCancel"
+            | "previewClosed"
+            | "setLayoutMode"
+            | "setLayoutPositioning"
+            | "setGridPlacement"
+            | "removeGridTrack"
     )
     .then(|| run(script, g))
 }

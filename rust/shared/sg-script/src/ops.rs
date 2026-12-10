@@ -23,6 +23,8 @@ pub type RecordCheck = fn(&scene_graph::scene::NodeEvent) -> R<()>;
 #[derive(Clone, Debug)]
 pub struct RecordedEvent {
     pub event: scene_graph::scene::NodeEvent,
+    /// The graph's scope flags when the event was delivered.
+    pub flags: scene_graph::scene::Flags,
     pub after_op: Option<Option<Box<SceneNode>>>,
 }
 

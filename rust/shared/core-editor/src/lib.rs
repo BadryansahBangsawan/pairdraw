@@ -77,6 +77,8 @@ pub enum Act {
     Positions(Rc<Vec<(JsString, f64, f64)>>),
     /// A nudge's `applyOrder(parentId, order)` per parent (nudge.ts:59), in order (slice E2).
     Orders(Rc<Vec<(JsString, Vec<JsString>)>>),
+    /// A committed node preview's redo (`true`) or undo (`false`) (node-preview.ts:150, slice E2).
+    Preview(Rc<layout::PreviewStep>, bool),
     /// A step of slice E7: variables and design memory.
     E7(e7::Act),
 }
@@ -392,6 +394,7 @@ impl Editor {
             Act::Orders(orders) => orders
                 .iter()
                 .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
+            Act::Preview(step, redo) => self.run_preview_act(g, step, *redo),
             Act::E7(act) => self.run_e7_act(g, act),
         }
     }

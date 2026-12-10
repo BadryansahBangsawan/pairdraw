@@ -4,8 +4,38 @@
 
 use indexmap::IndexSet;
 
-use super::{NodeEvent, truthy_id};
+use super::{Delivery, Graph, NodeEvent, truthy_id};
 use crate::types::{Field, JsString};
+
+/// `CollectedSceneMutation<T>` (mutation-impact.ts:25).
+#[derive(Clone, Debug)]
+pub struct CollectedSceneMutation<T> {
+    pub result: T,
+    pub impact: SceneMutationImpact,
+}
+
+/// `collectSceneMutation(graph, operation)` (mutation-impact.ts:70): runs `operation` against
+/// `graph` while recording node events appended to its journal into a fresh
+/// [`SceneMutationImpact`], returning both the operation's result and the impact.
+pub fn collect_scene_mutation<T, F>(
+    graph: &mut Graph,
+    operation: F,
+) -> Result<CollectedSceneMutation<T>, String>
+where
+    F: FnOnce(&mut Graph) -> Result<T, String>,
+{
+    let start = graph.journal.borrow().len();
+    let result = operation(graph)?;
+    let mut impact = SceneMutationImpact::new();
+    let journal = graph.journal.borrow();
+    for (delivery, _) in journal.iter().skip(start) {
+        if let Delivery::Node(event) = delivery {
+            impact.record(event);
+        }
+    }
+    drop(journal);
+    Ok(CollectedSceneMutation { result, impact })
+}
 
 /// `SceneMutationImpact` (mutation-impact.ts:5); each set keeps insertion order.
 #[derive(Clone, Debug, Default)]

@@ -514,6 +514,8 @@ impl Graph {
         let id = variable.id.clone();
         let deleted = variable.is_deleted();
         let collection_id = variable.collection_id.clone();
+        let token = self.fresh_identity();
+        self.var_identities.insert(id.clone(), token);
         self.vars.variables.insert(id.clone(), variable);
         let Some(collection) = self.vars.collections.get_mut(&collection_id) else {
             return Ok(());

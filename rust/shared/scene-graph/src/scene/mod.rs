@@ -12,6 +12,7 @@
 
 pub mod assign;
 pub mod behaviours;
+pub mod checkpoint;
 pub mod color;
 pub mod comments;
 pub mod components;
@@ -33,6 +34,7 @@ pub mod layout;
 pub mod mutation_impact;
 pub mod plugin_data;
 pub mod polygon;
+pub mod preview_capture;
 pub mod resize;
 pub mod rules;
 pub mod scaling;
@@ -42,6 +44,7 @@ pub mod snap;
 pub mod statuses;
 pub mod sticky;
 pub mod token_sources;
+pub mod transfer;
 pub mod undo;
 pub mod values;
 pub mod variables;
@@ -229,7 +232,7 @@ pub struct Graph {
     imported_id_generator: Option<IdGen>,
     abs_pos_cache: HashMap<JsString, (f64, f64)>,
     depths: Depths,
-    preview_observers: u32,
+    preview_observers: Vec<preview_capture::PreviewObserver>,
     pending_source_marks: Vec<(JsString, JsString)>,
     change_observers: Vec<u64>,
     next_observer: u64,
@@ -250,6 +253,25 @@ pub struct Graph {
     pub enabled_libraries: IndexMap<JsString, js_value::JsValue>,
     /// `graph.annotationCategories`: the `AnnotationCategory` values by category id.
     pub annotation_categories: IndexMap<JsString, js_value::JsValue>,
+    /// `graph.documentKind` (`graph.ts:78`).
+    pub document_kind: JsString,
+    /// `graph.documentColorSpace` (`graph.ts:77`).
+    pub document_color_space: JsString,
+    /// `graph.figKiwiVersion` (`graph.ts:74`).
+    pub fig_kiwi_version: Option<f64>,
+    /// `graph.figSchemaDeflated` (`graph.ts:76`).
+    pub fig_schema_deflated: Option<Vec<u8>>,
+    /// Monotonic object-identity tokens for checkpoint identity checks (`checkpoint.ts`).
+    next_identity: u64,
+    node_identities: HashMap<JsString, u64>,
+    var_identities: HashMap<JsString, u64>,
+    image_identities: HashMap<JsString, u64>,
+    /// Internal `before` observers used by `EditCheckpoint` (do not emit script events).
+    before_hooks: HashMap<u64, Rc<RefCell<IndexSet<JsString>>>>,
+    /// Per layer, a token for the objects its fields hold: a layer written after
+    /// `willChangeNode`, or restored from a deep copy, holds new ones (`checkpoint.ts` compares
+    /// field values by reference).
+    value_identities: HashMap<JsString, u64>,
 }
 
 fn kind_of(node: &SceneNode) -> &'static str {
@@ -342,6 +364,10 @@ impl Graph {
             journal,
             ..Self::placeholder()
         };
+        let root_id_token = graph.fresh_identity();
+        graph
+            .node_identities
+            .insert(root_key.clone(), root_id_token);
         graph.nodes.insert(root_key, root);
         graph.add_page(&JsString::from("Page 1"))?;
         Ok(graph)
@@ -355,7 +381,7 @@ impl Graph {
             imported_id_generator: None,
             abs_pos_cache: HashMap::new(),
             depths: Depths::default(),
-            preview_observers: 0,
+            preview_observers: Vec::new(),
             pending_source_marks: Vec::new(),
             change_observers: Vec::new(),
             next_observer: 0,
@@ -371,6 +397,16 @@ impl Graph {
             images: IndexMap::new(),
             enabled_libraries: IndexMap::new(),
             annotation_categories: IndexMap::new(),
+            document_kind: JsString::from("design"),
+            document_color_space: JsString::from("srgb"),
+            fig_kiwi_version: None,
+            fig_schema_deflated: None,
+            next_identity: 0,
+            node_identities: HashMap::new(),
+            var_identities: HashMap::new(),
+            image_identities: HashMap::new(),
+            before_hooks: HashMap::new(),
+            value_identities: HashMap::new(),
         }
     }
 
@@ -648,7 +684,13 @@ impl Graph {
             return Ok(());
         };
         let node = Box::new(node.clone());
+        let token = self.fresh_identity();
+        self.value_identities.insert(id.clone(), token);
         for observer in self.change_observers.clone() {
+            if let Some(announced) = self.before_hooks.get(&observer) {
+                announced.borrow_mut().insert(id.clone());
+                continue;
+            }
             self.deliver(&Delivery::Before {
                 observer,
                 node: node.clone(),
@@ -660,6 +702,9 @@ impl Graph {
     /// `willChangeVariables()` (graph.ts:202).
     pub fn will_change_variables(&mut self) -> GraphResult<()> {
         for observer in self.change_observers.clone() {
+            if self.before_hooks.contains_key(&observer) {
+                continue;
+            }
             self.deliver(&Delivery::BeforeVariables { observer })?;
         }
         Ok(())
@@ -672,9 +717,73 @@ impl Graph {
         self.next_observer
     }
 
+    /// Registers an internal `before` hook (for `EditCheckpoint`) in observer order.
+    pub(crate) fn observe_before_hook(
+        &mut self,
+        announced: Rc<RefCell<IndexSet<JsString>>>,
+    ) -> u64 {
+        let id = self.observe_node_changes();
+        self.before_hooks.insert(id, announced);
+        id
+    }
+
     /// The function `observeNodeChanges` returns.
     pub fn unobserve_node_changes(&mut self, observer: u64) {
         self.change_observers.retain(|o| *o != observer);
+        self.before_hooks.remove(&observer);
+    }
+
+    pub(crate) fn fresh_identity(&mut self) -> u64 {
+        self.next_identity += 1;
+        self.next_identity
+    }
+
+    /// Sets an image entry with a fresh identity token (`graph.images.set(hash, bytes)`).
+    pub fn set_image(&mut self, hash: JsString, bytes: Vec<u8>) {
+        let token = self.fresh_identity();
+        self.image_identities.insert(hash.clone(), token);
+        self.images.insert(hash, bytes);
+    }
+
+    /// Removes an image entry (`graph.images.delete(hash)`).
+    pub fn delete_image(&mut self, hash: &JsString) -> bool {
+        self.image_identities.remove(hash);
+        self.images.shift_remove(hash).is_some()
+    }
+
+    /// Gives an existing node a fresh object identity (`graph.nodes.set(id, structuredClone(n))`).
+    pub fn replace_node_object(&mut self, id: &JsString) -> bool {
+        if !self.nodes.contains_key(id) {
+            return false;
+        }
+        let token = self.fresh_identity();
+        self.node_identities.insert(id.clone(), token);
+        true
+    }
+
+    /// Gives an existing variable a fresh object identity (`graph.variables.set(id, clone)`).
+    pub fn replace_variable_object(&mut self, id: &JsString) -> bool {
+        if !self.vars.variables.contains_key(id) {
+            return false;
+        }
+        let token = self.fresh_identity();
+        self.var_identities.insert(id.clone(), token);
+        true
+    }
+
+    /// Direct mutable access to a node without `willChangeNode` (for direct field writes).
+    pub fn node_mut(&mut self, id: &JsString) -> Option<&mut SceneNode> {
+        self.nodes.get_mut(id)
+    }
+
+    /// Direct mutable access to a variable without `willChangeVariables`.
+    pub fn variable_mut(&mut self, id: &JsString) -> Option<&mut variables::Variable> {
+        self.vars.variables.get_mut(id)
+    }
+
+    /// Sets `rootId` directly (for document metadata / checkpoint tests).
+    pub fn set_root_id(&mut self, root_id: JsString) {
+        self.root_id = root_id;
     }
 
     // --- Ids -----------------------------------------------------------------------------------
@@ -790,11 +899,16 @@ impl Graph {
         let kind = kind_of(&node);
         let component = truthy_id(&node.component_id).cloned();
         self.vars.forget(&id);
+        let token = self.fresh_identity();
+        self.node_identities.insert(id.clone(), token);
         self.nodes.insert(id.clone(), node);
         if kind == "CONNECTOR" {
             self.connector_ids.insert(id.clone());
         }
         for observer in self.change_observers.clone() {
+            if self.before_hooks.contains_key(&observer) {
+                continue;
+            }
             self.deliver(&Delivery::ObserverCreated {
                 observer,
                 id: Field::Value(id.clone()),
@@ -903,11 +1017,33 @@ impl Graph {
     /// `runPreviewUpdates(fn, beforeUpdate)` (graph.ts:592).
     pub fn run_preview_updates<T>(&mut self, observe: bool, f: impl FnOnce(&mut Self) -> T) -> T {
         if observe {
-            self.preview_observers += 1;
+            self.preview_observers
+                .push(preview_capture::PreviewObserver::Sink);
         }
         let result = self.scoped(|d| &mut d.preview, f);
         if observe {
-            self.preview_observers -= 1;
+            self.preview_observers.pop();
+        }
+        result
+    }
+
+    /// `runPreviewUpdates(fn, capture)` with a node preview's `capture` observer
+    /// (node-preview.ts:85): `capture` records each layer right before a preview write lands, in
+    /// observer order with the other observers, and is handed back filled in.
+    pub fn run_preview_updates_capturing<T>(
+        &mut self,
+        capture: &mut preview_capture::PreviewCapture,
+        f: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        self.preview_observers
+            .push(preview_capture::PreviewObserver::Capture(Box::new(
+                std::mem::take(capture),
+            )));
+        let result = self.scoped(|d| &mut d.preview, f);
+        if let Some(preview_capture::PreviewObserver::Capture(filled)) =
+            self.preview_observers.pop()
+        {
+            *capture = *filled;
         }
         result
     }
@@ -1192,7 +1328,17 @@ impl Graph {
         };
         normalize_patch_effects(&mut normalized);
         let node_id = node.id.clone();
-        for _ in 0..self.preview_observers {
+        let applying_layout = self.depths.layout > 0;
+        let preserving = self.depths.source_metadata > 0;
+        for at in 0..self.preview_observers.len() {
+            if let Some(preview_capture::PreviewObserver::Capture(capture)) =
+                self.preview_observers.get_mut(at)
+            {
+                if let Some(node) = self.nodes.get_mut(id) {
+                    capture.capture(node, &normalized, applying_layout, preserving);
+                }
+                continue;
+            }
             self.deliver(&Delivery::PreviewBefore {
                 id: node_id.clone(),
                 changes: normalized.clone(),

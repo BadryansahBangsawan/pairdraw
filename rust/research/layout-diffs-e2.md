@@ -64,3 +64,24 @@ Group 6 detail (first point of difference):
 - Stroke margins on a wrapping hug flow, which the cap above does not subtract.
 - A grid child's own alignment inside a wrapping cell beyond the probes above.
 - Text with a measurer (slice E6). The headless TS editor has none, so text uses the estimate.
+
+## Added by lane G (node previews and layout-mode actions, 2026-12-11)
+
+`e2/inputs.jsonl` grew to 603 lines: lines 438-482 are hand-written preview and layout-mode
+cases, lines 483-602 are generated with layout-mode actions and previews interleaved (seed
+20261215). The recording is 1014 cases; `diff` gives **978/1014**: the 26 cases above plus the
+10 below, every one a line of `inputs.jsonl` (no derived variation differs). Each first differs
+in a layout pass, not in what the preview records, commits or cancels; the preview and undo
+events before that point match. No tolerance, known-diffs entry or `--accept-*` flag was used.
+
+| Line | First difference | TS (Yoga) | Rust (taffy) | Group |
+|---|---|---|---|---|
+| 467 (hand: `setLayoutMode` GRID with a placed child) | `0:4 x` | `179.99998474121094` | `180` | 1, last-bit float |
+| 477, 478 (hand: `removeGridTrack` columns / rows on FR tracks) | `0:5 x` | `93.33334350585938` | `93.33333587646484` | 1, last-bit float |
+| 497 (generated) | `0:6 x` | `-8.300000190734863` | `-8.299999237060547` | 1, last-bit float |
+| 540 (generated) | `0:4 height` | `39.33333206176758` | `39.333335876464844` | 1, last-bit float |
+| 558 (generated) | `0:5 x` | `57.000003814697266` | `57` | 1, last-bit float |
+| 499 (generated: `setChildOrder` in an RTL grid that hugs) | `0:7 y` | `-27.5` | `-29.5` | 6, nested hug chain (the following layers follow it) |
+| 580 (generated: `editorUpdateNode` on a hugging VERTICAL frame) | second nested pass | TS writes `0:3 {width: 11}`, `0:6 {x: -49.5}` | Rust writes nothing more | 6, nested hug chain |
+| 591 (generated: a wrapping flow with a `STRETCH` ellipse and an absolute sibling, previewed back to AUTO) | `0:5 y` | `16` | `29` | 5, wrapped line alignment |
+| 476 (hand: `setGridPlacement` with `row: Infinity`, `column: -Infinity`) | auto placement | `0:4 {x: 100}` (the infinite child takes a track) | `0:5 {x: 0, y: 190}` | new, 7: an infinite grid line. The Yoga fork and the E2 taffy mapping place a non-finite line differently; not investigated (owner decision pending on this list). |

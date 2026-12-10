@@ -44,6 +44,33 @@ fn optional<T: Clone>(field: &Field<Vec<T>>) -> Slot<Vec<T>> {
     field.value().cloned().map_or(Slot::Undefined, Slot::Value)
 }
 
+/// A run style's optional list as `copyStyleRun` writes it: the list, or `undefined`.
+fn given<T>(f: &mut Field<T>) {
+    if !matches!(f, Field::Value(_)) {
+        *f = Field::Undefined;
+    }
+}
+
+/// `copyOpt(src.styleRuns, copyStyleRuns)` (copy.ts:88): each run's optional paint and font lists
+/// a copy, or written as `undefined`.
+fn style_runs(field: &Field<Vec<crate::types::StyleRun>>) -> Slot<Vec<crate::types::StyleRun>> {
+    match field.value() {
+        None => Slot::Undefined,
+        Some(runs) => Slot::Value(
+            runs.iter()
+                .cloned()
+                .map(|mut run| {
+                    given(&mut run.style.fills);
+                    given(&mut run.style.text_decoration_fills);
+                    given(&mut run.style.font_variations);
+                    given(&mut run.style.font_features);
+                    run
+                })
+                .collect(),
+        ),
+    }
+}
+
 /// `copySpread(list)`: a copy, or `[]`.
 fn spread<T: Clone>(field: &Field<Vec<T>>) -> Vec<T> {
     field.value().cloned().unwrap_or_default()
@@ -124,10 +151,11 @@ fn cloned_overrides(src: &SceneNode) -> GraphResult<NodeField> {
     }
 }
 
-/// `cloneNodeProps(src, componentId, mode)` with a component id (copy.ts:279).
-pub(super) fn clone_node_props(
+/// `cloneNodeProps(src, componentId, mode)` (copy.ts:279); `None` is a `null` component id,
+/// which keeps the layer's own component id and source.
+pub(crate) fn clone_node_props(
     src: &SceneNode,
-    component_id: &JsString,
+    component_id: Option<&JsString>,
     mode: CloneMode,
 ) -> GraphResult<NodePatch> {
     use NodeField as F;
@@ -136,7 +164,9 @@ pub(super) fn clone_node_props(
     for key in ["id", "parentId", "childIds"] {
         p.drop_key(key);
     }
-    p.put(F::Componentid(V(Some(component_id.clone()))));
+    if let Some(component_id) = component_id {
+        p.put(F::Componentid(V(Some(component_id.clone()))));
+    }
     if mode == CloneMode::FigImport {
         p.put(default_source()?);
     }
@@ -167,8 +197,10 @@ pub(super) fn clone_node_props(
     p.put(F::Effects(effects));
     p.put(F::Layoutgrids(optional(&src.layout_grids)));
     p.put(F::Guides(optional(&src.guides)));
-    p.put(F::Styleruns(optional(&src.style_runs)));
-    p.put(default_source()?);
+    p.put(F::Styleruns(style_runs(&src.style_runs)));
+    if component_id.is_some() {
+        p.put(default_source()?);
+    }
     p.put(F::Dashpattern(optional(&src.dash_pattern)));
     p.put(F::Fontvariations(optional(&src.font_variations)));
     p.put(F::Lineheight(match &src.line_height {
@@ -210,7 +242,9 @@ pub(super) fn clone_node_props(
     p.put(F::Pluginrelaunchdata(V(spread(&src.plugin_relaunch_data))));
     p.put(F::Prototypereactions(V(mapped(&src.prototype_reactions)?)));
     p.put(F::Exportsettings(V(spread(&src.export_settings))));
-    p.put(F::Status(V(None)));
+    if component_id.is_some() {
+        p.put(F::Status(V(None)));
+    }
     p.put(F::Componentpropertyvalues(V(record(
         &src.component_property_values,
     ))));
@@ -284,7 +318,7 @@ impl Graph {
         let component_scale =
             (num(&src.component_scale) * num(&tp.component_scale)) / num(&sp.component_scale);
         let scaled = self.source_in_target_coordinates(src, component_scale)?;
-        let mut props = clone_node_props(&scaled, src_id, mode)?;
+        let mut props = clone_node_props(&scaled, Some(src_id), mode)?;
         props.put(NodeField::Componentscale(Slot::Value(component_scale)));
         let kind = kind_of(src);
         let clone = self.create_node(kind, target_parent, &props)?;

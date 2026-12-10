@@ -5,6 +5,8 @@
 
 #![forbid(unsafe_code)]
 
+mod s7b;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -42,6 +44,7 @@ struct State {
     hook_ops: HashMap<u64, Ops>,
     next_hook: u64,
     recorders: Vec<(JsString, Recorder)>,
+    s7b: s7b::S7bState,
 }
 
 #[derive(Default)]
@@ -214,13 +217,23 @@ fn accept_event(_: &NodeEvent) -> R<()> {
     Ok(())
 }
 
-fn history_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+pub(crate) fn history_ops(
+    script: &mut Script,
+    g: &mut Graph,
+    name: &str,
+    op: Op<'_>,
+) -> Option<R<String>> {
     let st = shared(script);
     if name.starts_with("impact") {
         fold_impacts(script, &st);
     }
     match run(script, g, &st, name, op) {
-        Err(e) if e.is_empty() => sg_variable_ops::variable_ops(script, g, name, op),
+        Err(e) if e.is_empty() => {
+            if let Some(res) = s7b::run_s7b(g, &mut st.borrow_mut().s7b, name, op) {
+                return Some(res);
+            }
+            sg_variable_ops::variable_ops(script, g, name, op)
+        }
         result => Some(result),
     }
 }
@@ -496,9 +509,14 @@ fn run(
     }
 }
 
-/// Port of `runHistoryScript` (`history.ts:297`).
+/// Port of `runHistoryScript` (`history.ts:788`).
 pub fn run_history_script(script: String) -> Result<String, String> {
     sg_script::run_graph_script_with(&script, history_ops)
+}
+
+/// Port of `runCollectSceneMutation` (`history.ts:802`).
+pub async fn run_collect_scene_mutation(script: String) -> Result<String, String> {
+    s7b::run_collect_scene_mutation_sync(&script)
 }
 
 #[cfg(test)]

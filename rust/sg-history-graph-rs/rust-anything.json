@@ -9,7 +9,7 @@
     {
       "name": "runHistoryScript",
       "file": "history.ts",
-      "line": 298,
+      "line": 789,
       "params": [
         {
           "name": "script",
@@ -20,6 +20,24 @@
       ],
       "returns": "string",
       "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runCollectSceneMutation",
+      "file": "history.ts",
+      "line": 803,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<string>",
+      "is_async": true,
       "is_generator": false,
       "type_params": [],
       "uses_instanceof": false

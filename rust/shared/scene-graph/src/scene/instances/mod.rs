@@ -3,6 +3,7 @@
 //! overrides, and recording edits of instance layers as overrides (`record`).
 
 mod clone;
+pub(crate) use clone::clone_node_props;
 mod copies;
 mod overrides;
 mod record;

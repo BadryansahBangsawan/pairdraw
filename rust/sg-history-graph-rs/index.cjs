@@ -141,7 +141,7 @@ module.exports.runHistoryScript = function runHistoryScript (a0) {
 }
 }
 const guards = {
-
+  runCollectSceneMutation: [true, [0]],
 }
 const JS_ERRORS = /^(TypeError|RangeError|SyntaxError|ReferenceError|URIError|EvalError): ([\s\S]*)$/
 const jsError = e => {

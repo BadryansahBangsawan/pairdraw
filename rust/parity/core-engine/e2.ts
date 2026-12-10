@@ -16,14 +16,36 @@
  *   lays out the layer's auto layout and the frames above it after writing the fields. The S1
  *   `updateNode` stays the graph's own write, which lays nothing out.
  *
+ * - `beginNodePreview` (`label`, optional), `cancelNodePreviews`: node previews
+ *   (`editor/node-preview.ts`). The driver keeps the preview `beginNodePreview` returned last;
+ *   `previewUpdate` (`id`, `changes`), `previewCommit` and `previewCancel` call it (nothing
+ *   when none was begun), and `previewClosed` returns whether it is closed (`true` when none).
+ * - `setLayoutMode` (`id`, `mode`), `setLayoutPositioning` (`ids`, `positioning`),
+ *   `setGridPlacement` (`ids`, optional `column`, `row`, `columnSpan`, `rowSpan`),
+ *   `removeGridTrack` (`id`, `prop`, `index`): the layout-mode actions (`editor/layout-mode.ts`).
+ *   An enum argument outside its type fails as `InvalidOp: "<key>" must be one of <values>`.
+ *
  * E1's structure commands (`setChildOrder`, the z-order commands, group fits, moves to a page)
  * lay out their auto-layout parents here instead of being refused. No text measurer is installed
  * in a headless editor, so text is sized from its stored box or the estimate.
  */
+import type { NodePreview } from '../../../packages/core/src/editor/node-preview.ts'
 import { computeAllLayouts, computeLayout } from '../../../packages/core/src/layout.ts'
+import type { GridPosition } from '../../../packages/scene-graph/src/types.ts'
 import { encode } from '../scene-graph/core/codec.ts'
-import { nodeFields, num, optionalText, text, textList } from '../scene-graph/core.ts'
+import {
+  nodeFields,
+  num,
+  optionalNum,
+  optionalText,
+  text,
+  textList
+} from '../scene-graph/core.ts'
+import { oneOf } from './e2/args.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
+
+/** The preview `beginNodePreview` returned last, per editor. */
+const previews = new WeakMap<object, NodePreview>()
 
 const e2Ops: SliceOps = (name, op, run) => {
   switch (name) {
@@ -62,6 +84,62 @@ const e2Ops: SliceOps = (name, op, run) => {
       const id = text(op, 'id')
       const changes = nodeFields(op, 'changes')
       editorOf(run.graph).editor.updateNode(id, changes)
+      return encode(undefined)
+    }
+    case 'beginNodePreview': {
+      const label = optionalText(op, 'label') ?? 'Update'
+      const editor = editorOf(run.graph).editor
+      previews.set(editor, editor.beginNodePreview(label))
+      return encode(undefined)
+    }
+    case 'cancelNodePreviews':
+      editorOf(run.graph).editor.cancelNodePreviews()
+      return encode(undefined)
+    case 'previewUpdate': {
+      const id = text(op, 'id')
+      const changes = nodeFields(op, 'changes')
+      previews.get(editorOf(run.graph).editor)?.update(id, changes)
+      return encode(undefined)
+    }
+    case 'previewCommit':
+      previews.get(editorOf(run.graph).editor)?.commit()
+      return encode(undefined)
+    case 'previewCancel':
+      previews.get(editorOf(run.graph).editor)?.cancel()
+      return encode(undefined)
+    case 'previewClosed':
+      return encode(previews.get(editorOf(run.graph).editor)?.closed ?? true)
+    case 'setLayoutMode': {
+      const id = text(op, 'id')
+      const mode = oneOf(op, 'mode', ['NONE', 'HORIZONTAL', 'VERTICAL', 'GRID'] as const)
+      editorOf(run.graph).editor.setLayoutMode(id, mode)
+      return encode(undefined)
+    }
+    case 'setLayoutPositioning': {
+      const ids = textList(op, 'ids')
+      const positioning = oneOf(op, 'positioning', ['AUTO', 'ABSOLUTE'] as const)
+      editorOf(run.graph).editor.setLayoutPositioning(ids, positioning)
+      return encode(undefined)
+    }
+    case 'setGridPlacement': {
+      const ids = textList(op, 'ids')
+      const patch: Partial<GridPosition> = {}
+      const column = optionalNum(op, 'column')
+      const row = optionalNum(op, 'row')
+      const columnSpan = optionalNum(op, 'columnSpan')
+      const rowSpan = optionalNum(op, 'rowSpan')
+      if (column !== undefined) patch.column = column
+      if (row !== undefined) patch.row = row
+      if (columnSpan !== undefined) patch.columnSpan = columnSpan
+      if (rowSpan !== undefined) patch.rowSpan = rowSpan
+      editorOf(run.graph).editor.setGridPlacement(ids, patch)
+      return encode(undefined)
+    }
+    case 'removeGridTrack': {
+      const id = text(op, 'id')
+      const prop = oneOf(op, 'prop', ['gridTemplateColumns', 'gridTemplateRows'] as const)
+      const index = num(op, 'index')
+      editorOf(run.graph).editor.removeGridTrack(id, prop, index)
       return encode(undefined)
     }
     default:

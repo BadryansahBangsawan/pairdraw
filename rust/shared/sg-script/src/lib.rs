@@ -148,6 +148,7 @@ impl Listeners {
                         if let Some(entries) = self.logs.get_mut(log) {
                             entries.push(RecordedEvent {
                                 event: event.clone(),
+                                flags,
                                 after_op: None,
                             });
                         }

@@ -29,6 +29,7 @@ const SEED = 20261213
 const GENERATED = 200
 const EDITOR_GENERATED = 120
 const GENERATED_LENGTH = 14
+const PREVIEW_GENERATED = 120
 
 type Op = Record<string, unknown>
 
@@ -455,6 +456,359 @@ HAND.push([
   ...END
 ])
 
+// node previews and the layout-mode actions (lane G), written after every case above so their
+// lines keep their place
+const PREVIEW_HAND: Op[][] = []
+const undoRedo: Op[] = [{ op: 'undoAction' }, { op: 'editorState' }, { op: 'redoAction' }, { op: 'editorState' }]
+const pos = (column: number, row: number, columnSpan = 1, rowSpan = 1): Op => ({ column, row, columnSpan, rowSpan })
+const gridFrame = (extra: Op = {}): Op =>
+  auto(P, 'GRID', {
+    width: 360,
+    height: 200,
+    gridTemplateColumns: [track('FR', 1), track('FIXED', 60), track('FR', 2)],
+    gridTemplateRows: [track('FIXED', 40), track('FR', 1)],
+    ...extra
+  })
+// argument errors, no editor, and preview calls before any preview
+PREVIEW_HAND.push([
+  { op: 'setLayoutMode', id: '0:3', mode: 'HORIZONTAL' },
+  { op: 'beginNodePreview' },
+  { op: 'previewClosed' },
+  { op: 'editorCreate' },
+  { op: 'setLayoutMode', mode: 'HORIZONTAL' },
+  { op: 'setLayoutMode', id: '0:3' },
+  { op: 'setLayoutMode', id: '0:3', mode: 'horizontal' },
+  { op: 'setLayoutMode', id: '0:3', mode: 3 },
+  { op: 'setLayoutPositioning', ids: 'x', positioning: 'AUTO' },
+  { op: 'setLayoutPositioning', ids: [], positioning: 'RELATIVE' },
+  { op: 'setLayoutPositioning', positioning: 'AUTO' },
+  { op: 'setGridPlacement', ids: [1] },
+  { op: 'setGridPlacement', ids: ['0:3'], column: 'x' },
+  { op: 'setGridPlacement', ids: ['0:3'], rowSpan: null },
+  { op: 'removeGridTrack', id: '0:3', prop: 'columns', index: 0 },
+  { op: 'removeGridTrack', id: '0:3', prop: 'gridTemplateRows' },
+  { op: 'removeGridTrack', prop: 'gridTemplateRows', index: 0 },
+  { op: 'beginNodePreview', label: 3 },
+  { op: 'previewUpdate', id: '0:3', changes: { width: 1 } },
+  { op: 'previewCommit' },
+  { op: 'previewCancel' },
+  { op: 'previewClosed' },
+  { op: 'cancelNodePreviews' },
+  { op: 'previewUpdate', changes: {} },
+  { op: 'previewUpdate', id: '0:3', changes: 3 },
+  { op: 'previewUpdate', id: '0:3', changes: { width: 'x' } },
+  { op: 'setLayoutMode', id: 'missing', mode: 'GRID' },
+  { op: 'setLayoutPositioning', ids: ['missing'], positioning: 'ABSOLUTE' },
+  { op: 'setGridPlacement', ids: ['missing'], column: 2 },
+  { op: 'removeGridTrack', id: 'missing', prop: 'gridTemplateColumns', index: 0 },
+  ...END
+])
+// setLayoutMode: each mode from each mode, hugging and fixed, with undo and redo
+for (const from of ['NONE', 'HORIZONTAL', 'VERTICAL', 'GRID']) {
+  for (const to of ['NONE', 'HORIZONTAL', 'VERTICAL', 'GRID']) {
+    for (const sizing of from === 'NONE' ? ['FIXED'] : ['FIXED', 'HUG']) {
+      PREVIEW_HAND.push([
+        { op: 'editorCreate' },
+        auto(P, from, {
+          primaryAxisSizing: sizing,
+          counterAxisSizing: 'FIXED',
+          itemSpacing: 7,
+          paddingLeft: 5,
+          layoutWrap: 'WRAP',
+          ...(from === 'GRID' ? { gridTemplateColumns: [track('FR')], gridTemplateRows: [track('FR')] } : {})
+        }),
+        ...three(),
+        rect('0:3', 120, 30, { gridPosition: pos(3, 2, 2, 1) }),
+        run(),
+        { op: 'setLayoutMode', id: '0:3', mode: to },
+        { op: 'editorState' },
+        ...undoRedo,
+        ...END
+      ])
+    }
+  }
+}
+// a grid that returns with fewer tracks than its placements; empty frames; a group
+PREVIEW_HAND.push(
+  [
+    { op: 'editorCreate' },
+    auto(P, 'HORIZONTAL', { primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+    rect('0:3', 20, 10, { gridPosition: pos(4, 3, 3, 2) }),
+    rect('0:3', 20, 10, { gridPosition: pos(0, 2, 1, 5) }),
+    rect('0:3', 20, 10, { gridPosition: pos(1, 1, 1, 1) }),
+    rect('0:3', 20, 10, { gridPosition: null }),
+    run(),
+    { op: 'setLayoutMode', id: '0:3', mode: 'GRID' },
+    ...undoRedo,
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    auto(P, 'NONE', { primaryAxisSizing: 'HUG' }),
+    { op: 'setLayoutMode', id: '0:3', mode: 'GRID' },
+    { op: 'setLayoutMode', id: '0:3', mode: 'GRID' },
+    { op: 'setLayoutMode', id: '0:3', mode: 'NONE' },
+    { op: 'setLayoutMode', id: '0:3', mode: 'VERTICAL' },
+    ...undoRedo,
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 5, y: 5 }),
+    rect(P, 30, 40, { x: 50, y: 15 }),
+    { op: 'select', ids: ['0:3', '0:4'] },
+    { op: 'groupSelected' },
+    { op: 'setLayoutMode', id: '0:5', mode: 'NONE' },
+    { op: 'setLayoutMode', id: '0:5', mode: 'HORIZONTAL' },
+    ...undoRedo,
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 5, y: 5 }),
+    rect(P, 30, 40, { x: 50, y: 15 }),
+    { op: 'select', ids: ['0:3', '0:4'] },
+    { op: 'groupSelected' },
+    { op: 'setLayoutMode', id: '0:5', mode: 'GRID' },
+    ...undoRedo,
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    auto(P, 'HORIZONTAL', { primaryAxisSizing: 'HUG' }),
+    ...three(),
+    run(),
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'setLayoutMode', id: '0:3', mode: 'NONE' },
+    { op: 'setLayoutPositioning', ids: ['0:4'], positioning: 'ABSOLUTE' },
+    { op: 'setGridPlacement', ids: ['0:4'], column: 1 },
+    { op: 'removeGridTrack', id: '0:3', prop: 'gridTemplateRows', index: 0 },
+    { op: 'beginNodePreview' },
+    { op: 'cancelNodePreviews' },
+    { op: 'setReadOnly', readOnly: false },
+    { op: 'setLayoutMode', id: '0:3', mode: 'NONE' },
+    ...END
+  ],
+  // a nested auto layout inside a hugging one: the mode change moves layers in both
+  [
+    { op: 'editorCreate' },
+    auto(P, 'VERTICAL', { primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 4 }),
+    node('FRAME', '0:3', { width: 50, height: 40, layoutMode: 'NONE' }),
+    rect('0:4', 10, 10, { x: 3, y: 4 }),
+    rect('0:4', 12, 30, { x: 20, y: 1 }),
+    rect('0:3', 25, 25),
+    run(),
+    { op: 'setLayoutMode', id: '0:4', mode: 'HORIZONTAL' },
+    { op: 'setLayoutMode', id: '0:4', mode: 'GRID' },
+    { op: 'setLayoutMode', id: '0:3', mode: 'NONE' },
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    { op: 'editorState' },
+    { op: 'redoAction' },
+    { op: 'redoAction' },
+    ...END
+  ]
+)
+// setLayoutPositioning
+PREVIEW_HAND.push(
+  [
+    { op: 'editorCreate' },
+    auto(P, 'HORIZONTAL', { primaryAxisSizing: 'HUG', itemSpacing: 5 }),
+    ...three(),
+    node('FRAME', P, { width: 80, height: 80 }),
+    rect('0:7', 10, 10),
+    run(),
+    { op: 'setLayoutPositioning', ids: ['0:4', 'missing', '0:8', '0:7', '0:5'], positioning: 'ABSOLUTE' },
+    { op: 'editorState' },
+    { op: 'setLayoutPositioning', ids: ['0:4'], positioning: 'ABSOLUTE' },
+    { op: 'setLayoutPositioning', ids: ['0:6'], positioning: 'AUTO' },
+    { op: 'setLayoutPositioning', ids: [], positioning: 'AUTO' },
+    { op: 'setLayoutPositioning', ids: ['0:5', '0:4'], positioning: 'AUTO' },
+    ...undoRedo,
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    auto(P, 'GRID', { gridTemplateColumns: [track('FR'), track('FR')], gridTemplateRows: [track('FR')] }),
+    ...three(),
+    { op: 'setLayoutPositioning', ids: ['0:5'], positioning: 'ABSOLUTE' },
+    ...undoRedo,
+    ...END
+  ]
+)
+// setGridPlacement
+PREVIEW_HAND.push(
+  [
+    { op: 'editorCreate' },
+    gridFrame(),
+    rect('0:3', 20, 10),
+    rect('0:3', 20, 10, { gridPosition: pos(2, 1, 1, 1) }),
+    rect('0:3', 20, 10, { gridPosition: null }),
+    auto(P, 'HORIZONTAL'),
+    rect('0:7', 20, 10),
+    run(),
+    { op: 'setGridPlacement', ids: ['0:4', '0:8', '0:3'], column: 2, row: 2 },
+    { op: 'editorState' },
+    { op: 'setGridPlacement', ids: ['0:4'], column: 2, row: 2 },
+    { op: 'setGridPlacement', ids: ['0:5'], column: 0, row: 0, columnSpan: 1, rowSpan: 1 },
+    { op: 'setGridPlacement', ids: ['0:6'] },
+    { op: 'setGridPlacement', ids: ['0:6'], column: 0 },
+    { op: 'setGridPlacement', ids: ['0:4', '0:5', '0:6'], columnSpan: 2.5, rowSpan: 1.4 },
+    { op: 'setGridPlacement', ids: ['0:4'], column: -0.5, row: 1.5, columnSpan: 0 },
+    { op: 'setGridPlacement', ids: ['0:4'], column: { $num: 'NaN' } },
+    { op: 'setGridPlacement', ids: ['0:4'], column: { $num: 'NaN' } },
+    { op: 'setGridPlacement', ids: ['0:6'], column: { $num: '-0' }, row: -0.4 },
+    { op: 'setGridPlacement', ids: ['0:4', '0:5', '0:6'], column: 0, row: 0, columnSpan: 1, rowSpan: 1 },
+    ...undoRedo,
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    ...END
+  ]
+)
+// an infinite grid line, alone: taffy and Yoga may place it apart (see rust/research/layout-diffs-e2.md)
+PREVIEW_HAND.push([
+  { op: 'editorCreate' },
+  gridFrame(),
+  rect('0:3', 20, 10),
+  rect('0:3', 20, 10, { gridPosition: pos(2, 1, 1, 1) }),
+  run(),
+  { op: 'setGridPlacement', ids: ['0:5'], row: { $num: 'Infinity' }, column: { $num: '-Infinity' } },
+  ...undoRedo,
+  ...END
+])
+// removeGridTrack
+for (const prop of ['gridTemplateColumns', 'gridTemplateRows']) {
+  PREVIEW_HAND.push([
+    { op: 'editorCreate' },
+    gridFrame(),
+    rect('0:3', 20, 10, { gridPosition: pos(3, 2, 1, 1) }),
+    rect('0:3', 20, 10, { gridPosition: pos(2, 1, 2, 2) }),
+    rect('0:3', 20, 10, { gridPosition: pos(0, 2, 3, 1) }),
+    rect('0:3', 20, 10),
+    run(),
+    { op: 'removeGridTrack', id: '0:3', prop, index: 5 },
+    { op: 'removeGridTrack', id: '0:3', prop, index: -1 },
+    { op: 'removeGridTrack', id: '0:3', prop, index: 0.5 },
+    { op: 'removeGridTrack', id: '0:3', prop, index: { $num: 'NaN' } },
+    { op: 'editorState' },
+    { op: 'removeGridTrack', id: '0:3', prop, index: 1 },
+    { op: 'editorState' },
+    { op: 'removeGridTrack', id: '0:3', prop, index: 0 },
+    { op: 'removeGridTrack', id: '0:3', prop, index: 0 },
+    { op: 'removeGridTrack', id: '0:3', prop, index: 0 },
+    { op: 'removeGridTrack', id: '0:4', prop, index: 0 },
+    ...undoRedo,
+    { op: 'undoAction' },
+    { op: 'undoAction' },
+    { op: 'setLayoutMode', id: '0:3', mode: 'HORIZONTAL' },
+    { op: 'removeGridTrack', id: '0:3', prop, index: 0 },
+    ...END
+  ])
+}
+// node previews: commit, cancel, a second begin, no change, layout-only layers, groups
+PREVIEW_HAND.push(
+  [
+    { op: 'editorCreate' },
+    auto(P, 'HORIZONTAL', { primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 3 }),
+    ...three(),
+    run(),
+    { op: 'beginNodePreview', label: 'Resize' },
+    { op: 'previewClosed' },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 50 } },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 60, height: 12 } },
+    { op: 'previewUpdate', id: 'missing', changes: { width: 60 } },
+    { op: 'editorState' },
+    { op: 'previewCommit' },
+    { op: 'previewClosed' },
+    { op: 'previewUpdate', id: '0:5', changes: { width: 90 } },
+    { op: 'previewCommit' },
+    { op: 'previewCancel' },
+    ...undoRedo,
+    { op: 'undoAction' },
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    auto(P, 'VERTICAL', { primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG' }),
+    ...three(),
+    run(),
+    { op: 'beginNodePreview' },
+    { op: 'previewUpdate', id: '0:5', changes: { height: 70, layoutGrow: 1 } },
+    { op: 'previewUpdate', id: '0:3', changes: { itemSpacing: 9 } },
+    { op: 'previewCancel' },
+    { op: 'previewClosed' },
+    { op: 'editorState' },
+    { op: 'beginNodePreview', label: 'A' },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 5 } },
+    { op: 'beginNodePreview', label: 'B' },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 7 } },
+    { op: 'cancelNodePreviews' },
+    { op: 'cancelNodePreviews' },
+    { op: 'beginNodePreview', label: 'C' },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 8 } },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 20 } },
+    { op: 'previewCommit' },
+    { op: 'beginNodePreview', label: 'D' },
+    { op: 'previewUpdate', id: '0:3', changes: { visible: false } },
+    { op: 'previewUpdate', id: '0:6', changes: { layoutPositioning: 'ABSOLUTE', x: 100 } },
+    { op: 'setLayoutMode', id: '0:3', mode: 'NONE' },
+    { op: 'previewUpdate', id: '0:6', changes: { x: 200 } },
+    { op: 'previewClosed' },
+    ...undoRedo,
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 5, y: 5 }),
+    rect(P, 30, 40, { x: 50, y: 15 }),
+    { op: 'select', ids: ['0:3', '0:4'] },
+    { op: 'groupSelected' },
+    { op: 'beginNodePreview', label: 'Move' },
+    { op: 'previewUpdate', id: '0:3', changes: { x: -40, y: 90 } },
+    { op: 'previewUpdate', id: '0:4', changes: { width: 300 } },
+    { op: 'editorState' },
+    { op: 'previewCommit' },
+    ...undoRedo,
+    { op: 'undoAction' },
+    { op: 'beginNodePreview', label: 'Hide' },
+    { op: 'previewUpdate', id: '0:3', changes: { visible: false } },
+    { op: 'previewUpdate', id: '0:4', changes: { visible: false } },
+    { op: 'previewCommit' },
+    ...undoRedo,
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 5, y: 5, name: 'A' }),
+    { op: 'beginNodePreview' },
+    { op: 'previewUpdate', id: '0:3', changes: { x: 6 } },
+    { op: 'previewUpdate', id: '0:3', changes: { x: 5 } },
+    { op: 'previewCommit' },
+    { op: 'editorState' },
+    { op: 'beginNodePreview' },
+    { op: 'previewUpdate', id: '0:3', changes: { x: 5 } },
+    { op: 'previewCommit' },
+    { op: 'beginNodePreview' },
+    { op: 'previewCommit' },
+    { op: 'beginNodePreview' },
+    { op: 'previewUpdate', id: '0:3', changes: { name: 'B', opacity: 0.5, rotation: 30 } },
+    { op: 'previewUpdate', id: '0:3', changes: { name: 'C', x: { $num: 'NaN' } } },
+    { op: 'previewCommit' },
+    ...undoRedo,
+    { op: 'beginNodePreview' },
+    { op: 'previewUpdate', id: P, changes: { layoutMode: 'HORIZONTAL' } },
+    { op: 'previewClosed' },
+    { op: 'previewUpdate', id: '0:3', changes: { parentId: '0:3' } },
+    ...END
+  ]
+)
+
 /** mulberry32: a small deterministic PRNG. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0
@@ -467,7 +821,12 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-function generated(seed: number, count: number, update: 'updateNode' | 'editorUpdateNode'): Op[][] {
+function generated(
+  seed: number,
+  count: number,
+  update: 'updateNode' | 'editorUpdateNode',
+  previews = false
+): Op[][] {
   const editor = update === 'editorUpdateNode'
   const random = mulberry32(seed)
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)] as T
@@ -542,6 +901,10 @@ function generated(seed: number, count: number, update: 'updateNode' | 'editorUp
       }
     }
     for (let i = 0; i < GENERATED_LENGTH; i++) {
+      if (previews && random() < 0.4) {
+        ops.push(...previewOps(frames, all, random, pick, int))
+        continue
+      }
       const r = random()
       if (r < 0.25) ops.push(run(pick(all)))
       else if (r < 0.32) ops.push({ op: 'computeLayout', id: pick(frames) })
@@ -573,10 +936,59 @@ function generated(seed: number, count: number, update: 'updateNode' | 'editorUp
   return scripts
 }
 
+/** One random layout-mode action or node preview run over `frames` and `all` layers. */
+function previewOps(
+  frames: string[],
+  all: string[],
+  random: () => number,
+  pick: <T>(list: readonly T[]) => T,
+  int: (lo: number, hi: number) => number
+): Op[] {
+  const r = random()
+  if (r < 0.3) return [{ op: 'setLayoutMode', id: pick(frames), mode: pick(['NONE', 'HORIZONTAL', 'VERTICAL', 'GRID']) }]
+  if (r < 0.45) {
+    const ids = all.filter(() => random() < 0.4)
+    return [{ op: 'setLayoutPositioning', ids, positioning: pick(['AUTO', 'ABSOLUTE']) }]
+  }
+  if (r < 0.6) {
+    const patch: Op = {}
+    if (random() < 0.6) patch.column = pick([0, 1, 2, 3, 1.5])
+    if (random() < 0.6) patch.row = pick([0, 1, 2, 4])
+    if (random() < 0.4) patch.columnSpan = pick([1, 2, 3])
+    if (random() < 0.4) patch.rowSpan = pick([1, 2])
+    return [{ op: 'setGridPlacement', ids: [pick(all), pick(all)], ...patch }]
+  }
+  if (r < 0.7) {
+    return [
+      {
+        op: 'removeGridTrack',
+        id: pick(frames),
+        prop: pick(['gridTemplateColumns', 'gridTemplateRows']),
+        index: int(0, 2)
+      }
+    ]
+  }
+  const ops: Op[] = [{ op: 'beginNodePreview', label: pick(['Update', 'Resize']) }]
+  for (let k = int(1, 3); k > 0; k--) {
+    const changes: Op = {}
+    if (random() < 0.5) changes.width = int(1, 150)
+    if (random() < 0.4) changes.height = int(1, 120)
+    if (random() < 0.3) changes.x = int(-20, 200)
+    if (random() < 0.2) changes.itemSpacing = pick([0, 4, 9])
+    if (random() < 0.15) changes.layoutGrow = pick([0, 1])
+    if (random() < 0.1) changes.visible = random() < 0.5
+    ops.push({ op: 'previewUpdate', id: pick(all), changes })
+  }
+  ops.push({ op: random() < 0.75 ? 'previewCommit' : 'previewCancel' })
+  return ops
+}
+
 const lines = [
   ...HAND,
   ...generated(SEED, GENERATED, 'updateNode'),
-  ...generated(SEED + 1, EDITOR_GENERATED, 'editorUpdateNode')
+  ...generated(SEED + 1, EDITOR_GENERATED, 'editorUpdateNode'),
+  ...PREVIEW_HAND,
+  ...generated(SEED + 2, PREVIEW_GENERATED, 'editorUpdateNode', true)
 ].map((ops) =>
   JSON.stringify({ fn: 'runEditorE2Script', args: [JSON.stringify(ops)] })
 )

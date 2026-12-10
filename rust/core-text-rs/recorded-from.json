@@ -1,0 +1,15 @@
+{
+  "unit": "packages/core/src/text/",
+  "files": 49,
+  "fingerprint": "d67a182653fb2290",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 5268,
+  "cases_hash": "5fe1f9105b255397",
+  "generated": 5268,
+  "dropped": 0,
+  "inapplicable": 0
+}

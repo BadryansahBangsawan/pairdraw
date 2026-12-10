@@ -1,0 +1,2186 @@
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-TW"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-HK"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-MO"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-SG"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh_Hant"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh_Hans_CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hani-TW"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hani"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hani-HK"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ja"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ja-JP"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ko"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ko-KR"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ja-Hani"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ko-Hani"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["yue"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["yue-Hans"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["cmn"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["cmn-TW"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["cmn-Hant"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-yue"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["en"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-Hant"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-TW"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-JP"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-KR"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-Hani"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["nan"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["hak"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["wuu"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["lzh"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-guoyu"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-min-nan"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["i-default"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["x-private"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Latn"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ja-Kana"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["jpn"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["kor"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zho"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["chi"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["iw"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["in"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh--CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["123"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-CN-u-ca-chinese"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hant-CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ZH-hant"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["qaa"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-cmn-Hans"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["sgn-CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-x-foo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["art-lojban"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["en-GB-oed"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["no-bok"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-hakka"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-xiang"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ja-Latn"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ko-Kore"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ja-Jpan"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Bopo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-Bopo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-Kana"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-Hira"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-Hang"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-MO"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-SG"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-HK"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["gan"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["hsn"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["cjy"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["mnp"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["cdo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hans-TW"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hant-SG"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ii"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ug"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["za"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["bo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["mn-CN"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["root"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["und-u-rg-twzzzz"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-u-rg-twzzzz"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-TW-u-sd-twtpe"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["en-Hant"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["fr-Hans"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ain"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["ryu"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["jbo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["tw"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-CN-x-private"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-Hant-t-en"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["zh-SG-1994"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["sr-Latn"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["mo"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["sh"]}
+{"fn": "cjkFallbackScriptForLanguage", "args": ["cnr"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e2d", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u4e2d"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u4e2d"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5011", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u5011"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u5011"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4eec", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u4eec"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u4eec"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u53f0", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u53f0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u53f0"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u81fa", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u81fa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u81fa"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5f8c", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u5f8c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u5f8c"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u540e", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u540e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u540e"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9aee", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u9aee"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u9aee"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u767c", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u767c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u767c"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3042", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u3042"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u3042"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30a2", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u30a2"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u30a2"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3105", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u3105"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u3105"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud55c", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\ud55c"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\ud55c"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u1100", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u1100"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u1100"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uac00", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\uac00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\uac00"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0639", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u0639"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u0639"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u05d0", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u05d0"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u05d0"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0e01", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u0e01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u0e01"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u0915", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u0915"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u0915"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["a", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "a"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "a"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3001", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u3001"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u3001"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3002", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u3002"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u3002"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\uff01", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\uff01"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\uff01"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud840\udc00", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\ud840\udc00"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\ud840\udc00"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\ud869\udea5", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\ud869\udea5"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\ud869\udea5"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u9b31", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u9b31"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u9b31"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u90c1", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u90c1"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u90c1"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u4e7e", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u4e7e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u4e7e"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u5e72", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u5e72"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u5e72"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3006", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u3006"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u3006"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u3005", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u3005"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u3005"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fc", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u30fc"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u30fc"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u30fb", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u30fb"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u30fb"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8c48", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u8c48"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u8c48"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u6587", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u6587"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u6587"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8a9e", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u8a9e"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u8a9e"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8bf4", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u8bf4"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u8bf4"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", null]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", "zh-TW"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", "ja"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", "ko"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", "zh-CN"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", "yue"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", "en"]}
+{"fn": "fontFallbackScriptForCharacter", "args": ["\u8aaa", ""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-sc", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-tc", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-jp", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["cjk-kr", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["arabic", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["hebrew", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["thai", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["devanagari", "\u8aaa"]}
+{"fn": "fallbackDrawsCharacter", "args": ["other", "\u8aaa"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7d5b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7ee6"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u64cb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6321"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u856d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8427"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9858"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u613f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5538"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5ff5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5878"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud86e\udf5f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud862\ude95"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud862\ude95"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u91cb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u91ca"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5c07"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5c06"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7ff9"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7fd8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9376"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9536"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5665"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u54dd"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8ef9"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8f75"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6ef8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6d52"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u528a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u523d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5ad7"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u59aa"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8a1d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8bb6"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u88ca"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8885"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5834"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u573a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u71b1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u70ed"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5b6b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5b59"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9255"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94b7"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8988"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6838"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5678"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5428"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud863\udd8f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud863\udd8f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u92dd"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u950a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6134"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6006"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6fa9"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6cf6"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u96dc"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6742"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u969b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9645"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u56a8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5499"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9338"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94fc"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9396"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9501"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8594"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8537"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u558e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u359e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6f7f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6da0"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5412"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u54a4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9285"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94dc"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u61e4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u393d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u79a1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7943"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u88e1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u91cc"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6436"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u62a2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u91fe"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u497a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5f65"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5f66"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9307"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u952b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7c60"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7b3c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u92a8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94f5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud860\udfae"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud860\udfae"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9a04"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud86d\ude27"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6a13"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u697c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5da8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5cc3"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9369"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9518"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9308"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9529"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u97dc"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u97ec"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6abb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u69db"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u816b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u80bf"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5ca1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5188"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9239"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94cd"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9beb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9cb0"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u56b4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u4e25"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u92cf"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94d7"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5680"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u549b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u95c7"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6697"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6dd2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u51c4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d99"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d75"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u99f0"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9a83"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u913a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u909d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u89b2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u89d0"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud846\udc83"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u36e0"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7d06"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7ea1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8b2d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8c2b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8acd"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8be4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7f4e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u575b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7b4d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7b0b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7296"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8366"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud855\uddb2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud855\uddb2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6a01"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6869"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9b68"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9c80"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud84a\udc3c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud84a\udc3c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u71ed"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u70db"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u596c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5956"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9322"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94b1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7b74"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u41f2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9076"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7ed5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d16"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d4e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7df9"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7f07"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9cec"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u51eb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8aa4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8bef"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u792c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u77fe"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u947d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94bb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u588a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u57ab"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5f6b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u96d5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8f1b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8f86"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u66ab"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6682"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9eac"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud853\udff2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7def"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7eac"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u64e1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u62ac"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8ce6"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d4b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8949"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u88e5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u52d5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u52a8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9935"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5582"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u58de"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u574f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9f59"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9f85"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9296"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u94e2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u931b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u951b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud851\ude00"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud851\ude00"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud862\udd3b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud862\udd30"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7d05"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7ea2"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7dde"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7f0e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9b0d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u80e1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7e39"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7f25"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u93e1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u955c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8da8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d8b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9354"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9537"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud856\udfe4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud856\udfe4"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8ae1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8c25"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u580a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u57a9"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud866\udccf"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud866\udccf"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5bf5"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5ba0"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7647"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u75eb"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8b96"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8c36"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9b31"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u90c1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u990f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u997b"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u56d1"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5631"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5695"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u565c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9d07"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9e28"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9b8a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9c8c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7c6e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7ba9"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9834"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9895"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9343"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u952a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u99ff"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9a8f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud862\udf46"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud872\udf76"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8a86"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8bd3"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u78da"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7816"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9c13"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9cc3"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8466"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u82c7"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9936"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9989"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7e23"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u53bf"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u50be"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u503e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8b0a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8c0e"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u7e76"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud86c\udd37"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6725"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud859\udee8"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9583"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u95ea"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5f54"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5f55"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d0d"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u8d61"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5674"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u55b7"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6f3f"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6d46"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u9f7c"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\ud873\ude93"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u792a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u783a"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u6191"]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u51ed"]}
+{"fn": "isTraditionalOnlyHan", "args": [""]}
+{"fn": "isTraditionalOnlyHan", "args": ["\u5011\u4eec"]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [128512]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [127482, 127480]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [10084, 65039]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [128104, 8205, 128105, 8205, 128103]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": []}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": null}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [65.5]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [-1]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [1114112]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": ["65"]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [55296]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [55357, 56832]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [true]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [null]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": "abc"}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": 0}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": 5}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": {}}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": {"a": 1}}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": ""}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [1114111]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [1e+21]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [{"$num": "NaN"}]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [{"$num": "-0"}]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [[65]]}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": [[1, 2]]}]}
+{"fn": "emojiText", "args": [{}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": {"$bytes": [65, 66]}}]}
+{"fn": "emojiText", "args": [{"emojiCodePoints": {"$set": [65, 66]}}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 7]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 7]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 8]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 8]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 9]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 9]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u0937\u0924\u094d\u0930\u093f\u092f", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 6]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 6]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 7]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 7]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 7]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 7]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 8]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 8]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 9]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 9]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 7]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 7]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 8]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 8]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 9]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 9]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\uddfa\ud83c\uddf8\ud83c\uddef\ud83c\uddf5", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\r\n\r\n", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["e\u0301\u0302x", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\uac01\ud55c", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u1100\u1161\u11a8", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 6]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 6]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 7]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 7]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83d\udc4d\ud83c\udffd\ud83d\udc4d", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u200db", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u200db", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0e01\u0e48\u0e33", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u09ac\u09cd\u09af\u09be", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0915\u094d\u200d\u0937", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 6]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 6]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 7]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 7]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 8]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 8]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\ud83c\udff3\ufe0f\u200d\ud83c\udf08x", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["\u0600a", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["\u0600a", {"$num": "-0"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", -1]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", -1]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 0]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 0]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 1]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 1]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 5]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 5]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 2]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 2]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 3]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 3]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 4]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 4]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", 1.5]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", 1.5]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "NaN"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "NaN"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "-Infinity"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "-Infinity"}]}
+{"fn": "nextGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "-0"}]}
+{"fn": "previousGraphemeBoundary", "args": ["a\u0308\u0308", {"$num": "-0"}]}
+{"fn": "normalizeLinkURL", "args": ["example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["example.com"]}
+{"fn": "normalizeLinkURL", "args": ["http://example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["http://example.com"]}
+{"fn": "normalizeLinkURL", "args": ["HTTPS://Example.COM/a b"]}
+{"fn": "isOpenableLinkURL", "args": ["HTTPS://Example.COM/a b"]}
+{"fn": "normalizeLinkURL", "args": ["mailto:"]}
+{"fn": "isOpenableLinkURL", "args": ["mailto:"]}
+{"fn": "normalizeLinkURL", "args": ["mailto:a@b.c"]}
+{"fn": "isOpenableLinkURL", "args": ["mailto:a@b.c"]}
+{"fn": "normalizeLinkURL", "args": ["MAILTO:x"]}
+{"fn": "isOpenableLinkURL", "args": ["MAILTO:x"]}
+{"fn": "normalizeLinkURL", "args": ["hello@example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["hello@example.com"]}
+{"fn": "normalizeLinkURL", "args": ["a@b"]}
+{"fn": "isOpenableLinkURL", "args": ["a@b"]}
+{"fn": "normalizeLinkURL", "args": ["a@.b"]}
+{"fn": "isOpenableLinkURL", "args": ["a@.b"]}
+{"fn": "normalizeLinkURL", "args": ["a@b."]}
+{"fn": "isOpenableLinkURL", "args": ["a@b."]}
+{"fn": "normalizeLinkURL", "args": ["a@b.c/d"]}
+{"fn": "isOpenableLinkURL", "args": ["a@b.c/d"]}
+{"fn": "normalizeLinkURL", "args": ["//example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["//example.com"]}
+{"fn": "normalizeLinkURL", "args": ["//"]}
+{"fn": "isOpenableLinkURL", "args": ["//"]}
+{"fn": "normalizeLinkURL", "args": ["https://"]}
+{"fn": "isOpenableLinkURL", "args": ["https://"]}
+{"fn": "normalizeLinkURL", "args": ["http://[::1]"]}
+{"fn": "isOpenableLinkURL", "args": ["http://[::1]"]}
+{"fn": "normalizeLinkURL", "args": ["http://[::1"]}
+{"fn": "isOpenableLinkURL", "args": ["http://[::1"]}
+{"fn": "normalizeLinkURL", "args": ["https://b\u00fccher.de"]}
+{"fn": "isOpenableLinkURL", "args": ["https://b\u00fccher.de"]}
+{"fn": "normalizeLinkURL", "args": ["https://xn--bcher-kva.de"]}
+{"fn": "isOpenableLinkURL", "args": ["https://xn--bcher-kva.de"]}
+{"fn": "normalizeLinkURL", "args": ["https://exa%41mple.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://exa%41mple.com"]}
+{"fn": "normalizeLinkURL", "args": ["javascript:alert(1)"]}
+{"fn": "isOpenableLinkURL", "args": ["javascript:alert(1)"]}
+{"fn": "normalizeLinkURL", "args": ["data:text/html,x"]}
+{"fn": "isOpenableLinkURL", "args": ["data:text/html,x"]}
+{"fn": "normalizeLinkURL", "args": ["file:///etc/passwd"]}
+{"fn": "isOpenableLinkURL", "args": ["file:///etc/passwd"]}
+{"fn": "normalizeLinkURL", "args": ["ftp://x.com"]}
+{"fn": "isOpenableLinkURL", "args": ["ftp://x.com"]}
+{"fn": "normalizeLinkURL", "args": ["localhost:3000"]}
+{"fn": "isOpenableLinkURL", "args": ["localhost:3000"]}
+{"fn": "normalizeLinkURL", "args": ["example.com:8080/x"]}
+{"fn": "isOpenableLinkURL", "args": ["example.com:8080/x"]}
+{"fn": "normalizeLinkURL", "args": ["a:1"]}
+{"fn": "isOpenableLinkURL", "args": ["a:1"]}
+{"fn": "normalizeLinkURL", "args": ["tel:123"]}
+{"fn": "isOpenableLinkURL", "args": ["tel:123"]}
+{"fn": "normalizeLinkURL", "args": ["  example.com  "]}
+{"fn": "isOpenableLinkURL", "args": ["  example.com  "]}
+{"fn": "normalizeLinkURL", "args": ["exa mple.com"]}
+{"fn": "isOpenableLinkURL", "args": ["exa mple.com"]}
+{"fn": "normalizeLinkURL", "args": ["\u00a0example.com\u3000"]}
+{"fn": "isOpenableLinkURL", "args": ["\u00a0example.com\u3000"]}
+{"fn": "normalizeLinkURL", "args": ["https://example.com\u2028"]}
+{"fn": "isOpenableLinkURL", "args": ["https://example.com\u2028"]}
+{"fn": "normalizeLinkURL", "args": ["https://user:pw@host.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://user:pw@host.com"]}
+{"fn": "normalizeLinkURL", "args": ["http://1.2.3.4"]}
+{"fn": "isOpenableLinkURL", "args": ["http://1.2.3.4"]}
+{"fn": "normalizeLinkURL", "args": ["http://0x7f.1"]}
+{"fn": "isOpenableLinkURL", "args": ["http://0x7f.1"]}
+{"fn": "normalizeLinkURL", "args": ["http://256.256.256.256"]}
+{"fn": "isOpenableLinkURL", "args": ["http://256.256.256.256"]}
+{"fn": "normalizeLinkURL", "args": ["https://a..b"]}
+{"fn": "isOpenableLinkURL", "args": ["https://a..b"]}
+{"fn": "normalizeLinkURL", "args": ["https://-a.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://-a.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://a_b.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://a_b.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://%00.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://%00.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://ex\u00adample.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://ex\u00adample.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://\uff25\uff38\uff21\uff2d\uff30\uff2c\uff25.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://\uff25\uff38\uff21\uff2d\uff30\uff2c\uff25.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://example.com:99999"]}
+{"fn": "isOpenableLinkURL", "args": ["https://example.com:99999"]}
+{"fn": "normalizeLinkURL", "args": ["https://example.com:65535"]}
+{"fn": "isOpenableLinkURL", "args": ["https://example.com:65535"]}
+{"fn": "normalizeLinkURL", "args": ["mailto:?subject=x"]}
+{"fn": "isOpenableLinkURL", "args": ["mailto:?subject=x"]}
+{"fn": "normalizeLinkURL", "args": ["mailto:%20"]}
+{"fn": "isOpenableLinkURL", "args": ["mailto:%20"]}
+{"fn": "normalizeLinkURL", "args": ["http:example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["http:example.com"]}
+{"fn": "normalizeLinkURL", "args": ["https:/example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https:/example.com"]}
+{"fn": "normalizeLinkURL", "args": ["http:\\\\example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["http:\\\\example.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://\u0130.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://\u0130.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://fa\u00df.de"]}
+{"fn": "isOpenableLinkURL", "args": ["https://fa\u00df.de"]}
+{"fn": "normalizeLinkURL", "args": ["https://\u03c2.com"]}
+{"fn": "isOpenableLinkURL", "args": ["https://\u03c2.com"]}
+{"fn": "normalizeLinkURL", "args": ["https://a.b/\ud83d\ude00"]}
+{"fn": "isOpenableLinkURL", "args": ["https://a.b/\ud83d\ude00"]}
+{"fn": "normalizeLinkURL", "args": ["@example.com"]}
+{"fn": "isOpenableLinkURL", "args": ["@example.com"]}
+{"fn": "normalizeLinkURL", "args": ["a@b@c.d"]}
+{"fn": "isOpenableLinkURL", "args": ["a@b@c.d"]}
+{"fn": "normalizeLinkURL", "args": ["x@y.z:80"]}
+{"fn": "isOpenableLinkURL", "args": ["x@y.z:80"]}
+{"fn": "normalizeLinkURL", "args": ["ab+c://x"]}
+{"fn": "isOpenableLinkURL", "args": ["ab+c://x"]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "UPPER"]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "LOWER"]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "TITLE"]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["hello wORLD", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "UPPER"]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "LOWER"]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "TITLE"]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["stra\u00dfe \u00df", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u01c6emal \u01c5", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u0130stanbul \u0131i", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u0149 \u01f0", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "UPPER"]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "LOWER"]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "TITLE"]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["3d model 2nd", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["don't stop", "UPPER"]}
+{"fn": "transformTextCase", "args": ["don't stop", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["don't stop", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["don't stop", "LOWER"]}
+{"fn": "transformTextCase", "args": ["don't stop", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["don't stop", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["don't stop", "TITLE"]}
+{"fn": "transformTextCase", "args": ["don't stop", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["don't stop", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["don't stop", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["don't stop", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["don't stop", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["don't stop", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["don't stop", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["don't stop", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "UPPER"]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "LOWER"]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "TITLE"]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["e\u0301cole", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\ufb01ne \ufb02ow", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u2168 \u2178", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\ud801\udc00\ud801\udc28 test", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u02bcn", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "UPPER"]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "LOWER"]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "TITLE"]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["a.b-c_d", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u01c8", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u01c8", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u01c8", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u01c8", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u01c8", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u01c8", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u01c8", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u01c8", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u01c8", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u01c8", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u01c8", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u01c8", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u01c8", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u01c8", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u01c8", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u0390", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u0390", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u0390", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u0390", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u0390", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u0390", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u0390", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u0390", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u0390", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u0390", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u0390", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u0390", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u0390", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u0390", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u0390", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\ufb00", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\ufb00", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\ufb00", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\ufb00", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\ufb00", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\ufb00", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\ufb00", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\ufb00", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\ufb00", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\ufb00", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\ufb00", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\ufb00", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\ufb00", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\ufb00", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\ufb00", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "UPPER"]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "LOWER"]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "TITLE"]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["a\u03a3 b", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u03a3", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u03a3", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u03a3", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u03a3", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u03a3", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u03a3", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u03a3", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u03a3", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u03a3", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u03a3", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u03a3", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u03a3", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u03a3", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u03a3", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u03a3", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u03a3\u03a3", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u03ac\u03c3", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u4e2d\u6587 abc", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["123abc", "UPPER"]}
+{"fn": "transformTextCase", "args": ["123abc", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["123abc", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["123abc", "LOWER"]}
+{"fn": "transformTextCase", "args": ["123abc", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["123abc", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["123abc", "TITLE"]}
+{"fn": "transformTextCase", "args": ["123abc", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["123abc", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["123abc", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["123abc", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["123abc", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["123abc", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["123abc", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["123abc", "SMALL_CAPS", false]}
+{"fn": "transformTextCase", "args": ["\u0345x", "UPPER"]}
+{"fn": "transformTextCase", "args": ["\u0345x", "UPPER", true]}
+{"fn": "transformTextCase", "args": ["\u0345x", "UPPER", false]}
+{"fn": "transformTextCase", "args": ["\u0345x", "LOWER"]}
+{"fn": "transformTextCase", "args": ["\u0345x", "LOWER", true]}
+{"fn": "transformTextCase", "args": ["\u0345x", "LOWER", false]}
+{"fn": "transformTextCase", "args": ["\u0345x", "TITLE"]}
+{"fn": "transformTextCase", "args": ["\u0345x", "TITLE", true]}
+{"fn": "transformTextCase", "args": ["\u0345x", "TITLE", false]}
+{"fn": "transformTextCase", "args": ["\u0345x", "ORIGINAL"]}
+{"fn": "transformTextCase", "args": ["\u0345x", "ORIGINAL", true]}
+{"fn": "transformTextCase", "args": ["\u0345x", "ORIGINAL", false]}
+{"fn": "transformTextCase", "args": ["\u0345x", "SMALL_CAPS"]}
+{"fn": "transformTextCase", "args": ["\u0345x", "SMALL_CAPS", true]}
+{"fn": "transformTextCase", "args": ["\u0345x", "SMALL_CAPS", false]}
+{"fn": "mayHoldEmoji", "args": ["hello wORLD"]}
+{"fn": "mayHoldEmoji", "args": ["\u03a3\u0391\u03a3 \u039f\u0394\u039f\u03a3"]}
+{"fn": "mayHoldEmoji", "args": ["stra\u00dfe \u00df"]}
+{"fn": "mayHoldEmoji", "args": ["\u01c6emal \u01c5"]}
+{"fn": "mayHoldEmoji", "args": ["\u0130stanbul \u0131i"]}
+{"fn": "mayHoldEmoji", "args": ["\u0149 \u01f0"]}
+{"fn": "mayHoldEmoji", "args": ["3d model 2nd"]}
+{"fn": "mayHoldEmoji", "args": ["don't stop"]}
+{"fn": "mayHoldEmoji", "args": ["e\u0301cole"]}
+{"fn": "mayHoldEmoji", "args": ["\ufb01ne \ufb02ow"]}
+{"fn": "mayHoldEmoji", "args": ["\u2168 \u2178"]}
+{"fn": "mayHoldEmoji", "args": ["\ud801\udc00\ud801\udc28 test"]}
+{"fn": "mayHoldEmoji", "args": ["\u02bcn"]}
+{"fn": "mayHoldEmoji", "args": ["a.b-c_d"]}
+{"fn": "mayHoldEmoji", "args": ["\u01c8"]}
+{"fn": "mayHoldEmoji", "args": ["\u0390"]}
+{"fn": "mayHoldEmoji", "args": ["\ufb00"]}
+{"fn": "mayHoldEmoji", "args": ["a\u03a3 b"]}
+{"fn": "mayHoldEmoji", "args": ["\u03a3"]}
+{"fn": "mayHoldEmoji", "args": ["\u03a3\u03a3"]}
+{"fn": "mayHoldEmoji", "args": ["\u03ac\u03c3"]}
+{"fn": "mayHoldEmoji", "args": ["\u4e2d\u6587 abc"]}
+{"fn": "mayHoldEmoji", "args": ["123abc"]}
+{"fn": "mayHoldEmoji", "args": ["\u0345x"]}
+{"fn": "mayHoldEmoji", "args": ["\ud83c\uddfa"]}
+{"fn": "mayHoldEmoji", "args": ["\ud83d\ude00"]}
+{"fn": "mayHoldEmoji", "args": ["\u00a9"]}
+{"fn": "mayHoldEmoji", "args": ["#"]}
+{"fn": "mayHoldEmoji", "args": ["a"]}
+{"fn": "textHasFallbackScript", "args": ["abc"]}
+{"fn": "textHasFallbackScript", "args": ["\u0645\u0631\u062d\u0628\u0627"]}
+{"fn": "textHasFallbackScript", "args": ["\u05e9\u05dc\u05d5\u05dd"]}
+{"fn": "textHasFallbackScript", "args": ["\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35"]}
+{"fn": "textHasFallbackScript", "args": ["\u0928\u092e\u0938\u094d\u0924\u0947"]}
+{"fn": "textHasFallbackScript", "args": ["\u4e2d"]}
+{"fn": "textHasFallbackScript", "args": ["\u3042"]}
+{"fn": "textHasFallbackScript", "args": ["\ud55c"]}
+{"fn": "textHasFallbackScript", "args": ["\u3105"]}
+{"fn": "textHasFallbackScript", "args": ["\u3001"]}
+{"fn": "textHasFallbackScript", "args": ["\uff71"]}
+{"fn": "cjkLocalFallbackFamilies", "args": ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"]}
+{"fn": "fontFallbackManifest", "args": ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"]}
+{"fn": "cjkLocalFallbackFamilies", "args": ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)"]}
+{"fn": "fontFallbackManifest", "args": ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)"]}
+{"fn": "cjkLocalFallbackFamilies", "args": ["Mozilla/5.0 (X11; Linux x86_64)"]}
+{"fn": "fontFallbackManifest", "args": ["Mozilla/5.0 (X11; Linux x86_64)"]}
+{"fn": "cjkLocalFallbackFamilies", "args": [""]}
+{"fn": "fontFallbackManifest", "args": [""]}
+{"fn": "cjkLocalFallbackFamilies", "args": ["MacWindows"]}
+{"fn": "fontFallbackManifest", "args": ["MacWindows"]}

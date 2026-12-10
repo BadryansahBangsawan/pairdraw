@@ -1,0 +1,530 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/core/src/text/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-text-rs",
+  "exports": [
+    {
+      "name": "transformTextCase",
+      "file": "packages/core/src/text/case.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "textCase",
+          "ts_type": "('ORIGINAL' | 'UPPER' | 'LOWER' | 'TITLE')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "continuesWord",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textHasFallbackScript",
+      "file": "packages/core/src/text/coverage.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "emojiText",
+      "file": "packages/core/src/text/emoji.ts",
+      "line": 14,
+      "params": [
+        {
+          "name": "glyph",
+          "ts_type": "Pick<DerivedTextGlyph, 'emojiCodePoints'>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mayHoldEmoji",
+      "file": "packages/core/src/text/emoji.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fallbackDrawsCharacter",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "(| 'cjk'\n  | 'cjk-sc'\n  | 'cjk-tc'\n  | 'cjk-jp'\n  | 'cjk-kr'\n  | 'arabic'\n  | 'hebrew'\n  | 'thai'\n  | 'devanagari')",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "character",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isTraditionalOnlyHan",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "character",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fontFallbackScriptForCharacter",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 90,
+      "params": [
+        {
+          "name": "char",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "language",
+          "ts_type": "string | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(| 'cjk'\n  | 'cjk-sc'\n  | 'cjk-tc'\n  | 'cjk-jp'\n  | 'cjk-kr'\n  | 'arabic'\n  | 'hebrew'\n  | 'thai'\n  | 'devanagari') | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cjkFallbackScriptForLanguage",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 111,
+      "params": [
+        {
+          "name": "language",
+          "ts_type": "string | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Extract<(| 'cjk'\n  | 'cjk-sc'\n  | 'cjk-tc'\n  | 'cjk-jp'\n  | 'cjk-kr'\n  | 'arabic'\n  | 'hebrew'\n  | 'thai'\n  | 'devanagari'), 'cjk-sc' | 'cjk-tc' | 'cjk-jp' | 'cjk-kr'> | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cjkLocalFallbackFamilies",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 160,
+      "params": [
+        {
+          "name": "userAgent",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fontFallbackManifest",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 265,
+      "params": [
+        {
+          "name": "userAgent",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "Record<(| 'cjk'\n  | 'cjk-sc'\n  | 'cjk-tc'\n  | 'cjk-jp'\n  | 'cjk-kr'\n  | 'arabic'\n  | 'hebrew'\n  | 'thai'\n  | 'devanagari'), FontFallbackManifestEntry>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nextGraphemeBoundary",
+      "file": "packages/core/src/text/graphemes.ts",
+      "line": 8,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "index",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "previousGraphemeBoundary",
+      "file": "packages/core/src/text/graphemes.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "index",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeLinkURL",
+      "file": "packages/core/src/text/hyperlink.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isOpenableLinkURL",
+      "file": "packages/core/src/text/hyperlink.ts",
+      "line": 38,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "textCaseSegments",
+      "file": "packages/core/src/text/case.ts",
+      "line": 43,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shownTextSlice",
+      "file": "packages/core/src/text/case.ts",
+      "line": 64,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shownText",
+      "file": "packages/core/src/text/case.ts",
+      "line": 80,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shownCharacters",
+      "file": "packages/core/src/text/case.ts",
+      "line": 93,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "nodeStyle",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 86,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "characterStyles",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 114,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "styleRunsWithPatch",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 193,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "textStyleChanges",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 238,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "layerTextStyleChanges",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 271,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "mixedTextStyleKeys",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 286,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "shownTextStyle",
+      "file": "packages/core/src/text/character-style.ts",
+      "line": 331,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textNeedsFallbackScript",
+      "file": "packages/core/src/text/coverage.ts",
+      "line": 71,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textFallbackScriptsWithoutCoverage",
+      "file": "packages/core/src/text/coverage.ts",
+      "line": 87,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textNeededFallbackScripts",
+      "file": "packages/core/src/text/coverage.ts",
+      "line": 100,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "TextEditor",
+      "file": "packages/core/src/text/editor.ts",
+      "line": 37,
+      "reason": "class: public field `caretVisible`, accessor `state`, accessor `isActive`, accessor `nodeId`, accessor `caretIndex`"
+    },
+    {
+      "name": "canDrawPlatformEmoji",
+      "file": "packages/core/src/text/emoji.ts",
+      "line": 19,
+      "reason": "reads the OffscreenCanvas global (environment)"
+    },
+    {
+      "name": "savedEmojiCharacters",
+      "file": "packages/core/src/text/emoji.ts",
+      "line": 31,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "fontFallbackEntry",
+      "file": "packages/core/src/text/fallbacks.ts",
+      "line": 305,
+      "reason": "an Object.prototype key (constructor, toString, __proto__) returns that prototype member, a function or Object.prototype, which a Rust result cannot be"
+    },
+    {
+      "name": "hyperlinkSpans",
+      "file": "packages/core/src/text/hyperlink.ts",
+      "line": 59,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hyperlinkSpanAt",
+      "file": "packages/core/src/text/hyperlink.ts",
+      "line": 78,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "hyperlinkInRange",
+      "file": "packages/core/src/text/hyperlink.ts",
+      "line": 94,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "styleRunsWithHyperlink",
+      "file": "packages/core/src/text/hyperlink.ts",
+      "line": 119,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "getTextOutlineSupport",
+      "file": "packages/core/src/text/outlines.ts",
+      "line": 138,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "textNodeToOutlineLayout",
+      "file": "packages/core/src/text/outlines.ts",
+      "line": 292,
+      "reason": "uses `SceneNode`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "resolveFontReadiness",
+      "file": "packages/core/src/text/prepare.ts",
+      "line": 67,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "listDocumentFonts",
+      "file": "packages/core/src/text/replace-fonts.ts",
+      "line": 62,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "replaceDocumentFonts",
+      "file": "packages/core/src/text/replace-fonts.ts",
+      "line": 165,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "getStyleAt",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 6,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "applyStyleToRange",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 28,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "removeStyleFromRange",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 44,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "selectionHasStyle",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 65,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "insertedStyleAt",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 110,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "insertRunsWithStyle",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 127,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "adjustRunsForDelete",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 163,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "runsAfterTyping",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 198,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "toggleBoldInRange",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 211,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "toggleItalicInRange",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 243,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    },
+    {
+      "name": "toggleDecorationInRange",
+      "file": "packages/core/src/text/style-runs.ts",
+      "line": 271,
+      "reason": "uses `StyleRun`, which mentions `TEXT_BINDABLE_FIELDS`, a class or library type"
+    }
+  ],
+  "end_state": "scaffold"
+}

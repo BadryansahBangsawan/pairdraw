@@ -101,7 +101,11 @@ fn run(act: Act) -> Program<Act> {
 }
 
 /// `inStackOrder(graph, nodes, parentId)`: siblings bottom to top (a stable sort).
-fn in_stack_order(g: &Graph, nodes: &[SceneNode], parent_id: &JsString) -> Vec<SceneNode> {
+pub(crate) fn in_stack_order(
+    g: &Graph,
+    nodes: &[SceneNode],
+    parent_id: &JsString,
+) -> Vec<SceneNode> {
     let order: Vec<JsString> = g
         .node(parent_id)
         .map(|p| child_ids(p).to_vec())
@@ -204,7 +208,11 @@ impl Editor {
 
     /// `wrapParentId(ctx, nodes)` (container-wrap.ts:43): that parent, claiming an untouched slot
     /// first.
-    fn wrap_parent_id(&mut self, g: &mut Graph, nodes: &[SceneNode]) -> R<Option<JsString>> {
+    pub(crate) fn wrap_parent_id(
+        &mut self,
+        g: &mut Graph,
+        nodes: &[SceneNode],
+    ) -> R<Option<JsString>> {
         let Some(parent_id) = self.wrappable_parent_id(g, nodes) else {
             return Ok(None);
         };

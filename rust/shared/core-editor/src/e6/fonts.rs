@@ -128,3 +128,20 @@ pub(super) fn graph_font_keys_out(g: &Graph, ids: &[String]) -> String {
         .collect();
     format!("[{}]", written.join(","))
 }
+
+/// `loadBoundFonts(ctx, nodeIds)` (editor/text/bound-fonts.ts:38) in a headless editor: it reads
+/// the families each changed text layer binds (`boundFamilies`, which reads
+/// `node.boundVariables.fontFamily`), and the faces it would load arrive asynchronously, after
+/// the command that changed the layers has returned, through `loadFontsForNodes`. That load
+/// changes nothing a command observes, so only the synchronous reads run here.
+pub(crate) fn load_bound_fonts(g: &Graph, ids: &[JsString]) -> crate::R<()> {
+    for id in ids {
+        if let Some(node) = g.node(id)
+            && kind(node) == "TEXT"
+            && node.bound_variables.value().is_none()
+        {
+            return Err(crate::undefined_read("fontFamily"));
+        }
+    }
+    Ok(())
+}

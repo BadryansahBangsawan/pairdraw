@@ -272,19 +272,8 @@ impl Editor {
 
     /// `refreshVariables(scope)` (variables.ts:62).
     pub fn refresh_variables(&mut self, g: &mut Graph, scope: &Scope) -> R<()> {
-        let changed = bindings::reconcile_variable_bindings(g, scope)?;
-        for id in &changed {
-            crate::layout::compute_layout(&mut self.layout, g, id)?;
-            self.run_layout_for_node(g, id)?;
-        }
-        if changed
-            .iter()
-            .any(|id| g.node(id).is_some_and(bindings::binds_font_family))
-        {
-            return Err(unported(
-                "loading the fonts a bound font family names (slice E6)",
-            ));
-        }
+        let changed = self.reconcile_variable_layouts(g, scope)?;
+        crate::e6::load_bound_fonts(g, &changed)?;
         if bindings::scope_icon_frames(g, scope)
             .iter()
             .any(|id| bindings::has_icon_binding(g, id))
@@ -293,6 +282,21 @@ impl Editor {
         }
         self.request_render();
         Ok(())
+    }
+
+    /// `reconcileVariableLayouts(graph, scope)` (layout/variables.ts:13): the layers whose bound
+    /// values changed, each laid out again.
+    pub(crate) fn reconcile_variable_layouts(
+        &mut self,
+        g: &mut Graph,
+        scope: &Scope,
+    ) -> R<Vec<JsString>> {
+        let changed = bindings::reconcile_variable_bindings(g, scope)?;
+        for id in &changed {
+            crate::layout::compute_layout(&mut self.layout, g, id)?;
+            self.run_layout_for_node(g, id)?;
+        }
+        Ok(changed)
     }
 
     fn refresh_ids(&mut self, g: &mut Graph, ids: &[JsString]) -> R<()> {

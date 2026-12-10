@@ -17,15 +17,19 @@ use std::rc::Rc;
 use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::scene::group_bounds::GroupFit;
-use scene_graph::types::{JsString, NodePatch, Val};
+use scene_graph::scene::slots::SlotClaimSnapshot;
+use scene_graph::types::{InstanceOverrideState, JsString, NodePatch, Val};
 use sg_script::encode::{UNDEFINED, enc_js, enc_num, enc_patch};
 use sg_script::read::{field, invalid, node_fields, num, optional_text, text, text_or_null};
 use sg_script::{Op, Script};
 
+use crate::R;
 use crate::driver::with_editor;
-use crate::{R, kind};
 
 pub(crate) use edit::Snapshot;
+pub(crate) use fonts::load_bound_fonts;
+pub(crate) use measure::estimate as estimate_text_size;
+pub(crate) use measure::{path_text_edit_changes, text_auto_resize_changes};
 
 /// The text editing state of a headless editor (`createTextActions`, text.ts:104).
 #[derive(Clone, Debug)]
@@ -53,10 +57,21 @@ impl Default for State {
 /// What an undo step of this slice does.
 #[derive(Clone, Debug)]
 pub enum Act {
-    /// `graph.updateNode(id, patch)` then `runChangedLayout(id, changed)` (nodes.ts:157, :166).
+    /// `graph.updateNode(id, patch)`, `recordInstanceOverride(graph, id, overridden)` when any,
+    /// then `runChangedLayout(id, changed)` (nodes.ts:157).
     Write {
         id: JsString,
         patch: NodePatch,
+        changed: NodePatch,
+        overridden: Vec<JsString>,
+    },
+    /// The inverse of an update (nodes.ts:163): the previous fields, the instance's overrides as
+    /// they were, the slot claim released, then `runChangedLayout(id, changed)`.
+    Restore {
+        id: JsString,
+        previous: NodePatch,
+        owner: Option<(JsString, InstanceOverrideState)>,
+        slot: Option<Rc<SlotClaimSnapshot>>,
         changed: NodePatch,
     },
     /// `redoGroupFit` (`true`) or `undoGroupFit` (`false`) of an update's group fit.
@@ -96,12 +111,7 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 let id = text(op, "id")?;
                 let changes = node_fields(op, "changes")?;
                 with_editor(script, |e| e.guard("updateNode"))?;
-                if g.node(&id).is_some_and(|n| kind(n) == "TEXT") {
-                    with_editor(script, |e| e.update_text_layer(g, &id, &changes))?;
-                } else {
-                    return crate::layout::ops(script, g, name, op)
-                        .unwrap_or_else(|| Ok(UNDEFINED.to_owned()));
-                }
+                with_editor(script, |e| e.update_node(g, &id, &changes))?;
             }
             "editorUpdateNodeWithUndo" => {
                 let id = text(op, "id")?;

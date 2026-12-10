@@ -983,12 +983,138 @@ function previewOps(
   return ops
 }
 
+// --- Lane W: the editor's updateNode on every layer (`layout/update.rs`, nodes.ts:86) and the
+// edits `setReadOnly(true)` ends (create.ts:343). Appended last, so the line numbers that
+// `rust/research/layout-diffs-e2.md` lists stay put. Frames here do not lay out their children.
+const W_STROKE = { ...stroke('INSIDE', 4), cap: 'ROUND', join: 'BEVEL', dashPattern: [2, 2] }
+const W_GET = (...ids: string[]): Op[] => ids.map((id) => ({ op: 'editorGetNode', id }))
+const W_HAND: Op[][] = [
+  // Inside an instance: the edit records an override, the layout runs for the instance.
+  [
+    { op: 'editorCreate' },
+    node('COMPONENT', P, { x: 0, y: 0, width: 100, height: 60 }),
+    rect('0:3', 20, 10, { x: 5, y: 5 }),
+    { op: 'createInstance', componentId: '0:3', parent: P },
+    { op: 'editorUpdateNode', id: '0:6', changes: { width: 40, opacity: 0.5 } },
+    { op: 'editorUpdateNode', id: '0:6', changes: { opacity: 0.5 } },
+    { op: 'editorUpdateNode', id: '0:5', changes: { x: 30 } },
+    ...W_GET('0:5', '0:6'),
+    ...END
+  ],
+  // Strokes rewrite their line fields; a shared style is left.
+  [
+    { op: 'editorCreate' },
+    rect(P, 40, 40, { fillStyleId: 'S:fill', strokeStyleId: 'S:stroke' }),
+    { op: 'editorUpdateNode', id: '0:3', changes: { strokes: [W_STROKE] } },
+    ...W_GET('0:3'),
+    { op: 'editorUpdateNode', id: '0:3', changes: { fills: [] } },
+    { op: 'editorUpdateNode', id: '0:3', changes: { strokeWeight: 1, strokeAlign: 'OUTSIDE' } },
+    ...W_GET('0:3'),
+    ...END
+  ],
+  // Layer modes reconcile the variable layouts inside the layer.
+  [
+    { op: 'editorCreate' },
+    { op: 'addCollection', collection: { id: 'c1', name: 'Theme', modes: [{ modeId: 'm1', name: 'A' }, { modeId: 'm2', name: 'B' }], defaultModeId: 'm1', variableIds: [] } },
+    { op: 'addVariable', variable: { id: 'v1', name: 'size', type: 'FLOAT', collectionId: 'c1', valuesByMode: { m1: 10, m2: 30 }, description: '', hiddenFromPublishing: false } },
+    node('FRAME', P, { x: 0, y: 0, width: 200, height: 100 }),
+    rect('0:3', 10, 10),
+    { op: 'bindVariable', nodeId: '0:4', field: 'width', variableId: 'v1' },
+    { op: 'editorUpdateNode', id: '0:3', changes: { variableModes: { c1: 'm2' } } },
+    ...W_GET('0:3', '0:4'),
+    { op: 'editorUpdateNode', id: '0:3', changes: { variableModes: { c1: 'm1' }, name: 'Themed' } },
+    ...W_GET('0:4'),
+    ...END
+  ],
+  // Going read-only records a nudge run still waiting for its timer.
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 5, y: 5 }),
+    { op: 'select', ids: ['0:3'] },
+    { op: 'nudgeSelected', dx: 3, dy: 0 },
+    { op: 'nudgeSelected', dx: 0, dy: 2 },
+    { op: 'editorState' },
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'editorState' },
+    { op: 'nudgeSelected', dx: 1, dy: 0 },
+    { op: 'editorUpdateNode', id: '0:3', changes: { x: 0 } },
+    { op: 'runLayoutForParents', ids: [P] },
+    { op: 'wrapInAutoLayout' },
+    { op: 'flushNudge' },
+    { op: 'runLayoutForNode', id: '0:3' },
+    { op: 'setReadOnly', readOnly: false },
+    { op: 'undoAction' },
+    ...W_GET('0:3'),
+    ...END
+  ],
+  // Going read-only cancels an open preview.
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 5, y: 5 }),
+    { op: 'beginNodePreview', label: 'Resize' },
+    { op: 'previewUpdate', id: '0:3', changes: { width: 50 } },
+    ...W_GET('0:3'),
+    { op: 'setReadOnly', readOnly: true, comments: true },
+    { op: 'previewClosed' },
+    ...W_GET('0:3'),
+    { op: 'setReadOnly', readOnly: false },
+    { op: 'previewCommit' },
+    ...W_GET('0:3'),
+    ...END
+  ],
+  // `wrapInAutoLayout`: a row of siblings, a column, one layer, nothing, non-siblings.
+  [
+    { op: 'editorCreate' },
+    rect(P, 20, 10, { x: 50, y: 5 }),
+    rect(P, 30, 15, { x: 10, y: 5 }),
+    rect(P, 25, 12, { x: 90, y: 8 }),
+    rect(P, 5, 5, { x: 300, y: 300 }),
+    { op: 'select', ids: ['0:3', '0:4', '0:5'] },
+    { op: 'wrapInAutoLayout' },
+    { op: 'editorGetChildren', id: P },
+    { op: 'editorGetChildren', id: '0:7' },
+    ...W_GET('0:7', '0:3', '0:4', '0:5'),
+    { op: 'undoAction' },
+    { op: 'editorGetChildren', id: P },
+    ...W_GET('0:3', '0:4', '0:5'),
+    { op: 'redoAction' },
+    { op: 'editorGetChildren', id: P },
+    ...W_GET('0:7', '0:3'),
+    { op: 'clearSelection' },
+    { op: 'wrapInAutoLayout' },
+    { op: 'select', ids: ['0:6'] },
+    { op: 'wrapInAutoLayout' },
+    ...W_GET('0:8'),
+    { op: 'select', ids: ['0:6', '0:3'] },
+    { op: 'wrapInAutoLayout' },
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    node('FRAME', P, { x: 0, y: 0, width: 300, height: 300 }),
+    rect('0:3', 20, 10, { x: 10, y: 10 }),
+    rect('0:3', 20, 30, { x: 12, y: 40 }),
+    rect('0:3', 20, 10, { x: 8, y: 90 }),
+    node('ELLIPSE', '0:3', { x: 40, y: 200, width: 10, height: 10, rotation: 30 }),
+    { op: 'select', ids: ['0:7', '0:5', '0:4', '0:6'] },
+    { op: 'wrapInAutoLayout' },
+    { op: 'editorGetChildren', id: '0:3' },
+    { op: 'editorGetChildren', id: '0:8' },
+    ...W_GET('0:8', '0:4', '0:5', '0:6', '0:7'),
+    { op: 'undoAction' },
+    { op: 'editorGetChildren', id: '0:3' },
+    ...W_GET('0:4', '0:7'),
+    ...END
+  ]
+]
+
 const lines = [
   ...HAND,
   ...generated(SEED, GENERATED, 'updateNode'),
   ...generated(SEED + 1, EDITOR_GENERATED, 'editorUpdateNode'),
   ...PREVIEW_HAND,
-  ...generated(SEED + 2, PREVIEW_GENERATED, 'editorUpdateNode', true)
+  ...generated(SEED + 2, PREVIEW_GENERATED, 'editorUpdateNode', true),
+  ...W_HAND
 ].map((ops) =>
   JSON.stringify({ fn: 'runEditorE2Script', args: [JSON.stringify(ops)] })
 )

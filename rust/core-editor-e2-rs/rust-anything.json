@@ -9,7 +9,7 @@
     {
       "name": "runEditorE2Script",
       "file": "e2.ts",
-      "line": 151,
+      "line": 155,
       "params": [
         {
           "name": "script",

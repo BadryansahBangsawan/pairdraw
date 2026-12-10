@@ -6,11 +6,11 @@
 //! the Rust graph holds them.
 
 use js_value::{JsObject, JsValue};
-use scene_graph::scene::Flags;
+use scene_graph::scene::{Flags, Graph};
 use scene_graph::types::JsString;
 use sg_script::encode::{enc_js, enc_num, enc_str, enc_units};
 
-use crate::Editor;
+use crate::{Editor, R};
 
 /// The tools (`Tool`).
 pub const TOOLS: [&str; 20] = [
@@ -378,10 +378,8 @@ pub struct Host {
 #[derive(Clone, Debug)]
 pub struct View {
     pub active_tool: &'static str,
-    /// `state.documentKind` and the graph's `documentKind` (always equal here).
+    /// `state.documentKind`, taken from the graph's `documentKind` when the editor is made.
     pub document_kind: &'static str,
-    /// The graph's `documentColorSpace`.
-    pub color_space: &'static str,
     /// The graph's `enabledLibraries`: `{libraryId, revisionId, enabled}` by library id.
     pub host: Host,
     pub canvas_view: CanvasView,
@@ -410,12 +408,25 @@ pub struct View {
     pub log: Vec<String>,
 }
 
+impl View {
+    /// The view of a new editor: `state.documentKind = graph.documentKind` (create.ts:149).
+    pub fn for_graph(g: &Graph) -> Self {
+        View {
+            document_kind: if g.document_kind == *"board" {
+                "board"
+            } else {
+                "design"
+            },
+            ..View::default()
+        }
+    }
+}
+
 impl Default for View {
     fn default() -> Self {
         View {
             active_tool: "SELECT",
             document_kind: "design",
-            color_space: "srgb",
             host: Host::default(),
             canvas_view: CanvasView::Edit,
             render_version: 0.0,
@@ -649,14 +660,25 @@ impl Editor {
     }
 
     /// `setReadOnly(readOnly, {comments})` (read-only/index.ts:56).
-    pub fn set_read_only(&mut self, read_only: bool, comments: Option<bool>) {
+    pub fn set_read_only(
+        &mut self,
+        g: &mut Graph,
+        read_only: bool,
+        comments: Option<bool>,
+    ) -> R<()> {
         let comments = read_only && comments == Some(true);
         let current = self.view.host;
         if current.read_only == read_only && current.comments.unwrap_or(false) == comments {
-            return;
+            return Ok(());
         }
         if read_only && !current.read_only {
-            // `endEdits`: the pen and pencil give way; nothing else is in progress headless.
+            // `endEdits` (create.ts:344): a nudge run is recorded, previews are cancelled, the
+            // text being edited is committed, and the pen and pencil give way.
+            self.flush_nudge(g)?;
+            self.cancel_node_previews(g)?;
+            if self.e6.editing_text_id.is_some() {
+                self.commit_text_edit();
+            }
             self.set_active_tool("SELECT");
             self.request_render();
             self.request_repaint();
@@ -669,13 +691,15 @@ impl Editor {
         self.set_active_tool(tool);
         self.emit("document:read-only-changed", &[read_only.to_string()]);
         self.request_repaint();
+        Ok(())
     }
 
     /// `setDocumentKind(kind)` (document-settings.ts:65).
-    pub fn set_document_kind(&mut self, kind: &'static str) {
-        if self.view.document_kind == kind {
+    pub fn set_document_kind(&mut self, g: &mut Graph, kind: &'static str) {
+        if g.document_kind == *kind {
             return;
         }
+        g.document_kind = JsString::from(kind);
         self.view.document_kind = kind;
         let tool = self.offered_tool(self.view.active_tool);
         self.set_active_tool(tool);
@@ -684,30 +708,27 @@ impl Editor {
     }
 
     /// `refreshDocumentSettings()` (document-settings.ts:55).
-    pub fn refresh_document_settings(&mut self) {
+    pub fn refresh_document_settings(&mut self, g: &Graph) {
         self.emit("document:libraries-changed", &[]);
-        let space = enc_str(self.view.color_space);
+        let space = enc_units(&g.document_color_space.0);
         self.emit("document:color-space-changed", &[space]);
         self.request_render();
     }
 
-    /// `setDocumentColorSpace(colorSpace, mode)` (color-space.ts:76); converting the colours of
-    /// every layer to the new space is not ported.
+    /// `setDocumentColorSpace(colorSpace, mode)` (color-space.ts:76).
     pub fn set_document_color_space(
         &mut self,
-        _g: &mut scene_graph::scene::Graph,
+        g: &mut Graph,
         space: &'static str,
         mode: &str,
-    ) -> crate::R<()> {
-        if self.view.color_space == space {
+    ) -> R<()> {
+        if g.document_color_space == *space {
             return Ok(());
         }
         if mode == "convert" {
-            return Err(crate::unported(
-                "converting layer colours to another colour space (needs the scene-graph copy helpers)",
-            ));
+            crate::color_space::convert_all(g, space)?;
         }
-        self.view.color_space = space;
+        g.document_color_space = JsString::from(space);
         self.emit("document:color-space-changed", &[enc_str(space)]);
         self.request_render();
         Ok(())
@@ -879,7 +900,7 @@ impl Editor {
             enc_num(v.canvas_version),
             v.canvas_view.encode(),
             enc_opt(v.code_focus_node_id.as_ref()),
-            enc_str(v.color_space),
+            enc_units(&g.document_color_space.0),
             enc_str(v.document_kind),
             enc_opt(v.drop_target_id.as_ref()),
             libraries.join(","),

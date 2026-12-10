@@ -131,9 +131,8 @@ impl Editor {
             self.request_repaint();
         }
         let result = assert_node_editable(g, id).and_then(|()| {
-            let keys: Vec<String> = changes.keys().iter().map(|k| (*k).to_owned()).collect();
             g.run_preview_updates_capturing(&mut capture, |g| {
-                self.update_node_with_layout(g, id, &keys, changes)
+                self.update_node_with_layout(g, id, changes)
             })
         });
         if let Some(p) = self.layout.preview.as_mut() {

@@ -3,9 +3,11 @@
 //! component back into a frame.
 
 use scene_graph::scene::Graph;
-use scene_graph::types::{ComponentPropertyType, JsString, NodeField, NodeType, Record, Slot};
+use scene_graph::types::{
+    ComponentPropertyType, JsString, NodeField, NodePatch, NodeType, Record, Slot,
+};
 
-use crate::{Editor, R, assert_node_editable, kind, patch, truthy_parent, unported};
+use crate::{Editor, R, assert_node_editable, kind, patch, truthy_parent};
 
 /// `canConvertComponentToFrame(graph, node)`: a main component that is not a variant and not a
 /// library's.
@@ -41,21 +43,29 @@ fn collect_instances(g: &Graph, component: &JsString) -> Vec<JsString> {
     found
 }
 
-/// `measurePropertyText` for a text property: text a property gave new characters is measured, which
-/// needs the text engine.
+/// `measurePropertyText(ctx, instanceId, definition)` (properties.ts:38): the text layers a text
+/// property gave new characters take the size the text engine gives them (slice E6).
 pub(super) fn measure_property_text(
-    g: &Graph,
+    g: &mut Graph,
     instance: &JsString,
     definition: &scene_graph::types::ComponentPropertyDefinition,
 ) -> R<()> {
-    if definition.type_ != ComponentPropertyType::Text {
+    if definition.type_ != ComponentPropertyType::Text || g.node(instance).is_none() {
         return Ok(());
     }
     let targets = g.find_component_property_targets(instance, &definition.id)?;
-    if targets.iter().any(|t| t.field.as_str() == "TEXT") {
-        return Err(unported(
-            "measuring the text a component property changed (text engine)",
-        ));
+    for target in targets {
+        if target.field.as_str() != "TEXT" {
+            continue;
+        }
+        let Some(node) = g.node(&target.node) else {
+            continue;
+        };
+        let text = NodePatch(vec![NodeField::Text(crate::slot(&node.text))]);
+        let changes = crate::e6::text_auto_resize_changes(node, &text);
+        if !changes.0.is_empty() {
+            g.update_node(&target.node, changes)?;
+        }
     }
     Ok(())
 }

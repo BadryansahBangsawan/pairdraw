@@ -206,7 +206,10 @@ fn resolved_value_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> N
     updates
 }
 
-fn text_bound_var<'a>(bound: &'a TextBoundVariables, field: &str) -> Option<&'a JsString> {
+pub(super) fn text_bound_var<'a>(
+    bound: &'a TextBoundVariables,
+    field: &str,
+) -> Option<&'a JsString> {
     bound.0.iter().rev().find_map(|entry| {
         let slot = match (field, entry) {
             ("fontFamily", TextBoundVariablesEntry::Fontfamily(s))
@@ -347,37 +350,6 @@ fn resolved_run_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> Nod
     } else {
         NodePatch::default()
     }
-}
-
-/// The families a variable decides for a text layer, on the layer and on its characters
-/// (`boundFamilies`, editor/text/bound-fonts.ts:9): whether there are any.
-pub fn binds_font_family(node: &SceneNode) -> bool {
-    if kind(node) != "TEXT" {
-        return false;
-    }
-    if node
-        .bound_variables
-        .value()
-        .and_then(|r| r.get("fontFamily"))
-        .is_some_and(|id| !id.0.is_empty())
-    {
-        return true;
-    }
-    node.style_runs.value().is_some_and(|runs| {
-        runs.iter().any(|run| {
-            let family = run
-                .style
-                .font_family
-                .value()
-                .is_some_and(|f| !f.0.is_empty());
-            family
-                && run
-                    .style
-                    .bound_variables
-                    .value()
-                    .is_some_and(|b| text_bound_var(b, "fontFamily").is_some())
-        })
-    })
 }
 
 /// `reconcileVariableBindings(graph, scope)` (bindings.ts:384): the layers whose values changed,

@@ -19,11 +19,11 @@
 //! Slice E4 adds components, instances, variants, variations, statuses and play ([`e4`]).
 //!
 //! Not ported yet (each refused with an `Unported` error where TS would go on): measuring text a
-//! component property changed (text engine), undoing an edit that changed the document node and
-//! converting colours to another colour space.
+//! component property changed (text engine) and undoing an edit that changed the document node.
 
 #![forbid(unsafe_code)]
 
+mod color_space;
 pub mod driver;
 pub mod e4;
 pub mod e6;
@@ -83,6 +83,8 @@ pub enum Act {
     Orders(Rc<Vec<(JsString, Vec<JsString>)>>),
     /// A committed node preview's redo (`true`) or undo (`false`) (node-preview.ts:150, slice E2).
     Preview(Rc<layout::PreviewStep>, bool),
+    /// A wrap in a new auto layout frame: redo (`true`) or undo (`false`) (auto-layout-wrap.ts:98).
+    AutoWrap(Rc<layout::AutoWrap>, bool),
     /// A step of slice E4: components, instances, variants, variations and statuses.
     E4(e4::Act),
     /// A step of slice E7: variables and design memory.
@@ -117,6 +119,8 @@ pub struct Editor {
     pub e4: e4::State,
     /// Slice E6's state: the text being edited and its in-edit history.
     pub e6: e6::State,
+    /// Slice E7's state: the counted style source ids.
+    pub e7: e7::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -212,10 +216,11 @@ impl Editor {
             },
             undo: UndoManager::new(None, true),
             selection_events: Vec::new(),
-            view: view::View::default(),
+            view: view::View::for_graph(g),
             layout: Default::default(),
             e4: Default::default(),
             e6: Default::default(),
+            e7: Default::default(),
             live_wraps: Vec::new(),
         })
     }
@@ -409,6 +414,7 @@ impl Editor {
                 .iter()
                 .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
             Act::Preview(step, redo) => self.run_preview_act(g, step, *redo),
+            Act::AutoWrap(wrap, redo) => self.run_auto_wrap_act(g, wrap, *redo),
             Act::E4(act) => self.run_e4_act(g, act),
             Act::E6(act) => self.run_e6_act(g, act),
             Act::E7(act) => self.run_e7_act(g, act),

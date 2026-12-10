@@ -8,7 +8,7 @@ use scene_graph::types::{Field, SceneNode};
 
 use super::derived::{keeps_saved_frame_size, keeps_saved_layout, uses_detached_derived_layout};
 use super::yoga::{BOTTOM, Dim, LEFT, RIGHT, YAlign, YDisplay, YJustify, YNode, YPlace, YTrack, f};
-use super::{children_of, e, flag, kind, mode, num, opt, text_size};
+use super::{children_of, e, flag, kind, mode, num, opt};
 use crate::R;
 
 pub(super) const MAX_LAYOUT_DEPTH: usize = 128;
@@ -1070,7 +1070,7 @@ fn configure_text_leaf_without_measurer(
         let (ew, eh) = if has_stored {
             (w, h)
         } else {
-            text_size::estimate(child, None)
+            crate::e6::estimate_text_size(child, None)
         };
         y.width = Dim::Points(f(ew));
         y.height = Dim::Points(f(eh));
@@ -1098,7 +1098,11 @@ fn configure_text_leaf_without_measurer(
     if has_stored {
         y.height = Dim::Points(f(h));
     } else {
-        y.height = Dim::Points(f(text_size::estimate(child, Some(measurement_width)).1));
+        y.height = Dim::Points(f(crate::e6::estimate_text_size(
+            child,
+            Some(measurement_width),
+        )
+        .1));
     }
 }
 

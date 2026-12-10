@@ -1836,6 +1836,101 @@ function generated(seed: number): Op[][] {
   return scripts
 }
 
+// --- Lane W: text a component property writes, measured through slice E6 --------------------
+// `measurePropertyText` (properties.ts:38) after a property value (:59, :163) and the text source
+// value `componentPropertyTextChanges` (values.ts:31, :56) when a TEXT field is bound or its
+// default changes. The texts size themselves (`textAutoResize`) or keep a fixed box.
+const W_LABEL = { id: 'p1', name: 'Label', type: 'TEXT', defaultValue: 'hi' }
+/** `0:3` Card (texts `0:4` auto width, `0:5` auto height, both driven by `p1`), instance `0:6`. */
+const W_TEXT_DOC: Op[] = [
+  frame(P, 0, 0, 200, 100, { name: 'Card' }),
+  text('0:3', 1, 10, 'hi', { textAutoResize: 'WIDTH_AND_HEIGHT', componentPropertyReferences: [{ propertyId: 'p1', field: 'TEXT' }] }),
+  text('0:3', 1, 40, 'hi', { textAutoResize: 'HEIGHT', fontSize: 20, componentPropertyReferences: [{ propertyId: 'p1', field: 'TEXT' }] }),
+  select('0:3'),
+  { op: 'editorCreateComponent' },
+  upd('0:3', { componentPropertyDefinitions: [W_LABEL] }),
+  { op: 'editorCreateInstance', componentId: '0:3' }
+]
+hand(
+  ...W_TEXT_DOC,
+  { op: 'editorGetChildren', id: '0:6' },
+  { op: 'editorSetInstanceComponentProperty', instanceId: '0:6', propertyId: 'p1', value: 'A much longer label that wraps' },
+  get('0:7'),
+  get('0:8'),
+  { op: 'undoAction' },
+  get('0:7'),
+  get('0:8'),
+  { op: 'redoAction' },
+  get('0:7'),
+  { op: 'editorSetInstanceComponentProperty', instanceId: '0:6', propertyId: 'p1', value: '' },
+  get('0:7'),
+  get('0:8')
+)
+// The default of a TEXT property rewrites the bound texts of the component (properties.ts).
+hand(
+  ...W_TEXT_DOC,
+  { op: 'editorSetComponentPropertyDefault', ownerId: '0:3', propertyId: 'p1', value: 'Default text here' },
+  get('0:4'),
+  get('0:5'),
+  get('0:7'),
+  { op: 'undoAction' },
+  get('0:4'),
+  get('0:5'),
+  { op: 'redoAction' },
+  get('0:4')
+)
+// Binding a TEXT field shows the property's default in the layer, measured.
+hand(
+  frame(P, 0, 0, 200, 100, { name: 'Card' }),
+  text('0:3', 1, 10, 'x', { textAutoResize: 'WIDTH_AND_HEIGHT' }),
+  text('0:3', 1, 40, 'y', { textAutoResize: 'NONE' }),
+  select('0:3'),
+  { op: 'editorCreateComponent' },
+  { op: 'editorCreateComponentProperty', ownerId: '0:3', name: 'Label', type: 'TEXT', defaultValue: 'Bound default' },
+  { op: 'editorBindComponentProperty', nodeId: '0:4', field: 'TEXT', propertyId: 'prop:0000000000000001' },
+  get('0:4'),
+  { op: 'editorBindComponentProperty', nodeId: '0:5', field: 'TEXT', propertyId: 'prop:0000000000000001' },
+  get('0:5'),
+  { op: 'undoAction' },
+  get('0:5'),
+  { op: 'undoAction' },
+  get('0:4'),
+  { op: 'redoAction' },
+  get('0:4'),
+  { op: 'editorExposeComponentProperty', nodeId: '0:5', field: 'TEXT', name: 'Second' },
+  get('0:3'),
+  get('0:5')
+)
+
+// Create slot around layers of a component that are no slot frame: they are wrapped in a new auto
+// layout frame named Slot first (slots/authoring.ts:89-:103, auto-layout-wrap.ts:50).
+hand(
+  frame(P, 0, 0, 200, 100, { name: 'Card' }),
+  rect('0:3', 10, 10),
+  rect('0:3', 40, 12),
+  rect('0:3', 10, 60),
+  select('0:3'),
+  { op: 'editorCreateComponent' },
+  select('0:4', '0:5'),
+  { op: 'editorCreateSlot' },
+  { op: 'editorGetChildren', id: '0:3' },
+  get('0:3'),
+  get('0:7'),
+  get('0:4'),
+  { op: 'undoAction' },
+  { op: 'editorGetChildren', id: '0:3' },
+  get('0:3'),
+  get('0:4'),
+  { op: 'redoAction' },
+  { op: 'editorGetChildren', id: '0:3' },
+  get('0:7'),
+  select('0:6'),
+  { op: 'editorCreateSlot' },
+  get('0:8'),
+  select('0:6', '0:7'),
+  { op: 'editorCreateSlot' }
+)
+
 const lines = [...HAND, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })
 )

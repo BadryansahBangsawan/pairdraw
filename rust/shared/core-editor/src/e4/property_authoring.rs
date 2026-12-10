@@ -6,20 +6,19 @@ use std::rc::Rc;
 
 use scene_graph::scene::Graph;
 use scene_graph::scene::components::InstanceExposureIssue;
+use scene_graph::scene::fields::{self, PatchExt};
 use scene_graph::scene::undo::Program;
 use scene_graph::types::{
     ComponentPropertyDefinition, ComponentPropertyReference,
     ComponentPropertyReferenceField as Kind, ComponentPropertyType, Field, JsString, NodeField,
-    Record, SceneNode, Slot,
+    NodePatch, Record, SceneNode, Slot,
 };
 use sg_script::encode::{enc_ids, enc_js};
 
 use super::Act;
 use super::variants::VariantEdit;
 use crate::text::js_trim;
-use crate::{
-    Act as RootAct, Editor, R, assert_node_editable, kind, node_id, truthy_parent, unported,
-};
+use crate::{Act as RootAct, Editor, R, assert_node_editable, kind, node_id, truthy_parent};
 
 /// `componentAuthoringContext(graph, nodeId)` (context.ts:17).
 pub struct AuthoringContext {
@@ -301,9 +300,24 @@ impl Editor {
                 self.request_render();
                 Ok(())
             }
-            Kind::Text => Err(unported(
-                "writing a text component property's source (text engine)",
-            )),
+            Kind::Text => {
+                // `componentPropertyTextChanges(node, value)` (values.ts:31).
+                let text = NodePatch(vec![NodeField::Text(Slot::Value(value.clone()))]);
+                let changes = text
+                    .spread(&crate::e6::text_auto_resize_changes(node, &text))
+                    .spread(&crate::e6::path_text_edit_changes(node, &text)?);
+                let Some(current) = g.node(&id) else {
+                    return Ok(());
+                };
+                let before = changes
+                    .keys()
+                    .into_iter()
+                    .filter_map(|key| {
+                        fields::get(current, key).or_else(|| fields::undefined_field(key))
+                    })
+                    .collect();
+                self.patch_fields(g, &id, "Change property source", changes.0, before)
+            }
             _ => {
                 let visible = value.spelled() == "true";
                 let before = g

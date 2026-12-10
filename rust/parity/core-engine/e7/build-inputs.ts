@@ -1706,7 +1706,602 @@ function generated(seed: number): Op[][] {
   return scripts
 }
 
-const lines = [...HAND, ...lintHand(), ...generated(SEED), ...generatedLint(SEED + 1)].map((ops) =>
+// --- Lane W: shared styles from the selection and edits of a shared definition
+// (`editor/styles.ts`), and forgetting a link to code (`editor/design-tokens.ts:95`).
+const W_FILL = (r: number, g: number, b: number): Op => ({ type: 'SOLID', color: rgb(r, g, b), opacity: 1, visible: true })
+const W_STROKE = (r: number, g: number, b: number): Op => ({ ...W_FILL(r, g, b), weight: 1, align: 'INSIDE' })
+const W_LINK = (id: string): Op => ({ id, kind: 'css', name: `${id}.css`, snapshot: { 'old:1': { 'old:m': 'sig' } } })
+HAND.push(
+  [
+    { op: 'editorCreateStyleFromSelection', kind: 'fill', name: 'x' },
+    { op: 'editorCreateStyleFromSelection', kind: 'paint', name: 'x' },
+    { op: 'editorCanCreateStyle', kind: 3 },
+    { op: 'editorUpdateSharedStyle', styleId: 's', kind: 'fill', changes: 4 },
+    { op: 'editorUnlinkTokenSource' },
+    { op: 'editorCreate' },
+    // nothing selected, a page selected, a layer with no fills
+    { op: 'editorCanCreateStyle', kind: 'fill' },
+    { op: 'editorCreateStyleFromSelection', kind: 'fill', name: 'x' },
+    rect(P, 0, 0, { fills: [] }),
+    node('TEXT', P, { text: 'Hi', fills: [W_FILL(0, 0, 0)] }),
+    node('FRAME', P, { width: 50, height: 50, fills: [W_FILL(0, 1, 0)], effects: [{ type: 'DROP_SHADOW', color: rgb(0, 0, 0, 0.3), offset: { x: 0, y: 2 }, radius: 4, spread: 0, visible: true }], layoutGrids: [{ pattern: 'GRID', sectionSize: 8, visible: true }] }),
+    rect(P, 10, 10, { fills: [W_FILL(1, 0, 0)], strokes: [W_STROKE(0, 0, 1)] }),
+    { op: 'select', ids: ['0:3'] },
+    ...['fill', 'stroke', 'text', 'effect', 'grid'].map((kind) => ({ op: 'editorCanCreateStyle', kind })),
+    { op: 'editorCreateStyleFromSelection', kind: 'fill', name: 'none' },
+    { op: 'select', ids: ['0:3', '0:6', '0:4', 'missing'] },
+    ...['fill', 'stroke', 'text', 'effect', 'grid'].map((kind) => ({ op: 'editorCanCreateStyle', kind })),
+    { op: 'editorCreateStyleFromSelection', kind: 'fill', name: '  Brand/Red  ' },
+    { op: 'editorGetNode', id: '0:7' },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:6' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorState' },
+    { op: 'undoAction' },
+    { op: 'editorGetNode', id: '0:6' },
+    { op: 'editorGetChildren', id: P },
+    { op: 'redoAction' },
+    { op: 'editorGetNode', id: '0:7' },
+    { op: 'editorGetNode', id: '0:6' },
+    { op: 'editorCreateStyleFromSelection', kind: 'stroke', name: ' ' },
+    { op: 'select', ids: ['0:4'] },
+    { op: 'editorCreateStyleFromSelection', kind: 'text', name: 'Body' },
+    { op: 'editorGetNode', id: '0:9' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'select', ids: ['0:5'] },
+    { op: 'editorCreateStyleFromSelection', kind: 'effect', name: 'Shadow' },
+    { op: 'editorCreateStyleFromSelection', kind: 'grid', name: 'Grid' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'editorGetNode', id: '0:11' },
+    ...END
+  ],
+  // editing a definition: linked layers follow, detached ones and instance overrides do not
+  [
+    { op: 'editorCreate' },
+    node('COMPONENT', P, { width: 100, height: 100 }),
+    rect('0:3', 0, 0, { fills: [W_FILL(1, 0, 0)] }),
+    rect(P, 200, 0, { fills: [W_FILL(1, 0, 0)] }),
+    rect(P, 300, 0, { fills: [W_FILL(1, 0, 0)] }),
+    { op: 'select', ids: ['0:4', '0:5', '0:6'] },
+    { op: 'editorCreateStyleFromSelection', kind: 'fill', name: 'Red' },
+    { op: 'createInstance', componentId: '0:3', parent: P },
+    { op: 'editorGetChildren', id: '0:8' },
+    { op: 'updateNode', id: '0:9', changes: { fills: [W_FILL(0, 1, 0)] } },
+    { op: 'recordInstanceOverride', id: '0:9', fields: ['fills'] },
+    { op: 'updateNode', id: '0:6', changes: { fillStyleId: null } },
+    { op: 'editorGetNode', id: '0:9' },
+    { op: 'editorUpdateSharedStyle', styleId: '00000000-0000-4000-8000-000000000001', kind: 'fill', changes: { fills: [W_FILL(0, 0, 1)], name: '  ', symbolDescription: 'Primary', strokes: [W_STROKE(0, 0, 0)] } },
+    { op: 'editorGetNode', id: '0:7' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'editorGetNode', id: '0:6' },
+    { op: 'editorGetNode', id: '0:9' },
+    { op: 'editorState' },
+    { op: 'undoAction' },
+    { op: 'editorGetNode', id: '0:7' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'redoAction' },
+    { op: 'editorUpdateSharedStyle', styleId: '00000000-0000-4000-8000-000000000001', kind: 'fill', changes: { name: 'Brand/Blue' } },
+    { op: 'editorGetNode', id: '0:7' },
+    { op: 'editorUpdateSharedStyle', styleId: '00000000-0000-4000-8000-000000000001', kind: 'text', changes: { fontSize: 3 } },
+    { op: 'editorUpdateSharedStyle', styleId: 'missing', kind: 'fill', changes: {} },
+    { op: 'editorUpdateSharedStyle', styleId: '00000000-0000-4000-8000-000000000001', kind: 'stroke', changes: { strokes: [] } },
+    { op: 'editorGetNode', id: '0:7' },
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'editorCanCreateStyle', kind: 'fill' },
+    { op: 'editorUpdateSharedStyle', styleId: 'missing', kind: 'fill', changes: {} },
+    ...END
+  ],
+  // links to code: unlink one, a missing one, then undo
+  [
+    { op: 'editorCreate' },
+    { op: 'editorUnlinkTokenSource', id: 'A' },
+    { op: 'setTokenSources', sources: [W_LINK('A'), W_LINK('B')] },
+    { op: 'readTokenSources' },
+    { op: 'editorUnlinkTokenSource', id: 'C' },
+    { op: 'editorUnlinkTokenSource', id: 'A' },
+    { op: 'readTokenSources' },
+    { op: 'editorUnlinkTokenSource', id: 'B' },
+    { op: 'readTokenSources' },
+    { op: 'editorGetNode', id: '0:0' },
+    { op: 'undoAction' },
+    { op: 'readTokenSources' },
+    { op: 'undoAction' },
+    { op: 'readTokenSources' },
+    { op: 'redoAction' },
+    { op: 'readTokenSources' },
+    ...END
+  ]
+)
+
+// --- Lane W: the color-contrast rule measured (rules/color-contrast.ts): text over the layers
+// under it, translucent paints and layers, rotated boxes covering all or part of the text, ancestor
+// opacity, style runs, a bound fill colour; then generated scenes (seed `SEED + 2`).
+function contrastHand(): Op[][] {
+  const scripts: Op[][] = []
+  const rule = (): Op[] => [
+    lint({ rules: ['color-contrast'], config: configOf('color-contrast', 'error') }),
+    lint({ preset: 'accessibility' })
+  ]
+  const fill = (r: number, g: number, b: number, a = 1, opacity = 1): Op => ({ ...solid(r, g, b), color: rgb(r, g, b, a), opacity })
+  const text = (d: Doc, parent: string, name: string, fills: Op[], extra: Op = {}) =>
+    d.add('TEXT', parent, { name, text: 'Hello', fontSize: 14, x: 10, y: 10, width: 50, height: 20, fills, ...extra })
+  {
+    // on the page, over an opaque frame, over a translucent frame, inside a faded frame
+    const d = new Doc()
+    text(d, P, 'bare', [fill(0.5, 0.5, 0.5)])
+    const white = d.add('FRAME', P, { name: 'white', x: 0, y: 100, width: 200, height: 100, fills: [fill(1, 1, 1)] })
+    text(d, white, 'grey', [fill(0.6, 0.6, 0.6)])
+    text(d, white, 'black', [fill(0, 0, 0)])
+    text(d, white, 'thin', [fill(0, 0, 0, 0.2)])
+    text(d, white, 'two', [fill(1, 0, 0), fill(0, 0, 1, 0.5), fill(0, 1, 0, 1, 0.3)])
+    text(d, white, 'large', [fill(0.55, 0.55, 0.55)], { fontSize: 24 })
+    text(d, white, 'bold', [fill(0.55, 0.55, 0.55)], { fontSize: 19, fontWeight: 700 })
+    text(d, white, 'runs', [fill(0.55, 0.55, 0.55)], { fontSize: 30, styleRuns: [{ start: 0, length: 2, style: { fontSize: 12 } }] })
+    text(d, white, 'covered', [fill(0.55, 0.55, 0.55)], { fontSize: 30, styleRuns: [{ start: 0, length: 5, style: { fontWeight: 700 } }] })
+    const faded = d.add('FRAME', P, { name: 'faded', x: 300, y: 0, width: 200, height: 100, opacity: 0.4, fills: [fill(0, 0, 0)] })
+    text(d, faded, 'onfaded', [fill(1, 1, 1)])
+    const clear = d.add('FRAME', P, { name: 'clear', x: 600, y: 0, width: 200, height: 100, fills: [fill(0, 0, 1, 0.5)] })
+    text(d, clear, 'onclear', [fill(0.2, 0.2, 0.2)])
+    const gone = d.add('FRAME', P, { name: 'gone', x: 900, y: 0, width: 100, height: 100, opacity: 0, fills: [] })
+    text(d, gone, 'ingone', [fill(0, 0, 0)])
+    const grad = d.add('FRAME', P, { name: 'grad', x: 1100, y: 0, width: 100, height: 100, fills: [gradient] })
+    text(d, grad, 'ongrad', [fill(0, 0, 0)])
+    scripts.push([...d.ops, ...rule()])
+  }
+  {
+    // siblings under the text: covering all of it, part of it, none, rotated, nested, not a box
+    const d = new Doc()
+    const page = d.add('FRAME', P, { name: 'page', width: 400, height: 400, fills: [fill(1, 1, 1)] })
+    d.add('RECTANGLE', page, { name: 'card', x: 0, y: 0, width: 100, height: 60, fills: [fill(0.1, 0.1, 0.4)] })
+    text(d, page, 'oncard', [fill(0.2, 0.2, 0.5)])
+    d.add('RECTANGLE', page, { name: 'half', x: 120, y: 0, width: 30, height: 60, fills: [fill(0, 0, 0)] })
+    text(d, page, 'onhalf', [fill(0.5, 0.5, 0.5)], { x: 120 })
+    d.add('RECTANGLE', page, { name: 'turned', x: 200, y: 100, width: 80, height: 80, rotation: 45, fills: [fill(0, 0.4, 0)] })
+    text(d, page, 'onturned', [fill(0, 0.5, 0)], { x: 215, y: 130, width: 40, height: 10 })
+    d.add('ELLIPSE', page, { name: 'dot', x: 0, y: 200, width: 100, height: 100, fills: [fill(0, 0, 0)] })
+    text(d, page, 'ondot', [fill(0.1, 0.1, 0.1)], { x: 20, y: 240 })
+    const holder = d.add('FRAME', page, { name: 'holder', x: 200, y: 250, width: 100, height: 100, fills: [] })
+    d.add('RECTANGLE', holder, { name: 'inner', width: 100, height: 100, fills: [fill(0, 0, 0)] })
+    text(d, page, 'onholder', [fill(0.1, 0.1, 0.1)], { x: 210, y: 260 })
+    d.add('RECTANGLE', page, { name: 'glass', x: 0, y: 320, width: 200, height: 60, opacity: 0.5, fills: [fill(0, 0, 0)] })
+    d.add('RECTANGLE', page, { name: 'hidden', x: 0, y: 320, width: 200, height: 60, visible: false, fills: [fill(1, 0, 0)] })
+    d.add('TEXT', page, { name: 'textunder', x: 0, y: 320, width: 200, height: 60, text: 'x', fills: [fill(1, 0, 0)] })
+    d.add('RECTANGLE', page, { name: 'empty', x: 0, y: 320, width: 200, height: 60, fills: [] })
+    text(d, page, 'onglass', [fill(0.4, 0.4, 0.4)], { y: 330 })
+    scripts.push([...d.ops, ...rule()])
+  }
+  {
+    // a rotated text inside a rotated frame, and a bound fill colour in a mode
+    const d = new Doc()
+    d.ops.push(
+      collection('c1', 'Theme', [['m1', 'Light'], ['m2', 'Dark']]),
+      variable('v1', 'c1', 'COLOR', { m1: rgb(0.9, 0.9, 0.9), m2: rgb(0.1, 0.1, 0.1) })
+    )
+    const frame = d.add('FRAME', P, { name: 'frame', x: 50, y: 50, width: 200, height: 120, rotation: 30, fills: [fill(1, 1, 1)] })
+    const t = text(d, frame, 'turned', [fill(0.9, 0.9, 0.9)], { rotation: -15 })
+    const t2 = text(d, frame, 'bound', [fill(0, 0, 0)], { x: 60, y: 60 })
+    d.ops.push(bind(t2, 'fills/0/color', 'v1'))
+    scripts.push([
+      ...d.ops,
+      ...rule(),
+      { op: 'updateNode', id: frame, changes: { variableModes: { c1: 'm2' } } },
+      ...rule(),
+      lint({ rules: ['color-contrast'], rootIds: [t] })
+    ])
+  }
+  // generated scenes
+  const random = mulberry32(SEED + 2)
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
+  const color = (): Op => fill(pick([0, 0.2, 0.5, 0.8, 1]), pick([0, 0.3, 0.6, 1]), pick([0, 0.4, 1]), pick([1, 1, 0.5, 0]), pick([1, 1, 0.6, 0]))
+  const paints = (): Op[] => {
+    const count = Math.floor(random() * 3)
+    return Array.from({ length: count }, () => (random() < 0.08 ? gradient : random() < 0.1 ? { ...color(), visible: false } : color()))
+  }
+  for (let n = 0; n < 40; n++) {
+    const d = new Doc()
+    const parents = [P]
+    for (let i = 0; i < 2 + Math.floor(random() * 6); i++) {
+      const type = pick(['FRAME', 'FRAME', 'RECTANGLE', 'RECTANGLE', 'ELLIPSE', 'GROUP', 'TEXT', 'TEXT', 'TEXT'])
+      const parent = pick(parents)
+      const overrides: Op = {
+        name: `n${i}`,
+        x: Math.floor(random() * 60),
+        y: Math.floor(random() * 60),
+        width: 10 + Math.floor(random() * 120),
+        height: 10 + Math.floor(random() * 80),
+        fills: paints(),
+        ...(random() < 0.2 ? { rotation: pick([15, 45, 90, -30]) } : {}),
+        ...(random() < 0.2 ? { opacity: pick([0, 0.5, 0.8]) } : {}),
+        ...(random() < 0.1 ? { visible: false } : {})
+      }
+      if (type === 'TEXT') Object.assign(overrides, { text: 'Hello', fontSize: pick([10, 14, 19, 24, 30]), fontWeight: pick([400, 700]) })
+      const id = d.add(type, parent, overrides)
+      if (type === 'FRAME' || type === 'GROUP') parents.push(id)
+    }
+    scripts.push([...d.ops, lint({ rules: ['color-contrast'], config: configOf('color-contrast', 'warning') })])
+  }
+  return scripts
+}
+
+// --- Lane W: the rules that suggest a variable in a document with live colour and number
+// variables (rules/no-hardcoded-colors.ts, no-unbound-token-values.ts; linter.ts:359): namespaces
+// from scopes and names, values per node mode, several matches, bound paints, then generated
+// documents (seed `SEED + 3`).
+function tokenHand(): Op[][] {
+  const scripts: Op[][] = []
+  const rules = (): Op[] => [
+    lint({ rules: ['no-hardcoded-colors', 'no-unbound-token-values'], config: allOn('info') }),
+    lint({ preset: 'recommended' })
+  ]
+  const fill = (r: number, g: number, b: number, a = 1, opacity = 1): Op => ({ ...solid(r, g, b), color: rgb(r, g, b, a), opacity })
+  const line = (r: number, g: number, b: number): Op => ({ ...fill(r, g, b), weight: 1, align: 'INSIDE' })
+  {
+    const d = new Doc()
+    d.ops.push(
+      collection('c1', 'Theme', [['m1', 'Light'], ['m2', 'Dark']]),
+      variable('red', 'c1', 'COLOR', { m1: rgb(1, 0, 0), m2: rgb(0, 0, 1) }, { name: 'brand/red' }),
+      variable('red2', 'c1', 'COLOR', { m1: rgb(1, 0, 0), m2: rgb(1, 0, 0) }, { name: 'also red' }),
+      variable('see', 'c1', 'COLOR', { m1: rgb(0, 1, 0, 0.5), m2: rgb(0, 1, 0) }, { name: 'see' }),
+      variable('r8', 'c1', 'FLOAT', { m1: 8, m2: 12 }, { name: 'radius/md' }),
+      variable('r8b', 'c1', 'FLOAT', { m1: 8, m2: 8 }, { name: 'Rounded/x' }),
+      variable('s16', 'c1', 'FLOAT', { m1: 16, m2: 16 }, { name: 'whatever', scopes: ['GAP'] }),
+      variable('both', 'c1', 'FLOAT', { m1: 16, m2: 16 }, { name: 'space/16', scopes: ['GAP', 'CORNER_RADIUS'] }),
+      variable('all', 'c1', 'FLOAT', { m1: 16, m2: 16 }, { name: 'spacing', scopes: ['ALL_SCOPES'] }),
+      variable('fs', 'c1', 'FLOAT', { m1: 14, m2: 14 }, { name: 'fontSize/body' }),
+      variable('fs2', 'c1', 'FLOAT', { m1: 14, m2: 14 }, { name: 'ＴＥＸＴ/body' }),
+      variable('lh', 'c1', 'FLOAT', { m1: 14, m2: 14 }, { name: 'x', scopes: ['LINE_HEIGHT'] }),
+      variable('proto', 'c1', 'FLOAT', { m1: 8, m2: 8 }, { name: 'constructor/x' }),
+      variable('alias', 'c1', 'FLOAT', { m1: { aliasId: 'r8' }, m2: 3 }, { name: 'corner/alias' })
+    )
+    const card = d.add('FRAME', P, { name: 'card', width: 100, height: 100, cornerRadius: 8, layoutMode: 'VERTICAL', itemSpacing: 16, paddingTop: 16, paddingLeft: 0, paddingRight: -16, fills: [fill(1, 0, 0), fill(0, 1, 0), fill(1, 0, 0, 1, 0.5)], strokes: [line(1, 0, 0)] })
+    d.add('RECTANGLE', card, { name: 'r', width: 10, height: 10, cornerRadius: 12, fills: [fill(0, 0, 1)] })
+    d.add('TEXT', card, { name: 't', text: 'Hi', fontSize: 14, fills: [fill(1, 0, 0)] })
+    d.add('TEXT', card, { name: 'styled', text: 'Hi', fontSize: 14, textStyleId: 'S:1', fills: [] })
+    const bound = d.add('RECTANGLE', P, { name: 'bound', width: 10, height: 10, cornerRadius: 8, fills: [fill(1, 0, 0)] })
+    d.ops.push(bind(bound, 'fills/0/color', 'red'), bind(bound, 'cornerRadius', 'r8'))
+    d.add('ELLIPSE', P, { name: 'e', width: 10, height: 10, fills: [fill(1, 0, 0), { ...fill(1, 0, 0), visible: false }, gradient] })
+    scripts.push([
+      ...d.ops,
+      ...rules(),
+      { op: 'updateNode', id: card, changes: { variableModes: { c1: 'm2' } } },
+      ...rules(),
+      { op: 'updateNode', id: card, changes: { variableModes: { c1: '' } } },
+      lint({ rules: ['no-unbound-token-values'], config: allOn('info'), rootIds: [card] })
+    ])
+  }
+  const random = mulberry32(SEED + 3)
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
+  const NAMES = ['radius/a', 'spacing/b', 'text/c', 'space', 'Rounded', 'corner', 'font-size/x', 'colors/x', 'misc', 'toString']
+  const SCOPES = [[], ['GAP'], ['CORNER_RADIUS'], ['FONT_SIZE'], ['WIDTH_HEIGHT', 'GAP'], ['GAP', 'CORNER_RADIUS'], ['ALL_SCOPES']]
+  const NUMS = [0, 4, 8, 12, 16]
+  const COLORS = [rgb(1, 0, 0), rgb(0, 0, 1), rgb(0, 1, 0, 0.5), rgb(1, 1, 1)]
+  for (let n = 0; n < 30; n++) {
+    const d = new Doc()
+    d.ops.push(collection('c1', 'T', [['m1', 'A'], ['m2', 'B']]))
+    for (let i = 0; i < 1 + Math.floor(random() * 6); i++) {
+      if (random() < 0.4)
+        d.ops.push(variable(`k${i}`, 'c1', 'COLOR', { m1: pick(COLORS), m2: pick(COLORS) }, { name: `c${i}` }))
+      else
+        d.ops.push(variable(`k${i}`, 'c1', 'FLOAT', { m1: pick(NUMS), m2: pick(NUMS) }, { name: pick(NAMES), ...(random() < 0.5 ? { scopes: pick(SCOPES) } : {}) }))
+    }
+    const parents = [P]
+    for (let i = 0; i < 2 + Math.floor(random() * 5); i++) {
+      const type = pick(['FRAME', 'RECTANGLE', 'TEXT', 'ELLIPSE', 'COMPONENT'])
+      const c = pick(COLORS)
+      const overrides: Op = {
+        name: `n${i}`,
+        width: 20,
+        height: 20,
+        cornerRadius: pick(NUMS),
+        fills: random() < 0.8 ? [fill(c.r as number, c.g as number, c.b as number)] : [],
+        ...(random() < 0.3 ? { strokes: [line(1, 0, 0)] } : {}),
+        ...(type === 'FRAME' && random() < 0.6 ? { layoutMode: 'HORIZONTAL', itemSpacing: pick(NUMS), paddingTop: pick(NUMS) } : {}),
+        ...(type === 'TEXT' ? { text: 'a', fontSize: pick(NUMS) } : {}),
+        ...(random() < 0.2 ? { variableModes: { c1: 'm2' } } : {})
+      }
+      const id = d.add(type, pick(parents), overrides)
+      if (type === 'FRAME') parents.push(id)
+    }
+    scripts.push([...d.ops, lint({ rules: ['no-hardcoded-colors', 'no-unbound-token-values'], config: allOn('info') })])
+  }
+  return scripts
+}
+
+// --- Lane W: lint fixes through the editor (editor/bridges/lint.ts, lint/fixes.ts): number
+// changes merged per layer, variable bindings that still hold (with their undo), groups turned
+// into frames, and deletions skipped while the layer shows. Deleting a hidden layer goes through
+// the clipboard (slice E3), which no script reaches.
+function fixHand(): Op[][] {
+  const fixes = (requests: unknown): Op => ({ op: 'editorApplyLintFixes', requests })
+  const set = (nodeId: string, changes: Op): Op => ({ nodeId, fix: { kind: 'set', changes } })
+  const bindFix = (nodeId: string, path: string, variableId: string): Op => ({
+    nodeId,
+    fix: { kind: 'bind-variable', path, variableId, variableName: variableId }
+  })
+  const fill = (r: number, g: number, b: number, opacity = 1): Op => ({ ...solid(r, g, b), opacity })
+  const scripts: Op[][] = []
+  scripts.push([
+    fixes([]),
+    { op: 'editorCreate' },
+    fixes('x'),
+    fixes([3]),
+    fixes([{ nodeId: 3, fix: { kind: 'delete' } }]),
+    fixes([{ nodeId: 'a', fix: { kind: 'nope' } }]),
+    fixes([{ nodeId: 'a' }]),
+    fixes([set('a', { name: 3 })]),
+    fixes([set('a', { x: '3' })]),
+    fixes([set('a', [])]),
+    fixes([bindFix('a', 'opacity', 'v')]),
+    fixes([bindFix('a', 'fills/x/color', 'v')]),
+    fixes([{ nodeId: 'a', fix: { kind: 'bind-variable', path: 'fills/0/color' } }]),
+    fixes([]),
+    fixes([set('missing', { x: 1 }), { nodeId: 'missing', fix: { kind: 'delete' } }]),
+    ...END
+  ])
+  {
+    const d = new Doc()
+    const r = d.add('RECTANGLE', P, { name: 'r', x: 10.4, y: 3, width: 20.6, height: 10, cornerRadius: 5 })
+    const t = d.add('TEXT', P, { name: 't', text: 'Hi', fontSize: 9 })
+    const f = d.add('FRAME', P, { name: 'f', width: 100, height: 100, layoutMode: 'VERTICAL', itemSpacing: 7 })
+    scripts.push([
+      { op: 'editorCreate' },
+      ...d.ops,
+      fixes([
+        set(r, { x: 10, width: 21 }),
+        set(r, { y: 3, cornerRadius: 4 }),
+        set(r, { x: 10 }),
+        set(t, { fontSize: 12 }),
+        set(f, { itemSpacing: 8, paddingTop: 0 }),
+        { nodeId: r, fix: { kind: 'delete' } },
+        { nodeId: r, fix: { kind: 'convert-to-frame' } }
+      ]),
+      { op: 'editorGetNode', id: r },
+      { op: 'editorGetNode', id: t },
+      { op: 'editorGetNode', id: f },
+      { op: 'editorState' },
+      { op: 'undoAction' },
+      { op: 'editorGetNode', id: r },
+      { op: 'editorGetNode', id: f },
+      { op: 'redoAction' },
+      { op: 'editorGetNode', id: r },
+      { op: 'setReadOnly', readOnly: true },
+      fixes([set(r, { x: 0 })]),
+      ...END
+    ])
+  }
+  {
+    const d = new Doc()
+    d.ops.push(
+      collection('c1', 'Theme', [['m1', 'Light'], ['m2', 'Dark']]),
+      variable('red', 'c1', 'COLOR', { m1: rgb(1, 0, 0), m2: rgb(0, 0, 1) }, { name: 'red' }),
+      variable('half', 'c1', 'COLOR', { m1: rgb(0, 1, 0, 0.5), m2: rgb(0, 1, 0, 0.5) }, { name: 'half' }),
+      variable('r8', 'c1', 'FLOAT', { m1: 8, m2: 12 }, { name: 'radius/md' }),
+      variable('s16', 'c1', 'FLOAT', { m1: 16, m2: 16 }, { name: 'spacing/lg' })
+    )
+    const a = d.add('RECTANGLE', P, { name: 'a', width: 10, height: 10, cornerRadius: 8, fills: [fill(1, 0, 0), fill(0, 1, 0, 0.5)], strokes: [{ ...fill(1, 0, 0), weight: 1, align: 'INSIDE' }] })
+    const b = d.add('RECTANGLE', P, { name: 'b', width: 10, height: 10, cornerRadius: 12, fills: [fill(0, 0, 1)] })
+    const t = d.add('TEXT', P, { name: 't', text: 'Hi', fontSize: 16, textStyleId: 'S:1' })
+    const comp = d.add('COMPONENT', P, { name: 'C', width: 50, height: 50, layoutMode: 'HORIZONTAL', itemSpacing: 16 })
+    d.add('RECTANGLE', comp, { name: 'inner', width: 10, height: 10, cornerRadius: 8, fills: [fill(1, 0, 0)] })
+    scripts.push([
+      { op: 'editorCreate' },
+      ...d.ops,
+      { op: 'createInstance', componentId: comp, parent: P },
+      { op: 'editorGetChildren', id: '0:8' },
+      fixes([
+        bindFix(a, 'fills/0/color', 'red'),
+        bindFix(a, 'fills/1/color', 'half'),
+        bindFix(a, 'strokes/0/color', 'red'),
+        bindFix(a, 'fills/5/color', 'red'),
+        bindFix(a, 'cornerRadius', 'r8'),
+        bindFix(a, 'cornerRadius', 'r8'),
+        bindFix(b, 'fills/0/color', 'red'),
+        bindFix(b, 'cornerRadius', 'r8'),
+        bindFix(b, 'cornerRadius', 'missing'),
+        bindFix(t, 'fontSize', 's16'),
+        bindFix('0:8', 'itemSpacing', 's16'),
+        bindFix('0:9', 'fills/0/color', 'red')
+      ]),
+      { op: 'editorGetNode', id: a },
+      { op: 'editorGetNode', id: b },
+      { op: 'editorGetNode', id: '0:8' },
+      { op: 'editorGetNode', id: '0:9' },
+      { op: 'editorState' },
+      { op: 'undoAction' },
+      { op: 'editorGetNode', id: a },
+      { op: 'editorGetNode', id: '0:8' },
+      { op: 'editorGetNode', id: '0:9' },
+      { op: 'redoAction' },
+      { op: 'editorGetNode', id: a },
+      { op: 'editorGetNode', id: '0:9' },
+      { op: 'updateNode', id: b, changes: { variableModes: { c1: 'm2' } } },
+      fixes([bindFix(b, 'cornerRadius', 'r8'), bindFix(b, 'fills/0/color', 'red')]),
+      { op: 'editorGetNode', id: b },
+      ...END
+    ])
+  }
+  {
+    const d = new Doc()
+    const g1 = d.add('GROUP', P, { name: 'g1', width: 20, height: 20 })
+    d.add('RECTANGLE', g1, { name: 'x', width: 20, height: 20 })
+    const g2 = d.add('GROUP', P, { name: 'g2', width: 20, height: 20, locked: true })
+    d.add('RECTANGLE', g2, { name: 'y', width: 20, height: 20 })
+    const comp = d.add('COMPONENT', P, { name: 'C', width: 50, height: 50 })
+    const g3 = d.add('GROUP', comp, { name: 'g3', width: 20, height: 20 })
+    d.add('RECTANGLE', g3, { name: 'z', width: 20, height: 20 })
+    const frame = d.add('FRAME', P, { name: 'f', width: 20, height: 20 })
+    const shown = d.add('RECTANGLE', P, { name: 'shown', width: 5, height: 5 })
+    scripts.push([
+      { op: 'editorCreate' },
+      ...d.ops,
+      fixes([
+        { nodeId: g1, fix: { kind: 'convert-to-frame' } },
+        { nodeId: g1, fix: { kind: 'convert-to-frame' } },
+        { nodeId: g2, fix: { kind: 'convert-to-frame' } },
+        { nodeId: g3, fix: { kind: 'convert-to-frame' } },
+        { nodeId: frame, fix: { kind: 'convert-to-frame' } },
+        { nodeId: shown, fix: { kind: 'delete' } },
+        set(g1, { width: 30 })
+      ]),
+      { op: 'editorGetNode', id: g1 },
+      { op: 'editorGetNode', id: g3 },
+      { op: 'editorState' },
+      { op: 'undoAction' },
+      { op: 'editorGetNode', id: g1 },
+      { op: 'redoAction' },
+      { op: 'editorGetNode', id: g1 },
+      ...END
+    ])
+  }
+  return scripts
+}
+
+// --- Lane W: linting with a design memory (lint/rules/design-memory.ts, design-memory/rules.ts,
+// values.ts, check.ts): each group's allowed values from the memory and the document's variables
+// and style layers, the values on each layer that break them, the rules a memory adds or
+// supersedes, and the findings' severities and suggested fixes.
+function memoryHand(): Op[][] {
+  const scripts: Op[][] = []
+  const group = (fromSystem: boolean, values: unknown[], enforce: string): Op => ({ fromSystem, values, enforce })
+  const memory = (groups: Op): Op => ({
+    version: 1,
+    colors: group(true, [], 'refuse'),
+    fonts: group(true, [], 'refuse'),
+    fontSizes: group(true, [], 'warn'),
+    spacing: group(true, [], 'warn'),
+    radius: group(true, [], 'warn'),
+    decisions: [],
+    examples: [],
+    ...groups
+  })
+  const fill = (r: number, g: number, b: number, a = 1, visible = true): Op => ({ ...solid(r, g, b), color: rgb(r, g, b, a), visible })
+  const line = (r: number, g: number, b: number): Op => ({ ...fill(r, g, b), weight: 1, align: 'INSIDE' })
+  const stops = (...colors: Op[]): Op => ({
+    ...gradient,
+    gradientStops: colors.map((color, i) => ({ color, position: i / Math.max(1, colors.length - 1) }))
+  })
+  const drop = (r: number, g: number, b: number, type = 'DROP_SHADOW', visible = true): Op => ({ ...shadow(3), type, visible, color: rgb(r, g, b, 0.5) })
+  const lints = (): Op[] => [
+    lint(),
+    lint({ preset: 'recommended' }),
+    lint({ preset: 'strict' }),
+    lint({ rules: ['design-memory-colors', 'consistent-spacing'] }),
+    lint({ config: { rules: { 'design-memory-spacing': 'info', 'consistent-radius': 'warning' } } }),
+    lint({ config: { extends: 'recommended', rules: { 'design-memory-radius': 'off' } } })
+  ]
+  const build = (d: Doc) => {
+    d.ops.push(
+      collection('c1', 'Theme', [['m1', 'Light'], ['m2', 'Dark']]),
+      variable('brand', 'c1', 'COLOR', { m1: rgb(0.2, 0.4, 0.8), m2: rgb(0.9, 0.9, 0.9) }, { name: 'brand/primary' }),
+      variable('alias', 'c1', 'COLOR', { m1: { aliasId: 'brand' }, m2: rgb(0, 0, 0) }, { name: 'alias' }),
+      variable('family', 'c1', 'STRING', { m1: '  Roboto ', m2: 'Inter' }, { name: 'font/body', scopes: ['FONT_FAMILY'] }),
+      variable('plain', 'c1', 'STRING', { m1: 'Comic', m2: '' }, { name: 'plain' }),
+      variable('gap', 'c1', 'FLOAT', { m1: 8, m2: 16 }, { name: 'space/md', scopes: ['GAP', 'CORNER_RADIUS'] }),
+      variable('size', 'c1', 'FLOAT', { m1: 14, m2: 18 }, { name: 'text/body', scopes: ['FONT_SIZE'] }),
+      variable('every', 'c1', 'FLOAT', { m1: 7, m2: 7 }, { name: 'every' })
+    )
+    const style = styleLayer(d, 'FILL', 'S:fill')
+    d.ops.push({ op: 'updateNode', id: style, changes: { fills: [fill(0.5, 0, 0.5)], strokes: [line(0, 0.5, 0)] } })
+    const text = d.add('TEXT', P, { name: 'Style T', sharedStyleType: 'TEXT', source: SRC('S:text'), fontFamily: 'Georgia', fontSize: 22 })
+    const frame = d.add('FRAME', P, {
+      name: 'frame', width: 300, height: 200, layoutMode: 'HORIZONTAL', itemSpacing: 9, paddingTop: 8, paddingLeft: 3,
+      counterAxisSpacing: 5, cornerRadius: 6, fills: [fill(0.2, 0.4, 0.8), fill(0.21, 0.41, 0.8), fill(1, 0, 0, 1, false), stops(rgb(1, 1, 0), rgb(0, 1, 1))],
+      strokes: [line(0.9, 0.1, 0.1)], effects: [drop(0, 0, 0), drop(0.3, 0.3, 0.3, 'INNER_SHADOW'), drop(1, 0, 0, 'DROP_SHADOW', false)]
+    })
+    d.add('FRAME', P, { name: 'wrap', layoutMode: 'HORIZONTAL', layoutWrap: 'WRAP', counterAxisSpacing: 5, itemSpacing: 8 })
+    d.add('FRAME', P, { name: 'grid', layoutMode: 'GRID', itemSpacing: 3, gridColumnGap: 6, gridRowGap: 16, paddingRight: 2 })
+    const t = d.add('TEXT', frame, {
+      name: 'label', text: 'Hello there', fontFamily: 'Helvetica', fontSize: 15, fills: [fill(0, 0, 0)],
+      styleRuns: [
+        { start: 0, length: 2, style: { fontFamily: 'roboto', fontSize: 18, fills: [fill(0.5, 0, 0.5), fill(0, 1, 0)] } },
+        { start: 2, length: 2, style: { fontSize: 13.995, textStyleId: 'S:text' } },
+        { start: 4, length: 2, style: { fontFamily: 'Papyrus', fillStyleId: 'S:fill', fills: [fill(0, 1, 0)] } }
+      ]
+    })
+    d.add('TEXT', P, { name: 'styled', text: 'x', fontFamily: 'Wingdings', fontSize: 40, textStyleId: 'S:text' })
+    const r = d.add('RECTANGLE', P, { name: 'pill', width: 40, height: 10, cornerRadius: 5, fills: [fill(0.2, 0.4, 0.8)], fillStyleId: 'S:fill' })
+    const corners = d.add('RECTANGLE', P, { name: 'corners', width: 40, height: 40, independentCorners: true, topLeftRadius: 3, topRightRadius: 8, bottomRightRadius: 0, bottomLeftRadius: 25 })
+    const bound = d.add('RECTANGLE', P, { name: 'bound', width: 40, height: 40, cornerRadius: 11, fills: [fill(1, 1, 1)] })
+    d.ops.push(bind(bound, 'cornerRadius', 'gap'), bind(bound, 'fills/0/color', 'brand'), bind(frame, 'itemSpacing', 'gap'))
+    return { style, text, frame, t, r, corners, bound }
+  }
+  {
+    const d = new Doc()
+    build(d)
+    scripts.push([
+      { op: 'editorCreate' },
+      ...d.ops,
+      ...lints(),
+      { op: 'editorSetDesignMemory', memory: memory({}) },
+      ...lints(),
+      { op: 'editorSetDesignMemory', memory: memory({ colors: group(false, ['#FF0000', '#3366CC'], 'warn'), fonts: group(false, ['Inter', 'helvetica'], 'refuse'), fontSizes: group(false, [12, 16], 'refuse'), spacing: group(false, [], 'refuse'), radius: group(false, [4], 'off') }) },
+      ...lints(),
+      { op: 'editorSetDesignMemory', memory: memory({ colors: group(true, ['#000000'], 'refuse'), spacing: group(true, [0, 4, 12], 'refuse'), radius: group(true, [2, 24], 'refuse') }) },
+      ...lints(),
+      { op: 'editorSetActiveMode', collectionId: 'c1', modeId: 'm2' },
+      lint(),
+      ...END
+    ])
+  }
+  {
+    // no system values at all, so every group is off; then a memory on a bare document
+    const d = new Doc()
+    d.add('RECTANGLE', P, { name: 'r', width: 30, height: 30, cornerRadius: 3, fills: [fill(1, 0, 0)] })
+    scripts.push([
+      { op: 'editorCreate' },
+      ...d.ops,
+      { op: 'editorSetDesignMemory', memory: memory({}) },
+      ...lints(),
+      { op: 'editorSetDesignMemory', memory: memory({ colors: group(false, ['#FE0101'], 'refuse'), radius: group(false, [3.005], 'warn') }) },
+      ...lints(),
+      ...END
+    ])
+  }
+  // generated: the same document under random memories
+  const random = mulberry32(SEED + 7)
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]
+  const enforce = () => pick(['refuse', 'warn', 'off'])
+  const some = <T>(list: readonly T[]): T[] => list.filter(() => random() < 0.4)
+  for (let n = 0; n < 30; n++) {
+    const d = new Doc()
+    build(d)
+    const count = Math.floor(random() * 6)
+    const ops: Op[] = []
+    for (let i = 0; i < count; i++) {
+      ops.push(node(pick(['RECTANGLE', 'FRAME', 'TEXT', 'ELLIPSE']), P, {
+        name: `g${i}`,
+        width: pick([10, 40, 100]),
+        height: pick([10, 40, 100]),
+        cornerRadius: pick([0, 2, 4, 8, 9, 20, 50]),
+        fills: [fill(pick([0, 0.2, 0.5, 1]), pick([0, 0.4, 1]), pick([0, 0.8, 1]))],
+        ...(random() < 0.5 ? { layoutMode: pick(['HORIZONTAL', 'VERTICAL', 'GRID', 'NONE']), itemSpacing: pick([0, 4, 8, 10]), paddingBottom: pick([0, 4, 16]) } : {}),
+        ...(random() < 0.4 ? { fontFamily: pick(['Inter', 'Roboto', 'Georgia', 'Arial']), fontSize: pick([12, 14, 15, 18, 22]) } : {})
+      }))
+    }
+    scripts.push([
+      { op: 'editorCreate' },
+      ...d.ops,
+      ...ops,
+      {
+        op: 'editorSetDesignMemory',
+        memory: memory({
+          colors: group(random() < 0.6, some(['#FF0000', '#3366CC', '#000000', '#FFFFFF', '#00FF00']), enforce()),
+          fonts: group(random() < 0.6, some(['Inter', 'Roboto', 'Arial']), enforce()),
+          fontSizes: group(random() < 0.6, some([12, 14, 16, 22]), enforce()),
+          spacing: group(random() < 0.6, some([0, 4, 8, 16]), enforce()),
+          radius: group(random() < 0.6, some([2, 4, 8, 24]), enforce())
+        })
+      },
+      lint(),
+      lint({ preset: pick(['recommended', 'strict', 'accessibility']) }),
+      lint({ rules: some(['design-memory-colors', 'design-memory-fonts', 'design-memory-font-sizes', 'design-memory-spacing', 'design-memory-radius', 'consistent-spacing', 'consistent-radius']) })
+    ])
+  }
+  return scripts
+}
+
+const lines = [...HAND, ...lintHand(), ...generated(SEED), ...generatedLint(SEED + 1), ...contrastHand(), ...tokenHand(), ...fixHand(), ...memoryHand()].map((ops) =>
   JSON.stringify({ fn: 'runEditorE7Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

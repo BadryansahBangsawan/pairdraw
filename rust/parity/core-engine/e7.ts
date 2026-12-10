@@ -25,6 +25,16 @@
  *   `{severity, options}` with number options, `rootIds`) runs `createLinter(..).lintGraph(graph)`
  *   and returns its messages with their undefined members left out.
  * - Icons: `editorSetIconColor` (`frameId`, and the colour as numbers `r`, `g`, `b`, `a`).
+ * - Styles (`editor/styles.ts`): `editorCreateStyleFromSelection` (`kind`, `name`) returns the new
+ *   style node's id or null, `editorCanCreateStyle` (`kind`), `editorUpdateSharedStyle` (`styleId`,
+ *   `kind`, `changes`) returns `{styleId, layerIds}` or null; `kind` is fill, stroke, text, effect
+ *   or grid. Style source ids come from `crypto.randomUUID`, which each script runs with stubbed to
+ *   a counter, as `e5.ts` does.
+ * - Design tokens: `editorUnlinkTokenSource` (`id`); the import and sync read files (slice E9).
+ * - Lint fixes: `editorApplyLintFixes` (`requests`, a list of `{nodeId, fix}`) returns how many
+ *   applied. A fix is `{kind: 'set', changes}` with numbers for the fields `SET_FIELDS` names,
+ *   `{kind: 'bind-variable', path, variableId}` on a paint colour or a number field a lint rule
+ *   binds, `{kind: 'convert-to-frame'}` or `{kind: 'delete'}`; anything else is refused.
  *
  * Read the result with `variablesState` (slice S3), `editorState` and `editorView`.
  */
@@ -32,6 +42,7 @@ import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
 import {
   InvalidOpError,
+  nodeFields,
   num,
   type Op,
   optionalText,
@@ -39,6 +50,7 @@ import {
   textList
 } from '../scene-graph/core.ts'
 import { checkCollection, checkValue, checkVariable } from '../scene-graph/variables/check.ts'
+import type { LintFixRequest } from '../../../packages/core/src/lint/fixes.ts'
 import { createLinter } from '../../../packages/core/src/lint/linter.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
@@ -310,12 +322,136 @@ const e7Ops: SliceOps = (name, op, run) => {
     }
     case 'editorDesignMemory':
       return encode(editorOf(run.graph).editor.designMemory() ?? undefined)
+    case 'editorCreateStyleFromSelection': {
+      const kind = styleKind(op)
+      const name = text(op, 'name')
+      return encode(editorOf(run.graph).editor.createStyleFromSelection(kind, name)?.id ?? null)
+    }
+    case 'editorCanCreateStyle': {
+      const kind = styleKind(op)
+      return encode(editorOf(run.graph).editor.canCreateStyle(kind))
+    }
+    case 'editorUpdateSharedStyle': {
+      const styleId = text(op, 'styleId')
+      const kind = styleKind(op)
+      const changes = nodeFields(op, 'changes')
+      return encode(editorOf(run.graph).editor.updateSharedStyle(styleId, kind, changes))
+    }
+    case 'editorApplyLintFixes': {
+      const requests = lintFixRequests(op)
+      return encode(editorOf(run.graph).editor.applyLintFixes(requests))
+    }
+    case 'editorUnlinkTokenSource': {
+      const id = text(op, 'id')
+      editorOf(run.graph).editor.unlinkTokenSource(id)
+      return encode(undefined)
+    }
     default:
       return undefined
   }
 }
 
+/** The fields a `set` lint fix may write. */
+const SET_FIELDS = [
+  'x',
+  'y',
+  'width',
+  'height',
+  'itemSpacing',
+  'counterAxisSpacing',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+  'cornerRadius',
+  'fontSize'
+]
+/** The number fields a `bind-variable` lint fix may bind. */
+const BIND_FIELDS = [
+  'cornerRadius',
+  'itemSpacing',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+  'fontSize'
+]
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** `requests` of `editorApplyLintFixes`. */
+function lintFixRequests(op: Op): LintFixRequest[] {
+  const raw = op.requests
+  // A value that is not a list reads as a list of one item that is not a fix.
+  const items: unknown[] = Array.isArray(raw) ? raw : [null]
+  return items.map(lintFixRequest)
+}
+
+/** One item of `requests`: `{nodeId, fix}` with a fix lint can apply. */
+function lintFixRequest(item: unknown): LintFixRequest {
+  if (!isPlainObject(item)) throw new InvalidOpError('"requests" must be a list of lint fixes')
+  const { nodeId, fix } = item
+  if (typeof nodeId !== 'string' || !isPlainObject(fix)) throw new InvalidOpError('"requests" must be a list of lint fixes')
+  switch (fix.kind) {
+    case 'set': {
+      const changes = fix.changes
+      if (!isPlainObject(changes)) throw new InvalidOpError('"requests" must be a list of lint fixes')
+      for (const [key, value] of Object.entries(changes))
+        if (!SET_FIELDS.includes(key) || typeof value !== 'number') throw new InvalidOpError('"requests" must be a list of lint fixes')
+      return {
+        nodeId,
+        fix: { kind: 'set', changes: changes as Extract<LintFixRequest['fix'], { kind: 'set' }>['changes'] }
+      }
+    }
+    case 'bind-variable': {
+      const { path, variableId } = fix
+      if (typeof path !== 'string' || typeof variableId !== 'string') throw new InvalidOpError('"requests" must be a list of lint fixes')
+      if (!/^(fills|strokes)\/[0-9]+\/color$/.test(path) && !BIND_FIELDS.includes(path)) throw new InvalidOpError('"requests" must be a list of lint fixes')
+      return { nodeId, fix: { kind: 'bind-variable', path, variableId, variableName: '' } }
+    }
+    case 'convert-to-frame':
+      return { nodeId, fix: { kind: 'convert-to-frame' } }
+    case 'delete':
+      return { nodeId, fix: { kind: 'delete' } }
+    default:
+      throw new InvalidOpError('"requests" must be a list of lint fixes')
+  }
+}
+
+const STYLE_KINDS = ['fill', 'stroke', 'text', 'effect', 'grid'] as const
+
+/** `kind` of a style operation. */
+function styleKind(op: Op): (typeof STYLE_KINDS)[number] {
+  const kind = text(op, 'kind')
+  const known = STYLE_KINDS.find((entry) => entry === kind)
+  if (known === undefined)
+    throw new InvalidOpError('"kind" must be one of fill, stroke, text, effect, grid')
+  return known
+}
+
+/** `crypto.randomUUID` as a counter: the n-th call returns n as the last twelve digits. */
+function withCountedUuids<T>(run: () => T): T {
+  const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
+  let count = 0
+  const counted = () => {
+    count += 1
+    return `00000000-0000-4000-8000-${String(count).padStart(12, '0')}` as `${string}-${string}-${string}-${string}-${string}`
+  }
+  Object.defineProperty(globalThis.crypto, 'randomUUID', {
+    value: counted,
+    configurable: true,
+    writable: true
+  })
+  try {
+    return run()
+  } finally {
+    if (original) Object.defineProperty(globalThis.crypto, 'randomUUID', original)
+    else Reflect.deleteProperty(globalThis.crypto, 'randomUUID')
+  }
+}
+
 /** Runs `script` with the E1 and E7 editor operations on a fresh graph. */
 export function runEditorE7Script(script: string): string {
-  return runEditorScriptWith(script, e7Ops)
+  return withCountedUuids(() => runEditorScriptWith(script, e7Ops))
 }

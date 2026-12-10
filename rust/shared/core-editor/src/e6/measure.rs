@@ -86,7 +86,7 @@ fn number(field: &Field<f64>) -> Option<f64> {
 }
 
 /// `estimateTextSize(node, maxWidth)` (text-measurement.ts:15), the estimate path.
-fn estimate(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
+pub(crate) fn estimate(node: &SceneNode, max_width: Option<f64>) -> (f64, f64) {
     let size = number(&node.font_size).unwrap_or(f64::NAN);
     // `node.fontSize || 14`.
     let font_size = if size == 0.0 || size.is_nan() {

@@ -1,20 +1,139 @@
 //! `lint/` (`linter.ts`, `presets.ts`, `utils.ts`, `rules/`): the linter on a Rust graph, and the
-//! parity driver's `lint` operation.
-//!
-//! Not ported, each returning `Unported` when a run reaches it: the design memory rules and a
-//! document that has a design memory (`design-memory/`, slice E7 but not started), the rules that
-//! suggest a variable (`no-hardcoded-colors`, `no-unbound-token-values`) in a document with live
-//! variables (they need `variableNamespace` and `colorToHex`), and `color-contrast` on a text
-//! layer it does not rule out early (it needs polygon clipping and WCAG contrast).
+//! parity driver's `lint` operation, with a document's design memory (`super::design`).
 
 use std::collections::HashMap;
 
 use scene_graph::scene::Graph;
+use scene_graph::scene::geometry::ancestor_turn::{deg_to_rad, rotate_point};
+use scene_graph::scene::geometry::visual::rotated_corners;
 use scene_graph::scene::shared_styles::shared_style_type_for_kind;
+use scene_graph::scene::variables::{Fallback, VarValue};
 use scene_graph::types::{Effect, Field, JsString, SceneNode, Val};
 use sg_script::encode::{enc_num, enc_units};
 
+use super::design;
 use crate::{R, kind};
+
+/// `DESIGN_MEMORY_RULE_IDS` (rules/design-memory.ts:7), in `DESIGN_MEMORY_GROUPS` order.
+const MEMORY_RULES: [&str; 5] = [
+    "design-memory-colors",
+    "design-memory-fonts",
+    "design-memory-font-sizes",
+    "design-memory-spacing",
+    "design-memory-radius",
+];
+
+/// `DESIGN_VALUE_NOUNS` (design-memory/refusal.ts:12).
+const MEMORY_NOUNS: [&str; 5] = ["color", "font", "font size", "spacing", "corner radius"];
+
+/// The fields a design memory finding may set (`SETTABLE`, rules/design-memory.ts:25).
+const MEMORY_SETTABLE: [&str; 7] = [
+    "fontSize",
+    "itemSpacing",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "cornerRadius",
+];
+
+fn memory_value(value: &design::Value) -> (Vec<u16>, Datum) {
+    match value {
+        design::Value::Text(t) => (t.clone(), Datum::Text(t.clone())),
+        design::Value::Num(n) => (units(&enc_num(*n)), Datum::Num(*n)),
+    }
+}
+
+/// `memoryRule(group)` (rules/design-memory.ts:68).
+fn design_memory(run: &mut Run<'_>, node: usize, check: &Check, rule: &str) -> R<()> {
+    let Some(group) = MEMORY_RULES.iter().position(|r| *r == rule) else {
+        return Ok(());
+    };
+    let id = run.arena[node].id.clone();
+    let found = match run.violations.get(&id) {
+        Some(found) => found.clone(),
+        None => {
+            let found = match (&run.design, run.g.node(&id)) {
+                (Some(rules), Some(raw)) => design::violations(rules, raw)?,
+                _ => Vec::new(),
+            };
+            let found = std::rc::Rc::new(found);
+            run.violations.insert(id, found.clone());
+            found
+        }
+    };
+    for violation in found.iter().filter(|v| v.group == group) {
+        let (value_text, value) = memory_value(&violation.value);
+        let message = Text::default()
+            .s(&violation.path)
+            .s(" ")
+            .u(&value_text)
+            .s(&format!(" is not an allowed {}", MEMORY_NOUNS[group]))
+            .0;
+        let mut data = vec![
+            ("group", Datum::Text(units(design::GROUPS[group]))),
+            ("path", Datum::Text(units(&violation.path))),
+            ("value", value),
+        ];
+        let suggest = match &violation.nearest {
+            Some(nearest) => {
+                let (text, datum) = memory_value(&nearest.value);
+                data.push(("nearest", datum));
+                let mut suggest = Text::default().s("Use ");
+                if let Some(name) = nearest.name.as_ref().filter(|n| !n.0.is_empty()) {
+                    data.push(("nearestName", Datum::Text(name.0.clone())));
+                    suggest = suggest.s("\"").u(&name.0).s("\" ");
+                }
+                suggest.u(&text).0
+            }
+            None => units("Use an allowed value, or allow this one in the design memory"),
+        };
+        let fix = violation.nearest.as_ref().and_then(|nearest| {
+            if group == 0 {
+                let paint = violation
+                    .path
+                    .strip_suffix("/color")
+                    .and_then(|rest| rest.split_once('/'))
+                    .is_some_and(|(list, digits)| {
+                        matches!(list, "fills" | "strokes")
+                            && !digits.is_empty()
+                            && digits.bytes().all(|b| b.is_ascii_digit())
+                    });
+                let variable_id = nearest.variable_id.clone()?;
+                if variable_id.0.is_empty() || !paint {
+                    return None;
+                }
+                let variable_name = match &nearest.name {
+                    Some(name) => name.clone(),
+                    None => JsString(memory_value(&nearest.value).0),
+                };
+                return Some(Fix::BindVariable {
+                    path: violation.path.clone(),
+                    variable_id,
+                    variable_name,
+                });
+            }
+            let design::Value::Num(n) = nearest.value else {
+                return None;
+            };
+            let field = MEMORY_SETTABLE.iter().find(|f| **f == violation.path)?;
+            Some(set_fix(field, n))
+        });
+        run.report(
+            check,
+            node,
+            Report {
+                message,
+                suggest: Some(suggest),
+                data: Some(data),
+                suggestions: fix.map(|f| vec![f]),
+                milder: violation.warn.then_some("warning"),
+                ..Report::default()
+            },
+        );
+    }
+    Ok(())
+}
 
 /// Every rule id `allRules` names, in its order.
 const RULES: [&str; 23] = [
@@ -285,6 +404,9 @@ struct Paint {
     opacity: f64,
     /// The colour's alpha, which only a solid paint draws with.
     alpha: f64,
+    /// A solid paint's colour as it renders, a bound variable resolved in the layer's mode; the
+    /// paint's own alpha is kept (linter.ts:141).
+    color: Option<[f64; 4]>,
 }
 
 #[derive(Debug)]
@@ -304,6 +426,8 @@ struct Node {
     height: f64,
     x: f64,
     y: f64,
+    rotation: f64,
+    opacity: f64,
     visible: bool,
     locked: bool,
     layout_mode: &'static str,
@@ -320,10 +444,15 @@ struct Node {
     has_component: bool,
     text_len: usize,
     font_size: f64,
+    /// `effectiveTextStyles(raw)` of a text layer: font size and weight (linter.ts:30).
+    text_styles: Option<Vec<(f64, f64)>>,
     style_run_count: usize,
     binds_font_size: bool,
     binds_font_family: bool,
     fills: Vec<Paint>,
+    strokes: Vec<Paint>,
+    /// The `boundVariables` keys bound to a variable.
+    bound: Vec<JsString>,
     effects: Vec<Fx>,
     text_style_id: Option<JsString>,
     effect_style_id: Option<JsString>,
@@ -389,14 +518,53 @@ fn style_id(field: &Field<Option<JsString>>) -> Option<JsString> {
     field.value().and_then(Clone::clone)
 }
 
-fn to_node(raw: &SceneNode, parent: Option<usize>) -> Node {
-    let bound = |key: &str| {
-        raw.bound_variables.value().is_some_and(|record| {
+/// `effectiveTextStyles(node)` (linter.ts:30).
+fn effective_text_styles(raw: &SceneNode) -> Vec<(f64, f64)> {
+    let base = (num_of(&raw.font_size), num_of(&raw.font_weight));
+    let runs_of = raw
+        .style_runs
+        .value()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let runs: Vec<(f64, f64)> = runs_of
+        .iter()
+        .map(|run| {
+            (
+                run.style.font_size.value().copied().unwrap_or(base.0),
+                run.style.font_weight.value().copied().unwrap_or(base.1),
+            )
+        })
+        .collect();
+    let covered: f64 = runs_of.iter().map(|run| run.length).sum();
+    let length = raw.text.value().map_or(0, |t| t.0.len()) as f64;
+    if covered < length || runs.is_empty() {
+        std::iter::once(base).chain(runs).collect()
+    } else {
+        runs
+    }
+}
+
+fn to_node(g: &Graph, raw: &SceneNode, parent: Option<usize>) -> Node {
+    let bound_id = |key: &str| {
+        raw.bound_variables.value().and_then(|record| {
             record
                 .0
                 .iter()
-                .any(|(k, v)| k.0.iter().copied().eq(key.encode_utf16()) && !v.0.is_empty())
+                .find(|(k, v)| k.0.iter().copied().eq(key.encode_utf16()) && !v.0.is_empty())
+                .map(|(_, v)| v.clone())
         })
+    };
+    let bound = |key: &str| bound_id(key).is_some();
+    let id = crate::node_id(raw);
+    let paint_color = |field: &str, index: usize, color: &scene_graph::types::Color| {
+        let resolved = bound_id(&format!("{field}/{index}/color")).and_then(|variable| {
+            match g.resolve_variable_for_node(&id, &variable, Fallback::Active) {
+                Some(VarValue::Color(c)) => Some(c),
+                _ => None,
+            }
+        });
+        let c = resolved.as_ref().unwrap_or(color);
+        [c.r, c.g, c.b, color.a]
     };
     Node {
         id: crate::node_id(raw),
@@ -406,6 +574,8 @@ fn to_node(raw: &SceneNode, parent: Option<usize>) -> Node {
         height: num_of(&raw.height),
         x: num_of(&raw.x),
         y: num_of(&raw.y),
+        rotation: num_of(&raw.rotation),
+        opacity: num_of(&raw.opacity),
         visible: toggled(&raw.visible),
         locked: toggled(&raw.locked),
         layout_mode: enum_text(&raw.layout_mode, |v| v.as_str()),
@@ -427,6 +597,7 @@ fn to_node(raw: &SceneNode, parent: Option<usize>) -> Node {
         has_component: truthy(&style_id(&raw.component_id)).is_some(),
         text_len: raw.text.value().map_or(0, |t| t.0.len()),
         font_size: num_of(&raw.font_size),
+        text_styles: (kind(raw) == "TEXT").then(|| effective_text_styles(raw)),
         style_run_count: raw.style_runs.value().map_or(0, Vec::len),
         binds_font_size: bound("fontSize"),
         binds_font_family: bound("fontFamily"),
@@ -436,12 +607,44 @@ fn to_node(raw: &SceneNode, parent: Option<usize>) -> Node {
             .map(|fills| {
                 fills
                     .iter()
-                    .map(|f| Paint {
+                    .enumerate()
+                    .map(|(index, f)| Paint {
                         kind: f.type_.as_str().to_owned(),
                         visible: f.visible,
                         opacity: f.opacity,
                         alpha: f.color.a,
+                        color: (f.type_.as_str() == "SOLID")
+                            .then(|| paint_color("fills", index, &f.color)),
                     })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        strokes: raw
+            .strokes
+            .value()
+            .map(|strokes| {
+                strokes
+                    .iter()
+                    .enumerate()
+                    .map(|(index, f)| Paint {
+                        kind: f.type_.as_str().to_owned(),
+                        visible: f.visible,
+                        opacity: f.opacity,
+                        alpha: f.color.a,
+                        color: Some(paint_color("strokes", index, &f.color)),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        bound: raw
+            .bound_variables
+            .value()
+            .map(|record| {
+                record
+                    .0
+                    .iter()
+                    .filter(|(_, v)| !v.0.is_empty())
+                    .map(|(k, _)| k.clone())
                     .collect()
             })
             .unwrap_or_default(),
@@ -467,6 +670,11 @@ enum Datum {
 #[derive(Clone, Debug)]
 enum Fix {
     Set(Vec<(&'static str, f64)>),
+    BindVariable {
+        path: String,
+        variable_id: JsString,
+        variable_name: JsString,
+    },
     Delete,
     ConvertToFrame,
 }
@@ -478,6 +686,8 @@ struct Report {
     data: Option<Vec<(&'static str, Datum)>>,
     fix: Option<Fix>,
     suggestions: Option<Vec<Fix>>,
+    /// The milder severity a finding asks for (`report({severity})`, linter.ts:271).
+    milder: Option<&'static str>,
 }
 
 #[derive(Debug)]
@@ -644,7 +854,14 @@ struct Run<'g> {
     shared: HashMap<JsString, &'static str>,
     float_count: usize,
     string_count: usize,
-    any_variable: bool,
+    /// `graph.getLiveVariables()`.
+    live: Vec<JsString>,
+    /// `describeVariables(graph)`'s lookups by the layer's explicit modes (linter.ts:396).
+    lookups: HashMap<Vec<(JsString, JsString)>, std::rc::Rc<Lookup>>,
+    /// The document's design memory resolved (`describeDesign`, linter.ts:208).
+    design: Option<design::Rules>,
+    /// Each layer's design memory violations, found once per run.
+    violations: HashMap<JsString, std::rc::Rc<Vec<design::Violation>>>,
 }
 
 type Rule = fn(&mut Run<'_>, usize, &Check, &str) -> R<()>;
@@ -656,7 +873,7 @@ impl Run<'_> {
             return Some(*i);
         }
         let raw = self.g.node(id)?;
-        self.arena.push(to_node(raw, parent));
+        self.arena.push(to_node(self.g, raw, parent));
         let i = self.arena.len() - 1;
         self.index.insert(id.clone(), i);
         Some(i)
@@ -705,9 +922,18 @@ impl Run<'_> {
 
     fn report(&mut self, check: &Check, node: usize, report: Report) {
         let path = self.path_of(node);
+        let rank = |s: &str| match s {
+            "error" => 0,
+            "warning" => 1,
+            _ => 2,
+        };
+        let severity = match report.milder {
+            Some(milder) if rank(milder) > rank(&check.severity) => milder.to_owned(),
+            _ => check.severity.clone(),
+        };
         self.messages.push(Message {
             rule_id: check.rule,
-            severity: check.severity.clone(),
+            severity,
             node,
             path,
             report,
@@ -751,24 +977,17 @@ fn matches_kind(rule: &str, kind_name: &str) -> bool {
     }
 }
 
-fn unported(what: &str) -> String {
-    format!("Unported: {what} (slice E7)")
-}
-
 fn set_fix(property: &'static str, value: f64) -> Fix {
     Fix::Set(vec![(property, value)])
 }
 
 fn rule_for(rule: &str) -> Option<Rule> {
+    if rule.starts_with("design-memory-") {
+        return Some(design_memory);
+    }
     Some(match rule {
-        "no-hardcoded-colors" | "no-unbound-token-values" => |run, _, _, name| {
-            if run.any_variable {
-                return Err(unported(&format!(
-                    "the {name} rule in a document with variables (variableNamespace, colorToHex)"
-                )));
-            }
-            Ok(())
-        },
+        "no-hardcoded-colors" => no_hardcoded_colors,
+        "no-unbound-token-values" => no_unbound_token_values,
         "no-default-names" => |run, node, check, _| {
             let n = &run.arena[node];
             if !is_default_name(&n.name.0) {
@@ -1262,9 +1481,756 @@ fn touch_target_size(run: &mut Run<'_>, node: usize, check: &Check, _: &str) -> 
     Ok(())
 }
 
-/// `color-contrast` (rules/color-contrast.ts:243), up to the checks that end before any
-/// compositing; a text layer that reaches it needs polygon clipping and WCAG contrast.
-fn color_contrast(run: &mut Run<'_>, node: usize, _: &Check, _: &str) -> R<()> {
+// --- Token candidates (linter.ts:332-:420, rules/no-hardcoded-colors.ts, no-unbound-token-values.ts)
+
+/// `buildVariableLookup(...)`: colour variables by hex (first wins), and number variables by the
+/// fields their namespace covers, by value.
+#[derive(Debug, Default)]
+struct Lookup {
+    colors: Vec<(String, JsString, JsString)>,
+    numbers: Vec<(&'static str, Vec<ByValue>)>,
+}
+
+/// A value and the number variables (id, name) that hold it.
+type ByValue = (f64, Vec<(JsString, JsString)>);
+
+/// `Object.prototype`'s keys, which a plain record lookup in TS finds too.
+const PROTOTYPE_KEYS: [&str; 12] = [
+    "constructor",
+    "__defineGetter__",
+    "__defineSetter__",
+    "hasOwnProperty",
+    "__lookupGetter__",
+    "__lookupSetter__",
+    "isPrototypeOf",
+    "propertyIsEnumerable",
+    "toString",
+    "valueOf",
+    "__proto__",
+    "toLocaleString",
+];
+
+/// `SCOPE_NAMESPACES[scope]` (dom-css tokens/names.ts:17); a prototype key reads as itself.
+fn scope_namespace(scope: &str) -> Option<String> {
+    let ns = match scope {
+        "CORNER_RADIUS" => "radius",
+        "GAP" | "WIDTH_HEIGHT" => "spacing",
+        "FONT_SIZE" => "text",
+        "LINE_HEIGHT" => "leading",
+        "LETTER_SPACING" => "tracking",
+        "FONT_FAMILY" => "font",
+        "FONT_STYLE" => "font-weight",
+        "EFFECT_FLOAT" => "blur",
+        key if PROTOTYPE_KEYS.contains(&key) => return Some(format!("\u{0}{key}")),
+        _ => return None,
+    };
+    Some(ns.to_owned())
+}
+
+/// `NAMESPACE_WORDS[word]` (tokens/names.ts:29), twirlwind's `themeNamespaces` included.
+fn word_namespace(word: &str) -> Option<String> {
+    const THEME: [&str; 20] = [
+        "color",
+        "font",
+        "text",
+        "font-weight",
+        "tracking",
+        "leading",
+        "tab-size",
+        "breakpoint",
+        "container",
+        "spacing",
+        "radius",
+        "shadow",
+        "inset-shadow",
+        "drop-shadow",
+        "blur",
+        "perspective",
+        "zoom",
+        "aspect",
+        "ease",
+        "animate",
+    ];
+    let ns = match word {
+        w if THEME.contains(&w) => w,
+        "colors" | "colour" | "colours" => "color",
+        "space" => "spacing",
+        "radii" | "rounded" | "corner" | "corners" => "radius",
+        "font-size" => "text",
+        "line-height" => "leading",
+        "letter-spacing" => "tracking",
+        "fonts" | "font-family" => "font",
+        "weight" => "font-weight",
+        "shadows" => "shadow",
+        key if PROTOTYPE_KEYS.contains(&key) => return Some(format!("\u{0}{key}")),
+        _ => return None,
+    };
+    Some(ns.to_owned())
+}
+
+/// `tokenSlug(text)` (tokens/names.ts:55).
+fn token_slug(text: &str) -> String {
+    use std::sync::LazyLock;
+
+    use regex::Regex;
+    use unicode_normalization::UnicodeNormalization;
+    static CASE_JOIN: LazyLock<Option<Regex>> =
+        LazyLock::new(|| Regex::new(r"(\p{Ll})(\p{Lu})").ok());
+    static WORD_BREAK: LazyLock<Option<Regex>> =
+        LazyLock::new(|| Regex::new(r"[^\p{L}\p{N}]+").ok());
+    let (Some(join), Some(split)) = (CASE_JOIN.as_ref(), WORD_BREAK.as_ref()) else {
+        return String::new();
+    };
+    let normalized: String = text.nfkc().collect();
+    let joined = join.replace_all(&normalized, "${1} ${2}").to_lowercase();
+    let words: Vec<&str> = split.split(&joined).filter(|w| !w.is_empty()).collect();
+    words.join("-")
+}
+
+/// `variableNamespace(variable)` (tokens/names.ts:65) for a number variable.
+fn variable_namespace(v: &scene_graph::scene::variables::Variable) -> Option<String> {
+    let scopes: Vec<Option<String>> = v
+        .rest
+        .iter()
+        .find(|(k, _)| k.0.iter().copied().eq("scopes".encode_utf16()))
+        .and_then(|(_, value)| match value {
+            js_value::JsValue::Array(items) => Some(
+                items
+                    .iter()
+                    .map(|item| match item {
+                        js_value::JsValue::String(s) => {
+                            scope_namespace(&String::from_utf16_lossy(s))
+                        }
+                        _ => None,
+                    })
+                    .collect(),
+            ),
+            _ => None,
+        })
+        .unwrap_or_default();
+    let mut unique: Vec<Option<String>> = Vec::new();
+    for scope in scopes {
+        if !unique.contains(&scope) {
+            unique.push(scope);
+        }
+    }
+    if let [Some(only)] = unique.as_slice() {
+        return Some(only.clone());
+    }
+    let name = String::from_utf16_lossy(&v.name.0);
+    word_namespace(&token_slug(name.split('/').next().unwrap_or_default()))
+}
+
+/// `NAMESPACE_FIELDS[namespace]` (linter.ts:332).
+fn namespace_fields(namespace: &str) -> &'static [&'static str] {
+    match namespace {
+        "radius" => &["cornerRadius"],
+        "spacing" => &[
+            "itemSpacing",
+            "paddingTop",
+            "paddingRight",
+            "paddingBottom",
+            "paddingLeft",
+        ],
+        "text" => &["fontSize"],
+        _ => &[],
+    }
+}
+
+fn same_value_zero(a: f64, b: f64) -> bool {
+    a == b || (a.is_nan() && b.is_nan())
+}
+
+fn color_json(c: &scene_graph::types::Color) -> serde_json::Value {
+    serde_json::json!({ "r": c.r, "g": c.g, "b": c.b, "a": c.a })
+}
+
+/// `buildVariableLookup(graph, live, nodeId)` (linter.ts:359).
+fn build_lookup(g: &Graph, live: &[JsString], node: Option<&JsString>) -> R<Lookup> {
+    let mut lookup = Lookup::default();
+    for id in live {
+        let Some(v) = g.vars().variables().get(id) else {
+            continue;
+        };
+        let resolved = match node {
+            Some(node) => g.resolve_variable_for_node(node, id, Fallback::Active),
+            None => g.resolve_variable(id, None, None),
+        };
+        match v.type_.as_str() {
+            "FLOAT" => {
+                let Some(namespace) = variable_namespace(v) else {
+                    continue;
+                };
+                let Some(VarValue::Num(value)) = resolved else {
+                    continue;
+                };
+                for field in namespace_fields(&namespace) {
+                    let at = match lookup.numbers.iter().position(|(f, _)| f == field) {
+                        Some(at) => at,
+                        None => {
+                            lookup.numbers.push((field, Vec::new()));
+                            lookup.numbers.len() - 1
+                        }
+                    };
+                    let by_value = &mut lookup.numbers[at].1;
+                    let entry = (v.id.clone(), v.name.clone());
+                    match by_value
+                        .iter_mut()
+                        .find(|(x, _)| same_value_zero(*x, value))
+                    {
+                        Some((_, list)) => list.push(entry),
+                        None => by_value.push((value, vec![entry])),
+                    }
+                }
+            }
+            "COLOR" => {
+                let Some(VarValue::Color(color)) = resolved else {
+                    continue;
+                };
+                if color.a < 1.0 {
+                    continue;
+                }
+                let hex = sg_color::color_to_hex(color_json(&color))?;
+                if !lookup.colors.iter().any(|(h, _, _)| *h == hex) {
+                    lookup.colors.push((hex, v.id.clone(), v.name.clone()));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(lookup)
+}
+
+impl Run<'_> {
+    /// `context.variables.forNode(node.id)` (linter.ts:405).
+    fn lookup_for(&mut self, node: usize) -> R<std::rc::Rc<Lookup>> {
+        let id = self.arena[node].id.clone();
+        let mut modes: Vec<(JsString, JsString)> = Vec::new();
+        if !self.live.is_empty() {
+            let mut current = self.g.node(&id);
+            while let Some(n) = current {
+                for (collection, mode) in n.variable_modes.value().map_or(&[][..], |r| &r.0[..]) {
+                    if mode.0.is_empty() || modes.iter().any(|(c, _)| c == collection) {
+                        continue;
+                    }
+                    modes.push((collection.clone(), mode.clone()));
+                }
+                current = n
+                    .parent_id
+                    .value()
+                    .cloned()
+                    .flatten()
+                    .and_then(|p| self.g.node(&p));
+            }
+        }
+        modes.sort_by(|a, b| a.0.0.cmp(&b.0.0));
+        if let Some(found) = self.lookups.get(&modes) {
+            return Ok(found.clone());
+        }
+        let node_id = (!modes.is_empty()).then_some(&id);
+        let built = std::rc::Rc::new(build_lookup(self.g, &self.live, node_id)?);
+        self.lookups.insert(modes, built.clone());
+        Ok(built)
+    }
+
+    fn binds(&self, node: usize, key: &str) -> bool {
+        self.arena[node]
+            .bound
+            .iter()
+            .any(|k| k.0.iter().copied().eq(key.encode_utf16()))
+    }
+}
+
+/// `no-hardcoded-colors` (rules/no-hardcoded-colors.ts:24).
+fn no_hardcoded_colors(run: &mut Run<'_>, node: usize, check: &Check, _: &str) -> R<()> {
+    let lookup = run.lookup_for(node)?;
+    if lookup.colors.is_empty() {
+        return Ok(());
+    }
+    for (field, label) in [("fills", "fill"), ("strokes", "stroke")] {
+        type PaintView = (String, bool, f64, Option<[f64; 4]>);
+        let paints: Vec<PaintView> = {
+            let n = &run.arena[node];
+            let list = if field == "fills" {
+                &n.fills
+            } else {
+                &n.strokes
+            };
+            list.iter()
+                .map(|p| (p.kind.clone(), p.visible, p.opacity, p.color))
+                .collect()
+        };
+        for (i, (kind_name, visible, opacity, color)) in paints.into_iter().enumerate() {
+            let Some(color) = color.filter(|_| kind_name == "SOLID" && visible) else {
+                continue;
+            };
+            if opacity * color[3] < 1.0 {
+                continue;
+            }
+            if run.binds(node, &format!("{field}/{i}/color")) {
+                continue;
+            }
+            let hex = sg_color::color_to_hex(serde_json::json!({
+                "r": color[0], "g": color[1], "b": color[2], "a": 1.0
+            }))?;
+            let Some((_, variable_id, variable_name)) =
+                lookup.colors.iter().find(|(h, _, _)| *h == hex)
+            else {
+                continue;
+            };
+            let message = Text::default()
+                .s(&format!(
+                    "Hardcoded {label} color {hex} matches variable \""
+                ))
+                .u(&variable_name.0)
+                .s("\"")
+                .0;
+            let suggest = Text::default()
+                .s(&format!("Bind {label} to \""))
+                .u(&variable_name.0)
+                .s("\"")
+                .0;
+            run.report(
+                check,
+                node,
+                Report {
+                    message,
+                    suggest: Some(suggest),
+                    data: Some(vec![
+                        ("paint", Datum::Text(units(label))),
+                        ("index", Datum::Num(i as f64)),
+                        ("color", Datum::Text(units(&hex))),
+                        ("variableId", Datum::Text(variable_id.0.clone())),
+                        ("variableName", Datum::Text(variable_name.0.clone())),
+                    ]),
+                    fix: Some(Fix::BindVariable {
+                        path: format!("{field}/{i}/color"),
+                        variable_id: variable_id.clone(),
+                        variable_name: variable_name.clone(),
+                    }),
+                    ..Report::default()
+                },
+            );
+        }
+    }
+    Ok(())
+}
+
+/// `no-unbound-token-values` (rules/no-unbound-token-values.ts:49).
+fn no_unbound_token_values(run: &mut Run<'_>, node: usize, check: &Check, _: &str) -> R<()> {
+    let lookup = run.lookup_for(node)?;
+    if lookup.numbers.is_empty() {
+        return Ok(());
+    }
+    let fields: Vec<(&'static str, &'static str, f64)> = {
+        let n = &run.arena[node];
+        if n.kind == "TEXT" {
+            if n.text_style_id.as_ref().is_some_and(|s| !s.0.is_empty()) {
+                Vec::new()
+            } else {
+                vec![("fontSize", "Font size", n.font_size)]
+            }
+        } else {
+            let mut fields = vec![("cornerRadius", "Corner radius", n.corner_radius)];
+            if n.layout_mode != "NONE" {
+                fields.extend([
+                    ("itemSpacing", "Gap", n.item_spacing),
+                    ("paddingTop", "Top padding", n.padding[0]),
+                    ("paddingRight", "Right padding", n.padding[1]),
+                    ("paddingBottom", "Bottom padding", n.padding[2]),
+                    ("paddingLeft", "Left padding", n.padding[3]),
+                ]);
+            }
+            fields
+        }
+    };
+    for (field, label, value) in fields {
+        if value <= 0.0 || run.binds(node, field) {
+            continue;
+        }
+        let matches: Vec<(JsString, JsString)> = lookup
+            .numbers
+            .iter()
+            .find(|(f, _)| *f == field)
+            .and_then(|(_, by_value)| by_value.iter().find(|(x, _)| same_value_zero(*x, value)))
+            .map(|(_, list)| list.clone())
+            .unwrap_or_default();
+        let Some((only_id, only_name)) = matches.first().cloned() else {
+            continue;
+        };
+        let mut message = Text::default()
+            .s(label)
+            .s(" ")
+            .n(value)
+            .s(" matches token ");
+        for (i, (_, name)) in matches.iter().enumerate() {
+            if i > 0 {
+                message = message.s(", ");
+            }
+            message = message.s("\"").u(&name.0).s("\"");
+        }
+        let suggest = if matches.len() == 1 {
+            Text::default()
+                .s(&format!("Bind {} to \"", label.to_lowercase()))
+                .u(&only_name.0)
+                .s("\"")
+                .0
+        } else {
+            units("Bind one token")
+        };
+        let bind_to = |(id, name): &(JsString, JsString)| Fix::BindVariable {
+            path: field.to_owned(),
+            variable_id: id.clone(),
+            variable_name: name.clone(),
+        };
+        let (fix, suggestions) = if matches.len() == 1 {
+            (Some(bind_to(&matches[0])), None)
+        } else {
+            (None, Some(matches.iter().map(bind_to).collect()))
+        };
+        run.report(
+            check,
+            node,
+            Report {
+                message: message.0,
+                suggest: Some(suggest),
+                data: Some(vec![
+                    ("field", Datum::Text(units(field))),
+                    ("value", Datum::Num(value)),
+                    ("variableId", Datum::Text(only_id.0.clone())),
+                    ("variableName", Datum::Text(only_name.0.clone())),
+                ]),
+                fix,
+                suggestions,
+                ..Report::default()
+            },
+        );
+    }
+    Ok(())
+}
+
+// --- color-contrast (rules/color-contrast.ts) -----------------------------------------------------
+
+type Pt = (f64, f64);
+
+/// A pixel as the canvas blends it, each channel already scaled by the alpha; also a colour.
+type Px = [f64; 4];
+
+const CLEAR: Px = [0.0, 0.0, 0.0, 0.0];
+const BLACK: Px = [0.0, 0.0, 0.0, 1.0];
+const WHITE: Px = [1.0, 1.0, 1.0, 1.0];
+
+/// `Coat`: a colour and how much of what lies under it it hides.
+#[derive(Clone, Copy)]
+struct Coat {
+    color: Px,
+    alpha: f64,
+}
+
+fn rgba_json(c: &Px) -> serde_json::Value {
+    serde_json::json!({ "r": c[0], "g": c[1], "b": c[2], "a": c[3] })
+}
+
+fn json_px(v: &serde_json::Value) -> Px {
+    let at = |k: &str| {
+        v.get(k)
+            .and_then(serde_json::Value::as_f64)
+            .unwrap_or(f64::NAN)
+    };
+    [at("r"), at("g"), at("b"), at("a")]
+}
+
+/// `minContrast(style)` (color-contrast.ts:17).
+fn min_contrast((font_size, font_weight): (f64, f64)) -> f64 {
+    let large = font_size >= 24.0 || (font_size >= 18.66 && font_weight >= 700.0);
+    if large { 3.0 } else { 4.5 }
+}
+
+/// `crossProduct(a, b, p)` (clipping.ts:9).
+fn cross(a: Pt, b: Pt, p: Pt) -> f64 {
+    (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0)
+}
+
+/// `lineSegmentIntersect(p1, p2, p3, p4)` (clipping.ts:13).
+fn intersect(p1: Pt, p2: Pt, p3: Pt, p4: Pt) -> Pt {
+    let (dx1, dy1) = (p2.0 - p1.0, p2.1 - p1.1);
+    let (dx2, dy2) = (p4.0 - p3.0, p4.1 - p3.1);
+    let denom = dx1 * dy2 - dy1 * dx2;
+    if denom == 0.0 {
+        return p1;
+    }
+    let t = ((p3.0 - p1.0) * dy2 - (p3.1 - p1.1) * dx2) / denom;
+    (p1.0 + t * dx1, p1.1 + t * dy1)
+}
+
+/// `clipHalfPlane(polygon, a, b, wantPositive)` (clipping.ts:24).
+fn clip_half_plane(polygon: &[Pt], a: Pt, b: Pt, want_positive: bool) -> Vec<Pt> {
+    let inside = |p: Pt| {
+        let c = cross(a, b, p);
+        if want_positive { c >= 0.0 } else { c <= 0.0 }
+    };
+    let mut out = Vec::new();
+    for (i, &curr) in polygon.iter().enumerate() {
+        let prev = polygon[if i == 0 { polygon.len() - 1 } else { i - 1 }];
+        let (curr_in, prev_in) = (inside(curr), inside(prev));
+        if curr_in {
+            if !prev_in {
+                out.push(intersect(prev, curr, a, b));
+            }
+            out.push(curr);
+        } else if prev_in {
+            out.push(intersect(prev, curr, a, b));
+        }
+    }
+    out
+}
+
+/// `clipPolygon(subject, clipCorners)` (clipping.ts:60).
+fn clip_polygon(subject: &[Pt], corners: &[Pt]) -> Option<Vec<Pt>> {
+    if corners.len() < 3 {
+        return Some(subject.to_vec());
+    }
+    let n = corners.len() as f64;
+    let (mut cx, mut cy) = (0.0, 0.0);
+    for c in corners {
+        cx += c.0;
+        cy += c.1;
+    }
+    let centre = (cx / n, cy / n);
+    let mut polygon = subject.to_vec();
+    for (i, &a) in corners.iter().enumerate() {
+        if polygon.is_empty() {
+            return None;
+        }
+        let b = corners[(i + 1) % corners.len()];
+        polygon = clip_half_plane(&polygon, a, b, cross(a, b, centre) >= 0.0);
+    }
+    (!polygon.is_empty()).then_some(polygon)
+}
+
+/// `area(polygon)` (color-contrast.ts:69).
+fn area(polygon: &[Pt]) -> f64 {
+    let mut twice = 0.0;
+    for (i, p) in polygon.iter().enumerate() {
+        let next = polygon[(i + 1) % polygon.len()];
+        twice += p.0 * next.1 - next.0 * p.1;
+    }
+    f64::abs(twice) / 2.0
+}
+
+/// `boxCorners(node)` (color-contrast.ts:48).
+fn box_corners(n: &Node) -> Vec<Pt> {
+    let (hw, hh) = (n.width / 2.0, n.height / 2.0);
+    rotated_corners(n.x + hw, n.y + hh, hw, hh, n.rotation).to_vec()
+}
+
+/// `toParentSpace(points, container)` (color-contrast.ts:61).
+fn to_parent_space(points: &[Pt], c: &Node) -> Vec<Pt> {
+    let rad = deg_to_rad(c.rotation);
+    points
+        .iter()
+        .map(|p| {
+            let turned = rotate_point(p.0, p.1, c.width / 2.0, c.height / 2.0, rad);
+            (turned.0 + c.x, turned.1 + c.y)
+        })
+        .collect()
+}
+
+#[derive(PartialEq)]
+enum Cover {
+    None,
+    All,
+    Part,
+}
+
+/// `coverage(text, layer)` (color-contrast.ts:79).
+fn coverage(text: &[Pt], layer: &Node) -> Cover {
+    let covered = area(&clip_polygon(text, &box_corners(layer)).unwrap_or_default());
+    if covered <= 0.0 {
+        return Cover::None;
+    }
+    if covered >= area(text) - 1e-6 {
+        Cover::All
+    } else {
+        Cover::Part
+    }
+}
+
+/// `flatten(paints)` (color-contrast.ts:96).
+fn flatten(paints: &[Paint]) -> R<Option<Coat>> {
+    let mut coat = Coat {
+        color: BLACK,
+        alpha: 0.0,
+    };
+    let mut unresolved = false;
+    for paint in paints {
+        if !paint.visible || paint.opacity <= 0.0 {
+            continue;
+        }
+        let Some(color) = paint.color.filter(|_| paint.kind == "SOLID") else {
+            unresolved = unresolved || paint.kind != "SOLID";
+            continue;
+        };
+        let paint_alpha = paint.opacity * color[3];
+        if paint_alpha <= 0.0 {
+            continue;
+        }
+        let opaque = [color[0], color[1], color[2], 1.0];
+        if paint_alpha >= 1.0 {
+            coat = Coat {
+                color: opaque,
+                alpha: 1.0,
+            };
+            unresolved = false;
+            continue;
+        }
+        let alpha = paint_alpha + coat.alpha * (1.0 - paint_alpha);
+        let mixed = sg_color::composite_over(
+            rgba_json(&opaque),
+            rgba_json(&coat.color),
+            serde_json::json!(paint_alpha / alpha),
+        )?;
+        coat = Coat {
+            color: json_px(&mixed),
+            alpha,
+        };
+    }
+    Ok((!unresolved).then_some(coat))
+}
+
+fn pixel(coat: &Coat, opacity: f64) -> Px {
+    let a = coat.alpha * opacity;
+    [coat.color[0] * a, coat.color[1] * a, coat.color[2] * a, a]
+}
+
+fn over(top: &Px, bottom: &Px) -> Px {
+    let shows = 1.0 - top[3];
+    [
+        top[0] + bottom[0] * shows,
+        top[1] + bottom[1] * shows,
+        top[2] + bottom[2] * shows,
+        top[3] + bottom[3] * shows,
+    ]
+}
+
+fn fade(layer: &Px, opacity: f64) -> Px {
+    layer.map(|c| c * opacity)
+}
+
+/// `paintedUnder(parent, branch, text, context)` (color-contrast.ts:166).
+fn painted_under(run: &mut Run<'_>, parent: usize, branch: usize, text: &[Pt]) -> R<Option<Px>> {
+    let siblings = run.children(parent);
+    let index = siblings
+        .iter()
+        .position(|s| run.arena[*s].id == run.arena[branch].id)
+        .unwrap_or(0);
+    let mut under = CLEAR;
+    for &layer in siblings[..index].iter().rev() {
+        if under[3] >= 1.0 {
+            return Ok(Some(under));
+        }
+        let n = &run.arena[layer];
+        if !n.visible || n.opacity <= 0.0 || n.kind == "TEXT" {
+            continue;
+        }
+        let paints = n.fills.iter().any(|p| p.visible && p.opacity > 0.0);
+        if !paints && n.child_ids.is_empty() {
+            continue;
+        }
+        let covers = coverage(text, n);
+        if covers == Cover::None {
+            continue;
+        }
+        let boxed = matches!(
+            n.kind,
+            "FRAME" | "RECTANGLE" | "COMPONENT" | "COMPONENT_SET" | "INSTANCE"
+        );
+        if covers == Cover::Part || !boxed || !n.child_ids.is_empty() {
+            return Ok(None);
+        }
+        let Some(coat) = flatten(&n.fills)? else {
+            return Ok(None);
+        };
+        under = over(&under, &pixel(&coat, n.opacity));
+    }
+    if under[3] >= 1.0 {
+        return Ok(Some(under));
+    }
+    Ok(flatten(&run.arena[parent].fills)?.map(|own| over(&under, &pixel(&own, 1.0))))
+}
+
+/// `render(node, textPaint, context)` (color-contrast.ts:196): the text's pixel and its backdrop's.
+fn render(run: &mut Run<'_>, node: usize, text_paint: Px) -> R<Option<(Px, Px)>> {
+    let (mut text, mut backdrop) = (text_paint, CLEAR);
+    let mut quad = box_corners(&run.arena[node]);
+    let mut branch = node;
+    loop {
+        let opacity = run.arena[branch].opacity;
+        if opacity <= 0.0 {
+            return Ok(None);
+        }
+        text = fade(&text, opacity);
+        backdrop = fade(&backdrop, opacity);
+        let Some(parent) = run.parent(branch) else {
+            return Ok(Some((text, backdrop)));
+        };
+        if backdrop[3] < 1.0 {
+            let Some(under) = painted_under(run, parent, branch, &quad)? else {
+                return Ok(None);
+            };
+            text = over(&text, &under);
+            backdrop = over(&backdrop, &under);
+        }
+        quad = to_parent_space(&quad, &run.arena[parent]);
+        branch = parent;
+    }
+}
+
+/// `measure(drawn, behind)` (color-contrast.ts:229).
+fn measure((text, backdrop): &(Px, Px), behind: &Px) -> R<(Px, Px, f64)> {
+    let opaque = |p: Px| [p[0], p[1], p[2], 1.0];
+    let fg = opaque(over(text, behind));
+    let bg = opaque(over(backdrop, behind));
+    let ratio = sg_color::contrast_ratio(rgba_json(&fg), rgba_json(&bg))?;
+    Ok((fg, bg, ratio))
+}
+
+/// `Number.prototype.toFixed(2)` for a finite ratio: the exact decimal expansion, rounded half up.
+fn to_fixed2(x: f64) -> String {
+    if !x.is_finite() {
+        return js_json::number_to_string(x);
+    }
+    let exact = format!("{:.1100}", x.abs());
+    let (int, frac) = exact.split_once('.').unwrap_or((&exact, ""));
+    let mut digits: Vec<u8> = int.bytes().chain(frac.bytes().take(2)).collect();
+    if frac.as_bytes().get(2).is_some_and(|d| *d >= b'5') {
+        let mut i = digits.len();
+        loop {
+            if i == 0 {
+                digits.insert(0, b'1');
+                break;
+            }
+            i -= 1;
+            if digits[i] == b'9' {
+                digits[i] = b'0';
+            } else {
+                digits[i] += 1;
+                break;
+            }
+        }
+    }
+    let split = digits.len() - 2;
+    let text = String::from_utf8_lossy(&digits).into_owned();
+    let sign = if x < 0.0 && digits.iter().any(|d| *d != b'0') {
+        "-"
+    } else {
+        ""
+    };
+    format!("{sign}{}.{}", &text[..split], &text[split..])
+}
+
+/// `color-contrast` (rules/color-contrast.ts:243).
+fn color_contrast(run: &mut Run<'_>, node: usize, check: &Check, _: &str) -> R<()> {
     let fills = &run.arena[node].fills;
     // Paints under the topmost opaque solid fill are covered by it.
     let base = fills
@@ -1279,14 +2245,58 @@ fn color_contrast(run: &mut Run<'_>, node: usize, _: &Check, _: &str) -> R<()> {
     {
         return Ok(());
     }
-    // No paint with any alpha leaves nothing to measure.
-    if shown
-        .iter()
-        .any(|p| p.visible && p.opacity > 0.0 && p.opacity * p.alpha > 0.0)
-    {
-        return Err(unported(
-            "the color-contrast rule on a text layer with a visible solid paint (polygon clipping, WCAG contrast)",
-        ));
+    let Some(text_coat) = flatten(shown)? else {
+        return Ok(());
+    };
+    if text_coat.alpha <= 0.0 {
+        return Ok(());
+    }
+    let Some(drawn) = render(run, node, pixel(&text_coat, 1.0))? else {
+        return Ok(());
+    };
+    let over_black = measure(&drawn, &BLACK)?;
+    let over_white = measure(&drawn, &WHITE)?;
+    let (fg, bg, ratio) = if over_black.2 >= over_white.2 {
+        over_black
+    } else {
+        over_white
+    };
+    let n = &run.arena[node];
+    let styles = n
+        .text_styles
+        .clone()
+        .unwrap_or_else(|| vec![(n.font_size, 0.0)]);
+    let min_ratio = styles
+        .into_iter()
+        .map(min_contrast)
+        .fold(f64::NEG_INFINITY, |a, b| {
+            if a.is_nan() || b.is_nan() {
+                f64::NAN
+            } else {
+                a.max(b)
+            }
+        });
+    if ratio < min_ratio {
+        let hex = |c: &Px| sg_color::color_to_hex(rgba_json(c)).map(|h| units(&h));
+        let data = vec![
+            ("ratio", Datum::Num((ratio * 100.0).floor() / 100.0)),
+            ("minRatio", Datum::Num(min_ratio)),
+            ("foreground", Datum::Text(hex(&fg)?)),
+            ("background", Datum::Text(hex(&bg)?)),
+        ];
+        run.report(
+            check,
+            node,
+            Report {
+                message: units(&format!(
+                    "Contrast ratio {}:1 is below WCAG AA",
+                    to_fixed2(ratio)
+                )),
+                suggest: Some(units("Increase contrast between text and background")),
+                data: Some(data),
+                ..Report::default()
+            },
+        );
     }
     Ok(())
 }
@@ -1416,19 +2426,17 @@ pub fn lint(g: &Graph, options: &LintOptions) -> R<String> {
     }
 
     // `lintGraph` (linter.ts:111).
-    if g.read_design_memory().is_some() {
-        return Err(unported(
-            "linting a document with a design memory (design-memory/)",
-        ));
-    }
+    let design = match g.read_design_memory() {
+        Some(memory) => Some(design::design_rules(g, &memory)?),
+        None => None,
+    };
     let live = g.live_variables();
-    let (mut floats, mut strings, mut colors) = (0, 0, 0);
+    let (mut floats, mut strings) = (0, 0);
     for id in &live {
         if let Some(v) = g.vars().variables().get(id) {
             match v.type_.as_str() {
                 "FLOAT" => floats += 1,
                 "STRING" => strings += 1,
-                "COLOR" => colors += 1,
                 _ => {}
             }
         }
@@ -1441,9 +2449,22 @@ pub fn lint(g: &Graph, options: &LintOptions) -> R<String> {
             shared.insert(id, kind.as_str());
         }
     }
+    // `activeRules()` (linter.ts:227).
+    let configured = |id: &str| {
+        options
+            .config_rules
+            .as_ref()
+            .is_some_and(|rules| rules.iter().any(|(k, _)| k == id))
+    };
+    let enforced = |group: usize| design.as_ref().is_some_and(|d| d.0[group].enforce != "off");
     let mut checks = Vec::new();
     for (rule, config) in &loaded {
-        if rule.starts_with("design-memory-") {
+        if rule.starts_with("design-memory-") && design.is_none() {
+            continue;
+        }
+        let superseded = (*rule == "consistent-spacing" && enforced(3))
+            || (*rule == "consistent-radius" && enforced(4));
+        if superseded && !configured(rule) {
             continue;
         }
         let Some(config) = config else { continue };
@@ -1456,6 +2477,35 @@ pub fn lint(g: &Graph, options: &LintOptions) -> R<String> {
             options: config.clone(),
         });
     }
+    if let Some(rules) = &design {
+        for (group, rule) in MEMORY_RULES.iter().enumerate() {
+            let has_config = loaded.iter().any(|(k, c)| k == rule && c.is_some());
+            if has_config || configured(rule) {
+                continue;
+            }
+            if options
+                .rules
+                .as_ref()
+                .is_some_and(|only| !only.iter().any(|r| r == rule))
+            {
+                continue;
+            }
+            let enforce = rules.0[group].enforce.as_str();
+            if enforce == "off" {
+                continue;
+            }
+            let severity = if enforce == "refuse" {
+                "error"
+            } else {
+                "warning"
+            };
+            checks.push(Check {
+                rule,
+                severity: severity.to_owned(),
+                options: bare(severity),
+            });
+        }
+    }
     let mut run = Run {
         g,
         arena: Vec::new(),
@@ -1465,8 +2515,10 @@ pub fn lint(g: &Graph, options: &LintOptions) -> R<String> {
         shared,
         float_count: floats,
         string_count: strings,
-        // Only colour and number variables become token candidates.
-        any_variable: floats + colors > 0,
+        live,
+        lookups: HashMap::new(),
+        design,
+        violations: HashMap::new(),
     };
     let roots: Vec<JsString> = if options.root_ids.is_empty() {
         g.get_pages(false)
@@ -1538,6 +2590,16 @@ fn fix_json(fix: &Fix) -> String {
     match fix {
         Fix::Delete => r#"{"kind":"delete"}"#.to_owned(),
         Fix::ConvertToFrame => r#"{"kind":"convert-to-frame"}"#.to_owned(),
+        Fix::BindVariable {
+            path,
+            variable_id,
+            variable_name,
+        } => format!(
+            r#"{{"kind":"bind-variable","path":{},"variableId":{},"variableName":{}}}"#,
+            quoted(&units(path)),
+            quoted(&variable_id.0),
+            quoted(&variable_name.0)
+        ),
         Fix::Set(changes) => {
             let body: Vec<String> = changes
                 .iter()

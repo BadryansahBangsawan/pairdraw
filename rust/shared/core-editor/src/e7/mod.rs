@@ -6,9 +6,12 @@
 //! [`Act`]s below.
 
 mod bindings;
+mod design;
+mod fixes;
 mod icons;
 mod lint;
 mod memory;
+mod styles;
 mod variables;
 
 use js_json::Json;
@@ -17,8 +20,8 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::variables::model::{read_collection, read_value, read_variable};
 use scene_graph::types::value::{Path, dec_unknown, enc_unknown};
 use scene_graph::types::{Color, JsString, Val};
-use sg_script::encode::{UNDEFINED, enc_js};
-use sg_script::read::{field, invalid, num, optional_text, text};
+use sg_script::encode::{UNDEFINED, enc_ids, enc_js};
+use sg_script::read::{field, invalid, node_fields, num, optional_text, text};
 use sg_script::{Op, Script};
 
 use crate::driver::with_editor;
@@ -33,6 +36,19 @@ pub enum Act {
     Variable(variables::Act),
     Memory(memory::Act),
     Icon(icons::Act),
+    /// A style node's creation: redo (`true`) or undo (`false`) (styles.ts:33).
+    Style(std::rc::Rc<styles::StyleNode>, bool),
+    /// A variable binding: redo (`true`) or undo (`false`) (variable-bindings.ts:84).
+    Binding(std::rc::Rc<fixes::Binding>, bool),
+    /// A layer type change: the fields it writes (layer-type.ts:67).
+    LayerType(JsString, scene_graph::types::NodePatch),
+}
+
+/// Slice E7's editor state.
+#[derive(Debug, Default)]
+pub struct State {
+    /// How many times the counted `crypto.randomUUID` ran (the driver's `withCountedUuids`).
+    pub uuids: u64,
 }
 
 impl Editor {
@@ -41,6 +57,9 @@ impl Editor {
             Act::Variable(a) => self.run_variable_act(g, a),
             Act::Memory(a) => self.run_memory_act(g, a),
             Act::Icon(a) => self.run_icon_act(g, a),
+            Act::Style(step, redo) => self.run_style_act(g, step, *redo),
+            Act::Binding(step, redo) => self.run_binding_act(g, step, *redo),
+            Act::LayerType(id, changes) => self.run_layer_type_act(g, id, changes),
         }
     }
 }
@@ -143,7 +162,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 }
 
 /// The operations of this slice (`e7Ops` of `e7.ts`).
-const OPS: [&str; 24] = [
+const OPS: [&str; 29] = [
     "editorAddCollection",
     "editorRenameCollection",
     "editorRemoveCollection",
@@ -168,7 +187,105 @@ const OPS: [&str; 24] = [
     "editorDesignMemory",
     "editorSetIconColor",
     "lint",
+    "editorCreateStyleFromSelection",
+    "editorCanCreateStyle",
+    "editorUpdateSharedStyle",
+    "editorUnlinkTokenSource",
+    "editorApplyLintFixes",
 ];
+
+/// The fields a `set` lint fix may write (`SET_FIELDS` of `e7.ts`).
+const SET_FIELDS: [&str; 12] = [
+    "x",
+    "y",
+    "width",
+    "height",
+    "itemSpacing",
+    "counterAxisSpacing",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "cornerRadius",
+    "fontSize",
+];
+
+/// `lintFixRequests(op)`: the `requests` of `editorApplyLintFixes`, each `{nodeId, fix}`.
+fn lint_fix_requests(op: Op<'_>) -> R<Vec<(JsString, fixes::LintFix)>> {
+    let bad = || invalid("\"requests\" must be a list of lint fixes".to_owned());
+    let Some(Json::Arr(items)) = field(op, "requests") else {
+        return Err(bad());
+    };
+    let is = |units: &[u16], text: &str| units.iter().copied().eq(text.encode_utf16());
+    items
+        .iter()
+        .map(|item| {
+            let Json::Obj(entries) = item else {
+                return Err(bad());
+            };
+            let (Some(Json::Str(node_id)), Some(Json::Obj(fix))) =
+                (field(entries, "nodeId"), field(entries, "fix"))
+            else {
+                return Err(bad());
+            };
+            let Some(Json::Str(kind)) = field(fix, "kind") else {
+                return Err(bad());
+            };
+            let fix = if is(kind, "set") {
+                let Some(Json::Obj(changes)) = field(fix, "changes") else {
+                    return Err(bad());
+                };
+                let allowed = changes
+                    .iter()
+                    .all(|(k, v)| SET_FIELDS.iter().any(|f| is(k, f)) && matches!(v, Json::Num(_)));
+                if !allowed {
+                    return Err(bad());
+                }
+                fixes::LintFix::Set(node_fields(fix, "changes")?)
+            } else if is(kind, "bind-variable") {
+                let (Some(Json::Str(path)), Some(Json::Str(variable_id))) =
+                    (field(fix, "path"), field(fix, "variableId"))
+                else {
+                    return Err(bad());
+                };
+                let path = String::from_utf16(path).map_err(|_| bad())?;
+                let paint = path
+                    .strip_suffix("/color")
+                    .and_then(|rest| rest.split_once('/'))
+                    .is_some_and(|(list, digits)| {
+                        matches!(list, "fills" | "strokes")
+                            && !digits.is_empty()
+                            && digits.bytes().all(|b| b.is_ascii_digit())
+                    });
+                if !paint && !fixes::NUMBER_PATHS.contains(&path.as_str()) {
+                    return Err(bad());
+                }
+                fixes::LintFix::BindVariable {
+                    path,
+                    variable_id: JsString(variable_id.clone()),
+                }
+            } else if is(kind, "convert-to-frame") {
+                fixes::LintFix::ConvertToFrame
+            } else if is(kind, "delete") {
+                fixes::LintFix::Delete
+            } else {
+                return Err(bad());
+            };
+            Ok((JsString(node_id.clone()), fix))
+        })
+        .collect()
+}
+
+/// `styleKind(op)`: the `kind` of a style operation.
+fn style_kind_arg(op: Op<'_>) -> R<String> {
+    let value = String::from_utf16_lossy(&text(op, "kind")?.0);
+    match styles::style_kind(&value) {
+        Some(_) => Ok(value),
+        None => Err(invalid(
+            "\"kind\" must be one of fill, stroke, text, effect, grid".to_owned(),
+        )),
+    }
+}
 
 /// The parity driver's E7 operations, as a slice's `ExtraOps` (`recipe`: `core_editor::e7::ops`).
 pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
@@ -342,6 +459,57 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
             lint::read_config(decoded(op, "config"), &mut options)?;
             options.root_ids = id_list(op, "rootIds")?;
             lint::lint(g, &options)
+        }
+        "editorCreateStyleFromSelection" => {
+            let style = style_kind_arg(op)?;
+            let name = text(op, "name")?;
+            with_editor(script, |e| {
+                e.guard("createStyleFromSelection")?;
+                Ok(e.create_style_from_selection(g, &style, &name)?
+                    .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+            })
+        }
+        "editorCanCreateStyle" => {
+            let style = style_kind_arg(op)?;
+            with_editor(script, |e| {
+                e.guard("canCreateStyle")?;
+                Ok(e.can_create_style(g, &style).to_string())
+            })
+        }
+        "editorUpdateSharedStyle" => {
+            let style_id = text(op, "styleId")?;
+            let style = style_kind_arg(op)?;
+            let changes = node_fields(op, "changes")?;
+            with_editor(script, |e| {
+                e.guard("updateSharedStyle")?;
+                Ok(
+                    match e.update_shared_style(g, &style_id, &style, &changes)? {
+                        Some(ids) => format!(
+                            r#"{{"styleId":{},"layerIds":{}}}"#,
+                            enc_js(&style_id),
+                            enc_ids(&ids)
+                        ),
+                        None => "null".to_owned(),
+                    },
+                )
+            })
+        }
+        "editorApplyLintFixes" => {
+            let requests = lint_fix_requests(op)?;
+            with_editor(script, |e| {
+                e.guard("applyLintFixes")?;
+                Ok(sg_script::encode::enc_num(
+                    e.apply_lint_fixes(g, &requests)?,
+                ))
+            })
+        }
+        "editorUnlinkTokenSource" => {
+            let id = text(op, "id")?;
+            with_editor(script, |e| {
+                e.guard("unlinkTokenSource")?;
+                e.unlink_token_source(g, &id)?;
+                undefined()
+            })
         }
         "editorSetIconColor" => {
             let frame_id = text(op, "frameId")?;

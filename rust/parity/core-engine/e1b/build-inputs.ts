@@ -840,6 +840,54 @@ function generated(seed: number): Op[][] {
   return scripts
 }
 
+// --- Lane W: `setDocumentColorSpace(space, 'convert')` (color-space.ts:76-:95) rewrites every
+// layer's colours through OkHCL: solid, gradient and mesh fills, strokes, effects (not shaders),
+// and style run fills; `assign` only names the space. The space is the graph's own field.
+const W_RGB = (r: number, g: number, b: number, a = 1): Op => ({ r, g, b, a })
+const W_PAINTS: Op = {
+  fills: [
+    { type: 'SOLID', color: W_RGB(1, 0.2, 0.1), opacity: 0.8, visible: true },
+    { type: 'GRADIENT_LINEAR', color: W_RGB(0, 0, 0), opacity: 1, visible: true, gradientStops: [{ position: 0, color: W_RGB(1, 0, 0) }, { position: 1, color: W_RGB(0, 0.5, 1, 0.5) }], gradientTransform: { m00: 1, m01: 0, m02: 0, m10: 0, m11: 1, m12: 0 } },
+    { type: 'MESH', color: W_RGB(0.5, 0.5, 0.5), opacity: 1, visible: true, meshColumns: 1, meshRows: 1, meshPoints: [{ position: { x: 0, y: 0 }, color: W_RGB(1, 0, 0) }, { position: { x: 1, y: 0 }, color: W_RGB(0, 1, 0) }, { position: { x: 0, y: 1 }, color: W_RGB(0, 0, 1) }, { position: { x: 1, y: 1 }, color: W_RGB(1, 1, 0) }] }
+  ],
+  strokes: [{ type: 'SOLID', color: W_RGB(0.1, 0.9, 0.3), opacity: 1, visible: true, weight: 2, align: 'INSIDE', dashPattern: [4, 2] }],
+  effects: [
+    { type: 'DROP_SHADOW', color: W_RGB(0, 0, 0, 0.25), offset: { x: 0, y: 4 }, radius: 8, spread: 1, visible: true },
+    { type: 'INNER_SHADOW', color: W_RGB(0.9, 0.1, 0.5, 0.5), offset: { x: 1, y: 1 }, radius: 2, spread: 0, visible: true },
+    { type: 'NOISE', color: W_RGB(1, 1, 1), visible: true, noise: { noiseType: 'DUOTONE', noiseSize: { x: 2, y: 2 }, density: 0.5, seed: 42 } },
+    { type: 'NOISE', color: W_RGB(0.2, 0.3, 0.4), visible: true, noise: { noiseType: 'DUOTONE', noiseSize: { x: 3, y: 3 }, density: 0.7, secondaryColor: W_RGB(0, 1, 0) } },
+    { type: 'TEXTURE', color: W_RGB(0, 0, 0), radius: 6, visible: true, texture: { noiseSize: { x: 4, y: 4 }, clipToShape: true, seed: 7 } }
+  ]
+}
+HAND.push(
+  [
+    { op: 'editorCreate' },
+    rect(P, 0, 0, W_PAINTS),
+    node('TEXT', P, { text: 'Hello world', styleRuns: [{ start: 0, length: 5, style: { fontWeight: 700, fills: [{ type: 'SOLID', color: W_RGB(0.3, 0.6, 0.9), opacity: 1, visible: true }] } }, { start: 6, length: 5, style: { fontSize: 20 } }], fills: [{ type: 'SOLID', color: W_RGB(0, 0, 0), opacity: 1, visible: true }] }),
+    { op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'convert' },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorGetNode', id: P },
+    { op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'convert' },
+    { op: 'setDocumentColorSpace', colorSpace: 'srgb', mode: 'convert' },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'setDocumentColorSpace', colorSpace: 'display-p3', mode: 'assign' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'refreshDocumentSettings' },
+    ...END
+  ],
+  [
+    { op: 'editorCreate' },
+    rect(P, 0, 0, { fills: [{ type: 'SOLID', color: W_RGB(2, -0.5, 0.5, 1.5), opacity: 1, visible: true }, { type: 'IMAGE', color: W_RGB(1, 1, 1), opacity: 0.5, visible: true, imageHash: 'abc', imageScaleMode: 'FILL' }] }),
+    { op: 'setDocumentColorSpace', colorSpace: 'display-p3' },
+    { op: 'setDocumentColorSpace', colorSpace: 'srgb', mode: 'convert' },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'setDocumentKind', kind: 'board' },
+    { op: 'setDocumentKind', kind: 'board' },
+    ...END
+  ]
+)
+
 const lines = [...HAND, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE1bScript', args: [JSON.stringify(ops)] })
 )

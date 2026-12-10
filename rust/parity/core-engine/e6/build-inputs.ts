@@ -11,9 +11,8 @@
  *    RTL, combining marks, lone surrogates), style runs and sizes, then random E6 operations,
  *    undo and redo.
  *
- * No script sets `derivedLayout`, puts text in an instance or a slot, reads `editorView`, or
- * makes `setReadOnly(true)` while text is edited (the Rust E1 read-only switch does not end a
- * text edit yet). Auto layout parents are plain hugging stacks, clear of the Yoga/taffy list in
+ * No script sets `derivedLayout` or reads `editorView`. Auto layout parents are plain hugging
+ * stacks, clear of the Yoga/taffy list in
  * `rust/research/layout-diffs-e2.md`. The output is a pure function of this file.
  *
  * Usage: node --import=<tsx loader> rust/parity/core-engine/e6/build-inputs.ts
@@ -827,6 +826,162 @@ function generated(index: number): Op[] {
   ops.push({ op: 'getAllNodes' }, ...END)
   return ops
 }
+
+// --- Lane W: the editor's updateNode and updateNodeWithUndo on every layer (nodes.ts:86-:170) --
+// Instance overrides (:94-:98, :140-:141), stroke lines (strokes.ts:63), leaving a shared style
+// (shared-styles.ts), a visibility a boolean property drives (:113-:118), claiming a slot (:136,
+// :163), layer modes that reconcile variable layouts with bound fonts (:69-:70), and
+// `setReadOnly(true)` ending a text edit (create.ts:346).
+const W_GET = (...ids: string[]): Op[] => ids.map((id) => ({ op: 'editorGetNode', id }))
+const W_PROPS = [{ id: 'p1', name: 'Show', type: 'BOOLEAN', defaultValue: 'true' }]
+/** `0:3` component (`0:4` driven by `p1`, `0:5` plain), instance `0:6` (`0:7`, `0:8`). */
+const W_CARD: Op[] = [
+  { op: 'editorCreate' },
+  node('COMPONENT', P, { x: 0, y: 0, width: 100, height: 60, componentPropertyDefinitions: W_PROPS }),
+  node('RECTANGLE', '0:3', { x: 5, y: 5, width: 20, height: 10, componentPropertyReferences: [{ propertyId: 'p1', field: 'VISIBLE' }] }),
+  node('RECTANGLE', '0:3', { x: 40, y: 5, width: 20, height: 10 }),
+  { op: 'createInstance', componentId: '0:3', parent: P }
+]
+const W_STROKE = { type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 1 }, opacity: 1, visible: true, weight: 4, align: 'INSIDE', cap: 'ROUND', join: 'BEVEL', dashPattern: [2, 2] }
+const W_HAND: Op[][] = [
+  // An edit inside an instance records an override; the same value again records none.
+  [
+    ...W_CARD,
+    { op: 'editorUpdateNode', id: '0:8', changes: { opacity: 0.5 } },
+    { op: 'editorUpdateNode', id: '0:7', changes: { opacity: 1 } },
+    { op: 'editorUpdateNode', id: '0:8', changes: { name: 'Renamed', x: 50 } },
+    ...W_GET('0:6', '0:8'),
+    { op: 'editorUpdateNodeWithUndo', id: '0:7', changes: { fills: [RED], x: 3 }, label: 'Edit' },
+    ...W_GET('0:6', '0:7'),
+    { op: 'undoAction' },
+    ...W_GET('0:6', '0:7'),
+    { op: 'redoAction' },
+    ...W_GET('0:6', '0:7'),
+    { op: 'editorUpdateNodeWithUndo', id: '0:6', changes: { opacity: 0.25 } },
+    { op: 'undoAction' },
+    ...W_GET('0:6'),
+    ...END
+  ],
+  // A visibility the boolean property drives sets the property too, in one step.
+  [
+    ...W_CARD,
+    { op: 'editorUpdateNodeWithUndo', id: '0:7', changes: { visible: false } },
+    ...W_GET('0:6', '0:7'),
+    { op: 'undoAction' },
+    ...W_GET('0:6', '0:7'),
+    { op: 'redoAction' },
+    ...W_GET('0:6', '0:7'),
+    { op: 'editorUpdateNodeWithUndo', id: '0:4', changes: { visible: false }, label: 'Hide' },
+    ...W_GET('0:3', '0:4', '0:7'),
+    { op: 'editorUpdateNode', id: '0:8', changes: { visible: false } },
+    ...W_GET('0:6', '0:8'),
+    ...END
+  ],
+  // Strokes: new strokes rewrite the line fields; the line fields alone pass as given.
+  [
+    { op: 'editorCreate' },
+    node('RECTANGLE', P, { x: 0, y: 0, width: 40, height: 40 }),
+    { op: 'editorUpdateNode', id: T, changes: { strokes: [W_STROKE] } },
+    ...W_GET(T),
+    { op: 'editorUpdateNodeWithUndo', id: T, changes: { strokes: [{ ...W_STROKE, weight: 1, align: 'CENTER', dashPattern: [] }], strokeWeight: 9 } },
+    ...W_GET(T),
+    { op: 'undoAction' },
+    ...W_GET(T),
+    { op: 'editorUpdateNode', id: T, changes: { strokeWeight: 2, dashPattern: [1] } },
+    { op: 'editorUpdateNode', id: T, changes: { strokes: [] } },
+    ...W_GET(T),
+    ...END
+  ],
+  // A stroke edit inside an instance overrides only the line fields it changes.
+  [
+    ...W_CARD,
+    { op: 'updateNode', id: '0:5', changes: { strokes: [W_STROKE], strokeWeight: 4 } },
+    { op: 'syncInstances', componentId: '0:3' },
+    { op: 'editorUpdateNode', id: '0:8', changes: { strokes: [{ ...W_STROKE, weight: 2 }] } },
+    ...W_GET('0:6', '0:8'),
+    ...END
+  ],
+  // Leaving a shared style: a styled fill and a named face.
+  [
+    { op: 'editorCreate' },
+    node('RECTANGLE', P, { x: 0, y: 0, width: 40, height: 40, fillStyleId: 'S:fill', strokeStyleId: 'S:stroke', effectStyleId: 'S:fx' }),
+    textNode('Styled', { textStyleId: 'S:text', fontStyle: 'Semibold', fontWeight: 600 }),
+    { op: 'editorUpdateNodeWithUndo', id: T, changes: { fills: [BLUE] } },
+    { op: 'editorUpdateNode', id: T, changes: { effects: [] } },
+    ...W_GET(T),
+    { op: 'undoAction' },
+    ...W_GET(T),
+    { op: 'editorUpdateNode', id: '0:4', changes: { fontWeight: 700 } },
+    ...W_GET('0:4'),
+    { op: 'editorUpdateNodeWithUndo', id: '0:4', changes: { fontSize: 30 } },
+    ...W_GET('0:4'),
+    { op: 'undoAction' },
+    ...W_GET('0:4'),
+    ...END
+  ],
+  // Claiming a slot: an edit inside an instance's slot claims it, and undo releases it.
+  [
+    { op: 'editorCreate' },
+    node('COMPONENT', P, { x: 0, y: 0, width: 100, height: 60 }),
+    node('FRAME', '0:3', { x: 0, y: 0, width: 80, height: 40 }),
+    node('RECTANGLE', '0:4', { x: 2, y: 2, width: 10, height: 10 }),
+    { op: 'createSlotProperty', id: '0:4', propertyId: 'slot1' },
+    { op: 'createInstance', componentId: '0:3', parent: P },
+    { op: 'editorGetChildren', id: '0:6' },
+    { op: 'editorGetChildren', id: '0:7' },
+    { op: 'editorUpdateNodeWithUndo', id: '0:8', changes: { x: 20 } },
+    ...W_GET('0:6', '0:7', '0:8'),
+    { op: 'undoAction' },
+    ...W_GET('0:6', '0:7', '0:8'),
+    { op: 'redoAction' },
+    ...W_GET('0:6', '0:8'),
+    { op: 'editorUpdateNode', id: '0:8', changes: { y: 9 } },
+    ...W_GET('0:6', '0:8'),
+    ...END
+  ],
+  // Layer modes reconcile the variable layouts below the layer; a bound font family loads
+  // after the command returns.
+  [
+    { op: 'editorCreate' },
+    { op: 'addCollection', collection: { id: 'c1', name: 'Theme', modes: [{ modeId: 'm1', name: 'A' }, { modeId: 'm2', name: 'B' }], defaultModeId: 'm1', variableIds: [] } },
+    { op: 'addVariable', variable: { id: 'v1', name: 'size', type: 'FLOAT', collectionId: 'c1', valuesByMode: { m1: 10, m2: 30 }, description: '', hiddenFromPublishing: false } },
+    { op: 'addVariable', variable: { id: 'v2', name: 'family', type: 'STRING', collectionId: 'c1', valuesByMode: { m1: 'Inter', m2: 'Roboto' }, description: '', hiddenFromPublishing: false } },
+    node('FRAME', P, { x: 0, y: 0, width: 200, height: 100 }),
+    node('RECTANGLE', '0:3', { x: 0, y: 0, width: 10, height: 10 }),
+    textNode('Bound', {}, '0:3'),
+    { op: 'bindVariable', nodeId: '0:4', field: 'width', variableId: 'v1' },
+    { op: 'bindVariable', nodeId: '0:5', field: 'fontFamily', variableId: 'v2' },
+    { op: 'editorUpdateNode', id: '0:3', changes: { variableModes: { c1: 'm2' } } },
+    ...W_GET('0:3', '0:4', '0:5'),
+    { op: 'editorUpdateNodeWithUndo', id: '0:3', changes: { variableModes: { c1: 'm1' } } },
+    ...W_GET('0:4', '0:5'),
+    { op: 'undoAction' },
+    ...W_GET('0:4', '0:5'),
+    { op: 'redoAction' },
+    ...W_GET('0:4', '0:5'),
+    { op: 'editorUpdateNode', id: '0:4', changes: { variableModes: {} } },
+    ...END
+  ],
+  // Going read-only commits the text being edited; going back does not start it again.
+  [
+    { op: 'editorCreate' },
+    textNode('Hello'),
+    { op: 'startTextEditing', id: T },
+    { op: 'editingTextId' },
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'editingTextId' },
+    { op: 'undoInEdit' },
+    { op: 'setReadOnly', readOnly: false },
+    { op: 'editingTextId' },
+    { op: 'startTextEditing', id: T },
+    { op: 'setReadOnly', readOnly: false, comments: true },
+    { op: 'editingTextId' },
+    { op: 'setReadOnly', readOnly: true, comments: true },
+    { op: 'editingTextId' },
+    ...END
+  ]
+]
+HAND.push(...W_HAND)
 
 const lines: string[] = []
 for (const ops of HAND) lines.push(JSON.stringify({ fn: 'runEditorE6Script', args: [JSON.stringify(ops)] }))

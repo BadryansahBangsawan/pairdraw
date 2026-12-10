@@ -11,7 +11,7 @@ use scene_graph::types::{
 };
 
 use super::Act;
-use crate::{Act as RootAct, Editor, R, child_ids, kind, node_id, patch, unported};
+use crate::{Act as RootAct, Editor, R, child_ids, kind, node_id, patch};
 
 /// `PropertyFields`: a layer's property definitions and references.
 #[derive(Clone, Debug)]
@@ -206,9 +206,16 @@ impl Editor {
         if g.slot_owner(first).is_none() {
             return Ok(None);
         }
-        Err(unported(
-            "creating a slot around layers that are not a slot frame (wrapInAutoLayout, slice E2)",
-        ))
+        self.run_batch(g, &JsString::from("Create slot"), |e, g| {
+            let Some(frame) = e.wrap_in_auto_layout(g, &nodes)? else {
+                return Ok(None);
+            };
+            g.update_node(
+                &frame,
+                patch(vec![NodeField::Name(Slot::Value(JsString::from("Slot")))]),
+            )?;
+            e.convert_to_slot(g, &frame)
+        })
     }
 
     /// `updateSlot(ownerId, propertyId, patch)` (slots/authoring.ts:104).

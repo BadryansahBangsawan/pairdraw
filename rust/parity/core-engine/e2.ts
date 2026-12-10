@@ -12,6 +12,8 @@
  * - `nudgeSelected` (`dx`, `dy`), `flushNudge`: arrow-key nudges (`editor/nudge.ts`). A run is
  *   recorded when the keys pause; scripts end it with `flushNudge`, `undoAction` or `redoAction`
  *   rather than wait for the timer.
+ * - `wrapInAutoLayout`: wraps the selected layers in a new auto layout frame
+ *   (`editor/structure/auto-layout-wrap.ts`) and returns its id, or null.
  * - `editorUpdateNode` (`id`, `changes`): the editor's `updateNode` (`editor/nodes.ts`), which
  *   lays out the layer's auto layout and the frames above it after writing the fields. The S1
  *   `updateNode` stays the graph's own write, which lays nothing out.
@@ -80,6 +82,8 @@ const e2Ops: SliceOps = (name, op, run) => {
     case 'flushNudge':
       editorOf(run.graph).editor.flushNudge()
       return encode(undefined)
+    case 'wrapInAutoLayout':
+      return encode(editorOf(run.graph).editor.wrapInAutoLayout())
     case 'editorUpdateNode': {
       const id = text(op, 'id')
       const changes = nodeFields(op, 'changes')

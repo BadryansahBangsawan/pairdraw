@@ -467,18 +467,18 @@ fn e1b_op(e: &mut Editor, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<Str
                 let read_only = flag(op, "readOnly")?;
                 let comments = optional_bool(op, "comments")?;
                 e.guard(name)?;
-                e.set_read_only(read_only, comments);
+                e.set_read_only(g, read_only, comments)?;
                 undefined()
             }
             "setDocumentKind" => {
                 let kind = choice(op, "kind", &["design", "board"])?;
                 e.guard(name)?;
-                e.set_document_kind(kind);
+                e.set_document_kind(g, kind);
                 undefined()
             }
             "refreshDocumentSettings" => {
                 e.guard(name)?;
-                e.refresh_document_settings();
+                e.refresh_document_settings(g);
                 undefined()
             }
             "setDocumentColorSpace" => {

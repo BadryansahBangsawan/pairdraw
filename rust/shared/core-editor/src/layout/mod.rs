@@ -18,18 +18,19 @@ mod derived;
 mod modes;
 mod nudge;
 mod preview;
-mod text_size;
 mod update;
+mod wrap;
 mod yoga;
 
 pub use modes::{PlacementPatch, TrackProp};
 pub use preview::PreviewStep;
+pub use wrap::AutoWrap;
 
 use indexmap::IndexMap;
 use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::types::{Field, JsString, SceneNode};
-use sg_script::encode::UNDEFINED;
+use sg_script::encode::{UNDEFINED, enc_js};
 use sg_script::read::{field, invalid, node_fields, num as num_arg, optional_text, text};
 use sg_script::{Op, Script};
 
@@ -73,11 +74,6 @@ pub(crate) fn kind(node: &SceneNode) -> &'static str {
 
 pub(crate) fn mode(node: &SceneNode) -> &'static str {
     e(&node.layout_mode, |m| m.as_str())
-}
-
-/// `node.text.length` in UTF-16 units.
-fn text_len(node: &SceneNode) -> f64 {
-    node.text.value().map_or(0.0, |t| t.0.len() as f64)
 }
 
 /// `graph.getChildren(node.id)`: copies of the children that exist, in order.
@@ -250,26 +246,34 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             }
             "runLayoutForParents" => {
                 let ids = id_list(op, "ids")?;
-                with_editor(script, |e| e.run_layout_for_parents(g, &ids))?;
+                with_editor(script, |e| {
+                    e.guard("runLayoutForParents")?;
+                    e.run_layout_for_parents(g, &ids)
+                })?;
             }
             "nudgeSelected" => {
                 let dx = num_arg(op, "dx")?;
                 let dy = num_arg(op, "dy")?;
-                with_editor(script, |e| e.nudge_selected(g, dx, dy))?;
+                with_editor(script, |e| {
+                    e.guard("nudgeSelected")?;
+                    e.nudge_selected(g, dx, dy)
+                })?;
             }
             "flushNudge" => with_editor(script, |e| e.flush_nudge(g))?,
+            "wrapInAutoLayout" => {
+                let frame = with_editor(script, |e| {
+                    e.guard("wrapInAutoLayout")?;
+                    let nodes = e.selected_nodes(g);
+                    e.wrap_in_auto_layout(g, &nodes)
+                })?;
+                return Ok(frame.map_or_else(|| "null".to_owned(), |id| enc_js(&id)));
+            }
             "editorUpdateNode" => {
                 let id = text(op, "id")?;
                 let changes = node_fields(op, "changes")?;
-                let keys: Vec<String> = match field(op, "changes") {
-                    Some(Json::Obj(entries)) => entries
-                        .iter()
-                        .map(|(k, _)| String::from_utf16_lossy(k))
-                        .collect(),
-                    _ => Vec::new(),
-                };
                 with_editor(script, |e| {
-                    e.update_node_with_layout(g, &id, &keys, changes)
+                    e.guard("updateNode")?;
+                    e.update_node_with_layout(g, &id, changes)
                 })?;
             }
             "beginNodePreview" => {
@@ -347,6 +351,7 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
             | "runLayoutForParents"
             | "nudgeSelected"
             | "flushNudge"
+            | "wrapInAutoLayout"
             | "editorUpdateNode"
             | "beginNodePreview"
             | "cancelNodePreviews"

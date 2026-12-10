@@ -10,8 +10,11 @@
 use std::rc::Rc;
 
 use scene_graph::scene::fields::{self, PatchExt};
+use scene_graph::scene::instances::instance_override_fields;
+use scene_graph::scene::rules::stroke_line_changes;
 use scene_graph::scene::shared_styles::style_detachment_changes;
 use scene_graph::scene::undo::Program;
+use scene_graph::scene::values::deep_eq;
 use scene_graph::types::{
     Field, HyperlinkTarget, HyperlinkTargetType, JsString, NodeField, NodePatch, SceneNode, Slot,
     StyleRun, TextParagraphStyle,
@@ -24,7 +27,7 @@ use super::style::{
     shown_text_style, style_runs_with_hyperlink,
 };
 use crate::Act;
-use crate::{Editor, R, kind, truthy_parent, unported};
+use crate::{Editor, R, kind, truthy_parent};
 
 /// `TextEditSnapshot` with the caret members the in-edit history keeps (text.ts:112).
 #[derive(Clone, Debug)]
@@ -35,16 +38,6 @@ pub(crate) struct Snapshot {
     width: Field<f64>,
     height: Field<f64>,
 }
-
-/// Fields `strokeLineChanges` (scene-graph strokes.ts:55) rewrites the strokes for.
-const STROKE_LINE_FIELDS: [&str; 6] = [
-    "strokes",
-    "strokeWeight",
-    "strokeAlign",
-    "strokeCap",
-    "strokeJoin",
-    "dashPattern",
-];
 
 /// `SIZE_DEPENDENT_FIELDS` (nodes.ts:44).
 const SIZE_DEPENDENT_FIELDS: [&str; 3] = ["primaryAxisSizing", "counterAxisSizing", "layoutMode"];
@@ -72,6 +65,18 @@ fn differs(a: &Field<f64>, b: &Field<f64>) -> bool {
     }
 }
 
+/// `changedOverrideFields(node, changes)` (nodes.ts:54): the override fields whose value the
+/// edit really changes.
+fn changed_override_fields(node: &SceneNode, changes: &NodePatch) -> Vec<JsString> {
+    instance_override_fields(node, changes)
+        .into_iter()
+        .filter(|f| {
+            let name = String::from_utf16_lossy(&f.0);
+            !deep_eq(fields::get(node, &name).as_ref(), changes.field(&name))
+        })
+        .collect()
+}
+
 /// Whether a component property shows or hides the layer (visibility-edit.ts:19).
 fn binds_visibility(node: &SceneNode) -> bool {
     node.component_property_references
@@ -80,34 +85,17 @@ fn binds_visibility(node: &SceneNode) -> bool {
 }
 
 impl Editor {
-    /// The editor-level changes of an update before it is written (nodes.ts:94): the stroke line
-    /// and override rewrites another slice owns are refused.
-    fn update_changes(
-        &self,
-        g: &scene_graph::scene::Graph,
-        node: &SceneNode,
-        id: &JsString,
-        changes: &NodePatch,
-    ) -> R<NodePatch> {
-        if STROKE_LINE_FIELDS.iter().any(|f| changes.has(f)) {
-            return Err(unported("stroke line fields in an editor update"));
-        }
+    /// The fields an update writes (nodes.ts:94): `styleDetachmentChanges(node, {...changes,
+    /// ...strokeLineChanges, ...textAutoResizeChanges, ...pathTextEditChanges})`.
+    fn update_changes(node: &SceneNode, changes: &NodePatch) -> R<NodePatch> {
         let merged = spread(
-            &spread(changes, &text_auto_resize_changes(node, changes)),
+            &spread(
+                &spread(changes, &stroke_line_changes(node, changes)),
+                &text_auto_resize_changes(node, changes),
+            ),
             &path_text_edit_changes(node, changes)?,
         );
-        let next = style_detachment_changes(node, &merged);
-        if g.find_instance_ancestor(id).is_some() {
-            return Err(unported(
-                "instance overrides in an editor update (slice E4)",
-            ));
-        }
-        if next.has("variableModes") {
-            return Err(unported(
-                "layer modes that reconcile variable layouts (slice E7)",
-            ));
-        }
-        Ok(next)
+        Ok(style_detachment_changes(node, &merged))
     }
 
     /// `runChangedLayout(id, changes)` (nodes.ts:68), without the group fit after a move.
@@ -117,6 +105,15 @@ impl Editor {
         id: &JsString,
         changes: &NodePatch,
     ) -> R<()> {
+        // A layer's modes reach the layers inside it.
+        if matches!(
+            changes.field("variableModes"),
+            Some(NodeField::Variablemodes(Slot::Value(_)))
+        ) {
+            let changed =
+                self.reconcile_variable_layouts(g, &crate::e7::Scope::Subtrees(vec![id.clone()]))?;
+            super::fonts::load_bound_fonts(g, &changed)?;
+        }
         if matches!(
             changes.field("visible"),
             Some(NodeField::Visible(Slot::Value(_)))
@@ -133,8 +130,8 @@ impl Editor {
         self.run_layout_for_node(g, id)
     }
 
-    /// The editor's `updateNode(id, changes)` (nodes.ts:86) on a text layer.
-    pub fn update_text_layer(
+    /// The editor's `updateNode(id, changes)` (nodes.ts:86).
+    pub fn update_node(
         &mut self,
         g: &mut scene_graph::scene::Graph,
         id: &JsString,
@@ -143,8 +140,12 @@ impl Editor {
         let Some(node) = g.node(id).cloned() else {
             return Ok(());
         };
-        let next = self.update_changes(g, &node, id, changes)?;
+        let next = Self::update_changes(&node, changes)?;
+        let overridden = changed_override_fields(&node, &next);
         g.update_node(id, next.clone())?;
+        if !overridden.is_empty() {
+            g.record_instance_override(id, &overridden)?;
+        }
         self.run_changed_layout(g, id, &next)
     }
 
@@ -159,16 +160,40 @@ impl Editor {
         let Some(node) = g.node(id).cloned() else {
             return Ok(());
         };
-        if matches!(
-            changes.field("visible"),
-            Some(NodeField::Visible(Slot::Value(_)))
-        ) && binds_visibility(&node)
+        // A layer a boolean property shows or hides sets the property too, in the same step.
+        if let Some(NodeField::Visible(Slot::Value(shown))) = changes.field("visible")
+            && binds_visibility(&node)
         {
-            return Err(unported(
-                "a visibility edit a component property drives (slice E4)",
-            ));
+            let shown = *shown;
+            return self.run_batch(g, &label.clone(), |e, g| {
+                e.record_node_update(g, &node, changes, label)?;
+                e.apply_bound_visibility_edit(g, id, shown)?;
+                Ok(())
+            });
         }
-        let next = self.update_changes(g, &node, id, changes)?;
+        self.record_node_update(g, &node, changes, label)
+    }
+
+    /// `recordNodeUpdate(node, changes, label)` (nodes.ts:121).
+    fn record_node_update(
+        &mut self,
+        g: &mut scene_graph::scene::Graph,
+        node: &SceneNode,
+        changes: &NodePatch,
+        label: JsString,
+    ) -> R<()> {
+        let id = &crate::node_id(node);
+        let next = Self::update_changes(node, changes)?;
+        let owner = match g.find_instance_ancestor(id) {
+            Some(owner) => {
+                let state = g
+                    .node(&owner)
+                    .and_then(|n| n.instance_overrides.value().cloned())
+                    .ok_or_else(|| crate::undefined_read("self"))?;
+                Some((owner, state))
+            }
+            None => None,
+        };
         let restore_size = SIZE_DEPENDENT_FIELDS.iter().any(|f| next.has(f));
         let mut keys: Vec<&str> = next.keys();
         if restore_size {
@@ -177,17 +202,23 @@ impl Editor {
         let mut previous = NodePatch::default();
         for key in keys {
             if !previous.has(key)
-                && let Some(value) = fields::get(&node, key)
+                && let Some(value) = fields::get(node, key)
             {
                 previous.0.push(value);
             }
         }
-        if let Some(parent) = truthy_parent(&node)
-            && g.enclosing_slot_scope(parent).is_some()
-        {
-            return Err(unported("claiming a slot in an editor update (slice E4)"));
-        }
+        // Claiming the slot is part of this step, so undo has to release it again.
+        let slot = match truthy_parent(node).and_then(|p| g.enclosing_slot_scope(p)) {
+            Some((frame, instance, property)) => g
+                .snapshot_slot_claim(&frame, &instance, &property)?
+                .map(Rc::new),
+            None => None,
+        };
+        let overridden = changed_override_fields(node, &next);
         g.update_node(id, next.clone())?;
+        if !overridden.is_empty() {
+            g.record_instance_override(id, &overridden)?;
+        }
         self.run_changed_layout(g, id, &next)?;
         let laid_out = g
             .node(id)
@@ -200,30 +231,36 @@ impl Editor {
         let fit = if laid_out {
             None
         } else {
-            let at = node_parent(&node).unwrap_or_else(|| id.clone());
+            let at = node_parent(node).unwrap_or_else(|| id.clone());
             let mut fits = 0.0;
             g.fit_enclosing_groups(&[at], &mut fits)?.map(Rc::new)
-        };
-        let write = |patch: NodePatch| {
-            Program::Run(Act::E6(super::Act::Write {
-                id: id.clone(),
-                patch,
-                changed: next.clone(),
-            }))
         };
         let fit_step = |redo: bool| {
             fit.clone()
                 .map(|f| Program::Run(Act::E6(super::Act::Fit(f, redo))))
         };
         let forward = Program::Seq(
-            std::iter::once(write(next.clone()))
-                .chain(fit_step(true))
-                .collect(),
+            std::iter::once(Program::Run(Act::E6(super::Act::Write {
+                id: id.clone(),
+                patch: next.clone(),
+                changed: next.clone(),
+                overridden,
+            })))
+            .chain(fit_step(true))
+            .collect(),
         );
         let inverse = Program::Seq(
             fit_step(false)
                 .into_iter()
-                .chain(std::iter::once(write(previous)))
+                .chain(std::iter::once(Program::Run(Act::E6(
+                    super::Act::Restore {
+                        id: id.clone(),
+                        previous,
+                        owner,
+                        slot,
+                        changed: next,
+                    },
+                ))))
                 .collect(),
         );
         self.push(g, &label, forward, inverse);
@@ -237,8 +274,37 @@ impl Editor {
         act: &super::Act,
     ) -> R<()> {
         match act {
-            super::Act::Write { id, patch, changed } => {
+            super::Act::Write {
+                id,
+                patch,
+                changed,
+                overridden,
+            } => {
                 g.update_node(id, patch.clone())?;
+                if !overridden.is_empty() {
+                    g.record_instance_override(id, overridden)?;
+                }
+                self.run_changed_layout(g, id, changed)
+            }
+            super::Act::Restore {
+                id,
+                previous,
+                owner,
+                slot,
+                changed,
+            } => {
+                g.update_node(id, previous.clone())?;
+                if let Some((owner, state)) = owner {
+                    g.update_node(
+                        owner,
+                        NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(
+                            state.clone(),
+                        ))]),
+                    )?;
+                }
+                if let Some(slot) = slot {
+                    g.restore_slot_claim(slot)?;
+                }
                 self.run_changed_layout(g, id, changed)
             }
             super::Act::Fit(fit, redo) => {

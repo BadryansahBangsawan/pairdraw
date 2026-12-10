@@ -163,27 +163,21 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             e.detach_selected_instance(g)?;
             Ok(UNDEFINED.to_owned())
         })),
-        "editorInstanceHasOverrides" => Some((|| {
+        "editorInstanceHasOverrides" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("instanceHasOverrides")?;
-                Ok(bool_text(e.instance_has_overrides(g, &id)))
-            })
-        })()),
-        "editorCanPushInstanceOverrides" => Some((|| {
+            e.guard("instanceHasOverrides")?;
+            Ok(bool_text(e.instance_has_overrides(g, &id)))
+        })),
+        "editorCanPushInstanceOverrides" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("canPushInstanceOverrides")?;
-                Ok(bool_text(e.can_push_instance_overrides(g, &id)))
-            })
-        })()),
-        "editorPushInstanceOverrides" => Some((|| {
+            e.guard("canPushInstanceOverrides")?;
+            Ok(bool_text(e.can_push_instance_overrides(g, &id)))
+        })),
+        "editorPushInstanceOverrides" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("pushInstanceOverrides")?;
-                Ok(bool_text(e.push_instance_overrides(g, &id)?))
-            })
-        })()),
+            e.guard("pushInstanceOverrides")?;
+            Ok(bool_text(e.push_instance_overrides(g, &id)?))
+        })),
         "editorSwapInstance" => Some((|| {
             let instance = text(op, "instanceId")?;
             let component = text(op, "componentId")?;
@@ -192,15 +186,13 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 Ok(bool_text(e.swap_instance(g, &instance, &component)?))
             })
         })()),
-        "editorReplaceableInstanceLayers" => Some((|| {
+        "editorReplaceableInstanceLayers" => Some(with_editor(script, |e| {
             let ids = text_list(op, "ids")?;
-            with_editor(script, |e| {
-                e.guard("replaceableInstanceLayers")?;
-                Ok(sg_script::encode::enc_ids(
-                    &e.replaceable_instance_layers(g, &ids),
-                ))
-            })
-        })()),
+            e.guard("replaceableInstanceLayers")?;
+            Ok(sg_script::encode::enc_ids(
+                &e.replaceable_instance_layers(g, &ids),
+            ))
+        })),
         "editorReplaceInstanceLayersWith" => Some((|| {
             let targets = text_list(op, "targetIds")?;
             let layers = text_list(op, "layerIds")?;
@@ -211,63 +203,52 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 ))
             })
         })()),
-        "editorRestoreReplacedInstanceLayer" => Some((|| {
+        "editorRestoreReplacedInstanceLayer" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("restoreReplacedInstanceLayer")?;
-                Ok(bool_text(e.restore_replaced_instance_layer(g, &id)?))
-            })
-        })()),
-        "editorCanConvertToFrame" => Some((|| {
+            e.guard("restoreReplacedInstanceLayer")?;
+            Ok(bool_text(e.restore_replaced_instance_layer(g, &id)?))
+        })),
+        "editorCanConvertToFrame" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("canConvertToFrame")?;
-                Ok(bool_text(e.can_convert_to_frame(g, &id)))
-            })
-        })()),
-        "editorComponentInstanceCount" => Some((|| {
+            e.guard("canConvertToFrame")?;
+            Ok(bool_text(e.can_convert_to_frame(g, &id)))
+        })),
+        "editorComponentInstanceCount" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("componentInstanceCount")?;
-                Ok(e.component_instance_count(g, &id).to_string())
-            })
-        })()),
-        "editorRequestComponentToFrame" => Some((|| {
+            e.guard("componentInstanceCount")?;
+            Ok(e.component_instance_count(g, &id).to_string())
+        })),
+        "editorRequestComponentToFrame" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("requestComponentToFrame")?;
-                // `component:to-frame-requested` is not among the events the log reports.
-                let _ = e.can_convert_to_frame(g, &id);
-                Ok(UNDEFINED.to_owned())
-            })
-        })()),
-        "editorConvertComponentToFrame" => Some((|| {
+            e.guard("requestComponentToFrame")?;
+            // `component:to-frame-requested` is not among the events the log reports.
+            let _ = e.can_convert_to_frame(g, &id);
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorConvertComponentToFrame" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("convertComponentToFrame")?;
-                Ok(bool_text(e.convert_component_to_frame(g, &id)?))
-            })
-        })()),
+            e.guard("convertComponentToFrame")?;
+            Ok(bool_text(e.convert_component_to_frame(g, &id)?))
+        })),
         "editorStatusWorkflow" => Some(with_editor(script, |e| {
             e.guard("statusWorkflow")?;
             Ok(statuses::enc(&e.status_workflow(g)))
         })),
-        "editorGetShownStatus" => Some((|| {
+        "editorGetShownStatus" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("getShownStatus")?;
-                Ok(e.get_shown_status(g, &id)
-                    .map_or_else(|| "null".to_owned(), |s| statuses::enc(&s)))
-            })
-        })()),
-        "editorSetStatus" => Some((|| {
-            let ids = text_list(op, "ids")?;
-            let state = optional_text(op, "stateId")?;
-            with_editor(script, |e| {
+            e.guard("getShownStatus")?;
+            Ok(e.get_shown_status(g, &id)
+                .map_or_else(|| "null".to_owned(), |s| statuses::enc(&s)))
+        })),
+        "editorSetStatus" => {
+            // `editorOf(...)` is read before the arguments (e4.ts:485).
+            Some(with_editor(script, |e| {
+                let ids = text_list(op, "ids")?;
+                let state = optional_text(op, "stateId")?;
                 e.guard("setStatus")?;
                 Ok(e.set_status(g, &ids, state.as_ref())?.to_string())
-            })
-        })()),
+            }))
+        }
         "editorSetStatusWorkflow" => Some((|| {
             let workflow = match field(op, "workflow") {
                 Some(json @ Json::Obj(_)) => scene_graph::scene::plugin_data::schema::plain(json),
@@ -343,168 +324,132 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 )
             })
         })()),
-        "editorRemovePropertyDefinition" => Some((|| {
+        "editorRemovePropertyDefinition" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
-            with_editor(script, |e| {
-                e.guard("removePropertyDefinition")?;
-                Ok(bool_text(e.remove_property_definition(g, &set, &property)?))
-            })
-        })()),
-        "editorRenamePropertyDefinition" => Some((|| {
+            e.guard("removePropertyDefinition")?;
+            Ok(bool_text(e.remove_property_definition(g, &set, &property)?))
+        })),
+        "editorRenamePropertyDefinition" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
             let name = text(op, "newName")?;
-            with_editor(script, |e| {
-                e.guard("renamePropertyDefinition")?;
-                Ok(bool_text(
-                    e.rename_property_definition(g, &set, &property, &name)?,
-                ))
-            })
-        })()),
-        "editorReorderPropertyDefinitions" => Some((|| {
+            e.guard("renamePropertyDefinition")?;
+            Ok(bool_text(
+                e.rename_property_definition(g, &set, &property, &name)?,
+            ))
+        })),
+        "editorReorderPropertyDefinitions" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let ids = text_list(op, "propertyIds")?;
-            with_editor(script, |e| {
-                e.guard("reorderPropertyDefinitions")?;
-                Ok(bool_text(e.reorder_property_definitions(g, &set, &ids)?))
-            })
-        })()),
-        "editorRenameVariantValue" => Some((|| {
+            e.guard("reorderPropertyDefinitions")?;
+            Ok(bool_text(e.reorder_property_definitions(g, &set, &ids)?))
+        })),
+        "editorRenameVariantValue" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
             let previous = text(op, "previousValue")?;
             let value = text(op, "newValue")?;
-            with_editor(script, |e| {
-                e.guard("renameVariantValue")?;
-                Ok(bool_text(e.rename_variant_value(
-                    g, &set, &property, &previous, &value,
-                )?))
-            })
-        })()),
-        "editorReorderVariantValues" => Some((|| {
+            e.guard("renameVariantValue")?;
+            Ok(bool_text(e.rename_variant_value(
+                g, &set, &property, &previous, &value,
+            )?))
+        })),
+        "editorReorderVariantValues" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
             let values = text_list(op, "values")?;
-            with_editor(script, |e| {
-                e.guard("reorderVariantValues")?;
-                Ok(bool_text(
-                    e.reorder_variant_values(g, &set, &property, &values)?,
-                ))
-            })
-        })()),
-        "editorSetVariantPropertyValue" => Some((|| {
+            e.guard("reorderVariantValues")?;
+            Ok(bool_text(
+                e.reorder_variant_values(g, &set, &property, &values)?,
+            ))
+        })),
+        "editorSetVariantPropertyValue" => Some(with_editor(script, |e| {
             let variant = text(op, "variantId")?;
             let property = text(op, "propertyId")?;
             let value = text(op, "value")?;
-            with_editor(script, |e| {
-                e.guard("setVariantPropertyValue")?;
-                e.set_variant_property_value(g, &variant, &property, &value)
-            })
-        })()),
-        "editorAddVariantValue" => Some((|| {
+            e.guard("setVariantPropertyValue")?;
+            e.set_variant_property_value(g, &variant, &property, &value)
+        })),
+        "editorAddVariantValue" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
             let value = text(op, "value")?;
-            with_editor(script, |e| {
-                e.guard("addVariantValue")?;
-                Ok(bool_text(e.add_variant_value(g, &set, &property, &value)?))
-            })
-        })()),
-        "editorRemoveVariantValue" => Some((|| {
+            e.guard("addVariantValue")?;
+            Ok(bool_text(e.add_variant_value(g, &set, &property, &value)?))
+        })),
+        "editorRemoveVariantValue" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
             let value = text(op, "value")?;
             let replacement = optional_text(op, "replacement")?;
-            with_editor(script, |e| {
-                e.guard("removeVariantValue")?;
-                e.remove_variant_value(g, &set, &property, &value, replacement.as_ref())
-            })
-        })()),
-        "editorSwitchInstanceVariant" => Some((|| {
+            e.guard("removeVariantValue")?;
+            e.remove_variant_value(g, &set, &property, &value, replacement.as_ref())
+        })),
+        "editorSwitchInstanceVariant" => Some(with_editor(script, |e| {
             let instance = text(op, "instanceId")?;
             let property = text(op, "propertyName")?;
             let value = text(op, "newValue")?;
-            with_editor(script, |e| {
-                e.guard("switchInstanceVariant")?;
-                e.switch_instance_variant(g, &instance, &property, &value)
-            })
-        })()),
-        "editorGetVariantOptions" => Some((|| {
+            e.guard("switchInstanceVariant")?;
+            e.switch_instance_variant(g, &instance, &property, &value)
+        })),
+        "editorGetVariantOptions" => Some(with_editor(script, |e| {
             let set = text(op, "setId")?;
             let property = text(op, "propertyId")?;
-            with_editor(script, |e| {
-                e.guard("getVariantOptions")?;
-                Ok(sg_script::encode::enc_ids(
-                    &e.get_variant_options(g, &set, &property),
-                ))
-            })
-        })()),
-        "editorAddVariant" => Some((|| {
+            e.guard("getVariantOptions")?;
+            Ok(sg_script::encode::enc_ids(
+                &e.get_variant_options(g, &set, &property),
+            ))
+        })),
+        "editorAddVariant" => Some(with_editor(script, |e| {
             let node = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("addVariant")?;
-                Ok(e.add_variant(g, &node)?
-                    .map_or_else(|| UNDEFINED.to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorDuplicateVariant" => Some((|| {
+            e.guard("addVariant")?;
+            Ok(e.add_variant(g, &node)?
+                .map_or_else(|| UNDEFINED.to_owned(), |id| enc_js(&id)))
+        })),
+        "editorDuplicateVariant" => Some(with_editor(script, |e| {
             let node = text(op, "variantId")?;
-            with_editor(script, |e| {
-                e.guard("duplicateVariant")?;
-                Ok(e.duplicate_variant(g, &node)?
-                    .map_or_else(|| UNDEFINED.to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorRemoveVariant" => Some((|| {
+            e.guard("duplicateVariant")?;
+            Ok(e.duplicate_variant(g, &node)?
+                .map_or_else(|| UNDEFINED.to_owned(), |id| enc_js(&id)))
+        })),
+        "editorRemoveVariant" => Some(with_editor(script, |e| {
             let node = text(op, "variantId")?;
-            with_editor(script, |e| {
-                e.guard("removeVariant")?;
-                Ok(bool_text(e.remove_variant(g, &node)?))
-            })
-        })()),
-        "editorSetInstanceComponentProperty" => Some((|| {
+            e.guard("removeVariant")?;
+            Ok(bool_text(e.remove_variant(g, &node)?))
+        })),
+        "editorSetInstanceComponentProperty" => Some(with_editor(script, |e| {
             let instance = text(op, "instanceId")?;
             let property = text(op, "propertyId")?;
             let value = text(op, "value")?;
-            with_editor(script, |e| {
-                e.guard("setInstanceComponentProperty")?;
-                e.set_instance_component_property(g, &instance, &property, &value)?;
-                Ok(UNDEFINED.to_owned())
-            })
-        })()),
-        "editorGetInstanceComponentPropertyValue" => Some((|| {
+            e.guard("setInstanceComponentProperty")?;
+            e.set_instance_component_property(g, &instance, &property, &value)?;
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorGetInstanceComponentPropertyValue" => Some(with_editor(script, |e| {
             let instance = text(op, "instanceId")?;
             let property = text(op, "propertyId")?;
-            with_editor(script, |e| {
-                e.guard("getInstanceComponentPropertyValue")?;
-                Ok(
-                    e.instance_component_property_value(g, &instance, &property)?
-                        .map_or_else(|| UNDEFINED.to_owned(), |v| enc_js(&v)),
-                )
-            })
-        })()),
-        "editorGetVariationSet" => Some((|| {
+            e.guard("getInstanceComponentPropertyValue")?;
+            Ok(
+                e.instance_component_property_value(g, &instance, &property)?
+                    .map_or_else(|| UNDEFINED.to_owned(), |v| enc_js(&v)),
+            )
+        })),
+        "editorGetVariationSet" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("getVariationSet")?;
-                e.get_variation_set(g, &id)
-            })
-        })()),
-        "editorIsVariationOriginalChanged" => Some((|| {
+            e.guard("getVariationSet")?;
+            e.get_variation_set(g, &id)
+        })),
+        "editorIsVariationOriginalChanged" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("isVariationOriginalChanged")?;
-                Ok(bool_text(e.is_variation_original_changed(g, &id)?))
-            })
-        })()),
-        "editorCanCreateVariations" => Some((|| {
+            e.guard("isVariationOriginalChanged")?;
+            Ok(bool_text(e.is_variation_original_changed(g, &id)?))
+        })),
+        "editorCanCreateVariations" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("canCreateVariations")?;
-                Ok(bool_text(e.can_create_variations(g, &id)?))
-            })
-        })()),
+            e.guard("canCreateVariations")?;
+            Ok(bool_text(e.can_create_variations(g, &id)?))
+        })),
         "editorCreateVariations" => Some((|| {
             let id = text(op, "nodeId")?;
             let count = optional_num(op, "count")?.unwrap_or(f64::NAN);
@@ -516,50 +461,38 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 ))
             })
         })()),
-        "editorDuplicateAsVariation" => Some((|| {
+        "editorDuplicateAsVariation" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("duplicateAsVariation")?;
-                Ok(variations::created_text(&e.duplicate_as_variation(g, &id)?))
-            })
-        })()),
-        "editorPickVariation" => Some((|| {
+            e.guard("duplicateAsVariation")?;
+            Ok(variations::created_text(&e.duplicate_as_variation(g, &id)?))
+        })),
+        "editorPickVariation" => Some(with_editor(script, |e| {
             let id = text(op, "versionId")?;
-            with_editor(script, |e| {
-                e.guard("pickVariation")?;
-                Ok(enc_js(&e.pick_variation(g, &id)?))
-            })
-        })()),
-        "editorDiscardVariations" => Some((|| {
+            e.guard("pickVariation")?;
+            Ok(enc_js(&e.pick_variation(g, &id)?))
+        })),
+        "editorDiscardVariations" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("discardVariations")?;
-                Ok(e.discard_variations(g, &id)?
-                    .map_or_else(|| "null".to_owned(), |v| enc_js(&v)))
-            })
-        })()),
-        "editorGetComponentPropertyAuthoring" => Some((|| {
+            e.guard("discardVariations")?;
+            Ok(e.discard_variations(g, &id)?
+                .map_or_else(|| "null".to_owned(), |v| enc_js(&v)))
+        })),
+        "editorGetComponentPropertyAuthoring" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
-            with_editor(script, |e| {
-                e.guard("getComponentPropertyAuthoring")?;
-                e.get_component_property_authoring(g, &id)
-            })
-        })()),
-        "editorGetComponentPropertyBindings" => Some((|| {
+            e.guard("getComponentPropertyAuthoring")?;
+            e.get_component_property_authoring(g, &id)
+        })),
+        "editorGetComponentPropertyBindings" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let property = text(op, "propertyId")?;
-            with_editor(script, |e| {
-                e.guard("getComponentPropertyBindings")?;
-                Ok(e.get_component_property_bindings(g, &owner, &property))
-            })
-        })()),
-        "editorGetExposableInstances" => Some((|| {
+            e.guard("getComponentPropertyBindings")?;
+            Ok(e.get_component_property_bindings(g, &owner, &property))
+        })),
+        "editorGetExposableInstances" => Some(with_editor(script, |e| {
             let id = text(op, "componentId")?;
-            with_editor(script, |e| {
-                e.guard("getExposableInstances")?;
-                Ok(enc_ids(&e.get_exposable_instances(g, &id)))
-            })
-        })()),
+            e.guard("getExposableInstances")?;
+            Ok(enc_ids(&e.get_exposable_instances(g, &id)))
+        })),
         "editorCreateComponentProperty" => Some((|| {
             let owner = text(op, "ownerId")?;
             let name = text(op, "name")?;
@@ -573,21 +506,20 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 )
             })
         })()),
-        "editorExposeComponentProperty" => Some((|| {
+        "editorExposeComponentProperty" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
             let field = reference_field(&text(op, "field")?)?;
             let name = text(op, "name")?;
-            with_editor(script, |e| {
-                e.guard("exposeComponentProperty")?;
-                Ok(e.expose_component_property(g, &id, field, &name)?
-                    .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorBindComponentProperty" => Some((|| {
-            let id = text(op, "nodeId")?;
-            let field = reference_field(&text(op, "field")?)?;
-            let property = optional_text(op, "propertyId")?;
-            with_editor(script, |e| {
+            e.guard("exposeComponentProperty")?;
+            Ok(e.expose_component_property(g, &id, field, &name)?
+                .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        })),
+        "editorBindComponentProperty" => {
+            // `editorOf(...)` is read before the arguments (e4.ts:402).
+            Some(with_editor(script, |e| {
+                let id = text(op, "nodeId")?;
+                let field = reference_field(&text(op, "field")?)?;
+                let property = optional_text(op, "propertyId")?;
                 e.guard("bindComponentProperty")?;
                 Ok(bool_text(e.bind_component_property(
                     g,
@@ -595,134 +527,106 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                     field,
                     property.as_ref(),
                 )?))
-            })
-        })()),
-        "editorRenameComponentProperty" => Some((|| {
+            }))
+        }
+        "editorRenameComponentProperty" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let property = text(op, "propertyId")?;
             let name = text(op, "name")?;
-            with_editor(script, |e| {
-                e.guard("renameComponentProperty")?;
-                Ok(bool_text(
-                    e.rename_component_property(g, &owner, &property, &name)?,
-                ))
-            })
-        })()),
-        "editorSetComponentPropertyDefault" => Some((|| {
+            e.guard("renameComponentProperty")?;
+            Ok(bool_text(
+                e.rename_component_property(g, &owner, &property, &name)?,
+            ))
+        })),
+        "editorSetComponentPropertyDefault" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let property = text(op, "propertyId")?;
             let value = text(op, "value")?;
-            with_editor(script, |e| {
-                e.guard("setComponentPropertyDefault")?;
-                Ok(bool_text(e.set_component_property_default(
-                    g, &owner, &property, &value,
-                )?))
-            })
-        })()),
-        "editorDeleteComponentProperty" => Some((|| {
+            e.guard("setComponentPropertyDefault")?;
+            Ok(bool_text(e.set_component_property_default(
+                g, &owner, &property, &value,
+            )?))
+        })),
+        "editorDeleteComponentProperty" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let property = text(op, "propertyId")?;
-            with_editor(script, |e| {
-                e.guard("deleteComponentProperty")?;
-                Ok(bool_text(
-                    e.delete_component_property(g, &owner, &property)?,
-                ))
-            })
-        })()),
-        "editorMoveComponentProperty" => Some((|| {
+            e.guard("deleteComponentProperty")?;
+            Ok(bool_text(
+                e.delete_component_property(g, &owner, &property)?,
+            ))
+        })),
+        "editorMoveComponentProperty" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let property = text(op, "propertyId")?;
             let index = optional_num(op, "index")?.unwrap_or(f64::NAN);
-            with_editor(script, |e| {
-                e.guard("moveComponentProperty")?;
-                Ok(bool_text(
-                    e.move_component_property(g, &owner, &property, index)?,
-                ))
-            })
-        })()),
-        "editorSetInstanceExposed" => Some((|| {
+            e.guard("moveComponentProperty")?;
+            Ok(bool_text(
+                e.move_component_property(g, &owner, &property, index)?,
+            ))
+        })),
+        "editorSetInstanceExposed" => Some(with_editor(script, |e| {
             let id = text(op, "nodeId")?;
             let exposed = optional_bool(op, "exposed")?.unwrap_or(false);
-            with_editor(script, |e| {
-                e.guard("setInstanceExposed")?;
-                Ok(bool_text(e.set_instance_exposed(g, &id, exposed)?))
-            })
-        })()),
-        "editorAddBehaviourText" => Some((|| {
+            e.guard("setInstanceExposed")?;
+            Ok(bool_text(e.set_instance_exposed(g, &id, exposed)?))
+        })),
+        "editorAddBehaviourText" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let value = text(op, "valueId")?;
             let name = text(op, "name")?;
-            with_editor(script, |e| {
-                e.guard("addBehaviourText")?;
-                Ok(e.add_behaviour_text(g, &owner, &value, &name)?
-                    .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorAddBehaviourVariant" => Some((|| {
+            e.guard("addBehaviourText")?;
+            Ok(e.add_behaviour_text(g, &owner, &value, &name)?
+                .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        })),
+        "editorAddBehaviourVariant" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let value = text(op, "valueId")?;
             let name = text(op, "name")?;
-            with_editor(script, |e| {
-                e.guard("addBehaviourVariant")?;
-                Ok(e.add_behaviour_variant(g, &owner, &value, &name)?
-                    .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorAddBehaviourPart" => Some((|| {
+            e.guard("addBehaviourVariant")?;
+            Ok(e.add_behaviour_variant(g, &owner, &value, &name)?
+                .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        })),
+        "editorAddBehaviourPart" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
             let part = text(op, "partId")?;
             let name = text(op, "name")?;
-            with_editor(script, |e| {
-                e.guard("addBehaviourPart")?;
-                Ok(e.add_behaviour_part(g, &owner, &part, &name)?
-                    .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorAddBehaviourStates" => Some((|| {
+            e.guard("addBehaviourPart")?;
+            Ok(e.add_behaviour_part(g, &owner, &part, &name)?
+                .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        })),
+        "editorAddBehaviourStates" => Some(with_editor(script, |e| {
             let owner = text(op, "ownerId")?;
-            with_editor(script, |e| {
-                e.guard("addBehaviourStates")?;
-                Ok(e.add_behaviour_states(g, &owner)?
-                    .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
-            })
-        })()),
-        "editorLayerHasOverrides" => Some((|| {
+            e.guard("addBehaviourStates")?;
+            Ok(e.add_behaviour_states(g, &owner)?
+                .map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        })),
+        "editorLayerHasOverrides" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("layerHasOverrides")?;
-                Ok(bool_text(e.layer_has_overrides(g, &id)))
-            })
-        })()),
-        "editorCanOverrideFields" => Some((|| {
+            e.guard("layerHasOverrides")?;
+            Ok(bool_text(e.layer_has_overrides(g, &id)))
+        })),
+        "editorCanOverrideFields" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("canOverrideFields")?;
-                Ok(bool_text(e.can_override_fields(g, &id)))
-            })
-        })()),
-        "editorOverriddenFields" => Some((|| {
+            e.guard("canOverrideFields")?;
+            Ok(bool_text(e.can_override_fields(g, &id)))
+        })),
+        "editorOverriddenFields" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("overriddenFields")?;
-                Ok(sg_script::encode::enc_ids(&e.overridden_fields(g, &id)))
-            })
-        })()),
-        "editorResetInstanceOverrides" => Some((|| {
+            e.guard("overriddenFields")?;
+            Ok(sg_script::encode::enc_ids(&e.overridden_fields(g, &id)))
+        })),
+        "editorResetInstanceOverrides" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("resetInstanceOverrides")?;
-                e.reset_instance_overrides(g, &id)?;
-                Ok(UNDEFINED.to_owned())
-            })
-        })()),
-        "editorResetLayerOverrides" => Some((|| {
+            e.guard("resetInstanceOverrides")?;
+            e.reset_instance_overrides(g, &id)?;
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorResetLayerOverrides" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
-            with_editor(script, |e| {
-                e.guard("resetLayerOverrides")?;
-                e.reset_layer_overrides(g, &id, None)?;
-                Ok(UNDEFINED.to_owned())
-            })
-        })()),
+            e.guard("resetLayerOverrides")?;
+            e.reset_layer_overrides(g, &id, None)?;
+            Ok(UNDEFINED.to_owned())
+        })),
         "editorResetLayerOverrideFields" => Some((|| {
             let id = text(op, "id")?;
             let fields: Vec<String> = text_list(op, "fields")?
@@ -735,22 +639,18 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 Ok(UNDEFINED.to_owned())
             })
         })()),
-        "editorResetSlot" => Some((|| {
+        "editorResetSlot" => Some(with_editor(script, |e| {
             let frame_id = text(op, "frameId")?;
-            with_editor(script, |e| {
-                e.guard("resetSlot")?;
-                e.reset_slot(g, &frame_id)?;
-                Ok(UNDEFINED.to_owned())
-            })
-        })()),
-        "editorClearSlot" => Some((|| {
+            e.guard("resetSlot")?;
+            e.reset_slot(g, &frame_id)?;
+            Ok(UNDEFINED.to_owned())
+        })),
+        "editorClearSlot" => Some(with_editor(script, |e| {
             let frame_id = text(op, "frameId")?;
-            with_editor(script, |e| {
-                e.guard("clearSlot")?;
-                e.clear_slot(g, &frame_id)?;
-                Ok(UNDEFINED.to_owned())
-            })
-        })()),
+            e.guard("clearSlot")?;
+            e.clear_slot(g, &frame_id)?;
+            Ok(UNDEFINED.to_owned())
+        })),
         "editorAddInstanceToSlot" => Some((|| {
             let frame_id = text(op, "frameId")?;
             let component_id = text(op, "componentId")?;
@@ -765,14 +665,12 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             let id = e.create_slot(g)?;
             Ok(id.map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
         })),
-        "editorConvertToSlot" => Some((|| {
+        "editorConvertToSlot" => Some(with_editor(script, |e| {
             let frame_id = text(op, "frameId")?;
-            with_editor(script, |e| {
-                e.guard("convertToSlot")?;
-                let id = e.convert_to_slot(g, &frame_id)?;
-                Ok(id.map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
-            })
-        })()),
+            e.guard("convertToSlot")?;
+            let id = e.convert_to_slot(g, &frame_id)?;
+            Ok(id.map_or_else(|| "null".to_owned(), |id| enc_js(&id)))
+        })),
         "editorUpdateSlot" => Some((|| {
             let owner_id = text(op, "ownerId")?;
             let property_id = text(op, "propertyId")?;

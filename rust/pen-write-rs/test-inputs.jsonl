@@ -1,0 +1,17 @@
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":2}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":2}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2,"name":"Page 1"}]}
+{"fn":"penWriteWarningText","args":[{"kind":"display-p3-colors"}]}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2,"name":"Page 1"},0,[{"kind":"merged-pages","pages":2,"name":"Page 1"}]]}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":2}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":3}]}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1},0,[{"kind":"dropped-overrides","count":1}]]}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":1},0,[{"kind":"flattened-swaps","count":1}]]}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":1}]}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":1}]}

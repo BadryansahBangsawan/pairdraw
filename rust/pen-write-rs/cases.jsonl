@@ -1,0 +1,217 @@
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":3}],"ok":"Scroll overflow was left out (3); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":0}],"ok":"Tiled image fills were written as filled images (0); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":42}],"ok":"Noise and texture effects were left out (42); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":1000000}],"ok":"Image fills with missing image data were left out (1000000); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":1}],"ok":"Layout grids were left out (1 frame); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":10,"name":"src/a/b.tsline1\nline2"}],"ok":"Pencil.dev files hold one page; 10 pages were merged into “src/a/b.tsline1\nline2”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":{"$num":"NaN"}}],"ok":"OpenType font features were left out (NaN); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":1000000}],"ok":"Scroll overflow was left out (1000000); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":1000000}],"ok":"OpenType font features were left out (1000000); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":0,"name":"😀"}],"ok":"Pencil.dev files hold one page; 0 pages were merged into “😀”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":9007199254740992}],"ok":"Scroll overflow was left out (9007199254740992); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":1}],"ok":"Noise and texture effects were left out (1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2147483648,"name":"ab"}],"ok":"Pencil.dev files hold one page; 2147483648 pages were merged into “ab”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":-2.5}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (-2.5); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":9007199254740992}],"ok":"Resize constraints were left out of 9007199254740992 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":100}],"ok":"Tiled image fills were written as filled images (100); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":-2.5}],"ok":"Layout grids were left out (-2.5 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":42,"name":"ab"}],"ok":"Pencil.dev files hold one page; 42 pages were merged into “ab”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":2147483648}],"ok":"Scroll overflow was left out (2147483648); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":100}],"ok":"Noise and texture effects were left out (100); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":100}],"ok":"Layout grids were left out (100 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":0}],"ok":"Noise and texture effects were left out (0); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":-1}],"ok":"Layout grids were left out (-1 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":42}],"ok":"Layout grids were left out (42 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[true],"error":"Unhandled pen write warning: true","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"display-p3-colors"}],"ok":"Colors are written as sRGB hex, the only form a Pencil.dev file holds; a Display P3 color outside sRGB comes out as the nearest sRGB color.","post":true}
+{"fn":"penWriteWarningText","args":[null],"error":"Cannot read properties of null (reading 'kind')","error_type":"TypeError","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":-2.5}],"ok":"Image fills with missing image data were left out (-2.5); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":{"$num":"-0"}}],"ok":"Image adjustment filters were left out (0); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":3}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (3); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":3}],"ok":"Noise and texture effects were left out (3); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":2147483648}],"ok":"Library components came from 2147483648 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":10}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (10); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":["x"],"error":"Unhandled pen write warning: x","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":2147483648}],"ok":"Image fills with missing image data were left out (2147483648); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":3}],"ok":"Library components came from 3 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":1000000,"name":"﻿bom"}],"ok":"Pencil.dev files hold one page; 1000000 pages were merged into “﻿bom”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1000}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (1000); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":2}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (2); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":0.5}],"ok":"Image fills with missing image data were left out (0.5); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":0}],"ok":"Resize constraints were left out of 0 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":0}],"ok":"Image fills with missing image data were left out (0); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":{"$num":"-Infinity"}}],"ok":"Image adjustment filters were left out (-Infinity); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":{"$num":"-Infinity"}}],"ok":"Resize constraints were left out of -Infinity layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":100}],"ok":"Image fills with missing image data were left out (100); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":{"$num":"-Infinity"}}],"ok":"Scroll overflow was left out (-Infinity); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":{"$num":"-Infinity"}}],"ok":"Layout grids were left out (-Infinity frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":42}],"ok":"Tiled image fills were written as filled images (42); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":100}],"ok":"OpenType font features were left out (100); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":1}],"ok":"Image fills with missing image data were left out (1); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":1}],"ok":"Library components came from 1 enabled library, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[0],"error":"Unhandled pen write warning: 0","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{}],"error":"Unhandled pen write warning: [object Object]","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":0.5}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (0.5); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":-2.5}],"ok":"Resize constraints were left out of -2.5 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1000000}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (1000000); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":10}],"ok":"Layout grids were left out (10 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":{"$num":"Infinity"}}],"ok":"Tiled image fills were written as filled images (Infinity); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[[]],"error":"Unhandled pen write warning: ","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":0.5}],"ok":"Noise and texture effects were left out (0.5); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":-1}],"ok":"Library components came from -1 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":1}],"ok":"Resize constraints were left out of 1 layer; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":1000,"name":"line1\nline2"}],"ok":"Pencil.dev files hold one page; 1000 pages were merged into “line1\nline2”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":3}],"ok":"Layout grids were left out (3 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":1}],"ok":"Tiled image fills were written as filled images (1); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[["a",1]],"error":"Unhandled pen write warning: a,1","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":2147483648}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (2147483648); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":2}],"ok":"Library components came from 2 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (1); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":0.5}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (0.5); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":1000}],"ok":"Scroll overflow was left out (1000); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":10}],"ok":"Library components came from 10 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":-2.5}],"ok":"Image adjustment filters were left out (-2.5); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":{"$num":"Infinity"}}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (Infinity); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":42}],"ok":"Library components came from 42 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":10}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (10); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":42}],"ok":"OpenType font features were left out (42); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":{"$num":"-Infinity"}}],"ok":"Library components came from -Infinity enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":-1}],"ok":"Resize constraints were left out of -1 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":{"$num":"-0"}}],"ok":"Layout grids were left out (0 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":{"$num":"-0"}}],"ok":"Image fills with missing image data were left out (0); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":3}],"ok":"Resize constraints were left out of 3 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":-1}],"ok":"OpenType font features were left out (-1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2147483648,"name":"abhello world"}],"ok":"Pencil.dev files hold one page; 2147483648 pages were merged into “abhello world”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":0.5}],"ok":"OpenType font features were left out (0.5); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":-2.5}],"ok":"Scroll overflow was left out (-2.5); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":-1}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (-1); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":{"$num":"Infinity"}}],"ok":"Layout grids were left out (Infinity frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":{"$num":"-0"}}],"ok":"Library components came from 0 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"a":"b"}],"error":"Unhandled pen write warning: [object Object]","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":{"$num":"-0"}}],"ok":"OpenType font features were left out (0); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":1000000,"name":"a😀b😀cİstanbul"}],"ok":"Pencil.dev files hold one page; 1000000 pages were merged into “a😀b😀cİstanbul”.","post":true}
+{"fn":"penWriteWarningText","args":[{"a":{"b":"c"}}],"error":"Unhandled pen write warning: [object Object]","error_type":"Error","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":10}],"ok":"Image fills with missing image data were left out (10); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":{"$num":"-0"}}],"ok":"Resize constraints were left out of 0 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":2}],"ok":"Tiled image fills were written as filled images (2); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":1}],"ok":"OpenType font features were left out (1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":9007199254740992}],"ok":"Image fills with missing image data were left out (9007199254740992); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":1}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (1); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":10}],"ok":"Resize constraints were left out of 10 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":-1}],"ok":"Scroll overflow was left out (-1); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":1000000}],"ok":"Noise and texture effects were left out (1000000); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":{"$num":"-0"}}],"ok":"Scroll overflow was left out (0); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":1000}],"ok":"OpenType font features were left out (1000); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":2147483648}],"ok":"Resize constraints were left out of 2147483648 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":{"$num":"Infinity"}}],"ok":"Image adjustment filters were left out (Infinity); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":{"$num":"-0"},"name":"line1\nline2İstanbul"}],"ok":"Pencil.dev files hold one page; 0 pages were merged into “line1\nline2İstanbul”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":9007199254740992}],"ok":"Image adjustment filters were left out (9007199254740992); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":{"$num":"-Infinity"}}],"ok":"Image fills with missing image data were left out (-Infinity); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":2}],"ok":"Image fills with missing image data were left out (2); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":-2.5}],"ok":"Tiled image fills were written as filled images (-2.5); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":0}],"ok":"Image adjustment filters were left out (0); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":2147483648}],"ok":"Noise and texture effects were left out (2147483648); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":{"$num":"NaN"}}],"ok":"Tiled image fills were written as filled images (NaN); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":1000}],"ok":"Layout grids were left out (1000 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":42}],"ok":"Image adjustment filters were left out (42); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":1000,"name":"hello world"}],"ok":"Pencil.dev files hold one page; 1000 pages were merged into “hello world”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":2}],"ok":"Scroll overflow was left out (2); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":1000}],"ok":"Image fills with missing image data were left out (1000); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":{"$num":"-Infinity"}}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (-Infinity); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":{"$num":"Infinity"}}],"ok":"Scroll overflow was left out (Infinity); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":{"$num":"-0"}}],"ok":"Tiled image fills were written as filled images (0); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":2147483648}],"ok":"Layout grids were left out (2147483648 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":3}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (3); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":{"$num":"Infinity"}}],"ok":"Image fills with missing image data were left out (Infinity); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":{"$num":"Infinity"}}],"ok":"Resize constraints were left out of Infinity layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":{"$num":"NaN"}}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (NaN); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":{"$num":"Infinity"}}],"ok":"Noise and texture effects were left out (Infinity); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":{"$num":"-0"}}],"ok":"Noise and texture effects were left out (0); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":42}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (42); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2,"name":"ns:key.path"}],"ok":"Pencil.dev files hold one page; 2 pages were merged into “ns:key.path”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":{"$num":"Infinity"}}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (Infinity); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":3}],"ok":"Tiled image fills were written as filled images (3); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":9007199254740992}],"ok":"Noise and texture effects were left out (9007199254740992); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":42}],"ok":"Scroll overflow was left out (42); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":42}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (42); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":2}],"ok":"Noise and texture effects were left out (2); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":{"$num":"-0"}}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (0); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":{"$num":"-Infinity"}}],"ok":"Noise and texture effects were left out (-Infinity); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":0}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (0); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":0.5}],"ok":"Layout grids were left out (0.5 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":1000}],"ok":"Tiled image fills were written as filled images (1000); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":-1}],"ok":"Tiled image fills were written as filled images (-1); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2147483648,"name":":{name} has {count} items"}],"ok":"Pencil.dev files hold one page; 2147483648 pages were merged into “:{name} has {count} items”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":-1}],"ok":"Image fills with missing image data were left out (-1); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":1}],"ok":"Image adjustment filters were left out (1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":2}],"ok":"Layout grids were left out (2 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":2}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (2); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":2}],"ok":"Image adjustment filters were left out (2); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":{"$num":"NaN"}}],"ok":"Noise and texture effects were left out (NaN); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":{"$num":"-Infinity"},"name":".leading"}],"ok":"Pencil.dev files hold one page; -Infinity pages were merged into “.leading”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":0.5,"name":"a.b.c"}],"ok":"Pencil.dev files hold one page; 0.5 pages were merged into “a.b.c”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":1000000}],"ok":"Image adjustment filters were left out (1000000); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":0.5}],"ok":"Resize constraints were left out of 0.5 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":42,"name":"line1\nline2"}],"ok":"Pencil.dev files hold one page; 42 pages were merged into “line1\nline2”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":100,"name":"hello"}],"ok":"Pencil.dev files hold one page; 100 pages were merged into “hello”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":{"$num":"-0"},"name":"a..b"}],"ok":"Pencil.dev files hold one page; 0 pages were merged into “a..b”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":10}],"ok":"Image adjustment filters were left out (10); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":9007199254740992}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (9007199254740992); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":{"$num":"NaN"}}],"ok":"Resize constraints were left out of NaN layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":1000000,"name":"﻿bomHELLO"}],"ok":"Pencil.dev files hold one page; 1000000 pages were merged into “﻿bomHELLO”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":{"$num":"NaN"}}],"ok":"Image fills with missing image data were left out (NaN); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":-1,"name":"tab\tseparated😀"}],"ok":"Pencil.dev files hold one page; -1 pages were merged into “tab\tseparated😀”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":0.5}],"ok":"Tiled image fills were written as filled images (0.5); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":0}],"ok":"OpenType font features were left out (0); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":{"$num":"-Infinity"}}],"ok":"Tiled image fills were written as filled images (-Infinity); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":-2.5}],"ok":"Noise and texture effects were left out (-2.5); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":-1}],"ok":"Noise and texture effects were left out (-1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":9007199254740992}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (9007199254740992); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":100}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (100); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":42,"name":"HELLO"}],"ok":"Pencil.dev files hold one page; 42 pages were merged into “HELLO”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":10}],"ok":"OpenType font features were left out (10); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":-1}],"ok":"Image adjustment filters were left out (-1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":3}],"ok":"OpenType font features were left out (3); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":100,"name":"key_name-1"}],"ok":"Pencil.dev files hold one page; 100 pages were merged into “key_name-1”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":{"$num":"-0"}}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (0); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":{"$num":"NaN"}}],"ok":"Image adjustment filters were left out (NaN); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":3,"name":"é"}],"ok":"Pencil.dev files hold one page; 3 pages were merged into “é”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":9007199254740992}],"ok":"Layout grids were left out (9007199254740992 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":{"$num":"NaN"}}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (NaN); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":1000}],"ok":"Noise and texture effects were left out (1000); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":-1}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (-1); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":{"$num":"-Infinity"},"name":"  padded  "}],"ok":"Pencil.dev files hold one page; -Infinity pages were merged into “  padded  ”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":3}],"ok":"Image adjustment filters were left out (3); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":10,"name":"{name} has {count} items"}],"ok":"Pencil.dev files hold one page; 10 pages were merged into “{name} has {count} items”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2147483648,"name":"İstanbul"}],"ok":"Pencil.dev files hold one page; 2147483648 pages were merged into “İstanbul”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":1000,"name":"HELLO"}],"ok":"Pencil.dev files hold one page; 1000 pages were merged into “HELLO”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":1000000}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (1000000); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":9007199254740992}],"ok":"Tiled image fills were written as filled images (9007199254740992); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":{"$num":"Infinity"}}],"ok":"Library components came from Infinity enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":-1,"name":"line1\nline2"}],"ok":"Pencil.dev files hold one page; -1 pages were merged into “line1\nline2”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":3,"name":"ΣΊΣΥΦΟΣ"}],"ok":"Pencil.dev files hold one page; 3 pages were merged into “ΣΊΣΥΦΟΣ”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":42}],"ok":"Resize constraints were left out of 42 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":10}],"ok":"Noise and texture effects were left out (10); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":1000}],"ok":"Resize constraints were left out of 1000 layers; Pencil.dev files do not hold them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":{"$num":"-Infinity"},"name":"ab./x/**/*.json"}],"ok":"Pencil.dev files hold one page; -Infinity pages were merged into “ab./x/**/*.json”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":0.5,"name":"é"}],"ok":"Pencil.dev files hold one page; 0.5 pages were merged into “é”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":0.5}],"ok":"Library components came from 0.5 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":100}],"ok":"Library components came from 100 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":2147483648}],"ok":"Image adjustment filters were left out (2147483648); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"missing-image-fills","count":1}],"ok":"Image fills with missing image data were left out (1); Pencil.dev files cannot hold a paint without its image.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-layout-grids","count":2}],"ok":"Layout grids were left out (2 frames); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-effects","count":2}],"ok":"Noise and texture effects were left out (2); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-filters","count":1}],"ok":"Image adjustment filters were left out (1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-scroll","count":1}],"ok":"Scroll overflow was left out (1); Pencil.dev files have no form for it.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-font-features","count":1}],"ok":"OpenType font features were left out (1); Pencil.dev files have no form for them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2,"name":"Page 1"}],"ok":"Pencil.dev files hold one page; 2 pages were merged into “Page 1”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"display-p3-colors"}],"ok":"Colors are written as sRGB hex, the only form a Pencil.dev file holds; a Display P3 color outside sRGB comes out as the nearest sRGB color.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"merged-pages","pages":2,"name":"Page 1"},0,[{"kind":"merged-pages","pages":2,"name":"Page 1"}]],"ok":"Pencil.dev files hold one page; 2 pages were merged into “Page 1”.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"library-definitions","count":2}],"ok":"Library components came from 2 enabled libraries, whose definitions Pencil.dev files do not hold; re-enable those libraries after reopening to restore them.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":3}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (3); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":1}],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (1); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1}],"ok":"Instance overrides a Pencil.dev file cannot name were left out (1); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-overrides","count":1},0,[{"kind":"dropped-overrides","count":1}]],"ok":"Instance overrides a Pencil.dev file cannot name were left out (1); the instance still links to its component.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-swaps","count":1},0,[{"kind":"flattened-swaps","count":1}]],"ok":"Instance swaps a Pencil.dev file cannot name were written as the layers they show (1); they reopen detached from their components.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"flattened-image-tiles","count":1}],"ok":"Tiled image fills were written as filled images (1); Pencil.dev files cannot hold tiling.","post":true}
+{"fn":"penWriteWarningText","args":[{"kind":"dropped-constraints","count":1}],"ok":"Resize constraints were left out of 1 layer; Pencil.dev files do not hold them.","post":true}

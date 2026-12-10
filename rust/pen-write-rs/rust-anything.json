@@ -1,0 +1,50 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "packages/pen/src/write.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "pen-write-rs",
+  "exports": [
+    {
+      "name": "penWriteWarningText",
+      "file": "packages/pen/src/write.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "warning",
+          "ts_type": "(| { kind: 'merged-pages'; pages: number; name: string }\n  | { kind: 'display-p3-colors' }\n  | { kind: 'library-definitions'; count: number }\n  | { kind: 'missing-image-fills'; count: number }\n  | { kind: 'flattened-image-tiles'; count: number }\n  | { kind: 'dropped-constraints'; count: number }\n  | { kind: 'dropped-effects'; count: number }\n  | { kind: 'dropped-filters'; count: number }\n  | { kind: 'dropped-scroll'; count: number }\n  | { kind: 'dropped-font-features'; count: number }\n  | { kind: 'dropped-layout-grids'; count: number }\n  | { kind: 'dropped-overrides'; count: number }\n  | { kind: 'flattened-swaps'; count: number })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "penDocumentFromGraph",
+      "file": "packages/pen/src/write.ts",
+      "line": 1035,
+      "reason": "uses `SceneGraph`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "stringifyPenDocument",
+      "file": "packages/pen/src/write.ts",
+      "line": 1161,
+      "reason": "uses `InferOutput`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "writePenDocument",
+      "file": "packages/pen/src/write.ts",
+      "line": 1165,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -5,10 +5,14 @@ edition = "2024"
 rust-version = "1.97"
 publish = false
 license = "MIT"
-description = "Faithful Rust mirror of svgpath 2.6.0's parser, abs, unshort and unarc (a2c), lax behaviour included"
+description = "Faithful Rust mirror of svgpath 2.6.0's parser, abs, unshort, unarc (a2c), transforms and toString, lax behaviour included"
 
 [dependencies]
 ferrigura-jsmath = "0.11"
+js-json = { path = "../js-json" }
+js-object = { path = "../js-object" }
+js-value = { path = "../js-value" }
+regex = "1"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

@@ -22,13 +22,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-//! svgpath 2.6.0: `lib/path_parse.js`, `lib/a2c.js`, and the `abs`, `unshort`, `unarc` and
-//! `iterate` methods of `lib/svgpath.js`, ported line for line, lax behaviour included, so
-//! segments and error messages match it. Error messages are UTF-16 code units, as JS has them.
+//! svgpath 2.6.0, ported line for line, lax behaviour included, so segments, strings and error
+//! messages match it: `lib/path_parse.js`, `lib/a2c.js`, `lib/matrix.js`,
+//! `lib/transform_parse.js`, `lib/ellipse.js`, and from `lib/svgpath.js` the lazy transform stack
+//! with `translate`, `scale`, `rotate`, `skewX`, `skewY`, `matrix`, `transform` and `toString`
+//! ([`SvgPath`]), plus `abs`, `unshort`, `unarc` and `iterate`. Error messages are UTF-16 code
+//! units, as JS has them.
 
 #![forbid(unsafe_code)]
 
 use ferrigura_jsmath::node;
+
+mod transform;
+
+pub use transform::{Ellipse, Matrix, SvgPath, transform_parse};
 
 /// One segment: the command letter and its parameters.
 #[derive(Clone, Debug)]
@@ -282,6 +289,17 @@ impl State<'_> {
 
 /// `pathParse`: the segments, or the error message as UTF-16 code units.
 pub fn path_parse(path: &[u16]) -> Result<Vec<Seg>, Vec<u16>> {
+    let (segments, err) = parse_state(path);
+    if err.is_empty() {
+        Ok(segments)
+    } else {
+        Err(err)
+    }
+}
+
+/// `pathParse` as it returns: `{ segments, err }`. After an error inside the path, the segments
+/// read before it stay; a path that does not start with `M` or `m` has none.
+pub fn parse_state(path: &[u16]) -> (Vec<Seg>, Vec<u16>) {
     let mut state = State {
         index: 0,
         path,
@@ -300,17 +318,14 @@ pub fn path_parse(path: &[u16]) -> Result<Vec<Seg>, Vec<u16>> {
             first.cmd = b'M';
         } else {
             state.err = text("SvgPath: string should start with `M` or `m`");
+            state.result = Vec::new();
         }
     }
-    if state.err.is_empty() {
-        Ok(state.result)
-    } else {
-        Err(state.err)
-    }
+    (state.result, state.err)
 }
 
 /// What an `iterate` callback does with its segment.
-enum Step {
+pub(crate) enum Step {
     /// Leave the array alone (in-place edits of the segment are kept).
     Keep,
     /// `segments[idx] = seg`: the array changes, the segment the iteration tracks does not.
@@ -320,7 +335,10 @@ enum Step {
 }
 
 /// `SvgPath.prototype.iterate`, with `f(s, segments, index, lastX, lastY)`.
-fn iterate(segments: &mut Vec<Seg>, mut f: impl FnMut(&mut Seg, &[Seg], usize, f64, f64) -> Step) {
+pub(crate) fn iterate(
+    segments: &mut Vec<Seg>,
+    mut f: impl FnMut(&mut Seg, &[Seg], usize, f64, f64) -> Step,
+) {
     let (mut last_x, mut last_y, mut start_x, mut start_y) = (0.0, 0.0, 0.0, 0.0);
     let mut replacements: Vec<Option<Vec<Seg>>> = vec![None; segments.len()];
     for index in 0..segments.len() {

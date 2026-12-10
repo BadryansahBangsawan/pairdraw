@@ -1,0 +1,23 @@
+[package]
+name = "js-json"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "JSON.parse and JSON.stringify as V8 runs them, over UTF-16 strings, for ports that read or write JSON text"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+ryu = "1"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

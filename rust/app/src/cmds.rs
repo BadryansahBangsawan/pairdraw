@@ -1230,6 +1230,9 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     if format == "JSX" && style == "pairdraw" {
         return export_jsx(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
     }
+    if format == "SVG" {
+        return export_svg(ctx, &file, &mut doc, page.as_ref(), page_id.as_ref(), out);
+    }
     decline(format!("export {}", format.to_lowercase()))
 }
 
@@ -1391,6 +1394,105 @@ fn export_jsx(
     let output = resolve_export_output(file, ctx.some("output"), "jsx", None);
     write_export_file(&output, data.as_bytes(), out)?;
     let label = export_target_label(doc, page, page_id, node_arg.as_deref());
+    out.line(&format!("✓ Target: {label}"));
+    Ok(Outcome::Exit(0))
+}
+
+fn export_svg(
+    ctx: &Ctx,
+    file: &str,
+    doc: &mut Doc,
+    page: Option<&Page>,
+    page_id: Option<&scene_graph::types::JsString>,
+    out: &mut Out,
+) -> R {
+    if let Some(gap) = &doc.layout_gap {
+        return decline(gap.clone());
+    }
+    if let Some(pid) = page_id {
+        doc.load_page(pid)
+            .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+    }
+    let node_arg = ctx.some("node");
+    let mut node_id = None;
+    if let Some(id) = &node_arg {
+        let js_id = scene_graph::types::JsString(id.encode_utf16().collect());
+        if doc.graph().node(&js_id).is_none() {
+            doc.load_all()
+                .map_err(|e| Error::Decline(format!("page load: {e}")))?;
+        }
+        if doc.graph().node(&js_id).is_none() {
+            return Err(plain("Nothing to export."));
+        }
+        node_id = Some(js_id);
+    }
+    // `resolveExportNodes`: a node exports from its own page, anything else from the requested
+    // page (the first page by default), with slices left out of a page's layers.
+    let target_pid = match &node_id {
+        Some(id) => match doc.graph().page_of(id) {
+            Some(pid) => pid,
+            None => return Err(plain("Nothing to export.")),
+        },
+        None => page_id
+            .cloned()
+            .or_else(|| doc.pages().first().and_then(|p| p.id.value().cloned()))
+            .ok_or_else(|| plain("Nothing to export."))?,
+    };
+    let node_ids: Vec<scene_graph::types::JsString> = match node_id {
+        Some(id) => vec![id],
+        None => doc
+            .graph()
+            .node(&target_pid)
+            .map(|p| {
+                doc::children(p)
+                    .iter()
+                    .filter(|id| {
+                        doc.graph().node(id).and_then(|n| n.type_.value().copied())
+                            != Some(scene_graph::types::NodeType::Slice)
+                    })
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    // The TS export shapes text with CanvasKit and lays its lines out; the headless path here
+    // places only stored text, so a text layer would be written at other positions.
+    fn has_text(graph: &scene_graph::scene::Graph, id: &scene_graph::types::JsString) -> bool {
+        let Some(node) = graph.node(id) else {
+            return false;
+        };
+        if node.type_.value() == Some(&scene_graph::types::NodeType::Text)
+            && node.visible.value().copied().unwrap_or(true)
+            && node.text.value().is_some_and(|text| !text.0.is_empty())
+        {
+            return true;
+        }
+        node.child_ids
+            .value()
+            .is_some_and(|ids| ids.iter().any(|child| has_text(graph, child)))
+    }
+    if node_ids.iter().any(|id| has_text(doc.graph(), id)) {
+        return decline("export svg: text layout needs CanvasKit (render parity)");
+    }
+    // An export writes the profile the document is stored in (svgFormat's colorSpace).
+    let color_space =
+        if String::from_utf16_lossy(&doc.graph().document_color_space.0) == "display-p3" {
+            core_svg_export::RenderColorSpace::DisplayP3
+        } else {
+            core_svg_export::RenderColorSpace::Srgb
+        };
+    let options = core_svg_export::SvgExportOptions {
+        color_space,
+        ..Default::default()
+    };
+    let Some(data) =
+        core_svg_export::render_nodes_to_svg(doc.graph(), &target_pid, &node_ids, &options)
+    else {
+        return Err(plain("Nothing to export."));
+    };
+    let output = resolve_export_output(file, ctx.some("output"), "svg", None);
+    write_export_file(&output, data.as_bytes(), out)?;
+    let label = export_target_label(doc, page, Some(&target_pid), node_arg.as_deref());
     out.line(&format!("✓ Target: {label}"));
     Ok(Outcome::Exit(0))
 }

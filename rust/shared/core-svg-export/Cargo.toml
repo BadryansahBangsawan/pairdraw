@@ -1,0 +1,31 @@
+[package]
+name = "core-svg-export"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "SVG export (packages/core/src/io/formats/svg/export.ts) on the Rust scene graph"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+icu_properties = "2"
+js-json = { path = "../js-json" }
+js-out = { path = "../js-out" }
+js-value = { path = "../js-value" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-color = { path = "../sg-color" }
+sg-css = { path = "../sg-css" }
+sg-gradient = { path = "../sg-gradient" }
+sg-images = { path = "../sg-images" }
+sg-vector-network = { path = "../sg-vector-network" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

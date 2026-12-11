@@ -116,15 +116,15 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 |---|---:|---|---|
 | E1 editor core: state, selection, structure, undo, views, read-only, document settings, overlays | 6,050 | S1-S7 | done 2026-12-11: `core-editor-e1-rs` 651/651, `core-editor-e1b-rs` 593/593, gates passed twice; follow-ups: rename by pattern (JS `RegExp`), colour-space convert |
 | E2 layout on taffy, nudge, previews, layout mode, variable bindings | 5,313 | E1 | done 2026-12-11 (ADR-033): `core-editor-e2-rs` 1004/1040, the 36 others are the owner-accepted Yoga-vs-taffy differences in `research/layout-diffs-e2.md`; previews, layout modes and saved `.fig` geometry included |
-| E3 history snapshots, pages, clipboard, delete/duplicate | 5,660 | E1, E2, E9 | in progress (lane E3) |
+| E3 history snapshots, pages, clipboard, delete/duplicate | 5,660 | E1, E2, E9 | in progress: `core-editor-e3-rs` 644/644 (history snapshots, pages, clipboard, delete/duplicate); paste of `.fig`, HTML and text open (needs E9 HTML to layers) |
 | E4 components, instances, variants, variations, statuses, play | 4,175 | E1, E2 | done 2026-12-11: `core-editor-e4-rs` 1004/1004, gates passed twice; wired to E2 (slot wrap) and E6 (text properties); `resolvePlayState`, `focus.ts`, authoring text edits open |
 | E5 shapes, vector, geometry, connectors, alignment, scale | 10,069 | E1, E2; path ops | done 2026-12-11: `core-editor-e5-rs` 1389/1389, gate passed three times, fuzz 9598/9598; connectors, pen/pencil (on `shared/core-vector`), image and gradient edit, stickies, shape-with-text; arrange (ELK) and vectorize open; real path booleans are the renderer's (milestone 3) |
 | E6 text engine and editing | 9,288 | E1, E2; FreeType | done 2026-12-11 on the headless path: `core-editor-e6-rs` 821/821, gates passed twice; `formatListNumber` ported (ordinals capped at 100000, ADR-025); `shared/core-text`; shaping, font loading and path text are the renderer's (milestone 3) |
 | E7 variables, styles, tokens, design memory, icons, lint, library, prototype | 11,347 | E1, E2, E9 | done 2026-12-11: `core-editor-e7-rs` 1023/1023, gates passed twice; styles, token rules, lint fixes, contrast, lint with design memory; bound-icon redraw needs the icon provider |
 | E8 Figma plugin API | 12,034 | E1, E2, E4-E6 | done 2026-12-11 apart from text style runs: `core-editor-e8-rs` 819/819, gates passed twice; instance sync through a live recorder accessor on sg-script; `createShapeWithText` waits on a Graph port |
-| E9 document IO (fig, pen, svg, html, tokens, code, draw.io read), kiwi, design JSX | 18,174 | E2, E5, E6 | in progress: `core-editor-e9-rs` 3233/3233; registry, `.pen` read/write, design-token plan, `extractExportGraph`, `.fig` open into the Graph (`shared/fig-kiwi`, `fig-document`, `fig-session`); `.fig` save in progress (lane E9d); SVG, HTML, code, draw.io readers open |
-| E10 tool layer (MCP/CLI tools) | 17,393 | E8, E9 | in progress: registry and read/describe/structure tools (lane E10a) |
-| E11 rpc, profiler, cache, assembled `createEditor` | 2,540 | all | open |
+| E9 document IO (fig, pen, svg, html, tokens, code, draw.io read), kiwi, design JSX | 18,174 | E2, E5, E6 | in progress: `core-editor-e9-rs` 4710/4710; registry, `.pen` read/write, `.fig` open and fresh save, design-token plan, `extractExportGraph`, SVG import, HTML parse and styles (`shared/html-dom` on html5ever, ADR-034; `dom-css-import`); open: HTML to layers, Tailwind and JSX in code (JS-only tooling, ADR-019), draw.io scene builder, mermaid (needs ELK), patched `.fig` write, shaped text, images; pdf, pptx, raster, video and SVG/HTML export need the renderer (milestone 3) |
+| E10 tool layer (MCP/CLI tools) | 17,393 | E8, E9 | in progress: `core-editor-e10-rs` 1668/1668; read, structure, describe, calc, CSS, update/set_*, create_*, components, instances, booleans, variations, slots, connectors, vectors and paths, styles, variables, token-bound fills, get_jsx/diff_jsx, query_nodes (XPath subset); open: text and font tools (font host, milestone 3), arrange (ELK), network and AI tools, behaviours, get_jsx on image/video/pattern paints, XPath syntax-error text |
+| E11 rpc, profiler, cache, assembled `createEditor` | 2,540 | all | in progress (lane E11): rpc commands, cache, assembled `createEditor` with a cross-slice fuzz |
 
 ### Milestone 3: renderer (checkpoint 3)
 
@@ -158,6 +158,7 @@ The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units,
 | `.fig`: how to store `meta.json`; unknown enum values | owner | row 1.2 |
 | 14 non-standard culori `color(--…)` profiles: port (about 500 lines) or leave unreached | owner | any time |
 | Render tolerance per fixture class | owner | row 3.1 |
+| HTML parser differences from parse5 (`<select>` content under the 2025 rules; a `thead`-first fragment with a nested `tbody`): accept or port parse5's rules (ADR-034) | owner | before E9 HTML to layers is done |
 
 ## Out of scope
 

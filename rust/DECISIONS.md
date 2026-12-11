@@ -428,3 +428,19 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   the last-bit cases the CLI replay shows, all float rounding) are accepted as intended differences.
 - Consequences: row 2.4 starts. E2 counts as done at its listed differences; a new layout difference
   is still added to the list and is not accepted until the owner sees it.
+
+## ADR-034: HTML is parsed with html5ever; its differences from parse5 go to the owner
+
+- Status: Accepted, 2026-12-11 (lead; the listed differences wait for the owner)
+- Context: E9's HTML reader runs parse5 8.0.1 in TS. Writing an HTML5 tree builder again is
+  thousands of lines; html5ever is the HTML5 parser of Servo and the maintained Rust choice.
+- Decision: `rust/shared/html-dom` builds a parse5-shaped DOM on html5ever 0.39 (markup5ever,
+  tendril): fragments with a `template` context, scripting on, document parse, BOM kept as parse5
+  does. Two known differences stay out of the generated inputs and are listed for the owner:
+  html5ever implements the 2025 `<select>` parsing (content other than `option`, `optgroup`, `hr`
+  and text parses differently), and a fragment starting with a table-section tag followed by
+  other content and a nested `tbody` (parse5 closes and reparents, html5ever ignores the tag).
+  `dom-css-import`'s CSS reader is purpose-built for the styles the reader uses, not a general CSS
+  parser, and does not validate selectors the way cssom does.
+- Consequences: E9's HTML to layers builds on this DOM. If the owner wants parse5's behaviour for
+  the two cases, the fix is a pre-pass in `html-dom`, not a different parser.

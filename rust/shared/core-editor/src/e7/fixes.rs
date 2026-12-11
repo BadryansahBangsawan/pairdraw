@@ -13,7 +13,7 @@ use scene_graph::types::{
     Color, InstanceOverrideState, JsString, NodeField, NodePatch, NodeType, Record, SceneNode, Slot,
 };
 
-use crate::{Act as RootAct, Editor, R, kind, unported};
+use crate::{Act as RootAct, Editor, R, kind};
 
 /// A fix of `lint` (`LintFix`, lint/types.ts), as the driver gives it.
 #[derive(Clone, Debug)]
@@ -408,17 +408,19 @@ impl Editor {
             for id in &conversions {
                 e.convert_group_to_frame(g, id)?;
             }
-            let roots = deletions.iter().any(|id| {
-                g.node(id).is_some_and(|n| {
-                    !ancestors(g, n)
-                        .iter()
-                        .any(|p| deletions.contains(&crate::node_id(p)))
+            let roots: Vec<JsString> = deletions
+                .iter()
+                .filter(|id| {
+                    g.node(id).is_some_and(|n| {
+                        !ancestors(g, n)
+                            .iter()
+                            .any(|p| deletions.contains(&crate::node_id(p)))
+                    })
                 })
-            });
-            if roots {
-                return Err(unported(
-                    "deleting hidden layers a lint fix removes (clipboard.deleteNodes, slice E3)",
-                ));
+                .cloned()
+                .collect();
+            if !roots.is_empty() {
+                e.delete_nodes(g, &roots, None)?;
             }
             Ok(applied)
         })

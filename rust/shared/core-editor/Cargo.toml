@@ -10,6 +10,7 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
+emit = { path = "../emit" }
 valibot = { path = "../valibot" }
 core-text = { path = "../core-text" }
 core-vector = { path = "../core-vector" }

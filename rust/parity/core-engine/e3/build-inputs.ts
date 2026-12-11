@@ -1,0 +1,999 @@
+/**
+ * Writes `e3/inputs.jsonl` for the E3 driver (`../e3.ts`): one
+ * `{"fn":"runEditorE3Script","args":[script]}` per line, in this order:
+ *
+ * 1. hand-written scripts (`HAND`, then `CLIPBOARD`), one or more per operation group, with every error path the driver and
+ *    the editor reach (no editor, bad arguments, read-only, `TypeError`s of the editor);
+ * 2. generated scripts (mulberry32, seed `SEED`): a page of frames, sections, groups, components,
+ *    instances and shapes on two pages, then random E3 and E1 operations on random layers and
+ *    pages, each script ending with the editor's state, view, events and the slice's state.
+ *
+ * No script restores a page snapshot after a variable changed (that restore is not ported), or
+ * deletes a page with the graph operations. The output is a pure function of this file: two runs
+ * write the same bytes.
+ *
+ * Usage: node --import=<tsx loader> --import=<?raw loader> --conditions=bun \
+ *   rust/parity/core-engine/e3/build-inputs.ts
+ */
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const SEED = 20261215
+const GENERATED = 200
+const GENERATED_LENGTH = 24
+
+type Op = Record<string, unknown>
+
+const P = '0:2'
+const node = (type: string, parent: string, overrides: Op = {}): Op => ({ op: 'createNode', type, parent, overrides })
+const frame = (x: number, y: number, w: number, h: number, extra: Op = {}): Op =>
+  node('FRAME', P, { x, y, width: w, height: h, ...extra })
+const rect = (parent: string, x: number, y: number, extra: Op = {}): Op =>
+  node('RECTANGLE', parent, { x, y, width: 20, height: 10, ...extra })
+const select = (...ids: string[]): Op => ({ op: 'select', ids })
+const UNDO: Op = { op: 'undoAction' }
+const REDO: Op = { op: 'redoAction' }
+const END: Op[] = [
+  { op: 'editorState' },
+  { op: 'editorEvents' },
+  { op: 'editorEventLog' },
+  { op: 'e3Events' },
+  { op: 'e3State' },
+  { op: 'editorView' }
+]
+const START: Op[] = [{ op: 'editorCreate' }, { op: 'e3Watch' }]
+const tree = (id: string): Op => ({ op: 'editorGetChildren', id })
+const nodeOf = (id: string): Op => ({ op: 'editorGetNode', id })
+const num = (value: number): unknown => {
+  if (Number.isNaN(value)) return { $num: 'NaN' }
+  if (value === Infinity) return { $num: 'Infinity' }
+  if (value === -Infinity) return { $num: '-Infinity' }
+  if (Object.is(value, -0)) return { $num: '-0' }
+  return value
+}
+
+const HAND: Op[][] = [
+  // no editor: every operation of the slice
+  [
+    { op: 'e3Watch' },
+    { op: 'e3Events' },
+    { op: 'deleteSelected' },
+    select(), { op: 'deleteSelected' },
+    { op: 'duplicateSelected' },
+    { op: 'duplicateNode', id: '0:2', parentId: '0:2', x: 0, y: 0 },
+    { op: 'addPage' },
+    { op: 'deletePage', pageId: P },
+    { op: 'movePage', pageId: P, index: 0 },
+    { op: 'renamePage', pageId: P, name: 'x' },
+    { op: 'switchPage', pageId: P },
+    { op: 'switchToNextPage' },
+    { op: 'switchToPreviousPage' },
+    { op: 'setPageColor', r: 0, g: 0, b: 0, a: 1 },
+    { op: 'clearPageViewports' },
+    { op: 'pan', dx: 1, dy: 1 },
+    { op: 'setZoomAroundPoint', level: 2, centerX: 0, centerY: 0 },
+    { op: 'applyZoom', delta: 2, centerX: 0, centerY: 0 },
+    { op: 'zoomToBounds', minX: 0, minY: 0, maxX: 1, maxY: 1 },
+    { op: 'zoomToArea', minX: 0, minY: 0, maxX: 1, maxY: 1 },
+    { op: 'centerOn', x: 0, y: 0 },
+    { op: 'zoomToFit' },
+    { op: 'zoomTo100' },
+    { op: 'zoomToSelection' },
+    { op: 'zoomToNextFrame' },
+    { op: 'zoomToPreviousFrame' },
+    { op: 'zoomToLevel', level: 1 },
+    { op: 'revealNodes', ids: [] },
+    { op: 'screenToCanvas', x: 0, y: 0 },
+    { op: 'viewportCanvasCenter' },
+    { op: 'figCompression' },
+    { op: 'setFigCompression', value: 'fast' },
+    { op: 'snapshotPage', as: 'a' },
+    { op: 'restorePageFromSnapshot', name: 'a' },
+    { op: 'e3State' }
+  ],
+  // argument errors, checked before the editor
+  [
+    select(1), { op: 'deleteSelected' },
+    { op: 'duplicateNode', id: 1 },
+    { op: 'duplicateNode', id: 'a', parentId: null },
+    { op: 'duplicateNode', id: 'a', parentId: 'b', x: 'x' },
+    { op: 'duplicateNode', id: 'a', parentId: 'b', x: 1 },
+    { op: 'addPage', name: 3 },
+    { op: 'addPage', name: null },
+    { op: 'deletePage' },
+    { op: 'movePage', pageId: P },
+    { op: 'movePage', index: 1 },
+    { op: 'renamePage', pageId: P },
+    { op: 'switchPage' },
+    { op: 'setPageColor', r: 0, g: 0, b: 0 },
+    { op: 'setPageColor', r: 'x' },
+    { op: 'pan', dx: 1 },
+    { op: 'setZoomAroundPoint', delta: 2, centerX: 0, centerY: 0 },
+    { op: 'applyZoom', level: 2, centerX: 0, centerY: 0 },
+    { op: 'applyZoom', delta: 2, centerX: 0 },
+    { op: 'zoomToBounds', minX: 0, minY: 0, maxX: 1 },
+    { op: 'zoomToArea', minY: 0, maxX: 1, maxY: 1 },
+    { op: 'centerOn', x: 0, y: 0, zoom: 'x' },
+    { op: 'centerOn', y: 0 },
+    { op: 'zoomToLevel' },
+    { op: 'revealNodes', ids: [1] },
+    { op: 'revealNodes', ids: [], margin: 'x' },
+    { op: 'screenToCanvas', x: 1 },
+    { op: 'setFigCompression', value: 'tiny' },
+    { op: 'setFigCompression', value: 3 },
+    { op: 'snapshotPage' },
+    { op: 'snapshotPage', as: 'a', pageId: 2 },
+    { op: 'restorePageFromSnapshot' },
+    ...START,
+    { op: 'duplicateNode', id: 'nope', parentId: P, x: 0, y: 0 },
+    { op: 'restorePageFromSnapshot', name: 'missing' },
+    { op: 'setFigCompression', value: 'tiny' },
+    ...END
+  ],
+  // read-only: edits are refused, views and reads pass
+  [
+    ...START,
+    rect(P, 0, 0),
+    frame(100, 0, 50, 50),
+    select('0:3'),
+    { op: 'setReadOnly', readOnly: true },
+    { op: 'deleteSelected' },
+    select('0:3'), { op: 'deleteSelected' },
+    { op: 'duplicateSelected' },
+    { op: 'duplicateNode', id: '0:3', parentId: P, x: 0, y: 0 },
+    { op: 'duplicateNode', id: 'nope', parentId: P, x: 0, y: 0 },
+    { op: 'addPage' },
+    { op: 'deletePage', pageId: P },
+    { op: 'movePage', pageId: P, index: 0 },
+    { op: 'renamePage', pageId: P, name: 'x' },
+    { op: 'setPageColor', r: 0, g: 0, b: 0, a: 1 },
+    { op: 'setFigCompression', value: 'smaller' },
+    { op: 'snapshotPage', as: 'a' },
+    { op: 'restorePageFromSnapshot', name: 'a' },
+    { op: 'restorePageFromSnapshot', name: 'b' },
+    { op: 'viewportCanvasCenter' },
+    { op: 'figCompression' },
+    { op: 'pan', dx: 3, dy: 4 },
+    { op: 'zoomToFit' },
+    { op: 'zoomToNextFrame' },
+    { op: 'switchPage', pageId: P },
+    { op: 'switchToNextPage' },
+    { op: 'clearPageViewports' },
+    { op: 'screenToCanvas', x: 10, y: 20 },
+    ...END
+  ],
+  // delete: the selection, locked layers, missing ids, next selection, undo and redo
+  [
+    ...START,
+    rect(P, 0, 0),
+    rect(P, 30, 0, { locked: true }),
+    rect(P, 60, 0),
+    frame(100, 0, 50, 50),
+    rect('0:6', 5, 5),
+    { op: 'deleteSelected' },
+    select('0:3', '0:4', '0:7'),
+    { op: 'deleteSelected' },
+    tree(P),
+    tree('0:6'),
+    UNDO,
+    tree(P),
+    tree('0:6'),
+    REDO,
+    tree(P),
+    UNDO,
+    select('nope', '0:4', '0:5', '0:5'), { op: 'deleteSelected' },
+    tree(P),
+    UNDO,
+    REDO,
+    UNDO,
+    ...END
+  ],
+  // delete inside groups: the group shrinks, and an emptied group goes, in one step
+  [
+    ...START,
+    rect(P, 0, 0),
+    rect(P, 50, 40),
+    rect(P, 200, 0),
+    select('0:3', '0:4'),
+    { op: 'groupSelected' },
+    select('0:4'), { op: 'deleteSelected' },
+    nodeOf('0:6'),
+    tree(P),
+    UNDO,
+    nodeOf('0:6'),
+    select('0:3', '0:4'), { op: 'deleteSelected' },
+    tree(P),
+    UNDO,
+    tree(P),
+    tree('0:6'),
+    REDO,
+    tree(P),
+    ...END
+  ],
+  // delete takes attached connectors with it; deleting into a slice is refused
+  [
+    ...START,
+    rect(P, 0, 0),
+    rect(P, 100, 0),
+    node('CONNECTOR', P, {
+      connectorStart: { nodeId: '0:3', magnet: 'AUTO', position: { x: 0, y: 0 } },
+      connectorEnd: { nodeId: '0:4', magnet: 'AUTO', position: { x: 0, y: 0 } }
+    }),
+    node('SLICE', P, { x: 0, y: 0, width: 50, height: 50 }),
+    rect('0:6', 1, 1),
+    select('0:3'), { op: 'deleteSelected' },
+    tree(P),
+    UNDO,
+    tree(P),
+    select('0:7'), { op: 'deleteSelected' },
+    tree('0:6'),
+    select('0:5', '0:4'), { op: 'deleteSelected' },
+    tree(P),
+    UNDO,
+    tree(P),
+    ...END
+  ],
+  // delete inside an instance hides the layer as an override; a slot's content deletes
+  [
+    ...START,
+    node('COMPONENT', P, { x: 0, y: 0, width: 100, height: 100 }),
+    rect('0:3', 10, 10),
+    node('FRAME', '0:3', { x: 0, y: 0, width: 40, height: 40 }),
+    { op: 'createSlotProperty', id: '0:5', propertyId: 'slot1' },
+    { op: 'createInstance', componentId: '0:3', parent: P, overrides: { x: 200 } },
+    tree('0:6'),
+    select('0:7'), { op: 'deleteSelected' },
+    nodeOf('0:7'),
+    nodeOf('0:6'),
+    select('0:7'), { op: 'deleteSelected' },
+    UNDO,
+    nodeOf('0:7'),
+    nodeOf('0:6'),
+    REDO,
+    nodeOf('0:7'),
+    rect('0:8', 1, 1),
+    select('0:9'), { op: 'deleteSelected' },
+    tree('0:8'),
+    UNDO,
+    tree('0:8'),
+    ...END
+  ],
+  // delete inside an auto layout frame lays its parent out again
+  [
+    ...START,
+    frame(0, 0, 100, 40, { layoutMode: 'HORIZONTAL', itemSpacing: 10, primaryAxisSizing: 'HUG' }),
+    rect('0:3', 0, 0),
+    rect('0:3', 0, 0),
+    rect('0:3', 0, 0),
+    select('0:5'), { op: 'deleteSelected' },
+    nodeOf('0:3'),
+    nodeOf('0:6'),
+    UNDO,
+    nodeOf('0:3'),
+    nodeOf('0:6'),
+    // no editorView: the driver counts a layout's graph events as renders (lane E2's note)
+    ...END.filter((op) => op.op !== 'editorView')
+  ],
+  // duplicate: one top-level frame goes right of its neighbours; a rectangle stays in place
+  [
+    ...START,
+    frame(0, 0, 100, 100),
+    frame(140, 0, 100, 100),
+    frame(280, 50, 30, 30),
+    rect(P, 0, 300),
+    select('0:3'),
+    { op: 'duplicateSelected' },
+    nodeOf('0:7'),
+    tree(P),
+    select('0:6'),
+    { op: 'duplicateSelected' },
+    tree(P),
+    UNDO,
+    UNDO,
+    tree(P),
+    REDO,
+    tree(P),
+    REDO,
+    ...END
+  ],
+  // duplicate several: copies stack above the topmost original, nested picks are dropped
+  [
+    ...START,
+    frame(0, 0, 100, 100),
+    rect('0:3', 1, 1),
+    rect('0:3', 2, 2),
+    rect(P, 300, 0),
+    rect(P, 400, 0),
+    select('0:6', '0:3', '0:4', '0:7'),
+    { op: 'duplicateSelected' },
+    tree(P),
+    select('0:4', '0:5'),
+    { op: 'duplicateSelected' },
+    tree('0:3'),
+    UNDO,
+    tree('0:3'),
+    REDO,
+    tree('0:3'),
+    { op: 'duplicateSelected' },
+    ...END
+  ],
+  // duplicate in a section and a frame; a main component duplicates as an instance
+  [
+    ...START,
+    node('SECTION', P, { x: 0, y: 0, width: 500, height: 300 }),
+    node('FRAME', '0:3', { x: 10, y: 10, width: 100, height: 100 }),
+    node('FRAME', '0:4', { x: 5, y: 5, width: 20, height: 20 }),
+    node('COMPONENT', P, { x: 600, y: 0, width: 50, height: 50, name: 'Button' }),
+    node('COMPONENT_SET', P, { x: 800, y: 0, width: 100, height: 100 }),
+    node('COMPONENT', '0:7', { x: 0, y: 0, width: 50, height: 50, name: 'Size=Small' }),
+    select('0:4'),
+    { op: 'duplicateSelected' },
+    select('0:5'),
+    { op: 'duplicateSelected' },
+    select('0:6'),
+    { op: 'duplicateSelected' },
+    select('0:8'),
+    { op: 'duplicateSelected' },
+    tree(P),
+    tree('0:3'),
+    tree('0:4'),
+    tree('0:7'),
+    UNDO,
+    UNDO,
+    ...END
+  ],
+  // duplicate inside an instance is refused; inside a slice too; duplicateNode places a copy
+  [
+    ...START,
+    node('COMPONENT', P, { x: 0, y: 0, width: 100, height: 100 }),
+    rect('0:3', 10, 10),
+    { op: 'createInstance', componentId: '0:3', parent: P, overrides: { x: 200 } },
+    tree('0:5'),
+    select('0:6'),
+    { op: 'duplicateSelected' },
+    node('SLICE', P, { x: 0, y: 300, width: 50, height: 50 }),
+    rect('0:7', 1, 1),
+    select('0:8'),
+    { op: 'duplicateSelected' },
+    { op: 'duplicateNode', id: '0:4', parentId: P, x: 40, y: 50 },
+    { op: 'duplicateNode', id: '0:3', parentId: P, x: 400, y: 50 },
+    { op: 'duplicateNode', id: '0:4', parentId: '0:5', x: 0, y: 0 },
+    { op: 'duplicateNode', id: '0:4', parentId: 'nope', x: 0, y: 0 },
+    { op: 'duplicateNode', id: '0:4', parentId: '0:7', x: 0, y: 0 },
+    tree(P),
+    ...END
+  ],
+  // pages: add, rename, move, switch, delete, with undo and redo
+  [
+    ...START,
+    rect(P, 0, 0),
+    select('0:3'),
+    { op: 'pan', dx: 10, dy: 20 },
+    { op: 'addPage' },
+    { op: 'addPage', name: 'Second' },
+    { op: 'editorGetPages' },
+    { op: 'e3State' },
+    { op: 'renamePage', pageId: '0:4', name: 'Renamed' },
+    { op: 'renamePage', pageId: '0:4', name: 'Renamed' },
+    { op: 'renamePage', pageId: 'nope', name: 'x' },
+    { op: 'movePage', pageId: '0:5', index: 0 },
+    { op: 'editorGetPages' },
+    { op: 'movePage', pageId: '0:5', index: 0 },
+    { op: 'movePage', pageId: 'nope', index: 0 },
+    { op: 'movePage', pageId: P, index: 99 },
+    { op: 'movePage', pageId: P, index: -5 },
+    { op: 'movePage', pageId: P, index: num(-0) },
+    { op: 'movePage', pageId: P, index: num(Infinity) },
+    { op: 'editorGetPages' },
+    { op: 'switchPage', pageId: P },
+    { op: 'switchPage', pageId: P },
+    { op: 'switchPage', pageId: '0:3' },
+    { op: 'switchPage', pageId: '0:1' },
+    { op: 'switchPage', pageId: 'nope' },
+    { op: 'switchToNextPage' },
+    { op: 'switchToNextPage' },
+    { op: 'switchToNextPage' },
+    { op: 'switchToPreviousPage' },
+    { op: 'switchToPreviousPage' },
+    { op: 'switchToPreviousPage' },
+    { op: 'switchToPreviousPage' },
+    UNDO,
+    UNDO,
+    UNDO,
+    UNDO,
+    { op: 'editorGetPages' },
+    REDO,
+    REDO,
+    REDO,
+    { op: 'editorGetPages' },
+    ...END
+  ],
+  // moving a page to a place no page has
+  [...START, { op: 'addPage' }, { op: 'movePage', pageId: P, index: num(NaN) }, { op: 'movePage', pageId: P, index: 0.5 }, ...END],
+  // delete pages: the only page stays, a page not shown, the page shown, undo and redo
+  [
+    ...START,
+    { op: 'deletePage', pageId: P },
+    { op: 'deletePage', pageId: '0:1' },
+    rect(P, 0, 0),
+    { op: 'addPage', name: 'B' },
+    rect('0:4', 5, 5),
+    { op: 'addPage', name: 'C' },
+    { op: 'switchPage', pageId: P },
+    select('0:3'),
+    { op: 'pan', dx: 7, dy: 8 },
+    { op: 'deletePage', pageId: '0:6' },
+    { op: 'editorState' },
+    { op: 'deletePage', pageId: 'nope' },
+    { op: 'deletePage', pageId: '0:3' },
+    { op: 'deletePage', pageId: P },
+    { op: 'editorGetPages' },
+    { op: 'editorState' },
+    UNDO,
+    tree(P),
+    { op: 'editorState' },
+    UNDO,
+    { op: 'editorGetPages' },
+    REDO,
+    REDO,
+    { op: 'editorGetPages' },
+    { op: 'switchPage', pageId: '0:4' },
+    { op: 'deletePage', pageId: '0:4' },
+    { op: 'editorState' },
+    ...END
+  ],
+  // page viewports and colours
+  [
+    ...START,
+    { op: 'e3State' },
+    { op: 'setPageColor', r: 0.1, g: 0.2, b: 0.3, a: 0.5 },
+    { op: 'e3State' },
+    nodeOf(P),
+    { op: 'pan', dx: 5, dy: 6 },
+    { op: 'zoomToLevel', level: 2 },
+    { op: 'addPage' },
+    { op: 'e3State' },
+    { op: 'editorView' },
+    { op: 'pan', dx: -1, dy: -1 },
+    { op: 'switchPage', pageId: P },
+    { op: 'e3State' },
+    { op: 'editorView' },
+    { op: 'switchPage', pageId: '0:3' },
+    { op: 'editorView' },
+    { op: 'clearPageViewports' },
+    { op: 'switchPage', pageId: P },
+    { op: 'editorView' },
+    { op: 'updateNode', id: P, changes: { name: 'Home' } },
+    { op: 'setPageColor', r: 1, g: 1, b: 1, a: 1 },
+    UNDO,
+    ...END
+  ],
+  // the viewport actions
+  [
+    ...START,
+    { op: 'zoomToFit' },
+    { op: 'zoomToSelection' },
+    rect(P, 100, 100),
+    frame(500, 400, 200, 100),
+    { op: 'zoomToFit' },
+    { op: 'editorView' },
+    { op: 'screenToCanvas', x: 400, y: 300 },
+    { op: 'viewportCanvasCenter' },
+    { op: 'pan', dx: 0, dy: 0 },
+    { op: 'pan', dx: 3.5, dy: -2 },
+    { op: 'setZoomAroundPoint', level: 4, centerX: 100, centerY: 50 },
+    { op: 'setZoomAroundPoint', level: 1000, centerX: 0, centerY: 0 },
+    { op: 'setZoomAroundPoint', level: 0, centerX: 0, centerY: 0 },
+    { op: 'applyZoom', delta: 30, centerX: 10, centerY: 10 },
+    { op: 'applyZoom', delta: -500, centerX: 10, centerY: 10 },
+    { op: 'applyZoom', delta: 0, centerX: 10, centerY: 10 },
+    { op: 'zoomToBounds', minX: 0, minY: 0, maxX: 10000, maxY: 50 },
+    { op: 'zoomToBounds', minX: 0, minY: 0, maxX: 10, maxY: 10 },
+    { op: 'zoomToArea', minX: 0, minY: 0, maxX: 0, maxY: 10 },
+    { op: 'zoomToArea', minX: 0, minY: 0, maxX: num(NaN), maxY: 10 },
+    { op: 'zoomToArea', minX: 10, minY: 20, maxX: 50, maxY: 30 },
+    { op: 'zoomToArea', minX: 0, minY: 0, maxX: 0.001, maxY: 0.001 },
+    { op: 'centerOn', x: 50, y: 50 },
+    { op: 'centerOn', x: 50, y: 50, zoom: 3 },
+    { op: 'centerOn', x: 1e308, y: 0, zoom: 256 },
+    { op: 'zoomTo100' },
+    { op: 'zoomToLevel', level: num(NaN) },
+    { op: 'zoomToLevel', level: 0.5 },
+    select('0:4'),
+    { op: 'zoomToSelection' },
+    { op: 'revealNodes', ids: [] },
+    { op: 'revealNodes', ids: ['0:3'] },
+    { op: 'pan', dx: 2000, dy: 0 },
+    { op: 'revealNodes', ids: ['0:3'] },
+    { op: 'revealNodes', ids: ['0:3', '0:4'], margin: 0 },
+    { op: 'revealNodes', ids: ['0:4'], margin: 300 },
+    { op: 'screenToCanvas', x: num(-0), y: 0 },
+    ...END
+  ],
+  // frame navigation: visible top-level frames, sections' frames, left to right then top down
+  [
+    ...START,
+    { op: 'zoomToNextFrame' },
+    frame(300, 0, 50, 50),
+    frame(0, 100, 50, 50),
+    frame(0, 0, 50, 50),
+    frame(100, 0, 50, 50, { visible: false }),
+    node('SECTION', P, { x: 600, y: 0, width: 300, height: 300 }),
+    node('FRAME', '0:7', { x: 10, y: 10, width: 40, height: 40 }),
+    rect(P, 900, 0),
+    rect('0:4', 1, 1),
+    { op: 'zoomToNextFrame' },
+    { op: 'editorState' },
+    { op: 'zoomToNextFrame' },
+    { op: 'zoomToNextFrame' },
+    { op: 'zoomToNextFrame' },
+    { op: 'zoomToNextFrame' },
+    { op: 'editorState' },
+    { op: 'clearSelection' },
+    { op: 'zoomToPreviousFrame' },
+    { op: 'editorState' },
+    select('0:10'),
+    { op: 'zoomToPreviousFrame' },
+    { op: 'editorState' },
+    select('0:9'),
+    { op: 'zoomToNextFrame' },
+    ...END
+  ],
+  // compression
+  [
+    ...START,
+    { op: 'figCompression' },
+    { op: 'setFigCompression', value: 'fast' },
+    { op: 'setFigCompression', value: 'smaller' },
+    { op: 'figCompression' },
+    nodeOf('0:0'),
+    { op: 'setFigCompression', value: 'smallest' },
+    { op: 'setFigCompression', value: 'fast' },
+    nodeOf('0:0'),
+    UNDO,
+    { op: 'figCompression' },
+    UNDO,
+    UNDO,
+    { op: 'figCompression' },
+    REDO,
+    ...END
+  ],
+  // the page on screen deleted as a layer: the editor keeps its colour; undo brings it back
+  [
+    ...START,
+    { op: 'setPageColor', r: 0.2, g: 0.3, b: 0.4, a: 1 },
+    select(P),
+    { op: 'deleteSelected' },
+    { op: 'e3State' },
+    tree('0:0'),
+    UNDO,
+    { op: 'e3State' },
+    UNDO,
+    { op: 'e3State' },
+    REDO,
+    REDO,
+    { op: 'e3State' },
+    ...END
+  ],
+  // page snapshots: restore the page on screen and another one
+  [
+    ...START,
+    rect(P, 0, 0),
+    frame(50, 0, 100, 100),
+    rect('0:4', 5, 5),
+    select('0:3'),
+    { op: 'snapshotPage', as: 'a' },
+    select('0:4'), { op: 'deleteSelected' },
+    rect(P, 300, 300),
+    { op: 'updateNode', id: '0:3', changes: { x: 99 } },
+    { op: 'restorePageFromSnapshot', name: 'a' },
+    tree(P),
+    tree('0:4'),
+    nodeOf('0:3'),
+    { op: 'addPage' },
+    rect('0:7', 1, 1),
+    { op: 'snapshotPage', as: 'b', pageId: '0:7' },
+    { op: 'snapshotPage', as: 'gone', pageId: 'nope' },
+    { op: 'switchPage', pageId: P },
+    select('0:3'),
+    select('0:8'), { op: 'deleteSelected' },
+    { op: 'restorePageFromSnapshot', name: 'b' },
+    { op: 'restorePageFromSnapshot', name: 'gone' },
+    tree('0:7'),
+    { op: 'restorePageFromSnapshot', name: 'a' },
+    ...END
+  ]
+]
+
+/** mulberry32: a small deterministic PRNG. */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const BLACK = { r: 0, g: 0, b: 0, a: 1 }
+const COPY = (as = 'c'): Op => ({ op: 'captureClipboardSnapshot', as })
+const PASTE = (extra: Op = {}): Op => ({ op: 'pasteSnapshot', name: 'c', ...extra })
+
+/** Copy and paste of Pairdraw snapshots (`captureClipboardSnapshot`, `pasteSnapshot`). */
+const CLIPBOARD: Op[][] = [
+  // no editor, argument errors, a missing snapshot, read-only
+  [
+    COPY(),
+    PASTE(),
+    { op: 'captureClipboardSnapshot' },
+    { op: 'pasteSnapshot' },
+    { op: 'pasteSnapshot', name: 'c', x: 'a' },
+    { op: 'pasteSnapshot', name: 'c', x: 1, y: null },
+    ...START,
+    { op: 'captureClipboardSnapshot', as: 1 },
+    { op: 'pasteSnapshot', name: 1 },
+    PASTE(),
+    rect(P, 0, 0),
+    select('0:3'),
+    { op: 'setReadOnly', readOnly: true },
+    COPY(),
+    PASTE(),
+    { op: 'pasteSnapshot', name: 'z' },
+    { op: 'setReadOnly', readOnly: false },
+    PASTE(),
+    tree(P),
+    ...END
+  ],
+  // paste onto the page: in place, undo and redo; nothing copied pastes nothing; at the cursor
+  [
+    ...START,
+    rect(P, 10, 20),
+    node('ELLIPSE', P, { x: 100, y: 40, width: 30, height: 30, rotation: 30 }),
+    select('0:3', '0:4'),
+    COPY(),
+    PASTE(),
+    tree(P),
+    nodeOf('0:5'),
+    nodeOf('0:6'),
+    UNDO,
+    tree(P),
+    REDO,
+    tree(P),
+    select(),
+    COPY('none'),
+    { op: 'pasteSnapshot', name: 'none' },
+    PASTE({ x: 400, y: 300 }),
+    nodeOf('0:7'),
+    nodeOf('0:8'),
+    PASTE({ x: 5 }),
+    tree(P),
+    ...END
+  ],
+  // a frame's layer comes back into its frame; out of view it goes onto the page, centred
+  [
+    ...START,
+    frame(0, 0, 200, 200),
+    rect('0:3', 20, 30),
+    select('0:4'),
+    COPY(),
+    select(),
+    PASTE(),
+    tree('0:3'),
+    nodeOf('0:5'),
+    { op: 'pan', dx: -2000, dy: -2000 },
+    select(),
+    PASTE(),
+    tree(P),
+    nodeOf('0:6'),
+    UNDO,
+    tree(P),
+    ...END
+  ],
+  // into another frame: kept at its offset in the frame's box, or moved inside when outside
+  [
+    ...START,
+    frame(0, 0, 200, 200),
+    rect('0:3', 150, 170),
+    frame(300, 0, 100, 100, { rotation: 20 }),
+    frame(600, 0, 50, 50),
+    select('0:4'),
+    COPY(),
+    select('0:5'),
+    PASTE(),
+    tree('0:5'),
+    nodeOf('0:7'),
+    select('0:6'),
+    PASTE(),
+    nodeOf('0:8'),
+    frame(0, 400, 30, 30),
+    rect(P, 900, 900, { width: 100, height: 100 }),
+    select('0:10'),
+    COPY(),
+    select('0:9'),
+    PASTE(),
+    nodeOf('0:11'),
+    rect(P, 0, 900, { width: 10, height: 10 }),
+    select('0:12'),
+    COPY(),
+    select('0:9'),
+    PASTE(),
+    nodeOf('0:13'),
+    select('0:4', '0:10'),
+    COPY(),
+    select('0:6'),
+    PASTE(),
+    tree('0:6'),
+    rect('0:3', 150, 170, { width: 100, height: 100 }),
+    select('0:16'),
+    COPY(),
+    select('0:9'),
+    PASTE(),
+    nodeOf('0:17'),
+    ...END
+  ],
+  // an instance brings its main component when the main is gone; a variant brings its set
+  [
+    ...START,
+    node('COMPONENT', P, { x: 0, y: 0, width: 50, height: 50 }),
+    rect('0:3', 5, 5),
+    { op: 'createInstance', componentId: '0:3', parent: P, overrides: { x: 100 } },
+    select('0:5'),
+    COPY(),
+    PASTE(),
+    tree(P),
+    nodeOf('0:8'),
+    select('0:3'),
+    { op: 'deleteSelected' },
+    tree(P),
+    select('0:5'),
+    PASTE(),
+    tree(P),
+    { op: 'editorState' },
+    UNDO,
+    tree(P),
+    REDO,
+    tree(P),
+    node('COMPONENT_SET', P, { x: 0, y: 300, width: 200, height: 100 }),
+    node('COMPONENT', '0:17', { x: 0, y: 0, width: 50, height: 50 }),
+    node('COMPONENT', '0:17', { x: 60, y: 0, width: 50, height: 50 }),
+    select('0:18', '0:19'),
+    COPY(),
+    select(),
+    PASTE(),
+    tree(P),
+    ...END
+  ],
+  // an instance pasted into its own main lands over the main; a paste into an instance goes
+  // into its slot or beside the instance
+  [
+    ...START,
+    node('COMPONENT', P, { x: 0, y: 0, width: 100, height: 100 }),
+    rect('0:3', 10, 10),
+    node('FRAME', '0:3', { x: 0, y: 50, width: 40, height: 40 }),
+    { op: 'createSlotProperty', id: '0:5', propertyId: 'slot1' },
+    { op: 'createInstance', componentId: '0:3', parent: P, overrides: { x: 200 } },
+    select('0:6'),
+    COPY(),
+    select('0:3'),
+    PASTE(),
+    tree('0:3'),
+    tree(P),
+    rect(P, 500, 0),
+    select('0:12'),
+    COPY('r'),
+    tree('0:6'),
+    select('0:7'),
+    { op: 'pasteSnapshot', name: 'r' },
+    tree('0:6'),
+    tree(P),
+    select('0:8'),
+    { op: 'pasteSnapshot', name: 'r' },
+    tree('0:8'),
+    ...END
+  ],
+  // paste to replace the selection, and replace inside an instance
+  [
+    ...START,
+    frame(0, 0, 200, 200),
+    rect('0:3', 20, 20),
+    rect('0:3', 100, 100),
+    node('ELLIPSE', P, { x: 400, y: 0, width: 30, height: 30 }),
+    select('0:6'),
+    COPY(),
+    select('0:4'),
+    PASTE({ replaceSelection: true }),
+    tree('0:3'),
+    nodeOf('0:7'),
+    UNDO,
+    tree('0:3'),
+    REDO,
+    tree('0:3'),
+    { op: 'editorState' },
+    select('0:5', '0:3'),
+    PASTE({ replaceSelection: true }),
+    tree(P),
+    node('COMPONENT', P, { x: 0, y: 400, width: 100, height: 100 }),
+    rect('0:11', 10, 10),
+    { op: 'createInstance', componentId: '0:11', parent: P, overrides: { x: 300, y: 400 } },
+    tree('0:13'),
+    select('0:14'),
+    PASTE({ replaceInInstance: true }),
+    tree('0:13'),
+    tree(P),
+    { op: 'editorState' },
+    UNDO,
+    tree('0:13'),
+    { op: 'pasteSnapshot', name: 'c', replaceSelection: 'yes' },
+    { op: 'pasteSnapshot', name: 'c', replaceInInstance: 1 },
+    ...END
+  ],
+  // a locked layer is not replaced: the paste goes in as usual
+  [
+    ...START,
+    rect(P, 0, 0, { locked: true }),
+    rect(P, 50, 0),
+    select('0:4'),
+    COPY(),
+    select('0:3'),
+    PASTE({ replaceSelection: true }),
+    tree(P),
+    select('0:3', '0:4'),
+    PASTE({ replaceSelection: true, replaceInInstance: true }),
+    tree(P),
+    ...END
+  ],
+  // bindings other than paints, styles, text, image fills: a same-document paste copies the
+  // layers as they are; pattern fills whose source layer is missing are reported
+  [
+    ...START,
+    { op: 'createCollection', name: 'C' },
+    { op: 'createVariable', name: 'w', type: 'FLOAT', collectionId: '0:3', value: 30 },
+    rect(P, 0, 0, { boundVariables: { width: '0:5' }, fillStyleId: 'S:fill' }),
+    node('TEXT', P, { x: 100, y: 0, text: 'Hello' }),
+    rect(P, 300, 0, { fills: [{ type: 'PATTERN', sourceNodeId: '0:6', color: BLACK, opacity: 1, visible: true }] }),
+    rect(P, 400, 0, {
+      fills: [
+        { type: 'PATTERN', sourceNodeId: 'gone', color: BLACK, opacity: 1, visible: true },
+        { type: 'PATTERN', sourceNodeId: 'gone2', color: BLACK, opacity: 1, visible: true }
+      ]
+    }),
+    rect(P, 200, 0, { fills: [{ type: 'IMAGE', imageHash: 'abc', imageScaleMode: 'FILL', color: BLACK, opacity: 1, visible: true }] }),
+    select('0:6', '0:7', '0:8', '0:9', '0:10'),
+    COPY(),
+    PASTE(),
+    tree(P),
+    nodeOf('0:11'),
+    nodeOf('0:12'),
+    { op: 'e3Events' },
+    select('0:9'),
+    COPY('p'),
+    { op: 'pasteSnapshot', name: 'p' },
+    { op: 'e3Events' },
+    UNDO,
+    UNDO,
+    tree(P),
+    ...END
+  ],
+  // a slice is no paste target: the paste goes to its parent
+  [
+    ...START,
+    frame(0, 0, 300, 300),
+    node('SLICE', '0:3', { x: 10, y: 10, width: 50, height: 50 }),
+    rect(P, 400, 0),
+    select('0:5'),
+    COPY(),
+    select('0:4'),
+    PASTE(),
+    tree('0:3'),
+    tree('0:4'),
+    ...END
+  ]
+]
+
+function generated(seed: number): Op[][] {
+  const random = mulberry32(seed)
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]
+  const int = (n: number) => Math.floor(random() * n)
+  const scripts: Op[][] = []
+  for (let n = 0; n < GENERATED; n++) {
+    const ops: Op[] = [...START]
+    // ids: 0:3 .. ; the second page comes from an addPage later
+    const ids: string[] = []
+    let next = 3
+    const make = (op: Op) => {
+      ops.push(op)
+      ids.push(`0:${next++}`)
+    }
+    const layers = 3 + int(6)
+    for (let i = 0; i < layers; i++) {
+      const parent = ids.length > 0 && random() < 0.4 ? pick(ids) : P
+      const type = pick(['FRAME', 'RECTANGLE', 'GROUP', 'SECTION', 'COMPONENT', 'ELLIPSE', 'FRAME', 'TEXT'])
+      make(
+        node(type, parent, {
+          x: int(400),
+          y: int(300),
+          width: 10 + int(120),
+          height: 10 + int(120),
+          ...(random() < 0.15 ? { locked: true } : {}),
+          ...(random() < 0.1 ? { visible: false } : {}),
+          ...(random() < 0.1 ? { rotation: pick([15, 90, -30]) } : {}),
+          ...(type === 'TEXT' ? { text: pick(['Hi', 'Hello world']) } : {})
+        })
+      )
+    }
+    const pages = [P]
+    const extraPages = 1 + int(2)
+    for (let i = 0; i < extraPages; i++) {
+      ops.push({ op: 'addPage', ...(random() < 0.5 ? { name: `P${i}` } : {}) })
+      pages.push(`0:${next++}`)
+      if (random() < 0.5) ops.push(rect(pages[pages.length - 1], int(100), int(100)))
+      if (ops[ops.length - 1].op === 'createNode') ids.push(`0:${next++}`)
+    }
+    ops.push({ op: 'switchPage', pageId: P })
+    const all = () => [...ids, 'nope']
+    let snapshot = false
+    let copied = false
+    for (let i = 0; i < GENERATED_LENGTH; i++) {
+      const r = random()
+      if (r < 0.14) ops.push(select(...Array.from({ length: 1 + int(3) }, () => pick(ids))))
+      else if (r < 0.22) ops.push({ op: 'deleteSelected' })
+      else if (r < 0.28) ops.push(select(...Array.from({ length: 1 + int(3) }, () => pick(all()))), { op: 'deleteSelected' })
+      else if (r < 0.38) {
+        ops.push({ op: 'duplicateSelected' })
+      } else if (r < 0.44) ops.push(UNDO)
+      else if (r < 0.48) ops.push(REDO)
+      else if (r < 0.52) ops.push({ op: 'addPage' })
+      else if (r < 0.56) ops.push({ op: 'switchPage', pageId: pick(pages) })
+      else if (r < 0.58) ops.push({ op: pick(['switchToNextPage', 'switchToPreviousPage']) })
+      else if (r < 0.6) ops.push({ op: 'deletePage', pageId: pick(pages) })
+      else if (r < 0.62) ops.push({ op: 'movePage', pageId: pick(pages), index: int(4) })
+      else if (r < 0.64) ops.push({ op: 'renamePage', pageId: pick(pages), name: pick(['A', 'B', 'Page 1']) })
+      else if (r < 0.68) ops.push({ op: 'pan', dx: int(200) - 100, dy: int(200) - 100 })
+      else if (r < 0.71) ops.push({ op: 'zoomToLevel', level: pick([0.5, 1, 2, 8]) })
+      else if (r < 0.74) ops.push({ op: pick(['zoomToFit', 'zoomToSelection', 'zoomTo100', 'zoomToNextFrame', 'zoomToPreviousFrame']) })
+      else if (r < 0.76) ops.push({ op: 'revealNodes', ids: [pick(ids)] })
+      else if (r < 0.78) ops.push({ op: 'setPageColor', r: random(), g: 0.5, b: 0, a: 1 })
+      else if (r < 0.8) ops.push({ op: 'setFigCompression', value: pick(['fast', 'smaller', 'smallest']) })
+      else if (r < 0.83) ops.push({ op: pick(['groupSelected', 'frameSelection', 'ungroupSelected']) })
+      else if (r < 0.86) ops.push({ op: 'toggleNodeLock', id: pick(ids) })
+      else if (r < 0.88) ops.push({ op: 'moveToPage', pageId: pick(pages) })
+      else if (r < 0.9 || (r < 0.92 && !snapshot)) {
+        ops.push({ op: 'snapshotPage', as: 's' })
+        snapshot = true
+      }
+      else if (r < 0.92) ops.push({ op: 'restorePageFromSnapshot', name: 's' })
+      else if (r < 0.935) {
+        if (!copied || random() < 0.4) {
+          ops.push(COPY())
+          copied = true
+        } else ops.push(PASTE(random() < 0.3 ? { x: int(400), y: int(300) } : {}))
+      } else if (r < 0.96) ops.push(rect(pick([P, ...ids]), int(300), int(300)))
+      else ops.push({ op: 'applyZoom', delta: int(100) - 50, centerX: int(800), centerY: int(600) })
+    }
+    // a copy and paste in the state the random operations left
+    if (random() < 0.7) {
+      ops.push(select(...Array.from({ length: 1 + int(3) }, () => pick(ids))), COPY())
+      const target = random()
+      if (target < 0.3) ops.push(select())
+      else if (target < 0.8) ops.push(select(pick(ids)))
+      ops.push(
+        PASTE({
+          ...(random() < 0.25 ? { x: int(400), y: int(300) } : {}),
+          ...(random() < 0.2 ? { replaceSelection: true } : {}),
+          ...(random() < 0.15 ? { replaceInInstance: true } : {})
+        })
+      )
+      if (random() < 0.4) ops.push(pick([UNDO, PASTE()]))
+    }
+    ops.push(tree(P), ...pages.slice(1).map(tree), ...END)
+    scripts.push(ops)
+  }
+  return scripts
+}
+
+const lines = [...HAND, ...CLIPBOARD, ...generated(SEED)].map((ops) =>
+  JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
+)
+writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

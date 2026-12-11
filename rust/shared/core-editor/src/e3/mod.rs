@@ -1,0 +1,478 @@
+//! Slice E3 of the Core engine (`MAP.md` row 2.1): delete and duplicate (`editor/clipboard.ts`,
+//! `clipboard/history.ts`, `history/subtree.ts`), pages and their viewports (`editor/pages.ts`,
+//! `page-viewports.ts`), the viewport actions (`editor/viewport.ts`, `bridges/frames.ts`), the
+//! document's `.fig` compression (`editor/fig-compression.ts`), page snapshots
+//! (`history/snapshot/page.ts`), copy and paste of Pairdraw snapshots in one document
+//! (`clipboard/snapshot.ts`, `clipboard.ts` `pasteSnapshot`), and the parity driver's operations for them
+//! (`rust/parity/core-engine/e3.ts`).
+//!
+//! A page switch prepares the page before it commits (reader pages, fonts, layout for a canvas);
+//! a headless editor whose pages were made in the document has nothing to prepare, so a switch
+//! here is its commit ([`Editor::show_page`]).
+
+mod clipboard;
+mod delete;
+mod pages;
+mod snapshot;
+mod viewport;
+
+use std::rc::Rc;
+
+use indexmap::IndexMap;
+use js_json::Json;
+use scene_graph::scene::Graph;
+use scene_graph::types::JsString;
+use sg_script::encode::{UNDEFINED, enc_js, enc_num};
+use sg_script::read::{field, invalid, num, optional_bool, optional_num, optional_text, text};
+use sg_script::{Op, Script};
+
+use crate::driver::with_editor;
+use crate::view::Place;
+use crate::{Editor, R};
+
+pub use clipboard::{ClipboardSnapshot, CreatedStep, PasteOptions, ReplaceStep};
+pub use delete::{DeleteStep, DuplicateStep};
+pub use pages::PageStep;
+pub use snapshot::PageSnapshot;
+
+/// The slice's state: page viewports, the page switch count, the driver's watched events and
+/// named page snapshots.
+#[derive(Debug, Default)]
+pub struct State {
+    /// `pageViewports` (page-viewports.ts:7).
+    viewports: IndexMap<JsString, Place>,
+    /// `pageSwitchGeneration` (pages.ts:110).
+    generation: f64,
+    /// Whether `e3Watch` subscribed to the page and clipboard events.
+    watching: bool,
+    /// Those events, encoded, not drained yet.
+    log: Vec<String>,
+    /// The driver's page snapshots by name.
+    snapshots: IndexMap<String, Rc<PageSnapshot>>,
+    /// The driver's clipboard snapshots by name.
+    clipboard: IndexMap<String, Rc<ClipboardSnapshot>>,
+    /// `state.pageColor` as last seen on the page on screen, for when that page is gone.
+    page_color: Option<scene_graph::types::Color>,
+}
+
+/// What an undo step of this slice does.
+#[derive(Clone, Debug)]
+pub enum Act {
+    /// A delete's redo (`true`) or undo (`false`) (clipboard.ts:597).
+    Delete(Rc<DeleteStep>, bool),
+    /// A duplicate's redo (`true`) or undo (`false`) (clipboard.ts:162).
+    Duplicate(Rc<DuplicateStep>, bool),
+    /// An added page's redo (`true`) or undo (`false`) (pages.ts:409).
+    AddPage(Rc<PageStep>, bool),
+    /// A deleted page's redo (`true`) or undo (`false`) (pages.ts:467).
+    DeletePage(Rc<PageStep>, bool),
+    /// `move(to)` of a page move (pages.ts:485).
+    MovePage(JsString, f64),
+    /// `rename(next)` of a page rename (pages.ts:498).
+    RenamePage(JsString, JsString),
+    /// `write(value)` of a compression change (fig-compression.ts:18).
+    Compression(&'static str),
+    /// Pasted layers' or imported dependencies' redo (`true`) or undo (`false`)
+    /// (clipboard.ts:186, :446).
+    Created(Rc<CreatedStep>, bool),
+    /// A paste that replaced the selection: redo (`true`) or undo (`false`) (replace.ts:54).
+    Replace(Rc<ReplaceStep>, bool),
+}
+
+impl Editor {
+    pub(crate) fn run_e3_act(&mut self, g: &mut Graph, act: &Act) -> R<()> {
+        match act {
+            Act::Delete(step, redo) => self.run_delete_act(g, step, *redo),
+            Act::Duplicate(step, redo) => self.run_duplicate_act(g, step, *redo),
+            Act::AddPage(step, redo) => self.run_add_page_act(g, step, *redo),
+            Act::DeletePage(step, redo) => self.run_delete_page_act(g, step, *redo),
+            Act::MovePage(id, to) => self.move_page_to(g, id, *to),
+            Act::RenamePage(id, name) => pages::rename(g, id, name),
+            Act::Compression(value) => pages::write_compression(g, value),
+            Act::Created(step, redo) => self.run_created_act(g, step, *redo),
+            Act::Replace(step, redo) => self.run_replace_act(g, step, *redo),
+        }
+    }
+
+    /// An event `e3Watch` reports, when it subscribed.
+    pub(super) fn emit_e3(&mut self, event: &str, args: &[String]) {
+        if self.e3.watching {
+            let mut line = format!("[{}", sg_script::encode::enc_str(event));
+            for arg in args {
+                line.push(',');
+                line.push_str(arg);
+            }
+            line.push(']');
+            self.e3.log.push(line);
+        }
+    }
+}
+
+const OPS: &[&str] = &[
+    "e3Watch",
+    "e3Events",
+    "deleteSelected",
+    "duplicateSelected",
+    "duplicateNode",
+    "addPage",
+    "deletePage",
+    "movePage",
+    "renamePage",
+    "switchPage",
+    "switchToNextPage",
+    "switchToPreviousPage",
+    "setPageColor",
+    "clearPageViewports",
+    "pan",
+    "setZoomAroundPoint",
+    "applyZoom",
+    "zoomToBounds",
+    "zoomToArea",
+    "centerOn",
+    "zoomToFit",
+    "zoomTo100",
+    "zoomToSelection",
+    "zoomToNextFrame",
+    "zoomToPreviousFrame",
+    "zoomToLevel",
+    "revealNodes",
+    "screenToCanvas",
+    "viewportCanvasCenter",
+    "figCompression",
+    "setFigCompression",
+    "snapshotPage",
+    "restorePageFromSnapshot",
+    "captureClipboardSnapshot",
+    "pasteSnapshot",
+    "e3State",
+];
+
+const COMPRESSIONS: [&str; 3] = ["fast", "smaller", "smallest"];
+
+/// The slice's driver operations, chained after E1's (`e3.ts`).
+pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
+    if !OPS.contains(&name) {
+        return None;
+    }
+    remember_page_color(script, g);
+    let result = call(script, g, name, op);
+    remember_page_color(script, g);
+    Some(result)
+}
+
+/// `state.pageColor` follows the page on screen (`syncPageColor`, pages.ts:100, and the page
+/// switch); a layer delete that takes that page leaves the editor with the colour it last had.
+fn remember_page_color(script: &mut Script, g: &Graph) {
+    let _ = with_editor(script, |e| {
+        if let Some(page) = g.node(&e.state.current_page_id)
+            && let Ok(color) = pages::page_color(Some(page))
+        {
+            e.e3.page_color = Some(color);
+        }
+        Ok(())
+    });
+}
+
+fn undefined() -> R<String> {
+    Ok(UNDEFINED.to_owned())
+}
+
+/// `textList(op, key)`, keeping every UTF-16 unit of each id.
+fn id_list(op: Op<'_>, key: &str) -> R<Vec<JsString>> {
+    let bad = || invalid(format!("\"{key}\" must be a list of strings"));
+    match field(op, key) {
+        None | Some(Json::Null) => Ok(Vec::new()),
+        Some(Json::Arr(items)) => items
+            .iter()
+            .map(|item| match item {
+                Json::Str(units) => Ok(JsString(units.clone())),
+                _ => Err(bad()),
+            })
+            .collect(),
+        Some(_) => Err(bad()),
+    }
+}
+
+fn point(x: f64, y: f64) -> String {
+    format!(r#"{{"x":{},"y":{}}}"#, enc_num(x), enc_num(y))
+}
+
+fn bool_text(value: bool) -> R<String> {
+    Ok(if value { "true" } else { "false" }.to_owned())
+}
+
+#[expect(clippy::too_many_lines, reason = "one case per operation, as in e3.ts")]
+fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
+    match name {
+        "e3Watch" => with_editor(script, |e| {
+            e.e3.watching = true;
+            undefined()
+        }),
+        "e3Events" => with_editor(script, |e| {
+            let drained = std::mem::take(&mut e.e3.log);
+            Ok(format!("[{}]", drained.join(",")))
+        }),
+        "deleteSelected" => with_editor(script, |e| {
+            e.guard("deleteSelected")?;
+            let ids = e.state.selected_ids.clone();
+            e.delete_nodes(g, &ids, Some(Vec::new()))?;
+            undefined()
+        }),
+        "duplicateSelected" => with_editor(script, |e| {
+            e.guard("duplicateSelected")?;
+            e.duplicate_selected(g)?;
+            undefined()
+        }),
+        "duplicateNode" => {
+            let id = text(op, "id")?;
+            let parent = text(op, "parentId")?;
+            let (x, y) = (num(op, "x")?, num(op, "y")?);
+            with_editor(script, |e| {
+                let Some(node) = g.node(&id).cloned() else {
+                    return Err(invalid(format!("no node {}", id.spelled())));
+                };
+                e.guard("duplicateNode")?;
+                Ok(match delete::duplicate_node(g, &node, &parent, x, y)? {
+                    Some(copy) => enc_js(&copy),
+                    None => "null".to_owned(),
+                })
+            })
+        }
+        "addPage" => {
+            let page_name = optional_text(op, "name")?;
+            with_editor(script, |e| {
+                e.guard("addPage")?;
+                let id = e.add_page(g, page_name)?;
+                e.show_page(g, &id)?;
+                Ok(enc_js(&id))
+            })
+        }
+        "deletePage" => {
+            let page = text(op, "pageId")?;
+            with_editor(script, |e| {
+                e.guard("deletePage")?;
+                e.delete_page(g, &page)?;
+                undefined()
+            })
+        }
+        "movePage" => {
+            let page = text(op, "pageId")?;
+            let index = num(op, "index")?;
+            with_editor(script, |e| {
+                e.guard("movePage")?;
+                e.move_page(g, &page, index)?;
+                undefined()
+            })
+        }
+        "renamePage" => {
+            let page = text(op, "pageId")?;
+            let page_name = text(op, "name")?;
+            with_editor(script, |e| {
+                e.guard("renamePage")?;
+                e.rename_page(g, &page, &page_name)?;
+                undefined()
+            })
+        }
+        "switchPage" => {
+            let page = text(op, "pageId")?;
+            with_editor(script, |e| bool_text(e.show_page(g, &page)?))
+        }
+        "switchToNextPage" | "switchToPreviousPage" => with_editor(script, |e| {
+            let pages = g.get_pages(false);
+            let Some(index) = pages.iter().position(|p| *p == e.state.current_page_id) else {
+                return bool_text(false);
+            };
+            let next = if name == "switchToNextPage" {
+                index.checked_add(1)
+            } else {
+                index.checked_sub(1)
+            };
+            match next.and_then(|n| pages.get(n)) {
+                Some(page) => {
+                    let page = page.clone();
+                    bool_text(e.show_page(g, &page)?)
+                }
+                None => bool_text(false),
+            }
+        }),
+        "setPageColor" => {
+            let color = scene_graph::types::Color {
+                r: num(op, "r")?,
+                g: num(op, "g")?,
+                b: num(op, "b")?,
+                a: num(op, "a")?,
+            };
+            with_editor(script, |e| {
+                e.guard("setPageColor")?;
+                e.set_page_color(g, &color)?;
+                undefined()
+            })
+        }
+        "clearPageViewports" => with_editor(script, |e| {
+            e.clear_page_viewports();
+            undefined()
+        }),
+        "pan" => {
+            let (dx, dy) = (num(op, "dx")?, num(op, "dy")?);
+            with_editor(script, |e| {
+                e.pan(dx, dy);
+                undefined()
+            })
+        }
+        "setZoomAroundPoint" | "applyZoom" => {
+            let zoom = name == "applyZoom";
+            let amount = num(op, if zoom { "delta" } else { "level" })?;
+            let (cx, cy) = (num(op, "centerX")?, num(op, "centerY")?);
+            with_editor(script, |e| {
+                if zoom {
+                    e.apply_zoom(amount, cx, cy);
+                } else {
+                    e.set_zoom_around_point(amount, cx, cy);
+                }
+                undefined()
+            })
+        }
+        "zoomToBounds" | "zoomToArea" => {
+            let (min_x, min_y) = (num(op, "minX")?, num(op, "minY")?);
+            let (max_x, max_y) = (num(op, "maxX")?, num(op, "maxY")?);
+            with_editor(script, |e| {
+                if name == "zoomToArea" {
+                    e.zoom_to_area(min_x, min_y, max_x, max_y);
+                } else {
+                    e.zoom_to_bounds(min_x, min_y, max_x, max_y);
+                }
+                undefined()
+            })
+        }
+        "centerOn" => {
+            let (x, y) = (num(op, "x")?, num(op, "y")?);
+            let zoom = optional_num(op, "zoom")?;
+            with_editor(script, |e| {
+                let zoom = zoom.unwrap_or(e.view.place.zoom);
+                e.center_on(x, y, zoom);
+                undefined()
+            })
+        }
+        "zoomToFit"
+        | "zoomTo100"
+        | "zoomToSelection"
+        | "zoomToNextFrame"
+        | "zoomToPreviousFrame" => with_editor(script, |e| {
+            match name {
+                "zoomToFit" => e.zoom_to_fit(g),
+                "zoomTo100" => e.zoom_to_level(1.0),
+                "zoomToSelection" => e.zoom_to_selection(g),
+                "zoomToNextFrame" => e.zoom_to_adjacent_frame(g, true)?,
+                _ => e.zoom_to_adjacent_frame(g, false)?,
+            }
+            undefined()
+        }),
+        "zoomToLevel" => {
+            let level = num(op, "level")?;
+            with_editor(script, |e| {
+                e.zoom_to_level(level);
+                undefined()
+            })
+        }
+        "revealNodes" => {
+            let ids = id_list(op, "ids")?;
+            let margin = optional_num(op, "margin")?;
+            with_editor(script, |e| {
+                e.reveal_nodes(g, &ids, margin.unwrap_or(viewport::REVEAL_MARGIN));
+                undefined()
+            })
+        }
+        "screenToCanvas" => {
+            let (x, y) = (num(op, "x")?, num(op, "y")?);
+            with_editor(script, |e| {
+                let (cx, cy) = e.screen_to_canvas(x, y);
+                Ok(point(cx, cy))
+            })
+        }
+        "viewportCanvasCenter" => with_editor(script, |e| {
+            e.guard("viewportCanvasCenter")?;
+            let (x, y) = viewport::canvas_center();
+            Ok(point(x, y))
+        }),
+        "figCompression" => with_editor(script, |_| {
+            Ok(sg_script::encode::enc_str(pages::fig_compression(g)))
+        }),
+        "setFigCompression" => {
+            let value = text(op, "value")?;
+            let Some(value) = COMPRESSIONS.iter().find(|c| value == ***c) else {
+                return Err(invalid(format!(
+                    "\"value\" must be one of {}",
+                    COMPRESSIONS.join(", ")
+                )));
+            };
+            with_editor(script, |e| {
+                e.guard("setFigCompression")?;
+                e.set_fig_compression(g, value)?;
+                undefined()
+            })
+        }
+        "snapshotPage" => {
+            let key = text(op, "as")?;
+            let page = optional_text(op, "pageId")?;
+            with_editor(script, |e| {
+                let page = page.unwrap_or_else(|| e.state.current_page_id.clone());
+                let snapshot = snapshot::snapshot_page(g, &page);
+                e.e3.snapshots.insert(key.spelled(), Rc::new(snapshot));
+                undefined()
+            })
+        }
+        "restorePageFromSnapshot" => {
+            let key = text(op, "name")?;
+            with_editor(script, |e| {
+                let Some(snapshot) = e.e3.snapshots.get(&key.spelled()).cloned() else {
+                    return Err(invalid(format!("no snapshot {}", key.spelled())));
+                };
+                e.guard("restorePageFromSnapshot")?;
+                e.restore_page_from_snapshot(g, &snapshot)?;
+                undefined()
+            })
+        }
+        "captureClipboardSnapshot" => {
+            let key = text(op, "as")?;
+            with_editor(script, |e| {
+                let snapshot = clipboard::capture_snapshot(g, &e.selected_nodes(g))?;
+                e.e3.clipboard.insert(key.spelled(), Rc::new(snapshot));
+                undefined()
+            })
+        }
+        "pasteSnapshot" => {
+            let key = text(op, "name")?;
+            let x = optional_num(op, "x")?;
+            let y = optional_num(op, "y")?;
+            let options = clipboard::PasteOptions {
+                replace_selection: optional_bool(op, "replaceSelection")?.unwrap_or(false),
+                replace_in_instance: optional_bool(op, "replaceInInstance")?.unwrap_or(false),
+            };
+            with_editor(script, |e| {
+                let Some(snapshot) = e.e3.clipboard.get(&key.spelled()).cloned() else {
+                    return Err(invalid(format!("no clipboard snapshot {}", key.spelled())));
+                };
+                e.guard("pasteSnapshot")?;
+                let cursor = x.zip(y);
+                // The paste's promise rejects after the script; the op reports no error.
+                match e.paste_snapshot(g, &snapshot, cursor, options) {
+                    Err(error) if !error.starts_with("Unported") => undefined(),
+                    result => result.and_then(|()| undefined()),
+                }
+            })
+        }
+        "e3State" => with_editor(script, |e| {
+            let color = match (g.node(&e.state.current_page_id), e.e3.page_color.clone()) {
+                (None, Some(color)) => color,
+                (page, _) => pages::page_color(page)?,
+            };
+            Ok(format!(
+                r#"{{"pageColor":{},"pageSwitchCount":{},"figCompression":{}}}"#,
+                pages::enc_color(&color),
+                enc_num(e.e3.generation),
+                sg_script::encode::enc_str(pages::fig_compression(g))
+            ))
+        }),
+        _ => Err(invalid(format!("unknown op {name}"))),
+    }
+}

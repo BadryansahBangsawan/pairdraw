@@ -1,0 +1,889 @@
+//! Copy and paste of Pairdraw snapshots inside one document: the snapshot `prepareCopy` takes
+//! (`clipboard/snapshot.ts`, `placement.ts` `clipboardPlacement`), and `pasteSnapshot`
+//! (`clipboard.ts`) with its same-document dependency import (`dependencies.ts`), paste target
+//! (`paste/target.ts`), placement (`placement.ts`) and undo (`clipboard/history.ts`).
+//!
+//! Not ported, an `Unported` error: copying layers with bound paints (the colours they were last
+//! given live in the graph's applied-paint table, which has no copy API). The font load a paste
+//! starts runs after its undo step, past the end of a script. A dependency choice and pastes from
+//! another document are not reachable: a snapshot here is always of the same document.
+
+use std::rc::Rc;
+
+use indexmap::{IndexMap, IndexSet};
+use scene_graph::matrix::{Mat3, invert, map_point, multiply};
+use scene_graph::scene::Graph;
+use scene_graph::scene::coordinate::{Bounds, local_transform_from_world, node_local_matrix};
+use scene_graph::scene::fields::{PatchExt, to_patch};
+use scene_graph::scene::icons::accepts_content;
+use scene_graph::scene::slots::SlotScope;
+use scene_graph::scene::undo::Program;
+use scene_graph::types::{InstanceOverrideState, JsString, NodeField, NodePatch, SceneNode, Slot};
+
+use super::Act as E3Act;
+use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
+use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent, unported};
+
+/// A copied layer's frame and that frame's canvas box (`ClipboardSource`).
+type Source = (JsString, Bounds);
+
+/// `ClipboardNodeTree`: a copied layer with its copied layers.
+#[derive(Clone, Debug)]
+pub struct Tree {
+    node: SceneNode,
+    children: Vec<Tree>,
+}
+
+/// `ClipboardSnapshot` of layers that bring no styles, variables, images or fonts.
+#[derive(Clone, Debug)]
+pub struct ClipboardSnapshot {
+    component_dependencies: Vec<Tree>,
+    nodes: Vec<Tree>,
+    /// `placement.transforms`.
+    transforms: Vec<Mat3>,
+    /// `placement.sources`: the copied layer's frame and its canvas box.
+    sources: Vec<Option<Source>>,
+}
+
+/// The undo step of layers a paste created (`pushCreatedNodesUndo`, clipboard.ts:186) or of the
+/// component dependencies it imported (clipboard.ts:446).
+#[derive(Debug)]
+pub struct CreatedStep {
+    roots: Vec<JsString>,
+    snapshots: Vec<SceneNode>,
+    /// The pasted layers' page and the selection before; `None` for imported dependencies, which
+    /// go back on the current page and leave the selection and layout alone.
+    paste: Option<(JsString, Vec<JsString>)>,
+}
+
+/// `PasteOptions` (clipboard.ts:56) without a dependency choice.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PasteOptions {
+    pub replace_selection: bool,
+    pub replace_in_instance: bool,
+}
+
+/// The undo step of a paste that replaced the selection (`pushPasteReplaceUndo`, replace.ts:54).
+#[derive(Debug)]
+pub struct ReplaceStep {
+    created: Vec<JsString>,
+    snapshots: Vec<SceneNode>,
+    deleted: Vec<DeletedEntry>,
+    page: JsString,
+    prev_selection: Vec<JsString>,
+}
+
+/// `reorderCreatedAtReplacementIndex(ctx, created, deleted)` (replace.ts:35).
+fn reorder_created(g: &mut Graph, created: &[JsString], deleted: &[DeletedEntry]) -> R<()> {
+    let Some(first) = deleted.first().filter(|d| !d.parent_id.0.is_empty()) else {
+        return Ok(());
+    };
+    for (i, id) in created.iter().enumerate() {
+        if g.node(id).and_then(truthy_parent) != Some(&first.parent_id) {
+            continue;
+        }
+        g.insert_child_at(id, &first.parent_id, first.index + i as f64)?;
+    }
+    Ok(())
+}
+
+/// Whether the paste of this layer needs what this port does not: the colours its bound paints
+/// were last given (`captureAppliedBoundPaints`, `keepPastedBoundPaints`), kept by the graph.
+/// Everything else a same-document snapshot carries for another document (styles, variables,
+/// the values bindings show, image bytes already in the graph) changes nothing on its paste.
+fn unported_capture(node: &SceneNode) -> Option<&'static str> {
+    scene_graph::scene::variables::has_bound_paints(node)
+        .then_some("copying layers with bound paints")
+}
+
+/// `patternSourceReport(nodeIds)` (clipboard.ts:483): the pattern sources among the layers and
+/// how many of them the document lacks.
+fn pattern_source_report(g: &Graph, ids: &[JsString]) -> (usize, usize) {
+    let mut sources: IndexSet<JsString> = IndexSet::new();
+    let mut missing: IndexSet<JsString> = IndexSet::new();
+    for node in collect_subtrees(g, ids) {
+        for fill in node.fills.value().map_or(&[][..], Vec::as_slice) {
+            let Some(source) = fill.source_node_id.value().filter(|s| !s.0.is_empty()) else {
+                continue;
+            };
+            if fill.type_.as_str() != "PATTERN" {
+                continue;
+            }
+            sources.insert(source.clone());
+            let found = g.node(source).is_some()
+                || g.nodes().any(|n| {
+                    n.source
+                        .value()
+                        .and_then(|s| s.id.as_ref())
+                        .is_some_and(|id| id == source)
+                });
+            if !found {
+                missing.insert(source.clone());
+            }
+        }
+    }
+    (sources.len(), missing.len())
+}
+
+/// `captureClipboardSnapshot(graph, selectedNodes)` (snapshot.ts:52).
+pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapshot> {
+    fn capture(g: &Graph, node: &SceneNode) -> R<Tree> {
+        if let Some(what) = unported_capture(node) {
+            return Err(unported(what));
+        }
+        let children = g
+            .get_children(&node_id(node))
+            .iter()
+            .filter_map(|id| g.node(id))
+            .map(|child| capture(g, child))
+            .collect::<R<Vec<Tree>>>()?;
+        Ok(Tree {
+            node: node.clone(),
+            children,
+        })
+    }
+    fn visit(
+        g: &Graph,
+        tree: &Tree,
+        selected: &[JsString],
+        deps: &mut IndexMap<JsString, Tree>,
+    ) -> R<()> {
+        if let Some(Some(component)) = tree.node.component_id.value() {
+            capture_component(g, component, selected, deps)?;
+        }
+        for child in &tree.children {
+            visit(g, child, selected, deps)?;
+        }
+        Ok(())
+    }
+    fn capture_component(
+        g: &Graph,
+        id: &JsString,
+        selected: &[JsString],
+        deps: &mut IndexMap<JsString, Tree>,
+    ) -> R<()> {
+        if deps.contains_key(id) || selected.contains(id) {
+            return Ok(());
+        }
+        let Some(component) = g.node(id) else {
+            return Ok(());
+        };
+        if !matches!(kind(component), "COMPONENT" | "COMPONENT_SET") {
+            return Ok(());
+        }
+        let carried = match truthy_parent(component).and_then(|p| g.node(p)) {
+            Some(set) if kind(set) == "COMPONENT_SET" => set,
+            _ => component,
+        };
+        let carried_id = node_id(carried);
+        if deps.contains_key(&carried_id) || selected.contains(&carried_id) {
+            return Ok(());
+        }
+        let tree = capture(g, carried)?;
+        deps.insert(carried_id, tree.clone());
+        visit(g, &tree, selected, deps)
+    }
+    let selected_ids: Vec<JsString> = selected.iter().map(node_id).collect();
+    let mut copied_roots: Vec<&SceneNode> = Vec::new();
+    for node in selected {
+        if truthy_parent(node).is_some_and(|p| selected_ids.contains(p)) {
+            continue;
+        }
+        let root = match truthy_parent(node).and_then(|p| g.node(p)) {
+            Some(set) if kind(node) == "COMPONENT" && kind(set) == "COMPONENT_SET" => set,
+            _ => node,
+        };
+        if !copied_roots.iter().any(|r| node_id(r) == node_id(root)) {
+            copied_roots.push(root);
+        }
+    }
+    let nodes = copied_roots
+        .iter()
+        .map(|node| capture(g, node))
+        .collect::<R<Vec<Tree>>>()?;
+    let mut deps: IndexMap<JsString, Tree> = IndexMap::new();
+    for tree in &nodes {
+        visit(g, tree, &selected_ids, &mut deps)?;
+    }
+    let parent_of = |node: &SceneNode| truthy_parent(node).and_then(|p| g.node(p));
+    let transforms = copied_roots
+        .iter()
+        .map(|node| {
+            let parent = parent_of(node).map(node_id);
+            multiply(
+                &g.parent_world_matrix_of(parent.as_ref()),
+                &node_local_matrix(node),
+            )
+        })
+        .collect();
+    let sources = copied_roots
+        .iter()
+        .map(|node| match parent_of(node) {
+            Some(parent) if kind(parent) != "CANVAS" && node_id(parent) != *g.root_id() => {
+                Some((node_id(parent), g.axis_aligned_world_bounds(parent)))
+            }
+            _ => None,
+        })
+        .collect();
+    Ok(ClipboardSnapshot {
+        component_dependencies: deps.into_values().collect(),
+        nodes,
+        transforms,
+        sources,
+    })
+}
+
+/// `collectSubtrees(graph, rootIds)` (history/subtree.ts:5).
+fn collect_subtrees(g: &Graph, roots: &[JsString]) -> Vec<SceneNode> {
+    fn walk(g: &Graph, id: &JsString, out: &mut Vec<SceneNode>) {
+        let Some(node) = g.node(id) else { return };
+        out.push(node.clone());
+        for child in child_ids(node) {
+            walk(g, child, out);
+        }
+    }
+    let mut out = Vec::new();
+    for id in roots {
+        walk(g, id, &mut out);
+    }
+    out
+}
+
+/// `recreateSnapshots(ctx, snapshots, pageId)` (clipboard/history.ts:15).
+fn recreate_snapshots(g: &mut Graph, snapshots: &[SceneNode], page: &JsString) -> R<()> {
+    for snapshot in snapshots {
+        let mut props = to_patch(snapshot);
+        props.drop_key("parentId");
+        props.drop_key("childIds");
+        g.create_node(kind(snapshot), &parent_or(snapshot, page), &props)?;
+    }
+    Ok(())
+}
+
+/// `deleteIds(ctx, ids)` (clipboard/history.ts:24).
+fn delete_ids(g: &mut Graph, ids: &[JsString]) -> R<()> {
+    for id in ids.iter().rev() {
+        g.delete_node(id)?;
+    }
+    Ok(())
+}
+
+fn overlaps(a: &Bounds, b: &Bounds) -> bool {
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
+
+/// `frameFitShift(box, frame, fromFrame)` (placement.ts:121).
+fn frame_fit_shift(b: &Bounds, frame: &Bounds, from_frame: bool) -> (f64, f64) {
+    let outside = |start: f64, size: f64, frame_start: f64, frame_size: f64| {
+        let offset = start - frame_start;
+        offset >= frame_size || (!from_frame && offset + size <= 0.0)
+    };
+    let out_x = outside(b.x, b.width, frame.x, frame.width);
+    let out_y = outside(b.y, b.height, frame.y, frame.height);
+    if !out_x && !out_y {
+        return (0.0, 0.0);
+    }
+    let centred = (
+        frame.x + (frame.width - b.width) / 2.0 - b.x,
+        frame.y + (frame.height - b.height) / 2.0 - b.y,
+    );
+    if b.width <= frame.width && b.height <= frame.height {
+        return (
+            if out_x { centred.0 } else { 0.0 },
+            if out_y { centred.1 } else { 0.0 },
+        );
+    }
+    if from_frame {
+        (frame.x - b.x, frame.y - b.y)
+    } else {
+        centred
+    }
+}
+
+/// `translateOnCanvas(graph, nodeIds, dx, dy)` (placement.ts:98).
+fn translate_on_canvas(g: &mut Graph, ids: &[JsString], dx: f64, dy: f64) -> R<()> {
+    if dx == 0.0 && dy == 0.0 {
+        return Ok(());
+    }
+    for id in ids {
+        let Some(node) = g.node(id) else { continue };
+        let parent = truthy_parent(node).cloned();
+        let Some(to_parent) = invert(&g.parent_world_matrix_of(parent.as_ref())) else {
+            continue;
+        };
+        let origin = map_point(&to_parent, 0.0, 0.0);
+        let moved = map_point(&to_parent, dx, dy);
+        let x = num(&node.x) + moved.0 - origin.0;
+        let y = num(&node.y) + moved.1 - origin.1;
+        g.update_node(
+            id,
+            NodePatch(vec![
+                NodeField::X(Slot::Value(x)),
+                NodeField::Y(Slot::Value(y)),
+            ]),
+        )?;
+    }
+    Ok(())
+}
+
+fn num(field: &scene_graph::types::Field<f64>) -> f64 {
+    field.value().copied().unwrap_or(f64::NAN)
+}
+
+fn nodes_of<'g>(g: &'g Graph, ids: &[JsString]) -> Vec<&'g SceneNode> {
+    ids.iter().filter_map(|id| g.node(id)).collect()
+}
+
+/// `canvasBounds(graph, nodes)` (placement.ts:93).
+fn canvas_bounds(g: &Graph, ids: &[JsString]) -> Bounds {
+    let root = g.root_id().clone();
+    g.axis_aligned_bounds_in_parent(&nodes_of(g, ids), &root)
+}
+
+/// `centerNodesAtCanvasPoint(nodeIds, point)` (placement.ts:281).
+fn center_at(g: &mut Graph, ids: &[JsString], x: f64, y: f64) -> R<()> {
+    if nodes_of(g, ids).is_empty() {
+        return Ok(());
+    }
+    let b = canvas_bounds(g, ids);
+    translate_on_canvas(
+        g,
+        ids,
+        x - (b.x + b.width / 2.0),
+        y - (b.y + b.height / 2.0),
+    )
+}
+
+/// `pastedComponentIds(graph, trees)` (paste/target.ts:61).
+fn pasted_component_ids(g: &Graph, trees: &[&Tree]) -> Vec<JsString> {
+    fn visit(tree: &Tree, copied: &mut IndexSet<JsString>, referenced: &mut IndexSet<JsString>) {
+        copied.insert(node_id(&tree.node));
+        if kind(&tree.node) == "INSTANCE"
+            && let Some(Some(component)) = tree.node.component_id.value()
+            && !component.0.is_empty()
+        {
+            referenced.insert(component.clone());
+        }
+        for child in &tree.children {
+            visit(child, copied, referenced);
+        }
+    }
+    let mut copied = IndexSet::new();
+    let mut referenced = IndexSet::new();
+    for tree in trees {
+        visit(tree, &mut copied, &mut referenced);
+    }
+    referenced
+        .into_iter()
+        .filter(|id| !copied.contains(id) && g.node(id).is_some_and(|n| kind(n) == "COMPONENT"))
+        .collect()
+}
+
+/// `acceptingParent(ctx, parentId)` (slots/index.ts:43).
+fn accepting_parent(g: &Graph, parent: &JsString) -> JsString {
+    let mut id = parent.clone();
+    loop {
+        if let Some(node) = g.node(&id)
+            && kind(node) == "SLICE"
+            && let Some(p) = truthy_parent(node)
+        {
+            id = p.clone();
+            continue;
+        }
+        let SlotScope::Locked { owner } = g.slot_scope(&id) else {
+            return id;
+        };
+        match g.node(&owner).and_then(truthy_parent) {
+            Some(p) => id = p.clone(),
+            None => return id,
+        }
+    }
+}
+
+impl Editor {
+    /// `resolvePasteTarget(ctx)` (paste/target.ts:11).
+    fn resolve_paste_target(&self, g: &Graph) -> JsString {
+        let page = &self.state.current_page_id;
+        let candidate = if let Some(entered) = &self.state.entered_container_id {
+            entered.clone()
+        } else if self.state.selected_ids.len() != 1 {
+            page.clone()
+        } else {
+            match g.node(&self.state.selected_ids[0]) {
+                None => page.clone(),
+                Some(node) if accepts_content(node) => node_id(node),
+                Some(node) => parent_or(node, page),
+            }
+        };
+        accepting_parent(g, &candidate)
+    }
+
+    /// `sourcePasteTarget(ctx, sourceIds)` (paste/target.ts:30).
+    fn source_paste_target(&self, g: &Graph, sources: &[Option<JsString>]) -> Option<JsString> {
+        let (Some(Some(id)), rest) = (sources.first(), sources.get(1..).unwrap_or(&[])) else {
+            return None;
+        };
+        if id.0.is_empty() || rest.iter().any(|other| other.as_ref() != Some(id)) {
+            return None;
+        }
+        if !self.state.selected_ids.is_empty() || self.state.entered_container_id.is_some() {
+            return None;
+        }
+        if g.node(id).is_none() || g.page_of(id).as_ref() != Some(&self.state.current_page_id) {
+            return None;
+        }
+        (accepting_parent(g, id) == *id).then(|| id.clone())
+    }
+
+    /// `pasteSnapshot(snapshot, cursorPos)` (clipboard.ts:210) without options, up to the font
+    /// load it starts after its undo step.
+    pub fn paste_snapshot(
+        &mut self,
+        g: &mut Graph,
+        snapshot: &ClipboardSnapshot,
+        cursor: Option<(f64, f64)>,
+        options: PasteOptions,
+    ) -> R<()> {
+        let created = self.run_batch(g, &JsString::from("Paste"), |e, g| {
+            let deps: Vec<Tree> = snapshot
+                .component_dependencies
+                .iter()
+                .filter(|dep| g.node(&node_id(&dep.node)).is_none())
+                .cloned()
+                .collect();
+            e.paste_pairdraw_nodes(g, snapshot, &deps, cursor, options)
+        })?;
+        let (total, missing) = pattern_source_report(g, &created);
+        if missing > 0 {
+            self.emit_e3(
+                "clipboard:pattern-sources-missing",
+                &[format!(r#"{{"total":{total},"missing":{missing}}}"#)],
+            );
+        }
+        Ok(())
+    }
+
+    fn create_node_tree(
+        g: &mut Graph,
+        source: &Tree,
+        parent: &JsString,
+        copied: &mut IndexMap<JsString, JsString>,
+        pasted: &mut Vec<JsString>,
+    ) -> R<JsString> {
+        let source_id = node_id(&source.node);
+        if let Some(existing) = copied.get(&source_id)
+            && g.node(existing).is_some()
+        {
+            return Ok(existing.clone());
+        }
+        let mut props = to_patch(&source.node);
+        props.drop_key("id");
+        props.drop_key("parentId");
+        props.drop_key("childIds");
+        let id = g.create_node(kind(&source.node), parent, &props)?;
+        copied.insert(source_id, id.clone());
+        pasted.push(id.clone());
+        for child in &source.children {
+            Self::create_node_tree(g, child, &id, copied, pasted)?;
+        }
+        Ok(id)
+    }
+
+    /// `pastePairdrawNodes(...)` (clipboard.ts:353) for a same-document snapshot.
+    fn paste_pairdraw_nodes(
+        &mut self,
+        g: &mut Graph,
+        snapshot: &ClipboardSnapshot,
+        deps: &[Tree],
+        cursor: Option<(f64, f64)>,
+        options: PasteOptions,
+    ) -> R<Vec<JsString>> {
+        let prev_selection = self.state.selected_ids.clone();
+        let replacement_targets = if options.replace_selection {
+            self.selected_replacement_targets(g)
+        } else {
+            Vec::new()
+        };
+        let instance_targets = if options.replace_in_instance {
+            self.replaceable_instance_layers(g, &prev_selection)
+        } else {
+            Vec::new()
+        };
+        let replaced_parent = replacement_targets
+            .first()
+            .and_then(|id| g.node(id))
+            .and_then(|n| n.parent_id.value().cloned().flatten());
+        let mut created: Vec<JsString> = Vec::new();
+        let mut copied: IndexMap<JsString, JsString> = IndexMap::new();
+        let mut pasted: Vec<JsString> = Vec::new();
+        let source_ids: Vec<Option<JsString>> = snapshot
+            .sources
+            .iter()
+            .map(|s| s.as_ref().map(|(id, _)| id.clone()))
+            .collect();
+        let returning_to =
+            if replaced_parent.as_ref().is_some_and(|p| !p.0.is_empty()) || cursor.is_some() {
+                None
+            } else {
+                self.source_paste_target(g, &source_ids)
+            };
+        let requested = replaced_parent
+            .or_else(|| returning_to.clone())
+            .unwrap_or_else(|| self.resolve_paste_target(g));
+        let trees: Vec<&Tree> = snapshot.nodes.iter().chain(deps).collect();
+        let target = g.cycle_safe_parent(&requested, &pasted_component_ids(g, &trees));
+        if !self.prepare_slot_edits(g, std::slice::from_ref(&target))? {
+            return Ok(created);
+        }
+        let page = self.state.current_page_id.clone();
+        let mut dependency_roots: Vec<JsString> = Vec::new();
+        for dep in deps {
+            if copied.contains_key(&node_id(&dep.node)) {
+                continue;
+            }
+            let root = Self::create_node_tree(g, dep, &page, &mut copied, &mut pasted)?;
+            dependency_roots.push(root);
+        }
+        for node in &snapshot.nodes {
+            created.push(Self::create_node_tree(
+                g,
+                node,
+                &target,
+                &mut copied,
+                &mut pasted,
+            )?);
+        }
+        for id in &pasted {
+            let Some(node) = g.node(id) else { continue };
+            let component = match node.component_id.value() {
+                Some(Some(c)) if !c.0.is_empty() => copied.get(c).cloned(),
+                _ => None,
+            };
+            let owned = node
+                .instance_overrides
+                .value()
+                .cloned()
+                .unwrap_or(InstanceOverrideState {
+                    descendants: Vec::new(),
+                    self_: Vec::new(),
+                });
+            let overrides = InstanceOverrideState {
+                self_: owned.self_,
+                descendants: owned
+                    .descendants
+                    .into_iter()
+                    .map(|(target, fields)| {
+                        (copied.get(&target).cloned().unwrap_or(target), fields)
+                    })
+                    .collect(),
+            };
+            let component_id = match component {
+                Some(c) => Slot::Value(Some(c)),
+                None => crate::slot(&node.component_id),
+            };
+            g.update_node(
+                id,
+                NodePatch(vec![
+                    NodeField::Componentid(component_id),
+                    NodeField::Instanceoverrides(Slot::Value(overrides)),
+                ]),
+            )?;
+        }
+        if !dependency_roots.is_empty() {
+            let step = Rc::new(CreatedStep {
+                snapshots: collect_subtrees(g, &dependency_roots),
+                roots: dependency_roots,
+                paste: None,
+            });
+            self.push_created(g, "Import component dependencies", step);
+        }
+        if created.is_empty() {
+            return Ok(created);
+        }
+        self.keep_canvas_transforms(g, &created, &snapshot.transforms)?;
+        if !replacement_targets.is_empty() {
+            self.replace_targets_with_created(g, &created, &replacement_targets, prev_selection)?;
+            return Ok(created);
+        }
+        if let Some((x, y)) = cursor {
+            center_at(g, &created, x, y)?;
+        } else if returning_to.as_ref() == Some(&target) {
+            self.place_returned(g, &created)?;
+        } else {
+            self.place_pasted(g, &created, &snapshot.sources, &target, &requested)?;
+        }
+        crate::layout::compute_all_layouts(&mut self.layout, g, Some(&page))?;
+        self.set_selected_ids(created.clone());
+        let step = Rc::new(CreatedStep {
+            snapshots: collect_subtrees(g, &created),
+            roots: created.clone(),
+            paste: Some((page, prev_selection)),
+        });
+        self.push_created(g, "Paste", step);
+        self.replace_instance_layers_with(g, &instance_targets, &created)?;
+        Ok(created)
+    }
+
+    /// `selectedReplacementTargets(ctx)` (replace.ts:24).
+    fn selected_replacement_targets(&self, g: &Graph) -> Vec<JsString> {
+        let selected: Vec<JsString> = self
+            .state
+            .selected_ids
+            .iter()
+            .filter(|id| {
+                g.node(id).is_some_and(|n| {
+                    n.locked.value() != Some(&true) && crate::assert_node_editable(g, id).is_ok()
+                })
+            })
+            .cloned()
+            .collect();
+        selected
+            .iter()
+            .filter(|id| {
+                g.node(id)
+                    .and_then(truthy_parent)
+                    .is_none_or(|p| !selected.contains(p))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// `replaceTargetsWithCreated(ctx, created, targets, prevSelection)` (replace.ts:96).
+    fn replace_targets_with_created(
+        &mut self,
+        g: &mut Graph,
+        created: &[JsString],
+        targets: &[JsString],
+        prev_selection: Vec<JsString>,
+    ) -> R<()> {
+        if created.is_empty() || targets.is_empty() {
+            return Ok(());
+        }
+        let page = self.state.current_page_id.clone();
+        let deleted: Vec<DeletedEntry> = targets
+            .iter()
+            .map(|id| {
+                let parent_id = g
+                    .node(id)
+                    .map_or_else(|| page.clone(), |n| parent_or(n, &page));
+                let index = g
+                    .node(&parent_id)
+                    .map_or(-1.0, |p| crate::index_of(child_ids(p), id));
+                DeletedEntry {
+                    id: id.clone(),
+                    parent_id,
+                    index,
+                    subtree: snapshot_subtree(g, id),
+                }
+            })
+            .collect();
+        let root = g.root_id().clone();
+        let from = g.axis_aligned_bounds_in_parent(&nodes_of(g, created), &root);
+        let to = g.axis_aligned_bounds_in_parent(&nodes_of(g, targets), &root);
+        translate_on_canvas(g, created, to.x - from.x, to.y - from.y)?;
+        reorder_created(g, created, &deleted)?;
+        for entry in &deleted {
+            g.delete_node(&entry.id)?;
+        }
+        crate::layout::compute_all_layouts(&mut self.layout, g, Some(&page))?;
+        self.set_selected_ids(created.to_vec());
+        let step = Rc::new(ReplaceStep {
+            snapshots: collect_subtrees(g, created),
+            created: created.to_vec(),
+            deleted,
+            page,
+            prev_selection,
+        });
+        self.push(
+            g,
+            &JsString::from("Paste to replace"),
+            Program::Run(Act::E3(E3Act::Replace(step.clone(), true))),
+            Program::Run(Act::E3(E3Act::Replace(step, false))),
+        );
+        Ok(())
+    }
+
+    pub(crate) fn run_replace_act(
+        &mut self,
+        g: &mut Graph,
+        step: &ReplaceStep,
+        redo: bool,
+    ) -> R<()> {
+        if redo {
+            g.with_buffered_events(|g| {
+                recreate_snapshots(g, &step.snapshots, &step.page)?;
+                for entry in &step.deleted {
+                    g.delete_node(&entry.id)?;
+                }
+                reorder_created(g, &step.created, &step.deleted)
+            })?;
+        } else {
+            delete_ids(g, &step.created)?;
+            restore_deleted_entries(g, &step.deleted)?;
+        }
+        crate::layout::compute_all_layouts(&mut self.layout, g, Some(&step.page))?;
+        self.set_selected_ids(if redo {
+            step.created.clone()
+        } else {
+            step.prev_selection.clone()
+        });
+        Ok(())
+    }
+
+    fn push_created(&mut self, g: &mut Graph, label: &str, step: Rc<CreatedStep>) {
+        self.push(
+            g,
+            &JsString::from(label),
+            Program::Run(Act::E3(E3Act::Created(step.clone(), true))),
+            Program::Run(Act::E3(E3Act::Created(step, false))),
+        );
+    }
+
+    pub(crate) fn run_created_act(
+        &mut self,
+        g: &mut Graph,
+        step: &CreatedStep,
+        redo: bool,
+    ) -> R<()> {
+        match (&step.paste, redo) {
+            (None, true) => {
+                let page = self.state.current_page_id.clone();
+                recreate_snapshots(g, &step.snapshots, &page)
+            }
+            (None, false) => delete_ids(g, &step.roots),
+            (Some((page, prev)), redo) => {
+                if redo {
+                    recreate_snapshots(g, &step.snapshots, page)?;
+                } else {
+                    delete_ids(g, &step.roots)?;
+                }
+                crate::layout::compute_all_layouts(&mut self.layout, g, Some(page))?;
+                self.set_selected_ids(if redo {
+                    step.roots.clone()
+                } else {
+                    prev.clone()
+                });
+                Ok(())
+            }
+        }
+    }
+
+    /// `viewportRect()` (placement.ts:141).
+    fn viewport_rect(&self) -> Option<Bounds> {
+        let (width, height) = crate::view::VIEWPORT;
+        if width <= 0.0 || height <= 0.0 {
+            return None;
+        }
+        let p = self.view.place;
+        Some(Bounds {
+            x: -p.pan_x / p.zoom,
+            y: -p.pan_y / p.zoom,
+            width: width / p.zoom,
+            height: height / p.zoom,
+        })
+    }
+
+    /// `keepCanvasTransforms(nodeIds, transforms)` (placement.ts:199).
+    fn keep_canvas_transforms(
+        &self,
+        g: &mut Graph,
+        ids: &[JsString],
+        transforms: &[Mat3],
+    ) -> R<()> {
+        for (index, world) in transforms.iter().enumerate() {
+            let Some(id) = ids.get(index) else { continue };
+            let Some(node) = g.node(id) else { continue };
+            let parent = truthy_parent(node).cloned();
+            let parent_world = g.parent_world_matrix_of(parent.as_ref());
+            if let Some(local) = local_transform_from_world(node, world, &parent_world) {
+                g.update_node(
+                    id,
+                    NodePatch(vec![
+                        NodeField::Rotation(Slot::Value(local.rotation)),
+                        NodeField::Flipx(Slot::Value(local.flip_x)),
+                        NodeField::Flipy(Slot::Value(local.flip_y)),
+                        NodeField::X(Slot::Value(local.x)),
+                        NodeField::Y(Slot::Value(local.y)),
+                    ]),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// `placePasted(nodeIds, placement, targetId, requestedId)` (placement.ts:219).
+    fn place_pasted(
+        &self,
+        g: &mut Graph,
+        ids: &[JsString],
+        sources: &[Option<Source>],
+        target: &JsString,
+        requested: &JsString,
+    ) -> R<()> {
+        if requested != target {
+            let Some(over) = g.node(requested) else {
+                return Ok(());
+            };
+            let (w, h) = (num(&over.width), num(&over.height));
+            let (x, y) = map_point(&g.world_matrix_of(over), w / 2.0, h / 2.0);
+            return center_at(g, ids, x, y);
+        }
+        if nodes_of(g, ids).is_empty() {
+            return Ok(());
+        }
+        let frame = g
+            .node(target)
+            .filter(|t| kind(t) != "CANVAS")
+            .map(|t| g.axis_aligned_world_bounds(t));
+        if let Some(frame) = frame {
+            let mut groups: IndexMap<JsString, Vec<(JsString, Option<&Source>)>> = IndexMap::new();
+            for (index, id) in ids.iter().enumerate() {
+                let source = sources.get(index).and_then(Option::as_ref);
+                let key = source.map(|(s, _)| s.clone()).unwrap_or_default();
+                groups.entry(key).or_default().push((id.clone(), source));
+            }
+            for group in groups.values() {
+                let group_ids: Vec<JsString> = group.iter().map(|(id, _)| id.clone()).collect();
+                let source = group.first().and_then(|(_, s)| *s);
+                if let Some((_, b)) = source {
+                    translate_on_canvas(g, &group_ids, frame.x - b.x, frame.y - b.y)?;
+                }
+                let shift =
+                    frame_fit_shift(&canvas_bounds(g, &group_ids), &frame, source.is_some());
+                translate_on_canvas(g, &group_ids, shift.0, shift.1)?;
+            }
+        }
+        let Some(view) = self.viewport_rect() else {
+            return Ok(());
+        };
+        let b = canvas_bounds(g, ids);
+        if !overlaps(&b, &view) {
+            translate_on_canvas(
+                g,
+                ids,
+                view.x + (view.width - b.width) / 2.0 - b.x,
+                view.y + (view.height - b.height) / 2.0 - b.y,
+            )?;
+        }
+        Ok(())
+    }
+
+    /// `placeReturned(nodeIds)` (placement.ts:268).
+    fn place_returned(&self, g: &mut Graph, ids: &[JsString]) -> R<()> {
+        let Some(view) = self.viewport_rect() else {
+            return Ok(());
+        };
+        if overlaps(&canvas_bounds(g, ids), &view) {
+            return Ok(());
+        }
+        for id in ids {
+            g.reparent_node(id, &self.state.current_page_id)?;
+        }
+        center_at(
+            g,
+            ids,
+            view.x + view.width / 2.0,
+            view.y + view.height / 2.0,
+        )
+    }
+}

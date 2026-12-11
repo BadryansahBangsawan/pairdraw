@@ -26,6 +26,7 @@
 mod color_space;
 pub mod driver;
 pub mod e10;
+pub mod e3;
 pub mod e4;
 pub mod e5;
 pub mod e6;
@@ -89,6 +90,8 @@ pub enum Act {
     Preview(Rc<layout::PreviewStep>, bool),
     /// A wrap in a new auto layout frame: redo (`true`) or undo (`false`) (auto-layout-wrap.ts:98).
     AutoWrap(Rc<layout::AutoWrap>, bool),
+    /// A step of slice E3: delete, duplicate, pages and compression.
+    E3(e3::Act),
     /// A step of slice E4: components, instances, variants, variations and statuses.
     E4(e4::Act),
     /// A step of slice E7: variables and design memory.
@@ -121,6 +124,8 @@ pub struct Editor {
     pub view: view::View,
     /// Slice E2's layout state.
     pub layout: layout::State,
+    /// Slice E3's state: page viewports, page switches.
+    pub e3: e3::State,
     /// Slice E4's state: component sync, minted property ids.
     pub e4: e4::State,
     /// Slice E6's state: the text being edited and its in-edit history.
@@ -228,6 +233,7 @@ impl Editor {
             selection_events: Vec::new(),
             view: view::View::for_graph(g),
             layout: Default::default(),
+            e3: Default::default(),
             e4: Default::default(),
             e6: Default::default(),
             e5: Default::default(),
@@ -432,6 +438,7 @@ impl Editor {
                 .try_for_each(|(parent, order)| self.apply_order(g, parent, order)),
             Act::Preview(step, redo) => self.run_preview_act(g, step, *redo),
             Act::AutoWrap(wrap, redo) => self.run_auto_wrap_act(g, wrap, *redo),
+            Act::E3(act) => self.run_e3_act(g, act),
             Act::E4(act) => self.run_e4_act(g, act),
             Act::E6(act) => self.run_e6_act(g, act),
             Act::E5(act) => self.run_e5_act(g, act),

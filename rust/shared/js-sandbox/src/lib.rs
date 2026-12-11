@@ -19,6 +19,7 @@
 //! # Ok::<(), js_sandbox::SandboxError>(())
 //! ```
 
+use std::cell::Cell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -26,6 +27,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use rquickjs::{Context, Ctx, Function, Object, Promise, Runtime, String as JsString};
 
 mod harness;
+mod jsx;
 
 const ELK_BUNDLE: &str = include_str!("../vendor/elk/elk.bundled.js.txt");
 
@@ -83,6 +85,8 @@ pub struct Sandbox {
     context: Context,
     /// Microseconds since the epoch when the running call must stop; 0 is no limit.
     deadline: Arc<AtomicU64>,
+    /// Whether the Design JSX bundle is loaded; it loads on the first call that needs it.
+    jsx_loaded: Cell<bool>,
 }
 
 impl Sandbox {
@@ -129,6 +133,7 @@ impl Sandbox {
             runtime,
             context,
             deadline,
+            jsx_loaded: Cell::new(false),
         })
     }
 
@@ -144,6 +149,90 @@ impl Sandbox {
         self.deadline.store(0, Ordering::Relaxed);
         if result.is_err() && self.expired() {
             return Err(SandboxError::Timeout);
+        }
+        result
+    }
+
+    /// Runs `transformDesignJSXExpression` on the vendored design-jsx modules and returns
+    /// `{"ok": code}` or `{"error": message}` as JSON text.
+    pub fn transform_design_jsx_expression(
+        &self,
+        source: &str,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.jsx_call("__transform_design_jsx_expression", source, None, timeout)
+    }
+
+    /// Runs `transformDesignJSXProgram` and returns `{"ok": {"code", "lineOffset"}}` or
+    /// `{"error": message}` as JSON text.
+    pub fn transform_design_jsx_program(
+        &self,
+        source: &str,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.jsx_call("__transform_design_jsx_program", source, None, timeout)
+    }
+
+    /// Builds a component with `buildComponent`, renders it with mini-react and resolves the
+    /// `TreeNode`; returns `{"ok": {"tree", "warnings"}}` or `{"error": message}` as JSON text.
+    /// `seed` replaces the sandbox's `crypto.getRandomValues`, which a shader helper draws its
+    /// image id from; recordings pass a fixed seed, a real call leaves it to the sandbox.
+    pub fn render_design_jsx(
+        &self,
+        source: &str,
+        seed: Option<f64>,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.jsx_call(
+            "__render_design_jsx",
+            source,
+            Some(seed.unwrap_or_else(entropy_seed)),
+            timeout,
+        )
+    }
+
+    /// Calls one Design JSX entry point with `source` as its JSON string argument.
+    fn jsx_call(
+        &self,
+        entry: &str,
+        source: &str,
+        seed: Option<f64>,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
+        self.ensure_jsx()?;
+        self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
+        let result = self.context.with(|ctx| {
+            let input = JsString::from_str(ctx.clone(), source).map_err(engine)?;
+            ctx.globals().set("__jsx_input", input).map_err(engine)?;
+            let call = match seed {
+                Some(seed) => {
+                    ctx.globals().set("__jsx_seed", seed).map_err(engine)?;
+                    format!("{entry}(__jsx_input, __jsx_seed)")
+                }
+                None => format!("{entry}(__jsx_input)"),
+            };
+            ctx.eval::<String, _>(call)
+                .map_err(|error| settle_error(self, format!("{error}: {}", caught_message(&ctx))))
+        });
+        self.deadline.store(0, Ordering::Relaxed);
+        if result.is_err() && self.expired() {
+            return Err(SandboxError::Timeout);
+        }
+        result
+    }
+
+    /// Loads the bundled design-jsx modules on first use.
+    fn ensure_jsx(&self) -> Result<(), SandboxError> {
+        if self.jsx_loaded.get() {
+            return Ok(());
+        }
+        let source = jsx::source();
+        let result = self.context.with(|ctx| {
+            ctx.eval::<(), _>(source)
+                .map_err(|error| SandboxError::Engine(format!("{error}: {}", caught_message(&ctx))))
+        });
+        if result.is_ok() {
+            self.jsx_loaded.set(true);
         }
         result
     }
@@ -231,6 +320,18 @@ fn caught_message(ctx: &Ctx<'_>) -> String {
 
 fn engine(error: impl std::fmt::Display) -> SandboxError {
     SandboxError::Engine(error.to_string())
+}
+
+/// A per-call seed for helpers that draw ids; recordings pass their own fixed seed instead.
+fn entropy_seed() -> f64 {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+
+    static CALLS: AtomicU64 = AtomicU64::new(0);
+    let mut hasher = RandomState::new().build_hasher();
+    hasher.write_u64(now_micros());
+    hasher.write_u64(CALLS.fetch_add(1, Ordering::Relaxed));
+    (hasher.finish() % 0x1_0000_0000) as f64
 }
 
 fn settle_error(sandbox: &Sandbox, error: impl std::fmt::Display) -> SandboxError {

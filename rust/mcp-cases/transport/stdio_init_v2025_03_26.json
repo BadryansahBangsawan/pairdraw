@@ -1,0 +1,20 @@
+{
+  "requests": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "test-client",
+          "version": "1.0.0"
+        }
+      }
+    }
+  ],
+  "responses": [
+    "{\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":true},\"resources\":{\"listChanged\":true},\"prompts\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"pairdraw\",\"version\":\"0.22.5\"},\"instructions\":\"Pairdraw is a design editor. These tools read and edit the documents open in its running app.\\n\\nBefore you design, read the pairdraw skill: call read_skill for SKILL.md, then read_skill with path \\\"references/design-authoring.md\\\" before you use render. Clients without that tool can read the same files as the resources pairdraw://skills/pairdraw/SKILL.md and pairdraw://skills/pairdraw/references/design-authoring.md.\\n\\nWhen several documents may be open, call list_documents first and pass its document_id and page_id to later calls. Each session keeps the document it edits. Home is not a document. Closing without document_id only closes a document this session opened. After that document is closed, pass document_id from list_documents, or call new_document or open_file. Check visual changes with export_image. undo and redo step back only your own changes. Call get_codegen_prompt before turning a design into frontend code. Call get_design_memory before designing in a document: an edit with a color or font its design memory does not allow is undone, and the error names the allowed values to use instead.\"},\"jsonrpc\":\"2.0\",\"id\":1}"
+  ]
+}

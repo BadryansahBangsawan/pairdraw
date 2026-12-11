@@ -1,0 +1,332 @@
+{
+  "description": "Argument refusals recorded from the consolidated shim: one unknown-key probe per tool and named type, enum and required probes.",
+  "filesystemEnabled": true,
+  "cases": [
+    {
+      "tool": "render",
+      "arguments": {},
+      "text": "Invalid arguments for render:\n× Missing required argument \"jsx\"\n  → at jsx"
+    },
+    {
+      "tool": "list_documents",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for list_documents:\n× Unknown argument \"__unknown__\"\n  → at __unknown__"
+    },
+    {
+      "tool": "read_skill",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for read_skill:\n× Unknown argument \"__unknown__\". Accepted: path\n  → at __unknown__"
+    },
+    {
+      "tool": "get_codegen_prompt",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for get_codegen_prompt:\n× Unknown argument \"__unknown__\"\n  → at __unknown__"
+    },
+    {
+      "tool": "get_style",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for get_style:\n× Unknown argument \"__unknown__\". Accepted: id, query, appearance, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "get_page_tree",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for get_page_tree:\n× Unknown argument \"__unknown__\". Accepted: depth, root_id, node_types, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "find_nodes",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for find_nodes:\n× Unknown argument \"__unknown__\". Accepted: name, type, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "describe",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for describe:\n× Unknown argument \"__unknown__\". Accepted: id, ids, depth, grid, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "render",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for render:\n× Missing required argument \"jsx\"\n  → at jsx\n× Unknown argument \"__unknown__\". Accepted: replace_id, parent_id, insert_index, x, y, jsx, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "batch_update",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for batch_update:\n× Missing required argument \"operations\"\n  → at operations\n× Unknown argument \"__unknown__\". Accepted: operations, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "set_image_fill",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for set_image_fill:\n× Missing required argument \"id\"\n  → at id\n× Unknown argument \"__unknown__\". Accepted: id, image_data, url, scale_mode, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "set_reactions",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for set_reactions:\n× Missing required argument \"id\"\n  → at id\n× Missing required argument \"reactions\"\n  → at reactions\n× Unknown argument \"__unknown__\". Accepted: id, reactions, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "delete_node",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for delete_node:\n× Missing required argument \"id\"\n  → at id\n× Unknown argument \"__unknown__\". Accepted: id, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "export_image",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for export_image:\n× Unknown argument \"__unknown__\". Accepted: ids, path, format, quality, scale, maxEdge, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "reparent_node",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for reparent_node:\n× Missing required argument \"id\"\n  → at id\n× Missing required argument \"parent_id\"\n  → at parent_id\n× Unknown argument \"__unknown__\". Accepted: id, parent_id, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "set_layout",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for set_layout:\n× Missing required argument \"id\"\n  → at id\n× Unknown argument \"__unknown__\". Accepted: id, direction, spacing, padding, gap, padding_horizontal, padding_vertical, align, counter_align, flow_direction, wrap, counter_align_content, first_on_top, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "update_node",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for update_node:\n× Missing required argument \"id\"\n  → at id\n× Unknown argument \"__unknown__\". Accepted: id, x, y, width, height, opacity, corner_radius, visible, text, text_direction, flow_direction, font_size, font_weight, name, overflow_direction, scroll_behavior, boolean_operation, sizing_horizontal, sizing_vertical, grow, align_self, positioning, radius, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "set_text",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for set_text:\n× Missing required argument \"id\"\n  → at id\n× Unknown argument \"__unknown__\". Accepted: id, content, align_horizontal, align_vertical, auto_resize, direction, text_decoration, hyperlink, font_features, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "set_appearance",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for set_appearance:\n× Missing required argument \"id\"\n  → at id\n× Unknown argument \"__unknown__\". Accepted: id, fill, stroke, effect, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "document",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for document:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, path, unsaved, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "history",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for history:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "get_node",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for get_node:\n× Unknown argument \"__unknown__\". Accepted: id, view, depth, include_text_runs, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "get_code",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for get_code:\n× Missing required argument \"format\"\n  → at format\n× Unknown argument \"__unknown__\". Accepted: format, id, path, ids, depth, max_bytes, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "selection",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for selection:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, depth, ids, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "page",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for page:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, name, page, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "viewport",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for viewport:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, ids, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "combine",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for combine:\n× Missing required argument \"op\"\n  → at op\n× Missing required argument \"ids\"\n  → at ids\n× Unknown argument \"__unknown__\". Accepted: op, ids, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "import",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for import:\n× Missing required argument \"format\"\n  → at format\n× Missing required argument \"source\"\n  → at source\n× Unknown argument \"__unknown__\". Accepted: format, source, name, color, parent_id, x, y, css, language, tailwind, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "export",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for export:\n× Missing required argument \"format\"\n  → at format\n× Unknown argument \"__unknown__\". Accepted: format, ids, path, mode, page_ids, embed_fonts, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "component",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for component:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, ids, component_id, x, y, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "variables",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for variables:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, type, name, collection_id, value, id, mode, node_id, field, variable_id, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "fonts",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for fonts:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, family, scope, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "analyze",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for analyze:\n× Missing required argument \"kind\"\n  → at kind\n× Unknown argument \"__unknown__\". Accepted: kind, limit, show_similar, threshold, group_by, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "lint",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for lint:\n× Unknown argument \"__unknown__\". Accepted: fix, ids, preset, rules, limit, suggestions, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "design_memory",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for design_memory:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, colors, fonts, font_sizes, spacing, radius, text, example_node_id, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "diff",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for diff:\n× Missing required argument \"mode\"\n  → at mode\n× Missing required argument \"from\"\n  → at from\n× Missing required argument \"to\"\n  → at to\n× Unknown argument \"__unknown__\". Accepted: mode, from, to, scale, maxEdge, threshold, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "tokens",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for tokens:\n× Missing required argument \"action\"\n  → at action\n× Missing required argument \"files\"\n  → at files\n× Unknown argument \"__unknown__\". Accepted: action, files, conflicts, limit, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "browser",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for browser:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, url, kind, selector, id, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "image_ai",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for image_ai:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, prompt, id, orientation, transparent, width, name, parent_id, x, y, requests, document_id, page_id\n  → at __unknown__"
+    },
+    {
+      "tool": "document",
+      "arguments": {
+        "action": "bogus"
+      },
+      "text": "Invalid arguments for document:\n× Invalid value \"bogus\" for argument \"action\". Accepted: \"open\", \"new\", \"close\", \"save\", \"activate\", \"recent\"\n  → at action"
+    },
+    {
+      "tool": "history",
+      "arguments": {
+        "action": "bogus"
+      },
+      "text": "Invalid arguments for history:\n× Invalid value \"bogus\" for argument \"action\". Accepted: \"undo\", \"redo\"\n  → at action"
+    },
+    {
+      "tool": "selection",
+      "arguments": {
+        "action": "bogus"
+      },
+      "text": "Invalid arguments for selection:\n× Invalid value \"bogus\" for argument \"action\". Accepted: \"get\", \"set\"\n  → at action"
+    },
+    {
+      "tool": "get_node",
+      "arguments": {
+        "id": "1:1",
+        "depth": true
+      },
+      "text": "Invalid arguments for get_node:\n× Invalid type: Expected number but received true\n  → at depth"
+    },
+    {
+      "tool": "get_node",
+      "arguments": {
+        "id": 5
+      },
+      "text": "Invalid arguments for get_node:\n× Invalid type: Expected string but received 5\n  → at id"
+    },
+    {
+      "tool": "set_layout",
+      "arguments": {},
+      "text": "Invalid arguments for set_layout:\n× Missing required argument \"id\"\n  → at id"
+    },
+    {
+      "tool": "export",
+      "arguments": {
+        "format": "bogus"
+      },
+      "text": "Invalid arguments for export:\n× Invalid value \"bogus\" for argument \"format\". Accepted: \"svg\", \"pdf\"\n  → at format"
+    },
+    {
+      "tool": "analyze",
+      "arguments": {
+        "kind": "bogus"
+      },
+      "text": "Invalid arguments for analyze:\n× Invalid value \"bogus\" for argument \"kind\". Accepted: \"colors\", \"typography\"\n  → at kind"
+    }
+  ]
+}

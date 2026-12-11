@@ -1,0 +1,28 @@
+[package]
+name = "pairdraw-mcp-stdio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Pairdraw MCP stdio binary (pairdraw-mcp)"
+
+[[bin]]
+name = "pairdraw-mcp"
+path = "src/main.rs"
+
+[dependencies]
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+pairdraw-mcp-manifest = { path = "../manifest" }
+pairdraw-mcp-server = { path = "../server" }
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

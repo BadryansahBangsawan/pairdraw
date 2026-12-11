@@ -48,6 +48,31 @@ impl Editor {
                 Ok(V::Undef)
             }
             "clone" => self.clone_node(g, id),
+            "rescale" => {
+                let value = args.first().cloned().unwrap_or(V::Undef);
+                let scale = super::node::finite_number(g, &value, "scale", "rescale")?;
+                assert_node_editable(g, id)?;
+                let node = self.raw(g, id)?;
+                self.flush_pending_layout_before(g, &node, true)?;
+                if let Some(parent) = truthy_parent(&node)
+                    && g.find_instance_ancestor(parent).is_some()
+                {
+                    return Err(error(
+                        "This property cannot be overridden in an instance: size",
+                    ));
+                }
+                g.rescale_node_tree(id, scale)?;
+                let mut scaled = vec![id.clone()];
+                let mut below = Vec::new();
+                descendants(g, id, &mut below)?;
+                scaled.extend(below.into_iter().map(|(child, _)| child));
+                for layer in &scaled {
+                    if let Some(current) = g.node(layer) {
+                        crate::layout::restored_hugged_size(&mut self.layout, current);
+                    }
+                }
+                Ok(V::Undef)
+            }
             "resize" | "resizeWithoutConstraints" => {
                 let width = args.first().cloned().unwrap_or(V::Undef);
                 let height = args.get(1).cloned().unwrap_or(V::Undef);

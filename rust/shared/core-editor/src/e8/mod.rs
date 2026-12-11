@@ -10,6 +10,7 @@ mod api;
 mod layout;
 mod methods;
 mod node;
+mod paints;
 pub mod value;
 mod visual;
 

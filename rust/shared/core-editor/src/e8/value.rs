@@ -75,6 +75,12 @@ impl V {
                     .find(|(k, _)| *k == key)
                     .map_or(V::Undef, |(_, v)| v.clone())
             }
+            V::Arr(items) => key
+                .parse::<usize>()
+                .ok()
+                .filter(|i| i.to_string() == key)
+                .and_then(|i| items.get(i).cloned())
+                .unwrap_or(V::Undef),
             _ => V::Undef,
         }
     }

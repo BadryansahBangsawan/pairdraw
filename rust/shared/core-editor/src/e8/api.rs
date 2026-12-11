@@ -224,6 +224,55 @@ impl Editor {
                 self.stage_wrap(JsString(id.0))
             }
             "commitUndo" | "triggerUndo" | "showUI" | "closePlugin" => Ok(V::Undef),
+            "createPage" => {
+                // `PAGE_DEFAULT_BACKGROUNDS[theme]` (constants.ts).
+                let theme = self.api()?.theme.clone();
+                let grey = if theme.same(&s("light")) {
+                    0.96
+                } else if theme.same(&s("dark")) {
+                    30.0 / 255.0
+                } else {
+                    return Err(unported("createPage in a theme that is not light or dark"));
+                };
+                let page = g.add_page(&JsString::from("Page"))?;
+                let node = g
+                    .node(&page)
+                    .cloned()
+                    .ok_or_else(|| unported("a page addPage did not make"))?;
+                let source = value::node_field(&node, "source");
+                let fig = source.get("fig");
+                let (V::Obj(mut source_fields), V::Obj(mut fig_fields), V::Obj(mut raw)) =
+                    (source.clone(), fig.clone(), fig.get("rawNodeFields"))
+                else {
+                    return Err(unported("a page source without raw fields"));
+                };
+                // `setDefaultPageBackground` with `fillToKiwiPaint` of one solid paint.
+                let color = obj(vec![
+                    ("r", V::Num(grey)),
+                    ("g", V::Num(grey)),
+                    ("b", V::Num(grey)),
+                    ("a", V::Num(1.0)),
+                ]);
+                let paint = obj(vec![
+                    ("type", s("SOLID")),
+                    ("color", color.clone()),
+                    ("opacity", V::Num(1.0)),
+                    ("visible", V::Bool(true)),
+                    ("blendMode", s("NORMAL")),
+                ]);
+                value::assign(
+                    &mut raw,
+                    &obj(vec![
+                        ("backgroundPaints", V::Arr(vec![paint])),
+                        ("backgroundColor", color),
+                    ]),
+                );
+                value::assign(&mut fig_fields, &obj(vec![("rawNodeFields", V::Obj(raw))]));
+                value::assign(&mut source_fields, &obj(vec![("fig", V::Obj(fig_fields))]));
+                let patch = value::to_patch(&obj(vec![("source", V::Obj(source_fields))]))?;
+                g.update_node(&page, patch)?;
+                self.stage_wrap(page)
+            }
             "group" => self.figma_group(g, args),
             "ungroup" => self.figma_ungroup(g, args),
             _ => Err(unported(method)),

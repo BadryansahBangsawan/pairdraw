@@ -340,6 +340,12 @@ impl Editor {
         prop: &str,
         value: V,
     ) -> R<()> {
+        if matches!(prop, "fills" | "strokes") {
+            return self.paint_set(g, id, prop, value);
+        }
+        if prop == "effects" {
+            return self.effects_set(g, id, value);
+        }
         if matches!(prop, "pointCount" | "innerRadius" | "arcData") {
             let made_for = self.wrapped_kind(id)?;
             if !has_shape_accessor(made_for.as_deref(), prop) {
@@ -570,7 +576,7 @@ impl Editor {
     }
 
     /// `raw(strokeOwner(this))` (accessor-utils.ts): a connector strokes its line sublayer.
-    fn stroke_owner(&mut self, g: &mut Graph, id: &JsString) -> R<SceneNode> {
+    pub(super) fn stroke_owner(&mut self, g: &mut Graph, id: &JsString) -> R<SceneNode> {
         let node = self.raw(g, id)?;
         if kind(&node) == "CONNECTOR" {
             return Err(unported("strokes of a connector (slice E5)"));

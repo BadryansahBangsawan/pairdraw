@@ -887,6 +887,166 @@ add(
   get('children', P)
 )
 
+// 8f. rescale.
+add(
+  node('FRAME', P, { x: 0, y: 0, width: 100, height: 80, layoutMode: 'VERTICAL', primaryAxisSizing: 'HUG', counterAxisSizing: 'HUG', itemSpacing: 6, paddingTop: 3, strokeWeight: 2 }),
+  node('RECTANGLE', '0:3', { width: 20, height: 30, cornerRadius: 4 }),
+  node('ELLIPSE', '0:3', { width: 10, height: 10 }),
+  node('FRAME', P, { x: 200, y: 0, width: 50, height: 50 }),
+  node('RECTANGLE', '0:6', { x: 10, y: 10, width: 20, height: 20, horizontalConstraint: 'MAX' }),
+  get('height', '0:3'),
+  call('rescale', [2], '0:3'),
+  ...['width', 'height', 'itemSpacing', 'paddingTop', 'strokeWeight'].map((prop) => get(prop, '0:3')),
+  get('cornerRadius', '0:4'),
+  get('y', '0:5'),
+  set('itemSpacing', 1, '0:3'),
+  get('height', '0:3'),
+  call('rescale', [0.5], '0:6'),
+  ...['x', 'width'].map((prop) => get(prop, '0:7')),
+  set('width', 80, '0:6'),
+  get('x', '0:7'),
+  call('rescale', [0], '0:4'),
+  call('rescale', [-1], '0:4'),
+  call('rescale', ['x'], '0:4'),
+  call('rescale', [{ $num: 'NaN' }], '0:4'),
+  call('rescale', [], '0:4'),
+  call('rescale', [1e-9], '0:4'),
+  call('rescale', [2], '9:9'),
+  call('rescale', [2], P),
+  call('rescale', [2], ROOT),
+  call('createSlice'),
+  call('rescale', [3], '0:8'),
+  call('createLine'),
+  call('rescale', [3], '0:9'),
+  get('width', '0:9'),
+  get('strokeWeight', '0:9')
+)
+
+// 8g. createPage.
+add(
+  call('createPage'),
+  ...['type', 'name', 'children', 'parent', 'width', 'removed'].map((prop) => get(prop, '0:3')),
+  get('children', ROOT),
+  set('currentPage', ref('0:3')),
+  call('createRectangle'),
+  get('parent', '0:4'),
+  get('currentPage'),
+  set('theme', 'dark'),
+  call('createPage'),
+  get('name', '0:5'),
+  call('remove', [], '0:3'),
+  get('children', ROOT)
+)
+
+// 8h. Paint setters.
+const RED = { type: 'SOLID', color: { r: 1, g: 0, b: 0 } }
+add(
+  call('createRectangle'),
+  call('createFrame'),
+  set('fills', [RED, { type: 'SOLID', color: { r: 0, g: 0.5, b: 1, a: 0.5 }, opacity: 0.25, visible: false, blendMode: 'MULTIPLY' }, { type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 0.3 } }], '0:3'),
+  get('fills', '0:3'),
+  set('fills', [], '0:3'),
+  get('fills', '0:3'),
+  set('fills', [{ ...RED, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: 'VariableID:9' } } }], '0:3'),
+  get('fills', '0:3'),
+  set('fills', null, '0:3'),
+  { op: 'figmaSet', node: '0:3', prop: 'fills' },
+  set('fills', 'x', '0:3'),
+  set('fills', { $num: 'NaN' }, '0:3'),
+  set('fills', { a: 1 }, '0:3'),
+  set('fills', [{ type: 'SHADER' }], '0:3'),
+  set('fills', [RED, { type: 'NOPE' }], '0:3'),
+  set('fills', [5, { type: 7 }], '0:3'),
+  set('fills', [RED], '9:9'),
+  set('strokes', [RED], '0:3'),
+  ...['strokes', 'strokeWeight', 'strokeAlign'].map((prop) => get(prop, '0:3')),
+  set('strokeWeight', 4, '0:3'),
+  set('strokeAlign', 'OUTSIDE', '0:3'),
+  set('strokes', [RED, { type: 'SOLID', color: { r: 0, g: 1, b: 0 }, opacity: 0.5 }], '0:3'),
+  ...['strokes', 'strokeWeight', 'strokeAlign'].map((prop) => get(prop, '0:3')),
+  set('strokes', [], '0:3'),
+  ...['strokes', 'strokeWeight'].map((prop) => get(prop, '0:3')),
+  set('strokes', [RED], '0:3'),
+  get('strokeWeight', '0:3'),
+  set('strokes', 'x', '0:3'),
+  set('strokes', [{ type: 'SHADER' }], '0:3'),
+  set('fills', [RED], '0:4'),
+  get('fills', '0:4')
+)
+
+add(
+  call('createRectangle'),
+  ...[
+    [{ type: 'SOLID', color: { r: 10, g: -1, b: 0.5, a: 2 }, opacity: 0.5 }],
+    [{ type: 'SOLID' }],
+    [{ type: 'SOLID', color: 5 }],
+    [{ type: 'SOLID', color: { r: 'x', g: { $num: 'NaN' } }, extra: 1, visible: 'no' }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, z: 1 }, blendMode: 'NOPE' }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, blendMode: 3, opacity: -0.5 }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, boundVariables: { color: { type: 'X', id: 3 }, other: 1 } }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, boundVariables: { color: {} } }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, boundVariables: 'x' }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, boundVariables: { color: 'x' } }],
+    [5, null, 'x', true],
+    [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }, { type: 'SOLID', color: null }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: null }, opacity: { $num: 'NaN' } }],
+    [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, blendMode: 'PASS_THROUGH' }]
+  ].flatMap((paints) => [set('fills', paints, '0:3'), set('strokes', paints, '0:3')]),
+  get('fills', '0:3'),
+  get('strokes', '0:3')
+)
+
+const ROWS = [[1, 0, 0], [0, 1, 0]]
+const STOPS = [{ position: 0, color: { r: 1, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 0, g: 0, b: 1, a: 0.5 } }]
+add(
+  call('createRectangle'),
+  node('RECTANGLE', P, { strokes: [{ type: 'SOLID', color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, visible: true, weight: 7, align: 'OUTSIDE' }], strokeWeight: 2 }),
+  set('strokes', [RED], '0:4'),
+  ...['strokes', 'strokeWeight', 'strokeAlign'].map((prop) => get(prop, '0:4')),
+  set('fills', [{ type: 'GRADIENT_LINEAR', gradientTransform: ROWS, gradientStops: STOPS }, RED, { type: 'GRADIENT_RADIAL', gradientTransform: [[0.5, 0, 0.25], [0, 0.5, 0.25]], gradientStops: STOPS, opacity: 0.5, blendMode: 'SCREEN', visible: false }], '0:3'),
+  get('fills', '0:3'),
+  ...[
+    [{ type: 'GRADIENT_LINEAR', gradientStops: STOPS }],
+    [{ type: 'GRADIENT_LINEAR', gradientTransform: [[1, 0, 0]], gradientStops: STOPS }],
+    [{ type: 'GRADIENT_LINEAR', gradientTransform: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], gradientStops: STOPS }],
+    [RED, { type: 'GRADIENT_ANGULAR', gradientTransform: [[1, 0, 'x'], [0, 1, 0]], gradientStops: STOPS }],
+    [{ type: 'GRADIENT_DIAMOND', gradientTransform: 'x', gradientStops: STOPS }],
+    [{ type: 'GRADIENT_DIAMOND', gradientTransform: null, gradientStops: STOPS }],
+    [{ type: 'GRADIENT_LINEAR', gradientTransform: ROWS }],
+    [{ type: 'GRADIENT_LINEAR', gradientTransform: ROWS, gradientStops: 'x' }],
+    [{ type: 'GRADIENT_LINEAR', gradientTransform: ROWS, gradientStops: [5, { position: 2, color: { r: 0, g: 0, b: 0 } }, { color: 'x', extra: 1, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: 'v' } } }], opacity: 3, nope: 1 }],
+    [{ type: 'GRADIENT_LINEAR', gradientTransform: { $num: 'NaN' }, gradientStops: [] }]
+  ].flatMap((paints) => [set('fills', paints, '0:3'), set('strokes', paints, '0:4')]),
+  get('fills', '0:3'),
+  get('strokes', '0:4')
+)
+
+// 8i. Effect setters.
+const SHADOW_COLOR = { r: 0, g: 0, b: 0, a: 0.5 }
+const SHADOW = { type: 'DROP_SHADOW', color: SHADOW_COLOR, offset: { x: 1, y: 2 }, radius: 4, visible: true, blendMode: 'NORMAL' }
+add(
+  call('createRectangle'),
+  set('effects', [SHADOW, { ...SHADOW, type: 'INNER_SHADOW', spread: 3, blendMode: 'PASS_THROUGH' }, { type: 'LAYER_BLUR', radius: 3, visible: false }, { type: 'BACKGROUND_BLUR', radius: 0, visible: true, blurType: 'NORMAL', boundVariables: {} }, { ...SHADOW, showShadowBehindNode: true }], '0:3'),
+  get('effects', '0:3'),
+  set('effects', [], '0:3'),
+  get('effects', '0:3'),
+  ...[
+    'x', null, 5, {}, [5], [null], [{}], [{ type: 'NOPE' }], [{ type: 5 }],
+    [{ ...SHADOW, radius: 'x' }], [{ ...SHADOW, radius: -1 }], [{ ...SHADOW, radius: { $num: 'Infinity' } }], [{ ...SHADOW, radius: { $num: 'NaN' } }],
+    [{ ...SHADOW, color: { r: 2, g: 0, b: 0, a: 1 } }], [{ ...SHADOW, color: { r: 0, g: 0, b: 0 } }], [{ ...SHADOW, color: 'x' }],
+    [{ ...SHADOW, offset: { x: 1 } }], [{ ...SHADOW, blendMode: 'X' }], [{ ...SHADOW, visible: 1 }], [{ ...SHADOW, extra: 1 }],
+    [{ type: 'DROP_SHADOW' }], [{ ...SHADOW, spread: 'x' }], [{ ...SHADOW, showShadowBehindNode: 1 }], [{ ...SHADOW, boundVariables: { a: 1 } }],
+    [{ ...SHADOW, type: 'INNER_SHADOW', showShadowBehindNode: true }], [{ type: 'LAYER_BLUR', radius: 3, visible: true, blurType: 'X' }],
+    [{ type: 'LAYER_BLUR', radius: 3 }], [{ type: 'BACKGROUND_BLUR', radius: 3, visible: true, blurType: 'PROGRESSIVE' }],
+    [{ type: 'GLASS' }], [SHADOW, { type: 'SHADER' }], [SHADOW, { ...SHADOW, radius: 'y' }], [{ ...SHADOW, color: { r: 'a', g: 'b', b: 0, a: 1 }, radius: 'z' }],
+    [{ ...SHADOW, offset: 'x' }], [{ ...SHADOW, color: { ...SHADOW_COLOR, z: 1 } }], [{ ...SHADOW, radius: { $undefined: true } }],
+    [{ ...SHADOW, boundVariables: 'x' }], [{ ...SHADOW, radius: -0.5, color: { r: -1, g: 0, b: 0, a: 1 } }]
+  ].map((effects) => set('effects', effects, '0:3')),
+  { op: 'figmaSet', node: '0:3', prop: 'effects' },
+  set('effects', [SHADOW], '9:9'),
+  get('effects', '0:3')
+)
+
 // 8e. figma.group and figma.ungroup.
 const groupReads = (id: string) => ['type', 'name', 'x', 'y', 'width', 'height', 'children', 'parent'].map((prop) => get(prop, id))
 add(
@@ -1001,7 +1161,7 @@ add(
 // 9. Generated scripts.
 const random = prng(SEED)
 const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
-const CREATE = ['createComponent', 'createFrame', 'createRectangle', 'createEllipse', 'createLine', 'createPolygon', 'createStar', 'createSlice', 'createVector', 'createSection']
+const CREATE = ['createPage', 'createComponent', 'createFrame', 'createRectangle', 'createEllipse', 'createLine', 'createPolygon', 'createStar', 'createSlice', 'createVector', 'createSection']
 const READS = ['id', 'type', 'name', 'removed', 'x', 'y', 'width', 'height', 'parent', 'children', 'opacity', 'visible', 'locked', 'expanded', 'isMask', 'maskType', 'blendMode', 'cornerRadius', 'rotation', 'relativeTransform', 'absoluteBoundingBox', 'pointCount', 'arcData', 'fills', 'strokes', 'strokeWeight', 'strokeAlign', 'strokeTopWeight', 'layoutMode', 'itemSpacing', 'layoutSizingHorizontal', 'constraints', 'layoutGrids', 'effects']
 const NUMBERS: unknown[] = [0, 1, -3, 12.5, 100, 1e-9, { $num: 'NaN' }, { $num: '-0' }, 'x', null]
 const NAMES = ['A', 'Box', '', 'héllo', '👩‍👩‍👧', 'Frame 2']
@@ -1030,7 +1190,11 @@ function generated(): Op[] {
       next++
     } else if (r < 0.45) ops.push(get(pick(READS), any()))
     else if (r < 0.55) ops.push(set(pick(['x', 'y']), pick(NUMBERS), any()))
-    else if (r < 0.6) ops.push(set('opacity', pick([0, 0.5, 1, 2, 'a']), any()))
+    else if (r < 0.6) {
+      if (random() < 0.5) ops.push(set('opacity', pick([0, 0.5, 1, 2, 'a']), any()))
+      else if (random() < 0.3) ops.push(set('effects', pick([[], [SHADOW], [{ type: 'LAYER_BLUR', radius: 2, visible: true }], 'x', [{ type: 'NOPE' }]]), any()))
+      else ops.push(set(pick(['fills', 'strokes']), pick([[], [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }], [{ type: 'SOLID', color: { r: 0, g: 0, b: 1, a: 0.5 }, opacity: 0.5 }], 'x', [{ type: 'NOPE' }]]), any()))
+    }
     else if (r < 0.65) ops.push(set(pick(['visible', 'locked', 'expanded']), random() < 0.5, any()))
     else if (r < 0.7)
       ops.push(
@@ -1040,7 +1204,7 @@ function generated(): Op[] {
       )
     else if (r < 0.8) ops.push(call(random() < 0.6 ? 'appendChild' : 'insertChild', random() < 0.6 ? [ref(any())] : [Math.floor(random() * 4) - 1, ref(any())], any()))
     else if (r < 0.84) {
-      const method = pick(['remove', 'remove', 'clone', 'findAll', 'findChildren', 'lockAspectRatio', 'resize', 'group', 'ungroup'])
+      const method = pick(['remove', 'remove', 'clone', 'findAll', 'findChildren', 'lockAspectRatio', 'resize', 'rescale', 'group', 'ungroup'])
       const id = any()
       // Ungrouping a page or the document moves layers out of pages; grouping into the document is refused.
       const layer = id === ROOT || id === P ? '9:9' : id
@@ -1055,7 +1219,7 @@ function generated(): Op[] {
         continue
       }
       // Cloning the document into its own page recurses until the stack overflows.
-      const args = method === 'resize' ? [pick(NUMBERS), pick([10, 0, 33.5])] : []
+      const args = method === 'resize' ? [pick(NUMBERS), pick([10, 0, 33.5])] : method === 'rescale' ? [pick([0.5, 2, 0, 1.5, 'x'])] : []
       ops.push(call(method, args, method === 'clone' && id === '0:1' ? P : id))
     }
     else if (r < 0.9) ops.push(call(pick(['setPluginData', 'getPluginData', 'getPluginDataKeys']), pick([['k'], ['k', 'v'], ['k', ''], []]), any()))

@@ -48,6 +48,14 @@ pub struct State {
     preview: Option<preview::Preview>,
 }
 
+/// `restoredHuggedSize(frame)` (apply.ts): a frame whose hugged size is held keeps its current
+/// size as that size.
+pub(crate) fn restored_hugged_size(st: &mut State, frame: &SceneNode) {
+    if let Some(placed) = st.hugged.get_mut(&crate::node_id(frame)) {
+        *placed = (num(&frame.width), num(&frame.height));
+    }
+}
+
 // --- node field readers -------------------------------------------------------------------
 
 /// An enum member's string, `""` when absent.

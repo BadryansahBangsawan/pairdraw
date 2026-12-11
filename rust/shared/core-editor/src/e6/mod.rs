@@ -30,6 +30,9 @@ pub(crate) use edit::Snapshot;
 pub(crate) use fonts::load_bound_fonts;
 pub(crate) use measure::estimate as estimate_text_size;
 pub(crate) use measure::{path_text_edit_changes, text_auto_resize_changes};
+pub(crate) use style::{
+    character_styles, node_style, picked as style_fields, style_runs_with_patch, text_style_changes,
+};
 
 /// The text editing state of a headless editor (`createTextActions`, text.ts:104).
 #[derive(Clone, Debug)]

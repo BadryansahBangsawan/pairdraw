@@ -1,0 +1,27 @@
+[package]
+name = "core-html-import"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "`designDocumentToSceneGraph` and its helpers (`packages/dom-css/src/import/`) over the typed SceneGraph"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+dom-css-graph = { path = "../dom-css-graph" }
+dom-css-import = { path = "../dom-css-import" }
+js-value = { path = "../js-value" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sg-css = { path = "../sg-css" }
+sg-images = { path = "../sg-images" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

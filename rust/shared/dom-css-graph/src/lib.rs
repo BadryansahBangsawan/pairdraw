@@ -10,15 +10,15 @@ mod border;
 mod controls;
 mod drawn;
 mod encode;
-mod flow;
+pub mod flow;
 mod grid;
 mod js;
 mod num;
 mod position;
 mod read;
 mod references;
-mod stacking;
-mod text;
+pub mod stacking;
+pub mod text;
 
 use js_json::Json;
 use js_value::JsValue;

@@ -1931,6 +1931,62 @@ function generated(): Op[] {
   }
   return [...ops, ...END]
 }
+// --- Lane FU1: text with style runs. Each accessor reads a character's style or `mixed`, and a
+// whole-text setter drops the runs' own value of what it sets (`text/style.ts`, `character-style.ts`).
+const black = { type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 1, visible: true }
+const blue = { type: 'SOLID', color: { r: 0, g: 0, b: 1 }, opacity: 1, visible: true }
+const red = { type: 'SOLID', color: { r: 1, g: 0, b: 0 }, opacity: 1, visible: true }
+add(
+  node('TEXT', P, {
+    name: 'Copy',
+    text: 'Hello world',
+    fills: [black],
+    styleRuns: [
+      { start: 0, length: 5, style: { fontWeight: 700, fontSize: 20, fills: [blue] } },
+      { start: 6, length: 5, style: { fontWeight: 700, fontSize: 20 } }
+    ]
+  }),
+  get('fontSize', '0:3'),
+  get('fontWeight', '0:3'),
+  get('fontName', '0:3'),
+  get('letterSpacing', '0:3'),
+  get('lineHeight', '0:3'),
+  get('textCase', '0:3'),
+  get('textDecoration', '0:3'),
+  get('textStyleId', '0:3'),
+  get('fillStyleId', '0:3'),
+  get('fills', '0:3'),
+  get('openTypeFeatures', '0:3'),
+  get('hyperlink', '0:3'),
+  set('textStyleId', 'style-1', '0:3'),
+  get('textStyleId', '0:3'),
+  set('fillStyleId', 'fill-1', '0:3'),
+  get('fillStyleId', '0:3'),
+  set('fills', [red], '0:3'),
+  get('fills', '0:3'),
+  set('hyperlink', { type: 'URL', value: 'https://example.com/a' }, '0:3'),
+  get('hyperlink', '0:3'),
+  set('hyperlink', null, '0:3'),
+  get('hyperlink', '0:3'),
+  set('hyperlink', { type: 'URL', value: 'nope' }, '0:3'),
+  set('hyperlink', { type: 'NODE', value: '0:2' }, '0:3'),
+  get('hyperlink', '0:3'),
+  set('hyperlink', { type: 'NODE', value: 'missing' }, '0:3'),
+  set('hyperlink', { type: 'X', value: 'x' }, '0:3'),
+  set('hyperlink', 'x', '0:3')
+)
+add(
+  node('TEXT', P, {
+    text: 'ab',
+    styleRuns: [{ start: 0, length: 2, style: { fontSize: 14, textCase: 'UPPER' } }]
+  }),
+  get('fontSize', '0:3'),
+  get('textCase', '0:3'),
+  get('fontName', '0:3'),
+  node('TEXT', P, { text: '', styleRuns: [] }),
+  get('fontSize', '0:4'),
+  get('hyperlink', '0:4')
+)
 for (let i = 0; i < GENERATED; i++) scripts.push(generated())
 
 const lines = scripts.map((script) =>

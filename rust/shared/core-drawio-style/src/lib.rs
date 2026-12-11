@@ -301,6 +301,54 @@ pub fn label_format(style: serde_json::Value) -> Result<serde_json::Value, Strin
     }))
 }
 
+/// The FigJam shape-with-text type a draw.io shape name draws (`SHAPES` in `shapes.ts:30`), or
+/// `None` for a stencil FigJam has no shape for.
+pub fn shape_with_text_type(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "rectangle" | "label" | "mxgraph.flowchart.process" => "SQUARE",
+        "ellipse"
+        | "doubleEllipse"
+        | "mxgraph.flowchart.start_1"
+        | "mxgraph.flowchart.start_2"
+        | "mxgraph.flowchart.on-page_reference" => "ELLIPSE",
+        "rhombus" | "mxgraph.flowchart.decision" => "DIAMOND",
+        "triangle" | "mxgraph.flowchart.extract_or_measurement" => "TRIANGLE_UP",
+        "mxgraph.flowchart.merge_or_storage" => "TRIANGLE_DOWN",
+        "parallelogram" | "mxgraph.flowchart.data" => "PARALLELOGRAM_RIGHT",
+        "trapezoid" => "TRAPEZOID",
+        "hexagon" => "HEXAGON",
+        "cylinder"
+        | "cylinder3"
+        | "datastore"
+        | "mxgraph.flowchart.database"
+        | "mxgraph.flowchart.stored_data" => "ENG_DATABASE",
+        "mxgraph.flowchart.direct_data" => "ENG_QUEUE",
+        "document" | "mxgraph.flowchart.document" => "DOCUMENT_SINGLE",
+        "mxgraph.flowchart.multi-document" => "DOCUMENT_MULTIPLE",
+        "process" | "mxgraph.flowchart.predefined_process" => "PREDEFINED_PROCESS",
+        "manualInput" | "mxgraph.flowchart.manual_input" => "MANUAL_INPUT",
+        "internalStorage" | "mxgraph.flowchart.internal_storage" => "INTERNAL_STORAGE",
+        "step" => "CHEVRON",
+        "note" => "ENG_FILE",
+        "folder" => "ENG_FOLDER",
+        "cross" | "mxgraph.basic.plus" => "PLUS",
+        "singleArrow" => "ARROW_RIGHT",
+        "callout" | "mxgraph.basic.rectCallout" | "mxgraph.basic.oval_callout" => "SPEECH_BUBBLE",
+        "sumEllipse" | "mxgraph.flowchart.summing_function" => "SUMMING_JUNCTION",
+        "orEllipse" | "mxgraph.flowchart.or" => "OR",
+        "mxgraph.flowchart.terminator" => "ROUNDED_RECTANGLE",
+        "mxgraph.basic.pentagon" => "PENTAGON",
+        "mxgraph.basic.octagon2" => "OCTAGON",
+        "mxgraph.basic.star" => "STAR",
+        _ => return None,
+    })
+}
+
+/// Whether `SHAPES` has `name` among its keys (the stencil test of `vertexKind`).
+pub fn is_known_shape(name: &str) -> bool {
+    SHAPES.contains(&name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

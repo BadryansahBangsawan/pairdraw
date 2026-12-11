@@ -14,6 +14,7 @@ pub mod guides;
 pub mod image_edit;
 pub mod lineends;
 pub mod pen;
+pub mod route;
 pub mod scale;
 pub mod shape_text;
 pub mod shapes;
@@ -556,6 +557,7 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             let x = num(op, "x")?;
             let y = num(op, "y")?;
             with_editor(script, |e| {
+                e.guard("lineEndBegin")?;
                 e.line_end_begin(g, &id, end == "end", x, y)?;
                 undefined()
             })
@@ -566,15 +568,18 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             let shift = optional_bool(op, "shift")?.unwrap_or(false);
             let alt = optional_bool(op, "alt")?.unwrap_or(false);
             with_editor(script, |e| {
+                e.guard("lineEndDrag")?;
                 e.line_end_drag(g, x, y, shift, alt)?;
                 undefined()
             })
         })(),
         "editorLineEndCommit" => with_editor(script, |e| {
+            e.guard("lineEndCommit")?;
             e.line_end_commit(g)?;
             undefined()
         }),
         "editorLineEndCancel" => with_editor(script, |e| {
+            e.guard("lineEndCancel")?;
             e.line_end_cancel(g)?;
             undefined()
         }),
@@ -973,6 +978,7 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 undefined()
             })
         })(),
+        "bendConnectorThrough" => route::bend_op(script, g, op),
         // Stickies
         "editorCreateStickyNote" => (|| {
             let parent = text(op, "parentId")?;

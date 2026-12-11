@@ -26,7 +26,17 @@ pub enum S {
     Bool,
     /// `v.picklist(options)` of strings.
     Pick(Vec<&'static str>),
+    /// `v.literal(text)`.
+    Lit(&'static str),
+    /// `v.unknown()`.
+    Unknown,
     Union(Vec<S>),
+    /// `v.variant(key, options)`.
+    Variant(&'static str, Vec<S>),
+    /// `v.record(v.string(), value)`.
+    Dict(Box<S>),
+    /// `v.lazy` over the recursive `VariableData` of `figma-api/reactions.ts`.
+    VariableData,
     /// `v.pipe(first, ...items)`.
     Pipe(Box<S>, Vec<Item2>),
 }
@@ -53,6 +63,8 @@ pub enum Act {
     NonBlank(&'static str),
     /// `v.transform(Number)`.
     ToNumber,
+    /// `v.minEntries(n)`.
+    MinEntries(f64),
 }
 
 pub fn pipe(first: S, items: Vec<Item2>) -> S {
@@ -79,6 +91,11 @@ pub fn opt(inner: S) -> S {
 /// `v.optional(inner, default)`.
 pub fn opt_default(inner: S, default: f64) -> S {
     S::OptDefault(Box::new(inner), JsValue::Number(default))
+}
+
+/// `v.optional(inner, value)`.
+pub fn opt_default_value(inner: S, default: JsValue) -> S {
+    S::OptDefault(Box::new(inner), default)
 }
 
 /// `v.optional(inner, 'text')`.
@@ -176,8 +193,89 @@ fn action(a: &Act) -> Action {
             JsValue::String(text) => JsValue::Number(ops::string_to_number(&text)),
             other => other,
         }),
+        Act::MinEntries(n) => valibot::min_entries(*n),
     }
 }
+
+/// `variableDataSchema` (`figma-api/reactions.ts`): Figma's plugin `VariableData`, a literal, an
+/// alias, or an expression tree.
+fn variable_data() -> valibot::Schema {
+    let text = move |value: &str| valibot::literal(JsValue::String(value.encode_utf16().collect()));
+    let object = move |kind: &str, extra: Vec<(&'static str, valibot::Schema)>| {
+        let mut entries = vec![("kind", text(kind))];
+        entries.extend(extra);
+        valibot::strict_object(entries)
+    };
+    valibot::lazy(move |_| {
+        valibot::variant(
+            "kind",
+            vec![
+                object("boolean", vec![("value", valibot::boolean())]),
+                object("number", vec![("value", valibot::number())]),
+                object("string", vec![("value", valibot::string())]),
+                object(
+                    "color",
+                    vec![(
+                        "value",
+                        valibot::strict_object([
+                            ("r", unit()),
+                            ("g", unit()),
+                            ("b", unit()),
+                            ("a", valibot::optional(unit())),
+                        ]),
+                    )],
+                ),
+                object("alias", vec![("variableId", valibot::string())]),
+                object(
+                    "expression",
+                    vec![
+                        (
+                            "fn",
+                            valibot::picklist_str(EXPRESSION_FUNCTIONS.iter().copied()),
+                        ),
+                        ("args", valibot::array(variable_data())),
+                    ],
+                ),
+            ],
+        )
+    })
+}
+
+/// A color channel: `v.pipe(v.number(), v.minValue(0), v.maxValue(1))`.
+fn unit() -> valibot::Schema {
+    valibot::pipe(
+        valibot::number(),
+        [
+            Item::Action(valibot::min_value(0.0)),
+            Item::Action(valibot::max_value(1.0)),
+        ],
+    )
+}
+
+/// `expressionFunctionSchema`'s options.
+const EXPRESSION_FUNCTIONS: [&str; 21] = [
+    "ADDITION",
+    "SUBTRACTION",
+    "RESOLVE_VARIANT",
+    "MULTIPLY",
+    "DIVIDE",
+    "EQUALS",
+    "NOT_EQUAL",
+    "LESS_THAN",
+    "LESS_THAN_OR_EQUAL",
+    "GREATER_THAN",
+    "GREATER_THAN_OR_EQUAL",
+    "AND",
+    "OR",
+    "NOT",
+    "STRINGIFY",
+    "TERNARY",
+    "VAR_MODE_LOOKUP",
+    "NEGATE",
+    "IS_TRUTHY",
+    "KEYFRAME",
+    "COMPOSE_COLOR",
+];
 
 /// `\s` of a JavaScript regex, for one UTF-16 unit.
 fn is_space(unit: u16) -> bool {
@@ -201,7 +299,12 @@ impl S {
             S::Num => valibot::number(),
             S::Bool => valibot::boolean(),
             S::Pick(options) => valibot::picklist_str(options.iter().copied()),
+            S::Lit(text) => valibot::literal(JsValue::String(text.encode_utf16().collect())),
+            S::Unknown => valibot::unknown(),
             S::Union(options) => valibot::union(options.iter().map(S::schema)),
+            S::Variant(key, options) => valibot::variant(key, options.iter().map(S::schema)),
+            S::Dict(value) => valibot::record(valibot::string(), value.schema()),
+            S::VariableData => variable_data(),
             S::Pipe(first, items) => valibot::pipe(
                 first.schema(),
                 items.iter().map(|item| match item {
@@ -244,7 +347,7 @@ impl S {
     /// A union's schemas, or a picklist's values (as `None` here; see `values`).
     fn branches(&self) -> Option<&[S]> {
         match self.head() {
-            S::Union(options) => Some(options),
+            S::Union(options) | S::Variant(_, options) => Some(options),
             _ => None,
         }
     }
@@ -324,6 +427,7 @@ fn describe_item(item: &Item2) -> V {
         Item2::Act(Act::Integer) => action("validation", "integer", None),
         Item2::Act(Act::NonBlank(_)) => action("validation", "regex", Some(s("\\S"))),
         Item2::Act(Act::ToNumber) => action("transformation", "transform", None),
+        Item2::Act(Act::MinEntries(n)) => action("validation", "min_entries", Some(V::Num(*n))),
     }
 }
 

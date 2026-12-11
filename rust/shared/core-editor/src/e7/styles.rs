@@ -203,6 +203,7 @@ impl Editor {
                     JsString::from(format!("Apply {style} style").as_str()),
                 )?;
             }
+            e.request_render();
             Ok(Some(id))
         })
     }

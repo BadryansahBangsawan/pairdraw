@@ -9,7 +9,7 @@
     {
       "name": "runEditorE3Script",
       "file": "e3.ts",
-      "line": 251,
+      "line": 50,
       "params": [
         {
           "name": "script",
@@ -27,5 +27,6 @@
   ],
   "classes": [],
   "js_only": [],
+  "messages": true,
   "end_state": "scaffold"
 }

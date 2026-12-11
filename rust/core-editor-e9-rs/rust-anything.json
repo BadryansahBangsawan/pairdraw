@@ -9,7 +9,7 @@
     {
       "name": "runEditorE9Script",
       "file": "e9.ts",
-      "line": 804,
+      "line": 51,
       "params": [
         {
           "name": "script",

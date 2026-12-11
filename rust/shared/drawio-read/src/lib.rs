@@ -7,6 +7,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod embedded;
+
 use serde_json::{Map, Value, json};
 use xmldom::{Document, NodeId, is_js_space};
 

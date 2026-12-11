@@ -217,7 +217,7 @@ fn figma_action(action: &V) -> V {
 }
 
 /// `toFigmaReaction(reaction)`: the trigger and every action in the plugin shape.
-fn figma_reaction(reaction: &V) -> V {
+pub(super) fn figma_reaction(reaction: &V) -> V {
     let trigger = reaction.get("trigger");
     let kind = trigger.get("type");
     let delay = trigger.get("delay");

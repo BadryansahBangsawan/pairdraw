@@ -241,24 +241,16 @@ impl Editor {
                     self.raw(g, id)?
                 };
                 if prop == "fills" && kind(&node) == "TEXT" {
-                    // `getTextStyle(node, 'fills')`: characters sharing the text's own style read
-                    // its fills without their bindings.
-                    let plain = super::text::reads_own_style(&node)
-                        && !matches!(value::node_field(&node, "boundVariables"), V::Obj(fields)
-                            if fields.iter().any(|(k, _)| scene_graph::scene::variables::paint_binding_target(&String::from_utf16_lossy(k)).is_some()));
-                    if !plain {
-                        return Err(unported("fills of a styled text layer (slice E6 styles)"));
-                    }
+                    // `getTextStyle(node, 'fills')`: every character's fills, or `mixed`.
+                    return text_fills(&node);
                 }
                 figma_paints(&node, prop)
             }
             "fillStyleId" => {
                 let node = self.raw(g, id)?;
-                // Text reads `getTextStyle(node, 'fillStyleId')`: its own while no range differs.
-                if kind(&node) == "TEXT" && !super::text::reads_own_style(&node) {
-                    return Err(unported(
-                        "fillStyleId of a styled text layer (slice E6 styles)",
-                    ));
+                // Text reads `getTextStyle(node, 'fillStyleId')`: every character's, or `mixed`.
+                if kind(&node) == "TEXT" {
+                    return super::text::get_text_style(&node, "fillStyleId");
                 }
                 Ok(match value::node_field(&node, "fillStyleId") {
                     V::Null | V::Undef => s(""),
@@ -566,17 +558,17 @@ impl Editor {
             "fillStyleId" => {
                 let node = self.raw(g, id)?;
                 let stored = if value.truthy() { value } else { V::Null };
-                let mut changes = vec![(units("fillStyleId"), stored)];
                 if kind(&node) == "TEXT" {
-                    // `textStyleChanges(node, { fillStyleId })` of a text no range styles.
-                    if !super::text::has_no_runs(&node) {
-                        return Err(unported(
-                            "fillStyleId of a styled text layer (slice E6 styles)",
-                        ));
-                    }
-                    changes.push((units("styleRuns"), V::Arr(Vec::new())));
+                    // `textStyleChanges(node, { fillStyleId })`: every range leaves its own.
+                    let change = V::Obj(vec![(units("fillStyleId"), stored)]);
+                    let patch = value::to_patch(&change)?;
+                    let changes = crate::e6::text_style_changes(&node, &patch);
+                    let V::Obj(fields) = value::from_patch(&changes) else {
+                        return Ok(());
+                    };
+                    return Self::edit_node(g, id, fields);
                 }
-                Self::edit_node(g, id, changes)
+                Self::edit_node(g, id, vec![(units("fillStyleId"), stored)])
             }
             "isMask" => {
                 let node = self.raw(g, id)?;
@@ -916,6 +908,76 @@ pub(crate) fn figma_paints(node: &SceneNode, list: &str) -> R<V> {
             .find(|(at, _)| *at == index as f64)
             .map(|(_, v)| v.clone());
         out.push(to_figma_paint(paint, variable)?);
+    }
+    Ok(V::Arr(out))
+}
+
+/// `getTextStyle(node, 'fills')` (text/style.ts:151) for a text: `rangeFills` per character.
+fn text_fills(node: &SceneNode) -> R<V> {
+    let length = node.text.value().map_or(0, |text| text.0.len());
+    let styles = if length == 0 {
+        vec![crate::e6::node_style(node)]
+    } else {
+        crate::e6::character_styles(node, 0.0, length as f64)
+    };
+    let mut first: Option<V> = None;
+    for style in &styles {
+        let value = range_fills(node, style)?;
+        match &first {
+            None => first = Some(value),
+            Some(found) if !found.same(&value) => return Ok(V::Mixed),
+            _ => {}
+        }
+    }
+    Ok(first.unwrap_or(V::Arr(Vec::new())))
+}
+
+/// Sets each `(key, value)` of `fields` on an object value, as `{...value, key: value}` does.
+fn merge_fields(value: &mut V, fields: Vec<(&str, V)>) {
+    let V::Obj(entries) = value else {
+        return;
+    };
+    for (key, value) in fields {
+        let key = units(key);
+        match entries.iter_mut().find(|(k, _)| *k == key) {
+            Some(slot) => slot.1 = value,
+            None => entries.push((key, value)),
+        }
+    }
+}
+
+/// `rangeFills(node, style)` (text/style.ts:44): fills a range sets draw at the colour's alpha
+/// times the paint's opacity, so a solid reads that product as its opacity.
+fn range_fills(node: &SceneNode, style: &scene_graph::types::CharacterStyleOverride) -> R<V> {
+    let mut fake = SceneNode::default();
+    scene_graph::scene::fields::assign(&mut fake, &crate::e6::style_fields(style));
+    let fills = value::node_field(&fake, "fills");
+    let same = fills.same(&value::node_field(node, "fills"));
+    let V::Arr(paints) = fills else {
+        return Ok(fills);
+    };
+    let mut out = Vec::new();
+    for paint in paints {
+        let adjusted = if same || !paint.get("type").same(&s("SOLID")) {
+            paint
+        } else {
+            let color = paint.get("color");
+            let alpha = match color.get("a") {
+                V::Num(n) => n,
+                _ => 1.0,
+            };
+            let opacity = match paint.get("opacity") {
+                V::Num(n) => n,
+                _ => 1.0,
+            };
+            let mut next = paint.clone();
+            merge_fields(&mut next, vec![("opacity", V::Num(opacity * alpha))]);
+            let mut inner = color.clone();
+            merge_fields(&mut inner, vec![("a", V::Num(1.0))]);
+            merge_fields(&mut next, vec![("color", inner)]);
+            next
+        };
+        out.push(to_figma_paint(&adjusted, None)?);
     }
     Ok(V::Arr(out))
 }

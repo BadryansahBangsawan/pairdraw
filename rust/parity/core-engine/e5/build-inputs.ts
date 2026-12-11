@@ -995,6 +995,58 @@ hand(
   { op: 'editorConnectorEndpointCommit' },
   get('0:6')
 )
+// Bending a connector through points (layout/arrange/routes.ts): each line type, one point,
+// three points (a merged pair), no points, an unknown connector, and bad arguments.
+for (const lineType of ['ELBOWED', 'CURVED', 'STRAIGHT']) {
+  hand(
+    ...TWO,
+    ...draw(50, 30, 350, 230),
+    { op: 'editorSetConnectorLineType', ids: ['0:5'], lineType },
+    { op: 'bendConnectorThrough', connectorId: '0:5', points: [{ x: 150, y: 120 }] },
+    get('0:5'),
+    get('0:6'),
+    {
+      op: 'bendConnectorThrough',
+      connectorId: '0:5',
+      points: [
+        { x: 120, y: 200 },
+        { x: 200, y: 150 },
+        { x: 300, y: 180 }
+      ]
+    },
+    get('0:5'),
+    { op: 'bendConnectorThrough', connectorId: '0:5', points: [] },
+    get('0:5')
+  )
+}
+// The other side the connector leaves by, so both orders of the elbow's control pair run.
+for (const [x, y] of [[98, 30], [50, 58]]) {
+  hand(
+    ...TWO,
+    ...draw(x, y, 350, 230),
+    { op: 'editorSetConnectorLineType', ids: ['0:5'], lineType: 'ELBOWED' },
+    {
+      op: 'bendConnectorThrough',
+      connectorId: '0:5',
+      points: [
+        { x: 200, y: 100 },
+        { x: 250, y: 150 }
+      ]
+    },
+    get('0:5'),
+    get('0:6')
+  )
+}
+hand(
+  ...TWO,
+  ...draw(50, 30, 350, 230),
+  { op: 'bendConnectorThrough', connectorId: 'missing', points: [{ x: 1, y: 2 }] },
+  { op: 'bendConnectorThrough', connectorId: '0:5', points: 'bad' },
+  { op: 'bendConnectorThrough', connectorId: '0:5', points: [{ x: 1 }] },
+  { op: 'bendConnectorThrough', connectorId: '0:3', points: [{ x: 1, y: 2 }] },
+  get('0:5'),
+  get('0:6')
+)
 // A connector to a shape with text and to a sticky note.
 hand(
   { op: 'editorCreateShape', type: 'SHAPE_WITH_TEXT', x: 0, y: 0, w: 120, h: 80 },
@@ -2119,7 +2171,13 @@ function generatedConnectors(seed: number): Op[][] {
         ops.push({ op: 'editorConnectorLineBegin', connectorId: anyId(), part: pick([{ kind: 'segment', index: int(3) }, { kind: 'curve' }, { kind: 'label' }]), x: int(500), y: int(380) })
         ops.push({ op: 'editorConnectorLineDrag', x: int(500), y: int(380) })
         ops.push(random() < 0.7 ? { op: 'editorConnectorLineCommit' } : { op: 'editorConnectorLineCancel' })
-      } else if (r < 0.84) ops.push({ op: 'editorUpdateNode', id: anyId(), changes: { x: int(300), y: int(300) } })
+      } else if (r < 0.82) ops.push({ op: 'editorUpdateNode', id: anyId(), changes: { x: int(300), y: int(300) } })
+      else if (r < 0.86)
+        ops.push({
+          op: 'bendConnectorThrough',
+          connectorId: anyId(),
+          points: Array.from({ length: int(3) }, () => ({ x: int(500), y: int(380) }))
+        })
       else if (r < 0.92) ops.push(UNDO)
       else ops.push(REDO)
     }

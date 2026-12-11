@@ -1931,6 +1931,35 @@ hand(
   { op: 'editorCreateSlot' }
 )
 
+// --- Lane FU1: `resolvePlayState` (play/states.ts:104): the root's page context with the
+// instance in the state the path names, laid out again; the document is untouched.
+hand(
+  frame(P, 0, 0, 400, 300, { name: 'Screen' }),
+  frame(P, 0, 0, 100, 60, { name: 'State=Default' }),
+  frame(P, 200, 0, 100, 60, { name: 'State=Active' }),
+  select('0:4'),
+  { op: 'editorCreateComponent' },
+  select('0:5'),
+  { op: 'editorCreateComponent' },
+  select('0:4', '0:5'),
+  { op: 'editorCreateComponentSet' },
+  { op: 'editorCreateInstance', componentId: '0:4', parentId: '0:3', x: 10, y: 10 },
+  { op: 'renameNode', id: '0:7', name: 'Card' },
+  {
+    op: 'resolvePlayState',
+    rootId: '0:3',
+    states: {
+      Card: { variants: { State: 'Active' } },
+      Missing: { variants: { State: 'Default' } },
+      Other: { variants: { State: 'Active' }, prefer: { State: 'Default' } }
+    }
+  },
+  { op: 'resolvePlayState', rootId: '0:3', states: {} },
+  { op: 'editorGetNode', id: '0:7' },
+  { op: 'editorGetChildren', id: '0:3' },
+  ...END
+)
+
 const lines = [...HAND, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })
 )

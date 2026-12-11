@@ -360,6 +360,8 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde_json",
  "sg-color",
+ "sg-css",
+ "sg-shaders",
  "sg-vector-network",
  "valibot",
 ]
@@ -506,6 +508,15 @@ version = "0.1.0"
 dependencies = [
  "culori",
  "emit",
+ "ferrigura-jsmath",
+ "serde_json",
+]
+
+[[package]]
+name = "sg-css"
+version = "0.1.0"
+dependencies = [
+ "culori",
  "ferrigura-jsmath",
  "serde_json",
 ]

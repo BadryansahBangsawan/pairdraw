@@ -2,6 +2,7 @@
 
 use js_value::JsValue;
 
+use super::analyze;
 use super::boolean;
 use super::calc;
 use super::components;
@@ -9,7 +10,9 @@ use super::create;
 use super::css;
 use super::describe;
 use super::host::Host;
+use super::lint;
 use super::modify;
+use super::reactions;
 use super::read;
 use super::rescale;
 use super::shape::{
@@ -19,6 +22,7 @@ use super::shape::{
 use super::structure;
 use super::update;
 use super::variations;
+use super::viewport;
 use crate::R;
 use crate::e8::value::{V, obj, s};
 
@@ -503,6 +507,14 @@ pub fn tools() -> Vec<Tool> {
                 ),
             ]),
             css::get_css,
+        ),
+        tool(
+            "set_reactions",
+            "Replace the prototype connections on a layer. Use get_reactions to read them back. Refuses a trigger, action, transition, navigation or destination the prototype play cannot run. Set overflow scrolling with update_node overflow_direction.",
+            ("sync", "properties"),
+            &[],
+            reactions::input(),
+            reactions::set_reactions,
         ),
         tool(
             "update_node",
@@ -1243,6 +1255,178 @@ pub fn tools() -> Vec<Tool> {
             &[],
             S::Strict(vec![("operations", modify::batch_operations_input())]),
             modify::batch_update,
+        ),
+        tool(
+            "viewport_get",
+            "Get current viewport position and zoom level.",
+            ("sync", "none"),
+            &[("webmcp", false)],
+            empty(),
+            viewport::viewport_get,
+        ),
+        tool(
+            "viewport_set",
+            "Set viewport position and zoom.",
+            ("sync", "view"),
+            &[],
+            S::Strict(vec![
+                ("x", tool_number(vec![desc("Center X")])),
+                ("y", tool_number(vec![desc("Center Y")])),
+                (
+                    "zoom",
+                    tool_number(vec![act(Act::MinVal(0.01)), desc("Zoom level")]),
+                ),
+            ]),
+            viewport::viewport_set,
+        ),
+        tool(
+            "viewport_zoom_to_fit",
+            "Zoom viewport to fit specified nodes.",
+            ("sync", "view"),
+            &[],
+            S::Strict(vec![(
+                "ids",
+                pipe(
+                    arr(S::Str),
+                    vec![act(Act::MinLen(1.0)), desc("Node IDs to fit in view")],
+                ),
+            )]),
+            viewport::viewport_zoom_to_fit,
+        ),
+        tool(
+            "lint",
+            "Check the design for accessibility and consistency issues: low text contrast, small touch targets and text, off-scale spacing and radius, colors that match a variable but are not bound, and structure hygiene. Findings are sorted by severity. A `fix` is safe to apply with lint_fix; `suggestions` change values and need judgment.",
+            ("sync", "none"),
+            &[],
+            S::Strict(vec![
+                (
+                    "ids",
+                    opt(described(
+                        arr(S::Str),
+                        "Layers to check, with their descendants (default: the current page)",
+                    )),
+                ),
+                (
+                    "preset",
+                    opt_default_text(
+                        described(
+                            S::Pick(lint::PRESETS.to_vec()),
+                            "Rule preset: recommended (default), strict, or accessibility (contrast, touch targets, text size)",
+                        ),
+                        "recommended",
+                    ),
+                ),
+                (
+                    "rules",
+                    opt(described(
+                        arr(S::Pick(lint::ALL_RULES.to_vec())),
+                        "Check only these rules of the preset",
+                    )),
+                ),
+                (
+                    "limit",
+                    opt_default(
+                        tool_number(vec![desc("Maximum results to return (default: 30)")]),
+                        30.0,
+                    ),
+                ),
+            ]),
+            lint::lint,
+        ),
+        tool(
+            "lint_fix",
+            "Apply lint fixes: bind colors to the variable they match and round geometry to whole pixels. With suggestions: true, also apply each finding’s first suggestion (snap radius and spacing to the scale, raise text to the minimum size, convert groups to frames, delete hidden layers). Returns what was applied and what remains.",
+            ("sync", "document"),
+            &[],
+            S::Strict(vec![
+                (
+                    "ids",
+                    opt(described(
+                        arr(S::Str),
+                        "Layers to check, with their descendants (default: the current page)",
+                    )),
+                ),
+                (
+                    "preset",
+                    opt_default_text(
+                        described(
+                            S::Pick(lint::PRESETS.to_vec()),
+                            "Rule preset: recommended (default), strict, or accessibility (contrast, touch targets, text size)",
+                        ),
+                        "recommended",
+                    ),
+                ),
+                (
+                    "rules",
+                    opt(described(
+                        arr(S::Pick(lint::ALL_RULES.to_vec())),
+                        "Check only these rules of the preset",
+                    )),
+                ),
+                (
+                    "suggestions",
+                    S::OptDefault(
+                        Box::new(described(
+                            S::Bool,
+                            "Also apply the first suggestion of each finding",
+                        )),
+                        JsValue::Bool(false),
+                    ),
+                ),
+            ]),
+            lint::lint_fix,
+        ),
+        tool(
+            "analyze_colors",
+            "Analyze color palette usage across the current page. Shows frequency, variable bindings, and optionally clusters similar colors.",
+            ("sync", "none"),
+            &[],
+            S::Strict(vec![
+                (
+                    "limit",
+                    opt_default(
+                        tool_number(vec![desc("Maximum results to return (default: 30)")]),
+                        30.0,
+                    ),
+                ),
+                (
+                    "show_similar",
+                    opt(described(
+                        S::Bool,
+                        "Include similar-color clusters for potential merging",
+                    )),
+                ),
+                (
+                    "threshold",
+                    opt(tool_number(vec![desc(
+                        "Distance threshold for clustering (0-50, default: 15)",
+                    )])),
+                ),
+            ]),
+            analyze::analyze_colors,
+        ),
+        tool(
+            "analyze_typography",
+            "Analyze typography usage across the current page. Shows font families, sizes, weights, and their frequencies.",
+            ("sync", "none"),
+            &[],
+            S::Strict(vec![
+                (
+                    "limit",
+                    opt_default(
+                        tool_number(vec![desc("Maximum results to return (default: 30)")]),
+                        30.0,
+                    ),
+                ),
+                (
+                    "group_by",
+                    opt(described(
+                        S::Pick(vec!["family", "size", "weight"]),
+                        "Group results by a property",
+                    )),
+                ),
+            ]),
+            analyze::analyze_typography,
         ),
     ];
     all.extend(super::table_c::tools());

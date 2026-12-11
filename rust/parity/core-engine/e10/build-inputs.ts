@@ -1962,7 +1962,534 @@ add(
 )
 add({ op: 'toolTable', names: ['query_nodes'] }, { op: 'toolSchema', name: 'query_nodes' })
 
+// 16. Lane E10d: the viewport tools (`tools/vector/viewport.ts`). Ids: Page 1 is 0:2; Far 0:3
+// (x 10, y 20, w 100, h 50), Near 0:4 (x 200, y 0, w 50, h 50), Tall 0:5 (rotated 90, w 20, h 60),
+// Dot 0:6, Locked 0:7.
+const VIEW_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Far', x: 10, y: 20, width: 100, height: 50 }), // 0:3
+  node('FRAME', P, { name: 'Near', x: 200, y: 0, width: 50, height: 50 }), // 0:4
+  node('RECTANGLE', P, { name: 'Tall', x: -30, y: 5, width: 20, height: 60, rotation: 90 }), // 0:5
+  node('ELLIPSE', P, { name: 'Dot', width: 0, height: 0 }), // 0:6
+  node('RECTANGLE', P, { name: 'Locked', locked: true, width: 7, height: 9 }) // 0:7
+]
+add(
+  ...VIEW_WORLD,
+  tool('viewport_get'),
+  tool('viewport_set', { x: 12, y: -4, zoom: 2 }),
+  tool('viewport_get'),
+  tool('viewport_set', { x: '3', y: '4', zoom: '0.5' }),
+  tool('viewport_set', { x: 1, y: 2 }),
+  tool('viewport_set', { x: 1, y: 2, zoom: 0 }),
+  tool('viewport_set', { x: 1, y: 2, zoom: 0.01 }),
+  tool('viewport_set', { x: 1, y: 2, zoom: 'zero' }),
+  tool('viewport_set', { x: 1, y: 2, zoom: 1, extra: 1 }),
+  tool('viewport_set'),
+  tool('viewport_set', 5),
+  { op: 'toolEvents' },
+  tool('viewport_zoom_to_fit', { ids: ['0:3'] }),
+  tool('viewport_get'),
+  tool('viewport_zoom_to_fit', { ids: ['0:4', '0:5'] }),
+  tool('viewport_zoom_to_fit', { ids: ['0:5'] }),
+  tool('viewport_zoom_to_fit', { ids: ['0:6'] }),
+  tool('viewport_zoom_to_fit', { ids: ['0:7'] }),
+  tool('viewport_zoom_to_fit', { ids: ['0:3', '0:99'] }),
+  tool('viewport_zoom_to_fit', { ids: ['0:99', '0:98'] }),
+  tool('viewport_zoom_to_fit', { ids: [] }),
+  tool('viewport_zoom_to_fit', {}),
+  tool('viewport_zoom_to_fit'),
+  tool('viewport_zoom_to_fit', { ids: '0:3' }),
+  tool('viewport_zoom_to_fit', { ids: [5] }),
+  tool('viewport_zoom_to_fit', { ids: ['0:3', '0:4'], extra: true }),
+  tool('viewport_zoom_to_fit', 5),
+  { op: 'toolEvents' },
+  tool('delete_node', { id: '0:3' }),
+  tool('viewport_zoom_to_fit', { ids: ['0:3', '0:4'] }),
+  { op: 'toolEvents' }
+)
+add(
+  ...VIEW_WORLD,
+  tool('viewport_zoom_to_fit', { ids: ['0:3', '0:4', '0:5'] }),
+  tool('viewport_get'),
+  tool('viewport_set', { x: 0, y: 0, zoom: 1 }),
+  tool('viewport_get')
+)
+add({ op: 'toolTable', names: ['viewport_get', 'viewport_set', 'viewport_zoom_to_fit'] })
+for (const name of ['viewport_get', 'viewport_set', 'viewport_zoom_to_fit']) add({ op: 'toolSchema', name })
+
+// 17. Lane E10d: lint and lint_fix (`tools/analyze/lint.ts`), on slice E7's linter. Ids: Page 1
+// is 0:2; Card 0:3 (children Label 0:4, Button 0:5, Rectangle 1 0:6, Group 0:7, Empty 0:8),
+// Hidden 0:9, Nested 0:10 with Inner 0:11.
+const LINT_WORLD: Op[] = [
+  node('FRAME', P, {
+    name: 'Card',
+    x: 10,
+    y: 20,
+    width: 300,
+    height: 200,
+    fills: [solid(1, 1, 1)],
+    cornerRadius: 7,
+    paddingTop: 3
+  }), // 0:3
+  node('TEXT', '0:3', {
+    name: 'Label',
+    text: 'Hello',
+    fontSize: 9,
+    x: 4,
+    width: 50,
+    height: 12,
+    fills: [solid(0.9, 0.9, 0.9)]
+  }), // 0:4
+  node('RECTANGLE', '0:3', {
+    name: 'Button',
+    width: 10,
+    height: 10,
+    fills: [solid(0, 0, 0.8)]
+  }), // 0:5
+  node('RECTANGLE', '0:3', {
+    name: 'Rectangle 1',
+    x: 12.3,
+    width: 100.5,
+    height: 40
+  }), // 0:6
+  node('GROUP', '0:3', { name: 'Group', width: 20, height: 20 }), // 0:7
+  node('FRAME', '0:3', { name: 'Empty' }), // 0:8
+  node('ELLIPSE', P, { name: 'Hidden', visible: false, width: 5, height: 5 }), // 0:9
+  node('FRAME', P, { name: 'Nested', width: 100, height: 100 }), // 0:10
+  node('RECTANGLE', '0:10', { name: 'Inner', width: 20.5, height: 6 }), // 0:11
+  node('FRAME', '0:11', { name: 'Deep', width: 20, height: 20 }) // 0:12
+]
+add(
+  ...LINT_WORLD,
+  tool('lint'),
+  tool('lint', { limit: 2 }),
+  tool('lint', { limit: 0 }),
+  tool('lint', { limit: -1 }),
+  tool('lint', { limit: 2.5 }),
+  tool('lint', { limit: 'x' }),
+  tool('lint', { limit: 1000 }),
+  tool('lint', { preset: 'strict' }),
+  tool('lint', { preset: 'accessibility' }),
+  tool('lint', { preset: 'nope' }),
+  tool('lint', { rules: ['no-groups'] }),
+  tool('lint', { rules: ['no-groups', 'pixel-perfect'] }),
+  tool('lint', { rules: [] }),
+  tool('lint', { rules: ['nope'] }),
+  tool('lint', { ids: ['0:3'] }),
+  tool('lint', { ids: [] }),
+  tool('lint', { ids: ['0:99'] }),
+  tool('lint', { ids: ['0:3', '0:4'] }),
+  tool('lint', { ids: [5] }),
+  tool('lint', { extra: 1 }),
+  tool('lint', 5),
+  tool('delete_node', { id: '0:9' }),
+  tool('lint', { preset: 'strict' }),
+  { op: 'toolEvents' }
+)
+add(
+  ...LINT_WORLD,
+  tool('lint_fix'),
+  tool('lint'),
+  tool('lint', { preset: 'strict' })
+)
+add(
+  ...LINT_WORLD,
+  tool('lint_fix', { suggestions: true }),
+  tool('lint'),
+  tool('lint', { preset: 'strict' }),
+  tool('lint', { preset: 'accessibility' })
+)
+add(
+  ...LINT_WORLD,
+  tool('lint_fix', { suggestions: false, ids: ['0:3'], rules: ['pixel-perfect'] }),
+  tool('lint', { rules: ['pixel-perfect'] }),
+  tool('lint_fix', { suggestions: true, ids: ['0:10'] }),
+  tool('lint', { ids: ['0:10'] })
+)
+add(
+  ...LINT_WORLD,
+  tool('lint_fix', { suggestions: 'yes' }),
+  tool('lint_fix', { ids: [] }),
+  tool('lint_fix', { preset: 'nope' }),
+  tool('lint_fix', { rules: ['nope'] }),
+  tool('lint_fix', { extra: 1 }),
+  tool('lint_fix', { suggestions: true, rules: [] }),
+  tool('lint_fix', { limit: 1 }),
+  { op: 'toolEvents' }
+)
+add({ op: 'toolTable', names: ['lint', 'lint_fix'] })
+for (const name of ['lint', 'lint_fix']) add({ op: 'toolSchema', name })
+
+// 18. Lane E10d: analyze_colors and analyze_typography (`tools/analyze/`). Ids: Page 1 is 0:2;
+// collection 0:3 (mode 0:4), brand 0:5, ink 0:6; Card 0:7 (Label 0:8, Dot 0:9, Near 0:10,
+// Hidden 0:11), Quote 0:12, Extra 0:13.
+const ANALYZE_WORLD: Op[] = [
+  tool('create_collection', { name: 'Colors' }), // 0:3
+  tool('create_variable', { name: 'brand', type: 'COLOR', collection_id: '0:3', value: '#4F46E5' }), // 0:5
+  tool('create_variable', { name: 'ink', type: 'COLOR', collection_id: '0:3', value: '#111111' }), // 0:6
+  node('FRAME', P, {
+    name: 'Card',
+    width: 200,
+    height: 120,
+    fills: [solid(0.31, 0.27, 0.9)],
+    strokes: [{ ...solid(0.07, 0.07, 0.07), weight: 1, align: 'INSIDE' }]
+  }), // 0:7
+  node('TEXT', '0:7', {
+    name: 'Label',
+    text: 'Hello',
+    fontFamily: 'Inter',
+    fontSize: 14,
+    fontWeight: 600,
+    lineHeight: { value: 150, unit: 'PERCENT' },
+    width: 40,
+    height: 20,
+    fills: [solid(0.31, 0.27, 0.9)]
+  }), // 0:8
+  node('RECTANGLE', '0:7', {
+    name: 'Dot',
+    width: 10,
+    height: 10,
+    fills: [solid(0.31, 0.27, 0.9), solid(0.32, 0.27, 0.9)]
+  }), // 0:9
+  node('RECTANGLE', '0:7', {
+    name: 'Near',
+    width: 10,
+    height: 10,
+    fills: [solid(0.33, 0.28, 0.91)],
+    strokes: [{ ...solid(0.31, 0.27, 0.9), weight: 1, align: 'INSIDE', visible: false }]
+  }), // 0:10
+  node('RECTANGLE', '0:7', {
+    name: 'Hidden',
+    width: 10,
+    height: 10,
+    fills: [{ ...solid(0.9, 0.1, 0.1), visible: false }]
+  }), // 0:11
+  node('TEXT', P, {
+    name: 'Quote',
+    text: 'World',
+    fontFamily: 'Inter',
+    fontSize: 14,
+    fontWeight: 600,
+    lineHeight: { value: 150, unit: 'PERCENT' },
+    width: 40,
+    height: 20
+  }), // 0:12
+  node('TEXT', P, {
+    name: 'Extra',
+    text: 'Third',
+    fontFamily: 'Mono',
+    fontSize: 12,
+    fontWeight: 400,
+    lineHeight: { value: 16, unit: 'PIXELS' },
+    width: 30,
+    height: 16
+  }) // 0:13
+]
+add(
+  ...ANALYZE_WORLD,
+  tool('bind_variable', { node_id: '0:7', field: 'fills/0/color', variable_id: '0:5' }),
+  tool('bind_variable', { node_id: '0:7', field: 'strokes/0/color', variable_id: '0:6' }),
+  tool('analyze_colors'),
+  tool('analyze_colors', { limit: 1 }),
+  tool('analyze_colors', { limit: 0 }),
+  tool('analyze_colors', { limit: -1 }),
+  tool('analyze_colors', { limit: 2.5 }),
+  tool('analyze_colors', { limit: 'x' }),
+  tool('analyze_colors', { limit: 1000 }),
+  tool('analyze_colors', { show_similar: true }),
+  tool('analyze_colors', { show_similar: false }),
+  tool('analyze_colors', { show_similar: 'yes' }),
+  tool('analyze_colors', { show_similar: true, threshold: 1 }),
+  tool('analyze_colors', { show_similar: true, threshold: 50 }),
+  tool('analyze_colors', { show_similar: true, threshold: 0 }),
+  tool('analyze_colors', { threshold: 'x' }),
+  tool('analyze_colors', { extra: 1 }),
+  tool('analyze_colors', 5),
+  { op: 'toolEvents' }
+)
+add(
+  ...ANALYZE_WORLD,
+  tool('analyze_typography'),
+  tool('analyze_typography', { limit: 1 }),
+  tool('analyze_typography', { limit: 0 }),
+  tool('analyze_typography', { limit: 'x' }),
+  tool('analyze_typography', { group_by: 'family' }),
+  tool('analyze_typography', { group_by: 'size' }),
+  tool('analyze_typography', { group_by: 'weight' }),
+  tool('analyze_typography', { group_by: 'x' }),
+  tool('analyze_typography', { group_by: 'family', limit: 1 }),
+  tool('analyze_typography', { extra: 1 }),
+  tool('analyze_typography', 5),
+  tool('delete_node', { id: '0:12' }),
+  tool('analyze_typography'),
+  { op: 'toolEvents' }
+)
+add({ op: 'toolTable', names: ['analyze_colors', 'analyze_typography'] })
+for (const name of ['analyze_colors', 'analyze_typography']) add({ op: 'toolSchema', name })
+
+// 19. `set_reactions`: the plugin shape checked, resolved and written (`figma-api/reactions.ts`).
+const REACTIONS_WORLD: Op[] = [
+  node('FRAME', P, { name: 'Home', x: 0, y: 0, width: 300, height: 200 }), // 0:3
+  node('FRAME', P, { name: 'Detail', x: 400, y: 0, width: 300, height: 200 }), // 0:4
+  node('RECTANGLE', '0:3', { name: 'Button', x: 10, y: 10, width: 80, height: 30 }), // 0:5
+  node('COMPONENT_SET', P, { name: 'States', x: 0, y: 400, width: 200, height: 100 }), // 0:6
+  node('COMPONENT', '0:6', { name: 'State=Default', width: 80, height: 30 }), // 0:7
+  node('COMPONENT', '0:6', { name: 'State=Hover', width: 80, height: 30 }), // 0:8
+  node('COMPONENT_SET', P, { name: 'Sizes', x: 400, y: 400, width: 200, height: 100 }), // 0:9
+  node('COMPONENT', '0:9', { name: 'Size=Large', width: 80, height: 30 }), // 0:10
+  node('COMPONENT', '0:9', { name: 'Size=Large', width: 60, height: 30 }), // 0:11
+  node('INSTANCE', P, { name: 'Copy', componentId: '0:7', x: 0, y: 600 }), // 0:12
+  node('FRAME', P, { name: 'Scroller', x: 700, y: 0, width: 200, height: 200 }), // 0:13
+  node('RECTANGLE', '0:13', { name: 'Deep', x: 10, y: 10, width: 40, height: 40 }), // 0:14
+  node('RECTANGLE', P, { name: 'Elsewhere', x: 900, y: 0, width: 40, height: 40 }) // 0:15
+]
+const navigate = (destinationId: string, extra: Op = {}): Op => ({
+  type: 'NODE',
+  destinationId,
+  navigation: 'NAVIGATE',
+  ...extra
+})
+const click = (actions: Op[], extra: Op = {}): Op => ({
+  trigger: { type: 'ON_CLICK' },
+  actions,
+  ...extra
+})
+const reactions = (value: unknown): Op => ({ reactions: value })
+add(
+  ...REACTIONS_WORLD,
+  tool('set_reactions', { id: '0:3', ...reactions([click([navigate('0:4')])]) }),
+  tool('get_reactions', { id: '0:3' }),
+  tool('get_node', { id: '0:3', depth: 0 }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([navigate('0:4', { transition: { type: 'DISSOLVE', duration: 0.3 } })]),
+      {
+        trigger: { type: 'AFTER_TIMEOUT', timeout: 1.5 },
+        actions: [
+          navigate('0:4', {
+            navigation: 'OVERLAY',
+            overlayRelativePosition: 'TOP_RIGHT',
+            transition: { type: 'SMART_ANIMATE', duration: 0.2, easing: { type: 'EASE_IN' } }
+          })
+        ]
+      },
+      {
+        trigger: { type: 'MOUSE_ENTER' },
+        actions: [{ type: 'BACK' }, { type: 'CLOSE' }]
+      },
+      {
+        trigger: { type: 'MOUSE_LEAVE', delay: 0.1, deprecatedVersion: true },
+        actions: [{ type: 'BACK' }]
+      }
+    ])
+  }),
+  tool('get_reactions', { id: '0:3' }),
+  tool('set_reactions', { id: '0:3', ...reactions([click([navigate('0:4')])]) }),
+  tool('set_reactions', { id: '0:3', ...reactions([]) }),
+  tool('get_reactions', { id: '0:3' }),
+  { op: 'toolEvents' }
+)
+add(
+  ...REACTIONS_WORLD,
+  tool('set_reactions', { id: '0:5', ...reactions([click([navigate('0:4', { navigation: 'SCROLL_TO' })])]) }),
+  tool('get_reactions', { id: '0:5' }),
+  tool('set_reactions', { id: '0:13', ...reactions([click([navigate('0:14', { navigation: 'SCROLL_TO' })])]) }),
+  tool('get_reactions', { id: '0:13' }),
+  tool('set_reactions', { id: '0:3', ...reactions([click([navigate('0:7', { navigation: 'SCROLL_TO' })])]) }),
+  tool('set_reactions', { id: '0:4', ...reactions([click([navigate('0:31')])]) }),
+  tool('set_reactions', { id: '0:4', ...reactions([click([navigate('0:5')])]) }),
+  tool('set_reactions', { id: '0:5', ...reactions([click([navigate('0:15')])]) }),
+  tool('set_reactions', { id: '9:9', ...reactions([click([navigate('0:4')])]) }),
+  tool('get_reactions', { id: '9:9' })
+)
+add(
+  ...REACTIONS_WORLD,
+  tool('set_reactions', {
+    id: '0:8',
+    ...reactions([
+      click([
+        navigate('', {
+          navigation: 'CHANGE_TO',
+          variantProperties: { State: 'Hover' },
+          destinationId: undefined
+        })
+      ])
+    ])
+  }),
+  tool('get_reactions', { id: '0:8' }),
+  tool('set_reactions', {
+    id: '0:8',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO', variantProperties: { State: 'Nope' } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:8',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO', variantProperties: { State: 'Default' } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:5',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO', variantProperties: { State: 'Hover' } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:10',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO', variantProperties: { Size: 'Large' } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:10',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO', variantProperties: { Size: 'Small' } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:10',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO', destinationId: '0:11' }])])
+  }),
+  tool('get_reactions', { id: '0:10' }),
+  tool('set_reactions', {
+    id: '0:8',
+    ...reactions([click([navigate('0:10', { navigation: 'CHANGE_TO' })])])
+  })
+)
+add(
+  ...REACTIONS_WORLD,
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([
+        { type: 'NODE', destinationId: '0:4', navigation: 'NAVIGATE', variantProperties: { State: 'Hover' } }
+      ])
+    ])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'NODE', navigation: 'NAVIGATE', variantProperties: { State: 'Hover' } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'NODE', navigation: 'NAVIGATE' }])])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'NODE', navigation: 'CHANGE_TO' }])])
+  }),
+  tool('set_reactions', { id: '0:3', ...reactions([click([])]) }),
+  tool('set_reactions', { id: '0:3', ...reactions([{ trigger: { type: 'ON_CLICK' }, actions: [navigate('0:4')], extra: 1 }]) }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([{ trigger: { type: 'ON_DRAG' }, actions: [{ type: 'BACK' }] }])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'URL', url: 'https://x.test' }] }])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([{ trigger: { type: 'ON_CLICK' }, actions: [navigate('0:4', { extra: true })] }])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([{ trigger: { type: 'ON_CLICK' }, actions: [navigate('0:4', { navigation: 'JUMP' })] }])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([navigate('0:4', { transition: { type: 'DISSOLVE', duration: -1 } })])
+    ])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([navigate('0:4', { transition: { type: 'DISSOLVE', duration: 0.1, easing: { type: 'NOPE' } } })])
+    ])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'NODE', navigation: 'NAVIGATE', variantProperties: {} }])])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'NODE', navigation: 'NAVIGATE', variantProperties: { State: 1 } }])])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'NODE', navigation: 'NAVIGATE', overlayRelativePosition: 'NOWHERE' }])])
+  }),
+  tool('set_reactions', { id: '0:3', reactions: 'x' }),
+  tool('set_reactions', { id: '0:3' }),
+  tool('set_reactions', { id: '0:3', reactions: [], extra: 1 }),
+  tool('set_reactions', { id: '0:3', ...reactions([{ trigger: 'ON_CLICK', actions: [] }]) }),
+  tool('set_reactions'),
+  tool('set_reactions', 5)
+)
+add(
+  ...REACTIONS_WORLD,
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([
+        { type: 'SET_VARIABLE', variableId: '1:1', variableValue: { kind: 'number', value: 2 } },
+        { type: 'SET_VARIABLE', variableValue: { kind: 'expression', fn: 'ADDITION', args: [{ kind: 'number', value: 1 }, { kind: 'number', value: 2 }] } },
+        { type: 'SET_VARIABLE', variableValue: { kind: 'color', value: { r: 1, g: 0.5, b: 0, a: 0.5 } } },
+        { type: 'SET_VARIABLE', variableValue: { kind: 'alias', variableId: '1:2' } },
+        { type: 'SET_VARIABLE_MODE' },
+        { type: 'SET_VARIABLE_MODE', variableCollectionId: '1:1', variableModeId: '1:2' },
+        {
+          type: 'CONDITIONAL',
+          conditionalBlocks: [
+            { condition: { kind: 'boolean', value: true }, actions: [{ type: 'BACK' }] },
+            { actions: [{ type: 'SET_VARIABLE', variableValue: { kind: 'string', value: 'x' } }] }
+          ]
+        }
+      ])
+    ])
+  }),
+  tool('get_reactions', { id: '0:3' }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([
+        {
+          type: 'CONDITIONAL',
+          conditionalBlocks: [{ actions: [{ type: 'URL', url: 'https://x.test' }] }]
+        }
+      ])
+    ])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([
+        {
+          type: 'CONDITIONAL',
+          conditionalBlocks: [{ actions: [{ type: 'NOPE' }] }]
+        }
+      ])
+    ])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([
+      click([{ type: 'SET_VARIABLE', variableValue: { kind: 'color', value: { r: 2, g: 0, b: 0 } } }])
+    ])
+  }),
+  tool('set_reactions', {
+    id: '0:3',
+    ...reactions([click([{ type: 'SET_VARIABLE', variableValue: { kind: 'expression', fn: 'NOPE', args: [] } }])])
+  })
+)
+add(
+  ...REACTIONS_WORLD,
+  tool('set_reactions', { id: '0:12', ...reactions([click([navigate('0:4')])]) }),
+  tool('get_reactions', { id: '0:12' }),
+  tool('set_reactions', { id: '0:12', ...reactions([click([navigate('0:4')])]) }),
+  tool('get_reactions', { id: '0:12' }),
+  tool('delete_node', { id: '0:4' }),
+  tool('get_reactions', { id: '0:3' }),
+  tool('set_reactions', { id: '0:12', ...reactions([click([navigate('0:4')])]) })
+)
+add({ op: 'toolTable', names: ['set_reactions'] })
+add({ op: 'toolSchema', name: 'set_reactions' })
+
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)
+
+

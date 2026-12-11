@@ -1,0 +1,40 @@
+[package]
+name = "core-fig-patch"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Graph-level `.fig` patched write, variable export, archive change tracking, and parity driver ops (`packages/core/src/io/formats/fig/export/**`)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+emit = { path = "../emit" }
+fflate = { path = "../fflate" }
+fig-kiwi = { path = "../fig-kiwi" }
+fig-patch = { path = "../fig-patch" }
+fig-session = { path = "../fig-session" }
+indexmap = "2"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+kiwi = { path = "../kiwi" }
+pairdraw-fig-graph = { path = "../fig-graph" }
+pairdraw-pen = { path = "../pen" }
+pairdraw-scene-graph = { path = "../scene-graph" }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+sg-images = { path = "../sg-images" }
+sg-instance-ops = { path = "../sg-instance-ops" }
+sg-order-keys = { path = "../sg-order-keys" }
+sg-script = { path = "../sg-script" }
+sg-variable-ops = { path = "../sg-variable-ops" }
+sha2 = "0.10"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

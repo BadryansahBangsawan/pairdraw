@@ -300,6 +300,27 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 g, &page,
             )))
         })()),
+        "resolvePlayState" => Some((|| {
+            let root = text(op, "rootId")?;
+            let states = match field(op, "states") {
+                None => Vec::new(),
+                Some(Json::Obj(entries)) => entries
+                    .iter()
+                    .map(|(path, state)| Ok((JsString(path.clone()), play::read_state(state)?)))
+                    .collect::<R<_>>()?,
+                Some(_) => return Err(invalid("\"states\" is not an object")),
+            };
+            let mut state = crate::layout::State::default();
+            let graph = play::resolve_play_state(&mut state, g, &root, &states)?;
+            let mut ids: Vec<JsString> = graph.nodes().map(crate::node_id).collect();
+            ids.sort_by(|a, b| a.0.cmp(&b.0));
+            let nodes: Vec<String> = ids
+                .iter()
+                .filter_map(|id| graph.node(id))
+                .map(scene_graph::types::encode_node)
+                .collect();
+            Ok(format!("[{}]", nodes.join(",")))
+        })()),
         "editorAddPropertyDefinition" => Some((|| {
             let set = text(op, "setId")?;
             let name = text(op, "name")?;

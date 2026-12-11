@@ -14,13 +14,19 @@ use fig_graph::export::context::{
 };
 use fig_graph::export::scene_node_to_kiwi_with_context;
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
+use fig_graph::variable_bindings::variable_alias;
 use fig_kiwi::container::Kind;
 use fig_kiwi::write::{ArchiveInput, write_fig_archive};
+use fig_patch::{FigUnreadVariable, append_fig_record_bytes, fig_record_bytes};
 use indexmap::IndexMap;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::variables::formula::check::infer_type;
+use scene_graph::scene::variables::formula::tree::{FormulaNode, Literal};
+use scene_graph::scene::variables::model::Operand;
+use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variable};
 use scene_graph::types::{
-    ComponentPropertyDefinition, JsString, NodeType, PluginDataEntry, SceneNode,
+    Color, ComponentPropertyDefinition, Field, JsString, NodeType, PluginDataEntry, SceneNode,
 };
 
 use super::fig;
@@ -28,9 +34,9 @@ use crate::R;
 
 /// `CANVAS_BG_COLOR` (`constants.ts`).
 const CANVAS_BG: [(&str, f64); 4] = [("r", 0.96), ("g", 0.96), ("b", 0.96), ("a", 1.0)];
-const UNTITLED_FILE_NAME: &str = "Untitled";
+pub(crate) const UNTITLED_FILE_NAME: &str = "Untitled";
 /// The 1x1 placeholder PNG `setup.ts` writes when no thumbnail is drawn.
-const THUMBNAIL_1X1: [u8; 70] = [
+pub(crate) const THUMBNAIL_1X1: [u8; 70] = [
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
     0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0xfc, 0xff, 0x9f, 0xa1,
@@ -65,8 +71,38 @@ fn identity_transform() -> JsValue {
     ]))
 }
 
+fn sanitize_nan_guid(guid: Guid) -> Guid {
+    Guid {
+        session_id: if guid.session_id.is_nan() {
+            0.0
+        } else {
+            guid.session_id
+        },
+        local_id: if guid.local_id.is_nan() {
+            0.0
+        } else {
+            guid.local_id
+        },
+    }
+}
+
 fn guid_value(guid: Guid) -> JsValue {
-    JsValue::Object(guid.to_js_object())
+    JsValue::Object(sanitize_nan_guid(guid).to_js_object())
+}
+
+fn variable_alias_kiwi(g: &Graph, id: &JsString, ids: &IndexMap<JsString, Guid>) -> JsObject {
+    let mut out = variable_alias(g, id, Some(ids));
+    if let Some(JsValue::Object(mut guid)) = out.get("guid").cloned() {
+        for field in ["sessionID", "localID"] {
+            if let Some(JsValue::Number(v)) = guid.get(field)
+                && v.is_nan()
+            {
+                guid.insert(field, n(0.0));
+            }
+        }
+        out.insert("guid", JsValue::Object(guid));
+    }
+    out
 }
 
 /// `makeDocumentNodeChange(guid, colorSpace)`.
@@ -133,30 +169,43 @@ fn key_of(guid: &Guid) -> String {
 }
 
 /// One canvas record and the page it writes: `page` is `None` for the internal canvas a write adds.
-struct CanvasEntry {
-    page: Option<JsString>,
-    internal_only: bool,
-    guid: Guid,
-    nc: JsObject,
+pub(crate) struct CanvasEntry {
+    pub(crate) page: Option<JsString>,
+    pub(crate) internal_only: bool,
+    pub(crate) guid: Guid,
+    pub(crate) nc: JsObject,
+}
+
+/// `FigExportSetupOptions` (`setup.ts:393`).
+#[derive(Default)]
+pub(crate) struct SetupOptions<'a> {
+    pub(crate) archive_record_ids: &'a [String],
+    pub(crate) next_local_id: Option<f64>,
+    pub(crate) blobs: Option<Vec<Vec<u8>>>,
+    pub(crate) record_owners: Option<&'a IndexMap<JsString, JsString>>,
+    pub(crate) archive_resource_ids: Option<&'a HashSet<String>>,
+    pub(crate) unread_variables: &'a [FigUnreadVariable],
 }
 
 /// What one write shares across every record: `FigExportSetup`.
-struct Setup<'g> {
-    g: &'g Graph,
-    document_nc: JsObject,
-    local_id: f64,
-    blobs: Vec<Vec<u8>>,
-    canvases: Vec<CanvasEntry>,
-    internal_canvas: Option<Guid>,
-    node_id_to_guid: IndexMap<JsString, Guid>,
-    assigned: HashSet<String>,
-    var_id_to_guid: IndexMap<JsString, Guid>,
-    mode_id_to_guid: IndexMap<JsString, Guid>,
-    property_id_to_guid: IndexMap<JsString, Guid>,
-    font_digest_map: IndexMap<JsString, Vec<u8>>,
-    glyph_blob_map: HashMap<String, usize>,
-    blob_index_by_hex: HashMap<String, usize>,
-    component_defs: IndexMap<JsString, ComponentPropertyDefinition>,
+pub(crate) struct Setup<'g> {
+    pub(crate) g: &'g Graph,
+    pub(crate) doc_guid: Guid,
+    pub(crate) document_nc: JsObject,
+    pub(crate) local_id: f64,
+    pub(crate) blobs: Vec<Vec<u8>>,
+    pub(crate) canvases: Vec<CanvasEntry>,
+    pub(crate) internal_canvas: Option<Guid>,
+    pub(crate) node_id_to_guid: IndexMap<JsString, Guid>,
+    pub(crate) assigned: HashSet<String>,
+    pub(crate) var_id_to_guid: IndexMap<JsString, Guid>,
+    pub(crate) mode_id_to_guid: IndexMap<JsString, Guid>,
+    pub(crate) property_id_to_guid: IndexMap<JsString, Guid>,
+    pub(crate) font_digest_map: IndexMap<JsString, Vec<u8>>,
+    pub(crate) glyph_blob_map: HashMap<String, usize>,
+    pub(crate) blob_index_by_hex: HashMap<String, usize>,
+    pub(crate) component_defs: IndexMap<JsString, ComponentPropertyDefinition>,
+    pub(crate) record_owners: Option<IndexMap<JsString, JsString>>,
 }
 
 fn source_id(node: &SceneNode) -> Option<&JsString> {
@@ -202,18 +251,21 @@ fn saved_from_file(node: &SceneNode) -> bool {
         || parse_guid_or_null(&source.to_string()).is_some()
 }
 
-/// `assignVariableGuid(id, counter, assigned, nodeSourceGuidValues)` with every id kept.
-fn assign_variable_guid(
+/// `assignVariableGuid(id, counter, assigned, nodeSourceGuidValues, keepsGuid)`.
+fn assign_variable_guid_with(
     id: &JsString,
     counter: &mut f64,
     assigned: &mut HashSet<String>,
     source_guids: &HashSet<JsString>,
+    keeps_guid: &dyn Fn(&str, &HashSet<String>) -> bool,
 ) -> Guid {
-    if let Some(own) = parse_guid_or_null(&id.to_string())
-        && !assigned.contains(&id.to_string())
+    let text = id.to_string();
+    if keeps_guid(&text, assigned)
+        && let Some(own) = parse_guid_or_null(&text)
+        && !assigned.contains(&text)
         && !source_guids.contains(id)
     {
-        assigned.insert(id.to_string());
+        assigned.insert(text);
         return own;
     }
     let guid = Guid {
@@ -223,6 +275,40 @@ fn assign_variable_guid(
     *counter += 1.0;
     assigned.insert(key_of(&guid));
     guid
+}
+
+/// `assignVariableGuids` (`variables.ts:56`).
+fn assign_variable_guids(
+    g: &Graph,
+    counter: &mut f64,
+    var_id_to_guid: &mut IndexMap<JsString, Guid>,
+    mode_id_to_guid: &mut IndexMap<JsString, Guid>,
+    assigned: &mut HashSet<String>,
+    source_guids: &HashSet<JsString>,
+    keeps_guid: &dyn Fn(&str, &HashSet<String>) -> bool,
+) {
+    for (col_id, col) in g.vars().collections() {
+        let col_guid =
+            assign_variable_guid_with(col_id, counter, assigned, source_guids, keeps_guid);
+        var_id_to_guid.insert(col_id.clone(), col_guid);
+        for mode in &col.modes {
+            let mode_guid = assign_variable_guid_with(
+                &mode.mode_id,
+                counter,
+                assigned,
+                source_guids,
+                keeps_guid,
+            );
+            mode_id_to_guid.insert(mode.mode_id.clone(), mode_guid);
+        }
+        let mut var_ids: Vec<JsString> = col.variable_ids.clone();
+        var_ids.extend(g.deleted_variables_of(col_id));
+        for var_id in &var_ids {
+            let var_guid =
+                assign_variable_guid_with(var_id, counter, assigned, source_guids, keeps_guid);
+            var_id_to_guid.insert(var_id.clone(), var_guid);
+        }
+    }
 }
 
 fn first_unclaimed_local_id(g: &Graph, property_ids: &[JsString]) -> f64 {
@@ -311,11 +397,8 @@ fn page_node<'g>(g: &'g Graph, id: &JsString) -> R<&'g SceneNode> {
 }
 
 impl<'g> Setup<'g> {
-    /// `prepareFigExport(graph, runtime, {})`.
-    fn prepare(g: &'g Graph) -> R<Self> {
-        if !g.vars().collections().is_empty() || !g.vars().variables().is_empty() {
-            return Err(unported("variable collections"));
-        }
+    /// `prepareFigExport(graph, runtime, options)`.
+    pub(crate) fn prepare_with(g: &'g Graph, options: &SetupOptions<'_>) -> R<Self> {
         if g.nodes()
             .any(|node| scene_graph::scene::behaviours::read_behaviour(node).is_some())
         {
@@ -343,6 +426,14 @@ impl<'g> Setup<'g> {
         let mut node_id_to_guid: IndexMap<JsString, Guid> = IndexMap::new();
         let mut assigned: HashSet<String> = HashSet::new();
         assigned.insert(key_of(&doc_guid));
+        for unread in options.unread_variables {
+            if let Some(guid) = unread.record.get("guid").and_then(|v| match v {
+                JsValue::Object(o) => Guid::from_js_object(o),
+                _ => None,
+            }) {
+                assigned.insert(key_of(&guid));
+            }
+        }
         let source_guids: HashSet<JsString> =
             g.nodes().filter_map(|n| source_id(n).cloned()).collect();
         let mut owners: HashMap<JsString, JsString> = HashMap::new();
@@ -351,6 +442,11 @@ impl<'g> Setup<'g> {
                 owners.insert(source.clone(), node_id(node));
             }
         }
+        let archive_record_ids: HashSet<&str> = options
+            .archive_record_ids
+            .iter()
+            .map(String::as_str)
+            .collect();
         let property_ids = collect_component_property_ids(g);
         let mut claimed = property_ids.clone();
         claimed.extend(
@@ -358,7 +454,9 @@ impl<'g> Setup<'g> {
                 .iter()
                 .map(|key| JsString(key.encode_utf16().collect())),
         );
-        counter = counter.max(first_unclaimed_local_id(g, &claimed));
+        counter = counter
+            .max(first_unclaimed_local_id(g, &claimed))
+            .max(options.next_local_id.unwrap_or(0.0));
 
         // buildCanvasEntries
         let mut canvases: Vec<CanvasEntry> = Vec::new();
@@ -434,7 +532,9 @@ impl<'g> Setup<'g> {
             .nodes()
             .any(|node| node.shared_style_type.value().is_some_and(Option::is_some));
         let has_slot_content = g.nodes().any(|node| g.owns_slot_content(node, None));
-        if (has_shared_styles || has_slot_content) && internal_canvas.is_none() {
+        let has_variables =
+            !g.vars().collections().is_empty() || !options.unread_variables.is_empty();
+        if (has_variables || has_shared_styles || has_slot_content) && internal_canvas.is_none() {
             let guid = Guid {
                 session_id: 0.0,
                 local_id: counter,
@@ -459,9 +559,46 @@ impl<'g> Setup<'g> {
             });
         }
 
+        // Archive records keep their GUIDs: claim them before any copy that kept one can.
+        if let Some(rec_owners) = options.record_owners {
+            for (guid_str, nid) in rec_owners {
+                if node_id_to_guid.contains_key(nid) || g.node(nid).is_none() {
+                    continue;
+                }
+                let text = guid_str.to_string();
+                node_id_to_guid.insert(nid.clone(), string_to_guid(&text));
+                assigned.insert(text);
+            }
+        }
+
+        let mut var_id_to_guid: IndexMap<JsString, Guid> = IndexMap::new();
+        let mut mode_id_to_guid: IndexMap<JsString, Guid> = IndexMap::new();
+        assign_variable_guids(
+            g,
+            &mut counter,
+            &mut var_id_to_guid,
+            &mut mode_id_to_guid,
+            &mut assigned,
+            &source_guids,
+            &|id, cur_assigned| match options.archive_resource_ids {
+                None => true,
+                Some(archived) => {
+                    archived.contains(id)
+                        || (!archive_record_ids.contains(id)
+                            && own_guid(&JsString::from(id), &owners, cur_assigned).is_some())
+                }
+            },
+        );
+
         let mut property_id_to_guid: IndexMap<JsString, Guid> = IndexMap::new();
         for id in &property_ids {
-            let guid = assign_variable_guid(id, &mut counter, &mut assigned, &source_guids);
+            let guid = assign_variable_guid_with(
+                id,
+                &mut counter,
+                &mut assigned,
+                &source_guids,
+                &|_, _| true,
+            );
             property_id_to_guid.insert(id.clone(), guid);
         }
         // assignOwnLayerGuids
@@ -479,31 +616,35 @@ impl<'g> Setup<'g> {
 
         Ok(Self {
             g,
+            doc_guid,
             document_nc,
             local_id: counter,
-            blobs: Vec::new(),
+            blobs: options.blobs.clone().unwrap_or_default(),
             canvases,
             internal_canvas,
             node_id_to_guid,
             assigned,
-            var_id_to_guid: IndexMap::new(),
-            mode_id_to_guid: IndexMap::new(),
+            var_id_to_guid,
+            mode_id_to_guid,
             property_id_to_guid,
             font_digest_map: IndexMap::new(),
             glyph_blob_map: HashMap::new(),
             blob_index_by_hex: HashMap::new(),
             component_defs: fig_graph::export_index::build_component_prop_index(g),
+            record_owners: options.record_owners.cloned(),
         })
     }
 
     /// `sceneNodeToKiwi(node, parent, index, counter, graph, blobs, recordOptions)` over the
     /// shared maps: they go into the call's context and come back out of it.
-    fn node_records(
+    pub(crate) fn node_records_with(
         &mut self,
         node: &SceneNode,
         parent: Guid,
         index: usize,
-        slot_records: &mut Vec<JsObject>,
+        slot_records: Option<&mut Vec<JsObject>>,
+        order_keys: Option<&IndexMap<JsString, JsString>>,
+        write_children: Option<bool>,
     ) -> R<Vec<JsObject>> {
         let options = SceneNodeToKiwiOptions {
             node_id_to_guid: Some(std::mem::take(&mut self.node_id_to_guid)),
@@ -515,7 +656,10 @@ impl<'g> Setup<'g> {
             component_property_definitions_by_id: Some(std::mem::take(&mut self.component_defs)),
             mode_id_to_guid: Some(std::mem::take(&mut self.mode_id_to_guid)),
             property_id_to_guid: Some(std::mem::take(&mut self.property_id_to_guid)),
-            collect_slot_content_records: true,
+            collect_slot_content_records: slot_records.is_some(),
+            record_owners: self.record_owners.clone(),
+            order_keys: order_keys.cloned(),
+            write_children,
             ..SceneNodeToKiwiOptions::default()
         };
         let blobs = std::mem::take(&mut self.blobs);
@@ -533,8 +677,20 @@ impl<'g> Setup<'g> {
         self.component_defs = std::mem::take(&mut ctx.component_property_definitions_by_id);
         self.mode_id_to_guid = ctx.mode_id_to_guid.take().unwrap_or_default();
         self.property_id_to_guid = std::mem::take(&mut ctx.property_id_to_guid);
-        slot_records.extend(ctx.slot_content_records.take().unwrap_or_default());
+        if let Some(slots) = slot_records {
+            slots.extend(ctx.slot_content_records.take().unwrap_or_default());
+        }
         records
+    }
+
+    fn node_records(
+        &mut self,
+        node: &SceneNode,
+        parent: Guid,
+        index: usize,
+        slot_records: &mut Vec<JsObject>,
+    ) -> R<Vec<JsObject>> {
+        self.node_records_with(node, parent, index, Some(slot_records), None, None)
     }
 }
 
@@ -585,7 +741,7 @@ fn count_canvas_children(changes: &[JsObject], canvas: Guid) -> usize {
 }
 
 /// `needsShaping(graph)`: text the TS writer shapes with CanvasKit.
-fn needs_shaping(g: &Graph) -> bool {
+pub(crate) fn needs_shaping(g: &Graph) -> bool {
     g.nodes().any(|node| {
         is_text(node)
             && node.text.value().is_some_and(|t| !t.0.is_empty())
@@ -598,7 +754,7 @@ fn needs_shaping(g: &Graph) -> bool {
 }
 
 /// `placeSlotContent(records, canvas, firstIndex, fractionalPosition)`.
-fn place_slot_content(records: &mut [JsObject], canvas: Guid, first: usize) -> R<()> {
+pub(crate) fn place_slot_content(records: &mut [JsObject], canvas: Guid, first: usize) -> R<()> {
     let mut index = first;
     for record in records {
         if matches!(record.get("isSlotContent"), Some(JsValue::Bool(true))) {
@@ -641,7 +797,7 @@ fn node_changes_message(mut changes: Vec<JsObject>, blobs: &[Vec<u8>]) -> JsValu
 }
 
 /// `getPageColor(page)` for a page with no stored background paints.
-fn page_color(page: Option<&SceneNode>) -> R<[f64; 4]> {
+pub(crate) fn page_color(page: Option<&SceneNode>) -> R<[f64; 4]> {
     let mut color = [0.96, 0.96, 0.96, 1.0];
     let Some(source) = page.and_then(|p| p.source.value()) else {
         return Ok(color);
@@ -669,7 +825,7 @@ fn number_text(value: f64) -> Vec<u16> {
 }
 
 /// `figArchiveMetaJSON(meta)` for the placeholder thumbnail.
-fn meta_json(file_name: &str, color: [f64; 4]) -> String {
+pub(crate) fn meta_json(file_name: &str, color: [f64; 4]) -> String {
     let fround = |v: f64| f64::from(v as f32);
     let mut text: Vec<u16> = "{\"client_meta\":{\"background_color\":{"
         .encode_utf16()
@@ -735,13 +891,27 @@ pub struct Options {
 
 /// `exportFigFile(graph, options)` for a graph with no archive: `(bytes, extension)`.
 pub fn export_fig_file(g: &Graph, options: &Options) -> R<(Vec<u8>, &'static str)> {
+    write_fig_file_with_archive(g, options, &[], None)
+}
+
+/// `writeFigFile(sourceGraph, runtime, options)` with optional archive unread variables & original bytes.
+pub(crate) fn write_fig_file_with_archive(
+    g: &Graph,
+    options: &Options,
+    unread: &[FigUnreadVariable],
+    original_archive: Option<&[u8]>,
+) -> R<(Vec<u8>, &'static str)> {
     if needs_shaping(g) {
         return Err(unported("text the writer shapes with CanvasKit"));
     }
     if !g.images.is_empty() {
         return Err(unported("images"));
     }
-    let mut setup = Setup::prepare(g)?;
+    let setup_opts = SetupOptions {
+        unread_variables: unread,
+        ..SetupOptions::default()
+    };
+    let mut setup = Setup::prepare_with(g, &setup_opts)?;
     // exportSchema(graph): a document opened from a file keeps that file's schema.
     let (schema, schema_deflated) = match &g.fig_schema_deflated {
         Some(deflated) => {
@@ -760,7 +930,7 @@ pub fn export_fig_file(g: &Graph, options: &Options) -> R<(Vec<u8>, &'static str
 
     let mut changes: Vec<JsObject> = vec![setup.document_nc.clone()];
     changes.extend(setup.canvases.iter().map(|entry| entry.nc.clone()));
-    // appendInternalResources: shared styles (variables are refused above).
+    // appendInternalResources: shared styles and variables.
     if let Some(internal) = setup.internal_canvas {
         let styles: Vec<&SceneNode> = g
             .nodes()
@@ -771,6 +941,16 @@ pub fn export_fig_file(g: &Graph, options: &Options) -> R<(Vec<u8>, &'static str
         for (index, style) in styles.iter().enumerate() {
             let mut slots = Vec::new();
             changes.extend(setup.node_records(style, internal, written + index, &mut slots)?);
+        }
+        if !g.vars().collections().is_empty() {
+            append_variable_node_changes(
+                g,
+                &mut changes,
+                internal,
+                &setup.var_id_to_guid,
+                &setup.mode_id_to_guid,
+                written + styles.len(),
+            )?;
         }
     }
 
@@ -808,8 +988,45 @@ pub fn export_fig_file(g: &Graph, options: &Options) -> R<(Vec<u8>, &'static str
     }
 
     let message = node_changes_message(changes, &setup.blobs);
-    let kiwi_data = encoder.encode("Message", &message)?;
+    let mut kiwi_data = encoder.encode("Message", &message)?;
+    if !unread.is_empty()
+        && let Some(original) = original_archive
+    {
+        let parts = fig_kiwi::archive::read_fig_archive_parts(original)?;
+        let ids: Vec<String> = unread
+            .iter()
+            .filter_map(|u| {
+                u.record
+                    .get("guid")
+                    .and_then(|v| match v {
+                        JsValue::Object(o) => Guid::from_js_object(o),
+                        _ => None,
+                    })
+                    .map(|g| key_of(&g))
+            })
+            .collect();
+        let chunks = fig_record_bytes(&parts.schema_deflated, &parts.data_raw, &ids)?;
+        kiwi_data = append_fig_record_bytes(&parts.schema_deflated, &kiwi_data, &chunks)?;
+    }
 
+    let (meta, level, board) = fig_extras_meta(g, options)?;
+    let bytes = write_fig_archive(&ArchiveInput {
+        schema_deflated: &schema_deflated,
+        kiwi_data: &kiwi_data,
+        thumbnail_png: &THUMBNAIL_1X1,
+        meta_json: &meta,
+        images: Vec::new(),
+        fonts: Vec::new(),
+        fonts_json: Some("[]"),
+        fig_kiwi_version: g.fig_kiwi_version,
+        level,
+        kind: if board { Kind::Board } else { Kind::Design },
+    })?;
+    Ok((bytes, if board { "jam" } else { "fig" }))
+}
+
+/// Shared `meta.json`, compression level, and `board` flag for both fresh and patched writes.
+pub(crate) fn fig_extras_meta(g: &Graph, options: &Options) -> R<(String, i32, bool)> {
     let page_id = options.thumbnail_page_id.clone().or_else(|| {
         let pages: Vec<(JsString, JsString)> = g
             .get_pages(false)
@@ -833,19 +1050,7 @@ pub fn export_fig_file(g: &Graph, options: &Options) -> R<(Vec<u8>, &'static str
     let meta = meta_json(&name, color);
     let board = g.document_kind.to_string() == "board";
     let level = fig::compression_level(g) as i32;
-    let bytes = write_fig_archive(&ArchiveInput {
-        schema_deflated: &schema_deflated,
-        kiwi_data: &kiwi_data,
-        thumbnail_png: &THUMBNAIL_1X1,
-        meta_json: &meta,
-        images: Vec::new(),
-        fonts: Vec::new(),
-        fonts_json: Some("[]"),
-        fig_kiwi_version: g.fig_kiwi_version,
-        level,
-        kind: if board { Kind::Board } else { Kind::Design },
-    })?;
-    Ok((bytes, if board { "jam" } else { "fig" }))
+    Ok((meta, level, board))
 }
 
 /// `assignSharedStyleGuids(styles, counter, nodeIdToGuid, assigned)`.
@@ -884,3 +1089,701 @@ fn assign_shared_style_guids(styles: &[&SceneNode], setup: &mut Setup<'_>) {
 
 #[allow(dead_code)]
 fn unused(_: &PluginDataEntry) {}
+
+// --- Variable export (`packages/core/src/io/formats/fig/export/variables.ts`) ------------------
+
+fn rest_field<'a>(rest: &'a [(JsString, JsValue)], key: &str) -> Option<&'a JsValue> {
+    let want: Vec<u16> = key.encode_utf16().collect();
+    rest.iter().find(|(k, _)| k.0 == want).map(|(_, v)| v)
+}
+
+fn rest_string(rest: &[(JsString, JsValue)], key: &str) -> Option<JsString> {
+    match rest_field(rest, key) {
+        Some(JsValue::String(u)) => Some(JsString(u.clone())),
+        _ => None,
+    }
+}
+
+fn safe_color_obj(color: &Color) -> JsObject {
+    let f = |v: f64, fallback: f64| if v.is_finite() { v } else { fallback };
+    obj([
+        ("r", n(f(color.r, 0.0))),
+        ("g", n(f(color.g, 0.0))),
+        ("b", n(f(color.b, 0.0))),
+        ("a", n(f(color.a, 1.0))),
+    ])
+}
+
+fn figma_formula_function(op: &str) -> Option<&'static str> {
+    Some(match op {
+        "add" => "ADDITION",
+        "subtract" => "SUBTRACTION",
+        "multiply" => "MULTIPLY",
+        "divide" => "DIVIDE",
+        "negate" => "NEGATE",
+        "equal" => "EQUALS",
+        "notEqual" => "NOT_EQUAL",
+        "less" => "LESS_THAN",
+        "lessOrEqual" => "LESS_THAN_OR_EQUAL",
+        "greater" => "GREATER_THAN",
+        "greaterOrEqual" => "GREATER_THAN_OR_EQUAL",
+        "and" => "AND",
+        "or" => "OR",
+        "not" => "NOT",
+        "text" => "STRINGIFY",
+        "truthy" => "IS_TRUTHY",
+        "if" => "TERNARY",
+        _ => return None,
+    })
+}
+
+fn formula_to_kiwi(g: &Graph, node: &FormulaNode, ids: &IndexMap<JsString, Guid>) -> R<JsObject> {
+    match node {
+        FormulaNode::Lit(lit) => match lit {
+            Literal::Num(v) => {
+                variable_value_to_kiwi(g, &VarValue::Num(*v), VarType::Float, ids, None)
+            }
+            Literal::Str(v) => {
+                variable_value_to_kiwi(g, &VarValue::Str(v.clone()), VarType::String, ids, None)
+            }
+            Literal::Bool(v) => {
+                variable_value_to_kiwi(g, &VarValue::Bool(*v), VarType::Boolean, ids, None)
+            }
+            Literal::Color(v) => {
+                variable_value_to_kiwi(g, &VarValue::Color(v.clone()), VarType::Color, ids, None)
+            }
+        },
+        FormulaNode::Alias(id) => {
+            let var_type = g
+                .vars()
+                .variables()
+                .get(id)
+                .map(|v| v.type_)
+                .ok_or_else(|| "Error: Formula references a missing variable".to_owned())?;
+            variable_value_to_kiwi(g, &VarValue::Alias(id.clone()), var_type, ids, None)
+        }
+        FormulaNode::Op { operator, operands } => {
+            let mut args = Vec::with_capacity(operands.len());
+            for operand in operands {
+                args.push(JsValue::Object(formula_to_kiwi(g, operand, ids)?));
+            }
+            let inferred =
+                infer_type(node, &|id| g.vars().variables().get(id).map(|v| v.type_))?
+                    .ok_or_else(|| "Error: Formula references a missing variable".to_owned())?;
+            let op_str = operator.to_string();
+            let func = figma_formula_function(&op_str)
+                .ok_or_else(|| format!("Error: Unknown formula operator {op_str}"))?;
+            Ok(obj([
+                ("dataType", s("EXPRESSION")),
+                ("resolvedDataType", s(inferred.as_str())),
+                (
+                    "value",
+                    JsValue::Object(obj([(
+                        "expressionValue",
+                        JsValue::Object(obj([
+                            ("expressionFunction", s(func)),
+                            ("expressionArguments", JsValue::Array(args)),
+                        ])),
+                    )])),
+                ),
+            ]))
+        }
+    }
+}
+
+struct UnsupportedRefCtx<'a> {
+    g: &'a Graph,
+    ids: &'a IndexMap<JsString, Guid>,
+    modes: Option<&'a IndexMap<JsString, Guid>>,
+    references: &'a [Option<JsString>],
+    mode_refs: &'a [JsString],
+    alias_idx: usize,
+    mode_idx: usize,
+}
+
+fn map_unsupported_refs(entry: &mut JsObject, ctx: &mut UnsupportedRefCtx<'_>) {
+    let Some(JsValue::Object(mut val)) = entry.get("value").cloned() else {
+        return;
+    };
+    if val.get("alias").is_some() {
+        let i = ctx.alias_idx;
+        ctx.alias_idx += 1;
+        if let Some(Some(id)) = ctx.references.get(i)
+            && ctx.g.vars().variables().contains_key(id)
+        {
+            val.insert(
+                "alias",
+                JsValue::Object(variable_alias_kiwi(ctx.g, id, ctx.ids)),
+            );
+        }
+    }
+    if let Some(JsValue::Object(mut ev)) = val.get("expressionValue").cloned()
+        && let Some(JsValue::Array(mut args)) = ev.get("expressionArguments").cloned()
+    {
+        for item in &mut args {
+            if let JsValue::Object(o) = item {
+                map_unsupported_refs(o, ctx);
+            }
+        }
+        ev.insert("expressionArguments", JsValue::Array(args));
+        val.insert("expressionValue", JsValue::Object(ev));
+    }
+    if let Some(JsValue::Object(mut cav)) = val.get("colorArrayValue").cloned()
+        && let Some(JsValue::Array(mut colors)) = cav.get("colors").cloned()
+    {
+        for item in &mut colors {
+            if let JsValue::Object(o) = item {
+                map_unsupported_refs(o, ctx);
+            }
+        }
+        cav.insert("colors", JsValue::Array(colors));
+        val.insert("colorArrayValue", JsValue::Object(cav));
+    }
+    if let Some(JsValue::Object(mut fsv)) = val.get("fontStyleValue").cloned() {
+        for key in ["asString", "asFloat", "asVariations"] {
+            if let Some(JsValue::Object(mut o)) = fsv.get(key).cloned() {
+                map_unsupported_refs(&mut o, ctx);
+                fsv.insert(key, JsValue::Object(o));
+            }
+        }
+        val.insert("fontStyleValue", JsValue::Object(fsv));
+    }
+    if let Some(JsValue::Object(mut mv)) = val.get("mapValue").cloned()
+        && let Some(JsValue::Array(mut values)) = mv.get("values").cloned()
+    {
+        for item in &mut values {
+            if let JsValue::Object(o) = item {
+                if o.get("guidKey").is_some() {
+                    let mi = ctx.mode_idx;
+                    ctx.mode_idx += 1;
+                    if let Some(mode_id) = ctx.mode_refs.get(mi)
+                        && let Some(guid) = ctx.modes.and_then(|m| m.get(mode_id))
+                    {
+                        o.insert("guidKey", guid_value(*guid));
+                    }
+                }
+                if let Some(JsValue::Object(mut inner)) = o.get("value").cloned() {
+                    map_unsupported_refs(&mut inner, ctx);
+                    o.insert("value", JsValue::Object(inner));
+                }
+            }
+        }
+        mv.insert("values", JsValue::Array(values));
+        val.insert("mapValue", JsValue::Object(mv));
+    }
+    entry.insert("value", JsValue::Object(val));
+}
+
+fn variable_value_to_kiwi(
+    g: &Graph,
+    value: &VarValue,
+    var_type: VarType,
+    ids: &IndexMap<JsString, Guid>,
+    modes: Option<&IndexMap<JsString, Guid>>,
+) -> R<JsObject> {
+    match value {
+        VarValue::Unsupported {
+            value: raw,
+            references,
+            modes: mode_refs,
+            ..
+        } => {
+            let JsValue::Object(mut data) = raw.clone() else {
+                return Err("Error: Invalid unsupported variable expression".into());
+            };
+            let is_expr = matches!(data.get("dataType"), Some(JsValue::String(u)) if u == &"EXPRESSION".encode_utf16().collect::<Vec<u16>>());
+            let has_ev = matches!(
+                data.get("value"),
+                Some(JsValue::Object(v)) if matches!(v.get("expressionValue"), Some(JsValue::Object(_)))
+            );
+            if !is_expr || !has_ev {
+                return Err("Error: Invalid unsupported variable expression".into());
+            }
+            let mut ctx = UnsupportedRefCtx {
+                g,
+                ids,
+                modes,
+                references,
+                mode_refs,
+                alias_idx: 0,
+                mode_idx: 0,
+            };
+            map_unsupported_refs(&mut data, &mut ctx);
+            Ok(data)
+        }
+        VarValue::Formula { type_, node } => {
+            if *type_ != var_type {
+                return Err("Error: Formula type does not match variable type".into());
+            }
+            formula_to_kiwi(g, node, ids)
+        }
+        VarValue::Compose { color, opacity } => {
+            if var_type != VarType::Color {
+                return Err("Error: Color expression requires a color variable".into());
+            }
+            let c_val = match color {
+                Operand::Value(c) => VarValue::Color(c.clone()),
+                Operand::Alias(id) => VarValue::Alias(id.clone()),
+            };
+            let o_val = match opacity {
+                Operand::Value(v) => VarValue::Num(*v),
+                Operand::Alias(id) => VarValue::Alias(id.clone()),
+            };
+            Ok(obj([
+                ("dataType", s("EXPRESSION")),
+                ("resolvedDataType", s("COLOR")),
+                (
+                    "value",
+                    JsValue::Object(obj([(
+                        "expressionValue",
+                        JsValue::Object(obj([
+                            ("expressionFunction", s("COMPOSE_COLOR")),
+                            (
+                                "expressionArguments",
+                                JsValue::Array(vec![
+                                    JsValue::Object(variable_value_to_kiwi(
+                                        g,
+                                        &c_val,
+                                        VarType::Color,
+                                        ids,
+                                        None,
+                                    )?),
+                                    JsValue::Object(variable_value_to_kiwi(
+                                        g,
+                                        &o_val,
+                                        VarType::Float,
+                                        ids,
+                                        None,
+                                    )?),
+                                ]),
+                            ),
+                        ])),
+                    )])),
+                ),
+            ]))
+        }
+        VarValue::Alias(alias_id) => Ok(obj([
+            (
+                "value",
+                JsValue::Object(obj([(
+                    "alias",
+                    JsValue::Object(variable_alias_kiwi(g, alias_id, ids)),
+                )])),
+            ),
+            ("dataType", s("ALIAS")),
+            ("resolvedDataType", s(var_type.as_str())),
+        ])),
+        VarValue::Color(c) if var_type == VarType::Color => Ok(obj([
+            (
+                "value",
+                JsValue::Object(obj([("colorValue", JsValue::Object(safe_color_obj(c)))])),
+            ),
+            ("dataType", s("COLOR")),
+            ("resolvedDataType", s("COLOR")),
+        ])),
+        other => match var_type {
+            VarType::Boolean => {
+                let b = match other {
+                    VarValue::Bool(b) => *b,
+                    VarValue::Num(v) => *v != 0.0 && !v.is_nan(),
+                    VarValue::Str(u) => !u.0.is_empty(),
+                    VarValue::Undefined => false,
+                    _ => true,
+                };
+                Ok(obj([
+                    (
+                        "value",
+                        JsValue::Object(obj([("boolValue", JsValue::Bool(b))])),
+                    ),
+                    ("dataType", s("BOOLEAN")),
+                    ("resolvedDataType", s("BOOLEAN")),
+                ]))
+            }
+            VarType::String => {
+                let text = match other {
+                    VarValue::Str(u) => JsValue::String(u.0.clone()),
+                    VarValue::Num(v) => JsValue::String(number_text(*v)),
+                    VarValue::Bool(b) => s(if *b { "true" } else { "false" }),
+                    _ => s(""),
+                };
+                Ok(obj([
+                    ("value", JsValue::Object(obj([("textValue", text)]))),
+                    ("dataType", s("STRING")),
+                    ("resolvedDataType", s("STRING")),
+                ]))
+            }
+            _ => {
+                let num = match other {
+                    VarValue::Num(v) => *v,
+                    VarValue::Bool(b) => {
+                        if *b {
+                            1.0
+                        } else {
+                            0.0
+                        }
+                    }
+                    VarValue::Undefined => f64::NAN,
+                    _ => 0.0,
+                };
+                Ok(obj([
+                    ("value", JsValue::Object(obj([("floatValue", n(num))]))),
+                    ("dataType", s("FLOAT")),
+                    ("resolvedDataType", s("FLOAT")),
+                ]))
+            }
+        },
+    }
+}
+
+fn mode_sort_positions(modes: &[Mode]) -> R<Vec<(&Mode, Vec<u16>)>> {
+    let any_pos = modes
+        .iter()
+        .any(|m| matches!(&m.sort_position, Field::Value(p) if !p.0.is_empty()));
+    if !any_pos {
+        let mut out = Vec::with_capacity(modes.len());
+        for (index, mode) in modes.iter().enumerate() {
+            let pos = sg_order_keys::fractional_position(index as f64)?;
+            out.push((mode, pos.encode_utf16().collect()));
+        }
+        return Ok(out);
+    }
+    let mut last: Option<Vec<u16>> = None;
+    for mode in modes {
+        if let Field::Value(p) = &mode.sort_position
+            && !p.0.is_empty()
+            && last.as_ref().is_none_or(|h| p.0.as_slice() > h.as_slice())
+        {
+            last = Some(p.0.clone());
+        }
+    }
+    let mut out = Vec::with_capacity(modes.len());
+    for mode in modes {
+        if let Field::Value(p) = &mode.sort_position
+            && !p.0.is_empty()
+        {
+            out.push((mode, p.0.clone()));
+        } else {
+            let next = sg_order_keys::key_between(last.as_deref(), None)
+                .ok_or_else(|| "Error: failed to compute mode order key".to_owned())?;
+            last = Some(next.clone());
+            out.push((mode, next));
+        }
+    }
+    Ok(out)
+}
+
+fn extract_raw_plugin_data(rest: &[(JsString, JsValue)]) -> Vec<(String, String, String)> {
+    let Some(JsValue::Array(items)) = rest_field(rest, "pluginData") else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in items {
+        let JsValue::Object(o) = item else {
+            continue;
+        };
+        let get = |k: &str| match o.get(k) {
+            Some(JsValue::String(u)) => Some(String::from_utf16_lossy(u)),
+            _ => None,
+        };
+        if let (Some(pid), Some(key), Some(val)) = (get("pluginId"), get("key"), get("value")) {
+            let is_token_key = (pid == "pairdraw" || pid == "open-pencil")
+                && matches!(key.as_str(), "token" | "modeConditions" | "modeAttribute");
+            if !is_token_key {
+                out.push((pid, key, val));
+            }
+        }
+    }
+    out
+}
+
+fn plugin_data_entries_to_kiwi(entries: Vec<(String, String, String)>) -> Option<JsValue> {
+    if entries.is_empty() {
+        return None;
+    }
+    // mergePluginData deduplicates by (pluginId, key), last wins, preserving first-seen order.
+    let mut merged: IndexMap<(String, String), String> = IndexMap::new();
+    for (pid, key, val) in entries {
+        merged.insert((pid, key), val);
+    }
+    Some(JsValue::Array(
+        merged
+            .into_iter()
+            .map(|((pid, key), val)| {
+                JsValue::Object(obj([
+                    ("pluginID", s(&pid)),
+                    ("key", s(&key)),
+                    ("value", s(&val)),
+                ]))
+            })
+            .collect(),
+    ))
+}
+
+fn collection_plugin_data(
+    collection: &Collection,
+    mode_key: &dyn Fn(&JsString) -> String,
+) -> Option<JsValue> {
+    let mut entries = extract_raw_plugin_data(&collection.rest);
+    let mut cond_entries: Vec<(Vec<u16>, js_json::Json)> = Vec::new();
+    for mode in &collection.modes {
+        if let Field::Value(cond) = &mode.condition
+            && !cond.0.is_empty()
+        {
+            cond_entries.push((
+                mode_key(&mode.mode_id).encode_utf16().collect(),
+                js_json::Json::Str(cond.0.clone()),
+            ));
+        }
+    }
+    if !cond_entries.is_empty() {
+        let json = String::from_utf16_lossy(&js_json::stringify(&js_json::Json::Obj(cond_entries)));
+        entries.push(("pairdraw".into(), "modeConditions".into(), json));
+    }
+    if let Some(attr) = rest_string(&collection.rest, "modeAttribute")
+        && !attr.0.is_empty()
+    {
+        let json = String::from_utf16_lossy(&js_json::stringify(&js_json::Json::Str(attr.0)));
+        entries.push(("pairdraw".into(), "modeAttribute".into(), json));
+    }
+    plugin_data_entries_to_kiwi(entries)
+}
+
+fn variable_token_plugin_data(
+    variable: &Variable,
+    mode_key: &dyn Fn(&JsString) -> String,
+) -> Option<(String, String, String)> {
+    let unit = rest_string(&variable.rest, "unit").filter(|u| !u.0.is_empty());
+    let mut expr_entries: Vec<(Vec<u16>, js_json::Json)> = Vec::new();
+    if let Some(JsValue::Object(exprs)) = rest_field(&variable.rest, "expressions") {
+        for (mode_u16, val) in exprs.iter() {
+            let mapped = mode_key(&JsString(mode_u16.to_vec()));
+            if let Ok(json_val) = js_value_to_json(val) {
+                expr_entries.push((mapped.encode_utf16().collect(), json_val));
+            }
+        }
+    }
+    if unit.is_none() && expr_entries.is_empty() {
+        return None;
+    }
+    let mut stored: Vec<(Vec<u16>, js_json::Json)> = Vec::new();
+    if let Some(u) = unit {
+        stored.push(("unit".encode_utf16().collect(), js_json::Json::Str(u.0)));
+    }
+    if !expr_entries.is_empty() {
+        stored.push((
+            "expressions".encode_utf16().collect(),
+            js_json::Json::Obj(expr_entries),
+        ));
+    }
+    let json = String::from_utf16_lossy(&js_json::stringify(&js_json::Json::Obj(stored)));
+    Some(("pairdraw".into(), "token".into(), json))
+}
+
+fn js_value_to_json(value: &JsValue) -> R<js_json::Json> {
+    Ok(match value {
+        JsValue::Null | JsValue::Undefined => js_json::Json::Null,
+        JsValue::Bool(b) => js_json::Json::Bool(*b),
+        JsValue::Number(v) => js_json::Json::Num(*v),
+        JsValue::String(u) => js_json::Json::Str(u.clone()),
+        JsValue::Array(items) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                out.push(js_value_to_json(item)?);
+            }
+            js_json::Json::Arr(out)
+        }
+        JsValue::Object(o) => {
+            let mut out = Vec::new();
+            for (k, v) in o.iter() {
+                if !matches!(v, JsValue::Undefined) {
+                    out.push((k.to_vec(), js_value_to_json(v)?));
+                }
+            }
+            js_json::Json::Obj(out)
+        }
+        _ => js_json::Json::Null,
+    })
+}
+
+/// `appendVariableNodeChanges` (`packages/core/src/io/formats/fig/export/variables.ts:245`).
+pub(crate) fn append_variable_node_changes(
+    g: &Graph,
+    changes: &mut Vec<JsObject>,
+    parent: Guid,
+    ids: &IndexMap<JsString, Guid>,
+    modes: &IndexMap<JsString, Guid>,
+    mut position_index: usize,
+) -> R<()> {
+    let mut next_position = || -> R<JsValue> {
+        let pos = sg_order_keys::fractional_position(position_index as f64)?;
+        position_index += 1;
+        Ok(s(&pos))
+    };
+    let mode_key = |mode_id: &JsString| -> String {
+        let guid = modes
+            .get(mode_id)
+            .copied()
+            .unwrap_or_else(|| string_to_guid(&mode_id.to_string()));
+        key_of(&guid)
+    };
+    for collection in g.vars().collections().values() {
+        let guid = ids
+            .get(&collection.id)
+            .copied()
+            .unwrap_or_else(|| string_to_guid(&collection.id.to_string()));
+        let sorted_modes = mode_sort_positions(&collection.modes)?;
+        let mode_entries: Vec<JsValue> = sorted_modes
+            .into_iter()
+            .map(|(mode, sort_pos)| {
+                let m_guid = modes
+                    .get(&mode.mode_id)
+                    .copied()
+                    .unwrap_or_else(|| string_to_guid(&mode.mode_id.to_string()));
+                JsValue::Object(obj([
+                    ("id", guid_value(m_guid)),
+                    ("name", JsValue::String(mode.name.0.clone())),
+                    ("sortPosition", JsValue::String(sort_pos)),
+                ]))
+            })
+            .collect();
+        let mut set_nc = obj([
+            ("guid", guid_value(guid)),
+            (
+                "parentIndex",
+                JsValue::Object(obj([
+                    ("guid", guid_value(parent)),
+                    ("position", next_position()?),
+                ])),
+            ),
+            ("type", s("VARIABLE_SET")),
+            ("name", JsValue::String(collection.name.0.clone())),
+            ("phase", s("CREATED")),
+            ("strokeAlign", s("CENTER")),
+            ("strokeJoin", s("BEVEL")),
+            ("variableSetModes", JsValue::Array(mode_entries)),
+        ]);
+        if let Some(pd) = collection_plugin_data(collection, &mode_key) {
+            set_nc.insert("pluginData", pd);
+        }
+        if let Some(k) = rest_string(&collection.rest, "key") {
+            set_nc.insert("key", JsValue::String(k.0));
+        }
+        if let Some(v) = rest_string(&collection.rest, "version") {
+            set_nc.insert("version", JsValue::String(v.0));
+        }
+        if collection.is_deleted() {
+            set_nc.insert("isSoftDeleted", JsValue::Bool(true));
+        }
+        changes.push(set_nc);
+
+        let mut var_ids: Vec<JsString> = collection.variable_ids.clone();
+        var_ids.extend(g.deleted_variables_of(&collection.id));
+        for var_id in var_ids {
+            let Some(variable) = g.vars().variables().get(&var_id) else {
+                continue;
+            };
+            let var_guid = ids
+                .get(&variable.id)
+                .copied()
+                .unwrap_or_else(|| string_to_guid(&variable.id.to_string()));
+            let var_set_id = if let Some(col_key) = rest_string(&collection.rest, "key") {
+                let mut asset = obj([("key", JsValue::String(col_key.0))]);
+                if let Some(col_ver) = rest_string(&collection.rest, "version") {
+                    asset.insert("version", JsValue::String(col_ver.0));
+                }
+                obj([("assetRef", JsValue::Object(asset))])
+            } else {
+                obj([("guid", guid_value(guid))])
+            };
+            let mut data_entries: Vec<JsValue> = Vec::new();
+            for (mode_id, value) in &variable.values_by_mode.0 {
+                let m_guid = modes
+                    .get(mode_id)
+                    .copied()
+                    .unwrap_or_else(|| string_to_guid(&mode_id.to_string()));
+                let var_data = variable_value_to_kiwi(g, value, variable.type_, ids, Some(modes))?;
+                data_entries.push(JsValue::Object(obj([
+                    ("modeID", guid_value(m_guid)),
+                    ("variableData", JsValue::Object(var_data)),
+                ])));
+            }
+            let mut var_nc = obj([
+                ("guid", guid_value(var_guid)),
+                (
+                    "parentIndex",
+                    JsValue::Object(obj([
+                        ("guid", guid_value(parent)),
+                        ("position", next_position()?),
+                    ])),
+                ),
+                ("type", s("VARIABLE")),
+                ("name", JsValue::String(variable.name.0.clone())),
+                ("phase", s("CREATED")),
+                ("strokeAlign", s("CENTER")),
+                ("strokeJoin", s("BEVEL")),
+                ("variableSetID", JsValue::Object(var_set_id)),
+                ("variableResolvedType", s(variable.type_.as_str())),
+                (
+                    "variableDataValues",
+                    JsValue::Object(obj([("entries", JsValue::Array(data_entries))])),
+                ),
+                (
+                    "isPublishable",
+                    JsValue::Bool(!variable.hidden_from_publishing),
+                ),
+            ]);
+            let scopes = match rest_field(&variable.rest, "scopes") {
+                Some(JsValue::Array(arr)) if !arr.is_empty() => arr.clone(),
+                _ => vec![s("ALL_SCOPES")],
+            };
+            var_nc.insert("variableScopes", JsValue::Array(scopes));
+            let mut pd_entries = extract_raw_plugin_data(&variable.rest);
+            if let Some(tok) = variable_token_plugin_data(variable, &mode_key) {
+                pd_entries.push(tok);
+            }
+            if let Some(pd) = plugin_data_entries_to_kiwi(pd_entries) {
+                var_nc.insert("pluginData", pd);
+            }
+            if !variable.description.0.is_empty() {
+                var_nc.insert(
+                    "description",
+                    JsValue::String(variable.description.0.clone()),
+                );
+                var_nc.insert(
+                    "symbolDescription",
+                    JsValue::String(variable.description.0.clone()),
+                );
+            }
+            if let Some(JsValue::Object(cs)) = rest_field(&variable.rest, "codeSyntax") {
+                let mut cs_entries = Vec::new();
+                for (platform, val) in cs.iter() {
+                    if let JsValue::String(v) = val
+                        && !v.is_empty()
+                    {
+                        cs_entries.push(JsValue::Object(obj([
+                            ("platform", JsValue::String(platform.to_vec())),
+                            ("value", JsValue::String(v.clone())),
+                        ])));
+                    }
+                }
+                if !cs_entries.is_empty() {
+                    var_nc.insert(
+                        "codeSyntax",
+                        JsValue::Object(obj([("entries", JsValue::Array(cs_entries))])),
+                    );
+                }
+            }
+            if let Some(k) = rest_string(&variable.rest, "key") {
+                var_nc.insert("key", JsValue::String(k.0));
+            }
+            if let Some(v) = rest_string(&variable.rest, "version") {
+                var_nc.insert("version", JsValue::String(v.0));
+            }
+            if variable.is_deleted() {
+                var_nc.insert("isSoftDeleted", JsValue::Bool(true));
+            }
+            changes.push(var_nc);
+        }
+    }
+    Ok(())
+}

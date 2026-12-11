@@ -17,8 +17,12 @@ fn ops(
     editor_ops(script, g, name, op, Some(core_editor::e3::ops))
 }
 
+/// The id session the `.pen` reader and a staged HTML paste mint in (`pen/graph.ts`).
+const PEN_ID_SESSION: u64 = 2;
+
 /// Port of `runEditorE3Script` (`e3.ts:251`).
 pub fn run_editor_e3_script(script: String) -> Result<String, String> {
+    pen::read::reset_script_state(PEN_ID_SESSION);
     sg_script::run_graph_script_with(&script, ops)
 }
 

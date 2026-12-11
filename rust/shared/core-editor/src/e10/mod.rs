@@ -6,6 +6,7 @@
 //! The slice keeps no state of its own, so `Editor` has no field for it. A tool not ported here
 //! fails with `InvalidOp: unknown tool "<name>"`; `UNPORTED` lists them.
 
+mod analyze;
 mod args;
 mod boolean;
 mod calc;
@@ -17,19 +18,22 @@ mod fill;
 mod host;
 mod json;
 mod jsx;
+mod lint;
 mod modify;
+mod reactions;
 mod read;
 mod rescale;
-mod shape;
+pub mod shape;
 mod slots;
 mod structure;
 mod style;
-mod table;
+pub mod table;
 mod table_c;
 mod update;
 mod variables;
 mod variations;
 mod vector;
+mod viewport;
 mod xpath;
 
 use js_json::Json;
@@ -44,6 +48,13 @@ use crate::driver::with_editor;
 use crate::e8::value::{V, encode};
 use host::Host;
 use table::{Tool, tools};
+
+/// Slice E10's state: the reaction ids `set_reactions` mints, as `generateId()` numbers them
+/// from 1 in each script (`packages/scene-graph/src/ids.ts`, pinned by the driver).
+#[derive(Debug, Default)]
+pub struct State {
+    pub reaction_ids: u64,
+}
 
 /// The E10 driver operations (`rust/parity/core-engine/e10.ts`).
 pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<String>> {
@@ -123,8 +134,58 @@ fn run(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     let args = field(op, "args").map_or_else(|| JsValue::Object(JsObject::new()), plain);
     let parsed = shape::parse_tool_args(tool.name, &tool.input, args)?;
     let result = (tool.run)(&mut Host { script, g }, &parsed)?;
+    // The driver awaits `toolRun`: the microtask after the tool hands over its scheduled instance
+    // sync and connector routes before the next operation; layout waits for the next read, as TS's
+    // pending layout does.
+    with_editor(script, |e| e.flush_routing(g))?;
+    // `encodeResult` throws on a function in the result (`Cannot encode a function`), which the
+    // driver reports as the call's error; `figma.viewport` carries `scrollAndZoomIntoView`.
+    if contains_func(&result) {
+        return Err("TypeError: Cannot encode a function".to_owned());
+    }
     Ok(match result {
         V::Undef => UNDEFINED.to_owned(),
         other => encode(&other),
     })
+}
+
+/// Whether the value holds a function anywhere (`typeof value === 'function'`).
+fn contains_func(value: &V) -> bool {
+    match value {
+        V::Func => true,
+        V::Arr(items) => items.iter().any(contains_func),
+        V::Obj(fields) => {
+            // A proxy's method, as slice E8's `figmaGet` encodes it before the host reads it back.
+            (fields.len() == 1
+                && fields[0].0.iter().copied().eq("$function".encode_utf16())
+                && matches!(fields[0].1, V::Bool(true)))
+                || fields.iter().any(|(_, item)| contains_func(item))
+        }
+        _ => false,
+    }
+}
+
+/// Whether `name` is a ported tool in the E10 registry.
+pub fn has_tool(name: &str) -> bool {
+    find(name).is_ok()
+}
+
+/// Converts a `js_json::Json` value into a plain `JsValue` (no markers).
+pub fn json_to_js(json: &Json) -> JsValue {
+    plain(json)
+}
+
+/// Runs a ported E10 tool with already-validated `JsValue` arguments, returning its `V` result.
+pub fn execute_tool_raw(
+    script: &mut Script,
+    g: &mut Graph,
+    name: &str,
+    parsed_args: &JsValue,
+) -> R<V> {
+    let has_api = with_editor(script, |e| Ok(e.e8.api.is_some())).unwrap_or(false);
+    if !has_api {
+        return Err(invalid("no figma api"));
+    }
+    let tool = find(name)?;
+    (tool.run)(&mut Host { script, g }, parsed_args)
 }

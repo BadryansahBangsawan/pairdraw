@@ -1,0 +1,174 @@
+{"fn": "applyEffectOverridesDriver", "args": [{}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": []}, {"opacity": 0.5}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.5}, "radius": 8}]}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "INNER_SHADOW", "color": {"r": 1, "g": 0, "b": 0, "a": 1}, "radius": 4, "offset": {"x": 2}, "spread": 1, "blendMode": "multiply", "showShadowBehindNode": true}]}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "LAYER_BLUR", "radius": 12}, {"type": "BACKGROUND_BLUR", "radius": 6, "visible": false}]}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "SHADER", "source": "vec4 main() { return vec4(1.0); }", "uniforms": {"u": 1.0, "b": true}, "uniformBindings": {"u": "v1"}}]}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 1}, "radius": "bad"}]}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 4px 8px rgba(0, 0, 0, 0.2), inset 0 1px 2px #fff"}, {}, "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "2px 4px 6px oklch(0.7 0.2 150)", "blur": 10}, {}, "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.2}, "radius": 4}], "shadow": "1px 2px 3px #000", "blur": 5}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Card", "w": 200, "h": 100, "bg": "#ff0000", "rounded": 12, "opacity": 0.8}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"style": {"backgroundColor": "#112233", "width": "120px", "height": "40px", "borderRadius": "8px", "opacity": 0.9}}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"w": "fill", "h": "fill", "x": 10, "y": 20}, false, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"w": "fill", "h": "fill", "top": 5, "left": 15}, false, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"fills": [], "stroke": "#000", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "bevel", "dashPattern": [4, 2]}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"fills": ["#123456", "not-a-color", {"r": 0.1, "g": 0.2, "b": 0.3, "a": 1}]}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"roundedTL": 4, "roundedBR": 8, "cornerSmoothing": 0.6, "rotate": 45, "flipX": true, "flipY": false, "blendMode": "overlay", "overflow": "hidden"}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"grid": true, "columns": "1fr 200px", "rows": 2, "gap": 16, "p": 12, "grow": 1}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"colStart": 1, "rowStart": 2, "colSpan": 2, "rowSpan": 3}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"flex": "row", "gap": 8, "wrap": true, "rowGap": 4, "justify": "between", "items": "center", "px": 10, "py": 6, "pt": 2, "flow": "rtl"}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Heading", "size": 24, "font": "\"Helvetica Neue\", Arial, sans-serif", "weight": "bold", "italic": true, "color": "#222", "lineHeight": "auto", "letterSpacing": "2px", "textDecoration": "underline", "textCase": "upper", "maxLines": 2, "textAlign": "center", "textAlignVertical": "bottom", "dir": "ltr"}, true, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"w": 150, "weight": 600, "lineHeight": 20, "truncate": true, "textAutoResize": "truncate"}, true, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"visible": false, "locked": true, "mask": true, "maskType": "alpha", "constraints": {"horizontal": "stretch", "vertical": "center"}}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"maxLines": -1, "opacity": 1, "rounded": -5, "cornerSmoothing": 2.5}, false, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "blur": 0}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "bg": "#ff0000", "p": 0, "gap": 4, "flex": "col", "items": "center", "opacity": 1, "size": 12, "weight": 500, "color": "#00ff00"}, true, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": "fill", "bg": "rgb(10 20 30)", "p": 0, "gap": 0, "justify": "center", "items": "start", "rounded": -2, "opacity": 1}, false, "HORIZONTAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 3}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": 50, "bg": "#00ff00", "justify": "between", "items": "start", "rounded": -2, "opacity": 0.5, "size": 16, "weight": 500, "color": "#00ff00"}, true, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": 50, "bg": "rgb(10 20 30)", "p": 0, "gap": 0, "flex": "col", "justify": "between", "items": "stretch", "rounded": -2, "opacity": 1}, false, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 0}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "bg": "rgb(10 20 30)", "p": 8, "gap": 12, "flex": "col", "justify": "between", "opacity": 0.5}, false, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": "#00ff00", "p": 8, "justify": "between", "items": "center", "rounded": -2, "opacity": 1}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "blur": 12.5, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 17}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": "fill", "bg": "#00ff00", "p": 8, "gap": 0, "justify": "center", "items": "center", "rounded": 0}, false, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": "fill", "bg": "#ff0000", "p": 16, "flex": "col", "justify": "center", "items": "center", "rounded": -2, "opacity": 1, "size": 16, "weight": "normal", "color": "rgb(10 20 30)"}, true, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "h": "fill", "bg": "invalid-color", "gap": 0, "flex": "col", "items": "center", "rounded": 8, "size": 16, "weight": 500, "color": "rgb(10 20 30)"}, true, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": "fill", "bg": "#ff0000", "p": 16, "gap": 12, "flex": "col", "justify": "center", "items": "start"}, false, "NONE", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 0, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 20}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": "fill", "bg": "#00ff00", "p": 0, "gap": 12, "flex": "col", "justify": "center", "items": "stretch"}, false, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": 50, "bg": "#ff0000", "p": 0, "justify": "between", "items": "start", "rounded": -2, "size": 12, "weight": "bold", "color": "#00ff00"}, true, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "blur": 0}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "bg": "rgb(10 20 30)", "p": 8, "gap": 4, "flex": "col", "justify": "start", "items": "stretch", "rounded": 0, "opacity": 1, "size": 24, "weight": "normal", "color": "#ff0000"}, true, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": "fill", "bg": "rgb(10 20 30)", "p": 0, "flex": "col", "justify": "between", "items": "center", "rounded": 0, "opacity": 1, "size": 24, "weight": "bold", "color": "#ff0000"}, true, "NONE", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff"}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 16, "flex": "col", "items": "start", "rounded": 0, "opacity": 0.5, "size": 16, "weight": 500, "color": "rgb(10 20 30)"}, true, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "justify": "between", "items": "start", "rounded": 0, "opacity": 0.5}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 14}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": 50, "bg": "invalid-color", "gap": 0, "justify": "between", "items": "stretch", "opacity": 1, "size": 24, "weight": "bold", "color": "rgb(10 20 30)"}, true, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "bg": "invalid-color", "p": 16, "gap": 4, "flex": "col", "justify": "between", "items": "center", "opacity": 1}, false, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 2px 4px #000", "blur": 12.5, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 18}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": "fill", "bg": "rgb(10 20 30)", "p": 8, "gap": 0, "flex": "row", "justify": "start", "items": "stretch", "rounded": 0, "opacity": 1}, false, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 0, "gap": 4, "justify": "center", "rounded": 8, "opacity": 0.5}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 0, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 8}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "h": "fill", "bg": "invalid-color", "gap": 4, "flex": "row", "justify": "center", "items": "center", "rounded": -2, "opacity": 0.5}, false, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": "#ff0000", "p": 8, "justify": "center", "items": "stretch", "rounded": 0, "opacity": 0.5}, false, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": "fill", "bg": "rgb(10 20 30)", "p": 8, "gap": 0, "flex": "col", "rounded": 8}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": "rgb(10 20 30)", "p": 0, "gap": 0, "flex": "col", "rounded": 8}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "blur": 12.5, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 5}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": 50, "bg": "#ff0000", "p": 16, "gap": 4, "justify": "start", "items": "stretch", "rounded": 8, "opacity": 1}, false, "VERTICAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": 50, "bg": "#ff0000", "gap": 0, "justify": "between", "opacity": 0.5}, false, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 4}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": "rgb(10 20 30)", "p": 16, "flex": "row", "justify": "between", "items": "start", "rounded": 0, "opacity": 0.5}, false, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "gap": 0, "rounded": 0, "opacity": 0.5, "size": 16, "weight": 500, "color": "#00ff00"}, true, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow"}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": 50, "bg": "invalid-color", "p": 0, "flex": "row", "justify": "center", "rounded": 0, "opacity": 1}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": "fill", "bg": "invalid-color", "p": 16, "gap": 0, "flex": "col", "items": "start", "opacity": 1}, false, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": 50, "bg": "#00ff00", "p": 16, "gap": 12, "flex": "col", "items": "stretch", "rounded": -2, "opacity": 1}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": "rgb(10 20 30)", "p": 16, "gap": 0, "flex": "col", "justify": "start", "rounded": -2, "opacity": 0.5}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 1}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": "fill", "bg": "#00ff00", "p": 16, "gap": 0, "justify": "center", "items": "stretch", "rounded": -2, "opacity": 0.5}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "h": 50, "bg": "#00ff00", "gap": 4, "flex": "col", "justify": "start", "items": "start", "rounded": 0, "opacity": 0.5, "size": 24, "weight": "normal", "color": "#ff0000"}, true, "HORIZONTAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 12.5}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": 50, "bg": "rgb(10 20 30)", "flex": "col", "justify": "start", "items": "stretch", "rounded": 8}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "bg": "#ff0000", "p": 16, "gap": 0, "items": "stretch"}, false, "VERTICAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 2px 4px #000"}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": "fill", "bg": "#00ff00", "p": 8, "gap": 12, "flex": "row", "justify": "start", "items": "center", "rounded": 0, "opacity": 0.5, "size": 24, "weight": 500, "color": "#ff0000"}, true, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "bg": "#00ff00", "p": 16, "gap": 4, "items": "start", "size": 16, "weight": "bold", "color": "rgb(10 20 30)"}, true, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 4, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 13}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "gap": 4, "flex": "col", "justify": "between", "items": "start", "rounded": -2, "opacity": 1, "size": 24, "weight": 500, "color": "#00ff00"}, true, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": 50, "bg": "#00ff00", "p": 16, "gap": 12, "flex": "row", "items": "start", "rounded": 8, "opacity": 1, "size": 16, "weight": "normal", "color": "#00ff00"}, true, "HORIZONTAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 2px 4px #000", "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 7}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "invalid-color", "p": 16, "gap": 4, "flex": "row", "items": "stretch", "rounded": 8, "opacity": 1, "size": 24, "weight": "bold", "color": "#00ff00"}, true, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": 50, "bg": "#ff0000", "gap": 4, "flex": "row", "items": "start", "rounded": 0, "opacity": 0.5}, false, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "blur": 12.5, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 12}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "#ff0000", "gap": 0, "flex": "col", "justify": "center", "items": "center", "size": 16, "weight": "bold", "color": "#ff0000"}, true, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "bg": "#00ff00", "p": 16, "gap": 12, "flex": "col", "justify": "center", "items": "center", "rounded": -2}, false, "NONE", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 0}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "gap": 0, "flex": "row", "rounded": 8, "opacity": 0.5, "size": 24, "weight": "normal", "color": "rgb(10 20 30)"}, true, "VERTICAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "#ff0000", "p": 8, "gap": 4, "flex": "col", "justify": "start", "items": "stretch", "rounded": 0, "opacity": 1}, false, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 12.5, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 12}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "bg": "#ff0000", "p": 0, "gap": 4, "items": "center", "rounded": -2}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": 50, "bg": "#00ff00", "gap": 12, "flex": "row", "opacity": 1}, false, "VERTICAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 4}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": "invalid-color", "gap": 4, "justify": "start", "items": "stretch", "rounded": 8, "size": 16, "weight": "normal", "color": "#ff0000"}, true, "NONE", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": "fill", "bg": "#ff0000", "p": 8, "gap": 4, "flex": "col", "justify": "between", "items": "start", "size": 24, "weight": "bold", "color": "#00ff00"}, true, "VERTICAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 4}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": 50, "bg": "#ff0000", "gap": 0, "flex": "col", "justify": "between", "items": "start", "rounded": -2, "opacity": 0.5}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": "fill", "bg": "#00ff00", "gap": 12, "items": "stretch", "rounded": 8, "opacity": 1, "size": 12, "weight": "bold", "color": "#00ff00"}, true, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "bg": "rgb(10 20 30)", "p": 0, "gap": 0, "justify": "between", "items": "center", "rounded": -2}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": 50, "bg": "invalid-color", "p": 0, "gap": 12, "flex": "col", "justify": "between", "items": "center", "opacity": 0.5}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff"}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "gap": 4, "flex": "col", "rounded": 8, "opacity": 0.5, "size": 24, "weight": "bold", "color": "#00ff00"}, true, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": "fill", "bg": "#00ff00", "p": 8, "gap": 0, "flex": "row", "justify": "start", "items": "stretch", "rounded": 0, "opacity": 1, "size": 16, "weight": "bold", "color": "#00ff00"}, true, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow"}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "bg": "invalid-color", "gap": 12, "flex": "row", "justify": "start", "items": "center", "opacity": 1}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "bg": "#00ff00", "p": 0, "gap": 4, "justify": "start", "items": "center", "rounded": 0, "size": 12, "weight": "bold", "color": "rgb(10 20 30)"}, true, "GRID", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 0}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": "fill", "bg": "#00ff00", "p": 8, "gap": 12, "flex": "col", "justify": "between", "items": "stretch", "size": 24, "weight": "bold", "color": "#00ff00"}, true, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "bg": "rgb(10 20 30)", "p": 16, "flex": "col", "items": "start", "rounded": 8, "opacity": 0.5, "size": 12, "weight": "normal", "color": "#ff0000"}, true, "HORIZONTAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 20}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 16, "flex": "col", "justify": "between", "items": "start", "rounded": 0, "opacity": 0.5}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": 50, "bg": "#00ff00", "p": 0, "gap": 4, "justify": "center", "items": "start", "opacity": 1}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 12.5}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "justify": "between", "rounded": 0, "opacity": 1}, false, "VERTICAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": "fill", "bg": "invalid-color", "p": 0, "gap": 0, "justify": "between", "rounded": -2, "opacity": 1}, false, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 2px 4px #000", "blur": 12.5, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 0}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": "fill", "bg": "rgb(10 20 30)", "p": 8, "gap": 0, "justify": "between", "items": "start", "rounded": -2, "opacity": 0.5, "size": 12, "weight": 500, "color": "#ff0000"}, true, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "#ff0000", "p": 16, "gap": 4, "items": "start", "rounded": 0, "size": 24, "weight": 500, "color": "rgb(10 20 30)"}, true, "HORIZONTAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 4}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "gap": 4, "justify": "between", "items": "start", "rounded": -2, "size": 24, "weight": "normal", "color": "rgb(10 20 30)"}, true, "NONE", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "invalid-color", "p": 16, "gap": 4, "justify": "between", "items": "center", "rounded": 0, "opacity": 0.5, "size": 12, "weight": "bold", "color": "rgb(10 20 30)"}, true, "NONE", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 4, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 16}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": "fill", "bg": "#ff0000", "p": 8, "gap": 4, "justify": "between", "items": "stretch", "rounded": 8, "opacity": 0.5}, false, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 16, "gap": 0, "justify": "start", "items": "center", "rounded": 0}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "blur": 4, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 7}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "bg": "rgb(10 20 30)", "p": 0, "justify": "center", "items": "start", "rounded": -2}, false, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": 50, "bg": "#00ff00", "p": 0, "gap": 0, "items": "start", "opacity": 1, "size": 16, "weight": "normal", "color": "#00ff00"}, true, "GRID", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 12.5}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": 50, "bg": "#ff0000", "p": 16, "gap": 4, "justify": "between", "items": "start", "opacity": 0.5}, false, "HORIZONTAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 16, "gap": 0, "justify": "center", "items": "center", "rounded": -2, "opacity": 1}, false, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff"}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "gap": 0, "flex": "row", "justify": "between", "rounded": 8, "opacity": 1}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": "fill", "bg": "rgb(10 20 30)", "p": 0, "gap": 12, "flex": "row", "justify": "start", "items": "stretch", "rounded": 0}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 0}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": "fill", "bg": "#00ff00", "p": 8, "gap": 12, "flex": "col", "justify": "between", "items": "center", "rounded": -2}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": 50, "bg": "rgb(10 20 30)", "p": 8, "flex": "col", "justify": "between", "items": "center", "opacity": 1, "size": 12, "weight": "normal", "color": "#ff0000"}, true, "GRID", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 2px 4px #000", "blur": 12.5}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "bg": "#ff0000", "p": 8, "gap": 0, "flex": "row", "justify": "start", "items": "stretch"}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "bg": "#ff0000", "p": 0, "justify": "center", "items": "start", "rounded": -2}, false, "VERTICAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 0}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": 50, "bg": "#ff0000", "p": 8, "gap": 4, "flex": "row", "justify": "between", "items": "center", "rounded": 0}, false, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "invalid-color", "p": 16, "flex": "col", "justify": "center", "items": "stretch", "rounded": -2, "opacity": 0.5}, false, "VERTICAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow"}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "flex": "col", "justify": "center", "items": "center", "opacity": 1}, false, "NONE", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": "fill", "h": "fill", "bg": "rgb(10 20 30)", "p": 16, "gap": 12, "items": "start", "rounded": 0, "opacity": 0.5, "size": 12, "weight": 500, "color": "#ff0000"}, true, "NONE", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 0}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": "fill", "bg": "#00ff00", "p": 0, "gap": 0, "flex": "col", "items": "start", "rounded": 8}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": 50, "bg": "invalid-color", "p": 0, "gap": 12, "flex": "col", "rounded": 8, "opacity": 1, "size": 16, "weight": "normal", "color": "#ff0000"}, true, "VERTICAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"blur": 0}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "flex": "col", "justify": "start", "items": "stretch"}, false, "GRID", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": "fill", "bg": "invalid-color", "p": 0, "gap": 4, "justify": "between", "items": "stretch", "opacity": 0.5, "size": 24, "weight": "bold", "color": "#00ff00"}, true, "HORIZONTAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "blur": 0, "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 16}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "h": "fill", "bg": "#ff0000", "flex": "row", "rounded": 8, "opacity": 0.5, "size": 16, "weight": "normal", "color": "#ff0000"}, true, "GRID", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "h": 50, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 0, "gap": 12, "flex": "row", "justify": "center", "items": "stretch", "rounded": -2}, false, "GRID", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "inset 1px 1px #fff", "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 5}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": "fill", "bg": "invalid-color", "gap": 4, "justify": "start"}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "gap": 0, "justify": "between", "items": "stretch", "rounded": 0, "opacity": 0.5, "size": 12, "weight": 500, "color": "rgb(10 20 30)"}, true, "HORIZONTAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "bad shadow", "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 9}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": "fill", "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "gap": 12, "rounded": 8, "opacity": 1}, false, "NONE", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Box", "w": 100, "bg": "rgb(10 20 30)", "p": 0, "gap": 12, "justify": "center", "items": "stretch", "opacity": 0.5}, false, "VERTICAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "h": 50, "bg": "rgb(10 20 30)", "p": 8, "gap": 12, "flex": "col", "justify": "center", "items": "center", "rounded": 8, "opacity": 1, "size": 12, "weight": 500, "color": "#ff0000"}, true, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": "fill", "h": 50, "bg": "invalid-color", "p": 0, "flex": "row", "justify": "between", "rounded": 8, "opacity": 0.5}, false, "HORIZONTAL", "srgb"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"shadow": "0 2px 4px #000", "effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 20}]}, {}, "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "bg": {"r": 0.2, "g": 0.4, "b": 0.6, "a": 0.8}, "p": 8, "gap": 4, "flex": "row", "justify": "start", "items": "start", "opacity": 1, "size": 12, "weight": 500, "color": "#ff0000"}, true, "HORIZONTAL", "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "", "w": 100, "h": 50, "bg": "rgb(10 20 30)", "p": 16, "gap": 12, "justify": "center", "items": "stretch", "rounded": 0, "opacity": 0.5}, false, "HORIZONTAL", "display-p3"]}
+{"fn": "applyEffectOverridesDriver", "args": [{"effects": [{"type": "DROP_SHADOW", "color": {"r": 0, "g": 0, "b": 0, "a": 0.3}, "radius": 0}]}, {}, "display-p3"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": "fill", "h": "fill", "bg": "rgb(10 20 30)", "p": 8, "gap": 12, "flex": "col", "justify": "start", "rounded": -2, "opacity": 0.5}, false, "VERTICAL", "srgb"]}
+{"fn": "propsToOverridesDriver", "args": [{"name": "Text", "w": 100, "bg": "#ff0000", "p": 0, "gap": 4, "flex": "col", "justify": "between", "items": "start", "rounded": 8, "opacity": 1, "size": 24, "weight": 500, "color": "#ff0000"}, true, "HORIZONTAL", "srgb"]}

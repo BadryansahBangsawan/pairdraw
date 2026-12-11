@@ -858,6 +858,16 @@ impl Editor {
         for id in &scope {
             self.run_layout_for_node(g, id)?;
         }
+        self.route_connectors_for_impact(g, impact)
+    }
+
+    /// `routeConnectors(impact)` (layout/mutations.ts): the connectors the edit moved, and new
+    /// ones that join layers already there; one created with the layers it joins keeps its route.
+    fn route_connectors_for_impact(
+        &mut self,
+        g: &mut Graph,
+        impact: &SceneMutationImpact,
+    ) -> R<()> {
         // `routeConnectors(impact)`: the connectors the edit moved, and new ones that join layers
         // already there; one created with the layers it joins keeps its route.
         let changed: Vec<JsString> = impact.changed_node_ids.iter().cloned().collect();
@@ -892,5 +902,24 @@ impl Editor {
             Ok(())
         })?;
         Ok(())
+    }
+
+    /// The microtask after a tool call: the instance sync it scheduled and the connector routes its
+    /// edits moved, without laying out what the next read lays out (`flushPendingComponentSync`,
+    /// `createConnectorRouting`'s flush). The layout impact stays pending, as in TS.
+    pub(crate) fn flush_routing(&mut self, g: &mut Graph) -> R<()> {
+        self.flush_pending_sync(g, None)?;
+        self.drain_figma_edits(Phase::Edit)?;
+        let impact = std::mem::take(&mut self.api()?.layout);
+        let routed = self.route_connectors_for_impact(g, &impact);
+        let pending = &mut self.api()?.layout;
+        pending.changed_node_ids.extend(impact.changed_node_ids);
+        pending
+            .previous_parent_ids
+            .extend(impact.previous_parent_ids);
+        pending.current_parent_ids.extend(impact.current_parent_ids);
+        pending.created_node_ids.extend(impact.created_node_ids);
+        pending.deleted_node_ids.extend(impact.deleted_node_ids);
+        routed
     }
 }

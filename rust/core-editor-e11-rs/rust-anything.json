@@ -1,0 +1,32 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../parity/core-engine",
+  "unit": "e11.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "core-editor-e11-rs",
+  "exports": [
+    {
+      "name": "runEditorE11Script",
+      "file": "e11.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "script",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<string>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true,
+  "end_state": "scaffold"
+}

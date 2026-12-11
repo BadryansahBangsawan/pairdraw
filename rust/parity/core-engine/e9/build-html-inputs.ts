@@ -295,3 +295,132 @@ for (let i = 0; i < 300; i++) {
   const html = `${rand() < 0.6 ? `<style>${randomCSS()}</style>` : ''}${randomStyledHTML(0)}`
   styled(html, rand() < 0.2 ? randomCSS() : undefined)
 }
+
+// --- HTML to layers (`htmlRead`, `readHTMLDocument` without Tailwind) ------------------------------
+// The op builds its own graph and lays it out, so it is the last op of every script (a deferred
+// op in the TS driver draws its root and page ids where the Rust op draws them).
+const read = (html: string, options: Op = {}) => add({ op: 'htmlRead', html, ...options })
+
+for (const file of FILES.slice(0, 8)) {
+  const html = readFileSync(join(ROOT, file), 'utf8')
+  read(html, { pageName: 'Doc' })
+}
+
+const READ: Array<[string, Op?]> = [
+  // Empty pages and markup the reader refuses.
+  [''],
+  ['   '],
+  ['<body></body>'],
+  ['<!-- only a comment -->'],
+  ['<div style="display: none">hidden</div>'],
+  // Boxes: sizes, aspect ratio, box sizing, padding, borders, radii, positioning.
+  ['<div style="width: 200px; height: 100px; background: #f00">x</div>'],
+  ['<div style="width: 100px; aspect-ratio: 16 / 9">x</div>'],
+  ['<div style="height: 50px; aspect-ratio: 2">x</div>'],
+  ['<div style="width: 20px; aspect-ratio: auto">x</div>'],
+  ['<div style="width: 100px; height: 50px; padding: 4px">x</div>'],
+  ['<div style="width: 100px; height: 50px; padding: 4px; border: 2px solid red">x</div>'],
+  ['<div style="width: 100px; box-sizing: border-box; padding: 4px; border: 3px solid red">x</div>'],
+  ['<div style="min-width: 10px; max-width: 20px; min-height: 5px; max-height: 6px">x</div>'],
+  ['<div style="border: 2px dashed red; border-top: 1px dotted blue">x</div>'],
+  ['<div style="border: thin SOLID">x</div>'],
+  ['<div style="border-radius: 4px; border-top-left-radius: 8px">x</div>'],
+  ['<div style="position: absolute; left: 10px; top: 20px">x</div>'],
+  ['<div style="position: fixed; left: -5px; top: 3px">x</div>'],
+  ['<div style="overflow: hidden; width: 10px; height: 10px">x</div>'],
+  ['<div style="overflow: clip; width: 10px; height: 10px">x</div>'],
+  ['<div style="opacity: 0.5">x</div>'],
+  ['<div style="opacity: var(--o, 0.25)">x</div>'],
+  ['<div style="box-shadow: 0 4px 8px rgb(0 0 0 / 0.2), inset 0 1px #fff">x</div>'],
+  ['<div style="box-shadow: none">x</div>'],
+  ['<div style="background-color: var(--c, #123456)">x</div>'],
+  // Background pictures: gradients, tiles, placements, origins, clips, data URLs.
+  ['<div style="width: 100px; height: 100px; background: linear-gradient(red, blue)">x</div>'],
+  ['<div style="width: 100px; height: 100px; background: url(data:image/png;base64,AAAA) no-repeat #f00">x</div>'],
+  ['<div style="width: 100px; height: 100px; background-image: url(data:image/png;base64,AAAA); background-repeat: no-repeat; background-position: center; background-size: contain">x</div>'],
+  ['<div style="width: 100px; height: 100px; background-image: url(data:image/png;base64,AAAA); background-size: 50% 25%; background-origin: content-box; background-clip: padding-box; padding: 4px; border: 2px solid red">x</div>'],
+  ['<div style="width: 100px; height: 100px; background: url(data:image/png;base64,AAAA)">x</div>'],
+  ['<div style="width: 100px; height: 100px; background: url(data:image/png;base64,AAAA) repeat-x 10px 20px / 30px 40px content-box">x</div>'],
+  ['<div style="width: 100px; height: 100px; background: url(nope.png) no-repeat">x</div>'],
+  ['<div style="width: 100px; height: 100px; background: url(data:image/png;base64,***)">x</div>'],
+  ['<div style="width: 100px; height: 100px; background: red, blue">x</div>'],
+  // Images and form fields.
+  ['<img src="data:image/png;base64,AAAA" style="width: 10px; height: 10px; object-fit: contain">'],
+  ['<img src="data:image/png;base64,AAAA" style="object-fit: cover">'],
+  ['<img src="https://example.com/a.png">'],
+  ['<img src="" data-image-source-b64="aHR0cHM6Ly9leGFtcGxlLmNvbS9iLnBuZw==">'],
+  ['<div><img src="data:image/png;base64,AAAA" width="4"></div>'],
+  ['<input value="hello">'],
+  ['<input placeholder="hint">'],
+  ['<input type="password" value="secret">'],
+  ['<input type="checkbox" value="x">'],
+  ['<input type="TEXT" value="v">'],
+  ['<button>Press</button>'],
+  // Layout: flex, grid, wrapping, order, alignment.
+  ['<div style="display: flex; gap: 8px; padding: 4px"><div style="width: 10px; height: 10px"></div><div style="width: 10px; height: 10px"></div></div>'],
+  ['<div style="display: flex; flex-direction: column; align-items: center; justify-content: space-between"><span>a</span><span>b</span></div>'],
+  ['<div style="display: flex; flex-wrap: wrap; align-content: space-between; width: 40px; height: 40px"><span>a</span><span>b</span></div>'],
+  ['<div style="display: flex; flex-wrap: wrap; align-content: center; width: 40px; height: 40px"><span>a</span><span>b</span></div>'],
+  ['<div style="display: flex"><div style="order: 2">b</div><div style="order: 1">a</div></div>'],
+  ['<div style="display: flex"><div style="flex-grow: 1">a</div><div style="width: 10px">b</div></div>'],
+  ['<div style="display: flex"><div style="width: 100%; height: 100%">a</div></div>'],
+  ['<div style="display: flex; align-items: stretch"><div style="width: 10px; height: 10px">a</div></div>'],
+  ['<div style="display: flex"><div style="align-self: flex-end">a</div></div>'],
+  ['<div style="display: grid; grid-template-columns: 10px 20px; grid-template-rows: 10px; gap: 2px"><div style="grid-column: 2 / 3; grid-row: 1 / 2">a</div></div>'],
+  ['<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 2px"><div>a</div><div>b</div></div>'],
+  ['<div style="display: grid; grid-template-columns: auto-fit 1fr"><div>a</div></div>'],
+  ['<div style="display: grid; grid-template-columns: 1fr 2fr"><div style="grid-area: 1 / 1 / 2 / 3">a</div></div>'],
+  // Flow and text: blocks, inline boxes, lists, links, breaks, inputs.
+  ['<div><p>a</p><p>b</p></div>'],
+  ['<div>text before <span>a</span> <span>b</span> after</div>'],
+  ['<div><span style="padding: 2px">a</span><span>b</span></div>'],
+  ['<p>a <b>b</b> <i>c</i></p>'],
+  ['<p>a<br>b</p>'],
+  ['<div>a<br><br>b</div>'],
+  ['<ul><li>a</li><li>b <b>c</b></li></ul>'],
+  ['<ol><li>a<ul><li>b</li></ul></li><li></li></ol>'],
+  ['<ul style="padding-inline-start: 0"><li>a</li></ul>'],
+  ['<p style="margin-top: 10px; margin-bottom: 6px">a</p><p style="margin-top: 4px">b</p>'],
+  ['<p style="text-indent: 8px">a</p>'],
+  ['<p>a</p><p>a</p><p>a</p>'],
+  ['<p><a href="https://example.com">link</a></p>'],
+  ['<p><a href="">empty</a></p>'],
+  ['<p><a>no href</a></p>'],
+  ['<p><a href="x"><span>span</span></a></p>'],
+  ['<div><a href="x">a</a>b</div>'],
+  // Text styles.
+  ['<p style="font-family: Georgia, serif; font-size: 12px; font-weight: 700; font-style: italic; color: #123; letter-spacing: 1px; line-height: 1.5">a</p>'],
+  ['<p style="line-height: normal">a</p>'],
+  ['<p style="line-height: 20px; text-align: center; text-transform: uppercase; text-decoration: underline">a</p>'],
+  ['<p style="text-decoration: line-through wavy #f00; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-skip-ink: none">a</p>'],
+  ['<p style="white-space: nowrap">a</p>'],
+  ['<p style="white-space: pre">a  b\nc</p>'],
+  ['<p style="text-shadow: 0 1px 2px red">a</p>'],
+  ['<span style="font-weight: 700">a</span><span>b</span>'],
+  ['<div style="text-align: right"><span>a</span></div>'],
+  // Font resolution: generic stacks, concrete stacks, hosts with and without faces.
+  ['<p style="font-family: Georgia, serif">a</p>', { fonts: ['Georgia', 'Times New Roman'] }],
+  ['<p style="font-family: Georgia, serif">a</p>', { fonts: ['Times New Roman', 'Times'] }],
+  ['<p style="font-family: monospace">a</p>', { fonts: ['Consolas'] }],
+  ['<p style="font-family: sans-serif">a</p>'],
+  ['<p style="font-family: Georgia, serif">a</p>'],
+  ['<p style="font-family: \'A B\', \'C D\'">a</p>'],
+  ['<p style="font-family: Missing, Missing2">a</p>', { fonts: ['Missing2'] }],
+  // Page sizing and names.
+  ['<div style="position: absolute; left: 30px; top: 40px; width: 10px; height: 20px"></div>'],
+  ['<div style="width: 10px; height: 10px"></div>', { pageName: 'Layers' }],
+  ['<div style="width: 10px; height: 10px"></div>', { pageName: '' }],
+  // CSS alongside the markup.
+  ['<div class="a">x</div>', { cssText: '.a { width: 12px; height: 6px; background: #abc }' }],
+  ['<style>.a { color: red }</style><div class="a">x</div>', { cssText: '.a { width: 3px }' }],
+  // Tailwind is the JS compiler's (ADR-019): refused on both sides.
+  ['<div class="w-4">x</div>', { tailwind: ['w-4'] }]
+]
+for (const [html, options] of READ) read(html, options)
+
+// Seeded documents: the same generated markup and CSS as `htmlStyled`, every third one.
+for (let i = 0; i < 300; i++) {
+  const html = `${rand() < 0.6 ? `<style>${randomCSS()}</style>` : ''}${randomStyledHTML(0)}`
+  const css = rand() < 0.2 ? randomCSS() : undefined
+  if (i % 3 === 0) read(html, css === undefined ? {} : { cssText: css })
+}

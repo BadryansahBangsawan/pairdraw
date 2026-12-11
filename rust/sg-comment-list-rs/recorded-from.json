@@ -1,0 +1,15 @@
+{
+  "unit": "comments-list.ts",
+  "files": 4,
+  "fingerprint": "9bb728607468b6ce",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 368,
+  "cases_hash": "c92b92c734fcab95",
+  "generated": 368,
+  "dropped": 0,
+  "inapplicable": 0
+}

@@ -145,7 +145,7 @@ fn label_text(label: Option<&JsString>) -> String {
     label.map_or_else(|| "null".to_owned(), enc_js)
 }
 
-const E1A_OPS: [&str; 21] = [
+const E1A_OPS: [&str; 23] = [
     "select",
     "clearSelection",
     "selectAll",
@@ -163,6 +163,8 @@ const E1A_OPS: [&str; 21] = [
     "toggleNodeLock",
     "toggleLock",
     "renameNode",
+    "previewRenameSelected",
+    "renameSelected",
     "undoAction",
     "redoAction",
     "editorState",
@@ -251,6 +253,36 @@ fn e1a_op(e: &mut Editor, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
             let new_name = text(op, "name")?;
             e.guard(name)?;
             e.rename_node(g, &id, &new_name)?;
+            undefined()
+        }
+        "previewRenameSelected" => {
+            let pattern = text(op, "match")?;
+            let replacement = text(op, "replacement")?;
+            let start_number = num(op, "startNumber")?;
+            e.guard(name)?;
+            let (names, invalid) =
+                e.preview_rename_selected(g, &pattern, &replacement, start_number);
+            let list: Vec<String> = names
+                .iter()
+                .map(|(id, name)| format!("[{},{}]", enc_js(id), enc_js(name)))
+                .collect();
+            let error = if invalid {
+                r#""invalid-pattern""#
+            } else {
+                "null"
+            };
+            Ok(format!(
+                r#"{{"names":[{}],"error":{}}}"#,
+                list.join(","),
+                error
+            ))
+        }
+        "renameSelected" => {
+            let pattern = text(op, "match")?;
+            let replacement = text(op, "replacement")?;
+            let start_number = num(op, "startNumber")?;
+            e.guard(name)?;
+            e.rename_selected(g, &pattern, &replacement, start_number)?;
             undefined()
         }
         "undoAction" | "redoAction" => {
@@ -632,20 +664,19 @@ fn e1b_op(e: &mut Editor, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<Str
 /// Before each script operation: the graph events delivered since the last one ask for their
 /// renders, under the scope flags the last operation began with, and the wraps' containers follow
 /// their layers.
-fn settle(script: &mut Script, g: &Graph) {
+pub(crate) fn settle(script: &mut Script, g: &Graph) {
     let Some(handle) = script.with_slice_state(|_, s: &mut Slot| s.recorder) else {
         return;
     };
     let recorded = script.take_recorded(handle);
-    let events = recorded.len();
     let flags = g.flags();
     script.with_slice_state(|_, s: &mut Slot| {
         if let Some(editor) = s.editor.as_mut() {
             editor.schedule_component_syncs(&recorded);
             editor.observe_pencil_style(&recorded);
             editor.observe_image_edit(g, &recorded);
-            for _ in 0..events {
-                editor.request_render_for(editor.view.op_flags);
+            for event in &recorded {
+                editor.request_render_for(event.flags);
             }
             editor.view.op_flags = flags;
             editor.observe(g);

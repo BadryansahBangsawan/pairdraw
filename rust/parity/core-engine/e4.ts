@@ -43,12 +43,14 @@
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import type { ComponentPropertyType, SceneNode } from '../../../packages/scene-graph/src/types.ts'
 import { playIslandRoots } from '../../../packages/core/src/editor/play/islands.ts'
+import { resolvePlayState, type InstanceState } from '../../../packages/core/src/editor/play/states.ts'
 import type { StatusWorkflow } from '../../../packages/scene-graph/src/statuses/schema.ts'
 import type { Behaviour } from '../../../packages/scene-graph/src/behaviours/schema.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
 import {
   InvalidOpError,
   nodeFields,
+  encodeNode,
   num,
   type Op,
   optionalBool,
@@ -506,6 +508,16 @@ const e4Ops: SliceOps = (name, op, run) => {
     // Play
     case 'playIslandRoots':
       return encode(playIslandRoots(run.graph, text(op, 'pageId')))
+    case 'resolvePlayState': {
+      const states = new Map(
+        Object.entries((op.states ?? {}) as Record<string, InstanceState>)
+      )
+      const graph = resolvePlayState(run.graph, text(op, 'rootId'), states)
+      const nodes = [...graph.getAllNodes()].sort((a, b) =>
+        a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+      )
+      return `[${nodes.map((node) => encodeNode(node)).join(',')}]`
+    }
     default:
       return undefined
   }

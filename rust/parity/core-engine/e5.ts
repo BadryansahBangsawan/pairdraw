@@ -84,6 +84,7 @@ import { InvalidOpError, num, type Op, optionalBool, optionalNum, optionalText, 
 import { canonicalNodeFields } from '../scene-graph/types/check.ts'
 import { FIGJAM_COLOR_NAMES } from '../../../packages/scene-graph/src/figjam/palette.ts'
 import { SHAPE_WITH_TEXT_TYPES } from '../../../packages/scene-graph/src/shape-with-text/kinds.ts'
+import { bendConnectorThrough } from '../../../packages/core/src/layout/arrange/routes.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
 
 // The node types the editor knows (the E1 driver's list, `scene-graph/core.ts` NODE_TYPES).
@@ -554,6 +555,12 @@ const e5Ops: SliceOps = (name, op, run) => {
     case 'editorSetConnectorDashed':
       editorOf(run.graph).editor.setConnectorDashed(textList(op, 'ids'), bool(op, 'dashed'))
       return encode(undefined)
+    case 'bendConnectorThrough': {
+      const node = run.graph.getNode(text(op, 'connectorId'))
+      if (!node) throw new InvalidOpError('"connectorId" must name a layer')
+      bendConnectorThrough(run.graph, node, pointList(op.points))
+      return encode(undefined)
+    }
     // Stickies
     case 'editorCreateStickyNote':
       return encode(
@@ -624,6 +631,18 @@ const e5Ops: SliceOps = (name, op, run) => {
     default:
       return undefined
   }
+}
+
+/** A list of `{x, y}` points, as `bendConnectorThrough` takes them. */
+function pointList(value: unknown): { x: number; y: number }[] {
+  const isPoint = (item: unknown): item is { x: number; y: number } => {
+    if (typeof item !== 'object' || item === null) return false
+    const point = item as { x?: unknown; y?: unknown }
+    return typeof point.x === 'number' && typeof point.y === 'number'
+  }
+  if (!Array.isArray(value) || !value.every(isPoint))
+    throw new InvalidOpError('"points" must be a list of {x, y}')
+  return value as { x: number; y: number }[]
 }
 
 /** `crypto.randomUUID` as a counter: the n-th call returns n as the last twelve digits. */

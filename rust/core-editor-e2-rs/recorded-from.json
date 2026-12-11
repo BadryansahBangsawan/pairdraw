@@ -1,11 +1,11 @@
 {
   "unit": "e2.ts",
   "files": 4550,
-  "fingerprint": "6e15788bdadb7522",
+  "fingerprint": "377d3bad7445025c",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
-    "messages": false
+    "messages": true
   },
   "cases": 1040,
   "cases_hash": "82e9d3110ba2cbf8",

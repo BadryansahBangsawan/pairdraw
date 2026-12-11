@@ -1,0 +1,1124 @@
+//! The RPC commands (`packages/core/src/rpc/`): `executeRPCCommand(graph, name, args)`, which the
+//! app's automation bridge and the CLI call with the document's graph. Results are plain values
+//! (`V`), written by the driver with their keys sorted.
+//!
+//! `query` needs slice E10's XPath evaluator over a page list (`e10/xpath.rs` keeps it private and
+//! by page name), and `tokens --format dtcg` needs `exportDesignTokens`; both fail as `Unported`.
+//! The script's graph is never read from a `.fig`, so `info` has no reader diagnostics.
+
+use js_json::number_to_string;
+use scene_graph::scene::Graph;
+use scene_graph::scene::variables::VarValue;
+use scene_graph::types::{JsString, SceneNode};
+use serde_json::{Map, Value};
+
+use crate::e8::value::{V, node_object, units};
+use crate::{R, child_ids, kind, unported};
+
+/// The arguments the commands read, as the driver checked them.
+#[derive(Default)]
+pub struct Args {
+    pub text: Vec<(&'static str, JsString)>,
+    pub nums: Vec<(&'static str, f64)>,
+    pub flags: Vec<(&'static str, bool)>,
+}
+
+impl Args {
+    pub(crate) fn text(&self, key: &str) -> Option<&JsString> {
+        self.text.iter().find(|(k, _)| *k == key).map(|(_, v)| v)
+    }
+    fn num(&self, key: &str) -> Option<f64> {
+        self.nums.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+    }
+    fn flag(&self, key: &str) -> Option<bool> {
+        self.flags.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+    }
+    /// A text argument as JS truthiness reads it: absent and `""` are both falsy.
+    fn truthy_text(&self, key: &str) -> Option<&JsString> {
+        self.text(key).filter(|t| !t.0.is_empty())
+    }
+}
+
+/// `executeRPCCommand(graph, name, args)`.
+pub fn execute(g: &Graph, name: &str, args: &Args) -> R<V> {
+    match name {
+        "info" => Ok(info(g)),
+        "font-status" => font_status(g),
+        "pages" => Ok(pages(g)),
+        "tree" => Ok(tree(g, args)),
+        "find" => Ok(find(g, args)),
+        "query" => Err(unported(
+            "the query command (E10's XPath evaluator over a page list)",
+        )),
+        "node" => Ok(node(g, args)),
+        "variables" => variables(g, args),
+        "tokens" => tokens(g, args),
+        "analyze_colors" => analyze_colors(g, args),
+        "analyze_typography" => Ok(analyze_typography(g)),
+        "analyze_spacing" => Ok(analyze_spacing(g)),
+        "analyze_clusters" => Ok(analyze_clusters(g, args)),
+        "analyze_overlaps" => analyze_overlaps(g, args),
+        _ => Err(format!("Error: Unknown command: {name}")),
+    }
+}
+
+// --- shared readers -----------------------------------------------------------------------------
+
+fn s(text: &str) -> V {
+    V::Str(units(text))
+}
+
+fn js(text: &JsString) -> V {
+    V::Str(text.0.clone())
+}
+
+fn num(n: f64) -> V {
+    V::Num(n)
+}
+
+fn count(n: usize) -> V {
+    #[expect(clippy::cast_precision_loss, reason = "a node count")]
+    V::Num(n as f64)
+}
+
+fn object(fields: Vec<(&str, V)>) -> V {
+    V::Obj(fields.into_iter().map(|(k, v)| (units(k), v)).collect())
+}
+
+/// `Math.round`, keeping `-0` for the negative values that round to zero.
+pub fn js_round(x: f64) -> f64 {
+    if !x.is_finite() {
+        return x;
+    }
+    let floor = x.floor();
+    let r = if x - floor >= 0.5 { floor + 1.0 } else { floor };
+    if r == 0.0 && (x < 0.0 || x.is_sign_negative()) {
+        -0.0
+    } else {
+        r
+    }
+}
+
+/// `array.slice(0, end)`'s length for an array of `len`.
+fn slice_end(len: usize, end: f64) -> usize {
+    #[expect(clippy::cast_precision_loss, reason = "a list length")]
+    let len_f = len as f64;
+    let rel = if end.is_nan() { 0.0 } else { end.trunc() };
+    let at = if rel < 0.0 {
+        (len_f + rel).max(0.0)
+    } else {
+        rel.min(len_f)
+    };
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "clamped to 0..=len"
+    )]
+    let at = at as usize;
+    at
+}
+
+/// The node's fields as the TS node object holds them.
+fn fields(node: &SceneNode) -> V {
+    node_object(node)
+}
+
+fn str_of(v: &V) -> Vec<u16> {
+    match v {
+        V::Str(u) => u.clone(),
+        _ => Vec::new(),
+    }
+}
+
+fn num_of(v: &V) -> f64 {
+    match v {
+        V::Num(n) => *n,
+        _ => f64::NAN,
+    }
+}
+
+fn type_is(node: &SceneNode, t: &str) -> bool {
+    kind(node) == t
+}
+
+/// `walkNodes(graph, rootId, fn)`: depth first; `false` from `f` stops the walk.
+fn walk(g: &Graph, id: &JsString, f: &mut dyn FnMut(&SceneNode) -> bool) -> bool {
+    let Some(node) = g.node(id) else {
+        return true;
+    };
+    if !f(node) {
+        return false;
+    }
+    for child in child_ids(node) {
+        if !walk(g, child, f) {
+            return false;
+        }
+    }
+    true
+}
+
+fn pages_of(g: &Graph) -> Vec<&SceneNode> {
+    g.get_pages(false)
+        .iter()
+        .filter_map(|id| g.node(id))
+        .collect()
+}
+
+fn page_name(page: &SceneNode) -> JsString {
+    page.name.value().cloned().unwrap_or_default()
+}
+
+fn page_id(page: &SceneNode) -> JsString {
+    page.id.value().cloned().unwrap_or_default()
+}
+
+/// `pickedPages(graph, args, fallback)`.
+fn picked<'a>(g: &'a Graph, args: &Args, fallback: Vec<&'a SceneNode>) -> Vec<&'a SceneNode> {
+    let pages = pages_of(g);
+    if let Some(id) = args.truthy_text("page_id") {
+        return pages.into_iter().filter(|p| page_id(p) == *id).collect();
+    }
+    if let Some(name) = args.truthy_text("page") {
+        return pages
+            .into_iter()
+            .filter(|p| page_name(p) == *name)
+            .take(1)
+            .collect();
+    }
+    fallback
+}
+
+/// `missingPageError(graph, args)`, keeping every UTF-16 unit of the names.
+fn missing_page_value(g: &Graph, args: &Args) -> V {
+    let pages = pages_of(g);
+    let (label, available): (Vec<u16>, Vec<Vec<u16>>) = match args.truthy_text("page_id") {
+        Some(id) => (id.0.clone(), pages.iter().map(|p| page_id(p).0).collect()),
+        None => (
+            args.text("page").map(|t| t.0.clone()).unwrap_or_default(),
+            pages.iter().map(|p| page_name(p).0).collect(),
+        ),
+    };
+    let joined: Vec<u16> = available.join(&units(", ")[..]);
+    V::Str(
+        [
+            units("Page \""),
+            label,
+            units("\" not found. Available: "),
+            joined,
+        ]
+        .concat(),
+    )
+}
+
+fn frame(n: &V) -> Vec<(&'static str, V)> {
+    vec![
+        ("x", num(js_round(num_of(&n.get("x"))))),
+        ("y", num(js_round(num_of(&n.get("y"))))),
+        ("width", num(js_round(num_of(&n.get("width"))))),
+        ("height", num(js_round(num_of(&n.get("height"))))),
+    ]
+}
+
+// --- info, font-status, pages ----------------------------------------------------------------
+
+fn bump(map: &mut Vec<(Vec<u16>, V)>, key: Vec<u16>, by: f64) {
+    match map.iter_mut().find(|(k, _)| *k == key) {
+        Some((_, V::Num(n))) => *n += by,
+        Some(slot) => slot.1 = V::Num(by),
+        None => map.push((key, V::Num(by))),
+    }
+}
+
+fn put(map: &mut Vec<(Vec<u16>, V)>, key: Vec<u16>, value: V) {
+    match map.iter_mut().find(|(k, _)| *k == key) {
+        Some(slot) => slot.1 = value,
+        None => map.push((key, value)),
+    }
+}
+
+fn info(g: &Graph) -> V {
+    let pages = pages_of(g);
+    let mut total = 0usize;
+    let mut types: Vec<(Vec<u16>, V)> = Vec::new();
+    let mut fonts: Vec<Vec<u16>> = Vec::new();
+    let mut page_counts: Vec<(Vec<u16>, V)> = Vec::new();
+    for page in &pages {
+        let before = total;
+        for child in child_ids(page) {
+            walk(g, child, &mut |node| {
+                total += 1;
+                bump(&mut types, units(kind(node)), 1.0);
+                let family = node
+                    .font_family
+                    .value()
+                    .map(|f| f.0.clone())
+                    .unwrap_or_default();
+                if !family.is_empty() && !fonts.contains(&family) {
+                    fonts.push(family);
+                }
+                true
+            });
+        }
+        put(&mut page_counts, page_name(page).0, count(total - before));
+    }
+    fonts.sort();
+    object(vec![
+        ("pages", count(pages.len())),
+        ("totalNodes", count(total)),
+        ("types", V::Obj(types)),
+        ("fonts", V::Arr(fonts.into_iter().map(V::Str).collect())),
+        ("pageCounts", V::Obj(page_counts)),
+        ("diagnostics", V::Arr(Vec::new())),
+        ("diagnosticComponents", V::Arr(Vec::new())),
+    ])
+}
+
+/// A `js-out` value as a driver value.
+fn from_out(value: js_out::V) -> V {
+    match value {
+        js_out::V::Null => V::Null,
+        js_out::V::Bool(b) => V::Bool(b),
+        js_out::V::Num(n) => V::Num(n),
+        js_out::V::Str(u) => V::Str(u),
+        js_out::V::Arr(items) => V::Arr(items.into_iter().map(from_out).collect()),
+        js_out::V::Obj(fields) => V::Obj(
+            fields
+                .into_iter()
+                .map(|(k, v)| (units(k), from_out(v)))
+                .collect(),
+        ),
+    }
+}
+
+fn font_status(g: &Graph) -> R<V> {
+    let mut ids: Vec<JsString> = g.get_pages(false);
+    if ids.is_empty() {
+        ids.push(g.root_id().clone());
+    }
+    core_font_readiness::font_readiness(g, &ids).map(from_out)
+}
+
+fn count_descendants(g: &Graph, id: &JsString) -> usize {
+    let mut n = 0;
+    walk(g, id, &mut |_| {
+        n += 1;
+        true
+    });
+    n
+}
+
+fn pages(g: &Graph) -> V {
+    V::Arr(
+        pages_of(g)
+            .into_iter()
+            .map(|page| {
+                let nodes: usize = child_ids(page)
+                    .iter()
+                    .map(|id| count_descendants(g, id))
+                    .sum();
+                object(vec![
+                    ("id", js(&page_id(page))),
+                    ("name", js(&page_name(page))),
+                    ("nodes", count(nodes)),
+                ])
+            })
+            .collect(),
+    )
+}
+
+// --- tree, find, node --------------------------------------------------------------------------
+
+fn tree_node(g: &Graph, id: &JsString, depth: f64, max: f64) -> Option<V> {
+    let node = g.node(id)?;
+    let n = fields(node);
+    let mut out = vec![
+        ("id", n.get("id")),
+        ("name", n.get("name")),
+        ("type", n.get("type")),
+    ];
+    out.extend(frame(&n));
+    let children = child_ids(node);
+    if !children.is_empty() && depth < max {
+        out.push((
+            "children",
+            V::Arr(
+                children
+                    .iter()
+                    .filter_map(|c| tree_node(g, c, depth + 1.0, max))
+                    .collect(),
+            ),
+        ));
+    }
+    Some(object(out))
+}
+
+fn tree(g: &Graph, args: &Args) -> V {
+    let max = args.num("depth").unwrap_or(f64::INFINITY);
+    let first: Vec<&SceneNode> = pages_of(g).into_iter().take(1).collect();
+    let Some(page) = picked(g, args, first).into_iter().next() else {
+        return object(vec![("error", missing_page_value(g, args))]);
+    };
+    object(vec![
+        (
+            "page",
+            object(vec![
+                ("id", js(&page_id(page))),
+                ("name", js(&page_name(page))),
+                ("type", s(kind(page))),
+            ]),
+        ),
+        (
+            "children",
+            V::Arr(
+                child_ids(page)
+                    .iter()
+                    .filter_map(|c| tree_node(g, c, 0.0, max))
+                    .collect(),
+            ),
+        ),
+    ])
+}
+
+/// `String.prototype.toLowerCase` / `toUpperCase` on UTF-16 text.
+fn lower(text: &[u16]) -> Vec<u16> {
+    String::from_utf16_lossy(text)
+        .to_lowercase()
+        .encode_utf16()
+        .collect()
+}
+
+fn upper(text: &[u16]) -> Vec<u16> {
+    String::from_utf16_lossy(text)
+        .to_uppercase()
+        .encode_utf16()
+        .collect()
+}
+
+fn contains(haystack: &[u16], needle: &[u16]) -> bool {
+    needle.is_empty() || haystack.windows(needle.len()).any(|w| w == needle)
+}
+
+fn find(g: &Graph, args: &Args) -> V {
+    let max = args.num("limit").unwrap_or(100.0);
+    let name_pattern = args.text("name").map(|t| lower(&t.0));
+    let type_filter = args.text("type").map(|t| upper(&t.0));
+    let mut results: Vec<V> = Vec::new();
+    let all = pages_of(g);
+    for page in picked(g, args, all) {
+        for child in child_ids(page) {
+            let cont = walk(g, child, &mut |node| {
+                #[expect(clippy::cast_precision_loss, reason = "a result count")]
+                if results.len() as f64 >= max {
+                    return false;
+                }
+                let name = node.name.value().map(|n| n.0.clone()).unwrap_or_default();
+                let matches_name = name_pattern
+                    .as_ref()
+                    .is_none_or(|p| p.is_empty() || contains(&lower(&name), p));
+                let t = kind(node);
+                let matches_type = type_filter.as_ref().is_none_or(|f| {
+                    f.is_empty()
+                        || units(t) == *f
+                        || (*f == units("RECTANGLE") && t == "ROUNDED_RECTANGLE")
+                });
+                if matches_name && matches_type {
+                    let n = fields(node);
+                    results.push(object(vec![
+                        ("id", n.get("id")),
+                        ("name", n.get("name")),
+                        ("type", n.get("type")),
+                        ("width", num(js_round(num_of(&n.get("width"))))),
+                        ("height", num(js_round(num_of(&n.get("height"))))),
+                    ]));
+                }
+                true
+            });
+            if !cont {
+                break;
+            }
+        }
+    }
+    V::Arr(results)
+}
+
+/// `shapeDetailFields(node)`.
+fn shape_details(out: &mut Vec<(&'static str, V)>, n: &V) {
+    let corners = [
+        n.get("topLeftRadius"),
+        n.get("topRightRadius"),
+        n.get("bottomRightRadius"),
+        n.get("bottomLeftRadius"),
+    ];
+    let independent = n.get("independentCorners").truthy();
+    let differ = independent && corners.iter().any(|c| !strict_eq(c, &corners[0]));
+    let uniform = if independent {
+        corners[0].clone()
+    } else {
+        n.get("cornerRadius")
+    };
+    if differ {
+        out.push(("topLeftRadius", corners[0].clone()));
+        out.push(("topRightRadius", corners[1].clone()));
+        out.push(("bottomRightRadius", corners[2].clone()));
+        out.push(("bottomLeftRadius", corners[3].clone()));
+    } else if matches!(uniform, V::Num(x) if x > 0.0) {
+        out.push(("cornerRadius", uniform));
+    }
+    if n.get("isMask").truthy() {
+        out.push(("isMask", V::Bool(true)));
+        out.push(("maskType", n.get("maskType")));
+    }
+    if n.get("booleanOperation").truthy() {
+        out.push(("booleanOperation", n.get("booleanOperation")));
+    }
+}
+
+/// `a !== b` negated, for the plain values a node field holds.
+fn strict_eq(a: &V, b: &V) -> bool {
+    match (a, b) {
+        (V::Num(x), V::Num(y)) => x == y,
+        _ => a.same(b),
+    }
+}
+
+const ELLIPSIS: u16 = 0x2026;
+
+fn node(g: &Graph, args: &Args) -> V {
+    let id = args.text("id");
+    let Some(node) = id.and_then(|id| g.node(id)) else {
+        let label = id.map_or_else(|| units("undefined"), |t| t.0.clone());
+        return object(vec![(
+            "error",
+            V::Str([units("Node \""), label, units("\" not found")].concat()),
+        )]);
+    };
+    let n = fields(node);
+    let parent = crate::truthy_parent(node).and_then(|p| g.node(p)).map(|p| {
+        let pv = fields(p);
+        object(vec![
+            ("id", pv.get("id")),
+            ("name", pv.get("name")),
+            ("type", pv.get("type")),
+        ])
+    });
+    let mut bound: Vec<(Vec<u16>, V)> = Vec::new();
+    if let V::Obj(entries) = n.get("boundVariables") {
+        for (field, var_id) in entries {
+            let name = match &var_id {
+                V::Str(u) => g
+                    .vars()
+                    .variables()
+                    .get(&JsString(u.clone()))
+                    .map(|v| V::Str(v.name.0.clone())),
+                _ => None,
+            };
+            put(&mut bound, field, name.unwrap_or(var_id));
+        }
+    }
+    let text = str_of(&n.get("text"));
+    let text = if text.is_empty() {
+        V::Null
+    } else if text.len() > 200 {
+        let mut cut = text[..200].to_vec();
+        cut.push(ELLIPSIS);
+        V::Str(cut)
+    } else {
+        V::Str(text)
+    };
+    let mut out = vec![
+        ("id", n.get("id")),
+        ("name", n.get("name")),
+        ("type", n.get("type")),
+    ];
+    out.extend(frame(&n));
+    for key in [
+        "visible", "locked", "opacity", "rotation", "fills", "strokes", "effects",
+    ] {
+        out.push((key, n.get(key)));
+    }
+    shape_details(&mut out, &n);
+    for key in [
+        "blendMode",
+        "layoutMode",
+        "layoutDirection",
+        "fontFamily",
+        "fontSize",
+        "fontWeight",
+        "textDirection",
+    ] {
+        out.push((key, n.get(key)));
+    }
+    out.push(("text", text));
+    out.push(("parent", parent.unwrap_or(V::Null)));
+    out.push(("children", count(child_ids(node).len())));
+    out.push(("boundVariables", V::Obj(bound)));
+    object(out)
+}
+
+// --- variables, tokens -------------------------------------------------------------------------
+
+fn color_json(c: &scene_graph::types::Color) -> Value {
+    let mut m = Map::new();
+    for (k, v) in [("r", c.r), ("g", c.g), ("b", c.b), ("a", c.a)] {
+        m.insert(
+            k.into(),
+            serde_json::Number::from_f64(v).map_or(Value::Null, Value::Number),
+        );
+    }
+    Value::Object(m)
+}
+
+fn hex(c: &scene_graph::types::Color) -> R<Vec<u16>> {
+    Ok(units(
+        &sg_color::color_to_hex(color_json(c))?.to_lowercase(),
+    ))
+}
+
+/// `formatVariableValue(variable, graph)`.
+fn variable_value(g: &Graph, v: &scene_graph::scene::variables::Variable) -> R<Vec<u16>> {
+    let mode = g.get_active_mode_id(&v.collection_id);
+    let raw = v
+        .values_by_mode
+        .0
+        .iter()
+        .find(|(k, _)| *k == mode)
+        .map(|(_, raw)| raw);
+    Ok(match raw {
+        None => units("undefined"),
+        Some(VarValue::Alias(id)) => {
+            let name = g
+                .vars()
+                .variables()
+                .get(id)
+                .map_or(&id.0, |alias| &alias.name.0);
+            [units("→ "), name.clone()].concat()
+        }
+        Some(VarValue::Color(c)) => hex(c)?,
+        Some(
+            raw @ (VarValue::Formula { .. }
+            | VarValue::Compose { .. }
+            | VarValue::Unsupported { .. }),
+        ) => {
+            let result = match g.resolve_variable(&v.id, Some(&mode), None) {
+                None | Some(VarValue::Undefined) => units("—"),
+                Some(VarValue::Color(c)) => hex(&c)?,
+                Some(VarValue::Num(n)) => units(&number_to_string(n)),
+                Some(VarValue::Str(t)) => t.0,
+                Some(VarValue::Bool(b)) => units(&b.to_string()),
+                Some(_) => return Err(unported("a variable resolving to an expression")),
+            };
+            if matches!(raw, VarValue::Formula { .. }) {
+                [
+                    g.format_variable_formula(raw, None, None)?,
+                    units(" = "),
+                    result,
+                ]
+                .concat()
+            } else {
+                result
+            }
+        }
+        Some(VarValue::Num(n)) => units(&number_to_string(*n)),
+        Some(VarValue::Str(t)) => t.0.clone(),
+        Some(VarValue::Bool(b)) => units(&b.to_string()),
+        Some(VarValue::Undefined) => units("undefined"),
+    })
+}
+
+fn variables(g: &Graph, args: &Args) -> R<V> {
+    let type_filter = args.text("type").map(|t| upper(&t.0));
+    let coll_filter = args.text("collection").map(|t| lower(&t.0));
+    let mut collections = Vec::new();
+    let mut total = 0usize;
+    for coll_id in g.live_collections() {
+        let Some(coll) = g.vars().collections().get(&coll_id) else {
+            continue;
+        };
+        if let Some(filter) = coll_filter.as_ref().filter(|f| !f.is_empty())
+            && !contains(&lower(&coll.name.0), filter)
+        {
+            continue;
+        }
+        let mut vars = Vec::new();
+        for var_id in g.get_variables_for_collection(&coll_id) {
+            let Some(var) = g.vars().variables().get(&var_id) else {
+                continue;
+            };
+            if let Some(filter) = type_filter.as_ref().filter(|f| !f.is_empty())
+                && units(var.type_.as_str()) != *filter
+            {
+                continue;
+            }
+            vars.push(object(vec![
+                ("id", js(&var.id)),
+                ("name", js(&var.name)),
+                ("type", s(var.type_.as_str())),
+                ("value", V::Str(variable_value(g, var)?)),
+            ]));
+        }
+        if vars.is_empty() {
+            continue;
+        }
+        total += vars.len();
+        collections.push(object(vec![
+            ("id", js(&coll.id)),
+            ("name", js(&coll.name)),
+            (
+                "modes",
+                V::Arr(coll.modes.iter().map(|m| js(&m.name)).collect()),
+            ),
+            ("variables", V::Arr(vars)),
+        ]));
+    }
+    let n = collections.len();
+    Ok(object(vec![
+        ("collections", V::Arr(collections)),
+        ("totalVariables", count(total)),
+        ("totalCollections", count(n)),
+    ]))
+}
+
+fn lossy(t: Option<&JsString>) -> Option<String> {
+    t.map(|t| String::from_utf16_lossy(&t.0))
+}
+
+fn tokens(g: &Graph, args: &Args) -> R<V> {
+    let format = lossy(args.text("format"));
+    let collection = lossy(args.text("collection"));
+    let type_ = lossy(args.text("type"));
+    core_token_stylesheet::tokens_command(
+        g,
+        format.as_deref(),
+        collection.as_deref(),
+        type_.as_deref(),
+    )
+    .map(from_out)
+}
+
+// --- analyze -----------------------------------------------------------------------------------
+
+struct ColorInfo {
+    hex: Vec<u16>,
+    color: V,
+    count: f64,
+    variable_name: Option<Vec<u16>>,
+}
+
+fn v_json(v: &V) -> Value {
+    match v {
+        V::Num(n) => serde_json::Number::from_f64(*n).map_or(Value::Null, Value::Number),
+        V::Str(u) => Value::String(String::from_utf16_lossy(u)),
+        V::Bool(b) => Value::Bool(*b),
+        V::Arr(items) => Value::Array(items.iter().map(v_json).collect()),
+        V::Obj(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(k, v)| (String::from_utf16_lossy(k), v_json(v)))
+                .collect(),
+        ),
+        _ => Value::Null,
+    }
+}
+
+fn color_hex(c: &V) -> R<Vec<u16>> {
+    Ok(units(&sg_color::color_to_hex(v_json(c))?.to_lowercase()))
+}
+
+fn add_color(map: &mut Vec<ColorInfo>, c: &V) -> R<()> {
+    let hex = color_hex(c)?;
+    match map.iter_mut().find(|e| e.hex == hex) {
+        Some(e) => e.count += 1.0,
+        None => map.push(ColorInfo {
+            hex,
+            color: c.clone(),
+            count: 1.0,
+            variable_name: None,
+        }),
+    }
+    Ok(())
+}
+
+fn list(v: &V) -> Vec<V> {
+    match v {
+        V::Arr(items) => items.clone(),
+        _ => Vec::new(),
+    }
+}
+
+fn is_str(v: &V, text: &str) -> bool {
+    matches!(v, V::Str(u) if *u == units(text))
+}
+
+fn collect_colors(g: &Graph) -> R<(Vec<ColorInfo>, usize)> {
+    let mut map: Vec<ColorInfo> = Vec::new();
+    let mut total = 0;
+    for node in g.nodes() {
+        if type_is(node, "CANVAS") {
+            continue;
+        }
+        total += 1;
+        let n = fields(node);
+        for fill in list(&n.get("fills")) {
+            if !fill.get("visible").truthy() || !is_str(&fill.get("type"), "SOLID") {
+                continue;
+            }
+            add_color(&mut map, &fill.get("color"))?;
+        }
+        for stroke in list(&n.get("strokes")) {
+            if !stroke.get("visible").truthy() {
+                continue;
+            }
+            add_color(&mut map, &stroke.get("color"))?;
+        }
+        for effect in list(&n.get("effects")) {
+            if !effect.get("visible").truthy() || is_str(&effect.get("type"), "SHADER") {
+                continue;
+            }
+            add_color(&mut map, &effect.get("color"))?;
+        }
+        if let V::Obj(bound) = n.get("boundVariables") {
+            for (field, var_id) in bound {
+                let f = String::from_utf16_lossy(&field);
+                if !f.contains("fill") && !f.contains("stroke") && !f.contains("color") {
+                    continue;
+                }
+                let V::Str(id) = var_id else { continue };
+                let id = JsString(id);
+                let Some(variable) = g.vars().variables().get(&id) else {
+                    continue;
+                };
+                if let Some(VarValue::Color(c)) = g.resolve_variable(&id, None, None) {
+                    let hex = hex(&c)?;
+                    if let Some(e) = map.iter_mut().find(|e| e.hex == hex) {
+                        e.variable_name = Some(variable.name.0.clone());
+                    }
+                }
+            }
+        }
+    }
+    Ok((map, total))
+}
+
+fn color_value(c: &ColorInfo) -> V {
+    object(vec![
+        ("hex", V::Str(c.hex.clone())),
+        ("color", c.color.clone()),
+        ("count", num(c.count)),
+        (
+            "variableName",
+            c.variable_name.clone().map_or(V::Null, V::Str),
+        ),
+    ])
+}
+
+/// `orderBy(items, [key], ['desc'])`: stable, largest first.
+fn by_desc<T>(items: &mut [T], key: impl Fn(&T) -> f64) {
+    items.sort_by(|a, b| {
+        key(b)
+            .partial_cmp(&key(a))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+}
+
+fn analyze_colors(g: &Graph, args: &Args) -> R<V> {
+    let (colors, total) = collect_colors(g)?;
+    let mut clusters: Vec<(Vec<usize>, f64)> = Vec::new();
+    if args.flag("similar").unwrap_or(false) {
+        let threshold = args.num("threshold").unwrap_or(15.0);
+        let mut sorted: Vec<usize> = (0..colors.len())
+            .filter(|i| colors[*i].variable_name.is_none())
+            .collect();
+        by_desc(&mut sorted, |i| colors[*i].count);
+        let mut used: Vec<Vec<u16>> = Vec::new();
+        for &i in &sorted {
+            if used.contains(&colors[i].hex) {
+                continue;
+            }
+            let mut members = vec![i];
+            let mut total_count = colors[i].count;
+            used.push(colors[i].hex.clone());
+            for &j in &sorted {
+                if used.contains(&colors[j].hex) {
+                    continue;
+                }
+                let d =
+                    sg_color::color_distance(v_json(&colors[i].color), v_json(&colors[j].color))?;
+                if d <= threshold {
+                    members.push(j);
+                    total_count += colors[j].count;
+                    used.push(colors[j].hex.clone());
+                }
+            }
+            if members.len() > 1 {
+                clusters.push((members, total_count));
+            }
+        }
+        #[expect(clippy::cast_precision_loss, reason = "a cluster size")]
+        by_desc(&mut clusters, |c| c.0.len() as f64);
+    }
+    let clusters: Vec<V> = clusters
+        .into_iter()
+        .map(|(members, total_count)| {
+            object(vec![
+                (
+                    "colors",
+                    V::Arr(members.iter().map(|i| color_value(&colors[*i])).collect()),
+                ),
+                ("suggestedHex", V::Str(colors[members[0]].hex.clone())),
+                ("totalCount", num(total_count)),
+            ])
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..colors.len()).collect();
+    by_desc(&mut order, |i| colors[*i].count);
+    Ok(object(vec![
+        (
+            "colors",
+            V::Arr(order.iter().map(|i| color_value(&colors[*i])).collect()),
+        ),
+        ("totalNodes", count(total)),
+        ("clusters", V::Arr(clusters)),
+    ]))
+}
+
+fn text_length(v: &V) -> Vec<u16> {
+    let value = number_to_string(num_of(&v.get("value")));
+    if is_str(&v.get("unit"), "PIXELS") {
+        units(&format!("{value}px"))
+    } else {
+        units(&format!("{value}%"))
+    }
+}
+
+fn js_text(v: &V) -> Vec<u16> {
+    match v {
+        V::Str(u) => u.clone(),
+        V::Num(n) => units(&number_to_string(*n)),
+        V::Null => units("null"),
+        V::Undef => units("undefined"),
+        V::Bool(b) => units(&b.to_string()),
+        _ => units("[object Object]"),
+    }
+}
+
+fn analyze_typography(g: &Graph) -> V {
+    let mut styles: Vec<(Vec<u16>, V, f64)> = Vec::new();
+    let mut total = 0usize;
+    for node in g.nodes() {
+        if !type_is(node, "TEXT") {
+            continue;
+        }
+        total += 1;
+        let n = fields(node);
+        let line_height = n.get("lineHeight");
+        let lh = if matches!(line_height, V::Null) {
+            units("auto")
+        } else {
+            text_length(&line_height)
+        };
+        let key: Vec<u16> = [
+            js_text(&n.get("fontFamily")),
+            units("|"),
+            js_text(&n.get("fontSize")),
+            units("|"),
+            js_text(&n.get("fontWeight")),
+            units("|"),
+            lh.clone(),
+        ]
+        .concat();
+        match styles.iter_mut().find(|(k, _, _)| *k == key) {
+            Some(entry) => entry.2 += 1.0,
+            None => {
+                let style = (
+                    n.get("fontFamily"),
+                    n.get("fontSize"),
+                    n.get("fontWeight"),
+                    V::Str(lh),
+                );
+                styles.push((
+                    key,
+                    object(vec![
+                        ("family", style.0),
+                        ("size", style.1),
+                        ("weight", style.2),
+                        ("lineHeight", style.3),
+                    ]),
+                    1.0,
+                ));
+            }
+        }
+    }
+    by_desc(&mut styles, |s| s.2);
+    let styles: Vec<V> = styles
+        .into_iter()
+        .map(|(_, style, c)| {
+            let V::Obj(mut fields) = style else {
+                return style;
+            };
+            fields.push((units("count"), num(c)));
+            V::Obj(fields)
+        })
+        .collect();
+    object(vec![
+        ("styles", V::Arr(styles)),
+        ("totalTextNodes", count(total)),
+    ])
+}
+
+/// A `Map<number, number>` count: keys compared as SameValueZero.
+fn tally(map: &mut Vec<(f64, f64)>, value: f64) {
+    match map
+        .iter_mut()
+        .find(|(k, _)| *k == value || (k.is_nan() && value.is_nan()))
+    {
+        Some(entry) => entry.1 += 1.0,
+        None => map.push((value, 1.0)),
+    }
+}
+
+fn analyze_spacing(g: &Graph) -> V {
+    let mut gaps: Vec<(f64, f64)> = Vec::new();
+    let mut paddings: Vec<(f64, f64)> = Vec::new();
+    let mut total = 0usize;
+    for node in g.nodes() {
+        if type_is(node, "CANVAS") {
+            continue;
+        }
+        let n = fields(node);
+        if is_str(&n.get("layoutMode"), "NONE") {
+            continue;
+        }
+        total += 1;
+        for key in ["itemSpacing", "counterAxisSpacing"] {
+            let v = num_of(&n.get(key));
+            if v > 0.0 {
+                tally(&mut gaps, v);
+            }
+        }
+        for key in ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"] {
+            let v = num_of(&n.get(key));
+            if v > 0.0 {
+                tally(&mut paddings, v);
+            }
+        }
+    }
+    let values = |mut map: Vec<(f64, f64)>| {
+        by_desc(&mut map, |e| e.1);
+        V::Arr(
+            map.into_iter()
+                .map(|(value, c)| object(vec![("value", num(value)), ("count", num(c))]))
+                .collect(),
+        )
+    };
+    object(vec![
+        ("gaps", values(gaps)),
+        ("paddings", values(paddings)),
+        ("totalNodes", count(total)),
+    ])
+}
+
+fn signature(g: &Graph, node: &SceneNode, n: &V) -> Vec<u16> {
+    let mut child_types: Vec<(String, usize)> = Vec::new();
+    for id in child_ids(node) {
+        let Some(child) = g.node(id) else { continue };
+        let t = kind(child).to_owned();
+        match child_types.iter_mut().find(|(k, _)| *k == t) {
+            Some(e) => e.1 += 1,
+            None => child_types.push((t, 1)),
+        }
+    }
+    child_types.sort_by(|a, b| {
+        a.0.encode_utf16()
+            .collect::<Vec<u16>>()
+            .cmp(&b.0.encode_utf16().collect::<Vec<u16>>())
+    });
+    let child_part: Vec<String> = child_types
+        .iter()
+        .map(|(t, c)| format!("{t}:{c}"))
+        .collect();
+    let w = js_round(num_of(&n.get("width")) / 10.0) * 10.0;
+    let h = js_round(num_of(&n.get("height")) / 10.0) * 10.0;
+    units(&format!(
+        "{}:{}x{}|{}",
+        kind(node),
+        number_to_string(w),
+        number_to_string(h),
+        child_part.join(",")
+    ))
+}
+
+fn analyze_clusters(g: &Graph, args: &Args) -> V {
+    let min_size = args.num("minSize").unwrap_or(30.0);
+    let min_count = args.num("minCount").unwrap_or(2.0);
+    let limit = args.num("limit").unwrap_or(20.0);
+    let mut sigs: Vec<(Vec<u16>, Vec<V>)> = Vec::new();
+    let mut total = 0usize;
+    for node in g.nodes() {
+        if type_is(node, "CANVAS") {
+            continue;
+        }
+        total += 1;
+        let n = fields(node);
+        let (w, h) = (num_of(&n.get("width")), num_of(&n.get("height")));
+        if w < min_size || h < min_size {
+            continue;
+        }
+        if child_ids(node).is_empty() {
+            continue;
+        }
+        let sig = signature(g, node, &n);
+        let entry = object(vec![
+            ("id", n.get("id")),
+            ("name", n.get("name")),
+            ("type", n.get("type")),
+            ("width", num(js_round(w))),
+            ("height", num(js_round(h))),
+            ("childCount", count(child_ids(node).len())),
+        ]);
+        match sigs.iter_mut().find(|(k, _)| *k == sig) {
+            Some(e) => e.1.push(entry),
+            None => sigs.push((sig, vec![entry])),
+        }
+    }
+    #[expect(clippy::cast_precision_loss, reason = "a cluster size")]
+    let mut kept: Vec<(Vec<u16>, Vec<V>)> = sigs
+        .into_iter()
+        .filter(|(_, nodes)| nodes.len() as f64 >= min_count)
+        .collect();
+    #[expect(clippy::cast_precision_loss, reason = "a cluster size")]
+    by_desc(&mut kept, |c| c.1.len() as f64);
+    let end = slice_end(kept.len(), limit);
+    kept.truncate(end);
+    object(vec![
+        (
+            "clusters",
+            V::Arr(
+                kept.into_iter()
+                    .map(|(sig, nodes)| {
+                        object(vec![("signature", V::Str(sig)), ("nodes", V::Arr(nodes))])
+                    })
+                    .collect(),
+            ),
+        ),
+        ("totalNodes", count(total)),
+    ])
+}
+
+fn analyze_overlaps(g: &Graph, args: &Args) -> R<V> {
+    let t = |k: &str| args.text(k).cloned();
+    let overlap = core_overlaps_graph::OverlapArgs {
+        scope: t("scope"),
+        category: t("category"),
+        severity: t("severity"),
+        min_area: args.num("min_area"),
+        min_ratio: args.num("min_ratio"),
+        include_hidden: args.flag("include_hidden"),
+        include_locked: args.flag("include_locked"),
+        include_absolute: args.flag("include_absolute"),
+        limit: args.num("limit"),
+        page: t("page"),
+        page_id: t("page_id"),
+        type_: t("type"),
+    };
+    core_overlaps_graph::compute_overlaps(g, &overlap).map(from_out)
+}

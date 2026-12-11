@@ -10,16 +10,6 @@ description = "The Core engine's editor on the Rust graph (MAP row 2.1, slice E1
 crate-type = ["rlib"]
 
 [dependencies]
-dom-css-import = { path = "../dom-css-import" }
-html-dom = { path = "../html-dom" }
-pairdraw-design-jsx = { path = "../design-jsx" }
-jsdiff = { path = "../jsdiff" }
-core-tool-color = { path = "../core-tool-color" }
-sg-parse-path = { path = "../sg-parse-path" }
-core-svg-element = { path = "../core-svg-element" }
-core-svg-paint = { path = "../core-svg-paint" }
-svgpath = { path = "../svgpath" }
-xmldom = { path = "../xmldom" }
 core-text = { path = "../core-text" }
 core-vector = { path = "../core-vector" }
 pairdraw-fig-graph = { path = "../fig-graph" }
@@ -29,11 +19,21 @@ taffy = { version = "=0.16.1", default-features = false, features = ["std", "fle
 js-value = { path = "../js-value" }
 pairdraw-pen = { path = "../pen" }
 design-tokens = { path = "../design-tokens" }
+dom-css-import = { path = "../dom-css-import" }
+core-html-import = { path = "../core-html-import" }
+core-drawio-style = { path = "../core-drawio-style" }
+drawio-read = { path = "../drawio-read" }
+drawio-write = { path = "../drawio-write" }
+sg-css = { path = "../sg-css" }
+html-dom = { path = "../html-dom" }
 emit = { path = "../emit" }
+pairdraw-design-jsx = { path = "../design-jsx" }
+jsdiff = { path = "../jsdiff" }
 fflate = { path = "../fflate" }
 sg-order-keys = { path = "../sg-order-keys" }
 fig-document = { path = "../fig-document" }
 fig-kiwi = { path = "../fig-kiwi" }
+fig-patch = { path = "../fig-patch" }
 fig-session = { path = "../fig-session" }
 kiwi = { path = "../kiwi" }
 sha2 = "0.10"
@@ -49,11 +49,22 @@ core-tool-css = { path = "../core-tool-css" }
 sg-gradient = { path = "../sg-gradient" }
 sg-images = { path = "../sg-images" }
 sg-vector-network = { path = "../sg-vector-network" }
+sg-parse-path = { path = "../sg-parse-path" }
+core-svg-element = { path = "../core-svg-element" }
+core-svg-paint = { path = "../core-svg-paint" }
+svgpath = { path = "../svgpath" }
+xmldom = { path = "../xmldom" }
+core-tool-color = { path = "../core-tool-color" }
 regex = "1"
+regress = { version = "=0.10.4", features = ["utf16"] }
 unicode-normalization = "0.1"
 ferrigura-jsmath = "0.11"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+core-font-readiness = { path = "../core-font-readiness" }
+core-overlaps-graph = { path = "../core-overlaps-graph" }
+core-token-stylesheet = { path = "../core-token-stylesheet" }
+js-out = { path = "../js-out" }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

@@ -1,0 +1,2228 @@
+//! Patched `.fig` export (`packages/core/src/io/formats/fig/export/patch/{index,fields}.ts`),
+//! archive change tracking (`packages/core/src/kiwi/fig/session/archive/changes.ts`,
+//! `population/client.ts`), and the E9 driver ops (`figOpenPatchable`, `figPatchEdit`,
+//! `figPatchSave`, `figRecordPatch`).
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
+use fig_kiwi::canvas::parse_fig_buffer;
+use fig_kiwi::container::Kind;
+use fig_patch::{
+    FigArchiveRecordInfo, FigEntryListPatch, FigEntryPatch, FigFileEntry, FigFilePayloadParts,
+    FigPatchedArchiveInput, FigRecordFieldPatch, FigRecordPatch, Guid as PatchGuid,
+    append_fig_record_bytes, encode_fig_file_payload, entry_path_key,
+    fig_archive_component_use_pages, fig_archive_record_info, fig_component_use_pages,
+    fig_record_bytes, patch_fig_archive, patch_fig_message, patch_fig_records, rename_fig_archive,
+};
+use fig_session::{Archive, Checkpoint, Populate, Session};
+use indexmap::{IndexMap, IndexSet};
+use js_json::Json;
+use js_value::{JsObject, JsValue};
+use scene_graph::scene::variables::{Collection, Variable};
+use scene_graph::scene::{Delivery, Flags, Graph, IdGen, NodeEvent};
+use scene_graph::types::{
+    Field, JsString, NodeType, SceneNode, Slot, TextBoundVariablesEntry, decode_node_patch,
+};
+use sg_script::read::{field, invalid, optional_text, text};
+use sg_script::{Op, Script};
+use sha2::{Digest, Sha256};
+
+use crate::R;
+
+use super::fig_io::{file_of, object, parse_buffer_result, script_error};
+use super::fig_write::{
+    Options as WriteOptions, Setup, SetupOptions, THUMBNAIL_1X1, append_variable_node_changes,
+    fig_extras_meta, needs_shaping, place_slot_content, write_fig_file_with_archive,
+};
+
+// --- Helpers -----------------------------------------------------------------------------------
+
+fn to_patch_guid(g: Guid) -> PatchGuid {
+    PatchGuid {
+        session_id: g.session_id,
+        local_id: g.local_id,
+    }
+}
+
+fn from_patch_guid(g: PatchGuid) -> Guid {
+    Guid {
+        session_id: g.session_id,
+        local_id: g.local_id,
+    }
+}
+
+fn js_equal(a: &JsValue, b: &JsValue) -> bool {
+    match (a, b) {
+        (JsValue::Undefined, JsValue::Undefined) | (JsValue::Null, JsValue::Null) => true,
+        (JsValue::Bool(x), JsValue::Bool(y)) => x == y,
+        (JsValue::Number(x), JsValue::Number(y)) => (x.is_nan() && y.is_nan()) || (*x == *y),
+        (JsValue::String(x), JsValue::String(y)) => x == y,
+        (JsValue::BigInt(x), JsValue::BigInt(y)) => x == y,
+        (JsValue::Bytes(x), JsValue::Bytes(y)) => x == y,
+        (JsValue::Array(xs), JsValue::Array(ys)) => {
+            xs.len() == ys.len() && xs.iter().zip(ys.iter()).all(|(x, y)| js_equal(x, y))
+        }
+        (JsValue::Object(xo), JsValue::Object(yo)) => {
+            if xo.len() != yo.len() {
+                return false;
+            }
+            for (k, xv) in xo.iter() {
+                let Some(yv) = yo.get(k) else {
+                    return false;
+                };
+                if !js_equal(xv, yv) {
+                    return false;
+                }
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
+fn without_unset(value: &JsValue) -> JsValue {
+    match value {
+        JsValue::Array(items) => JsValue::Array(items.iter().map(without_unset).collect()),
+        JsValue::Object(o) => {
+            let mut out = JsObject::new();
+            for (k, v) in o.iter() {
+                if !matches!(v, JsValue::Undefined) {
+                    out.insert(k, without_unset(v));
+                }
+            }
+            JsValue::Object(out)
+        }
+        other => other.clone(),
+    }
+}
+
+fn is_variable_type_str(value: Option<&JsValue>) -> bool {
+    match value {
+        Some(JsValue::String(u)) => {
+            let s = String::from_utf16_lossy(u);
+            s == "VARIABLE" || s == "VARIABLE_SET"
+        }
+        _ => false,
+    }
+}
+
+fn guid_of_record(rec: &JsObject) -> Option<Guid> {
+    match rec.get("guid") {
+        Some(JsValue::Object(o)) => Guid::from_js_object(o),
+        _ => None,
+    }
+}
+
+fn is_generated_frame(node: &SceneNode) -> bool {
+    node.type_.value().copied() == Some(NodeType::Frame)
+        && node
+            .source
+            .value()
+            .is_some_and(|s| !s.fig.raw_node_fields.0.is_empty())
+        && node
+            .plugin_data
+            .value()
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .any(|p| {
+                (p.plugin_id.to_string() == "pairdraw" || p.plugin_id.to_string() == "open-pencil")
+                    && p.key.to_string() == "generated"
+            })
+}
+
+/// `figCheckpointRecords(checkpoint)` (`packages/fig/src/document/materialize.ts:145`).
+pub fn fig_checkpoint_records(checkpoint: &Checkpoint) -> IndexMap<JsString, JsString> {
+    let mut records: IndexMap<JsString, JsString> = IndexMap::new();
+    for (source_id, graph_id) in &checkpoint.sources {
+        records.insert(source_id.clone(), graph_id.clone());
+    }
+    for (component_id, component) in &checkpoint.components {
+        records.insert(component_id.clone(), component.root_id.clone());
+        let mut instances: Vec<&[JsString]> = Vec::new();
+        for entry in &component.nodes {
+            let Some(source_id) = entry.path.last() else {
+                continue;
+            };
+            let in_instance = instances.iter().any(|prefix| {
+                prefix.len() < entry.path.len()
+                    && prefix
+                        .iter()
+                        .enumerate()
+                        .all(|(i, id)| entry.path.get(i) == Some(id))
+            });
+            if in_instance {
+                continue;
+            }
+            records.insert(source_id.clone(), entry.node_id.clone());
+            if matches!(entry.main_component_id, Some(Some(_)) | None) {
+                instances.push(entry.path.as_slice());
+            }
+        }
+    }
+    records
+}
+
+// --- Archive change tracking (`kiwi/fig/session/archive/changes.ts`) ---------------------------
+
+#[derive(Clone, Debug, PartialEq)]
+struct SettingsSnapshot {
+    color_space: JsString,
+    kind: JsString,
+    libraries: Vec<(JsString, JsValue)>,
+}
+
+impl SettingsSnapshot {
+    fn of(g: &Graph) -> Self {
+        Self {
+            color_space: g.document_color_space.clone(),
+            kind: g.document_kind.clone(),
+            libraries: g
+                .enabled_libraries
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+        }
+    }
+
+    fn matches(&self, other: &Self) -> bool {
+        self.color_space == other.color_space
+            && self.kind == other.kind
+            && self.libraries.len() == other.libraries.len()
+            && self
+                .libraries
+                .iter()
+                .zip(other.libraries.iter())
+                .all(|((k1, v1), (k2, v2))| k1 == k2 && js_equal(v1, v2))
+    }
+}
+
+#[derive(Clone, Debug)]
+struct CollectionsSnapshot {
+    collections: Vec<(JsString, Collection)>,
+    active_mode: Vec<(JsString, JsString)>,
+}
+
+impl CollectionsSnapshot {
+    fn of(g: &Graph) -> Self {
+        Self {
+            collections: g
+                .vars()
+                .collections()
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            active_mode: g
+                .vars()
+                .active_mode()
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+        }
+    }
+
+    fn matches(&self, other: &Self) -> bool {
+        if self.active_mode != other.active_mode
+            || self.collections.len() != other.collections.len()
+        {
+            return false;
+        }
+        self.collections
+            .iter()
+            .zip(other.collections.iter())
+            .all(|((k1, c1), (k2, c2))| k1 == k2 && collections_equal(c1, c2))
+    }
+}
+
+fn clean_rest(list: &[(JsString, JsValue)]) -> IndexMap<&JsString, JsValue> {
+    let mut out = IndexMap::new();
+    for (k, v) in list {
+        if !matches!(v, JsValue::Undefined) {
+            out.insert(k, without_unset(v));
+        }
+    }
+    out
+}
+
+fn rest_equal(a: &[(JsString, JsValue)], b: &[(JsString, JsValue)]) -> bool {
+    let ma = clean_rest(a);
+    let mb = clean_rest(b);
+    ma.len() == mb.len()
+        && ma
+            .iter()
+            .all(|(k, va)| mb.get(k).is_some_and(|vb| js_equal(va, vb)))
+}
+
+fn field_eq<T: PartialEq>(a: &Field<T>, b: &Field<T>) -> bool {
+    match (a, b) {
+        (Field::Value(x), Field::Value(y)) => x == y,
+        (Field::Absent | Field::Undefined, Field::Absent | Field::Undefined) => true,
+        _ => false,
+    }
+}
+
+fn collections_equal(a: &Collection, b: &Collection) -> bool {
+    a.id == b.id
+        && a.name == b.name
+        && a.default_mode_id == b.default_mode_id
+        && a.variable_ids == b.variable_ids
+        && field_eq(&a.deleted, &b.deleted)
+        && a.modes.len() == b.modes.len()
+        && a.modes.iter().zip(b.modes.iter()).all(|(m1, m2)| {
+            m1.mode_id == m2.mode_id
+                && m1.name == m2.name
+                && field_eq(&m1.condition, &m2.condition)
+                && field_eq(&m1.sort_position, &m2.sort_position)
+        })
+        && rest_equal(&a.rest, &b.rest)
+}
+
+fn variables_equal(a: &Variable, b: &Variable) -> bool {
+    a.id == b.id
+        && a.name == b.name
+        && a.type_ == b.type_
+        && a.collection_id == b.collection_id
+        && a.description == b.description
+        && a.hidden_from_publishing == b.hidden_from_publishing
+        && field_eq(&a.deleted, &b.deleted)
+        && a.values_by_mode.0.len() == b.values_by_mode.0.len()
+        && a.values_by_mode.0.iter().all(|(k, va)| {
+            b.values_by_mode
+                .0
+                .iter()
+                .any(|(kb, vb)| kb == k && va == vb)
+        })
+        && rest_equal(&a.rest, &b.rest)
+}
+
+/// Tracks edits against the archive a `.fig` document was opened from.
+pub struct ArchiveTracker {
+    pub bytes: Vec<u8>,
+    pub info: FigArchiveRecordInfo,
+    pub original_valid: bool,
+    observer_id: u64,
+    touched: IndexSet<JsString>,
+    before: IndexMap<JsString, SceneNode>,
+    created: HashSet<JsString>,
+    loaded_after_edits: HashSet<JsString>,
+    resource_ids: HashSet<String>,
+    variables: IndexMap<JsString, Variable>,
+    collections: CollectionsSnapshot,
+    settings: SettingsSnapshot,
+    /// Pages loaded from the archive so far (by source page id).
+    pub complete: bool,
+}
+
+impl ArchiveTracker {
+    pub fn attach(
+        g: &mut Graph,
+        bytes: Vec<u8>,
+        info: FigArchiveRecordInfo,
+        complete: bool,
+    ) -> Self {
+        g.drain();
+        let observer_id = g.observe_node_changes();
+        let mut resource_ids = HashSet::new();
+        for id in g.vars().variables().keys() {
+            resource_ids.insert(id.to_string());
+        }
+        for (id, col) in g.vars().collections() {
+            resource_ids.insert(id.to_string());
+            for mode in &col.modes {
+                resource_ids.insert(mode.mode_id.to_string());
+            }
+        }
+        let variables: IndexMap<JsString, Variable> = g
+            .vars()
+            .variables()
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        let collections = CollectionsSnapshot::of(g);
+        let settings = SettingsSnapshot::of(g);
+        Self {
+            bytes,
+            info,
+            original_valid: true,
+            observer_id,
+            touched: IndexSet::new(),
+            before: IndexMap::new(),
+            created: HashSet::new(),
+            loaded_after_edits: HashSet::new(),
+            resource_ids,
+            variables,
+            collections,
+            settings,
+            complete,
+        }
+    }
+
+    /// Process all pending graph events into the tracker.
+    pub fn drain_events(&mut self, g: &mut Graph) {
+        let deliveries = g.drain();
+        for (delivery, flags) in deliveries {
+            self.process(&delivery, flags);
+        }
+    }
+
+    fn process(&mut self, delivery: &Delivery, flags: Flags) {
+        let edits = !flags.imported_state && !flags.derived_layout;
+        match delivery {
+            Delivery::Before { observer, node } if *observer == self.observer_id => {
+                if !edits {
+                    return;
+                }
+                let Some(id) = node.id.value() else {
+                    return;
+                };
+                if !self.created.contains(id) && !self.before.contains_key(id) {
+                    self.before.insert(id.clone(), (**node).clone());
+                }
+            }
+            Delivery::ObserverCreated { observer, id } if *observer == self.observer_id => {
+                let Some(id) = id.value() else {
+                    return;
+                };
+                if edits {
+                    self.created.insert(id.clone());
+                } else if !self.touched.is_empty() {
+                    self.loaded_after_edits.insert(id.clone());
+                }
+            }
+            Delivery::Node(event) => {
+                let is_mutation = matches!(
+                    event,
+                    NodeEvent::Created(_)
+                        | NodeEvent::Updated(_, _)
+                        | NodeEvent::Deleted(_, _)
+                        | NodeEvent::Reparented(_, _, _)
+                        | NodeEvent::Reordered(_, _, _, _)
+                );
+                if is_mutation && !flags.layout && !flags.imported_state {
+                    self.original_valid = false;
+                }
+                if !flags.imported_state && !flags.derived_layout && !flags.component_derived {
+                    match event {
+                        NodeEvent::Created(node) => {
+                            if let Some(id) = node.id.value() {
+                                self.touched.insert(id.clone());
+                            }
+                        }
+                        NodeEvent::Updated(id, _)
+                        | NodeEvent::Reparented(id, _, _)
+                        | NodeEvent::Reordered(id, _, _, _) => {
+                            self.touched.insert(id.clone());
+                        }
+                        NodeEvent::Deleted(_, parent_id) => {
+                            if let Field::Value(Some(p)) = parent_id
+                                && !p.0.is_empty()
+                            {
+                                self.touched.insert(p.clone());
+                            }
+                        }
+                        NodeEvent::PreviewUpdated(_, _) => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn summary(&self, g: &Graph) -> ArchiveChangeSummary {
+        let mut changed_variables = HashSet::new();
+        for (id, var) in g.vars().variables() {
+            let same = self
+                .variables
+                .get(id)
+                .is_some_and(|prev| variables_equal(prev, var));
+            if !same {
+                changed_variables.insert(id.clone());
+            }
+        }
+        for id in self.variables.keys() {
+            if !g.vars().variables().contains_key(id) {
+                changed_variables.insert(id.clone());
+            }
+        }
+        let collections_changed = !self.collections.matches(&CollectionsSnapshot::of(g));
+        let document_changed = !self.settings.matches(&SettingsSnapshot::of(g));
+        ArchiveChangeSummary {
+            touched: self.touched.clone(),
+            resource_ids: self.resource_ids.clone(),
+            changed_variables,
+            collections_changed,
+            document_changed,
+        }
+    }
+
+    fn original_fig_archive(&self, g: &Graph) -> Option<&[u8]> {
+        if !self.original_valid {
+            return None;
+        }
+        let summary = self.summary(g);
+        if !summary.changed_variables.is_empty()
+            || summary.collections_changed
+            || summary.document_changed
+        {
+            return None;
+        }
+        Some(&self.bytes)
+    }
+}
+
+struct ArchiveChangeSummary {
+    touched: IndexSet<JsString>,
+    resource_ids: HashSet<String>,
+    changed_variables: HashSet<JsString>,
+    collections_changed: bool,
+    document_changed: bool,
+}
+
+// --- Field narrowing (`export/patch/fields.ts`) ------------------------------------------------
+
+fn new_temp_graph() -> R<Graph> {
+    let mut counter = 0u64;
+    let ids: IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+        counter += 1;
+        format!("0:{counter}")
+    }));
+    Graph::new(ids)
+}
+
+/// `archivedGraph(source, baseline)` (`export/patch/fields.ts:35`).
+fn archived_graph(source: &Graph, tracker: &ArchiveTracker) -> R<Graph> {
+    let mut graph = new_temp_graph()?;
+    let root = source.root_id().clone();
+    let mut nodes: IndexMap<JsString, SceneNode> = IndexMap::new();
+    for node in source.nodes() {
+        let Some(id) = node.id.value() else {
+            continue;
+        };
+        if tracker.created.contains(id) {
+            continue;
+        }
+        nodes.insert(id.clone(), node.clone());
+    }
+    for (id, node) in &tracker.before {
+        nodes.insert(id.clone(), node.clone());
+    }
+    graph.replace_nodes(nodes, root);
+
+    // Restore baseline collections and variables.
+    for (_, col) in &tracker.collections.collections {
+        let mut copy = col.clone();
+        copy.variable_ids = Vec::new();
+        graph.add_collection(copy)?;
+    }
+    let mut added_vars: HashSet<JsString> = HashSet::new();
+    for (_, col) in &tracker.collections.collections {
+        for var_id in &col.variable_ids {
+            if let Some(var) = tracker.variables.get(var_id) {
+                graph.add_variable(var.clone())?;
+                added_vars.insert(var_id.clone());
+            }
+        }
+    }
+    for (var_id, var) in &tracker.variables {
+        if !added_vars.contains(var_id) {
+            graph.add_variable(var.clone())?;
+        }
+    }
+    for (col_id, mode_id) in &tracker.collections.active_mode {
+        graph.set_active_mode(col_id.clone(), mode_id.clone());
+    }
+    graph.document_color_space = tracker.settings.color_space.clone();
+    graph.document_kind = source.document_kind.clone();
+    graph.enabled_libraries = tracker
+        .settings
+        .libraries
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    graph.images = source.images.clone();
+    graph.annotation_categories = source.annotation_categories.clone();
+    graph.fig_kiwi_version = source.fig_kiwi_version;
+    graph.fig_schema_deflated = source.fig_schema_deflated.clone();
+    graph.drain();
+    Ok(graph)
+}
+
+fn entry_guids_from_obj(obj: &JsObject) -> Vec<PatchGuid> {
+    let Some(JsValue::Object(gp)) = obj.get("guidPath") else {
+        return Vec::new();
+    };
+    let Some(JsValue::Array(guids)) = gp.get("guids") else {
+        return Vec::new();
+    };
+    guids.iter().filter_map(PatchGuid::from_js).collect()
+}
+
+/// `entryListPatch(before, after)` (`export/patch/fields.ts:97`).
+/// Returns `None` when a list cannot be matched entry-by-entry (duplicate path),
+/// `Some(None)` when nothing changed, `Some(Some(patch))` when changed.
+fn entry_list_patch(before: &[JsValue], after: &[JsValue]) -> Option<Option<FigEntryListPatch>> {
+    let mut saved: IndexMap<String, &JsObject> = IndexMap::new();
+    for item in before {
+        let JsValue::Object(o) = item else {
+            return None;
+        };
+        let key = entry_path_key(&entry_guids_from_obj(o));
+        if saved.insert(key, o).is_some() {
+            return None;
+        }
+    }
+    let mut current: IndexMap<String, &JsObject> = IndexMap::new();
+    for item in after {
+        let JsValue::Object(o) = item else {
+            return None;
+        };
+        let key = entry_path_key(&entry_guids_from_obj(o));
+        if current.insert(key, o).is_some() {
+            return None;
+        }
+    }
+    let guid_path_u16: Vec<u16> = "guidPath".encode_utf16().collect();
+    let mut entries = Vec::new();
+    for (key, entry) in &current {
+        let previous = saved.get(key).copied();
+        let mut set = JsObject::new();
+        for (k, v) in entry.iter() {
+            if k == guid_path_u16.as_slice() {
+                continue;
+            }
+            let prev_v = previous.and_then(|p| p.get(k));
+            let same = prev_v.is_some_and(|pv| js_equal(pv, v));
+            if !same {
+                set.insert(k, v.clone());
+            }
+        }
+        let mut unset = Vec::new();
+        if let Some(prev) = previous {
+            for (k, _) in prev.iter() {
+                if k != guid_path_u16.as_slice() && entry.get(k).is_none() {
+                    unset.push(String::from_utf16_lossy(k));
+                }
+            }
+        }
+        if !set.is_empty() || !unset.is_empty() {
+            entries.push(FigEntryPatch {
+                path: entry_guids_from_obj(entry),
+                set,
+                unset,
+            });
+        }
+    }
+    let mut removed = Vec::new();
+    for (key, entry) in &saved {
+        if !current.contains_key(key) {
+            removed.push(entry_guids_from_obj(entry));
+        }
+    }
+    if entries.is_empty() && removed.is_empty() {
+        Some(None)
+    } else {
+        Some(Some(FigEntryListPatch { entries, removed }))
+    }
+}
+
+fn patch_entry_list(
+    field_name: &str,
+    saved: &JsObject,
+    record: &JsObject,
+    patch: &mut FigRecordFieldPatch,
+) -> bool {
+    if field_name == "symbolData" {
+        let (Some(JsValue::Object(before)), Some(JsValue::Object(after))) =
+            (saved.get("symbolData"), record.get("symbolData"))
+        else {
+            return false;
+        };
+        let ov_key: Vec<u16> = "symbolOverrides".encode_utf16().collect();
+        let mut before_rest = JsObject::new();
+        for (k, v) in before.iter() {
+            if k != ov_key.as_slice() {
+                before_rest.insert(k, v.clone());
+            }
+        }
+        let mut after_rest = JsObject::new();
+        for (k, v) in after.iter() {
+            if k != ov_key.as_slice() {
+                after_rest.insert(k, v.clone());
+            }
+        }
+        if !js_equal(&JsValue::Object(before_rest), &JsValue::Object(after_rest)) {
+            return false;
+        }
+        let saved_ovs = match before.get("symbolOverrides") {
+            Some(JsValue::Array(a)) => a.as_slice(),
+            _ => &[],
+        };
+        let after_ovs = match after.get("symbolOverrides") {
+            Some(JsValue::Array(a)) => a.as_slice(),
+            _ => &[],
+        };
+        match entry_list_patch(saved_ovs, after_ovs) {
+            None => return false,
+            Some(Some(changed)) => patch.symbol_overrides = Some(changed),
+            Some(None) => {}
+        }
+        return true;
+    }
+    if field_name == "derivedSymbolData"
+        && let (Some(JsValue::Array(saved_d)), Some(JsValue::Array(after_d))) = (
+            saved.get("derivedSymbolData"),
+            record.get("derivedSymbolData"),
+        )
+    {
+        match entry_list_patch(saved_d, after_d) {
+            None => return false,
+            Some(Some(changed)) => patch.derived_symbol_data = Some(changed),
+            Some(None) => {}
+        }
+        return true;
+    }
+    false
+}
+
+/// `changedFields(saved, record)` (`export/patch/fields.ts:159`).
+fn changed_fields(saved: &JsObject, record: &JsObject) -> Option<FigRecordFieldPatch> {
+    let guid = guid_of_record(record)?;
+    let mut patch = FigRecordFieldPatch {
+        guid: to_patch_guid(guid),
+        set: JsObject::new(),
+        unset: Vec::new(),
+        symbol_overrides: None,
+        derived_symbol_data: None,
+    };
+    let mut keys: IndexSet<&[u16]> = IndexSet::new();
+    for (k, _) in saved.iter() {
+        keys.insert(k);
+    }
+    for (k, _) in record.iter() {
+        keys.insert(k);
+    }
+    for key in keys {
+        let Some(rec_val) = record.get(key) else {
+            patch.unset.push(String::from_utf16_lossy(key));
+            continue;
+        };
+        if saved.get(key).is_some_and(|sv| js_equal(sv, rec_val)) {
+            continue;
+        }
+        let name = String::from_utf16_lossy(key);
+        if !patch_entry_list(&name, saved, record, &mut patch) {
+            patch.set.insert(key, rec_val.clone());
+        }
+    }
+    let changed = !patch.set.is_empty()
+        || !patch.unset.is_empty()
+        || patch.symbol_overrides.is_some()
+        || patch.derived_symbol_data.is_some();
+    changed.then_some(patch)
+}
+
+// --- Patched export (`export/patch/index.ts`) --------------------------------------------------
+
+fn record_owner(g: &Graph, id: &JsString) -> Option<JsString> {
+    let start = g.node(id)?;
+    let mut owner_id = id.clone();
+    let mut current = Some(start);
+    while let Some(node) = current {
+        let kind = node.type_.value().copied();
+        if kind == Some(NodeType::Instance) || is_generated_frame(node) {
+            owner_id = node.id.value().cloned().unwrap_or(owner_id);
+        }
+        if kind == Some(NodeType::Canvas) {
+            return Some(owner_id);
+        }
+        current = match &node.parent_id {
+            Field::Value(Some(p)) if !p.0.is_empty() => g.node(p),
+            _ => None,
+        };
+    }
+    None
+}
+
+fn enclosing_component(g: &Graph, id: &JsString) -> Option<JsString> {
+    let mut current = g.node(id);
+    while let Some(node) = current {
+        match node.type_.value().copied() {
+            Some(NodeType::Component) => return node.id.value().cloned(),
+            Some(NodeType::Canvas) => return None,
+            _ => {}
+        }
+        current = match &node.parent_id {
+            Field::Value(Some(p)) if !p.0.is_empty() => g.node(p),
+            _ => None,
+        };
+    }
+    None
+}
+
+fn add_component_instances(g: &Graph, records: &mut IndexSet<JsString>) {
+    let mut visited: HashSet<JsString> = HashSet::new();
+    let mut pending: Vec<JsString> = records.iter().cloned().collect();
+    while let Some(id) = pending.pop() {
+        let Some(comp_id) = enclosing_component(g, &id) else {
+            continue;
+        };
+        if !visited.insert(comp_id.clone()) {
+            continue;
+        }
+        if let Some(instances) = g.instance_index().get(&comp_id) {
+            for inst_id in instances {
+                if let Some(owner) = record_owner(g, inst_id) {
+                    records.insert(owner.clone());
+                    pending.push(owner);
+                }
+            }
+        }
+    }
+}
+
+fn variables_resolving_through(g: &Graph, ids: &HashSet<JsString>) -> HashSet<JsString> {
+    let mut found = ids.clone();
+    let mut grew = true;
+    while grew {
+        grew = false;
+        for var in g.vars().variables().values() {
+            if found.contains(&var.id) {
+                continue;
+            }
+            let aliases = var
+                .values_by_mode
+                .0
+                .iter()
+                .any(|(_, v)| v.references().iter().any(|r| found.contains(r)));
+            if aliases {
+                found.insert(var.id.clone());
+                grew = true;
+            }
+        }
+    }
+    found
+}
+
+fn add_variable_users(g: &Graph, changes: &ArchiveChangeSummary, records: &mut IndexSet<JsString>) {
+    let resolved = variables_resolving_through(g, &changes.changed_variables);
+    for node in g.nodes() {
+        let Some(id) = node.id.value() else {
+            continue;
+        };
+        let mut uses = false;
+        if let Some(bv) = node.bound_variables.value() {
+            for (_, v) in &bv.0 {
+                if resolved.contains(v) {
+                    uses = true;
+                    break;
+                }
+            }
+        }
+        if !uses && let Some(runs) = node.style_runs.value() {
+            'outer: for run in runs {
+                if let Some(bv) = run.style.bound_variables.value() {
+                    for entry in &bv.0 {
+                        let slot = match entry {
+                            TextBoundVariablesEntry::Fontfamily(s)
+                            | TextBoundVariablesEntry::Fontsize(s)
+                            | TextBoundVariablesEntry::Fontstyle(s)
+                            | TextBoundVariablesEntry::Fontweight(s)
+                            | TextBoundVariablesEntry::Letterspacing(s)
+                            | TextBoundVariablesEntry::Lineheight(s)
+                            | TextBoundVariablesEntry::Paragraphindent(s)
+                            | TextBoundVariablesEntry::Paragraphspacing(s) => s,
+                        };
+                        if let Slot::Value(v) = slot
+                            && resolved.contains(v)
+                        {
+                            uses = true;
+                            break 'outer;
+                        }
+                    }
+                }
+            }
+        }
+        if uses && let Some(owner) = record_owner(g, id) {
+            records.insert(owner);
+        }
+    }
+    if changes.collections_changed {
+        for node in g.nodes() {
+            if let Some(id) = node.id.value()
+                && node.variable_modes.value().is_some_and(|m| !m.0.is_empty())
+                && let Some(owner) = record_owner(g, id)
+            {
+                records.insert(owner);
+            }
+        }
+    }
+}
+
+fn sibling_order_keys_u16(keys: &[Option<Vec<u16>>]) -> Vec<JsString> {
+    let items: Vec<serde_json::Value> = keys
+        .iter()
+        .map(|key| {
+            key.as_deref()
+                .map_or(serde_json::Value::Null, emit::js::utf16_string)
+        })
+        .collect();
+    sg_order_keys::sibling_order_keys(serde_json::Value::Array(items), emit::js::undefined())
+        .unwrap_or_default()
+        .iter()
+        .map(|key| JsString(emit::js::string_units(key).unwrap_or_default()))
+        .collect()
+}
+
+fn sibling_positions(g: &Graph, records: &mut IndexSet<JsString>) -> IndexMap<JsString, JsString> {
+    let mut order_keys: IndexMap<JsString, JsString> = IndexMap::new();
+    let mut parents: IndexSet<JsString> = IndexSet::new();
+    for id in records.iter() {
+        let Some(node) = g.node(id) else {
+            continue;
+        };
+        if node.type_.value().copied() != Some(NodeType::Canvas)
+            && node.shared_style_type.value().is_none_or(Option::is_none)
+            && let Field::Value(Some(p)) = &node.parent_id
+            && !p.0.is_empty()
+        {
+            parents.insert(p.clone());
+        }
+    }
+    for parent_id in parents {
+        let siblings: Vec<&SceneNode> = g
+            .get_children(&parent_id)
+            .iter()
+            .filter_map(|id| g.node(id))
+            .filter(|c| c.shared_style_type.value().is_none_or(Option::is_none))
+            .collect();
+        let src_keys: Vec<Option<Vec<u16>>> = siblings
+            .iter()
+            .map(|s| {
+                s.source
+                    .value()
+                    .and_then(|src| src.order_key.as_ref())
+                    .map(|k| k.0.clone())
+            })
+            .collect();
+        let keys = sibling_order_keys_u16(&src_keys);
+        for (sibling, key) in siblings.into_iter().zip(keys) {
+            let Some(sid) = sibling.id.value() else {
+                continue;
+            };
+            let orig = sibling
+                .source
+                .value()
+                .and_then(|src| src.order_key.as_ref());
+            if orig != Some(&key) {
+                records.insert(sid.clone());
+            }
+            order_keys.insert(sid.clone(), key);
+        }
+    }
+    order_keys
+}
+
+fn style_positions(
+    g: &Graph,
+    records: &IndexSet<JsString>,
+    order_keys: &mut IndexMap<JsString, JsString>,
+) {
+    let mut placed: Vec<JsString> = Vec::new();
+    for id in records {
+        let Some(node) = g.node(id) else {
+            continue;
+        };
+        if node.shared_style_type.value().is_none_or(Option::is_none) {
+            continue;
+        }
+        if let Some(key) = node
+            .source
+            .value()
+            .and_then(|s| s.order_key.as_ref())
+            .filter(|k| !k.0.is_empty())
+        {
+            order_keys.insert(id.clone(), key.clone());
+        } else {
+            placed.push(id.clone());
+        }
+    }
+    if placed.is_empty() {
+        return;
+    }
+    let internal = g.get_pages(true).into_iter().find(|pid| {
+        g.node(pid)
+            .and_then(|n| n.internal_only.value().copied())
+            .unwrap_or(false)
+    });
+    let mut keys_input: Vec<Option<Vec<u16>>> = Vec::new();
+    if let Some(internal_id) = internal {
+        for cid in g.get_children(&internal_id) {
+            if placed.contains(&cid) {
+                continue;
+            }
+            let k = g
+                .node(&cid)
+                .and_then(|n| n.source.value())
+                .and_then(|s| s.order_key.as_ref())
+                .map(|k| k.0.clone());
+            keys_input.push(k);
+        }
+    }
+    let saved_len = keys_input.len();
+    for _ in &placed {
+        keys_input.push(None);
+    }
+    let computed = sibling_order_keys_u16(&keys_input);
+    for (i, id) in placed.into_iter().enumerate() {
+        if let Some(k) = computed.get(saved_len + i) {
+            order_keys.insert(id, k.clone());
+        }
+    }
+}
+
+struct RecordPlan {
+    records: IndexSet<JsString>,
+    order_keys: IndexMap<JsString, JsString>,
+    removed: Vec<PatchGuid>,
+    replace_variables: bool,
+}
+
+fn plan_records(
+    g: &Graph,
+    changes: &ArchiveChangeSummary,
+    by_guid: &IndexMap<JsString, JsString>,
+) -> RecordPlan {
+    let mut records: IndexSet<JsString> = IndexSet::new();
+    for id in &changes.touched {
+        if let Some(owner) = record_owner(g, id) {
+            records.insert(owner);
+        }
+    }
+    for id in &changes.touched {
+        let Some(node) = g.node(id) else {
+            continue;
+        };
+        let is_grid = matches!(
+            node.layout_mode.value(),
+            Some(scene_graph::types::LayoutMode::Grid)
+        );
+        let edited_layout = node
+            .source
+            .value()
+            .is_some_and(|s| s.edited_fields.iter().any(|f| f == "layoutMode"));
+        if is_grid || !edited_layout {
+            continue;
+        }
+        for cid in g.get_children(id) {
+            if let Some(owner) = record_owner(g, &cid) {
+                records.insert(owner);
+            }
+        }
+    }
+    add_component_instances(g, &mut records);
+    let replace_variables = !changes.changed_variables.is_empty() || changes.collections_changed;
+    if replace_variables {
+        add_variable_users(g, changes, &mut records);
+    }
+    let mut order_keys = sibling_positions(g, &mut records);
+    style_positions(g, &records, &mut order_keys);
+    let mut removed = Vec::new();
+    for (guid, node_id) in by_guid {
+        if g.node(node_id).is_none() {
+            removed.push(to_patch_guid(string_to_guid(&guid.to_string())));
+        }
+    }
+    RecordPlan {
+        records,
+        order_keys,
+        removed,
+        replace_variables,
+    }
+}
+
+fn depth_of(g: &Graph, id: &JsString) -> usize {
+    let mut count = 0;
+    let mut current = g.node(id);
+    while let Some(node) = current {
+        match &node.parent_id {
+            Field::Value(Some(p)) if !p.0.is_empty() => {
+                count += 1;
+                current = g.node(p);
+            }
+            _ => break,
+        }
+    }
+    count
+}
+
+/// `writeRecords(setup, plan, slotContent)` (`export/patch/index.ts:241`).
+fn write_records(
+    setup: &mut Setup<'_>,
+    plan: &RecordPlan,
+    slot_content: bool,
+) -> R<Option<Vec<JsObject>>> {
+    let g = setup.g;
+    let mut ordered: Vec<JsString> = plan.records.iter().cloned().collect();
+    ordered.sort_by_key(|id| depth_of(g, id));
+
+    let mut written: Vec<JsObject> = Vec::new();
+    let mut slot_records: Vec<JsObject> = Vec::new();
+    let internal_idx = setup.canvases.iter().position(|c| c.internal_only);
+    let mut internal_written = false;
+
+    for id in ordered {
+        let Some(node) = g.node(&id) else {
+            continue;
+        };
+        if node.shared_style_type.value().is_some_and(Option::is_some) {
+            let Some(idx) = internal_idx else {
+                return Ok(None);
+            };
+            let internal_guid = setup.canvases[idx].guid;
+            if setup.canvases[idx].page.is_none() && !internal_written {
+                written.push(setup.canvases[idx].nc.clone());
+            }
+            internal_written = true;
+            let recs = setup.node_records_with(
+                node,
+                internal_guid,
+                0,
+                slot_content.then_some(&mut slot_records),
+                Some(&plan.order_keys),
+                Some(false),
+            )?;
+            written.extend(recs);
+            continue;
+        }
+        if node.type_.value().copied() == Some(NodeType::Canvas) {
+            if let Some(entry) = setup.canvases.iter().find(|c| c.page.as_ref() == Some(&id)) {
+                written.push(entry.nc.clone());
+            }
+            continue;
+        }
+        let parent_id = match &node.parent_id {
+            Field::Value(Some(p)) if !p.0.is_empty() => p.clone(),
+            _ => continue,
+        };
+        let Some(parent) = g.node(&parent_id) else {
+            continue;
+        };
+        let parent_guid = if parent.type_.value().copied() == Some(NodeType::Canvas) {
+            setup
+                .canvases
+                .iter()
+                .find(|c| c.page.as_ref() == Some(&parent_id))
+                .map(|c| c.guid)
+        } else {
+            setup.node_id_to_guid.get(&parent_id).copied()
+        };
+        let Some(parent_guid) = parent_guid else {
+            return Ok(None);
+        };
+        let index = g
+            .get_children(&parent_id)
+            .iter()
+            .position(|c| c == &id)
+            .unwrap_or(0);
+        let recs = setup.node_records_with(
+            node,
+            parent_guid,
+            index,
+            slot_content.then_some(&mut slot_records),
+            Some(&plan.order_keys),
+            Some(false),
+        )?;
+        written.extend(recs);
+    }
+    if slot_records.is_empty() {
+        return Ok(Some(written));
+    }
+    let Some(idx) = internal_idx else {
+        return Ok(None);
+    };
+    let internal_guid = setup.canvases[idx].guid;
+    if setup.canvases[idx].page.is_none() && !internal_written {
+        written.push(setup.canvases[idx].nc.clone());
+    }
+    place_slot_content(&mut slot_records, internal_guid, 0)?;
+    written.extend(slot_records);
+    Ok(Some(written))
+}
+
+fn variable_records(setup: &Setup<'_>, archive_internal_canvas: bool) -> R<Vec<JsObject>> {
+    let Some(internal) = setup.canvases.iter().find(|c| c.internal_only) else {
+        return Ok(Vec::new());
+    };
+    let mut records: Vec<JsObject> = if archive_internal_canvas {
+        Vec::new()
+    } else {
+        vec![internal.nc.clone()]
+    };
+    append_variable_node_changes(
+        setup.g,
+        &mut records,
+        internal.guid,
+        &setup.var_id_to_guid,
+        &setup.mode_id_to_guid,
+        0,
+    )?;
+    Ok(records)
+}
+
+fn document_record(setup: &Setup<'_>, info: &FigArchiveRecordInfo) -> JsObject {
+    let guid = info
+        .document_id
+        .as_deref()
+        .map(string_to_guid)
+        .unwrap_or(setup.doc_guid);
+    let mut rec = setup.document_nc.clone();
+    rec.insert("guid", JsValue::Object(guid.to_js_object()));
+    rec
+}
+
+fn baseline_records(
+    source: &Graph,
+    tracker: &ArchiveTracker,
+    record_owners: &IndexMap<JsString, JsString>,
+    guids: &HashSet<String>,
+) -> R<Option<HashMap<String, JsObject>>> {
+    let graph = archived_graph(source, tracker)?;
+    let empty_blobs = vec![Vec::new(); tracker.info.blob_count];
+    let setup_opts = SetupOptions {
+        archive_record_ids: &tracker.info.record_ids,
+        next_local_id: Some(tracker.info.next_local_id),
+        blobs: Some(empty_blobs),
+        record_owners: Some(record_owners),
+        archive_resource_ids: None,
+        unread_variables: &[],
+    };
+    let mut setup = Setup::prepare_with(&graph, &setup_opts)?;
+    let mut ids: IndexSet<JsString> = IndexSet::new();
+    for guid in guids {
+        let gkey = JsString::from(guid.as_str());
+        if let Some(id) = record_owners.get(&gkey)
+            && graph.node(id).is_some()
+            && !tracker.loaded_after_edits.contains(id)
+        {
+            ids.insert(id.clone());
+        }
+    }
+    let mut order_keys = IndexMap::new();
+    for id in &ids {
+        if let Some(ok) = graph
+            .node(id)
+            .and_then(|n| n.source.value())
+            .and_then(|s| s.order_key.as_ref())
+            .filter(|k| !k.0.is_empty())
+        {
+            order_keys.insert(id.clone(), ok.clone());
+        }
+    }
+    let plan = RecordPlan {
+        records: ids,
+        order_keys,
+        removed: Vec::new(),
+        replace_variables: false,
+    };
+    let Some(written) = write_records(&mut setup, &plan, false)? else {
+        return Ok(None);
+    };
+    let has_internal_page = graph.get_pages(true).iter().any(|pid| {
+        graph
+            .node(pid)
+            .and_then(|n| n.internal_only.value().copied())
+            .unwrap_or(false)
+    });
+    let mut all = vec![document_record(&setup, &tracker.info)];
+    all.extend(written);
+    all.extend(variable_records(&setup, has_internal_page)?);
+    let mut map = HashMap::new();
+    for rec in all {
+        if let Some(g) = guid_of_record(&rec) {
+            map.insert(guid_to_string(&g), rec);
+        }
+    }
+    Ok(Some(map))
+}
+
+fn narrow_to_changed_fields(
+    source: &Graph,
+    tracker: &ArchiveTracker,
+    record_owners: &IndexMap<JsString, JsString>,
+    written: Vec<JsObject>,
+) -> R<(Vec<JsObject>, Vec<FigRecordFieldPatch>)> {
+    let archived: HashSet<&str> = tracker.info.record_ids.iter().map(String::as_str).collect();
+    let mut guids: HashSet<String> = HashSet::new();
+    for rec in &written {
+        if let Some(g) = guid_of_record(rec) {
+            let id = guid_to_string(&g);
+            if archived.contains(id.as_str()) {
+                guids.insert(id);
+            }
+        }
+    }
+    let baseline = if guids.is_empty() {
+        None
+    } else {
+        baseline_records(source, tracker, record_owners, &guids)?
+    };
+    let mut records = Vec::new();
+    let mut fields = Vec::new();
+    for rec in written {
+        let id = guid_of_record(&rec).map(|g| guid_to_string(&g));
+        let owner = id
+            .as_deref()
+            .and_then(|k| record_owners.get(&JsString::from(k)));
+        let slot_edited = owner
+            .and_then(|oid| source.node(oid))
+            .and_then(|n| n.source.value())
+            .is_some_and(|s| {
+                s.edited_fields
+                    .iter()
+                    .any(|f| f == "componentPropertyAssignments")
+            });
+        if slot_edited {
+            records.push(rec);
+            continue;
+        }
+        let saved = id
+            .as_deref()
+            .and_then(|k| baseline.as_ref().and_then(|b| b.get(k)));
+        let (Some(saved), Some(guid)) = (saved, guid_of_record(&rec)) else {
+            records.push(rec);
+            continue;
+        };
+        if let Some(changed) = changed_fields(saved, &rec) {
+            fields.push(changed);
+        } else if is_variable_type_str(rec.get("type")) {
+            fields.push(FigRecordFieldPatch {
+                guid: to_patch_guid(guid),
+                set: JsObject::new(),
+                unset: Vec::new(),
+                symbol_overrides: None,
+                derived_symbol_data: None,
+            });
+        }
+    }
+    Ok((records, fields))
+}
+
+/// `archiveImagesNamedForFigma(graph)` (`export/patch/index.ts:432`).
+fn archive_images_named_for_figma(g: &Graph, info: &FigArchiveRecordInfo) -> bool {
+    for name in &info.image_hashes {
+        let key = JsString::from(name.as_str());
+        if let Some(bytes) = g.images.get(&key)
+            && sg_images::compute_image_hash(bytes) != *name
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn edited_components(
+    g: &Graph,
+    changes: &ArchiveChangeSummary,
+    by_node: &HashMap<JsString, JsString>,
+) -> Vec<String> {
+    let mut out: IndexSet<String> = IndexSet::new();
+    for id in &changes.touched {
+        if let Some(comp_id) = enclosing_component(g, id)
+            && let Some(guid) = by_node.get(&comp_id)
+        {
+            out.insert(guid.to_string());
+        }
+    }
+    out.into_iter().collect()
+}
+
+fn load_component_use_pages(
+    session: &mut Session,
+    tracker: &mut ArchiveTracker,
+    changes: &ArchiveChangeSummary,
+    by_guid: &IndexMap<JsString, JsString>,
+) -> R<bool> {
+    if tracker.complete {
+        return Ok(false);
+    }
+    let by_node: HashMap<JsString, JsString> = by_guid
+        .iter()
+        .map(|(g, n)| (n.clone(), g.clone()))
+        .collect();
+    let components = edited_components(&session.graph, changes, &by_node);
+    if components.is_empty() {
+        return Ok(false);
+    }
+    let page_guids = fig_archive_component_use_pages(&tracker.bytes, &components)?;
+    let checkpoint = session.checkpoint()?;
+    let mut loaded = false;
+    for page_guid in page_guids {
+        let pending = session.pages.iter().any(|p| p.id == page_guid)
+            && !checkpoint.loaded_page_ids.contains(&page_guid);
+        if pending {
+            session
+                .graph
+                .apply_imported_state_during(None, |_| Ok::<(), String>(()))?;
+            session.load_page(&page_guid)?;
+            tracker.drain_events(&mut session.graph);
+            loaded = true;
+        }
+    }
+    Ok(loaded)
+}
+
+fn build_patch(
+    source: &Graph,
+    tracker: &ArchiveTracker,
+    changes: &ArchiveChangeSummary,
+    by_guid: &IndexMap<JsString, JsString>,
+) -> R<Option<FigRecordPatch>> {
+    let plan = plan_records(source, changes, by_guid);
+    let empty_blobs = vec![Vec::new(); tracker.info.blob_count];
+    let setup_opts = SetupOptions {
+        archive_record_ids: &tracker.info.record_ids,
+        next_local_id: Some(tracker.info.next_local_id),
+        blobs: Some(empty_blobs),
+        record_owners: Some(by_guid),
+        archive_resource_ids: Some(&changes.resource_ids),
+        unread_variables: &tracker.info.unread_variables,
+    };
+    let mut setup = Setup::prepare_with(source, &setup_opts)?;
+    let Some(mut records) = write_records(&mut setup, &plan, true)? else {
+        return Ok(None);
+    };
+    if changes.document_changed || changes.touched.contains(source.root_id()) {
+        records.insert(0, document_record(&setup, &tracker.info));
+    }
+    if plan.replace_variables {
+        let has_internal_page = source.get_pages(true).iter().any(|pid| {
+            source
+                .node(pid)
+                .and_then(|n| n.internal_only.value().copied())
+                .unwrap_or(false)
+        });
+        let internal_guid = setup
+            .canvases
+            .iter()
+            .find(|c| c.internal_only)
+            .map(|c| c.guid);
+        let canvas_written =
+            internal_guid.is_some_and(|ig| records.iter().any(|r| guid_of_record(r) == Some(ig)));
+        for rec in variable_records(&setup, has_internal_page || canvas_written)? {
+            records.push(rec);
+        }
+    }
+    let (narrowed_records, narrowed_fields) =
+        narrow_to_changed_fields(source, tracker, by_guid, records)?;
+    let new_blobs = setup.blobs[tracker.info.blob_count..].to_vec();
+    Ok(Some(FigRecordPatch {
+        records: narrowed_records,
+        fields: narrowed_fields,
+        blobs: new_blobs,
+        removed: plan.removed,
+        replace_variables: plan.replace_variables,
+    }))
+}
+
+/// Full `exportFigFile` flow when an archive is attached to the opened session.
+pub fn export_fig_file_with_archive(
+    session: &mut Session,
+    tracker: &mut ArchiveTracker,
+    options: &WriteOptions,
+) -> R<(Vec<u8>, &'static str)> {
+    tracker.drain_events(&mut session.graph);
+    let board = session.graph.document_kind.to_string() == "board";
+    let ext = if board { "jam" } else { "fig" };
+
+    let reuse_archive = archive_images_named_for_figma(&session.graph, &tracker.info);
+    if reuse_archive && let Some(original) = tracker.original_fig_archive(&session.graph) {
+        let reused = match options.document_name.as_ref().filter(|n| !n.0.is_empty()) {
+            Some(name) => rename_fig_archive(original, &name.to_string())?,
+            None => Some(original.to_vec()),
+        };
+        if let Some(bytes) = reused {
+            return Ok((bytes, ext));
+        }
+    }
+
+    if needs_shaping(&session.graph) {
+        return Err("Unported: text the writer shapes with CanvasKit (slice E9 .fig write)".into());
+    }
+
+    if reuse_archive {
+        let changes = tracker.summary(&session.graph);
+        let mut by_guid = fig_checkpoint_records(&session.checkpoint()?);
+        if load_component_use_pages(session, tracker, &changes, &by_guid)? {
+            by_guid = fig_checkpoint_records(&session.checkpoint()?);
+        }
+        if let Some(patch) = build_patch(&session.graph, tracker, &changes, &by_guid)? {
+            // Check for new non-archived images.
+            let archived_images: HashSet<&str> = tracker
+                .info
+                .image_hashes
+                .iter()
+                .map(String::as_str)
+                .collect();
+            let has_new_images = session
+                .graph
+                .images
+                .keys()
+                .any(|h| !archived_images.contains(h.to_string().as_str()));
+            if has_new_images {
+                return Err("Unported: images (slice E9 .fig write)".into());
+            }
+            let (meta, level, board) = fig_extras_meta(&session.graph, options)?;
+            let patched = patch_fig_archive(
+                &tracker.bytes,
+                &patch,
+                &FigPatchedArchiveInput {
+                    thumbnail_png: &THUMBNAIL_1X1,
+                    meta_json: &meta,
+                    images: Vec::new(),
+                    fonts: None,
+                    fonts_json: None,
+                    compression_level: level,
+                    kind: Some(if board { Kind::Board } else { Kind::Design }),
+                },
+            )?;
+            return Ok((patched, if board { "jam" } else { "fig" }));
+        }
+    }
+
+    // Fallback to full write (load any pending pages first if needed).
+    if !tracker.complete {
+        let page_ids: Vec<String> = session.pages.iter().map(|p| p.id.clone()).collect();
+        for pid in page_ids {
+            session.load_page(&pid)?;
+        }
+        tracker.complete = true;
+    }
+    write_fig_file_with_archive(
+        &session.graph,
+        options,
+        &tracker.info.unread_variables,
+        Some(&tracker.bytes),
+    )
+}
+
+// --- E9 Driver Ops (`figOpenPatchable`, `figPatchEdit`, `figPatchSave`, `figRecordPatch`) ------
+
+struct PatchableDoc {
+    session: Session,
+    tracker: ArchiveTracker,
+}
+
+thread_local! {
+    static PATCHABLE: RefCell<Vec<(String, PatchableDoc)>> = const { RefCell::new(Vec::new()) };
+}
+
+pub fn reset_patchable() {
+    PATCHABLE.with(|list| list.borrow_mut().clear());
+}
+
+fn enc(value: &JsValue) -> String {
+    pen::encode(value)
+}
+
+fn record_value(value: &JsValue) -> R<serde_json::Value> {
+    let text = pen::encode(value);
+    let mut reader = serde_json::Deserializer::from_str(&text);
+    reader.disable_recursion_limit();
+    let parsed = <serde_json::Value as serde::Deserialize>::deserialize(&mut reader)
+        .map_err(|e| e.to_string())?;
+    reader.end().map_err(|e| e.to_string())?;
+    Ok(parsed)
+}
+
+fn open_session_with_info(bytes: &[u8], populate: Populate) -> R<(Session, FigArchiveRecordInfo)> {
+    let parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
+    let mut all_js_objects = Vec::with_capacity(parsed.canvas.node_changes.len());
+    let mut resources = Vec::new();
+    let mut records_json = Vec::with_capacity(parsed.canvas.node_changes.len());
+    for record in &parsed.canvas.node_changes {
+        let js = record.to_js();
+        records_json.push(record_value(&js)?);
+        if let JsValue::Object(o) = js {
+            let is_res = is_variable_type_str(o.get("type"));
+            if is_res {
+                resources.push(o.clone());
+            }
+            all_js_objects.push(o);
+        }
+    }
+    let image_hashes: Vec<String> = parsed.images.iter().map(|(h, _)| h.clone()).collect();
+    let info = fig_archive_record_info(
+        &all_js_objects,
+        &resources,
+        parsed.canvas.blobs.len(),
+        &image_hashes,
+    )
+    .map_err(script_error)?;
+    let blobs = parsed
+        .canvas
+        .blobs
+        .iter()
+        .map(|blob| serde_json::json!({ "$bytes": blob }))
+        .collect();
+    let archive = Archive {
+        records: records_json,
+        blobs,
+        images: parsed.images,
+        fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
+        fig_schema_deflated: parsed.canvas.fig_schema_deflated,
+        kind: parsed.canvas.kind.name().to_owned(),
+    };
+    let session = Session::open(archive, populate)?;
+    Ok((session, info))
+}
+
+/// `figOpenPatchable`: opens a `.fig` with archive registration and change tracking.
+pub fn open_patchable(op: Op<'_>) -> R<String> {
+    let populate = match optional_text(op, "populate")?
+        .map(|t| String::from_utf16_lossy(&t.0))
+        .as_deref()
+    {
+        None | Some("all") => Populate::All,
+        Some("first-page") => Populate::FirstPage,
+        Some("none") => Populate::None,
+        Some(_) => return Err(invalid("\"populate\" must be all, first-page or none")),
+    };
+    let bytes = file_of(op)?;
+    let name = optional_text(op, "name")?
+        .map(|t| String::from_utf16_lossy(&t.0))
+        .unwrap_or_else(|| "doc".to_owned());
+    let (mut session, info) = match open_session_with_info(&bytes, populate) {
+        Ok(pair) => pair,
+        Err(error) => {
+            return Ok(format!(
+                "{{\"error\":{}}}",
+                enc(&JsValue::string(&script_error(error)))
+            ));
+        }
+    };
+    let every_loaded =
+        matches!(populate, Populate::All) && session.pages.iter().all(|p| !p.internal_only);
+    let tracker = ArchiveTracker::attach(&mut session.graph, bytes, info, every_loaded);
+    let pages = JsValue::Array(
+        session
+            .pages
+            .iter()
+            .map(|page| {
+                JsValue::Object(object([
+                    ("sourceId", JsValue::string(&page.id)),
+                    ("name", JsValue::string(&page.name)),
+                    (
+                        "position",
+                        page.position
+                            .as_ref()
+                            .map_or(JsValue::Null, |p| JsValue::string(p)),
+                    ),
+                    ("internalOnly", JsValue::Bool(page.internal_only)),
+                ]))
+            })
+            .collect(),
+    );
+    let node_count = session.graph.nodes().count();
+    PATCHABLE.with(|list| {
+        let mut list = list.borrow_mut();
+        list.retain(|(n, _)| *n != name);
+        list.push((name, PatchableDoc { session, tracker }));
+    });
+    Ok(format!(
+        "{{\"pages\":{},\"nodeCount\":{node_count}}}",
+        enc(&pages)
+    ))
+}
+
+fn patch_field(op: Op<'_>, key: &str) -> R<scene_graph::types::NodePatch> {
+    match field(op, key) {
+        None => Ok(scene_graph::types::NodePatch::default()),
+        Some(v) => decode_node_patch(&String::from_utf16_lossy(&js_json::stringify(v))),
+    }
+}
+
+fn run_core_edit_op(g: &mut Graph, name: &str, op: Op<'_>) -> R<String> {
+    match name {
+        "createNode" => {
+            let kind = text(op, "type")?;
+            let node_type =
+                NodeType::from_units(&kind.0).ok_or_else(|| invalid("unsupported node type"))?;
+            let parent = text(op, "parent")?;
+            let overrides = patch_field(op, "overrides")?;
+            let id = g.create_node(node_type.as_str(), &parent, &overrides)?;
+            Ok(enc(&JsValue::String(id.0)))
+        }
+        "updateNode" => {
+            let id = text(op, "id")?;
+            let changes = patch_field(op, "changes")?;
+            g.update_node(&id, changes)?;
+            Ok(enc(&JsValue::Undefined))
+        }
+        "deleteNode" => {
+            let id = text(op, "id")?;
+            g.delete_node(&id)?;
+            Ok(enc(&JsValue::Undefined))
+        }
+        "reparentNode" => {
+            let id = text(op, "id")?;
+            let parent = text(op, "parent")?;
+            g.reparent_node(&id, &parent)?;
+            Ok(enc(&JsValue::Undefined))
+        }
+        "addPage" => {
+            let name = text(op, "name")?;
+            let id = g.add_page(&name)?;
+            Ok(enc(&JsValue::String(id.0)))
+        }
+        _ => Err(invalid("unknown operation")),
+    }
+}
+
+/// `figPatchEdit`: runs a sequence of graph edit ops on an opened patchable document.
+pub fn edit_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
+    let name = optional_text(op, "name")?
+        .map(|t| String::from_utf16_lossy(&t.0))
+        .unwrap_or_else(|| "doc".to_owned());
+    let Some(Json::Arr(ops_list)) = field(op, "ops") else {
+        return Err(invalid("\"ops\" must be a list"));
+    };
+    let mut doc = PATCHABLE
+        .with(|list| {
+            let mut list = list.borrow_mut();
+            let at = list.iter().position(|(n, _)| *n == name)?;
+            Some(list.remove(at))
+        })
+        .ok_or_else(|| invalid(format!("no patchable document \"{name}\"")))?;
+
+    let mut results: Vec<String> = Vec::with_capacity(ops_list.len());
+    let run_result = (|| -> R<()> {
+        for item in ops_list {
+            let Json::Obj(sub_op) = item else {
+                return Err(invalid("each edit op must be an object"));
+            };
+            let sub_name = text(sub_op, "op")?.to_string();
+            let out = match sub_name.as_str() {
+                "populatePage" => {
+                    let source_id = text(sub_op, "sourceId")?.to_string();
+                    let loaded_before = doc
+                        .1
+                        .session
+                        .checkpoint()?
+                        .loaded_page_ids
+                        .contains(&source_id);
+                    doc.1.session.load_page(&source_id)?;
+                    doc.1.tracker.drain_events(&mut doc.1.session.graph);
+                    enc(&JsValue::Bool(!loaded_before))
+                }
+                "setDocumentSettings" => {
+                    if let Some(cs) = optional_text(sub_op, "documentColorSpace")? {
+                        doc.1.session.graph.document_color_space = cs;
+                    }
+                    if let Some(dk) = optional_text(sub_op, "documentKind")? {
+                        doc.1.session.graph.document_kind = dk;
+                    }
+                    enc(&JsValue::Undefined)
+                }
+                other => {
+                    let g = &mut doc.1.session.graph;
+                    let res = sg_instance_ops::instance_ops(script, g, other, sub_op)
+                        .or_else(|| sg_variable_ops::variable_ops(script, g, other, sub_op))
+                        .unwrap_or_else(|| run_core_edit_op(g, other, sub_op))?;
+                    doc.1.tracker.drain_events(g);
+                    res
+                }
+            };
+            results.push(out);
+        }
+        Ok(())
+    })();
+
+    PATCHABLE.with(|list| list.borrow_mut().push(doc));
+    run_result?;
+    Ok(format!("[{}]", results.join(",")))
+}
+
+fn digest(bytes: &[u8]) -> JsValue {
+    JsValue::Object(object([
+        ("size", JsValue::Number(bytes.len() as f64)),
+        (
+            "sha256",
+            JsValue::string(&format!("{:x}", Sha256::digest(bytes))),
+        ),
+    ]))
+}
+
+fn graph_dump(script: &mut Script, session: &mut Session) -> R<String> {
+    let graph = &mut session.graph;
+    let tables = sg_variable_ops::variable_ops(script, graph, "variablesState", &[])
+        .unwrap_or_else(|| Err("variablesState".to_owned()))?;
+    let nodes: Vec<String> = graph.nodes().map(scene_graph::types::encode_node).collect();
+    let set = |ids: &mut dyn Iterator<Item = &JsString>| {
+        JsValue::Set(ids.map(|i| JsValue::String(i.0.clone())).collect())
+    };
+    let index = JsValue::Map(
+        graph
+            .instance_index()
+            .iter()
+            .map(|(component, ids)| (JsValue::String(component.0.clone()), set(&mut ids.iter())))
+            .collect(),
+    );
+    let mut images = JsObject::new();
+    for (hash, bytes) in &graph.images {
+        images.insert(hash.0.as_slice(), digest(bytes));
+    }
+    let map_of = |map: &IndexMap<JsString, JsValue>| {
+        JsValue::Map(
+            map.iter()
+                .map(|(k, v)| (JsValue::String(k.0.clone()), v.clone()))
+                .collect(),
+        )
+    };
+    let mut state = JsObject::new();
+    state.insert("instanceIndex", index);
+    state.insert("connectorIds", set(&mut graph.connector_ids().iter()));
+    state.insert("images", JsValue::Object(images));
+    state.insert(
+        "figKiwiVersion",
+        graph
+            .fig_kiwi_version
+            .map_or(JsValue::Null, JsValue::Number),
+    );
+    state.insert(
+        "figSchemaDeflated",
+        graph
+            .fig_schema_deflated
+            .as_deref()
+            .map_or(JsValue::Null, digest),
+    );
+    state.insert(
+        "documentColorSpace",
+        JsValue::String(graph.document_color_space.0.clone()),
+    );
+    state.insert(
+        "documentKind",
+        JsValue::String(graph.document_kind.0.clone()),
+    );
+    state.insert("annotationCategories", map_of(&graph.annotation_categories));
+    state.insert("enabledLibraries", map_of(&graph.enabled_libraries));
+    Ok(format!(
+        "{{\"rootId\":{},\"nodes\":[{}],\"tables\":{},\"state\":{}}}",
+        enc(&JsValue::String(graph.root_id().0.clone())),
+        nodes.join(","),
+        tables,
+        enc(&JsValue::Object(state))
+    ))
+}
+
+/// `figPatchSave`: saves an opened patchable document through `exportFigFile`, returning the
+/// canonical decoded archive (ADR-031) and optionally the reopened graph dump.
+pub fn save_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
+    let name = optional_text(op, "name")?
+        .map(|t| String::from_utf16_lossy(&t.0))
+        .unwrap_or_else(|| "doc".to_owned());
+    let reopen = matches!(field(op, "reopen"), Some(Json::Bool(true)));
+    let options = WriteOptions {
+        document_name: optional_text(op, "documentName")?,
+        thumbnail_page_id: optional_text(op, "thumbnailPageId")?,
+    };
+    let mut doc = PATCHABLE
+        .with(|list| {
+            let mut list = list.borrow_mut();
+            let at = list.iter().position(|(n, _)| *n == name)?;
+            Some(list.remove(at))
+        })
+        .ok_or_else(|| invalid(format!("no patchable document \"{name}\"")))?;
+
+    let saved = export_fig_file_with_archive(&mut doc.1.session, &mut doc.1.tracker, &options);
+    PATCHABLE.with(|list| list.borrow_mut().push(doc));
+
+    let result = saved.and_then(|(bytes, extension)| {
+        let archive = parse_buffer_result(&bytes, false, true)?;
+        if reopen {
+            let (mut reopened, _) = open_session_with_info(&bytes, Populate::All)?;
+            let dump = graph_dump(script, &mut reopened)?;
+            Ok(format!(
+                "{{\"mimeType\":\"application/octet-stream\",\"extension\":\"{extension}\",\"archive\":{archive},\"reopened\":{dump}}}"
+            ))
+        } else {
+            Ok(format!(
+                "{{\"mimeType\":\"application/octet-stream\",\"extension\":\"{extension}\",\"archive\":{archive}}}"
+            ))
+        }
+    });
+    Ok(result.unwrap_or_else(|error| {
+        format!(
+            "{{\"error\":{}}}",
+            enc(&JsValue::string(&script_error(error)))
+        )
+    }))
+}
+
+// --- Direct unit-level op (`figRecordPatch`) for `packages/fig/src/record-patch/**` & payload --
+
+fn parse_guid_json(v: &JsValue) -> R<PatchGuid> {
+    PatchGuid::from_js(v).ok_or_else(|| invalid("expected GUID object"))
+}
+
+fn parse_entry_list_patch(v: &JsValue) -> R<FigEntryListPatch> {
+    let JsValue::Object(o) = v else {
+        return Err(invalid("expected entry list patch object"));
+    };
+    let mut entries = Vec::new();
+    if let Some(JsValue::Array(arr)) = o.get("entries") {
+        for item in arr {
+            let JsValue::Object(eo) = item else {
+                continue;
+            };
+            let path = match eo.get("path") {
+                Some(JsValue::Array(p)) => p.iter().map(parse_guid_json).collect::<R<Vec<_>>>()?,
+                _ => Vec::new(),
+            };
+            let set = match eo.get("set") {
+                Some(JsValue::Object(so)) => so.clone(),
+                _ => JsObject::new(),
+            };
+            let unset = match eo.get("unset") {
+                Some(JsValue::Array(ua)) => ua
+                    .iter()
+                    .filter_map(|u| match u {
+                        JsValue::String(s) => Some(String::from_utf16_lossy(s)),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            entries.push(FigEntryPatch { path, set, unset });
+        }
+    }
+    let mut removed = Vec::new();
+    if let Some(JsValue::Array(arr)) = o.get("removed") {
+        for item in arr {
+            if let JsValue::Array(p) = item {
+                removed.push(p.iter().map(parse_guid_json).collect::<R<Vec<_>>>()?);
+            }
+        }
+    }
+    Ok(FigEntryListPatch { entries, removed })
+}
+
+fn parse_record_patch(value: &JsValue) -> R<FigRecordPatch> {
+    let JsValue::Object(o) = value else {
+        return Err(invalid("\"patch\" must be an object"));
+    };
+    let mut records = Vec::new();
+    if let Some(JsValue::Array(arr)) = o.get("records") {
+        for item in arr {
+            if let JsValue::Object(ro) = item {
+                records.push(ro.clone());
+            }
+        }
+    }
+    let mut fields = Vec::new();
+    if let Some(JsValue::Array(arr)) = o.get("fields") {
+        for item in arr {
+            let JsValue::Object(fo) = item else {
+                continue;
+            };
+            let guid = fo
+                .get("guid")
+                .map(parse_guid_json)
+                .transpose()?
+                .ok_or_else(|| invalid("field patch missing guid"))?;
+            let set = match fo.get("set") {
+                Some(JsValue::Object(so)) => so.clone(),
+                _ => JsObject::new(),
+            };
+            let unset = match fo.get("unset") {
+                Some(JsValue::Array(ua)) => ua
+                    .iter()
+                    .filter_map(|u| match u {
+                        JsValue::String(s) => Some(String::from_utf16_lossy(s)),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let symbol_overrides = fo
+                .get("symbolOverrides")
+                .filter(|v| !matches!(v, JsValue::Undefined | JsValue::Null))
+                .map(parse_entry_list_patch)
+                .transpose()?;
+            let derived_symbol_data = fo
+                .get("derivedSymbolData")
+                .filter(|v| !matches!(v, JsValue::Undefined | JsValue::Null))
+                .map(parse_entry_list_patch)
+                .transpose()?;
+            fields.push(FigRecordFieldPatch {
+                guid,
+                set,
+                unset,
+                symbol_overrides,
+                derived_symbol_data,
+            });
+        }
+    }
+    let mut blobs = Vec::new();
+    if let Some(JsValue::Array(arr)) = o.get("blobs") {
+        for item in arr {
+            match item {
+                JsValue::Bytes(b) => blobs.push(b.clone()),
+                JsValue::Array(nums) => {
+                    blobs.push(
+                        nums.iter()
+                            .filter_map(|n| match n {
+                                JsValue::Number(v) => Some(*v as u8),
+                                _ => None,
+                            })
+                            .collect(),
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut removed = Vec::new();
+    if let Some(JsValue::Array(arr)) = o.get("removed") {
+        for item in arr {
+            removed.push(parse_guid_json(item)?);
+        }
+    }
+    let replace_variables = matches!(o.get("replaceVariables"), Some(JsValue::Bool(true)));
+    Ok(FigRecordPatch {
+        records,
+        fields,
+        blobs,
+        removed,
+        replace_variables,
+    })
+}
+
+fn read_js_value(op: Op<'_>, key: &str) -> R<JsValue> {
+    match field(op, key) {
+        Some(v) => js_value::from_json(v),
+        None => Ok(JsValue::Undefined),
+    }
+}
+
+fn read_bytes_from_json(raw: Option<&Json>, key: &str) -> R<Vec<u8>> {
+    match raw {
+        Some(Json::Obj(entries)) if entries.len() == 1 => {
+            let tag: Vec<u16> = "$bytes".encode_utf16().collect();
+            if entries[0].0 == tag
+                && let Json::Arr(items) = &entries[0].1
+            {
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    let Json::Num(v) = item else {
+                        return Err(invalid(format!("\"{key}\" must be bytes")));
+                    };
+                    if !v.is_finite() || v.fract() != 0.0 || *v < 0.0 || *v > 255.0 {
+                        return Err(invalid(format!("\"{key}\" must be bytes")));
+                    }
+                    out.push(*v as u8);
+                }
+                return Ok(out);
+            }
+            Err(invalid(format!("\"{key}\" must be bytes")))
+        }
+        Some(Json::Arr(items)) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                let Json::Num(v) = item else {
+                    return Err(invalid(format!("\"{key}\" must be bytes")));
+                };
+                out.push(v.trunc().rem_euclid(256.0) as u8);
+            }
+            Ok(out)
+        }
+        _ => Err(invalid(format!("\"{key}\" must be bytes"))),
+    }
+}
+
+fn read_bytes_field(op: Op<'_>, key: &str) -> R<Vec<u8>> {
+    read_bytes_from_json(field(op, key), key)
+}
+
+/// `figRecordPatch`: direct parity harness for `record-patch`, `renameFigArchive`, and `encodeFigFilePayload`.
+pub fn record_patch_op(op: Op<'_>) -> R<String> {
+    let kind = text(op, "kind")?.to_string();
+    let res: R<String> = (|| match kind.as_str() {
+        "patchFigRecords" => {
+            let JsValue::Array(archive_val) = read_js_value(op, "archive")? else {
+                return Err(invalid("\"archive\" must be a list"));
+            };
+            let archive: Vec<JsObject> = archive_val
+                .into_iter()
+                .filter_map(|v| match v {
+                    JsValue::Object(o) => Some(o),
+                    _ => None,
+                })
+                .collect();
+            let patch = parse_record_patch(&read_js_value(op, "patch")?)?;
+            let out = patch_fig_records(&archive, &patch)?;
+            Ok(enc(&JsValue::Array(
+                out.into_iter().map(JsValue::Object).collect(),
+            )))
+        }
+        "figComponentUsePages" => {
+            let JsValue::Array(rec_val) = read_js_value(op, "records")? else {
+                return Err(invalid("\"records\" must be a list"));
+            };
+            let records: Vec<JsObject> = rec_val
+                .into_iter()
+                .filter_map(|v| match v {
+                    JsValue::Object(o) => Some(o),
+                    _ => None,
+                })
+                .collect();
+            let JsValue::Array(comp_val) = read_js_value(op, "componentIds")? else {
+                return Err(invalid("\"componentIds\" must be a list"));
+            };
+            let comp_ids: Vec<String> = comp_val
+                .into_iter()
+                .filter_map(|v| match v {
+                    JsValue::String(u) => Some(String::from_utf16_lossy(&u)),
+                    _ => None,
+                })
+                .collect();
+            let pages = fig_component_use_pages(&records, &comp_ids);
+            Ok(enc(&JsValue::Array(
+                pages.into_iter().map(|s| JsValue::string(&s)).collect(),
+            )))
+        }
+        "figArchiveComponentUsePages" => {
+            let bytes = file_of(op)?;
+            let JsValue::Array(comp_val) = read_js_value(op, "componentIds")? else {
+                return Err(invalid("\"componentIds\" must be a list"));
+            };
+            let comp_ids: Vec<String> = comp_val
+                .into_iter()
+                .filter_map(|v| match v {
+                    JsValue::String(u) => Some(String::from_utf16_lossy(&u)),
+                    _ => None,
+                })
+                .collect();
+            let pages = fig_archive_component_use_pages(&bytes, &comp_ids)?;
+            Ok(enc(&JsValue::Array(
+                pages.into_iter().map(|s| JsValue::string(&s)).collect(),
+            )))
+        }
+        "figRecordBytes" => {
+            let schema_deflated = read_bytes_field(op, "schemaDeflated")?;
+            let data_raw = read_bytes_field(op, "dataRaw")?;
+            let JsValue::Array(ids_val) = read_js_value(op, "ids")? else {
+                return Err(invalid("\"ids\" must be a list"));
+            };
+            let ids: Vec<String> = ids_val
+                .into_iter()
+                .filter_map(|v| match v {
+                    JsValue::String(u) => Some(String::from_utf16_lossy(&u)),
+                    _ => None,
+                })
+                .collect();
+            let chunks = fig_record_bytes(&schema_deflated, &data_raw, &ids)?;
+            Ok(enc(&JsValue::Array(
+                chunks.into_iter().map(JsValue::Bytes).collect(),
+            )))
+        }
+        "appendFigRecordBytes" => {
+            let schema_deflated = read_bytes_field(op, "schemaDeflated")?;
+            let message = read_bytes_field(op, "message")?;
+            let JsValue::Array(chunks_val) = read_js_value(op, "chunks")? else {
+                return Err(invalid("\"chunks\" must be a list"));
+            };
+            let chunks: Vec<Vec<u8>> = chunks_val
+                .into_iter()
+                .filter_map(|v| match v {
+                    JsValue::Bytes(b) => Some(b),
+                    JsValue::Array(nums) => Some(
+                        nums.into_iter()
+                            .filter_map(|n| match n {
+                                JsValue::Number(x) => Some(x as u8),
+                                _ => None,
+                            })
+                            .collect(),
+                    ),
+                    _ => None,
+                })
+                .collect();
+            let out = append_fig_record_bytes(&schema_deflated, &message, &chunks)?;
+            Ok(enc(&JsValue::Bytes(out)))
+        }
+        "patchFigMessage" => {
+            let schema_deflated = read_bytes_field(op, "schemaDeflated")?;
+            let data_raw = read_bytes_field(op, "dataRaw")?;
+            let patch = parse_record_patch(&read_js_value(op, "patch")?)?;
+            let out = patch_fig_message(&schema_deflated, &data_raw, &patch)?;
+            Ok(enc(&JsValue::Bytes(out)))
+        }
+        "renameFigArchive" => {
+            let bytes = file_of(op)?;
+            let file_name = text(op, "fileName")?.to_string();
+            match rename_fig_archive(&bytes, &file_name)? {
+                None => Ok(enc(&JsValue::Null)),
+                Some(renamed) => parse_buffer_result(&renamed, false, true),
+            }
+        }
+        "encodeFigFilePayload" => {
+            let schema_deflated = read_bytes_field(op, "schemaDeflated")?;
+            let kiwi_data = read_bytes_field(op, "kiwiData")?;
+            let thumbnail_png = read_bytes_field(op, "thumbnailPNG")?;
+            let meta_json = text(op, "metaJSON")?.to_string();
+            let fonts_json = optional_text(op, "fontsJSON")?
+                .map(|t| t.to_string())
+                .unwrap_or_default();
+            let read_entries = |key: &str| -> R<Vec<(String, Vec<u8>)>> {
+                let mut out = Vec::new();
+                if let Some(Json::Arr(arr)) = field(op, key) {
+                    for (idx, item) in arr.iter().enumerate() {
+                        let Json::Obj(o) = item else {
+                            return Err(invalid(format!("\"entry[{idx}]\" must be an object")));
+                        };
+                        let name = text(o, "name")?.to_string();
+                        let data =
+                            read_bytes_from_json(field(o, "data"), &format!("entry[{idx}].data"))?;
+                        out.push((name, data));
+                    }
+                }
+                Ok(out)
+            };
+            let images_owned = read_entries("images")?;
+            let fonts_owned = read_entries("fonts")?;
+            let images: Vec<FigFileEntry<'_>> = images_owned
+                .iter()
+                .map(|(name, data)| FigFileEntry { name, data })
+                .collect();
+            let fonts: Vec<FigFileEntry<'_>> = fonts_owned
+                .iter()
+                .map(|(name, data)| FigFileEntry { name, data })
+                .collect();
+            let bytes = encode_fig_file_payload(&FigFilePayloadParts {
+                schema_deflated: &schema_deflated,
+                kiwi_data: &kiwi_data,
+                thumbnail_png: &thumbnail_png,
+                meta_json: &meta_json,
+                images: &images,
+                fonts: &fonts,
+                fonts_json: &fonts_json,
+            });
+            Ok(enc(&JsValue::Bytes(bytes)))
+        }
+        _ => Err(invalid(format!("unknown figRecordPatch kind \"{kind}\""))),
+    })();
+    Ok(res.unwrap_or_else(|error| {
+        let msg = if error.starts_with("InvalidOp: ") {
+            error
+        } else {
+            script_error(error)
+        };
+        format!("{{\"error\":{}}}", enc(&JsValue::string(&msg)))
+    }))
+}
+
+#[allow(dead_code)]
+fn unused_from_patch(g: PatchGuid) -> Guid {
+    from_patch_guid(g)
+}

@@ -2,26 +2,30 @@
 //! and design tokens, and the parity driver's operations for it
 //! (`rust/parity/core-engine/e9.ts`).
 
+mod drawio;
+mod drawio_write;
 mod fig;
 mod fig_document;
 mod fig_io;
 mod fig_open;
+mod fig_patch;
 mod fig_write;
 mod html;
 mod layout;
 mod pen_io;
 mod registry;
-mod subgraph;
+pub(crate) mod subgraph;
 mod svg;
 mod tokens;
 
-pub(crate) use layout::size_auto_resizing_text;
+pub(crate) use layout::{layout_authored_nodes, size_auto_resizing_text};
 pub use pen_io::{OpenImport, fresh_pen_graph, read_pen_document};
 
 /// Forgets the files `figFile` stored and the documents opened: each script starts with none.
 pub fn reset_files() {
     fig_io::reset_files();
     fig_open::reset_opened();
+    fig_patch::reset_patchable();
 }
 
 use js_json::Json;
@@ -194,7 +198,7 @@ fn flag(op: Op<'_>, key: &str) -> bool {
 }
 
 /// `graphDump(graph, run)` of `e9.ts`: an extracted graph as data.
-fn graph_dump(script: &mut Script, graph: &mut Graph) -> R<String> {
+pub(crate) fn graph_dump(script: &mut Script, graph: &mut Graph) -> R<String> {
     let tables = sg_variable_ops::variable_ops(script, graph, "variablesState", &[])
         .unwrap_or_else(|| Err("variablesState".to_owned()))?;
     let nodes: Vec<String> = graph.nodes().map(scene_graph::types::encode_node).collect();
@@ -470,7 +474,7 @@ fn svg_import(g: &mut Graph, op: Op<'_>) -> R<String> {
 }
 
 /// `ioWriteDocument` and `ioExportContent`: the registry's dispatch to an adapter.
-fn io_write(g: &Graph, op: Op<'_>, export: bool) -> R<String> {
+fn io_write(g: &mut Graph, op: Op<'_>, export: bool) -> R<String> {
     let registry = registry_of(op)?;
     let format = String::from_utf16_lossy(&text(op, "format")?.0);
     let adapter = registry.get_format(&format);
@@ -492,6 +496,9 @@ fn io_write(g: &Graph, op: Op<'_>, export: bool) -> R<String> {
     }
     if format == "fig" {
         return fig_write_result(g, op);
+    }
+    if format == "drawio" {
+        return drawio_write::write_result(g);
     }
     if format != "pen" {
         return Err(invalid(format!(
@@ -545,10 +552,17 @@ pub fn ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
         }),
         "ioFind" => io_find(op),
         "ioReadDocument" => io_read_document(script, g, op),
+        "htmlRead" => html::html_read(script, op),
+        "drawioRead" => drawio::drawio_read(script, op),
+        "drawioWrite" => drawio_write::drawio_write(script, g, op),
         "svgImport" => svg_import(g, op),
         "ioReadPenFresh" => io_read_pen_fresh(script, op),
         "figOpenDocument" => fig_open::open_document(script, op, fig_session::Populate::All),
         "figPopulatePage" => fig_open::populate_page(script, op),
+        "figOpenPatchable" => fig_patch::open_patchable(op),
+        "figPatchEdit" => fig_patch::edit_patchable(script, op),
+        "figPatchSave" => fig_patch::save_patchable(script, op),
+        "figRecordPatch" => fig_patch::record_patch_op(op),
         "ioWriteDocument" => io_write(g, op, false),
         "ioExportContent" => io_write(g, op, true),
         "ioDecodeVariableToken" => io_decode_variable_token(op),

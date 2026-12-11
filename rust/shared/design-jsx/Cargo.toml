@@ -20,6 +20,8 @@ js-object = { path = "../js-object" }
 js-value = { path = "../js-value" }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-color = { path = "../sg-color" }
+sg-css = { path = "../sg-css" }
+sg-shaders = { path = "../sg-shaders" }
 sg-vector-network = { path = "../sg-vector-network" }
 valibot = { path = "../valibot" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }

@@ -888,6 +888,131 @@ HAND.push(
   ]
 )
 
+// --- Lane FU1: `previewRenameSelected` / `renameSelected` (structure.ts:199-:231,
+// structure/rename.ts). A JavaScript `RegExp` with no flags: the first match only, `$&`, `$'`,
+// `$<name>` and capture references as `String.replace` reads them, `$n`/`$N` numbered runs,
+// `trim()`, an empty name falling back to the layer's default, and one undo step for all layers.
+const named = (type: string, name: string, extra: Op = {}): Op => node(type, P, { name, ...extra })
+HAND.push(
+  [
+    { op: 'editorCreate' },
+    named('RECTANGLE', 'Button / Primary'),
+    named('FRAME', 'card-01'),
+    named('ELLIPSE', 'card-02'),
+    { op: 'previewRenameSelected', match: '/', replacement: ' - ', startNumber: 1 },
+    { op: 'select', ids: ['0:3', '0:4', '0:5'] },
+    { op: 'previewRenameSelected', match: '/', replacement: ' - ', startNumber: 1 },
+    { op: 'renameSelected', match: '/', replacement: ' - ', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorState' },
+    { op: 'undoAction' },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'redoAction' },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorState' },
+    ...END
+  ],
+  // Capture references, named groups and the three prefix/suffix substitutions.
+  [
+    { op: 'editorCreate' },
+    named('RECTANGLE', 'left-right'),
+    named('RECTANGLE', 'left-right'),
+    { op: 'select', ids: ['0:3', '0:4'] },
+    { op: 'previewRenameSelected', match: '(\\w+)-(\\w+)', replacement: '$2 $1', startNumber: 1 },
+    { op: 'renameSelected', match: '(\\w+)-(\\w+)', replacement: '$2 $1', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'renameSelected', match: '(left)', replacement: '[$&][$\'][$`]', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'renameSelected', match: '\\[', replacement: '$$', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'renameSelected', match: '(?<first>[a-z]+)', replacement: '$<first>-$<missing>', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'renameSelected', match: '(a)', replacement: '$10-$2', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    ...END
+  ],
+  // Numbered runs both ways, padding, non-integer and non-finite starts, and trimming.
+  [
+    { op: 'editorCreate' },
+    named('RECTANGLE', 'a'),
+    named('RECTANGLE', 'b'),
+    named('RECTANGLE', 'c'),
+    { op: 'select', ids: ['0:3', '0:4', '0:5'] },
+    { op: 'previewRenameSelected', match: '.*', replacement: 'Item $nnn', startNumber: 7 },
+    { op: 'renameSelected', match: '.*', replacement: 'Item $nnn', startNumber: 7 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'renameSelected', match: '.*', replacement: '$N-$NN', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'renameSelected', match: '.*', replacement: '  spaced $n  ', startNumber: 2.9 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'undoAction' },
+    { op: 'redoAction' },
+    { op: 'editorGetNode', id: '0:3' },
+    ...END
+  ],
+  // An invalid pattern changes nothing; an empty one matches the whole name; an empty result
+  // takes the layer's default name; a text layer stops being renamed by its text.
+  [
+    { op: 'editorCreate' },
+    named('RECTANGLE', 'kept'),
+    named('TEXT', 'Copy', { text: 'Hello', autoRename: true }),
+    named('STICKY', 'Note 7', { text: 'Hi', autoRename: true }),
+    { op: 'select', ids: ['0:3', '0:4', '0:5'] },
+    { op: 'previewRenameSelected', match: '(', replacement: 'x', startNumber: 1 },
+    { op: 'renameSelected', match: '(', replacement: 'x', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorState' },
+    { op: 'previewRenameSelected', match: '', replacement: 'blank', startNumber: 1 },
+    { op: 'renameSelected', match: '', replacement: 'blank', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'renameSelected', match: '.*', replacement: '   ', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorGetNode', id: '0:5' },
+    { op: 'editorState' },
+    { op: 'undoAction' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'editorGetNode', id: '0:5' },
+    ...END
+  ],
+  // No selection is a no-op; no match keeps the name; a unicode name keeps its characters;
+  // a surrogate pair matched by `.`.
+  [
+    { op: 'editorCreate' },
+    named('RECTANGLE', 'Café ☕'),
+    named('RECTANGLE', '😀 smile'),
+    { op: 'previewRenameSelected', match: '.*', replacement: 'x', startNumber: 1 },
+    { op: 'renameSelected', match: '.*', replacement: 'x', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'select', ids: ['0:3', '0:4'] },
+    { op: 'renameSelected', match: 'zzz', replacement: 'y', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'renameSelected', match: '.', replacement: 'X', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:4' },
+    { op: 'renameSelected', match: 'X', replacement: 'x', startNumber: 1 },
+    { op: 'editorGetNode', id: '0:3' },
+    ...END
+  ],
+  // Every argument error the driver reaches before a pattern is compiled.
+  [
+    { op: 'editorCreate' },
+    { op: 'previewRenameSelected' },
+    { op: 'previewRenameSelected', match: 1, replacement: 'x', startNumber: 1 },
+    { op: 'previewRenameSelected', match: 'x', replacement: 1, startNumber: 1 },
+    { op: 'previewRenameSelected', match: 'x', replacement: 'y' },
+    { op: 'renameSelected' },
+    { op: 'renameSelected', match: 'x', replacement: 'y' },
+    { op: 'editorState' },
+    ...END
+  ]
+)
+
 const lines = [...HAND, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE1bScript', args: [JSON.stringify(ops)] })
 )

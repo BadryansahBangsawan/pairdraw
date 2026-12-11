@@ -56,6 +56,39 @@ pub struct CreatedStep {
     /// The pasted layers' page and the selection before; `None` for imported dependencies, which
     /// go back on the current page and leave the selection and layout alone.
     paste: Option<(JsString, Vec<JsString>)>,
+    /// A styled paste's transfer plan (`PasteHistoryOperation`): undo removes it, redo applies
+    /// the state captured when the step was pushed.
+    transfer: Option<Rc<TransferStep>>,
+}
+
+/// `PasteHistoryOperation` (`replace.ts`): the transfer state a styled paste's undo step needs.
+#[derive(Debug)]
+pub struct TransferStep {
+    plan: scene_graph::scene::transfer::GraphTransferPlan,
+    captured: std::cell::RefCell<Option<scene_graph::scene::transfer::GraphTransferPlan>>,
+}
+
+impl TransferStep {
+    fn capture(&self, g: &Graph) -> R<()> {
+        let state = scene_graph::scene::transfer::capture_transferred_state(g, &self.plan)?;
+        *self.captured.borrow_mut() = Some(state);
+        Ok(())
+    }
+
+    fn plan(&self) -> scene_graph::scene::transfer::GraphTransferPlan {
+        match self.captured.borrow().as_ref() {
+            Some(plan) => plan.clone(),
+            None => self.plan.clone(),
+        }
+    }
+
+    fn redo(&self, g: &mut Graph) -> R<()> {
+        scene_graph::scene::transfer::apply_graph_transfer(g, &self.plan())
+    }
+
+    fn undo(&self, g: &mut Graph) -> R<()> {
+        scene_graph::scene::transfer::remove_graph_transfer(g, &self.plan())
+    }
 }
 
 /// `PasteOptions` (clipboard.ts:56) without a dependency choice.
@@ -598,6 +631,7 @@ impl Editor {
                 snapshots: collect_subtrees(g, &dependency_roots),
                 roots: dependency_roots,
                 paste: None,
+                transfer: None,
             });
             self.push_created(g, "Import component dependencies", step);
         }
@@ -622,6 +656,7 @@ impl Editor {
             snapshots: collect_subtrees(g, &created),
             roots: created.clone(),
             paste: Some((page, prev_selection)),
+            transfer: None,
         });
         self.push_created(g, "Paste", step);
         self.replace_instance_layers_with(g, &instance_targets, &created)?;
@@ -756,7 +791,13 @@ impl Editor {
             }
             (None, false) => delete_ids(g, &step.roots),
             (Some((page, prev)), redo) => {
-                if redo {
+                if let Some(transfer) = &step.transfer {
+                    if redo {
+                        transfer.redo(g)?;
+                    } else {
+                        transfer.undo(g)?;
+                    }
+                } else if redo {
                     recreate_snapshots(g, &step.snapshots, page)?;
                 } else {
                     delete_ids(g, &step.roots)?;
@@ -890,4 +931,336 @@ impl Editor {
             view.y + view.height / 2.0,
         )
     }
+}
+
+impl Editor {
+    /// The next `crypto.randomUUID()` of this script, as the E3 driver's counted stub mints it;
+    /// the transfer plan's namespace for pasted layers.
+    pub(crate) fn next_uuid(&mut self) -> String {
+        self.e3.uuid += 1;
+        format!("00000000-0000-4000-8000-{:012}", self.e3.uuid)
+    }
+
+    /// `pasteStyledDocument(styled, cursorPos, options)` (`clipboard/styled.ts`): the styled DOM's
+    /// layers as one undoable paste, placed as a paste from another app is.
+    pub(crate) fn paste_styled_document(
+        &mut self,
+        g: &mut Graph,
+        styled: &dom_css_import::DesignDocument,
+        name: Option<&str>,
+        cursor: Option<(f64, f64)>,
+    ) -> R<Vec<JsString>> {
+        let ids: scene_graph::scene::IdGen = Rc::new(std::cell::RefCell::new(|_: &Graph| {
+            pen::read::ids::generate_id()
+        }));
+        let mut source = core_html_import::design_document_to_scene_graph(
+            styled,
+            &core_html_import::Options::default(),
+            ids,
+        )?;
+        // `sceneGraphFromStyledHTML` lays the source out before the paste copies it.
+        let pages = source.get_pages(false);
+        crate::e9::layout_authored_nodes(&mut source, &pages)?;
+        let page = pages.into_iter().next();
+        let roots: Vec<JsString> = page
+            .as_ref()
+            .and_then(|page| source.node(page))
+            .and_then(|page| page.child_ids.value().cloned())
+            .unwrap_or_default();
+        if roots.is_empty() {
+            return Ok(Vec::new());
+        }
+        if let (Some(name), [only]) = (name, roots.as_slice()) {
+            source.update_node(
+                only,
+                NodePatch(vec![NodeField::Name(Slot::Value(JsString::from(name)))]),
+            )?;
+        }
+        self.place_pasted_layers(g, &source, &roots, "Paste", cursor)
+    }
+
+    /// `placePastedLayers(ctx, deps, source, label, cursorPos)` (`paste/run.ts`): the source
+    /// graph's roots as one undoable paste, laid out, placed, selected and reported.
+    fn place_pasted_layers(
+        &mut self,
+        g: &mut Graph,
+        source: &Graph,
+        roots: &[JsString],
+        label: &str,
+        cursor: Option<(f64, f64)>,
+    ) -> R<Vec<JsString>> {
+        let previous = self.state.selected_ids.clone();
+        let page = self.state.current_page_id.clone();
+        let label_js = JsString::from(label);
+        let parent = self.resolve_paste_target(g);
+        self.run_batch(g, &label_js, |e, g| {
+            if !e.prepare_slot_edits(g, std::slice::from_ref(&parent))? {
+                return Ok(Vec::new());
+            }
+            let namespace = e.next_uuid();
+            let plan = scene_graph::scene::transfer::prepare_graph_transfer(
+                &scene_graph::scene::transfer::GraphTransferInput {
+                    source,
+                    root_ids: roots,
+                    dependency_page_ids: &[],
+                    target: g,
+                    parent_id: &parent,
+                    namespace: &namespace,
+                },
+            )?;
+            scene_graph::scene::transfer::apply_graph_transfer(g, &plan)?;
+            let ids = plan.root_ids.clone();
+            crate::e9::layout_authored_nodes(g, &ids)?;
+            e.place_foreign_paste(g, &ids, &parent, cursor)?;
+            crate::layout::compute_all_layouts(&mut e.layout, g, Some(&page))?;
+            e.set_selected_ids(ids.clone());
+            let transfer = Rc::new(TransferStep {
+                plan: plan.clone(),
+                captured: std::cell::RefCell::new(None),
+            });
+            transfer.capture(g)?;
+            let step = Rc::new(CreatedStep {
+                snapshots: collect_subtrees(g, &ids),
+                roots: ids.clone(),
+                paste: Some((page.clone(), previous.clone())),
+                transfer: Some(transfer),
+            });
+            e.push_created(g, label, step);
+            Ok(ids)
+        })
+    }
+
+    /// `placeForeignPaste(nodeIds, parentId, cursor)` (`placement.ts:168`).
+    fn place_foreign_paste(
+        &self,
+        g: &mut Graph,
+        ids: &[JsString],
+        parent: &JsString,
+        cursor: Option<(f64, f64)>,
+    ) -> R<()> {
+        if let Some((x, y)) = cursor {
+            return center_at(g, ids, x, y);
+        }
+        if let Some(view) = self.viewport_rect() {
+            center_at(
+                g,
+                ids,
+                view.x + view.width / 2.0,
+                view.y + view.height / 2.0,
+            )?;
+        }
+        // `fitInside`: centres each axis of the layers that does not fit inside their frame.
+        let Some(frame) = g.node(parent) else {
+            return Ok(());
+        };
+        if kind(frame) == "CANVAS" {
+            return Ok(());
+        }
+        let items: Vec<&SceneNode> = g.node(parent).into_iter().collect();
+        let _ = items;
+        let nodes: Vec<&SceneNode> = ids.iter().filter_map(|id| g.node(id)).collect();
+        if nodes.is_empty() {
+            return Ok(());
+        }
+        let (frame_width, frame_height) = (num(&frame.width), num(&frame.height));
+        let boxed = node_bounds(&nodes);
+        let fits_x = boxed.x >= 0.0 && boxed.x + boxed.width <= frame_width;
+        let fits_y = boxed.y >= 0.0 && boxed.y + boxed.height <= frame_height;
+        let dx = if fits_x {
+            0.0
+        } else {
+            (frame_width - boxed.width) / 2.0 - boxed.x
+        };
+        let dy = if fits_y {
+            0.0
+        } else {
+            (frame_height - boxed.height) / 2.0 - boxed.y
+        };
+        if dx == 0.0 && dy == 0.0 {
+            return Ok(());
+        }
+        for id in ids {
+            if let Some(node) = g.node(id) {
+                let (x, y) = (num(&node.x) + dx, num(&node.y) + dy);
+                g.update_node(
+                    id,
+                    NodePatch(vec![
+                        NodeField::X(Slot::Value(x)),
+                        NodeField::Y(Slot::Value(y)),
+                    ]),
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// `pastePlainText(text, cx, cy)` (`clipboard.ts:322`) up to its font load: the part before
+    /// the first await. The layout, placement, selection and undo step run after it, past a
+    /// script's end, so a script sees the text layer created on its target.
+    pub(crate) fn paste_plain_text(
+        &mut self,
+        g: &mut Graph,
+        text: &str,
+        cx: Option<f64>,
+        cy: Option<f64>,
+    ) -> R<Vec<JsString>> {
+        let content = text.replace("\r\n", "\n").replace('\r', "\n");
+        let name = text_layer_name(&content);
+        if name.is_empty() {
+            return Ok(Vec::new());
+        }
+        let _ = (cx, cy);
+        let parent = self.resolve_paste_target(g);
+        if !self.prepare_slot_edits(g, std::slice::from_ref(&parent))? {
+            return Ok(Vec::new());
+        }
+        let id = g.create_node(
+            "TEXT",
+            &parent,
+            &NodePatch(vec![
+                NodeField::Name(Slot::Value(JsString::from(name.as_str()))),
+                NodeField::Text(Slot::Value(JsString::from(content.as_str()))),
+                NodeField::Textautoresize(Slot::Value(
+                    scene_graph::types::TextAutoResize::WidthAndHeight,
+                )),
+                NodeField::X(Slot::Value(0.0)),
+                NodeField::Y(Slot::Value(0.0)),
+                NodeField::Fills(Slot::Value(vec![core_html_import::style::solid_fill(
+                    core_html_import::style::BLACK,
+                )])),
+            ]),
+        )?;
+        Ok(vec![id])
+    }
+}
+
+/// The name Figma gives pasted text: its first line, at most 64 characters.
+fn text_layer_name(text: &str) -> String {
+    let first = text.split('\n').next().unwrap_or("").trim();
+    let units: Vec<u16> = first.encode_utf16().collect();
+    if units.len() > 64 {
+        format!("{}…", String::from_utf16_lossy(&units[..63]))
+    } else {
+        String::from_utf16_lossy(&units)
+    }
+}
+
+/// `computeBounds(items)` of nodes: the smallest box holding their own boxes.
+fn node_bounds(nodes: &[&SceneNode]) -> Bounds {
+    let mut x = f64::INFINITY;
+    let mut y = f64::INFINITY;
+    let mut right = f64::NEG_INFINITY;
+    let mut bottom = f64::NEG_INFINITY;
+    for node in nodes {
+        x = x.min(num(&node.x));
+        y = y.min(num(&node.y));
+        right = right.max(num(&node.x) + num(&node.width));
+        bottom = bottom.max(num(&node.y) + num(&node.height));
+    }
+    Bounds {
+        x,
+        y,
+        width: right - x,
+        height: bottom - y,
+    }
+}
+
+/// A schema error as the TS driver spells it.
+fn styled_expected(path: &str, what: &str) -> String {
+    format!("InvalidOp: {path}: expected {what}")
+}
+
+/// A JS object of strings (`attrs`, `inlineStyle`, `computedStyle`).
+fn style_map(value: &js_json::Json, path: &str) -> R<dom_css_import::StyleMap> {
+    let js_json::Json::Obj(entries) = value else {
+        return Err(styled_expected(path, "object"));
+    };
+    let mut map = dom_css_import::StyleMap::new();
+    for (key, value) in entries {
+        let key_text = String::from_utf16_lossy(key);
+        let js_json::Json::Str(units) = value else {
+            return Err(styled_expected(&format!("{path}.{key_text}"), "string"));
+        };
+        map.insert(key_text, String::from_utf16_lossy(units));
+    }
+    Ok(map)
+}
+
+fn optional_style(
+    value: Option<&js_json::Json>,
+    path: &str,
+) -> R<Option<dom_css_import::StyleMap>> {
+    match value {
+        None | Some(js_json::Json::Null) => Ok(None),
+        Some(value) => style_map(value, path).map(Some),
+    }
+}
+
+/// A `DesignNode` as the driver's typed `styled` argument holds it.
+fn design_node(value: &js_json::Json, path: &str) -> R<dom_css_import::DesignNode> {
+    let kind = match value.get("type") {
+        Some(js_json::Json::Str(units)) => Some(String::from_utf16_lossy(units)),
+        _ => None,
+    };
+    match kind.as_deref() {
+        Some("text") => {
+            let Some(js_json::Json::Str(text)) = value.get("text") else {
+                return Err(styled_expected(&format!("{path}.text"), "string"));
+            };
+            Ok(dom_css_import::DesignNode::Text(String::from_utf16_lossy(
+                text,
+            )))
+        }
+        Some("element") => {
+            let Some(js_json::Json::Str(tag)) = value.get("tagName") else {
+                return Err(styled_expected(&format!("{path}.tagName"), "string"));
+            };
+            let Some(attrs_value) = value.get("attrs") else {
+                return Err(styled_expected(&format!("{path}.attrs"), "object"));
+            };
+            let attrs = style_map(attrs_value, &format!("{path}.attrs"))?;
+            let Some(js_json::Json::Arr(children)) = value.get("children") else {
+                return Err(styled_expected(&format!("{path}.children"), "array"));
+            };
+            let children = children
+                .iter()
+                .enumerate()
+                .map(|(index, child)| design_node(child, &format!("{path}.children[{index}]")))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(dom_css_import::DesignNode::Element(Box::new(
+                dom_css_import::DesignElement {
+                    tag_name: String::from_utf16_lossy(tag).to_lowercase(),
+                    attrs,
+                    children,
+                    inline_style: optional_style(
+                        value.get("inlineStyle"),
+                        &format!("{path}.inlineStyle"),
+                    )?,
+                    computed_style: optional_style(
+                        value.get("computedStyle"),
+                        &format!("{path}.computedStyle"),
+                    )?,
+                },
+            )))
+        }
+        _ => Err(styled_expected(
+            &format!("{path}.type"),
+            "\"text\" or \"element\"",
+        )),
+    }
+}
+
+/// The styled DOM a `pasteStyledHTML` script holds: `sceneGraphFromStyledHTML`'s input, checked
+/// against the `DesignDocument` shape the TS driver checks.
+pub(crate) fn design_document(value: &js_json::Json) -> R<dom_css_import::DesignDocument> {
+    let Some(js_json::Json::Arr(children)) = value.get("children") else {
+        return Err(styled_expected("styled.children", "array"));
+    };
+    Ok(dom_css_import::DesignDocument {
+        children: children
+            .iter()
+            .enumerate()
+            .map(|(index, child)| design_node(child, &format!("styled.children[{index}]")))
+            .collect::<Result<Vec<_>, _>>()?,
+    })
 }

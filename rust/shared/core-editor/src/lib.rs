@@ -26,6 +26,7 @@
 mod color_space;
 pub mod driver;
 pub mod e10;
+pub mod e11;
 pub mod e3;
 pub mod e4;
 pub mod e5;
@@ -35,6 +36,7 @@ pub mod e8;
 pub mod e9;
 mod layers;
 pub mod layout;
+mod rename;
 mod selection;
 mod structure;
 mod text;
@@ -136,6 +138,8 @@ pub struct Editor {
     pub e8: e8::State,
     /// Slice E3's state: page viewports, page switches.
     pub e3: e3::State,
+    /// Slice E10's state: the reaction ids `set_reactions` mints.
+    pub e10: e10::State,
     /// Wraps whose undo step may still spread their container (`containerNode`).
     live_wraps: Vec<std::rc::Weak<structure::Wrap>>,
 }
@@ -239,6 +243,7 @@ impl Editor {
             e7: Default::default(),
             e8: Default::default(),
             e3: Default::default(),
+            e10: Default::default(),
             live_wraps: Vec::new(),
         })
     }

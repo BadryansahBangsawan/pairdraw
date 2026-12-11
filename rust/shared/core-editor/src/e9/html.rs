@@ -1,12 +1,17 @@
 //! The HTML reader's driver ops (`rust/parity/core-engine/e9/html.ts`): parse5's tree
 //! (`htmlParse`) over `html-dom`.
 
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
 use dom_css_import::{DesignNode, StyleMap};
 use html_dom::{Element, Node};
 use js_json::Json;
 use js_value::{JsObject, JsValue};
-use sg_script::Op;
+use scene_graph::scene::{Graph, IdGen};
 use sg_script::read::{field, invalid, optional_text, text};
+use sg_script::{Op, Script};
 
 use crate::R;
 
@@ -176,6 +181,67 @@ fn html_styled(op: Op<'_>) -> R<String> {
     Ok(pen::encode(&JsValue::Array(
         styled.children.iter().map(dump_design).collect(),
     )))
+}
+
+/// `readHTMLDocument` on a new graph (`htmlRead`): the styled document's layers, laid out as the
+/// headless editor lays them out, or the error `readHTMLDocument` throws when nothing shows.
+pub fn html_read(script: &mut Script, op: Op<'_>) -> R<String> {
+    if field(op, "tailwind").is_some() {
+        return Err(
+            "InvalidOp: Unported: Tailwind styling needs the JS compiler (spec E9)".to_owned(),
+        );
+    }
+    let html = html_of(op)?;
+    let css = optional_text(op, "cssText")?.map(|text| String::from_utf16_lossy(&text.0));
+    let page_name = optional_text(op, "pageName")?.map(|text| String::from_utf16_lossy(&text.0));
+    let families = match field(op, "fonts") {
+        None => None,
+        Some(Json::Arr(items)) => {
+            let mut set = HashSet::new();
+            for item in items {
+                match item {
+                    Json::Str(text) => {
+                        set.insert(String::from_utf16_lossy(text));
+                    }
+                    _ => return Err(invalid("\"fonts\" must be a list of strings")),
+                }
+            }
+            Some(set)
+        }
+        Some(_) => return Err(invalid("\"fonts\" must be a list of strings")),
+    };
+    // The TS driver runs the read behind `deferHtml`, which turns a thrown error into the op's
+    // result: `{"ok":{"error":"Error: ..."}}`, not a failed op.
+    let read_error =
+        |message: &str| format!("{{\"error\":{}}}", pen::encode(&JsValue::string(message)));
+    let styled = dom_css_import::html_to_design_document(&html, css.as_deref());
+    let ids: IdGen = Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
+    let mut graph = match core_html_import::design_document_to_scene_graph(
+        &styled,
+        &core_html_import::Options {
+            page_name,
+            available_families: families,
+        },
+        ids,
+    ) {
+        Ok(graph) => graph,
+        Err(error) => return Ok(read_error(&error)),
+    };
+    let pages = graph.get_pages(false);
+    let empty = pages.iter().all(|page| {
+        graph
+            .node(page)
+            .is_none_or(|node| node.child_ids.value().is_none_or(|ids| ids.is_empty()))
+    });
+    if empty {
+        return Ok(read_error(
+            "Error: No layers found in this HTML document; check that it is HTML with visible content.",
+        ));
+    }
+    if let Err(error) = super::layout::layout_authored_nodes(&mut graph, &pages) {
+        return Ok(read_error(&error));
+    }
+    super::graph_dump(script, &mut graph)
 }
 
 /// The slice's HTML operations; `None` for any other op name.

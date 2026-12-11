@@ -12,6 +12,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "allocator-api2"
+version = "0.2.22"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -60,26 +66,45 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
+name = "core-drawio-style"
+version = "0.1.0"
+dependencies = [
+ "js-value",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+]
+
+[[package]]
 name = "core-editor"
 version = "0.1.0"
 dependencies = [
+ "core-drawio-style",
+ "core-font-readiness",
+ "core-html-import",
+ "core-overlaps-graph",
  "core-svg-element",
  "core-svg-paint",
  "core-text",
+ "core-token-stylesheet",
  "core-tool-color",
  "core-tool-css",
  "core-vector",
  "design-tokens",
  "dom-css-import",
+ "drawio-read",
+ "drawio-write",
  "emit",
  "ferrigura-jsmath",
  "fflate",
  "fig-document",
  "fig-kiwi",
+ "fig-patch",
  "fig-session",
  "html-dom",
  "indexmap",
  "js-json",
+ "js-out",
  "js-value",
  "jsdiff",
  "kiwi",
@@ -88,9 +113,11 @@ dependencies = [
  "pairdraw-pen",
  "pairdraw-scene-graph",
  "regex",
+ "regress",
  "serde",
  "serde_json",
  "sg-color",
+ "sg-css",
  "sg-font-style",
  "sg-gradient",
  "sg-images",
@@ -107,6 +134,38 @@ dependencies = [
  "unicode-normalization",
  "valibot",
  "xmldom",
+]
+
+[[package]]
+name = "core-font-readiness"
+version = "0.1.0"
+dependencies = [
+ "js-out",
+ "pairdraw-scene-graph",
+ "sg-font-style",
+]
+
+[[package]]
+name = "core-html-import"
+version = "0.1.0"
+dependencies = [
+ "dom-css-graph",
+ "dom-css-import",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-css",
+ "sg-images",
+]
+
+[[package]]
+name = "core-overlaps-graph"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-out",
+ "js-value",
+ "pairdraw-scene-graph",
 ]
 
 [[package]]
@@ -135,6 +194,20 @@ dependencies = [
  "js-json",
  "js-value",
  "url",
+]
+
+[[package]]
+name = "core-token-stylesheet"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-out",
+ "js-value",
+ "pairdraw-scene-graph",
+ "regex",
+ "serde_json",
+ "sg-color",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -257,6 +330,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "dom-css-graph"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+ "sg-color",
+ "sg-css",
+ "sg-script",
+ "svgpath",
+]
+
+[[package]]
 name = "dom-css-import"
 version = "0.1.0"
 dependencies = [
@@ -266,6 +353,24 @@ dependencies = [
  "js-value",
  "sg-color",
  "sg-css",
+]
+
+[[package]]
+name = "drawio-read"
+version = "0.1.0"
+dependencies = [
+ "emit",
+ "fflate",
+ "serde_json",
+ "xmldom",
+]
+
+[[package]]
+name = "drawio-write"
+version = "0.1.0"
+dependencies = [
+ "ryu-js",
+ "serde_json",
 ]
 
 [[package]]
@@ -365,6 +470,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "fig-patch"
+version = "0.1.0"
+dependencies = [
+ "fflate",
+ "fig-kiwi",
+ "indexmap",
+ "js-json",
+ "js-value",
+ "kiwi",
+ "sg-order-keys",
+]
+
+[[package]]
 name = "fig-session"
 version = "0.1.0"
 dependencies = [
@@ -407,6 +525,12 @@ checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
 name = "foldhash"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
+
+[[package]]
+name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
@@ -439,6 +563,17 @@ dependencies = [
  "cfg-if",
  "libc",
  "r-efi",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.15.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
+dependencies = [
+ "allocator-api2",
+ "equivalent",
+ "foldhash 0.1.5",
 ]
 
 [[package]]
@@ -635,7 +770,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
 dependencies = [
  "equivalent",
- "hashbrown",
+ "hashbrown 0.17.2",
 ]
 
 [[package]]
@@ -664,6 +799,14 @@ dependencies = [
 [[package]]
 name = "js-object"
 version = "0.1.0"
+
+[[package]]
+name = "js-out"
+version = "0.1.0"
+dependencies = [
+ "js-json",
+ "sg-script",
+]
 
 [[package]]
 name = "js-value"
@@ -750,6 +893,8 @@ dependencies = [
  "pairdraw-scene-graph",
  "serde_json",
  "sg-color",
+ "sg-css",
+ "sg-shaders",
  "sg-vector-network",
  "valibot",
 ]
@@ -963,6 +1108,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "regress"
+version = "0.10.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "145bb27393fe455dd64d6cbc8d059adfa392590a45eadf079c01b11857e7b010"
+dependencies = [
+ "hashbrown 0.15.5",
+ "memchr",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1022,7 +1177,7 @@ version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
- "foldhash",
+ "foldhash 0.2.0",
  "indexmap",
  "itoa",
  "memchr",

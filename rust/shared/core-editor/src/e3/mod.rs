@@ -53,6 +53,8 @@ pub struct State {
     clipboard: IndexMap<String, Rc<ClipboardSnapshot>>,
     /// `state.pageColor` as last seen on the page on screen, for when that page is gone.
     page_color: Option<scene_graph::types::Color>,
+    /// `crypto.randomUUID()` calls of this script, as the E3 driver's counted stub mints them.
+    uuid: u64,
 }
 
 /// What an undo step of this slice does.
@@ -77,6 +79,17 @@ pub enum Act {
     Created(Rc<CreatedStep>, bool),
     /// A paste that replaced the selection: redo (`true`) or undo (`false`) (replace.ts:54).
     Replace(Rc<ReplaceStep>, bool),
+}
+
+/// A list of node ids as the driver encodes results.
+fn ids_json(ids: &[JsString]) -> String {
+    format!(
+        "[{}]",
+        ids.iter()
+            .map(|id| sg_script::encode::enc_str(&String::from_utf16_lossy(&id.0)))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
 }
 
 impl Editor {
@@ -144,6 +157,8 @@ const OPS: &[&str] = &[
     "restorePageFromSnapshot",
     "captureClipboardSnapshot",
     "pasteSnapshot",
+    "pasteStyledHTML",
+    "pastePlainText",
     "e3State",
 ];
 
@@ -459,6 +474,55 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                     Err(error) if !error.starts_with("Unported") => undefined(),
                     result => result.and_then(|()| undefined()),
                 }
+            })
+        }
+        "pasteStyledHTML" => {
+            let Some(styled_json) = field(op, "styled") else {
+                return Err(invalid("\"styled\" must be an object"));
+            };
+            if !matches!(styled_json, js_json::Json::Obj(_)) {
+                return Err(invalid("\"styled\" must be an object"));
+            }
+            let styled = clipboard::design_document(styled_json)?;
+            let name = optional_text(op, "name")?.map(|text| String::from_utf16_lossy(&text.0));
+            let x = optional_num(op, "x")?;
+            let y = optional_num(op, "y")?;
+            with_editor(script, |e| {
+                // The TS op starts the async paste and reports the layers that appeared; an error
+                // before its first await rejects a promise the driver does not await, so a bad
+                // document pastes nothing rather than failing the op.
+                let before: std::collections::HashSet<JsString> = g
+                    .nodes()
+                    .map(|node| node.id.value().cloned().unwrap_or_default())
+                    .collect();
+                // A document the builder refuses throws inside the async paste, which the host
+                // does not await: it pastes nothing rather than failing the op.
+                let _ = e.paste_styled_document(g, &styled, name.as_deref(), x.zip(y));
+                let added: Vec<JsString> = g
+                    .nodes()
+                    .map(|node| node.id.value().cloned().unwrap_or_default())
+                    .filter(|id| !before.contains(id))
+                    .collect();
+                let fresh: std::collections::HashSet<JsString> = added.iter().cloned().collect();
+                let roots: Vec<JsString> = added
+                    .into_iter()
+                    .filter(|id| {
+                        let parent = g
+                            .node(id)
+                            .and_then(|node| node.parent_id.value().cloned().flatten());
+                        parent.is_none_or(|parent| !fresh.contains(&parent))
+                    })
+                    .collect();
+                Ok(ids_json(&roots))
+            })
+        }
+        "pastePlainText" => {
+            let content = text(op, "text")?;
+            let cx = optional_num(op, "cx")?;
+            let cy = optional_num(op, "cy")?;
+            with_editor(script, |e| {
+                let ids = e.paste_plain_text(g, &String::from_utf16_lossy(&content.0), cx, cy)?;
+                Ok(ids_json(&ids))
             })
         }
         "e3State" => with_editor(script, |e| {

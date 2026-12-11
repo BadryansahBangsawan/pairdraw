@@ -19,6 +19,9 @@ import { documentLines, openLines } from './build-document-inputs.ts'
 import { figLines } from './build-fig-inputs.ts'
 import { svgLines } from './build-svg-inputs.ts'
 import { htmlLines } from './build-html-inputs.ts'
+import { drawioLines } from './build-drawio-inputs.ts'
+import { drawioWriteLines } from './build-drawio-write-inputs.ts'
+import { patchLines } from './build-patch-inputs.ts'
 import { writeLines } from './build-write-inputs.ts'
 import { readDesignTokens } from '../../../../packages/core/src/io/formats/design-tokens/read.ts'
 
@@ -764,6 +767,54 @@ lines.push(...openLines)
 lines.push(...writeLines)
 lines.push(...svgLines)
 lines.push(...htmlLines)
+lines.push(...drawioLines)
+lines.push(...drawioWriteLines)
+// FIX1: the `file` shape is checked at the seam (ADR-029) before the writer reads it, so a
+// missing or wrong `unreadable` is refused with the paths both sides report.
+add({ op: 'drawioWrite', file: { pages: [] } })
+add({ op: 'drawioWrite', file: { pages: [], unreadable: [1] } })
+add({ op: 'drawioWrite', file: { pages: [], unreadable: [] } })
+add({ op: 'drawioWrite', file: null })
+add({
+  op: 'drawioWrite',
+  file: {
+    pages: [
+      {
+        id: 'p',
+        name: 'Page',
+        attributes: {},
+        rootId: '0',
+        layers: [{ id: '1', name: '', visible: true, locked: false }],
+        cells: [
+          {
+            id: 'c0',
+            parent: '1',
+            kind: 'ellipse',
+            value: '',
+            style: { names: [], values: {} },
+            geometry: {
+              x: 0,
+              y: 0,
+              width: 1,
+              height: 1,
+              relative: false,
+              points: [],
+              sourcePoint: null,
+              targetPoint: null,
+              offset: null
+            },
+            visible: true,
+            attributes: {},
+            source: null,
+            target: null
+          }
+        ]
+      }
+    ],
+    unreadable: []
+  }
+})
+lines.push(...patchLines)
 
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

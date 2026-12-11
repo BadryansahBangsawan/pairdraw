@@ -626,6 +626,74 @@ impl Editor {
         })
     }
 
+    /// `previewRenameSelected(options)` (structure.ts:199): the names, in selection order, and
+    /// whether the pattern is not a regular expression.
+    pub(crate) fn preview_rename_selected(
+        &self,
+        g: &Graph,
+        pattern: &JsString,
+        replacement: &JsString,
+        start_number: f64,
+    ) -> (Vec<(JsString, JsString)>, bool) {
+        let nodes = self.selected_nodes(g);
+        let preview =
+            crate::rename::preview_renamed_nodes(&nodes, pattern, replacement, start_number);
+        let names = nodes
+            .iter()
+            .zip(preview.names)
+            .map(|(node, name)| (node_id(node), name))
+            .collect();
+        (names, preview.invalid)
+    }
+
+    /// `renameSelected(options)` (structure.ts:203): every selected layer named by the pattern,
+    /// as one undo step; a layer named by its text keeps the name it is given.
+    pub fn rename_selected(
+        &mut self,
+        g: &mut Graph,
+        pattern: &JsString,
+        replacement: &JsString,
+        start_number: f64,
+    ) -> R<()> {
+        let nodes = self.selected_nodes(g);
+        if nodes.is_empty() {
+            return Ok(());
+        }
+        let preview =
+            crate::rename::preview_renamed_nodes(&nodes, pattern, replacement, start_number);
+        if preview.invalid {
+            return Ok(());
+        }
+        let before: Vec<Act> = nodes
+            .iter()
+            .map(|node| {
+                let name = node
+                    .name
+                    .value()
+                    .cloned()
+                    .unwrap_or_else(|| JsString::from(""));
+                Act::Update(node_id(node), named_fields(node, &name))
+            })
+            .collect();
+        let names: Vec<Act> = nodes
+            .iter()
+            .zip(preview.names)
+            .map(|(node, name)| Act::Update(node_id(node), named_fields(node, &name)))
+            .collect();
+        for act in &names {
+            if let Act::Update(id, fields) = act {
+                g.update_node(id, fields.clone())?;
+            }
+        }
+        self.push(
+            g,
+            &JsString::from("Rename selection"),
+            Program::Seq(names.iter().map(|act| run(act.clone())).collect()),
+            Program::Seq(before.into_iter().map(run).collect()),
+        );
+        Ok(())
+    }
+
     /// `renameNode(id, name)` (structure.ts:233).
     pub fn rename_node(&mut self, g: &mut Graph, id: &JsString, name: &JsString) -> R<()> {
         let Some(node) = g.node(id) else {
@@ -662,6 +730,20 @@ impl Editor {
         );
         Ok(())
     }
+}
+
+/// The `{ name, autoRename }` patch a rename writes; a layer named by its text stops being
+/// renamed by it (`namedByText(node) ? false : node.autoRename`).
+fn named_fields(node: &SceneNode, name: &JsString) -> NodePatch {
+    let auto_rename = if named_by_text(node) {
+        Slot::Value(false)
+    } else {
+        slot(&node.auto_rename)
+    };
+    patch(vec![
+        NodeField::Name(Slot::Value(name.clone())),
+        NodeField::Autorename(auto_rename),
+    ])
 }
 
 /// The four z-order commands (reorder.ts:168-205).

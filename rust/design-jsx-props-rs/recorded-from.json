@@ -1,0 +1,15 @@
+{
+  "unit": "overrides.ts",
+  "files": 19,
+  "fingerprint": "5e38036aaec7d08d",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 592,
+  "cases_hash": "aa2d7c6be7d1c450",
+  "generated": 592,
+  "dropped": 0,
+  "inapplicable": 0
+}

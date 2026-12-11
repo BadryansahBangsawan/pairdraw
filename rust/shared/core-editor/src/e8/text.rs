@@ -4,11 +4,172 @@
 //! no family, so a face's name is its standard one (`faceStyleName`, `text/font/names.ts`).
 
 use scene_graph::scene::Graph;
-use scene_graph::types::JsString;
+use scene_graph::types::{
+    CharacterStyleOverride, Field, HyperlinkTarget, HyperlinkTargetType, JsString, NodeField,
+    NodePatch, SceneNode, Slot,
+};
 
 use super::value::{self, V, obj, s};
 use super::{error, unported};
 use crate::{Editor, R};
+
+/// `getTextStyle(node, field, mixed)` (text/style.ts:151) for the style fields the driver reads:
+/// each character's value, or `mixed` when they differ. A run's overrides reach the node-field
+/// shapes through `e6/style.rs`'s `picked`.
+pub(super) fn get_text_style(node: &SceneNode, prop: &str) -> R<V> {
+    let length = node.text.value().map_or(0, |text| text.0.len());
+    let styles = if length == 0 {
+        vec![crate::e6::node_style(node)]
+    } else {
+        crate::e6::character_styles(node, 0.0, length as f64)
+    };
+    let mut first: Option<V> = None;
+    for style in &styles {
+        let value = text_style_value(style, prop)?;
+        match &first {
+            None => first = Some(value),
+            Some(found) if !found.same(&value) => return Ok(V::Mixed),
+            _ => {}
+        }
+    }
+    Ok(first.unwrap_or(V::Undef))
+}
+
+/// `FIELD_READERS[field]` for one character's style.
+fn text_style_value(style: &CharacterStyleOverride, prop: &str) -> R<V> {
+    if prop == "hyperlink" {
+        return Ok(match style.hyperlink.value() {
+            Some(Some(link)) => obj(vec![
+                (
+                    "type",
+                    s(match link.type_ {
+                        HyperlinkTargetType::Url => "URL",
+                        HyperlinkTargetType::Node => "NODE",
+                    }),
+                ),
+                ("value", V::Str(link.value.0.clone())),
+            ]),
+            _ => V::Null,
+        });
+    }
+    let mut node = SceneNode::default();
+    scene_graph::scene::fields::assign(&mut node, &crate::e6::style_fields(style));
+    let fields = value::node_object(&node);
+    let read = |key: &str| fields.get(key);
+    Ok(match prop {
+        "fontSize" | "textCase" | "textDecoration" | "letterSpacing" => read(prop),
+        "fontName" => {
+            let weight = match read("fontWeight") {
+                V::Num(n) => n,
+                _ => return Err(unported("fontName of a character without a numeric weight")),
+            };
+            let name = face_name(&read("fontStyle"), weight, italic_of(&fields));
+            obj(vec![("family", read("fontFamily")), ("style", s(&name))])
+        }
+        "fontWeight" => {
+            let axis = match read("fontVariations") {
+                V::Arr(items) => items
+                    .into_iter()
+                    .find(|variation| variation.get("axis").same(&s("wght")))
+                    .map(|variation| variation.get("value")),
+                _ => None,
+            };
+            match axis {
+                Some(weight) if !matches!(weight, V::Undef | V::Null) => weight,
+                _ => read("fontWeight"),
+            }
+        }
+        "lineHeight" => match read("lineHeight") {
+            line @ V::Obj(_) => line,
+            _ => obj(vec![("unit", s("AUTO"))]),
+        },
+        "textStyleId" => match style.text_style_id.value() {
+            Some(Some(id)) => V::Str(id.0.clone()),
+            _ => s(""),
+        },
+        "fillStyleId" => match style.fill_style_id.value() {
+            Some(Some(id)) => V::Str(id.0.clone()),
+            _ => s(""),
+        },
+        "openTypeFeatures" => {
+            let mut out: Vec<(Vec<u16>, V)> = Vec::new();
+            if let V::Arr(features) = read("fontFeatures") {
+                for feature in features {
+                    let tag = value::units(&feature.get("tag").js_string());
+                    value::assign(&mut out, &V::Obj(vec![(tag, feature.get("enabled"))]));
+                }
+            }
+            V::Obj(out)
+        }
+        _ => return Err(unported(prop)),
+    })
+}
+
+/// `hyperlinkTarget('set_hyperlink', value, graph)` (accessors/text/hyperlink.ts:25).
+fn hyperlink_target(g: &Graph, value: &V) -> R<Option<HyperlinkTarget>> {
+    if matches!(value, V::Null) {
+        return Ok(None);
+    }
+    let V::Obj(_) = value else {
+        return Err(invalid(
+            "set_hyperlink",
+            &format!("Expected object, received {}", received(value)),
+            "value",
+        ));
+    };
+    let kind = value.get("type");
+    if !kind.same(&s("URL")) && !kind.same(&s("NODE")) {
+        let shown = match &kind {
+            V::Str(units) => String::from_utf16_lossy(units),
+            other => other.js_string(),
+        };
+        return Err(invalid(
+            "set_hyperlink",
+            &format!("Invalid enum value. Expected 'URL' | 'NODE', received '{shown}' at .type"),
+            "value",
+        ));
+    }
+    let link = value.get("value");
+    let V::Str(units) = &link else {
+        return Err(invalid(
+            "set_hyperlink",
+            &format!("Expected string, received {} at .value", received(&link)),
+            "value",
+        ));
+    };
+    let text = String::from_utf16_lossy(units);
+    if kind.same(&s("URL")) {
+        if text.is_empty() {
+            return Ok(None);
+        }
+        let url = regex::Regex::new(r"^(?:https?:\/\/[^\s/?#]+\S*|mailto:\S+|tel:\S+)$")
+            .map_err(|error| error.to_string())?;
+        if !url.is_match(&text) {
+            return Err(error(
+                "in set_hyperlink: Unsupported or invalid hyperlink url",
+            ));
+        }
+        return Ok(Some(HyperlinkTarget {
+            type_: HyperlinkTargetType::Url,
+            value: JsString(units.clone()),
+        }));
+    }
+    let layer = g.node(&JsString(units.clone()));
+    if !layer.is_some_and(|layer| {
+        matches!(
+            crate::kind(layer),
+            "CANVAS" | "FRAME" | "SECTION" | "GROUP" | "COMPONENT" | "COMPONENT_SET" | "INSTANCE"
+        )
+    }) {
+        return Err(error(
+            "in set_hyperlink: Invalid hyperlink target node specified",
+        ));
+    }
+    Ok(Some(HyperlinkTarget {
+        type_: HyperlinkTargetType::Node,
+        value: JsString(units.clone()),
+    }))
+}
 
 /// `received(value)` (accessors/text/messages.ts).
 fn received(v: &V) -> &'static str {
@@ -161,11 +322,6 @@ fn unloaded_text_font(method: &str, node: &V) -> String {
     ))
 }
 
-/// Whether the text has no style runs, so a whole-text style change keeps none.
-pub(super) fn has_no_runs(node: &scene_graph::types::SceneNode) -> bool {
-    matches!(value::node_field(node, "styleRuns"), V::Arr(runs) if runs.is_empty())
-}
-
 /// `assertEditPosition(method, node, name, value)` (figma-api/text/index.ts).
 fn assert_edit_position(method: &str, node: &V, name: &str, position: &V) -> R<()> {
     let n = match position {
@@ -212,13 +368,6 @@ impl Editor {
         let node = self.raw(g, id)?;
         let fields = value::node_object(&node);
         let read = |k: &str| fields.get(k);
-        let own_style = || -> R<()> {
-            if reads_own_style(&node) {
-                Ok(())
-            } else {
-                Err(unported("text styles of a text with style runs"))
-            }
-        };
         Ok(match prop {
             "characters" => read("text"),
             "textAlignHorizontal"
@@ -238,61 +387,9 @@ impl Editor {
                     }
                 }
             }
-            "fontSize" | "textCase" | "textDecoration" | "letterSpacing" => {
-                own_style()?;
-                read(prop)
-            }
-            "fontName" => {
-                own_style()?;
-                let weight = match read("fontWeight") {
-                    V::Num(n) => n,
-                    _ => return Err(unported("fontName of a text without a numeric weight")),
-                };
-                let style = face_name(&read("fontStyle"), weight, italic_of(&fields));
-                obj(vec![("family", read("fontFamily")), ("style", s(&style))])
-            }
-            "fontWeight" => {
-                own_style()?;
-                let axis = match read("fontVariations") {
-                    V::Arr(items) => items
-                        .into_iter()
-                        .find(|variation| variation.get("axis").same(&s("wght")))
-                        .map(|variation| variation.get("value")),
-                    _ => None,
-                };
-                match axis {
-                    Some(weight) if !matches!(weight, V::Undef | V::Null) => weight,
-                    _ => read("fontWeight"),
-                }
-            }
-            "lineHeight" => {
-                own_style()?;
-                match read("lineHeight") {
-                    line @ V::Obj(_) => line,
-                    _ => obj(vec![("unit", s("AUTO"))]),
-                }
-            }
-            "hyperlink" => {
-                own_style()?;
-                V::Null
-            }
-            "textStyleId" => {
-                own_style()?;
-                match read("textStyleId") {
-                    V::Undef | V::Null => s(""),
-                    other => other,
-                }
-            }
-            "openTypeFeatures" => {
-                own_style()?;
-                let mut out: Vec<(Vec<u16>, V)> = Vec::new();
-                if let V::Arr(features) = read("fontFeatures") {
-                    for feature in features {
-                        let tag = value::units(&feature.get("tag").js_string());
-                        value::assign(&mut out, &V::Obj(vec![(tag, feature.get("enabled"))]));
-                    }
-                }
-                V::Obj(out)
+            "fontSize" | "textCase" | "textDecoration" | "letterSpacing" | "fontName"
+            | "fontWeight" | "lineHeight" | "hyperlink" | "textStyleId" | "openTypeFeatures" => {
+                return get_text_style(&node, prop);
             }
             _ => return Err(unported(prop)),
         })
@@ -305,23 +402,35 @@ impl Editor {
                 return Self::edit_node(g, id, vec![(value::units("autoRename"), value)]);
             }
             "textStyleId" => {
-                // `textStyleChanges(node, { textStyleId })` of a text no range styles.
+                // `textStyleChanges(node, { textStyleId })`: ranges stop keeping their own.
                 let node = self.raw(g, id)?;
-                if !has_no_runs(&node) {
-                    return Err(unported("textStyleId of a styled text"));
-                }
                 let stored = if value.truthy() { value } else { V::Null };
-                return Self::edit_node(
-                    g,
-                    id,
-                    vec![
-                        (value::units("textStyleId"), stored),
-                        (value::units("styleRuns"), V::Arr(Vec::new())),
-                    ],
-                );
+                let change = V::Obj(vec![(value::units("textStyleId"), stored)]);
+                let patch = value::to_patch(&change)?;
+                let changes = crate::e6::text_style_changes(&node, &patch);
+                let V::Obj(fields) = value::from_patch(&changes) else {
+                    return Ok(());
+                };
+                return Self::edit_node(g, id, fields);
             }
-            "fontName" | "hyperlink" => {
+            "fontName" => {
                 return Err(unported(&format!("setting {prop} of a text")));
+            }
+            "hyperlink" => {
+                let node = self.raw(g, id)?;
+                let link = hyperlink_target(g, &value)?;
+                let end = node.text.value().map_or(0.0, |text| text.0.len() as f64);
+                let patch = CharacterStyleOverride {
+                    hyperlink: Field::Value(link),
+                    ..Default::default()
+                };
+                let runs = crate::e6::style_runs_with_patch(&node, 0.0, end, &patch);
+                let fields =
+                    value::from_patch(&NodePatch(vec![NodeField::Styleruns(Slot::Value(runs))]));
+                let V::Obj(fields) = fields else {
+                    return Ok(());
+                };
+                return Self::edit_node(g, id, fields);
             }
             _ => {}
         }

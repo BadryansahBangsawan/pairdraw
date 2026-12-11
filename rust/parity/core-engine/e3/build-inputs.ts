@@ -18,6 +18,9 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { htmlToDesignDocument } from '../../../../packages/dom-css/src/import/html.ts'
+import { createHeadlessCSSRuntime } from '../../../../packages/dom-css/src/runtime/headless/runtime.ts'
+
 const SEED = 20261215
 const GENERATED = 200
 const GENERATED_LENGTH = 24
@@ -1056,7 +1059,78 @@ function generated(seed: number): Op[][] {
   return scripts
 }
 
-const lines = [...HAND, ...CLIPBOARD, ...generated(SEED)].map((ops) =>
+// ── pastes of a styled DOM and of plain text (`pasteStyledDocument`, `pastePlainText`) ──
+// The styled DOM is built here with the headless runtime, as a host styles a paste before the
+// editor places it; the driver op takes the document as data.
+const STYLED_HTML: Array<[string, Op]> = [
+  ['<div style="width: 200px; height: 100px; background: #f00">box</div>', {}],
+  ['<div style="width: 200px; height: 100px; background: #f00">box</div>', { x: 40, y: 60 }],
+  ['<div style="width: 20px; height: 10px">box</div>', { name: 'Named layer' }],
+  ['<p>Hello <b>world</b></p>', { x: 10, y: 20 }],
+  ['<div style="display: flex; gap: 4px"><span>a</span><span>b</span></div>', {}],
+  ['<img src="data:image/png;base64,AAAA" width="4" height="4">', {}],
+  ['<div>one</div><div>two</div>', { name: 'Ignored for many roots' }],
+  ['<ul><li>a</li><li>b</li></ul>', {}],
+  ['<input value="x">', {}],
+  ['', {}]
+]
+const styledPastes: Op[][] = []
+for (const [html, options] of STYLED_HTML) {
+  const styled = await htmlToDesignDocument(html, { runtime: createHeadlessCSSRuntime() })
+  styledPastes.push([
+    ...START,
+    { op: 'pasteStyledHTML', styled, ...options },
+    tree(P),
+    { op: 'editorState' },
+    ...END
+  ])
+}
+// Placed into a selected frame, then undone and redone: the paste is one undo step.
+styledPastes.push([
+  ...START,
+  frame(0, 0, 300, 200),
+  select('0:3'),
+  { op: 'pasteStyledHTML', styled: await htmlToDesignDocument('<div style="width: 20px; height: 10px">in</div>', { runtime: createHeadlessCSSRuntime() }) },
+  tree('0:3'),
+  { op: 'editorState' },
+  UNDO,
+  tree('0:3'),
+  { op: 'editorState' },
+  REDO,
+  tree('0:3'),
+  ...END
+])
+styledPastes.push([...START, { op: 'pasteStyledHTML', styled: 3 }])
+styledPastes.push([
+  ...START,
+  { op: 'pasteStyledHTML', styled: { type: 'document', children: [] } },
+  tree(P),
+  ...END
+])
+
+const PLAIN = [
+  'Hello',
+  '  First line\nSecond line\n',
+  'a\r\nb\rc',
+  '',
+  '   ',
+  'x'.repeat(80),
+  '…',
+  '\n',
+  '\nNamed after the second line'
+]
+const plainPastes: Op[][] = PLAIN.map((content, index) => [
+  ...START,
+  ...(index % 3 === 0 ? [] : index % 3 === 1 ? [select(P)] : [frame(0, 0, 100, 100), select('0:3')]),
+  { op: 'pastePlainText', text: content, ...(index % 2 === 0 ? { cx: 30, cy: 40 } : {}) },
+  tree(P),
+  { op: 'editorState' },
+  UNDO,
+  ...END
+])
+plainPastes.push([...START, { op: 'pastePlainText', text: 5 }])
+
+const lines = [...HAND, ...CLIPBOARD, ...styledPastes, ...plainPastes, ...generated(SEED)].map((ops) =>
   JSON.stringify({ fn: 'runEditorE3Script', args: [JSON.stringify(ops)] })
 )
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

@@ -199,6 +199,8 @@ const E1A_OPS = new Set([
   'toggleNodeLock',
   'toggleLock',
   'renameNode',
+  'previewRenameSelected',
+  'renameSelected',
   'undoAction',
   'redoAction',
   'editorState',
@@ -259,6 +261,21 @@ function editorOps(name: string, op: Record<string, unknown>, graph: SceneGraph)
       return encode(undefined)
     case 'renameNode':
       e.renameNode(text(op, 'id'), text(op, 'name'))
+      return encode(undefined)
+    case 'previewRenameSelected': {
+      const preview = e.previewRenameSelected({
+        match: text(op, 'match'),
+        replacement: text(op, 'replacement'),
+        startNumber: num(op, 'startNumber')
+      })
+      return encode({ names: [...preview.names], error: preview.error })
+    }
+    case 'renameSelected':
+      e.renameSelected({
+        match: text(op, 'match'),
+        replacement: text(op, 'replacement'),
+        startNumber: num(op, 'startNumber')
+      })
       return encode(undefined)
     case 'undoAction':
       e.undoAction()

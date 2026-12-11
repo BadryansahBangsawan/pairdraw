@@ -388,7 +388,7 @@ pub(crate) fn character_styles(
 }
 
 /// `pick(style, TEXT_STYLE_KEYS)` as node fields.
-fn picked(style: &CharacterStyleOverride) -> NodePatch {
+pub(crate) fn picked(style: &CharacterStyleOverride) -> NodePatch {
     NodePatch(
         TEXT_STYLE_KEYS
             .iter()

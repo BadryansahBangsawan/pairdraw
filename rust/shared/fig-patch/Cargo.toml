@@ -1,0 +1,27 @@
+[package]
+name = "fig-patch"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Record-level and archive-level `.fig` patching (`packages/fig/src/record-patch/**`), archive rename (`renameFigArchive`), and desktop payload framing (`encodeFigFilePayload`)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+fflate = { path = "../fflate" }
+fig-kiwi = { path = "../fig-kiwi" }
+indexmap = "2"
+js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+kiwi = { path = "../kiwi" }
+sg-order-keys = { path = "../sg-order-keys" }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

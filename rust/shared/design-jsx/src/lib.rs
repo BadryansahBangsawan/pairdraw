@@ -15,6 +15,7 @@ pub mod figjam_text;
 pub mod overrides;
 pub mod overrides_fills;
 pub mod props_overrides;
+pub mod renderer;
 pub mod schema;
 pub mod shapes;
 pub mod stickies;

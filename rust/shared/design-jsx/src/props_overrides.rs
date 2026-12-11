@@ -665,12 +665,28 @@ fn set_fills(values: &[JsValue], o: &mut JsObject, profile: &str) -> Result<(), 
             }
         }
         if !kept.is_empty() {
-            let json_val = serde_json::to_string(&kept).map_err(|e| e.to_string())?;
-            let mut entry = JsObject::new();
-            entry.insert("pluginId", s("pairdraw"));
-            entry.insert("key", s("shader"));
-            entry.insert("value", s(&json_val));
-            o.insert("pluginData", JsValue::Array(vec![JsValue::Object(entry)]));
+            // `withShaderPaints` keeps every other field's entries and writes one entry per
+            // shader, its `value` the shader's JSON.
+            let mut entries: Vec<JsValue> = match o.get("pluginData") {
+                Some(JsValue::Array(items)) => items
+                    .iter()
+                    .filter(|item| match item {
+                        JsValue::Object(map) => map.get("key") != Some(&s("shader")),
+                        _ => true,
+                    })
+                    .cloned()
+                    .collect(),
+                _ => Vec::new(),
+            };
+            for shader in &kept {
+                let json_val = serde_json::to_string(shader).map_err(|e| e.to_string())?;
+                let mut entry = JsObject::new();
+                entry.insert("pluginId", s("pairdraw"));
+                entry.insert("key", s("shader"));
+                entry.insert("value", s(&json_val));
+                entries.push(JsValue::Object(entry));
+            }
+            o.insert("pluginData", JsValue::Array(entries));
         }
     }
     Ok(())
